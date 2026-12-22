@@ -1,0 +1,8 @@
+card "Myr Battlesphere" {
+  oracle_id c53ba31a-ba27-4e17-9a92-311acb1cab29
+  cost {7}
+  type Artifact Creature — Myr Construct
+  pt 4/7
+  triggered when this enters: create 4 "1/1 colorless Myr artifact creature"
+  triggered whenever this attacks: you may tap any number untapped Myr you control chosen; if you do, this gets +1/+0 count each Myr tapped this way until end of turn and deals count each Myr tapped this way damage to defending player
+}

@@ -1,0 +1,10 @@
+card "Haktos the Unscarred" {
+  oracle_id 932a86e5-9640-4ef5-8264-2ce97bde33e2
+  cost {R}{R}{W}{W}
+  type Legendary Creature — Human Warrior
+  pt 6/1
+  short_name "Haktos"
+  keywords attacks each combat if able
+  as this enters choose random number between 2 and 4
+  static this: has protection from other than chosen number
+}

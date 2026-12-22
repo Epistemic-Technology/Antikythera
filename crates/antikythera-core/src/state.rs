@@ -1938,11 +1938,17 @@ impl Characteristics {
                             && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing)
                             // "protection from mana value 3 or greater"
                             // (Mistmeadow Skulk): the source's printed
-                            // mana value (CR 202.3; X as 0).
-                            && f.mana_value.is_none_or(|(cmp, n)| cmp.holds(
-                                pool.get(source.def).mana_cost.mana_value(),
-                                u32::from(n),
-                            )))
+                            // mana value (CR 202.3; X as 0). "each mana
+                            // value other than the chosen number" (Haktos
+                            // the Unscarred): below it or (`or`) above it.
+                            && {
+                                let mv = pool.get(source.def).mana_cost.mana_value();
+                                let ok = |g: &crate::card::ObjFilter| {
+                                    g.mana_value
+                                        .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                                };
+                                ok(f) || f.or.as_deref().is_some_and(|g| g.mana_value.is_some() && ok(g))
+                            })
                     }))
     }
 
@@ -10846,6 +10852,24 @@ impl GameState {
         match what {
             crate::card::SameWhat::NotIt => {
                 id != trig && self.lki.get(&trig).and_then(|l| l.moved_to) != Some(id)
+            }
+            // "target permanent another player controls that shares a card
+            // type with it" (Confusion in the Ranks), against the
+            // triggering object as it is or last existed.
+            crate::card::SameWhat::SharesTypeOtherController => {
+                let controller = |x: ObjId| {
+                    self.objects
+                        .get(x)
+                        .or_else(|| self.lki.get(&x).map(|l| &l.object))
+                        .map(|o| o.controller)
+                };
+                let (Some(a), Some(b)) = (
+                    self.characteristics_or_lki(id),
+                    self.characteristics_or_lki(trig),
+                ) else {
+                    return false;
+                };
+                controller(id) != controller(trig) && a.types.intersects(b.types)
             }
             crate::card::SameWhat::LesserManaValue => {
                 let mv = |x: ObjId| {

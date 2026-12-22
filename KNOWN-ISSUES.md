@@ -421,7 +421,10 @@ touch the most played cards come first.
 - **A search by power or toughness ignores a characteristic-defining
   ability.** Rootless Yew does not find Enigma Drake, nor Wild Pair Maro:
   their power in the library is read as printed (CR 604.3).
-  `SetBasePTSourceTest`, `WildPairTest`.
+  `SetBasePTSourceTest`, `WildPairTest`. Likewise a count of a card's
+  toughness in a hand or graveyard: Talara's Bane gains 0 life for Maro
+  rather than the cards in that hand (its ruling: read while the card is
+  in the hand; `scenarios/modern/push-choices.scn`, skipped).
 - **Nighthawk Scavenger's power outside the battlefield is 1, not 1 plus the
   count.** The printed "1+*" is read as 1 by the gate, and its `cda power plus
   1 ...` counts the 1 too (CR 604.3). No card or scenario depends on it.
@@ -786,7 +789,8 @@ touch the most played cards come first.
   and is recorded only for spells with convoke of their own, not a granted
   one.
 - **Protection from a mana value counts a stack spell's X as 0.** Mistmeadow
-  Skulk's protection reads a spell with X in its cost as though X were 0.
+  Skulk's and Haktos the Unscarred's protection read a spell with X in its
+  cost as though X were 0.
 - **A card given suspend by an effect isn't a "suspended card" to effects that
   look for one.** `SuspendSpell` sets the exiled card suspended whatever its
   definition says, but `GameState::is_suspended` (for "target suspended card")

@@ -1,0 +1,12 @@
+card "Rankle and Torbran" {
+  oracle_id 80d918b2-3a28-49ad-a485-496658bd7ac3
+  cost {1}{B}{B}{R}{R}
+  type Legendary Creature — Faerie Dwarf
+  pt 3/4
+  keywords flying, first strike, haste
+  triggered whenever this deals combat damage to a player or battle: choose any number {
+    mode: each player creates 1 "Treasure"
+    mode: each player sacrifices 1 creature
+    mode: this turn, replace damage to player and battle: plus 2
+  }
+}

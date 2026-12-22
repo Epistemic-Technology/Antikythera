@@ -1,0 +1,630 @@
+# Modern cards from the choices-and-randomness backlog (push-choices).
+
+scenario "Mishra, Lost to Phyrexia: three modes with their own targets" {
+  battlefield A: "Mishra, Lost to Phyrexia"
+  battlefield B: "Ornithopter", "Grizzly Bears"
+  hand B: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Mishra, Lost to Phyrexia"
+  turn 1 declare_attackers A: trigger "Mishra, Lost to Phyrexia" mode 1 targeting player B, "Grizzly Bears", "Ornithopter"
+  turn 1 declare_attackers B: discard "Island"
+  turn 1 declare_attackers B: discard "Forest"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Ornithopter"
+  assert graveyard B contains "Island"
+  assert hand B contains "Plains"
+  assert life B 11
+}
+
+scenario "Mishra, Lost to Phyrexia: the last three modes" {
+  battlefield A: "Mishra, Lost to Phyrexia"
+  battlefield B: "Llanowar Elves", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Mishra, Lost to Phyrexia"
+  turn 1 declare_attackers A: trigger "Mishra, Lost to Phyrexia" mode 20
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Llanowar Elves"
+  assert battlefield B contains "Hill Giant"
+  assert power "Hill Giant" 2
+  assert battlefield A contains 2 "Powerstone"
+  assert tapped_count "Powerstone" 2
+  assert has "Mishra, Lost to Phyrexia" menace
+  assert has "Mishra, Lost to Phyrexia" trample
+}
+
+scenario "Rankle and Torbran: plus 2 to later damage to a player this turn" {
+  battlefield A: "Rankle and Torbran", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rankle and Torbran", "Grizzly Bears"
+  turn 1 first_strike_damage A: trigger "Rankle and Torbran" mode 4
+  run_to turn 1 postcombat_main
+  assert life B 13
+}
+
+scenario "Rankle and Torbran: the damage increase covers its controller too" {
+  battlefield A: "Rankle and Torbran"
+  battlefield B: "Mountain", "Hill Giant"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rankle and Torbran"
+  turn 1 first_strike_damage A: trigger "Rankle and Torbran" mode 4
+  turn 1 postcombat_main B: cast "Shock" targeting player A
+  run_to turn 1 end
+  assert life A 16
+  assert life B 17
+}
+
+scenario "Rankle and Torbran: Treasures and sacrifices for each player" {
+  battlefield A: "Rankle and Torbran", "Llanowar Elves"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rankle and Torbran"
+  turn 1 first_strike_damage A: trigger "Rankle and Torbran" mode 3
+  turn 1 first_strike_damage A: choose "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Treasure"
+  assert battlefield B contains 1 "Treasure"
+  assert graveyard A contains "Llanowar Elves"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Rankle and Torbran"
+  assert life B 17
+}
+
+scenario "Rankle and Torbran: no mode at all" {
+  battlefield A: "Rankle and Torbran"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Rankle and Torbran"
+  turn 1 first_strike_damage A: trigger "Rankle and Torbran" mode 8
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B lacks "Treasure"
+}
+
+scenario "Outlaws' Merriment: a random mode, here the Warrior" {
+  seed 2
+  battlefield A: "Outlaws' Merriment"
+  library A: 10 "Island"
+  start turn 3 A
+  run_to turn 3 draw
+  assert battlefield A contains "Human Warrior"
+  assert pt "Human Warrior" 3 1
+  assert has "Human Warrior" trample
+  assert has "Human Warrior" haste
+  assert is "Human Warrior" red
+  assert is "Human Warrior" white
+  assert battlefield A count 2
+}
+
+scenario "Outlaws' Merriment: a random mode, here the Cleric" {
+  seed 1
+  battlefield A: "Outlaws' Merriment"
+  library A: 10 "Island"
+  start turn 3 A
+  run_to turn 3 draw
+  assert battlefield A contains "Human Cleric"
+  assert has "Human Cleric" lifelink
+  assert battlefield A count 2
+}
+
+scenario "Outlaws' Merriment: a random mode, here the Rogue, which deals 1 damage as it enters" {
+  seed 4
+  battlefield A: "Outlaws' Merriment"
+  library A: 10 "Island"
+  start turn 3 A
+  turn 3 upkeep A: trigger "Human Rogue" targeting player B
+  run_to turn 3 draw
+  assert battlefield A contains "Human Rogue"
+  assert pt "Human Rogue" 1 2
+  assert life B 19
+}
+
+scenario "Genku, Future Shaper: each mode once a turn" {
+  battlefield A: "Genku, Future Shaper", "Grizzly Bears", "Hill Giant", "Forest"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 precombat_main A: trigger "Genku, Future Shaper" mode 1
+  run_to turn 2 postcombat_main
+  turn 2 postcombat_main B: cast "Lightning Bolt" targeting "Hill Giant"
+  # Unscripted, the first mode not chosen this turn: the Moonfolk.
+  run_to turn 2 end
+  assert battlefield A contains "Fox"
+  assert battlefield A contains "Moonfolk"
+  assert has "Fox" vigilance
+  assert has "Moonfolk" flying
+  assert pt "Moonfolk" 1 2
+  assert battlefield A contains 1 "Fox"
+}
+
+scenario "Genku, Future Shaper: the modes open again next turn" {
+  battlefield A: "Genku, Future Shaper", "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt", "Lightning Bolt"
+  library A: 10 "Island"
+  library B: 10 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 precombat_main A: trigger "Genku, Future Shaper" mode 1
+  turn 4 B: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 4 precombat_main A: trigger "Genku, Future Shaper" mode 1
+  run_to turn 4 end
+  assert battlefield A contains 2 "Fox"
+}
+
+scenario "Genku, Future Shaper: a token leaving doesn't trigger it" {
+  battlefield A: "Genku, Future Shaper", "Fox"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Fox"
+  run_to turn 2 end
+  assert battlefield A count 1
+}
+
+scenario "Liliana of the Dark Realms: -3 gives +X/+X, X the Swamps you control" {
+  battlefield A: "Liliana of the Dark Realms", 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Dark Realms" ability 2 targeting "Grizzly Bears"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+}
+
+scenario "Liliana of the Dark Realms: or -X/-X" {
+  battlefield A: "Liliana of the Dark Realms", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Dark Realms" ability 2 targeting "Hill Giant"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Liliana of the Dark Realms: +1 finds a Swamp" {
+  battlefield A: "Liliana of the Dark Realms"
+  library A: "Island", "Swamp", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Dark Realms" ability 1
+  turn 1 A: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Swamp"
+  assert counters "Liliana of the Dark Realms" loyalty 4
+}
+
+scenario "Liliana of the Dark Realms: the emblem's Swamps tap for four black mana" {
+  battlefield A: "Liliana of the Dark Realms" with 6 loyalty, "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Dark Realms" ability 3
+  turn 1 postcombat_main A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Liliana of the Dark Realms"
+}
+
+scenario "Ballroom Brawlers: one choice, first strike, for both creatures" {
+  battlefield A: "Ballroom Brawlers", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ballroom Brawlers"
+  turn 1 declare_attackers A: trigger "Ballroom Brawlers" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: choose "1"
+  run_to turn 1 declare_blockers
+  assert has "Ballroom Brawlers" first_strike
+  assert has "Grizzly Bears" first_strike
+  assert has not "Grizzly Bears" lifelink
+}
+
+scenario "Ballroom Brawlers: lifelink for both" {
+  battlefield A: "Ballroom Brawlers", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ballroom Brawlers"
+  turn 1 declare_attackers A: trigger "Ballroom Brawlers" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: choose "2"
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" lifelink
+  assert has not "Ballroom Brawlers" first_strike
+  assert life A 23
+}
+
+scenario "Ballroom Brawlers: with no other creature, only itself" {
+  battlefield A: "Ballroom Brawlers"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ballroom Brawlers"
+  turn 1 declare_attackers A: choose "2"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert life B 17
+}
+
+scenario "Talara's Bane: gain the chosen creature card's toughness, then it is discarded" {
+  battlefield A: 2 "Swamp"
+  hand A: "Talara's Bane"
+  hand B: "Hill Giant", "Serra Angel", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Talara's Bane" targeting player B
+  turn 1 precombat_main A: discard "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert graveyard B contains "Grizzly Bears"
+  assert hand B count 2
+}
+
+scenario "Talara's Bane: a red creature card can't be chosen" {
+  battlefield A: 2 "Swamp"
+  hand A: "Talara's Bane"
+  hand B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Talara's Bane" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert hand B count 1
+}
+
+# Ruling: the toughness is read while the card is in the hand.
+scenario "Talara's Bane: Maro's toughness counts the hand it is in" {
+  skip "a characteristic-defining ability isn't read outside the battlefield (KNOWN-ISSUES)"
+  battlefield A: 2 "Swamp"
+  hand A: "Talara's Bane"
+  hand B: "Maro", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Talara's Bane" targeting player B
+  turn 1 precombat_main A: discard "Maro"
+  run_to turn 1 postcombat_main
+  assert life A 23
+}
+
+scenario "Torment of Venom: its controller sacrifices another nonland permanent" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Torment of Venom"
+  hand B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Torment of Venom" targeting "Hill Giant"
+  turn 1 B: choose "1"
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert life B 20
+  assert hand B count 1
+}
+
+# Ruling: the target creature, still on the battlefield, can't be the
+# sacrifice ("another"); with nothing else, discard or lose the life.
+scenario "Torment of Venom: the target itself can't be sacrificed" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Torment of Venom"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Torment of Venom" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield B contains "Serra Angel"
+  assert counters "Serra Angel" -1/-1 3
+}
+
+# Ruling: the player may always lose the 3 life instead.
+scenario "Torment of Venom: or discard a card, or take the life loss" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Serra Angel", "Island"
+  hand A: "Torment of Venom"
+  hand B: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Torment of Venom" targeting "Serra Angel"
+  turn 1 B: choose "2"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+  assert life B 20
+}
+
+scenario "Confusion in the Ranks: your creature enters, you pick theirs, and they're exchanged" {
+  battlefield A: "Confusion in the Ranks", 2 "Forest"
+  battlefield B: "Hill Giant", "Serra Angel", "Ornithopter"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  target A: "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Confusion in the Ranks: an opponent's creature enters, and that opponent picks one of yours" {
+  battlefield A: "Confusion in the Ranks", "Hill Giant", "Serra Angel", "Ornithopter"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  target B: "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
+
+# Ruling: it triggers on itself; an opponent's enchantment is exchanged for it.
+scenario "Confusion in the Ranks: entering, it is exchanged for an opponent's enchantment" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant", "Oblivion Ring"
+  hand A: "Confusion in the Ranks"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Confusion in the Ranks"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Confusion in the Ranks"
+  assert battlefield A contains "Oblivion Ring"
+}
+
+scenario "Confusion in the Ranks: nothing sharing a type, nothing happens" {
+  battlefield A: "Confusion in the Ranks", 2 "Forest"
+  battlefield B: "Sol Ring", "Oblivion Ring"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Sol Ring"
+}
+
+# Ruling: protection from every mana value but the chosen one, not just
+# the other two options. The seed fixes the random number: seed 1 gives 3,
+# seed 4 gives 4.
+scenario "Haktos the Unscarred: a spell with the chosen mana value can target it" {
+  seed 1
+  battlefield A: 2 "Mountain", 2 "Plains"
+  battlefield B: 6 "Mountain"
+  hand A: "Haktos the Unscarred"
+  hand B: "Fiery Temper"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Haktos the Unscarred"
+  turn 1 end B: cast "Fiery Temper" targeting "Haktos the Unscarred"
+  run_to turn 2 precombat_main
+  assert graveyard A contains "Haktos the Unscarred"
+}
+
+scenario "Haktos the Unscarred: protection from mana value 1, outside the three options" {
+  seed 1
+  battlefield A: 2 "Mountain", 2 "Plains"
+  battlefield B: 6 "Mountain"
+  hand A: "Haktos the Unscarred"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Haktos the Unscarred"
+  illegal turn 1 end B: cast "Lightning Bolt" targeting "Haktos the Unscarred"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Haktos the Unscarred"
+}
+
+scenario "Haktos the Unscarred: chosen 4, a two-mana spell can't target it but a four-mana one can" {
+  seed 4
+  battlefield A: 2 "Mountain", 2 "Plains"
+  battlefield B: 6 "Mountain"
+  hand A: "Haktos the Unscarred"
+  hand B: "Searing Spear", "Stoke the Flames"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Haktos the Unscarred"
+  illegal turn 1 end B: cast "Searing Spear" targeting "Haktos the Unscarred"
+  turn 1 end B: cast "Stoke the Flames" targeting "Haktos the Unscarred"
+  run_to turn 2 precombat_main
+  assert graveyard A contains "Haktos the Unscarred"
+}
+
+scenario "Myr Battlesphere: enters with four Myr" {
+  battlefield A: 7 "Plains"
+  hand A: "Myr Battlesphere"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Myr Battlesphere"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Myr"
+}
+
+# Ruling: any untapped Myr, not just its tokens; X damage to the player
+# it attacks and +X/+0.
+scenario "Myr Battlesphere: tap two Myr for +2/+0 and 2 damage to the defending player" {
+  battlefield A: "Myr Battlesphere", "Silver Myr", "Iron Myr", "Gold Myr", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Myr Battlesphere"
+  answer A: yes
+  turn 3 declare_attackers A: choose "Silver Myr"
+  turn 3 declare_attackers A: choose "Iron Myr"
+  turn 3 declare_attackers A: choose done
+  run_to turn 3 combat_damage
+  assert power "Myr Battlesphere" 6
+  assert tapped "Silver Myr"
+  assert tapped "Iron Myr"
+  assert untapped "Gold Myr"
+  assert untapped "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 12
+}
+
+scenario "Myr Battlesphere: tapping no Myr does nothing" {
+  battlefield A: "Myr Battlesphere", "Silver Myr"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Myr Battlesphere"
+  answer A: no
+  run_to turn 3 postcombat_main
+  assert untapped "Silver Myr"
+  assert life B 16
+}
+
+scenario "Myr Battlesphere: attacking a planeswalker, the damage goes to it" {
+  battlefield A: "Myr Battlesphere", "Silver Myr"
+  battlefield B: "Garruk Wildspeaker" with 3 loyalty
+  start turn 3 A precombat_main
+  turn 3 A: attack "Myr Battlesphere" at "Garruk Wildspeaker"
+  answer A: yes
+  turn 3 declare_attackers A: choose "Silver Myr"
+  run_to turn 3 declare_blockers
+  assert counters "Garruk Wildspeaker" loyalty 2
+  assert life B 20
+}
+
+scenario "Dementia Sliver: the named card revealed at random is discarded" {
+  battlefield A: "Dementia Sliver"
+  hand B: "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Dementia Sliver" targeting player B
+  turn 3 A: choose "Shock"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Shock"
+  assert hand B count 0
+}
+
+scenario "Dementia Sliver: another name, the card stays" {
+  battlefield A: "Dementia Sliver"
+  hand B: "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Dementia Sliver" targeting player B
+  turn 3 A: choose "Lightning Bolt"
+  run_to turn 3 postcombat_main
+  assert hand B contains "Shock"
+}
+
+# Ruling: every Sliver has the ability.
+scenario "Dementia Sliver: another Sliver has it" {
+  battlefield A: "Dementia Sliver", "Muscle Sliver"
+  hand B: "Fiery Temper"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Muscle Sliver" targeting player B
+  turn 3 A: choose "Fiery Temper"
+  run_to turn 3 postcombat_main
+  assert tapped "Muscle Sliver"
+  assert untapped "Dementia Sliver"
+  assert graveyard B contains "Fiery Temper"
+}
+
+scenario "Dementia Sliver: only during your turn" {
+  battlefield A: "Dementia Sliver"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  illegal turn 2 A: activate "Dementia Sliver" targeting player B
+  run_to turn 2 postcombat_main
+}
+
+scenario "Kheru Lich Lord: pay to return a creature card at random, with flying, trample and haste" {
+  battlefield A: "Kheru Lich Lord", 3 "Swamp"
+  graveyard A: "Hill Giant"
+  start turn 3 A upkeep
+  answer A: yes
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert has "Hill Giant" flying
+  assert has "Hill Giant" trample
+  assert has "Hill Giant" haste
+  run_to turn 3 cleanup
+  assert exile A contains "Hill Giant"
+}
+
+scenario "Kheru Lich Lord: the returned creature is exiled instead of dying" {
+  battlefield A: "Kheru Lich Lord", 3 "Swamp"
+  battlefield B: "Mountain"
+  graveyard A: "Grizzly Bears"
+  hand B: "Lightning Bolt"
+  start turn 3 A upkeep
+  answer A: yes
+  turn 3 precombat_main B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert graveyard A count 0
+}
+
+scenario "Kheru Lich Lord: declining the payment returns nothing" {
+  battlefield A: "Kheru Lich Lord", 3 "Swamp"
+  graveyard A: "Hill Giant"
+  start turn 3 A upkeep
+  answer A: no
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A count 4
+}
+
+# Ruling: the card is chosen at random as the ability resolves (the seed
+# fixes it).
+scenario "Kheru Lich Lord: one card at random among several" {
+  seed 4
+  battlefield A: "Kheru Lich Lord", 3 "Swamp"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Serra Angel"
+  start turn 3 A upkeep
+  answer A: yes
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Serra Angel"
+  assert graveyard A count 2
+}
+
+# Seed 1 wins the flip, seed 2 loses it.
+scenario "Frenetic Sliver: a won flip exiles it until the next end step" {
+  seed 1
+  battlefield A: "Frenetic Sliver"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Frenetic Sliver"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Frenetic Sliver"
+  run_to turn 4 upkeep
+  assert battlefield A contains "Frenetic Sliver"
+}
+
+scenario "Frenetic Sliver: a lost flip sacrifices it, and it stays in the graveyard" {
+  seed 2
+  battlefield A: "Frenetic Sliver"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Frenetic Sliver"
+  run_to turn 4 upkeep
+  assert graveyard A contains "Frenetic Sliver"
+  assert battlefield A count 0
+}
+
+# Ruling: every Sliver has it; the returned permanent is its owner's.
+scenario "Frenetic Sliver: another Sliver, controlled by an opponent, returns under its owner's control" {
+  seed 1
+  battlefield A: "Frenetic Sliver"
+  battlefield B: "Muscle Sliver"
+  start turn 4 B precombat_main
+  turn 4 B: activate "Muscle Sliver"
+  run_to turn 5 upkeep
+  assert battlefield B contains "Muscle Sliver"
+  assert battlefield A contains "Frenetic Sliver"
+}
+
+scenario "Haphazard Bombardment: four chosen permanents get aim counters" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel", "Forest", "Island", "Oblivion Ring"
+  hand A: "Haphazard Bombardment"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Haphazard Bombardment"
+  turn 3 A: choose "Grizzly Bears"
+  turn 3 A: choose "Hill Giant"
+  turn 3 A: choose "Serra Angel"
+  turn 3 A: choose "Forest"
+  run_to turn 3 postcombat_main
+  assert counters "Grizzly Bears" aim 1
+  assert counters "Serra Angel" aim 1
+  assert counters "Forest" aim 1
+  assert counters "Island" aim 0
+}
+
+# Ruling: destroyed at random among those with aim counters, never an
+# indestructible one.
+scenario "Haphazard Bombardment: at your end step one marked permanent is destroyed at random" {
+  battlefield A: "Haphazard Bombardment"
+  battlefield B: "Grizzly Bears" with 1 aim, "Darksteel Myr" with 1 aim, "Hill Giant"
+  start turn 3 A precombat_main
+  run_to turn 4 upkeep
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Darksteel Myr"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Haphazard Bombardment: with one marked permanent left, nothing happens" {
+  battlefield A: "Haphazard Bombardment"
+  battlefield B: "Grizzly Bears" with 1 aim, "Hill Giant"
+  start turn 3 A precombat_main
+  run_to turn 4 upkeep
+  assert battlefield B contains "Grizzly Bears"
+}

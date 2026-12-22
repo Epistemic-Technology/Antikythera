@@ -1693,6 +1693,10 @@ pub enum TargetChooser {
     Opponent,
     /// "that player controls of their choice": the triggering player.
     ThatPlayer,
+    /// "its controller chooses target permanent another player controls"
+    /// (Confusion in the Ranks): the triggering object's controller, as
+    /// it is or last existed.
+    TriggeringController,
 }
 
 /// The player a filter's `that_player` means.
@@ -2565,6 +2569,12 @@ pub enum SameWhat {
     /// creature, as it is or last existed). Filled in by
     /// `GameState::with_same_of`.
     TotalPowerToughness,
+    /// Shares a card type with the triggering object and is controlled by
+    /// a player other than its controller ("target permanent another
+    /// player controls that shares a card type with it", Confusion in the
+    /// Ranks), each as it is or last existed. Only a relation for a
+    /// triggered ability's targets (`GameState::trigger_rel_ok`).
+    SharesTypeOtherController,
 }
 
 /// What a spell must target ("that targets a creature", "that targets you
@@ -2822,7 +2832,8 @@ impl ObjFilter {
             | SameWhat::SameController
             | SameWhat::LesserManaValue
             | SameWhat::NotIt
-            | SameWhat::TotalPowerToughness => {}
+            | SameWhat::TotalPowerToughness
+            | SameWhat::SharesTypeOtherController => {}
         }
         f
     }
@@ -3106,6 +3117,11 @@ pub enum Modification {
     /// (Lavabrink Venturer, layer 6): the source's chosen odd or even
     /// (`Chosen::Parity`) picks the granted protection, even first.
     ProtectionFromChosenParity([AbilityId; 2]),
+    /// "has protection from each mana value other than the chosen number"
+    /// (Haktos the Unscarred, layer 6): the source's `Chosen::Number`
+    /// picks the granted protection, one per number from 0 to 7; a larger
+    /// number (or none) grants none.
+    ProtectionFromOtherNumbers([AbilityId; 8]),
     /// "has protection from the chosen card type" (Serra's Emissary,
     /// layer 6, CR 702.16): the source's chosen card type
     /// (`Chosen::CardType`) picks the granted protection, one per card
@@ -3265,6 +3281,7 @@ impl Modification {
             | Modification::ExiledKeywords(_)
             | Modification::ProtectionFromChosen
             | Modification::ProtectionFromChosenParity(_)
+            | Modification::ProtectionFromOtherNumbers(_)
             | Modification::ProtectionFromChosenType(_)
             | Modification::ProtectionFromColorsYouControl
             | Modification::AddAbility(_)
@@ -7321,6 +7338,11 @@ pub enum Recipient {
     /// that creature", "target creature and each other creature that
     /// shares a color with it").
     TargetAndGroup(usize, u16),
+    /// The source and the `n`th target, each while it can be acted on:
+    /// "this creature and up to one other target creature you control both
+    /// gain your choice of first strike or lifelink" (Ballroom Brawlers),
+    /// one choice for both.
+    SourceAndTarget(usize),
     /// What the source is attached to and every other battlefield object
     /// matching the pool's `g`th filter that shares a creature type with
     /// it (CR 205.3m): "Enchanted creature and other creatures that share
@@ -9215,6 +9237,10 @@ pub enum Effect {
         #[serde(default)]
         discard_n: u8,
         effects: Vec<Effect>,
+        /// "unless they sacrifice another nonland permanent" in a spell
+        /// (Torment of Venom): not the `n`th target.
+        #[serde(default)]
+        except_target: Option<u8>,
     },
     /// "Each opponent may discard a card or sacrifice a permanent of their
     /// choice.", "Each player may discard a card." (CR 608.2d): each
@@ -11944,6 +11970,9 @@ pub enum ChoiceKind {
     /// "choose a number between 0 and 10" (Expel the Interlopers):
     /// `Chosen::Number`, read by the count `CountExpr::ChosenNumber`.
     Number { min: u8, max: u8 },
+    /// "As Haktos enters, choose 2, 3, or 4 at random.": a number from
+    /// `min` to `max` picked by the game, `Chosen::Number`.
+    RandomNumber { min: u8, max: u8 },
     /// "choose a card type other than creature" (CR 205.2a): `Chosen::
     /// CardType`, for "spells of the chosen type"; with `look`, "look at
     /// an opponent's hand, then choose ..." (Arachne, Psionic Weaver).
@@ -13079,6 +13108,9 @@ pub enum Affects {
     /// An opponent of the controller or an object matching a filter ("an
     /// opponent or a permanent an opponent controls").
     OpponentsAnd(ObjFilter),
+    /// Any player or an object matching a filter ("a player or battle",
+    /// Rankle and Torbran).
+    PlayersAnd(ObjFilter),
     /// The spell's `n`th chosen target, locked in when the effect is
     /// created (stored effects only).
     Target(usize),
@@ -13398,6 +13430,7 @@ impl Affects {
             Affects::Objects(f)
             | Affects::YouAnd(f)
             | Affects::OpponentsAnd(f)
+            | Affects::PlayersAnd(f)
             | Affects::OtherThanTarget(f, _)
             | Affects::Chosen(f)
             | Affects::Except(f)
@@ -16944,6 +16977,11 @@ pub struct Mode {
     /// (`CardPool::condition`) holds, judged as the modes are chosen.
     #[serde(default)]
     pub when: Option<u16>,
+    /// "choose one at random" (Outlaws' Merriment, CR 700.2): the game
+    /// picks the mode, among those that can be chosen, as the ability is
+    /// put on the stack; every mode of the ability is marked.
+    #[serde(default)]
+    pub random: bool,
 }
 
 /// How often a mode of an ability may be chosen (`Mode::once`).

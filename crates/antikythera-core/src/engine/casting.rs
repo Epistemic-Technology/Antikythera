@@ -18847,6 +18847,10 @@ impl GameState {
                 let heads = self.first_flips_won(p) || self.flip_one_coin(p);
                 return Chosen::Option(u8::from(!heads));
             }
+            // "choose 2, 3, or 4 at random" (Haktos the Unscarred).
+            ChoiceKind::RandomNumber { min, max } => {
+                return Chosen::Number(rand::Rng::random_range(&mut self.rng, min..=max.max(min)));
+            }
             ChoiceKind::Named(n) => (
                 DecisionKind::ChooseOption { def },
                 (0..usize::from(n)).map(Choice::Mode).collect(),
@@ -20495,6 +20499,12 @@ impl GameState {
                     let i = rand::Rng::random_range(&mut self.rng, 0..all.len());
                     out.push(all[i]);
                 }
+            }
+            // "This creature and up to one other target creature you
+            // control" (Ballroom Brawlers): each as it would be alone.
+            Recipient::SourceAndTarget(i) => {
+                out.extend(self.recipients(ctx, Recipient::Source));
+                out.extend(self.recipients(ctx, Recipient::Target(i)));
             }
             // "Enchanted creature and other creatures that share a creature
             // type with it" (CR 205.3m).
@@ -29173,8 +29183,15 @@ impl GameState {
                 or_life,
                 discard_n,
                 effects,
+                except_target,
             } => {
                 let discards = usize::from((*discard_n).max(1));
+                let excepted = except_target
+                    .and_then(|n| ctx.targets.get(usize::from(n)))
+                    .and_then(|t| match t {
+                        Target::Object(id) => Some(*id),
+                        Target::Player(_) => None,
+                    });
                 let def = self
                     .objects
                     .get(ctx.source)
@@ -29195,6 +29212,7 @@ impl GameState {
                     // penalty.
                     let sacrificable: Vec<Choice> = self
                         .permanents_of(p)
+                        .filter(|id| Some(*id) != excepted)
                         .filter(|id| {
                             self.characteristics(*id).is_some_and(|c| {
                                 filter.matches(*id, p, &c, Some(ctx.source), Some(p))

@@ -195,6 +195,8 @@ like the card; either half may still be cast alone.
 | `exile 1 permanent card from your graveyard at random last, then create tapped token copy of that created card; if the exiled card is land card, repeat this process`; `you may search Plains card to battlefield tapped unshuffled; then if opponent controls more lands, repeat this process once; if you search library this way, shuffle` | "exile a permanent card from your graveyard at random, then create a tapped token that's a copy of that card. If the exiled card is a land card, repeat this process." (Sin, Spira's Punishment); "you may search your library for a Plains card and put it onto the battlefield tapped. Then if an opponent controls more lands than you, repeat this process once. If you search your library this way, shuffle." (Claim Jumper): `repeat this process` inside a condition makes everything before it in the ability, up to and including that sentence, the process (`Effect::RepeatProcessWhile`), done again each time the condition holds as it is reached; `once` allows one more pass at most; after `you may`, `repeat this process any number of times` prints "You may repeat this process any number of times." (Ad Nauseam; wording only, a `you may repeat this process` already asks again each pass). Each pass has a fresh this-way log ("the exiled card" is that pass's; none when it exiled nothing, so an emptied graveyard stops it), but whether the library was searched carries over to a sentence after it. `at random last` prints "from your graveyard at random" rather than "at random from your graveyard" (wording only); `if the exiled card is land card, ...` checks the card the resolution just moved, printed "If the exiled card is a land card". |
 | `exile this then return this to battlefield under an opponent's control` | "Exile Zuko, then return him to the battlefield under an opponent's control." (Zuko, Conflicted): the next opponent in turn order controls it (the game's one opponent with two players). |
 | `choose up to X { mode: ... }`, `choose up to count where graveyard Lesson { mode: ... }`; `choose 3 repeat { mode: ... }`, `choose up to 4 repeat { mode: ... }` | "choose up to X —" (The Ruinous Wrecking Crew: X of the spell the permanent was), "choose up to X, where X is the number of Lesson cards in your graveyard —" (Bumi, King of Three Trials): as `choose up to 2`, two to four modes, the sets of modes numbered as bits then no mode last, but a set of more modes than X is as the modes are chosen (CR 700.2b, a count judged as the ability goes on the stack) can't be chosen; with X 0 only no mode. As a triggered or activated ability's effect. "Choose three. You may choose the same mode more than once." / "Choose up to four. You may choose the same mode more than once." (CR 700.2d): every combination of exactly (`up to`: one to) that many of the modes, a mode repeated allowed, each instance with its own targets, in printed order; numbered in dictionary order of the modes' numbers (two modes, up to four: 1 = 1, 2 = 1+1, 3 = 1+1+1, 4 = 1+1+1+1, 5 = 1+1+1+2, 6 = 1+1+2, 7 = 1+1+2+2, 8 = 1+2, 9 = 1+2+2, 10 = 1+2+2+2, 11 = 2, ..., 14 = 2+2+2+2, then 15 = no mode); at most thirty-two sets. |
+| `choose one at random tokens { mode: create 1 "..." ... }`, `choose one unchosen this turn tokens { ... }` | "choose one at random. Create a red and white creature token with those characteristics." then "• 3/1 Human Warrior with trample and haste." (Outlaws' Merriment), "choose one that hasn't been chosen this turn. Create a creature token with those characteristics." then "• 2/2 white Fox with vigilance." (Genku, Future Shaper): as a triggered or activated ability's effect, modes that each create one token, printed as the token's description without its article and "creature token"; colors every token shares print once in the head. `at random`: the game picks the mode, among those that can be chosen, as the ability is put on the stack (CR 700.2; `Mode::random`, a scenario's `seed` decides it); `unchosen this turn` is `choose one unchosen this turn`'s rule. |
+| `choose 3 { mode: ... }` | "choose three —" (Mishra, Lost to Phyrexia; CR 700.2): exactly that many different modes, more modes than that printed (three or more), as a spell or as a triggered or activated ability's effect. The sets are numbered in dictionary order of their modes' numbers (six modes: 1 = 1+2+3, 2 = 1+2+4, ..., 20 = 4+5+6), each mode with its own targets; at most thirty-two sets. |
 | `choose up to 2 return targets { mode: return target artifact card from your graveyard to hand ... }` | "Choose up to two. Return those cards from your graveyard to your hand." then "• Target artifact card.", "• Target creature card.": modes that are only their targets (Call Damage Control), each written as the return it means; the sets of modes are `choose up to 2`'s, each card returned by its own mode. |
 | `you may pay {1} up to 3 times; when you do, choose up to that much { mode: ... }` | "you may pay {1} up to three times. When you do, choose up to that many —" (Hawkeye, Master Marksman): as `pay ... any times` (the number chosen as it is paid, at most three and what can be paid; none paid is not doing it), and the reflexive ability's modes are `choose up to X`'s with the number paid as X. |
 | `triggered whenever you gain life: you may pay {X} at most that much; if you do, draw X cards` | "Whenever you gain life, you may pay {X}, where X is less than or equal to the amount of life you gained. If you do, draw X cards." (Well of Lost Dreams): X chosen as it is paid, at most the trigger's amount. |
@@ -1810,7 +1812,10 @@ After a reveal or a look at the top card, `if it is ...` is about that
 card instead; so after `you reveals 1 card at random from hand` (printed
 "reveal a card at random from your hand"). `if that card is with chosen
 name card, ...` prints "If that card has the chosen name, ..." (Diviner's
-Lockbox, Magus of the Scroll: the name chosen earlier in the ability).
+Lockbox, Magus of the Scroll: the name chosen earlier in the ability);
+after `target opponent reveals 1 card at random from hand`, `that player
+discards it` prints "that player discards it" (Dementia Sliver: its owner
+discards the revealed card, a discard for madness and the like).
 After `that player reveals hand`, `if with chosen name card is revealed
 this way, ...` ("If a card with the chosen name is revealed this way",
 Isperia the Inscrutable) reads the cards revealed in that hand.
@@ -2182,7 +2187,11 @@ adds that much (CR 614.1a): `replace damage from red permanent you
 control to opponent and permanent an opponent controls: plus 2` prints
 "..., it deals that much damage plus 2 instead." (Torbran); `plus 1 to
 that` adds "to that permanent or player" (`replace damage from other red
-permanent you control to any: plus 1 to that`, Jaya). For life, `replace
+permanent you control to any: plus 1 to that`, Jaya). The recipient
+`player and <filter>` is "a player or <filter>": `this turn, replace
+damage to player and battle: plus 2` prints "If a source would deal damage
+to a player or battle this turn, it deals that much damage plus 2
+instead." (Rankle and Torbran): any player, the controller too. For life, `replace
 you gain life: plus one` prints "If you would gain life, you gain that much
 life plus 1 instead."; `plus count where power` adds a count of the source's, evaluated as the
 damage would be dealt: `replace noncombat damage from permanent you
@@ -2369,8 +2378,13 @@ then shuffled.
 `target opponent loses 3 life unless they sacrifice nonland permanent
 else discard 1 card` prints "... unless they sacrifice a nonland permanent
 of their choice or discard a card" (CR 608.2d; `else`, since `or` would
-start another clause; in a spell, `sacrifice another ...` is an error:
-`another` excludes the source, not the spell's target, Torment of Venom); `each opponent loses 3 life unless each opponent
+start another clause; in a spell, `sacrifice another ...` is other than
+the spell's last target so far: `put 3 -1/-1 counters on target creature;
+its controller loses 3 life unless they sacrifice another nonland
+permanent else discard 1 card` prints "... unless they sacrifice another
+nonland permanent of their choice or discard a card.", Torment of Venom,
+the target not among what can be sacrificed; with no target before it,
+an error); `each opponent loses 3 life unless each opponent
 sacrifices nonland permanent else discards 1 card` prints "... unless that
 player sacrifices ... or discards a card"; `it deals 5 damage to target
 opponent unless target 1 sacrifices creature` prints "... unless that
@@ -4776,7 +4790,12 @@ of creature cards in your graveyard. You choose one of them.", Klaw,
 Sonic Subjugator; scenarios: the
 revealing player's `choose "Card"` lines, then your `discard "Card"`),
 `<who> reveals hand discarding
-nonland card` (Duress: you choose the card; `... nonland card joined`:
+nonland card` (Duress: you choose the card; `target opponent reveals hand
+discarding green or white creature card; you gain count equal toughness of
+the discarded card life` prints "... You choose a green or white creature
+card from it. You gain life equal to that creature card's toughness, then
+that player discards that card.", Talara's Bane: the life is counted from
+the card discarded, nothing happening between the two; `... nonland card joined`:
 "target player reveals their hand, you choose a nonland card from it,
 then that player discards that card", River's Grasp; with `may` and an
 `if you do` sentence after it, "You may choose a nonland card from it. If
@@ -6577,7 +6596,18 @@ chooses that target as the spell or ability is put on the stack, among
 their own permanents with `an opponent controls`; `of their choice` after
 `that player controls` ("destroy target nonartifact creature that player
 controls of their choice", Magus of the Abyss) is the triggering player's
-choice. The controller still controls the spell or ability, so hexproof
+choice; `of its controller choice` is the choice of the triggering
+object's controller (as it is or last existed): `triggered whenever
+artifact or creature or enchantment enters: exchange control of it and
+target permanent another player controls that shares card type with it of
+its controller choice` prints "Whenever an artifact, creature, or
+enchantment enters, its controller chooses target permanent another
+player controls that shares a card type with it. Exchange control of
+those permanents." (Confusion in the Ranks; `another player controls that
+shares card type with it`: controlled by someone other than the
+triggering object's controller and sharing a card type with it, each as
+it is or last existed, as chosen and as the ability resolves). The
+controller still controls the spell or ability, so hexproof
 and the like are judged for them; scenarios script the choice on the
 chooser's target queue (`cast "Evangelize" targeting auto` with `target B:
 "Grizzly Bears"`).
@@ -6736,7 +6766,12 @@ do` then sees:
   +1/+1 count each creature tapped this way` ("tap any number of untapped
   creatures you control. This creature gets +1/+1 until end of turn for
   each creature tapped this way.", Orphans of the Wheat): what it taps is
-  "tapped this way"
+  "tapped this way"; `you may tap any number untapped Myr you control
+  chosen; if you do, this gets +1/+0 count each Myr tapped this way until
+  end of turn and deals count each Myr tapped this way damage to defending
+  player` prints "you may tap X untapped Myr you control. If you do, this
+  creature gets +X/+0 until end of turn and deals X damage to the player or
+  planeswalker it's attacking." (Myr Battlesphere)
 - `sacrifice 1 creature chosen` ("sacrifice a creature")
 - `put 1 flying counter on this or put 1 lifelink counter on this or put
   1 +1/+1 counter on this` ("put a flying, lifelink, or +1/+1 counter on
@@ -7009,10 +7044,19 @@ changes of one recipient's power and toughness print it once: `this gets
 +1/-1 until end of turn or this gets -1/+1 until end of turn` is "This
 creature gets +1/-1 or -1/+1 until end of turn." (Endling; `target
 creature gets +2/-2 ... or target 1 gets -2/+2 ...`: "target creature gets
-+2/-2 or -2/+2 until end of turn", Shaper Parasite), chosen as it
++2/-2 or -2/+2 until end of turn", Shaper Parasite; with one count, `target
+creature gets +1/+1 count where Swamp you control until end of turn or
+target 1 gets -1/-1 count where Swamp you control until end of turn`:
+"Target creature gets +X/+X or -X/-X until end of turn, where X is the
+number of Swamps you control.", Liliana of the Dark Realms), chosen as it
 resolves (`choose "2"` in scenarios). `target creature gains choice of lifelink or
 indestructible` is "gains your choice of lifelink or indestructible until
-end of turn". With none possible nothing happens and `if you do` sees that.
+end of turn"; `this and up to 1 another target creature you control each
+gain choice of first strike or lifelink until end of turn` is "this
+creature and up to one other target creature you control both gain your
+choice of first strike or lifelink until end of turn" (Ballroom Brawlers:
+one choice, both creatures gain it; the source named in full after a
+trigger that named it). With none possible nothing happens and `if you do` sees that.
 After a choice (`return 1 creature card from your graveyard to hand chosen`,
 `put 1 land card from among milled cards into hand chosen`), `if you can't,
 ...` happens only if it found nothing to act on: "Put a land card from among
@@ -7561,6 +7605,16 @@ before the roll; it is the ability's target, chosen as usual.
 the flip, <sentence>`, happens only if the controller wins it (half the
 time: "Create two 1/1 red Elemental creature tokens, then flip a coin. If
 you win the flip, return Molten Birth to its owner's hand.").
+After a conditional flip, `if this on battlefield, flip coin; if you win
+the flip, ...; if you lose the flip, ...` prints "If this permanent is on
+the battlefield, flip a coin. If you win the flip, ... If you lose the
+flip, ..." (Frenetic Sliver): with the condition false nothing is
+flipped, won or lost. A `delayed` sentence right after `if you win the
+flip, <sentence>` is part of what winning does: `if you win the flip,
+exile this; delayed this: return it to battlefield under its owner's
+control at beginning of the next end step` prints "If you win the flip,
+exile this permanent and return it to the battlefield under its owner's
+control at the beginning of the next end step."
 `when you win the flip, <sentences>` and `when you lose the flip,
 <sentences>` after it are reflexive abilities on the result (CR 603.12,
 705.2), each with targets of its own, chosen as it triggers; the first
@@ -7638,6 +7692,16 @@ return this to hand` is "When you roll a natural 20, return this card from
 your graveyard to your hand." (Critical Hit; the die's own result, CR
 706.2).
 
+`choose 4 nonenchantment permanent you don't control chosen; put 1 aim
+counter on each of them` prints "choose four nonenchantment permanents
+you don't control and put an aim counter on each of them." and `triggered
+at beginning of your end step if on battlefield 2 permanent you don't
+control with aim counter: destroy random permanent you don't control
+with aim counter without indestructible` "At the beginning of your end
+step, if two or more permanents you don't control have an aim counter on
+them, destroy one of those permanents at random." (Haphazard Bombardment;
+`without indestructible` is wording only, the ruling's pick among those
+it can destroy).
 At random, too: `choose 3 target nonenchantment permanent; destroy one of
 them at random` ("Choose three target nonenchantment permanents. Destroy
 one of them at random.", Wild Swing) and `choose target nonland permanent
@@ -8996,6 +9060,7 @@ player) pairs.
 | `static you and creature you control: has protection from chosen card type`, `you have protection from chosen name` | "You and creatures you control have protection from the chosen card type." (Serra's Emissary, after `as this enters choose card type`), "You have protection from the chosen card name." (Runed Halo, after `as this enters choose card name`; CR 702.16b-e): `has protection from chosen card type` grants the permanents protection from that card type (layer 6), and the player (with `you and`, or alone) can't be the target of, enchanted by, or dealt damage by anything of the chosen card type or with the chosen name (unless the damage can't be prevented), judged by the source's characteristics or as it last existed. Nothing is protected while nothing is chosen. |
 | `static permanent you control: has ability { triggered once each turn whenever one or more +1/+1 counters put on this: put 1 +1/+1 counter on this }`; `count each Aura you controlled attached to it`; `keywords flying, reach among creature you control` | "Permanents you control have \"Whenever one or more +1/+1 counters are put on this permanent, put an additional +1/+1 counter on it. ...\"" (Cursed Wombat): a counter put on the trigger's own object of the kind it watches prints "an additional"; a grant to plain permanents names "this permanent". "for each Aura you controlled that was attached to it" (Hateful Eidolon): Auras on the triggering object, as they last existed, that you controlled. "the number of abilities from among flying and reach found among creatures you control" (Odric, Blood-Cursed): each listed keyword some matching permanent has, counted once; hexproof from a quality counts as hexproof. |
 | `static this: has protection from chosen quality` | "This creature has protection from each mana value of the chosen quality." (Lavabrink Venturer, after `as this enters choose odd or even`): protection from odd or from even mana values, judged by the source's printed mana value (X as 0; zero is even). |
+| `as this enters choose random number between 2 and 4`; `static this: has protection from other than chosen number` | "As Haktos enters, choose 2, 3, or 4 at random." (the game picks, a `Chosen::Number`; `seed N` in scenarios) and "Haktos has protection from each mana value other than the chosen number.": protection from every mana value below or above it, judged by the source's printed mana value (X as 0); chosen numbers 0 to 7 (none chosen, no protection). |
 | `keywords trample over planeswalkers` | Trample over planeswalkers (CR 702.19c): attacking a planeswalker, blocked or not, its controller divides the damage (`assign "Thrasta, Tempest's Roar" to "Grizzly Bears" 2, "Jace Beleren" 3, player B 2` in scenarios); the planeswalker's controller may be assigned damage only once each blocker has lethal damage and the planeswalker damage equal to its loyalty. |
 | `choose color; this gains hexproof from chosen color until end of turn and can't be blocked by chosen color creature this turn` | "Choose a color. This creature gains hexproof from that color until end of turn and can't be blocked by creatures of that color this turn." (Sungold Sentinel): the color chosen as the ability resolves; each part one of five abilities granted until end of turn (`Effect::HexproofFromChosen`, its abilities hexproof from a color or "can't be blocked by" creatures of it). The second part is optional. |
 | `choose color; another target creature you control gains toxic 1 until end of turn and target 1 gains hexproof from chosen color and can't be blocked by chosen color creature this turn` | "Choose a color. Another target creature you control gains toxic 1 and hexproof from that color until end of turn. It can't be blocked by creatures of that color this turn." (Skrelv, Defector Mite): a keyword grant followed by the chosen-color hexproof on the same creature shares "until end of turn", the block ban its own sentence. |

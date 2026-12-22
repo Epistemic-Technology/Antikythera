@@ -1011,6 +1011,7 @@ impl Fmt {
             Affects::YouAndOr(f) => format!("you andor {}", filter(f)),
             Affects::YouOr(f) => format!("you or {}", filter(f)),
             Affects::OpponentsAnd(f) => format!("opponent and {}", filter(f)),
+            Affects::PlayersAnd(f) => format!("player and {}", filter(f)),
             Affects::Target(i) => self.recipient(Recipient::Target(*i), targets),
             Affects::ThatTarget(i) => self.recipient(Recipient::ThatTarget(*i), targets),
             Affects::Targets(a, n) => self.recipient(Recipient::Targets(*a, *n), targets),
@@ -2409,6 +2410,7 @@ impl Fmt {
             Effect::DrawReveal => "draw 1 card and reveal it".to_string(),
             Effect::DrawAnother => "draw another card".to_string(),
             Effect::DiscardIt => "discard it".to_string(),
+            Effect::ThatPlayerDiscardsIt => "that player discards it".to_string(),
             Effect::IfCard {
                 shares_type: true,
                 then,
@@ -7166,6 +7168,8 @@ impl Fmt {
             Effect::GrantChoice { to, keywords: ks } => {
                 let v = if matches!(to, Recipient::Group(_)) {
                     "gain"
+                } else if matches!(to, Recipient::SourceAndTarget(_)) {
+                    "each gain"
                 } else {
                     "gains"
                 };
@@ -9217,6 +9221,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
                 | crate::ast::SameRef::SacrificedType
                 | crate::ast::SameRef::TriggeringName
                 | crate::ast::SameRef::TriggeringTotalPt
+                | crate::ast::SameRef::OtherPlayerSharesType
         )
     );
     let named = match f.same {
@@ -9388,6 +9393,7 @@ pub fn filter(f: &Filter) -> String {
         let by = match c {
             antikythera_core::card::TargetChooser::Opponent => "opponent",
             antikythera_core::card::TargetChooser::ThatPlayer => "their",
+            antikythera_core::card::TargetChooser::TriggeringController => "its controller",
         };
         return format!("{} of {by} choice", filter(&g));
     }
@@ -10312,6 +10318,9 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         }
         SameRef::TriggeringName => "with same name as that spell".to_string(),
         SameRef::TriggeringTotalPt => "with same total power and toughness".to_string(),
+        SameRef::OtherPlayerSharesType => {
+            "another player controls that shares card type with it".to_string()
+        }
     }
 }
 
@@ -12949,6 +12958,9 @@ fn modification(m: &Mod) -> String {
         Mod::ChosenColor => "set color chosen".to_string(),
         Mod::ProtectionFromChosen => "has protection from chosen color".to_string(),
         Mod::ProtectionFromChosenQuality => "has protection from chosen quality".to_string(),
+        Mod::ProtectionFromOtherNumbers => {
+            "has protection from other than chosen number".to_string()
+        }
         Mod::ProtectionFromChosenType => "has protection from chosen card type".to_string(),
         Mod::ProtectionFromColorsYouControl => {
             "has protection from each color among permanent you control".to_string()
@@ -17039,6 +17051,9 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
             max: u8::MAX,
         } => "number".to_string(),
         ChoiceKind::Number { min, max } => format!("number between {min} and {max}"),
+        ChoiceKind::RandomNumber { min, max } => {
+            format!("random number between {min} and {max}")
+        }
         ChoiceKind::CreatureTypeIn(types) => format!("creature type among {}", types.join(", ")),
         ChoiceKind::CardType { only, .. }
             if only[..] == crate::ast::NONCREATURE_NONLAND_TYPES[..] =>
@@ -17276,6 +17291,13 @@ fn mode_head_dsl(head: crate::ast::ModeHead) -> String {
         crate::ast::ModeHead::Repeat { n, up_to } => {
             format!("choose {}{n} repeat", if up_to { "up to " } else { "" })
         }
+        crate::ast::ModeHead::Exactly(n) => format!("choose {n}"),
+        crate::ast::ModeHead::Characteristics { random } => if random {
+            "choose one at random tokens"
+        } else {
+            "choose one unchosen this turn tokens"
+        }
+        .to_string(),
     }
 }
 

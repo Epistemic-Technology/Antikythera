@@ -1,0 +1,3 @@
+emblem "Liliana of the Dark Realms emblem" {
+  static Swamp you control: has ability { activated {T}: add {B}{B}{B}{B} }
+}

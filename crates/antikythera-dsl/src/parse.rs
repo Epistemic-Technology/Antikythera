@@ -1628,6 +1628,17 @@ impl P {
                 max: u8::MAX,
             });
         }
+        // "choose 2, 3, or 4 at random" (Haktos the Unscarred).
+        if self.eat_words(&["random", "number", "between"]) {
+            let min = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+            self.expect_word("and")?;
+            let max = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+            if min >= max || max - min > 8 {
+                return self
+                    .fail("`choose random number between`: the least first, at most nine numbers");
+            }
+            return Ok(ChoiceKind::RandomNumber { min, max });
+        }
         if self.eat_words(&["number", "between"]) {
             let min = u8::try_from(self.number()?).unwrap_or(u8::MAX);
             self.expect_word("and")?;
@@ -6980,7 +6991,7 @@ impl P {
                     && matches!(effects.as_slice(), [s] if s.label.is_none()
                         && matches!(s.effects.as_slice(), [Effect::Modes(_) | Effect::ModesTwo(_)
                             | Effect::ModesOf(ModeHead::OneOrMore | ModeHead::UpTo(_) | ModeHead::OneOrBoth
-                                | ModeHead::Repeat { .. } | ModeHead::ReturnTargets(_), _)]));
+                                | ModeHead::Repeat { .. } | ModeHead::ReturnTargets(_) | ModeHead::Exactly(_), _)]));
                 if lone_modes {
                     match effects.pop().and_then(|mut s| s.effects.pop()) {
                         Some(Effect::Modes(modes)) => return Ok(Ability::Modal(modes)),
@@ -8853,6 +8864,16 @@ impl P {
                 },
                 3,
             )
+        } else if let Some(Tok::Num(k)) = self.peek_at(1)
+            && *k > 2
+            && self.peek_at(2) == Some(&Tok::LBrace)
+        {
+            (ModeHead::Exactly(u8::try_from(*k).ok()?), 2)
+        } else if w(1, "one") && w(2, "at") && w(3, "random") && w(4, "tokens") {
+            (ModeHead::Characteristics { random: true }, 5)
+        } else if w(1, "one") && w(2, "unchosen") && w(3, "this") && w(4, "turn") && w(5, "tokens")
+        {
+            (ModeHead::Characteristics { random: false }, 6)
         } else if w(1, "one") && w(2, "unchosen") {
             let this_turn = w(3, "this") && w(4, "turn");
             let mut n = if this_turn { 5 } else { 3 };
@@ -12737,6 +12758,7 @@ impl P {
                 or_life: 0,
                 discard_n: 0,
                 effect: Box::new(e),
+                except_target: None,
             });
         }
         // `unless that player discards 2 cards else sacrifices creature or
@@ -12763,6 +12785,7 @@ impl P {
                 or_life: 0,
                 discard_n: n,
                 effect: Box::new(e),
+                except_target: None,
             });
         }
         if sacrifices(self) {
@@ -12788,11 +12811,17 @@ impl P {
             // "unless they sacrifice another nonland permanent" (Torment of
             // Venom): other than the target, but `another` is other than
             // the source, and a spell isn't on the battlefield.
-            if self.in_spell && filter.relation == Relation::Other {
-                return self.fail(
-                    "`unless they sacrifice another` in a spell: `another` excludes the source, not the target; this form isn't supported",
-                );
-            }
+            // In a spell it is other than the spell's last target so far.
+            let except_target = if self.in_spell && filter.relation == Relation::Other {
+                if self.targets.is_empty() {
+                    return self.fail(
+                        "`unless they sacrifice another` in a spell: `another` is other than the spell's target, and there is none",
+                    );
+                }
+                Some(self.targets.len() - 1)
+            } else {
+                None
+            };
             // `else discard 1 card` (`or` would start another clause).
             let or_discard = self.at_word("else")
                 && matches!(self.word_at(1).as_deref(), Some("discard" | "discards"))
@@ -12822,6 +12851,7 @@ impl P {
                 or_life,
                 discard_n: 0,
                 effect: Box::new(e),
+                except_target,
             });
         }
         // "unless that player discards a card": discarding is the payment.
@@ -15732,9 +15762,17 @@ impl P {
                 self.pos += 1;
             }
             let saved = self.subject.take();
-            let s = self.sentence()?;
+            let mut won = vec![self.sentence()?];
+            // "If you win the flip, exile this permanent and return it to
+            // the battlefield ... at the beginning of the next end step."
+            // (Frenetic Sliver): a delayed return right after is part of
+            // what winning does.
+            while self.peek() == Some(&Tok::Semi) && self.word_at(1).as_deref() == Some("delayed") {
+                self.pos += 1;
+                won.push(self.sentence()?);
+            }
             self.subject = saved;
-            return Ok(Effect::IfWonFlip(vec![s]));
+            return Ok(Effect::IfWonFlip(won));
         }
         // `if source is red, ...` in what a prevention does: "If damage
         // from a red source is prevented this way, ..." (Honorable Passage).
@@ -18005,6 +18043,17 @@ impl P {
                     count,
                     who: (explicit || subject != Recipient::You).then_some(subject),
                 })
+            }
+            // "that player discards it" (Dementia Sliver): the card just
+            // revealed from their hand, which its owner discards.
+            "discards"
+                if self.revealed
+                    && subject != Recipient::You
+                    && self.at_word("it")
+                    && !matches!(self.peek_at(1), Some(Tok::Word(_))) =>
+            {
+                self.pos += 1;
+                Ok(Effect::ThatPlayerDiscardsIt)
             }
             "discard" | "discards" => {
                 if let Some(e) = self.discard_all(Some(subject))? {
@@ -31135,7 +31184,10 @@ impl P {
                         | (Some("of"), Some("chosen" | "that"))
                         // `target creature of opponent choice card from your
                         // graveyard` (Mausoleum Turnkey).
-                        | (Some("of"), Some("opponent"))
+                        | (Some("of"), Some("opponent" | "its"))
+                        // `target permanent another player controls that
+                        // shares card type with it` (Confusion in the Ranks).
+                        | (Some("another"), Some("player"))
                 ) || comma_type
                     || (next.as_deref() == Some("or")
                         && !matches!(
@@ -31759,17 +31811,21 @@ impl P {
                 "of" if f.chooser.is_none()
                     && consumed > 0
                     && (self.at_words(&["of", "opponent", "choice"])
+                        || self.at_words(&["of", "its", "controller", "choice"])
                         // "... that player controls of their choice"; an
                         // edict's "of their choice" is the sacrifice's.
                         || (f.that_player.is_some()
                             && self.at_words(&["of", "their", "choice"]))) =>
                 {
+                    let its = self.word_at(1).as_deref() == Some("its");
                     f.chooser = Some(if self.word_at(1).as_deref() == Some("opponent") {
                         antikythera_core::card::TargetChooser::Opponent
+                    } else if its {
+                        antikythera_core::card::TargetChooser::TriggeringController
                     } else {
                         antikythera_core::card::TargetChooser::ThatPlayer
                     });
-                    self.pos += 3;
+                    self.pos += if its { 4 } else { 3 };
                 }
                 "every" => {
                     f.all = true;
@@ -31891,6 +31947,18 @@ impl P {
                         u8::try_from(self.targets.len() - 1).unwrap_or(u8::MAX),
                     ));
                     f.that_another = true;
+                }
+                // "another player controls that shares a card type with
+                // it" (Confusion in the Ranks): against the triggering
+                // object.
+                "another"
+                    if self.at_words(&[
+                        "another", "player", "controls", "that", "shares", "card", "type", "with",
+                        "it",
+                    ]) && f.same.is_none() =>
+                {
+                    self.pos += 9;
+                    f.same = Some(SameRef::OtherPlayerSharesType);
                 }
                 "other" | "another" => {
                     f.relation = Relation::Other;
@@ -34071,6 +34139,10 @@ impl P {
         if self.at_words(&["opponent", "and"]) {
             self.pos += 2;
             return Ok(Affects::OpponentsAnd(self.filter()?));
+        }
+        if self.at_words(&["player", "and"]) {
+            self.pos += 2;
+            return Ok(Affects::PlayersAnd(self.filter()?));
         }
         if self.eat_words(&[
             "that",
@@ -39181,6 +39253,7 @@ impl P {
                 | Affects::YouAnd(_)
                 | Affects::YouAndOr(_)
                 | Affects::YouOr(_)
+                | Affects::PlayersAnd(_)
         ) {
             return self.fail("a damage source is an object, not a player".to_string());
         }
@@ -39565,6 +39638,11 @@ impl P {
                 ]) =>
             {
                 Ok(Mod::ProtectionFromColorsYouControl)
+            }
+            "has" | "have"
+                if self.eat_words(&["protection", "from", "other", "than", "chosen", "number"]) =>
+            {
+                Ok(Mod::ProtectionFromOtherNumbers)
             }
             "has" | "have" if self.granted_mechanic_ahead() => Ok(Mod::AddAbility(Box::new(
                 self.granted_mechanic()?.expect("checked"),

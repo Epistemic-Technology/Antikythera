@@ -2287,6 +2287,16 @@ impl GameState {
                                 .ability
                                 .and_then(|a| a.trigger_player)
                                 .unwrap_or(caster),
+                            crate::card::TargetChooser::TriggeringController => self.objects[spell]
+                                .ability
+                                .and_then(|a| a.trigger_obj)
+                                .and_then(|t| {
+                                    self.objects
+                                        .get(t)
+                                        .or_else(|| self.lki.get(&t).map(|l| &l.object))
+                                        .map(|o| o.controller)
+                                })
+                                .unwrap_or(caster),
                         };
                         // "... they control": that opponent's (CR 601.2c).
                         if by == crate::card::TargetChooser::Opponent
@@ -2693,6 +2703,17 @@ impl GameState {
                     let options = self.mode_options(spell);
                     if options.is_empty() {
                         unreachable!("modal cast offered without a mode with targets");
+                    }
+                    // "choose one at random" (Outlaws' Merriment, CR 700.2):
+                    // the game picks among the modes that can be chosen.
+                    if self
+                        .modes_of(spell)
+                        .is_some_and(|m| m.first().is_some_and(|m| m.random))
+                    {
+                        let i = rand::Rng::random_range(&mut self.rng, 0..options.len());
+                        let choice = options[i].clone();
+                        self.apply_choice(player, choice);
+                        continue;
                     }
                     return StepResult::Decision(Decision {
                         player,

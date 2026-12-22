@@ -1,0 +1,7 @@
+token "3/1 red and white Human Warrior creature with trample and haste" {
+  name "Human Warrior"
+  type Creature — Human Warrior
+  pt 3/1
+  color red white
+  keywords trample, haste
+}

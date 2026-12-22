@@ -1,0 +1,6 @@
+card "Torment of Venom" {
+  oracle_id 9e9a7f0b-ffba-43d6-892a-95fd0b8b39f8
+  cost {2}{B}{B}
+  type Instant
+  spell: put 3 -1/-1 counters on target creature; its controller loses 3 life unless they sacrifice another nonland permanent else discard 1 card
+}

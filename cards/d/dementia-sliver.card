@@ -1,0 +1,7 @@
+card "Dementia Sliver" {
+  oracle_id d09b57c5-255b-41a5-959b-90d0fdc9752c
+  cost {3}{U}{B}
+  type Creature — Sliver
+  pt 3/3
+  static all Sliver: has ability { activated {T}, during your turn: choose card name; target opponent reveals 1 card at random from hand; if that card is with chosen name card, that player discards it }
+}
