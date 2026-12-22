@@ -4550,6 +4550,7 @@ impl Compiler<'_> {
             StaticCond::SourceSuspended => StaticCondition::SourceSuspended,
             StaticCond::SourceInGraveyard => StaticCondition::SourceInGraveyard,
             StaticCond::SourceOnBattlefield => StaticCondition::ThisOnBattlefield,
+            StaticCond::NotOwned => StaticCondition::SourceNotOwned,
             StaticCond::OpponentNoncombatLastTurn => StaticCondition::OpponentNoncombatLastTurn,
             StaticCond::CreatureEnteredLastTurn => StaticCondition::CreatureEnteredLastTurn,
             StaticCond::LostLifeLastTurn { opponent } => {

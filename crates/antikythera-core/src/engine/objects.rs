@@ -3053,6 +3053,9 @@ impl GameState {
                         log.damaged.push(id);
                     }
                 }
+                // Read by "is dealt excess damage" triggers as the event
+                // is emitted.
+                self.damage_excess = amount.saturating_sub(self.lethal_left(id, &c, deathtouch));
                 // CR 120.3c: damage to a planeswalker removes loyalty;
                 // CR 120.3e: damage to a creature is marked on it.
                 if c.is_planeswalker() {

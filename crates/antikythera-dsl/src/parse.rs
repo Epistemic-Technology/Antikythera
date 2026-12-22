@@ -7488,6 +7488,13 @@ impl P {
                     // "Whenever a land enters during your turn": a trigger
                     // condition (CR 603.2).
                     Some(crate::ast::TrigCond::While(StaticCond::DuringYourTurn))
+                } else if self.eat_words(&["during", "combat"]) {
+                    // "When this creature dies during combat" (Cathedral
+                    // Membrane): in any step of the combat phase (CR 506.1),
+                    // judged as the event happens.
+                    Some(crate::ast::TrigCond::While(StaticCond::During(
+                        antikythera_core::card::TurnTime::Combat,
+                    )))
                 } else if self.eat_word("if") {
                     let at = self.pos;
                     if self.eat_words(&["it", "underpaid"]) {
@@ -7519,6 +7526,13 @@ impl P {
                         "this",
                     ]) {
                         Some(crate::ast::TrigCond::OutstatsThat)
+                    } else if self.eat_words(&["it", "was", "enchanted", "or", "equipped"]) {
+                        // "Whenever another nontoken creature you control
+                        // dies, if it was enchanted or equipped" (Koll, the
+                        // Forgemaster): as it last existed (CR 603.10a).
+                        Some(crate::ast::TrigCond::ItIs(crate::ast::ItIs::Filter(
+                            Box::new(was_enchanted_or_equipped()),
+                        )))
                     } else if self.eat_word("it's") {
                         Some(crate::ast::TrigCond::ItIs(crate::ast::ItIs::Filter(
                             Box::new(self.filter()?),
@@ -30500,6 +30514,13 @@ impl P {
             self.targets.push(Target::Spec(TargetSpec::AnyDamaged));
             return Ok(Recipient::Target(self.targets.len() - 1));
         }
+        // "any target other than that permanent" (Toralf, God of Fury):
+        // not the triggering object.
+        if self.eat_words(&["any", "target", "other", "than", "that", "permanent"]) {
+            self.targets
+                .push(Target::Spec(TargetSpec::AnyNotTriggering));
+            return Ok(Recipient::Target(self.targets.len() - 1));
+        }
         if self.eat_words(&["any", "target"]) {
             self.targets.push(Target::Spec(TargetSpec::Any));
             return Ok(Recipient::Target(self.targets.len() - 1));
@@ -34998,7 +35019,13 @@ impl P {
             // "the next turn's upkeep".
             self.eat_word("turn's");
             let w = self.word()?;
-            let Some(step) = step_by_name(&w) else {
+            // "at the beginning of the declare attackers step on your next
+            // turn" (Meandering Towershell).
+            let step = if w == "declare" && self.eat_word("attackers") {
+                Step::DeclareAttackers
+            } else if let Some(step) = step_by_name(&w) {
+                step
+            } else {
                 return self.fail(format!("unknown step `{w}`"));
             };
             self.eat_word("step");
@@ -35159,8 +35186,31 @@ impl P {
                 || self.at_words(&["this", "is", "permanent", "with"])
                 // "When you have 30 or more life" (Rune-Tail, Kitsune
                 // Ascendant).
-                || self.at_words(&["your", "life"]))
+                || self.at_words(&["your", "life"])
+                || self.at_words(&["a", "player", "other", "than", "this", "owner"]))
         {
+            if self.eat_words(&[
+                "a", "player", "other", "than", "this", "owner", "controls", "this",
+            ]) {
+                return Ok(Trigger::State(StaticCond::NotOwned));
+            }
+            // "When there are no creatures on the battlefield" (Porphyry
+            // Nodes), "When there are no cards in your graveyard" (Immortal
+            // Coil).
+            if self.eat_words(&["there", "are", "no", "creature", "on", "battlefield"]) {
+                return Ok(Trigger::State(StaticCond::OnBattlefieldExactly {
+                    filter: Filter {
+                        types: vec![antikythera_core::card::CardType::Creature],
+                        ..Filter::default()
+                    },
+                    n: 0,
+                }));
+            }
+            if self.eat_words(&["there", "are", "no", "cards", "in", "your", "graveyard"]) {
+                return Ok(Trigger::State(StaticCond::Not(Box::new(
+                    StaticCond::CardsInGraveyard(1),
+                ))));
+            }
             return Ok(Trigger::State(self.static_cond()?));
         }
         if self.eat_words(&["you", "gain", "or", "lose", "life"]) {
@@ -40928,5 +40978,16 @@ card "Blood Artist" {
     fn reports_line_numbers() {
         let err = parse("card \"X\" {\n  cost {R}\n  bogus here\n}\n").unwrap_err();
         assert_eq!(err.line, 3);
+    }
+}
+
+/// The filter of "if it was enchanted or equipped" (`TrigCond::ItIs`).
+pub(crate) fn was_enchanted_or_equipped() -> crate::ast::Filter {
+    crate::ast::Filter {
+        status: antikythera_core::card::StatusQuals {
+            enchanted_or_equipped: true,
+            ..Default::default()
+        },
+        ..crate::ast::Filter::default()
     }
 }

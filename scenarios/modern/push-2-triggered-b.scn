@@ -1,0 +1,255 @@
+# Modern cards from the triggered-abilities backlog, second pass
+# (push-2-triggered-b).
+
+scenario "Cathedral Membrane dying in combat deals 6 damage to each creature it blocked" {
+  battlefield A: "Hill Giant", "Serra Angel"
+  battlefield B: "Cathedral Membrane"
+  turn 1 A: attack "Hill Giant", "Serra Angel"
+  turn 1 B: block "Hill Giant" with "Cathedral Membrane"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Cathedral Membrane"
+  assert graveyard A contains "Hill Giant"
+  # Unblocked by it: not dealt damage.
+  assert battlefield A contains "Serra Angel"
+  assert damage "Serra Angel" 0
+}
+
+scenario "Cathedral Membrane destroyed after blocking, before damage, still deals the damage" {
+  # Ruling: it triggers whatever puts it into the graveyard during combat.
+  battlefield A: "Hill Giant"
+  battlefield B: "Cathedral Membrane", "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Cathedral Membrane"
+  turn 1 declare_blockers B: cast "Lightning Bolt" targeting "Cathedral Membrane"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Cathedral Membrane"
+  assert graveyard A contains "Hill Giant"
+  # Still blocked: the Giant dealt no damage to B.
+  assert life B 20
+}
+
+scenario "Cathedral Membrane dying outside combat deals no damage" {
+  battlefield A: "Hill Giant", "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Cathedral Membrane"
+  turn 1 A: cast "Lightning Bolt" targeting "Cathedral Membrane"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Cathedral Membrane"
+  assert battlefield A contains "Hill Giant"
+  assert damage "Hill Giant" 0
+}
+
+scenario "Koll returns an equipped creature that dies" {
+  battlefield A: "Koll, the Forgemaster", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "Koll returns an enchanted creature that dies" {
+  battlefield A: "Koll, the Forgemaster", "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  battlefield B: "Swamp", "Swamp"
+  hand B: "Doom Blade"
+  start turn 2 B
+  turn 2 B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Holy Strength"
+}
+
+scenario "Koll doesn't return a creature that was neither enchanted nor equipped" {
+  battlefield A: "Koll, the Forgemaster", "Grizzly Bears", "Bonesplitter"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Koll returns an enchanted creature destroyed together with its Aura" {
+  battlefield A: "Koll, the Forgemaster", "Grizzly Bears", "Holy Strength" on "Grizzly Bears", 4 "Plains"
+  hand A: "Wrath of God"
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 postcombat_main
+  # Koll dies at the same time and still sees the Bears die (CR 603.10a).
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Koll, the Forgemaster"
+}
+
+scenario "Koll pumps an equipped creature token but not a nontoken creature" {
+  battlefield A: "Koll, the Forgemaster", "Soldier", "Bonesplitter" on "Soldier", "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  run_to turn 1 precombat_main
+  # Bonesplitter +2/+0 and Koll +1/+1.
+  assert pt "Soldier" 4 2
+  # Holy Strength only.
+  assert pt "Grizzly Bears" 3 4
+}
+
+scenario "Koll doesn't pump an unattached creature token" {
+  battlefield A: "Koll, the Forgemaster", "Soldier"
+  run_to turn 1 precombat_main
+  assert pt "Soldier" 1 1
+}
+
+scenario "Immortal Coil prevents damage to you and exiles a card for each 1 prevented" {
+  battlefield A: "Immortal Coil"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Serra Angel", "Shock", "Forest"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A count 2
+  assert exile A count 3
+  assert not game_over
+}
+
+scenario "Immortal Coil prevents all the damage even with too few cards, then you lose" {
+  # Ruling: all of it is prevented; then the empty graveyard loses the game.
+  battlefield A: "Immortal Coil"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to end
+  assert life A 20
+  assert winner B
+}
+
+scenario "Immortal Coil with an empty graveyard loses the game" {
+  battlefield A: "Immortal Coil"
+  run_to end
+  assert winner B
+}
+
+scenario "Immortal Coil exiles two cards from the graveyard to draw" {
+  battlefield A: "Immortal Coil"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  library A: "Shock", "Forest"
+  turn 1 A: activate "Immortal Coil"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert graveyard A count 1
+  assert exile A count 2
+  assert not game_over
+}
+
+scenario "Toralf deals the excess noncombat damage to another target" {
+  battlefield A: "Toralf, God of Fury", "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: trigger "Toralf, God of Fury" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 19
+}
+
+scenario "Toralf can't target the permanent dealt the excess damage" {
+  battlefield A: "Toralf, God of Fury", "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Darksteel Myr"
+  turn 1 A: cast "Lightning Bolt" targeting "Darksteel Myr"
+  illegal turn 1 A: trigger "Toralf, God of Fury" targeting "Darksteel Myr"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Myr"
+}
+
+scenario "Toralf sees excess damage to a planeswalker" {
+  battlefield A: "Toralf, God of Fury", 6 "Mountain"
+  hand A: "Fireball"
+  battlefield B: "Jace Beleren"
+  turn 1 A: cast "Fireball" x 5 targeting "Jace Beleren"
+  turn 1 A: trigger "Toralf, God of Fury" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 18
+}
+
+scenario "Toralf ignores excess combat damage" {
+  battlefield A: "Toralf, God of Fury"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Toralf, God of Fury"
+  turn 1 B: block "Toralf, God of Fury" with "Grizzly Bears"
+  turn 1 A: assign "Toralf, God of Fury" to "Grizzly Bears" 5
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "Toralf ignores excess damage to your own creature" {
+  battlefield A: "Toralf, God of Fury", "Grizzly Bears", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "Toralf's Hammer gives a legendary creature +3/+0 and deals 3 damage as it returns to hand" {
+  battlefield A: "Isamaru, Hound of Konda", "Grizzly Bears", 6 "Mountain"
+  hand A: "Toralf's Hammer"
+  turn 1 A: cast "Toralf's Hammer"
+  turn 1 A: activate "Toralf's Hammer" targeting "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: check pt "Isamaru, Hound of Konda" 5 2
+  turn 1 A: activate "Isamaru, Hound of Konda" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand A contains "Toralf's Hammer"
+  assert pt "Isamaru, Hound of Konda" 2 2
+}
+
+scenario "Toralf's Hammer gives a nonlegendary creature no bonus" {
+  battlefield A: "Grizzly Bears", 4 "Mountain"
+  hand A: "Toralf's Hammer"
+  turn 1 A: cast "Toralf's Hammer"
+  turn 1 A: activate "Toralf's Hammer" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Bronze Bombshell stolen: the new controller sacrifices it and is dealt 7 damage" {
+  battlefield A: "Bronze Bombshell"
+  battlefield B: 3 "Mountain"
+  hand B: "Act of Treason"
+  start turn 2 B
+  turn 2 B: cast "Act of Treason" targeting "Bronze Bombshell"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Bronze Bombshell"
+  assert life B 13
+  assert life A 20
+}
+
+scenario "Bronze Bombshell under its owner's control does nothing" {
+  battlefield A: "Bronze Bombshell"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Bronze Bombshell"
+  assert life A 20
+}
+
+scenario "Meandering Towershell returns attacking on its controller's next turn" {
+  battlefield A: "Meandering Towershell"
+  turn 1 A: attack "Meandering Towershell"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Meandering Towershell"
+  assert life B 20
+  run_to turn 2 postcombat_main
+  # Not on B's turn.
+  assert exile A contains "Meandering Towershell"
+  run_to turn 3 combat_damage
+  assert battlefield A contains "Meandering Towershell"
+  assert tapped "Meandering Towershell"
+  run_to turn 3 postcombat_main
+  assert life B 15
+  # It entered attacking and wasn't declared as an attacker: no trigger.
+  assert battlefield A contains "Meandering Towershell"
+}

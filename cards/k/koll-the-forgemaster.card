@@ -1,0 +1,8 @@
+card "Koll, the Forgemaster" {
+  oracle_id 344dc8b0-302a-4721-99b6-5a6626a349c1
+  cost {R}{W}
+  type Legendary Creature — Dwarf Warrior
+  pt 2/2
+  triggered whenever another nontoken creature you control dies if it was enchanted or equipped: return it to hand
+  static creature token you control with aura or equipment: gets +1/+1
+}

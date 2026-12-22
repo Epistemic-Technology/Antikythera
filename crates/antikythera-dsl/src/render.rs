@@ -4723,7 +4723,8 @@ fn target_noun(t: &Target) -> String {
             TargetSpec::Any
             | TargetSpec::AnyOther
             | TargetSpec::AnyOtherHost
-            | TargetSpec::AnyDamaged => {
+            | TargetSpec::AnyDamaged
+            | TargetSpec::AnyNotTriggering => {
                 "permanent or player".to_string()
             }
             TargetSpec::Creature
@@ -4872,6 +4873,7 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::Any => "any target",
         TargetSpec::AnyOther | TargetSpec::AnyOtherHost => "any other target",
         TargetSpec::AnyDamaged => "any target that was dealt damage this turn",
+        TargetSpec::AnyNotTriggering => "any target other than that permanent",
         TargetSpec::Creature | TargetSpec::CreatureWithSubtype(_) => "target creature",
         TargetSpec::PlayerOrPlaneswalker => "target player or planeswalker",
         TargetSpec::PlayerOrBattle => "target player or battle",
@@ -32693,6 +32695,7 @@ fn step_name(step: Step, whose: Who) -> String {
         Step::Draw => "draw step",
         Step::BeginningOfCombat => "combat",
         Step::End => "end step",
+        Step::DeclareAttackers => "declare attackers step",
         _ => "step",
     };
     match whose {
@@ -37600,6 +37603,13 @@ fn prevented_this_way(s: &str, for_each_first: bool) -> String {
             "draws that many cards",
             &format!("draws cards equal to {WAY}"),
         );
+    // "Exile a card from your graveyard for each 1 damage prevented this
+    // way." (Immortal Coil): a card at a time, so as many as there are.
+    let s = s.replacen(
+        "Repeat the following process that many times. Exile a card from your graveyard.",
+        "Exile a card from your graveyard for each 1 damage prevented this way.",
+        1,
+    );
     s.split_inclusive(". ")
         .map(|sentence| {
             let (body, end) = match (sentence.strip_suffix(". "), sentence.strip_suffix('.')) {
@@ -40838,6 +40848,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 if *n == 1 { "is" } else { "are" }
             )
         }
+        StaticCond::OnBattlefieldExactly { filter, n: 0 } => format!(
+            "there are no {} on the battlefield",
+            filter_phrase(filter, card, true)
+        ),
         StaticCond::OnBattlefieldExactly { filter, n } => format!(
             "there {} exactly {} {} on the battlefield",
             if *n == 1 { "is" } else { "are" },
@@ -41627,6 +41641,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         {
             "that cost wasn't paid".to_string()
         }
+        StaticCond::Not(a) if **a == StaticCond::CardsInGraveyard(1) => {
+            "there are no cards in your graveyard".to_string()
+        }
         StaticCond::Not(a) => format!("not ({})", static_cond_text(a, card)),
         StaticCond::FlashPay(n) => format!("you pay {{{n}}} more to cast it"),
         StaticCond::FlashBehold => {
@@ -42121,6 +42138,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::SourceSuspended => "this card is suspended".to_string(),
         StaticCond::SourceInGraveyard => "this card is in your graveyard".to_string(),
         StaticCond::SourceOnBattlefield => format!("{} is on the battlefield", this_ref(card)),
+        StaticCond::NotOwned => {
+            format!("a player other than {}'s owner controls it", this_ref(card))
+        }
         StaticCond::OpponentNoncombatLastTurn => {
             "an opponent was dealt noncombat damage last turn".to_string()
         }
@@ -43847,6 +43867,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 // "if that creature has greater power or toughness than
                 // this creature" (Evolving Adaptive).
                 Some(crate::ast::TrigCond::ItIs(i)) => match i {
+                    crate::ast::ItIs::Filter(f)
+                        if **f == crate::parse::was_enchanted_or_equipped() =>
+                    {
+                        out.push_str(", if it was enchanted or equipped");
+                    }
                     // "if it shares a card type with the exiled card"
                     // (Cemetery Protector).
                     crate::ast::ItIs::Filter(f)
@@ -44015,6 +44040,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 }
                 Some(crate::ast::TrigCond::While(StaticCond::DuringYourTurn)) => {
                     out.push_str(" during your turn");
+                }
+                // "When this creature dies during combat".
+                Some(crate::ast::TrigCond::While(StaticCond::During(
+                    antikythera_core::card::TurnTime::Combat,
+                ))) => {
+                    out.push_str(" during combat");
                 }
                 // "Whenever this creature saddles a Mount or crews a Vehicle
                 // during your main phase".
@@ -44472,6 +44503,27 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 out.truncate(out.len() - 2);
                 out.push_str(" and ");
                 text = text["if ".len()..].to_string();
+            }
+            // "When a player other than this creature's owner controls it,
+            // that player sacrifices it. If the player does, this creature
+            // deals 7 damage to the player." (Bronze Bombshell): the player
+            // is the ability's controller.
+            if matches!(trigger, Trigger::State(StaticCond::NotOwned))
+                && let Some(rest) = text.strip_prefix("sacrifice this creature. If you do, it deals ")
+                && let Some(n) = rest.strip_suffix(" damage to you.")
+            {
+                text = format!(
+                    "that player sacrifices it. If the player does, this creature deals {n} damage to the player."
+                );
+            }
+            // "Toralf deals damage equal to the excess to any target other
+            // than that permanent." (Toralf, God of Fury).
+            if matches!(trigger, Trigger::DealtExcess { .. }) {
+                text = text.replacen(
+                    " deals that much damage to ",
+                    " deals damage equal to the excess to ",
+                    1,
+                );
             }
             out.push_str(&mana_trigger_body(trigger, text, card));
             // "Whenever an opponent sacrifices a nontoken permanent or

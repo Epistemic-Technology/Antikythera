@@ -1515,6 +1515,10 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                         }))
             }),
         StaticCondition::SourceOnBattlefield => work.index.get(&source).is_some(),
+        StaticCondition::SourceNotOwned => state
+            .objects
+            .get(source)
+            .is_some_and(|o| o.owner != o.controller),
         StaticCondition::SourceModified => {
             let has = |id: ObjId, sub: crate::card::Subtype| {
                 work.index

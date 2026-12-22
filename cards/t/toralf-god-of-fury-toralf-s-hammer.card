@@ -1,0 +1,16 @@
+card "Toralf, God of Fury // Toralf's Hammer" {
+  oracle_id fffcb71f-e802-436e-917d-eaa6607ab74f
+  layout modal_dfc
+  cost {2}{R}{R}
+  type Legendary Creature — God
+  pt 5/4
+  keywords trample
+  triggered whenever creature or planeswalker an opponent controls is dealt excess noncombat damage: this deals that much damage to any target other than that permanent
+  face "Toralf's Hammer" {
+    cost {1}{R}
+    type Legendary Artifact — Equipment
+    static equipped: has ability { activated {1}{R}, {T}, unattach granter: granter as it deals 3 damage to any target; return granter to hand }
+    static equipped: gets +3/+0 as long as attached is legendary
+    equip {1}{R}
+  }
+}

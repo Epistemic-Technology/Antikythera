@@ -5804,6 +5804,10 @@ pub enum StaticCondition {
     /// object (CR 400.7), is on the battlefield (no last known
     /// information).
     SourceOnBattlefield,
+    /// "When a player other than this creature's owner controls it"
+    /// (Bronze Bombshell, a state trigger, CR 603.8): the source's
+    /// controller isn't its owner.
+    SourceNotOwned,
     /// "If it entered under your control" after a delayed trigger returns
     /// the object it is about (Phelia, Exuberant Shepherd): what that
     /// object became (CR 400.7) is on the battlefield under your control.
@@ -7135,6 +7139,9 @@ pub enum TargetSpec {
     /// "any target that was dealt damage this turn" (Needle Drop): as
     /// `Any`, but only a player or permanent dealt damage this turn.
     AnyDamaged,
+    /// "any target other than that permanent" (Toralf, God of Fury): as
+    /// `Any`, but not the triggering object (`GameState::trigger_rel_ok`).
+    AnyNotTriggering,
     /// "target player who lost life this turn" (Rix Maadi Guildmage; CR
     /// 119.3: `TurnEvent::LifeLost`).
     PlayerLostLife,
