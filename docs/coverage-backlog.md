@@ -1344,13 +1344,14 @@ open faults are in `KNOWN-ISSUES.md`.
   Air Nomad Student; Aggression; Angel's Trumpet; Wolverine, Best There Is;
   Sea Troll; Heat Stroke; Thijarian Witness; Mongrel Pack; Boxing Ring; Shape
   of the Wiitigo (since your last upkeep); Intrepid Ace.
-- **Forced attacks aimed at a player or planeswalker, or for a set time.** [9]
-  A creature must attack a named player or planeswalker, not merely attack, or
-  the requirement lasts for one combat. Cards: Alluring Siren; Public Enemy
-  ("attack <a player> each combat"); Gideon Jura (this planeswalker); Kardur,
-  Doomscourge ("a player other than you" until your next turn); Trove of
-  Temptation; Sizzling Soloist (during the next combat); Silver Surfer,
-  Galactus's Herald; The Brothers' War; Galactus, Devourer of Worlds.
+- **Forced attacks aimed at a player or planeswalker, or for a set time.** [6]
+  Requirements a resolving ability leaves are in (`demand ... attack you|this|any
+  this turn|next turn|until your next turn`, `GameState::attack_demands`);
+  what is left are static ones on an Aura or Equipment, one-combat spans and
+  choices. Cards: Public Enemy ("attack <a player> each combat", a static on
+  an Aura); Trove of Temptation (static); Sizzling Soloist (during the next
+  combat); Silver Surfer, Galactus's Herald; The Brothers' War; Galactus,
+  Devourer of Worlds.
 - **Attack taxes for a turn or with a filter.** [9] Cards: War Tax; War
   Cadence; Forbidding Spirit; Nils, Discipline Enforcer; Elephant Grass;
   Norn's Annex; Reclamation; Flooded Woodlands; Onakke Oathkeeper.
@@ -1377,9 +1378,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Explorer; Ordruun Mentor; Soaring Lightbringer; Long-Range Sensor.
 - **A cap on the number of attackers.** [3] No more than one or two attackers.
   Cards: Crawlspace; Caverns of Despair; Dueling Grounds.
-- **Battalion-style attack triggers with a filter.** [3] "Whenever this and at
+- **Battalion-style attack triggers with a filter.** [2] "Whenever this and at
   least two other creatures attack" where the other attackers carry a filter.
-  Cards: Kytheon, Hero of Akros; Odric, Master Tactician; Creepy Puppeteer.
+  (`this and 2 others attacked this combat` is in, an intervening-if.) Cards:
+  Odric, Master Tactician; Creepy Puppeteer.
 - **Non-mana attack costs.** [3] A cost to attack that is not mana: returning
   an enchantment, paying life or Phyrexian mana, sacrificing lands. Cards:
   Floodtide Serpent; Norn's Annex; Leviathan.
@@ -1413,8 +1415,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Moraug, Fury of Akoum.
 - **A condition that a creature is attacking a battle.** [1] "If it's
   attacking a battle." Cards: Rampaging Geoderm.
-- **"Creatures that player controls can't attack this turn".** [1] An attack
-  ban on a player's creatures set by an effect. Cards: Oriss, Samite Guardian.
 - **"Can't be blocked except by three or more creatures" with a counter
   replacement.** [1] The card also replaces a countered spell's fate. Cards:
   Guile.

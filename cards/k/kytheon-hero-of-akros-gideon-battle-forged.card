@@ -1,0 +1,21 @@
+card "Kytheon, Hero of Akros // Gideon, Battle-Forged" {
+  oracle_id e49d745c-5130-4b54-bcbb-643b08528456
+  layout transform
+  cost {W}
+  type Legendary Creature — Human Soldier
+  pt 2/1
+  short_name "Kytheon"
+  pronoun he
+  triggered at end of combat if this and 2 others attacked this combat: exile this then return this to battlefield transformed under its owner's control
+  activated {2}{W}: this gains indestructible until end of turn
+  face "Gideon, Battle-Forged" {
+    type Legendary Planeswalker — Gideon
+    loyalty 3
+    color white
+    short_name "Gideon"
+    pronoun he
+    loyalty +2: demand up to 1 target creature an opponent controls attack this next turn
+    loyalty +1: until your next turn, target creature gains indestructible; untap that creature
+    loyalty 0: until end of turn, this becomes 4/4 Human Soldier creature with indestructible; prevent all damage to this this turn
+  }
+}

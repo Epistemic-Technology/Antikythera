@@ -3934,6 +3934,18 @@ impl Compiler<'_> {
             StaticCond::UnlockedDoors(n) => StaticCondition::UnlockedDoors(*n),
             StaticCond::UnlockedDoorNames(n) => StaticCondition::UnlockedDoorNames(*n),
             StaticCond::AttackedWith(f) => listed(TurnEvent::Attacked, self.filter(f), 1, false),
+            // The source among them: N others and it make N + 1.
+            StaticCond::ThisAndOthersAttacked(n) => StaticCondition::And(
+                Box::new(StaticCondition::SourceHistory(
+                    antikythera_core::card::SourceHistory::AttackedThisCombat,
+                )),
+                Box::new(listed(
+                    TurnEvent::CombatAttacked,
+                    ObjFilter::creatures(),
+                    n + 1,
+                    false,
+                )),
+            ),
             StaticCond::AttackedThisCombat(fs) => fs
                 .iter()
                 .map(|f| listed(TurnEvent::CombatAttacked, self.filter(f), 1, false))
@@ -6793,7 +6805,7 @@ impl Compiler<'_> {
                     }
                 });
             }
-            Effect::CantAttackThisTurn { who } => {
+            Effect::CantAttackThisTurn { who } | Effect::CreaturesCantAttackThisTurn { who } => {
                 out.push(CoreEffect::CantAttackThisTurn { who: r(*who) });
             }
             Effect::CantAttackYouThisTurn { who } => {
@@ -7088,6 +7100,24 @@ impl Compiler<'_> {
             Effect::ExtraLandPlays(n) => out.push(CoreEffect::ExtraLandPlays(*n)),
             Effect::FaceDownSpellsLess(n) => out.push(CoreEffect::FaceDownSpellsLess(*n)),
             Effect::Goad { what, .. } => out.push(CoreEffect::Goad { what: r(*what) }),
+            Effect::AttackDemand {
+                who,
+                of_player,
+                aim,
+                span,
+            } => {
+                use antikythera_core::card::DemandWho;
+                let who = match who {
+                    None => DemandWho::Opponents,
+                    Some(w) if *of_player => DemandWho::CreaturesOf(r(*w)),
+                    Some(w) => DemandWho::Creature(r(*w)),
+                };
+                out.push(CoreEffect::AttackDemand {
+                    who,
+                    aim: *aim,
+                    span: *span,
+                });
+            }
             Effect::ExileOnLeave { what, .. } => {
                 out.push(CoreEffect::ExileOnLeave { what: r(*what) });
             }

@@ -1,0 +1,8 @@
+card "Oriss, Samite Guardian" {
+  oracle_id 8d6e0dab-400a-4761-8343-92c7eb7e8735
+  cost {1}{W}{W}
+  type Legendary Creature — Human Cleric
+  pt 1/3
+  activated {T}: prevent all damage to target creature this turn
+  label "Grandeur" activated discard other named this card: target player can't cast spells this turn, and creatures of target 1 can't attack this turn
+}

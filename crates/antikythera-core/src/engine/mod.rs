@@ -691,6 +691,7 @@ impl GameState {
             pairs: Vec::new(),
             splices: Vec::new(),
             goads: Vec::new(),
+            attack_demands: Vec::new(),
             turn_number: 0,
             resolutions_this_turn: 0,
             next_spell_less: [0; 4],
@@ -2306,13 +2307,16 @@ impl GameState {
                         .eligible_attackers(player)
                         .filter(|id| !chosen.contains(id))
                         .collect();
-                    // CR 508.1d: creatures that attack each combat if able.
+                    // CR 508.1d: creatures that attack each combat if able,
+                    // and those a resolved effect requires to attack
+                    // (`attack_demands`).
                     let must: Vec<ObjId> = eligible
                         .iter()
                         .copied()
                         .filter(|id| {
                             self.characteristics(*id)
                                 .is_some_and(|c| c.has(Keyword::MustAttack))
+                                || self.attack_demand(*id).is_some()
                         })
                         .collect();
                     if incremental {
@@ -2463,6 +2467,13 @@ impl GameState {
                             Choice::AttackTarget(t) => !self.attack_banned(attacker, *t),
                             _ => true,
                         });
+                    }
+                    // "attacks you if able", "attack Gideon Jura if able"
+                    // (CR 508.1d): only that, while it can be attacked.
+                    if let Some(Some(aim)) = self.attack_demand(attacker)
+                        && options.contains(&Choice::AttackTarget(aim))
+                    {
+                        options.retain(|c| *c == Choice::AttackTarget(aim));
                     }
                     // "No more than one creature can attack this
                     // planeswalker each combat." (Tomik, Orzhov Lawmage):
@@ -5713,6 +5724,38 @@ impl GameState {
             if !self.goads.is_empty() {
                 let p = self.active_player;
                 self.goads.retain(|(_, by)| *by != p);
+            }
+            // Attack requirements (CR 508.1d): "this turn" ones end, a
+            // "next turn" one begins in the turn of the player whose
+            // creatures it binds (of whoever controls the creature then)
+            // and ends after it, "until your next turn" ones end.
+            if !self.attack_demands.is_empty() {
+                use crate::card::DemandSpan;
+                let (p, turn) = (self.active_player, self.turn_number);
+                let objects = &self.objects;
+                self.attack_demands.retain_mut(|d| match d.span {
+                    DemandSpan::ThisTurn => false,
+                    DemandSpan::UntilYourNextTurn => d.by != p,
+                    DemandSpan::NextTurn => {
+                        if d.started.is_some() {
+                            return false;
+                        }
+                        let theirs = match d.creature {
+                            Some(c) => objects
+                                .get(c)
+                                .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p),
+                            None => d.player == p,
+                        };
+                        if theirs && turn > d.created {
+                            d.started = Some(turn);
+                        }
+                        // A creature gone from the battlefield is a new
+                        // object if it returns (CR 400.7).
+                        d.creature.is_none_or(|c| {
+                            objects.get(c).is_some_and(|o| o.zone == Zone::Battlefield)
+                        })
+                    }
+                });
             }
             if !self.temp_copies.is_empty() {
                 self.end_temp_copies(Some(self.active_player));

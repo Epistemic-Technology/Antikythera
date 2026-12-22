@@ -1383,6 +1383,24 @@ pub struct Attacker {
     pub blocked: bool,
 }
 
+/// An attack requirement (`GameState::attack_demands`).
+#[derive(Copy, Clone, Debug)]
+pub struct AttackDemand {
+    /// One creature, or (`None`) each creature `player` controls.
+    pub creature: Option<ObjId>,
+    pub player: PlayerId,
+    /// What it must attack if able: a player or a planeswalker; `None`,
+    /// anything.
+    pub aim: Option<Target>,
+    pub span: crate::card::DemandSpan,
+    /// The player whose next turn ends an `UntilYourNextTurn` one.
+    pub by: PlayerId,
+    /// The turn it was made in.
+    pub created: u32,
+    /// For a `NextTurn` one, the turn it applies in, once begun.
+    pub started: Option<u32>,
+}
+
 /// A block declared this turn (`GameState::blocks_this_turn`).
 #[derive(Copy, Clone, Debug)]
 pub struct BlockRecord {
@@ -3009,6 +3027,9 @@ pub struct GameState {
     /// is an ordinary until-your-next-turn effect, this list the
     /// requirement to attack a player other than the goader (701.15b).
     pub goads: Vec<(ObjId, PlayerId)>,
+    /// Attack requirements made by resolved spells and abilities
+    /// (`Effect::AttackDemand`, CR 508.1d).
+    pub attack_demands: Vec<AttackDemand>,
     pub turn_number: u32,
     /// Spells and abilities that have resolved this turn; at
     /// `MAX_RESOLUTIONS_PER_TURN` the game is a draw.
@@ -10537,6 +10558,55 @@ impl GameState {
             CombatWith::BlockingOrBlockedBy => blocking() || blocked_by(),
             CombatWith::Crewed | CombatWith::Saddled | CombatWith::CrewedBy => false,
         }
+    }
+
+    /// The attack requirement on `id` this turn (CR 508.1d), if any: what
+    /// it must attack (`None`, anything). One aimed at something its
+    /// controller can't attack doesn't apply (Gideon Jura's ruling: "may
+    /// have it attack you, another one of your planeswalkers, or nothing
+    /// at all").
+    #[allow(clippy::option_option)] // "no requirement" differs from "attack anything"
+    pub fn attack_demand(&self, id: ObjId) -> Option<Option<Target>> {
+        if self.attack_demands.is_empty() {
+            return None;
+        }
+        let controller = self.objects.get(id)?.controller;
+        if controller != self.active_player {
+            return None;
+        }
+        let defender = self.opponent(controller);
+        let mut out = None;
+        for d in &self.attack_demands {
+            let now = match d.span {
+                crate::card::DemandSpan::ThisTurn => d.created == self.turn_number,
+                crate::card::DemandSpan::NextTurn => d.started == Some(self.turn_number),
+                crate::card::DemandSpan::UntilYourNextTurn => true,
+            };
+            let whose = match d.creature {
+                Some(c) => c == id,
+                None => d.player == controller,
+            };
+            if !now || !whose {
+                continue;
+            }
+            let aim_ok = match d.aim {
+                None => true,
+                Some(Target::Player(p)) => p == defender,
+                Some(Target::Object(pw)) => self.objects.get(pw).is_some_and(|o| {
+                    o.zone == Zone::Battlefield
+                        && o.controller == defender
+                        && self
+                            .characteristics(pw)
+                            .is_some_and(|c| c.is_planeswalker())
+                }),
+            };
+            if aim_ok {
+                if d.aim.is_some() || out.is_none() {
+                    out = Some(d.aim);
+                }
+            }
+        }
+        out
     }
 
     /// `ObjFilter::blocked_with` for `id`: a block of the kind or with

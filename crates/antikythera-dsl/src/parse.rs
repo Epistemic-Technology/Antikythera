@@ -9676,6 +9676,12 @@ impl P {
                 return Ok(StaticCond::SourceHistory { what: *what, not });
             }
         }
+        if self.at_words(&["this", "and"]) && matches!(self.peek_at(2), Some(Tok::Num(_))) {
+            self.pos += 2;
+            let n = self.number()?;
+            self.expect_words(&["others", "attacked", "this", "combat"])?;
+            return Ok(StaticCond::ThisAndOthersAttacked(n));
+        }
         if self.eat_words(&["all", "four", "bent", "this", "turn"]) {
             return Ok(StaticCond::AllFourBent);
         }
@@ -24963,6 +24969,49 @@ impl P {
                 Ok(Effect::ExileOnLeave {
                     what,
                     granted: self.eat_word("granted"),
+                })
+            }
+            // "Target creature an opponent controls attacks you this turn
+            // if able." (Alluring Siren), "During target opponent's next
+            // turn, creatures that player controls attack Gideon Jura if
+            // able.", Kardur, Doomscourge's "until your next turn, ...".
+            "creatures" if self.at_word("of") => {
+                self.pos += 1;
+                let who = self.recipient()?;
+                self.expect_words(&["can't", "attack", "this", "turn"])?;
+                Ok(Effect::CreaturesCantAttackThisTurn { who })
+            }
+            "demand" => {
+                use antikythera_core::card::{DemandAim, DemandSpan};
+                let (who, of_player) = if self.eat_words(&["opponent", "creatures"]) {
+                    (None, false)
+                } else if self.eat_words(&["creatures", "of"]) {
+                    (Some(self.recipient()?), true)
+                } else {
+                    (Some(self.recipient()?), false)
+                };
+                self.expect_word("attack")?;
+                let aim = if self.eat_word("you") {
+                    DemandAim::You
+                } else if self.eat_word("this") {
+                    DemandAim::Source
+                } else {
+                    self.expect_word("any")?;
+                    DemandAim::Any
+                };
+                let span = if self.eat_words(&["this", "turn"]) {
+                    DemandSpan::ThisTurn
+                } else if self.eat_words(&["next", "turn"]) {
+                    DemandSpan::NextTurn
+                } else {
+                    self.expect_words(&["until", "your", "next", "turn"])?;
+                    DemandSpan::UntilYourNextTurn
+                };
+                Ok(Effect::AttackDemand {
+                    who,
+                    of_player,
+                    aim,
+                    span,
                 })
             }
             "goad" => {

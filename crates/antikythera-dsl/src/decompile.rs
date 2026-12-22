@@ -2164,6 +2164,20 @@ impl Decompiler<'_> {
             },
             CoreEffect::ExtraLandPlays(n) => Effect::ExtraLandPlays(*n),
             CoreEffect::FaceDownSpellsLess(n) => Effect::FaceDownSpellsLess(*n),
+            CoreEffect::AttackDemand { who, aim, span } => {
+                use antikythera_core::card::DemandWho;
+                let (who, of_player) = match who {
+                    DemandWho::Opponents => (None, false),
+                    DemandWho::CreaturesOf(w) => (Some(r(*w)), true),
+                    DemandWho::Creature(w) => (Some(r(*w)), false),
+                };
+                Effect::AttackDemand {
+                    who,
+                    of_player,
+                    aim: *aim,
+                    span: *span,
+                }
+            }
             CoreEffect::Goad { what } => Effect::Goad {
                 what: r(*what),
                 spelled: false,

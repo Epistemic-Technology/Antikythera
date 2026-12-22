@@ -1,0 +1,10 @@
+card "Gideon Jura" {
+  oracle_id 7340dbcb-4b26-4038-be8c-a89e76294221
+  cost {3}{W}{W}
+  type Legendary Planeswalker — Gideon
+  loyalty 6
+  pronoun he
+  loyalty +2: demand creatures of target opponent attack this next turn
+  loyalty -2: destroy target tapped creature
+  loyalty 0: until end of turn, this becomes 6/6 Human Soldier creature; prevent all damage to this this turn
+}

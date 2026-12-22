@@ -177,3 +177,147 @@ scenario "Error counters a multicolored spell" {
   assert battlefield A contains "Grizzly Bears"
   assert life B 20
 }
+
+# Attack requirements made by resolved abilities (CR 508.1d).
+
+scenario "Alluring Siren: the target must attack, and attack the player rather than a planeswalker" {
+  battlefield A: "Alluring Siren", "Jace Beleren"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B
+  turn 2 upkeep A: activate "Alluring Siren" targeting "Grizzly Bears"
+  illegal turn 2 B: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "Alluring Siren: the requirement lasts only this turn" {
+  battlefield A: "Alluring Siren"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B
+  turn 2 upkeep A: activate "Alluring Siren" targeting "Grizzly Bears"
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 4 B: attack "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert life A 12
+}
+
+scenario "Gideon Jura +2: the opponent's creatures attack Gideon during their next turn" {
+  battlefield A: "Gideon Jura"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gideon Jura" ability 1 targeting player B
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 B: attack "Grizzly Bears" at player A
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert counters "Gideon Jura" loyalty 3
+  turn 4 B: attack "Hill Giant" at player A
+  run_to turn 4 postcombat_main
+  assert life A 17
+}
+
+scenario "Gideon Jura +2: with Gideon gone, nothing need attack" {
+  battlefield A: "Gideon Jura"
+  battlefield B: "Grizzly Bears", "Hill Giant", 3 "Swamp"
+  hand B: "Hero's Downfall"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gideon Jura" ability 1 targeting player B
+  turn 2 B: cast "Hero's Downfall" targeting "Gideon Jura"
+  turn 2 B: wait
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Gideon Jura"
+  assert life A 17
+}
+
+scenario "Gideon Jura -2 destroys a tapped creature; 0 makes him a 6/6 that takes no damage" {
+  battlefield A: "Gideon Jura"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant" at "Gideon Jura"
+  run_to turn 3 precombat_main
+  assert counters "Gideon Jura" loyalty 3
+  turn 3 A: activate "Gideon Jura" ability 2 targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Gideon Jura 0: a 6/6 creature that takes no damage" {
+  battlefield A: "Gideon Jura"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Gideon Jura" ability 3
+  turn 3 A: attack "Gideon Jura"
+  turn 3 B: block "Gideon Jura" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Gideon Jura" loyalty 6
+  assert is "Gideon Jura" creature
+}
+
+scenario "Kardur: the opponent's creatures must attack until Kardur's controller's next turn" {
+  battlefield A: 2 "Mountain", 2 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Kardur, Doomscourge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kardur, Doomscourge"
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 A: block "Grizzly Bears" with "Kardur, Doomscourge"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 19
+  assert life A 18
+  turn 4 B: attack "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert life A 15
+}
+
+scenario "Oriss: grandeur stops a player's spells and attacks this turn" {
+  battlefield A: "Oriss, Samite Guardian"
+  hand A: "Oriss, Samite Guardian"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 upkeep A: activate "Oriss, Samite Guardian" ability 2 discarding "Oriss, Samite Guardian" targeting player B
+  turn 2 precombat_main B: check cannot_cast "Shock"
+  illegal turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Oriss, Samite Guardian"
+}
+
+scenario "Oriss prevents the damage to a creature" {
+  battlefield A: "Oriss, Samite Guardian", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  turn 2 declare_blockers A: activate "Oriss, Samite Guardian" ability 1 targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Kytheon transforms after attacking with two others, and Gideon's +2 makes a creature attack him" {
+  battlefield A: "Kytheon, Hero of Akros", 2 "Savannah Lions"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Kytheon, Hero of Akros", "Savannah Lions", "Savannah Lions"
+  turn 1 B: block "Savannah Lions" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Gideon, Battle-Forged" planeswalker
+  turn 3 A: activate "Gideon, Battle-Forged" ability 1 targeting "Hill Giant"
+  illegal turn 4 B: attack "Hill Giant" at player A
+  run_to turn 4 postcombat_main
+  assert life A 20
+  assert counters "Gideon, Battle-Forged" loyalty 2
+}
+
+scenario "Kytheon attacking with only one other creature stays" {
+  battlefield A: "Kytheon, Hero of Akros", "Savannah Lions"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Kytheon, Hero of Akros", "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert is "Kytheon, Hero of Akros" creature
+  assert life B 16
+}

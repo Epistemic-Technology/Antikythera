@@ -3757,6 +3757,12 @@ impl Fmt {
             Effect::CantAttackThisTurn { who } => {
                 format!("{} can't attack this turn", self.recipient(*who, t))
             }
+            Effect::CreaturesCantAttackThisTurn { who } => {
+                format!(
+                    "creatures of {} can't attack this turn",
+                    self.recipient(*who, t)
+                )
+            }
             Effect::CantAttackYouThisTurn { who } => format!(
                 "{} can't attack you or planeswalkers this turn",
                 self.recipient(*who, t)
@@ -4192,6 +4198,30 @@ impl Fmt {
             Effect::ExtraLandPlays(n) => format!("play {n} additional land this turn"),
             Effect::FaceDownSpellsLess(n) => {
                 format!("face-down spells cost {{{n}}} less this turn")
+            }
+            Effect::AttackDemand {
+                who,
+                of_player,
+                aim,
+                span,
+            } => {
+                use antikythera_core::card::{DemandAim, DemandSpan};
+                let who = match who {
+                    None => "opponent creatures".to_string(),
+                    Some(r) if *of_player => format!("creatures of {}", self.recipient(*r, t)),
+                    Some(r) => self.recipient(*r, t),
+                };
+                let aim = match aim {
+                    DemandAim::You => "you",
+                    DemandAim::Source => "this",
+                    DemandAim::Any => "any",
+                };
+                let span = match span {
+                    DemandSpan::ThisTurn => "this turn",
+                    DemandSpan::NextTurn => "next turn",
+                    DemandSpan::UntilYourNextTurn => "until your next turn",
+                };
+                format!("demand {who} attack {aim} {span}")
             }
             Effect::Goad { what, spelled } => format!(
                 "goad {}{}",
@@ -13330,6 +13360,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::UnlockedDoors(n) => format!("{n} unlocked doors"),
         StaticCond::UnlockedDoorNames(n) => format!("{n} unlocked door names"),
         StaticCond::AttackedWith(f) => format!("attacked with {} this turn", filter(f)),
+        StaticCond::ThisAndOthersAttacked(n) => {
+            format!("this and {n} others attacked this combat")
+        }
         StaticCond::AttackedThisCombat(fs) => format!(
             "attacked this combat with {}",
             fs.iter().map(filter).collect::<Vec<_>>().join(" and ")

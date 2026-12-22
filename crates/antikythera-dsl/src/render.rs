@@ -13724,6 +13724,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let s = ctx.subj(*who);
             Clause::with_subject(*who, s, "can't attack this turn".to_string())
         }
+        // "creatures that player controls can't attack this turn" (Oriss,
+        // Samite Guardian).
+        Effect::CreaturesCantAttackThisTurn { who } => {
+            let p = match *who {
+                Recipient::Target(n) | Recipient::ThatTarget(n) if ctx.target_mentioned[n] => {
+                    "that player".to_string()
+                }
+                r => ctx.obj(r),
+            };
+            Clause::imperative(format!("creatures {p} controls can't attack this turn"))
+        }
         Effect::CantAttackYouThisTurn { who } => {
             let s = ctx.subj(*who);
             Clause::with_subject(
@@ -19903,6 +19914,52 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::Goad { what, .. } => {
             let o = ctx.obj(*what);
             Clause::imperative(format!("goad {o}"))
+        }
+        // CR 508.1d.
+        Effect::AttackDemand {
+            who,
+            of_player,
+            aim,
+            span,
+        } => {
+            use antikythera_core::card::{DemandAim, DemandSpan};
+            let aim_text = match aim {
+                DemandAim::You => "you".to_string(),
+                DemandAim::Source => this_ref(ctx.card),
+                DemandAim::Any => String::new(),
+            };
+            let text = match (who, *of_player, span) {
+                // "until your next turn, creatures your opponents control
+                // attack each combat if able and attack a player other than
+                // you if able" (Kardur, Doomscourge; in a two-player game
+                // there is no other player).
+                (None, _, _) => "until your next turn, creatures your opponents control attack each combat if able and attack a player other than you if able".to_string(),
+                // "During target opponent's next turn, creatures that
+                // player controls attack Gideon Jura if able."
+                (Some(p), true, DemandSpan::NextTurn) => {
+                    let p = ctx.obj(*p);
+                    format!(
+                        "during {p}'s next turn, creatures that player controls attack {aim_text} if able"
+                    )
+                }
+                (Some(p), true, _) => {
+                    let p = ctx.obj(*p);
+                    format!("creatures {p} controls attack {aim_text} this turn if able")
+                }
+                // "Up to one target creature an opponent controls attacks
+                // Gideon during its controller's next turn if able."
+                (Some(c), false, DemandSpan::NextTurn) => {
+                    let s = ctx.subj(*c);
+                    format!("{s} attacks {aim_text} during its controller's next turn if able")
+                }
+                // "Target creature an opponent controls attacks you this
+                // turn if able." (Alluring Siren).
+                (Some(c), false, _) => {
+                    let s = ctx.subj(*c);
+                    format!("{s} attacks {aim_text} this turn if able")
+                }
+            };
+            Clause::imperative(text)
         }
         // CR 702.84a's replacement, as its own sentence (Whip of Erebos).
         Effect::ExileOnLeave { what, granted } => {
@@ -30853,6 +30910,14 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                 // "players may play cards they exiled this way, and they
                 // can't play cards from their hand" (Memory Vessel).
                 Some(Join::And) if c.text.starts_with("they can't play cards") => ", and ",
+                // "Target player can't cast spells this turn, and creatures
+                // that player controls can't attack this turn." (Oriss,
+                // Samite Guardian).
+                Some(Join::And | Join::AndRepeat)
+                    if c.text.starts_with("creatures that player controls can't") =>
+                {
+                    ", and "
+                }
                 // "you may have Allies you control gain lifelink until end
                 // of turn, and you may put a +1/+1 counter on this
                 // creature" (Talus Paladin).
@@ -40601,6 +40666,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::AttackedWith(f) => {
             format!("you attacked with {} this turn", filter_a(f, card))
         }
+        StaticCond::ThisAndOthersAttacked(n) => format!(
+            "{} and at least {} other creatures attacked this combat",
+            this_ref(card),
+            count_words(Num::N(*n), "one")
+        ),
         // "if a Pirate and a Vehicle attacked this combat".
         StaticCond::AttackedThisCombat(fs) => format!(
             "{} attacked this combat",

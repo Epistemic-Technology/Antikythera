@@ -30333,6 +30333,47 @@ impl GameState {
                     }
                 }
             }
+            Effect::AttackDemand { who, aim, span } => {
+                use crate::card::{DemandAim, DemandWho};
+                let aim = match aim {
+                    DemandAim::Any => None,
+                    DemandAim::You => Some(Target::Player(ctx.controller)),
+                    // A planeswalker gone from the battlefield can't be
+                    // attacked; the requirement then asks nothing.
+                    DemandAim::Source => Some(Target::Object(ctx.source)),
+                };
+                let mut binds: Vec<(Option<ObjId>, PlayerId)> = Vec::new();
+                match who {
+                    DemandWho::Creature(r) => {
+                        for t in self.recipients(ctx, *r) {
+                            if let Some(id) = on_battlefield(self, t) {
+                                binds.push((Some(id), self.objects[id].controller));
+                            }
+                        }
+                    }
+                    DemandWho::CreaturesOf(r) => {
+                        for t in self.recipients(ctx, *r) {
+                            if let Target::Player(p) = t {
+                                binds.push((None, p));
+                            }
+                        }
+                    }
+                    DemandWho::Opponents => {
+                        binds.push((None, self.opponent(ctx.controller)));
+                    }
+                }
+                for (creature, player) in binds {
+                    self.attack_demands.push(crate::state::AttackDemand {
+                        creature,
+                        player,
+                        aim,
+                        span: *span,
+                        by: ctx.controller,
+                        created: self.turn_number,
+                        started: None,
+                    });
+                }
+            }
             Effect::ExileOnLeave { what } => {
                 for t in self.recipients(ctx, *what) {
                     if let Some(id) = on_battlefield(self, t) {
