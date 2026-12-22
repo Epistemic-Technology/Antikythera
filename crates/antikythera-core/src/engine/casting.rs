@@ -12222,11 +12222,35 @@ impl GameState {
                 .self_cost
                 .as_ref()
                 .is_some_and(|c| c.times == crate::card::Num::X);
+        // "This spell costs {3} less to cast if it targets ..." with {X}
+        // (Lullmage's Domination, Torch Breath): X is chosen before the
+        // targets (CR 601.2b-c), so an X the reduction would pay for is
+        // offered while some object could be such a target; the targets
+        // that can't then pay for it are refused (`target_payable`).
+        let target_less = match ability {
+            None if self.objects[spell].targets.is_empty() => self
+                .pool
+                .get(self.objects[spell].def)
+                .target_cost
+                .as_deref()
+                .filter(|tc| tc.0 < 0)
+                .filter(|tc| {
+                    self.battlefield
+                        .iter()
+                        .chain(self.stack.iter())
+                        .any(|id| self.target_fits(&tc.1, Target::Object(*id), caster, spell))
+                })
+                .map(|tc| tc.0),
+            _ => None,
+        };
         let pays_at = |x: u32| {
-            let req = match ability {
+            let mut req = match ability {
                 Some((source, a)) => self.activation_mana_x(source, a, x, caster),
                 None => self.spell_requirements(spell, x),
             };
+            if let Some(less) = target_less {
+                adjust_generic(&mut req, less);
+            }
             // "waterbend {X}": X of the artifacts and creatures may help
             // (CR 701.67b); none are among the sources before X is known.
             if ability.is_none() && add.waterbend && add.mana.has_x() && x > 0 {

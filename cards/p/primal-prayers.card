@@ -1,0 +1,7 @@
+card "Primal Prayers" {
+  oracle_id 8d087fe0-d554-4d7c-ba22-32db2cf71887
+  cost {2}{G}{G}
+  type Enchantment
+  triggered when this enters: you get 2 energy
+  spells creature with mana value 3 or less you cast have alternative cost pay 1 energy and flash
+}

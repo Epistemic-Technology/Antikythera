@@ -308,6 +308,8 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
                 lead: false,
                 more: def.grave_more,
                 only: g.only,
+                flashback: g.flashback,
+                label: None,
             }
         }),
         groups: pool.filters().iter().map(|f| d.filter(f)).collect(),
@@ -5529,6 +5531,7 @@ impl Decompiler<'_> {
                     from: c.from,
                     cost: Box::new(self.cost(g.alt.as_deref().expect("checked"))),
                     once: g.alt_once,
+                    flash: g.alt_flash,
                 }
             }
             AbilityDef::CostChange(c)

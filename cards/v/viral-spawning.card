@@ -1,0 +1,7 @@
+card "Viral Spawning" {
+  oracle_id 9945c7eb-97a9-42df-a051-1ea514973280
+  cost {2}{G}
+  type Sorcery
+  spell: create 1 "3/3 green Phyrexian Beast creature with toxic 1"
+  cast from graveyard while opponent poison 3 or more for {2}{G} exile instead as flashback label "Corrupted"
+}

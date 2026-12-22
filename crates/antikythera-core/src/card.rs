@@ -2230,6 +2230,16 @@ pub struct StatusQuals {
     /// (Ravager Wurm, CR 602.1, 605.1a): judged as `has_activated`.
     #[serde(default)]
     pub has_nonmana_activated: bool,
+    /// "a creature that has an activated ability with {T} in its cost"
+    /// (Magewright's Stone, CR 602.1, 107.5): a mana ability with {T}
+    /// included; judged as `has_activated`.
+    #[serde(default)]
+    pub has_tap_activated: bool,
+    /// "a creature whose controller has eight or more cards in their
+    /// graveyard" (Lullmage's Domination): at least this many cards in
+    /// its controller's graveyard (0: no check).
+    #[serde(default)]
+    pub controller_graveyard: u8,
     /// "a spell with {H} in its mana cost" (Rage Extractor): a Phyrexian
     /// mana symbol in its mana cost (CR 107.4f). Judged on the card.
     #[serde(default)]
@@ -2421,6 +2431,8 @@ impl StatusQuals {
             || self.has_warp
             || self.has_flashback
             || self.has_activated
+            || self.has_tap_activated
+            || self.controller_graveyard > 0
             || self.has_mana_ability
             || self.has_nonmana_activated
             || self.enchanted_or_equipped
@@ -16063,6 +16075,12 @@ pub struct GraveyardCast {
     /// an effect's included.
     #[serde(default)]
     pub only: bool,
+    /// Printed as the card's flashback under a condition: "As long as an
+    /// opponent has three or more poison counters and this card is in your
+    /// graveyard, it has flashback {2}{G}." (Viral Spawning; CR 702.34a),
+    /// with `alt_mana` and `exile`. It has flashback for "with flashback".
+    #[serde(default)]
+    pub flashback: bool,
 }
 
 /// A modal spell's entwine or escalate cost that isn't mana alone
@@ -17016,6 +17034,11 @@ pub struct SpellGrant {
     /// spell a turn by each source's grant (`GameState::activated_once`).
     #[serde(default)]
     pub alt_once: bool,
+    /// With `alt`: "If you cast a spell this way, you may cast it as
+    /// though it had flash." (Primal Prayers; CR 702.8): the alternative
+    /// cost is offered any time its caster could cast an instant.
+    #[serde(default)]
+    pub alt_flash: bool,
     /// "Each creature spell you cast has emerge. The emerge cost is equal
     /// to its mana cost." (Herigast, Erupting Nullkite; CR 702.119a): an
     /// alternative cost (`AltCast::Granted`, as `alt`) of the spell's own

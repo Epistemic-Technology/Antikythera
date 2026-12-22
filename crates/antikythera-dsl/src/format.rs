@@ -283,6 +283,12 @@ fn format_inner(card: &Card) -> String {
         if g.exile {
             line.push_str(" exile instead");
         }
+        if g.flashback {
+            line.push_str(" as flashback");
+            if let Some(l) = &g.label {
+                let _ = write!(line, " label {l:?}");
+            }
+        }
         if g.only {
             line.push_str(" only");
         }
@@ -9975,6 +9981,15 @@ fn filter_one(f: &Filter) -> String {
     if f.status.has_activated {
         words.push("with activated abilities".to_string());
     }
+    if f.status.has_tap_activated {
+        words.push("with tapping ability".to_string());
+    }
+    if f.status.controller_graveyard > 0 {
+        words.push(format!(
+            "whose controller graveyard {}",
+            f.status.controller_graveyard
+        ));
+    }
     if f.status.has_mana_ability {
         words.push("with mana ability".to_string());
     }
@@ -15530,6 +15545,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             from,
             cost,
             once,
+            flash,
         } => {
             let subject = if *f == Filter::default() {
                 String::new()
@@ -15544,7 +15560,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             }
             let _ = writeln!(
                 out,
-                "{indent}spells{subject} you cast{from} have{once} alternative cost {text}"
+                "{indent}spells{subject} you cast{from} have{once} alternative cost {text}{}",
+                if *flash { " and flash" } else { "" }
             );
         }
         Ability::CondCost {

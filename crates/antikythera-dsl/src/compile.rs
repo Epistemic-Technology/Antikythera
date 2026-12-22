@@ -1959,6 +1959,7 @@ impl Compiler<'_> {
                     counter: g.counter,
                     exile: g.exile,
                     only: g.only,
+                    flashback: g.flashback,
                 },
             );
         }
@@ -13842,6 +13843,7 @@ impl Compiler<'_> {
                             replicate: false,
                             alt: None,
                             alt_once: false,
+                            alt_flash: false,
                             emerge: false,
                         })
                     }),
@@ -13902,6 +13904,7 @@ impl Compiler<'_> {
                     replicate: *replicate,
                     alt: None,
                     alt_once: false,
+                    alt_flash: false,
                     emerge: *emerge,
                 })),
                 per: None,
@@ -13943,6 +13946,7 @@ impl Compiler<'_> {
                 from,
                 cost,
                 once,
+                flash,
             } => AbilityDef::CostChange(antikythera_core::card::CostChange {
                 spells: self.filter(filter),
                 whose: Who::You,
@@ -13951,6 +13955,7 @@ impl Compiler<'_> {
                 grant: Some(Box::new(antikythera_core::card::SpellGrant {
                     alt: Some(Box::new(self.cost(cost))),
                     alt_once: *once,
+                    alt_flash: *flash,
                     ..Default::default()
                 })),
                 per: None,

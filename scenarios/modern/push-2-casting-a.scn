@@ -136,3 +136,146 @@ scenario "Mossbridge Troll: it regenerates from destruction" {
   assert battlefield A contains "Mossbridge Troll"
   assert tapped "Mossbridge Troll"
 }
+
+# ---- Viral Spawning: flashback while an opponent is corrupted ------------------
+
+scenario "Viral Spawning: cast from the hand it makes a 3/3 Beast with toxic 1" {
+  battlefield A: 3 "Forest"
+  hand A: "Viral Spawning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Viral Spawning"
+  run_to turn 1 end
+  assert battlefield A contains "Phyrexian Beast"
+  assert graveyard A contains "Viral Spawning"
+}
+
+scenario "Viral Spawning: with an opponent at three poison it has flashback {2}{G}" {
+  battlefield A: 3 "Forest"
+  graveyard A: "Viral Spawning"
+  poison B: 3
+  start turn 1 A precombat_main
+  turn 1 A: cast "Viral Spawning" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Phyrexian Beast"
+  assert exile A contains "Viral Spawning"
+  assert graveyard A lacks "Viral Spawning"
+}
+
+scenario "Viral Spawning: with no opponent at three poison it has no flashback" {
+  battlefield A: 3 "Forest"
+  graveyard A: "Viral Spawning"
+  poison B: 2
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Viral Spawning" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Viral Spawning"
+}
+
+# ---- Primal Prayers: creature spells of mana value 3 or less for {E} ------------
+
+scenario "Primal Prayers: it gives {E}{E}, and a creature spell is cast by paying {E}" {
+  battlefield A: 4 "Forest"
+  hand A: "Primal Prayers", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Primal Prayers"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears" alternative
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert energy A 1
+}
+
+scenario "Primal Prayers: a spell cast this way may be cast as though it had flash" {
+  battlefield A: "Primal Prayers"
+  energy A: 1
+  hand A: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Grizzly Bears" alternative
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert energy A 0
+}
+
+scenario "Primal Prayers: cast for its mana cost, the creature has no flash" {
+  battlefield A: "Primal Prayers", 2 "Forest"
+  energy A: 1
+  hand A: "Grizzly Bears"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Grizzly Bears"
+  run_to turn 2 end
+}
+
+scenario "Primal Prayers: not for a creature of mana value 4 or more" {
+  battlefield A: "Primal Prayers"
+  hand A: "Craw Wurm"
+  energy A: 3
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Craw Wurm" alternative
+  run_to turn 1 end
+}
+
+scenario "Primal Prayers: no energy, no alternative cost" {
+  battlefield A: "Primal Prayers"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Grizzly Bears" alternative
+  run_to turn 1 end
+}
+
+# ---- Magewright's Stone --------------------------------------------------------
+
+scenario "Magewright's Stone untaps a creature with a {T} ability, a mana ability included" {
+  battlefield A: "Magewright's Stone", "Prodigal Sorcerer", "Llanowar Elves" tapped, 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Magewright's Stone" targeting "Prodigal Sorcerer"
+  turn 1 A: wait
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert tapped "Llanowar Elves"
+}
+
+scenario "Magewright's Stone: a creature without a {T} ability can't be its target" {
+  battlefield A: "Magewright's Stone", "Grizzly Bears" tapped, "Llanowar Elves" tapped, "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Magewright's Stone" targeting "Grizzly Bears"
+  turn 1 A: activate "Magewright's Stone" targeting "Llanowar Elves"
+  run_to turn 1 end
+  assert untapped "Llanowar Elves"
+}
+
+# ---- Lullmage's Domination -----------------------------------------------------
+
+scenario "Lullmage's Domination: {3} less when the target's controller has eight cards in their graveyard" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears"
+  graveyard B: 8 "Plains"
+  hand A: "Lullmage's Domination"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lullmage's Domination" x 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Lullmage's Domination: with seven cards there, no reduction" {
+  battlefield A: 3 "Island"
+  battlefield B: "Grizzly Bears"
+  graveyard B: 7 "Plains"
+  hand A: "Lullmage's Domination"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lullmage's Domination" x 2 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Lullmage's Domination: the reduction never takes off {U}{U}{U}" {
+  battlefield A: 2 "Island"
+  battlefield B: "Ornithopter"
+  graveyard B: 8 "Plains"
+  hand A: "Lullmage's Domination"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lullmage's Domination" x 0 targeting "Ornithopter"
+  run_to turn 1 end
+}

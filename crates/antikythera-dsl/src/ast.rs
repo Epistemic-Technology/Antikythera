@@ -1806,6 +1806,12 @@ pub struct GraveyardCast {
     /// `only` last: ", but not from anywhere else" (Haakon, Stromgald
     /// Scourge).
     pub only: bool,
+    /// `as flashback` last (with `while`, `for` and `exile instead`): "As
+    /// long as an opponent has three or more poison counters and this card
+    /// is in your graveyard, it has flashback {2}{G}." (Viral Spawning);
+    /// `label "Corrupted"` after it prints the ability word first.
+    pub flashback: bool,
+    pub label: Option<String>,
 }
 
 /// One alternative of a ward cost (`Mechanic::WardAlts`): a cost, or
@@ -3691,6 +3697,12 @@ pub enum Ability {
         from: antikythera_core::card::SpellFrom,
         cost: Box<Cost>,
         once: bool,
+        /// `spells creature with mana value 3 or less you cast have
+        /// alternative cost pay 1 energy and flash`: "You may cast creature
+        /// spells with mana value 3 or less by paying {E} rather than paying
+        /// their mana costs. If you cast a spell this way, you may cast it
+        /// as though it had flash." (Primal Prayers; `SpellGrant::alt_flash`).
+        flash: bool,
     },
     /// `this spell costs {1} less count each artifact you control`: "This
     /// spell costs {1} less to cast for each artifact you control."
