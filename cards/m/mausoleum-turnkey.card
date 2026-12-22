@@ -1,0 +1,7 @@
+card "Mausoleum Turnkey" {
+  oracle_id d4a61685-7149-4d14-bc17-85b060945687
+  cost {3}{B}
+  type Creature — Ogre Rogue
+  pt 3/2
+  triggered when this enters: return target creature of opponent choice card from your graveyard to hand
+}

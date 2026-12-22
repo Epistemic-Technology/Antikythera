@@ -4396,15 +4396,18 @@ impl GameState {
                 | ChooseAct::ThisWayToBattlefield { .. }
                 | ChooseAct::ExiledThisWayToBattlefield
                 | ChooseAct::OwnedExileToBattlefield => {
-                    let (tapped, counter) = match act {
+                    let (tapped, counter, many) = match act {
                         ChooseAct::GraveyardToBattlefield {
                             tapped, counter, ..
-                        }
-                        | ChooseAct::HandToBattlefield {
-                            tapped, counter, ..
-                        } => (tapped, counter),
-                        ChooseAct::AnyGraveyardToBattlefieldTapped => (true, None),
-                        _ => (false, None),
+                        } => (tapped, counter, 1),
+                        ChooseAct::HandToBattlefield {
+                            tapped,
+                            counter,
+                            counters,
+                            ..
+                        } => (tapped, counter, u32::from(counters.max(1))),
+                        ChooseAct::AnyGraveyardToBattlefieldTapped => (true, None, 1),
+                        _ => (false, None, 1),
                     };
                     // "under your control": a card from another graveyard.
                     // A milled card is put by the controller, so under their
@@ -4423,7 +4426,7 @@ impl GameState {
                         controller,
                         super::replace::Enter {
                             tapped,
-                            counters: counter.map(|k| (k, 1)),
+                            counters: counter.map(|k| (k, many)),
                             ..super::replace::Enter::default()
                         },
                     );

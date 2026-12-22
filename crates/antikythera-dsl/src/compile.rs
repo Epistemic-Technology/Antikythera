@@ -3102,6 +3102,7 @@ impl Compiler<'_> {
             }),
             enchanted: f.enchanted,
             chosen_linked: f.chosen_linked,
+            chooser: f.chooser,
             paired: f.paired.is_some(),
             no_abilities: f.no_abilities,
             any_types: TypeSet::of(f.any_types.iter().copied()),
@@ -4596,6 +4597,9 @@ impl Compiler<'_> {
             A::Const { n, .. } => C::Const(*n),
             A::HighestLife | A::HighestLifeAll => C::HighestLife,
             A::AllHands => C::Sum(Box::new(C::CardsInHand), Box::new(C::CardsInOpponentsHands)),
+            A::TargetPowerDeclared { n, mv: true, .. } => {
+                C::TargetManaValue(target_index(self.tmap, *n))
+            }
             A::TargetPowerDeclared { n, .. } => C::TargetStat {
                 n: target_index(self.tmap, *n),
                 toughness: false,

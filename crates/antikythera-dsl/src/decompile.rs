@@ -482,6 +482,7 @@ impl Decompiler<'_> {
             relation: f.relation,
             enchanted: f.enchanted,
             chosen_linked: f.chosen_linked,
+            chooser: f.chooser,
             enchanted_permanent: false,
             paired: f.paired.then_some(false),
             no_abilities: f.no_abilities,

@@ -2871,8 +2871,35 @@ impl<'a> Ctx<'a> {
             if matches!(self.targets.get(i), Some(Target::Many { .. })))
     }
 
-    #[allow(clippy::too_many_lines)] // one arm per target kind
+    /// A target's phrase, with "of an opponent's choice" or "of their
+    /// choice" for a target another player chooses (`Filter::chooser`).
     fn target_phrase_of(&self, i: usize) -> String {
+        let chooser = match self.targets[i].base() {
+            Target::Filter(f) | Target::GraveyardCard { filter: f, .. } => f.chooser,
+            _ => None,
+        };
+        let p = self.target_phrase_raw(i);
+        match chooser {
+            None => p,
+            // "target creature card of an opponent's choice from your
+            // graveyard" (Mausoleum Turnkey).
+            Some(antikythera_core::card::TargetChooser::Opponent) => {
+                if let Some(head) = p.strip_suffix(" an opponent controls") {
+                    format!("{head} of an opponent's choice they control")
+                } else if let Some((head, tail)) = p.split_once(" from ") {
+                    format!("{head} of an opponent's choice from {tail}")
+                } else {
+                    format!("{p} of an opponent's choice")
+                }
+            }
+            Some(antikythera_core::card::TargetChooser::ThatPlayer) => {
+                format!("{p} of their choice")
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_lines)] // one arm per target kind
+    fn target_phrase_raw(&self, i: usize) -> String {
         match self.targets[i].base() {
             Target::UpTo(_) | Target::Random(_) | Target::Many { .. } => unreachable!("base"),
             // "target player who was dealt combat damage by Hope of
@@ -10379,13 +10406,22 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         ),
         CountExpr::HighestLife => return "the highest life total among players".to_string(),
         CountExpr::TargetPowerDeclared {
-            target, possessive, ..
+            target,
+            possessive,
+            mv,
+            ..
         } => {
             let noun = match target {
                 Target::Filter(f) => filter_phrase(f, card, false),
                 Target::Spec(TargetSpec::CreatureYouControl) => "creature you control".to_string(),
                 _ => "creature".to_string(),
             };
+            if *mv {
+                if let Target::Spec(t) = target {
+                    return format!("the mana value of {}", target_phrase(*t));
+                }
+                return format!("the mana value of target {noun}");
+            }
             // "target creature's power" (Dazzling Reflection).
             if *possessive {
                 return format!("target {noun}'s power");
@@ -16367,6 +16403,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         Some(rest) => format!("cards {rest}"),
                         None => plural.replacen(" card", " cards", 1),
                     };
+                    // "reveal the top X cards of your library, put all
+                    // Dwarf and Vehicle cards from among them into your
+                    // hand, then put the rest ..." (Depala, Pilot
+                    // Exemplar): `then` with `among`.
+                    if *then && *among {
+                        return Clause::imperative(dig_shuffle_fix(format!(
+                            "{head}, put all {plural} from among them into your hand, then put {}",
+                            rest("the rest")
+                        )));
+                    }
                     // "Put all enchantment cards from among them into your
                     // hand ..." (`among`).
                     format!(
@@ -23280,10 +23326,36 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 // "put up to X land cards from your hand and/or graveyard
                 // onto the battlefield tapped".
+                // "put a creature card with mana value ... onto the
+                // battlefield from your hand or graveyard with two +1/+1
+                // counters on it" (Nissa of Shadowed Boughs).
                 ChooseAct::HandToBattlefield {
                     tapped,
                     graveyard,
                     counter,
+                    counters,
+                    late,
+                } if *late || *counters > 1 => format!(
+                    "put {} onto the battlefield{} from your hand{}{}",
+                    cards(),
+                    if *tapped { " tapped" } else { "" },
+                    match (*graveyard, one) {
+                        (false, _) => "",
+                        (true, true) => " or graveyard",
+                        (true, false) => " and/or graveyard",
+                    },
+                    counter.map_or_else(String::new, |k| format!(
+                        " with {} {} counters on {}",
+                        count_words(Num::N(u32::from(*counters)), "one"),
+                        k.name(),
+                        if one { "it" } else { "each of them" }
+                    ))
+                ),
+                ChooseAct::HandToBattlefield {
+                    tapped,
+                    graveyard,
+                    counter,
+                    ..
                 } => format!(
                     "put {} from your hand{} onto the battlefield{}{}",
                     cards(),
@@ -36667,18 +36739,28 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         );
     }
     // "Each land gets +2/+2 as long as it's a creature." (Earth Surge):
-    // `each land creature`, the same lands.
+    // `each land creature`, the same lands; "Each Vehicle you control gets
+    // +1/+1 as long as it's a creature." (Depala, Pilot Exemplar): `each
+    // Vehicle creature you control`.
+    let one_sub = filter.types == [CardType::Creature] && filter.subtypes.len() == 1;
     if filter.each
-        && filter.types == [CardType::Land, CardType::Creature]
+        && (filter.types == [CardType::Land, CardType::Creature] || one_sub)
         && (Filter {
             types: Vec::new(),
+            subtypes: Vec::new(),
+            who: None,
             each: false,
             ..filter.clone()
         }) == Filter::default()
+        && (filter.who.is_none() || one_sub)
         && matches!(mods, [Mod::ModifyPt { .. }])
     {
         let g = Filter {
-            types: vec![CardType::Land],
+            types: if one_sub {
+                Vec::new()
+            } else {
+                vec![CardType::Land]
+            },
             ..filter.clone()
         };
         let t = static_text(&g, mods, card, lookup);

@@ -328,13 +328,13 @@ open faults are in `KNOWN-ISSUES.md`.
   Gateway; Descendants' Path; Radagast the Brown; Jaded Response ("if it
   shares a color with a creature you control"); Holistic Wisdom; Counterlash;
   Grindstone.
-- **Targets and groups.** [15] *(wording)* The card can be written but the
+- **Targets and groups.** [13] *(wording)* The card can be written but the
   rendered text of its target or group differs from Oracle. Cards: Nicol
   Bolas, God-Pharaoh (a player-or-permanent target); Thraben Exorcism; Path of
   Mettle // Metzali, Tower of Triumph; Living Inferno (a divided bite);
   Fulgent Distraction; Dance of the Manse; Invasion of New Capenna // Holy
-  Frazzle-Cannon; Fateful Handoff; Devastating Mastery; Fall of the Impostor;
-  Depala, Pilot Exemplar; Face of Divinity; Animation Module (player
+  Frazzle-Cannon; Devastating Mastery; Fall of the Impostor; Face of
+  Divinity; Animation Module (player
   counters); The Animus (memory counters); Kozilek, the Great Distortion (a
   discard with mana value X).
 - **"The same name as" an object that isn't the source.** [13] Variants: in a
@@ -344,13 +344,12 @@ open faults are in `KNOWN-ISSUES.md`.
   (count); Mirror Box (count); Ozox, the Clattering King (return); Callidus
   Assassin (filter); The Curse of Fenric (filter); Guardian Project; Tainted
   Pact; Sphinx of the Chimes.
-- **Stat bounds in filters.** [12] Variants: base power; even or odd mana
+- **Stat bounds in filters.** [11] Variants: base power; even or odd mana
   value; a bound computed from a count; below 0; power only; another target's
   power; greater power than the source. Cards: Primo, the Unbounded (base
   power); Sword of the Squeak (base power); Desecrate Reality (even or odd
   mana value); Fell the Mighty ("greater than <count>"); Obscura Ascendancy
-  ("1 plus the number of counters"); Nissa of Shadowed Boughs (a bound from a
-  count); Evolving Door (the sacrificed creature's mana value plus one, in a
+  ("1 plus the number of counters"); Evolving Door (the sacrificed creature's mana value plus one, in a
   search); Wasp, Shrinking Savior (below 0); Ensign Harry Kim, Operations
   (power only); Spawnbroker (another target's power); Earthshape (another
   target's power); Éowyn, Fearless Knight ("with greater power").
@@ -368,13 +367,15 @@ open faults are in `KNOWN-ISSUES.md`.
   the Pierced Heart; Linessa, Zephyr Mage; Ral and the Implicit Maze; Sengir
   Nosferatu; Xathrid Gorgon; Deification; Liar's Pendulum; Mindblaze;
   Painter's Servant; The Three Seasons.
-- **A target or card "of an opponent's choice".** [9] The opponent, not the
-  controller, picks the object. Variants: a permanent or creature of an
-  opponent's choice, a card from their graveyard, a card from your graveyard.
-  Cards: Magus of the Abyss; Arena; Magus of the Arena; Evangelize; Mausoleum
-  Turnkey; Necrotic Plague; Scrounge (a card from their graveyard); The Kami
-  War // O-Kagachi Made Manifest (a card from your graveyard); Drana, the Last
-  Bloodchief (a card from your graveyard).
+- **A target or card "of an opponent's choice".** [4] The opponent, not the
+  controller, picks the object. Targets an opponent or the triggering player
+  chooses are in (`of opponent choice`, `of their choice`); left: a target
+  the dying creature's controller chooses (Necrotic Plague, also "return
+  this card ... attached to that creature"), and a card a player chooses as
+  the effect resolves, not targeted: from their graveyard (Scrounge) or from
+  yours (The Kami War // O-Kagachi Made Manifest; Drana, the Last
+  Bloodchief). Cards: Necrotic Plague; Scrounge; The Kami War // O-Kagachi
+  Made Manifest; Drana, the Last Bloodchief.
 - **Variable target counts.** [8] The number of targets is a computed amount,
   including one more target per kick and one target per counter on the source.
   Cards: Agility Bobblehead; Reap; Vile Requiem; Recantation; Strength of the
@@ -432,9 +433,10 @@ open faults are in `KNOWN-ISSUES.md`.
   cards, each with a different mana value (the engine has it for a group of
   graveyard targets, `any number of target with different mana values ...`;
   Long Rest's wording isn't rendered). Cards: Long Rest.
-- **A count over a target named inside the count.** [2] The amount is counted
+- **A count over a target named inside the count.** [1] The amount is counted
   over something belonging to a target that is declared inside the count
-  expression itself. Cards: Fateful Handoff; Cerebral Eruption.
+  expression itself (`power of target ...` and `mana value of target ...`
+  are in). Cards: Cerebral Eruption.
 - **Targets bounded by a total.** [1] Any number of targets with total power
   10 or less; a group bounded by its total mana value (no card named). Cards:
   Nethroi, Apex of Death (total power).
@@ -893,9 +895,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Same-name counts and conditions.** [2] Counting or testing for permanents
   or cards with the same name as another object. Cards: Mirror Box; Guardian
   Project.
-- **Static and grant wordings.** [1] *(wording)* One static or grant each.
-  Cards: Depala, Pilot Exemplar ("as long as it's a creature" as a condition
-  on each affected permanent, not on the source).
 - **"This combat" durations and one duration per clause.** [1] An effect that
   lasts for this combat, and a sentence whose clauses each carry their own
   duration. Cards: Sizzling Soloist.

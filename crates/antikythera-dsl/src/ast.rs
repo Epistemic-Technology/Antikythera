@@ -1524,6 +1524,10 @@ pub enum CountExpr {
         /// `power of target creature possessive`: "target creature's
         /// power" (Dazzling Reflection); wording only.
         possessive: bool,
+        /// `mana value of target artifact or creature you control`: the
+        /// target's mana value instead ("the mana value of target artifact
+        /// or creature you control", Fateful Handoff).
+        mv: bool,
     },
     /// `attached to them Curse`: "the number of Curses attached to them"
     /// (the player the source enchants).
@@ -2252,6 +2256,9 @@ pub struct Filter {
     /// the source chose as it entered (`as this enters choose other
     /// creature you control`).
     pub chosen_linked: bool,
+    /// `of opponent choice`, `of their choice`: another player chooses
+    /// the target (`ObjFilter::chooser`).
+    pub chooser: Option<antikythera_core::card::TargetChooser>,
     pub no_abilities: bool,
     /// `who` is `Opponents`, written and printed "you don't control".
     pub dont_control: bool,

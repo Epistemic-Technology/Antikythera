@@ -1,0 +1,7 @@
+card "Evangelize" {
+  oracle_id 23a60803-6b0f-48ee-aa3b-12a3c5fc62cf
+  cost {4}{W}
+  type Sorcery
+  buyback {2}{W}{W}
+  spell: gain control of target creature an opponent controls of opponent choice indefinitely
+}

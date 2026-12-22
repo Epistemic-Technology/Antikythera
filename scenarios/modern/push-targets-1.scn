@@ -1,0 +1,159 @@
+# Modern cards from the targets and filters backlog (push-targets-1).
+
+scenario "Depala attacks, X paid: Dwarf and Vehicle cards to hand, the rest to the bottom" {
+  battlefield A: "Depala, Pilot Exemplar", 3 "Mountain"
+  library A: "Smuggler's Copter", "Island", "Dwarven Grunt", "Opt"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Depala, Pilot Exemplar"
+  turn 1 A: accept "Depala, Pilot Exemplar"
+  turn 1 A: choose "3"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Smuggler's Copter"
+  assert hand A contains "Dwarven Grunt"
+  assert hand A count 2
+  assert library A count 2
+  assert library A contains "Island"
+}
+
+scenario "Depala pumps other Dwarves and only a Vehicle that is a creature" {
+  battlefield A: "Depala, Pilot Exemplar", "Dwarven Grunt", "Smuggler's Copter", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: check pt "Dwarven Grunt" 2 2
+  turn 1 A: check pt "Depala, Pilot Exemplar" 3 3
+  turn 1 A: check pt "Smuggler's Copter" 3 3
+  turn 1 A: activate "Smuggler's Copter"
+  answer A: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Smuggler's Copter" 4 4
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Fateful Handoff draws cards equal to the mana value, then an opponent gains control" {
+  battlefield A: "Serra Angel", 4 "Swamp"
+  hand A: "Fateful Handoff"
+  library A: 6 "Island"
+  turn 1 A: cast "Fateful Handoff" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A count 5
+  assert battlefield B contains "Serra Angel"
+}
+
+# "Target ... of an opponent's choice": the opponent chooses the target as
+# the spell or ability is put on the stack.
+
+scenario "Evangelize: the opponent chooses which of their creatures is taken" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  hand A: "Evangelize"
+  turn 1 A: cast "Evangelize" targeting auto
+  target B: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+  assert graveyard A contains "Evangelize"
+}
+
+scenario "Evangelize with buyback returns to hand" {
+  battlefield A: 9 "Plains"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  hand A: "Evangelize"
+  turn 1 A: cast "Evangelize" kicked targeting auto
+  target B: "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert hand A contains "Evangelize"
+}
+
+scenario "Evangelize can't be cast while no opponent controls a creature" {
+  battlefield A: 5 "Plains", "Grizzly Bears"
+  hand A: "Evangelize"
+  illegal turn 1 A: cast "Evangelize"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Magus of the Arena: you choose your creature, the opponent theirs; both tap and fight" {
+  battlefield A: "Magus of the Arena", "Hill Giant", 3 "Mountain"
+  battlefield B: "Grizzly Bears", "Serra Angel"
+  turn 1 A: activate "Magus of the Arena" targeting auto
+  target A: "Hill Giant"
+  target B: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert damage "Hill Giant" 2
+  assert tapped "Hill Giant"
+  assert untapped "Serra Angel"
+}
+
+scenario "Magus of the Abyss: in each upkeep, that player chooses which of their creatures is destroyed" {
+  battlefield A: "Magus of the Abyss"
+  battlefield B: "Grizzly Bears", "Serra Angel", "Ornithopter"
+  start turn 2 B
+  target B: "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield B contains "Ornithopter"
+}
+
+scenario "Magus of the Abyss: in its controller's upkeep it may have to destroy itself" {
+  battlefield A: "Magus of the Abyss", "Ornithopter"
+  battlefield B: "Grizzly Bears"
+  start turn 2 A
+  run_to turn 2 precombat_main
+  assert graveyard A contains "Magus of the Abyss"
+  assert battlefield A contains "Ornithopter"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Mausoleum Turnkey: the opponent chooses which creature card returns" {
+  battlefield A: 4 "Swamp"
+  hand A: "Mausoleum Turnkey"
+  graveyard A: "Serra Angel", "Grizzly Bears", "Lightning Bolt"
+  turn 1 A: cast "Mausoleum Turnkey"
+  target B: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "Nissa of Shadowed Boughs: landfall adds loyalty; +1 untaps a land and may animate it" {
+  battlefield A: "Nissa of Shadowed Boughs" with 4 loyalty, "Forest" tapped
+  hand A: "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: play "Swamp"
+  turn 1 A: activate "Nissa of Shadowed Boughs" ability 1 targeting "Forest"
+  turn 1 A: accept "Nissa of Shadowed Boughs"
+  turn 1 A: wait
+  turn 1 A: check counters "Nissa of Shadowed Boughs" loyalty 6
+  turn 1 A: check untapped "Forest"
+  turn 1 A: check pt "Forest" 3 3
+  turn 1 A: check has "Forest" menace
+  turn 1 A: check is "Forest" land
+  run_to turn 2 upkeep
+  assert is not "Forest" creature
+}
+
+scenario "Nissa of Shadowed Boughs -5: a creature card with mana value up to your land count from the graveyard, with two +1/+1 counters" {
+  battlefield A: "Nissa of Shadowed Boughs" with 5 loyalty, 3 "Forest"
+  graveyard A: "Serra Angel", "Centaur Courser"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nissa of Shadowed Boughs" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Centaur Courser"
+  assert counters "Centaur Courser" +1/+1 2
+  assert graveyard A contains "Serra Angel"
+}
+
+scenario "Arena: the opponent's creature of their choice fights yours" {
+  battlefield A: "Arena", "Serra Angel", 3 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Arena" targeting auto
+  target A: "Serra Angel"
+  target B: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert damage "Serra Angel" 3
+  assert tapped "Serra Angel"
+  assert battlefield B contains "Grizzly Bears"
+}

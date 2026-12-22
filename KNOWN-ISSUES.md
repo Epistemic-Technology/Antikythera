@@ -18,7 +18,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 184 |
 | 3. The engine chooses for the player | 48 |
-| 4. Multiplayer only | 14 |
+| 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
 | 7. Tools and performance | 55 |
@@ -1041,6 +1041,14 @@ hand first.
 ## 4. Multiplayer only
 
 Right with two players, wrong with three or more.
+
+### Targets
+
+- **A target "of an opponent's choice" is chosen by the next opponent in
+  turn order.** The controller should choose the opponent first (Arena's
+  ruling: a different opponent each activation), and that opponent the
+  target. `TargetChooser::Opponent` in `Flow::Casting` asks the next player
+  in the game. Evangelize, Arena, Magus of the Arena, Mausoleum Turnkey.
 
 ### Triggered abilities
 

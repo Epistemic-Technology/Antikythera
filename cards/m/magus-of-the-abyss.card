@@ -1,0 +1,7 @@
+card "Magus of the Abyss" {
+  oracle_id 66958c48-3ac7-4f41-aa3e-adacaa24ea4f
+  cost {3}{B}
+  type Creature — Human Wizard
+  pt 4/3
+  triggered at beginning of each player's upkeep: destroy target nonartifact creature that player controls of their choice without regeneration
+}

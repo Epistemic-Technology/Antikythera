@@ -20216,12 +20216,27 @@ impl P {
                 let graveyard = self.eat_words(&["or", "graveyard"]);
                 self.expect_words(&["onto", "battlefield"])?;
                 let tapped = self.eat_word("tapped");
-                let counter = self.one_counter()?;
+                // `with 2 +1/+1 counters`: "with two +1/+1 counters on it".
+                let (counter, counters) = if self.at_word("with")
+                    && let Some(Tok::Num(n)) = self.peek_at(1).cloned()
+                    && n > 1
+                {
+                    self.pos += 2;
+                    (
+                        Some(self.counter_kind()?),
+                        u8::try_from(n).unwrap_or(u8::MAX),
+                    )
+                } else {
+                    (self.one_counter()?, 0)
+                };
+                let late = self.eat_word("late");
                 (
                     ChooseAct::HandToBattlefield {
                         tapped,
                         graveyard,
                         counter,
+                        counters,
+                        late,
                     },
                     f,
                 )
@@ -27849,6 +27864,7 @@ impl P {
                 n: self.targets.len() - 1,
                 target,
                 possessive,
+                mv: false,
             });
         }
         if self.eat_words(&["looked", "at", "while", "scrying"]) {
@@ -28474,6 +28490,24 @@ impl P {
         }
         if self.eat_words(&["mana", "value", "of", "that", "card"]) {
             return Ok(CountExpr::CardManaValue(crate::ast::CardWord::ThatCard));
+        }
+        // `mana value of target artifact or creature you control`:
+        // declares the target (Fateful Handoff).
+        if self.at_words(&["mana", "value", "of", "target"])
+            && !matches!(self.peek_at(4), Some(Tok::Num(_)))
+        {
+            self.pos += 4;
+            let target = self.target_spec()?;
+            if !matches!(target, Target::Filter(_) | Target::Spec(_)) {
+                return self.fail("`mana value of target`: a permanent target");
+            }
+            self.targets.push(target.clone());
+            return Ok(CountExpr::TargetPowerDeclared {
+                n: self.targets.len() - 1,
+                target,
+                possessive: false,
+                mv: true,
+            });
         }
         if self.eat_words(&["mana", "value", "of"]) {
             let the_spell = self.eat_words(&["the", "spell"]);
@@ -30773,6 +30807,9 @@ impl P {
                         // `target permanent of chosen color`, as `format`
                         // writes it (Pentarch Paladin).
                         | (Some("of"), Some("chosen" | "that"))
+                        // `target creature of opponent choice card from your
+                        // graveyard` (Mausoleum Turnkey).
+                        | (Some("of"), Some("opponent"))
                 ) || comma_type
                     || (next.as_deref() == Some("or")
                         && !matches!(
@@ -31390,6 +31427,23 @@ impl P {
                 "all" => {
                     f.all = true;
                     self.pos += 1;
+                }
+                // `of opponent choice`, `of their choice`: another player
+                // chooses the target (Evangelize, Magus of the Abyss).
+                "of" if f.chooser.is_none()
+                    && consumed > 0
+                    && (self.at_words(&["of", "opponent", "choice"])
+                        // "... that player controls of their choice"; an
+                        // edict's "of their choice" is the sacrifice's.
+                        || (f.that_player.is_some()
+                            && self.at_words(&["of", "their", "choice"]))) =>
+                {
+                    f.chooser = Some(if self.word_at(1).as_deref() == Some("opponent") {
+                        antikythera_core::card::TargetChooser::Opponent
+                    } else {
+                        antikythera_core::card::TargetChooser::ThatPlayer
+                    });
+                    self.pos += 3;
                 }
                 "every" => {
                     f.all = true;

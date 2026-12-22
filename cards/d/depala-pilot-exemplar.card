@@ -1,0 +1,9 @@
+card "Depala, Pilot Exemplar" {
+  oracle_id cc913f28-18ef-485e-8d2b-ae0115523020
+  cost {1}{R}{W}
+  type Legendary Creature — Dwarf Pilot
+  pt 3/3
+  static other Dwarf you control: +1/+1
+  static each Vehicle creature you control: +1/+1
+  triggered whenever this becomes tapped: you may pay {X}; if you do, dig X then reveal take all andlist Dwarf or Vehicle card rest bottom random among
+}
