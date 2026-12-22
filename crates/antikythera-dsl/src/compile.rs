@@ -8420,6 +8420,7 @@ impl Compiler<'_> {
                 indefinite,
                 loses_abilities,
                 in_addition,
+                types_only,
                 ability,
                 supertype,
                 name,
@@ -8466,7 +8467,8 @@ impl Compiler<'_> {
                     ),
                     subtypes,
                     pt: *pt,
-                    colors: (!colors.is_empty()).then(|| ColorSet::of(colors.iter().copied())),
+                    colors: (!colors.is_empty() && !*types_only)
+                        .then(|| ColorSet::of(colors.iter().copied())),
                     keywords: KeywordSet::of(keywords.iter().copied()),
                     indefinite: *indefinite,
                     loses_abilities: *loses_abilities,
@@ -8475,6 +8477,16 @@ impl Compiler<'_> {
                     name,
                     size: None,
                 });
+                // `in addition types` (Bloodbat Summoner): the colors set,
+                // for the same duration (CR 205.1b adds only the types).
+                if *types_only {
+                    out.push(CoreEffect::BecomeColor {
+                        to: r(*to),
+                        colors: ColorSet::of(colors.iter().copied()),
+                        indefinite: *indefinite,
+                        in_addition: false,
+                    });
+                }
                 // "becomes a 2/4 Wizard creature with \"...\"": the
                 // ability for as long as the animation lasts (layer 6).
                 if let Some(a) = ability {
@@ -11337,6 +11349,7 @@ impl Compiler<'_> {
                 whose: *whose,
             },
             Trigger::WinsFlip { whose } => TriggerSpec::WinsFlip { whose: *whose },
+            Trigger::LosesGame { whose } => TriggerSpec::LosesGame { whose: *whose },
             Trigger::CastsSpell {
                 whose,
                 noncreature,
@@ -11586,6 +11599,10 @@ impl Compiler<'_> {
             Trigger::OpponentsCreaturesExcessNoncombat => {
                 TriggerSpec::OpponentsCreaturesExcessNoncombat
             }
+            Trigger::DealtExcess { filter, noncombat } => TriggerSpec::DealtExcess {
+                filter: self.filter(filter),
+                noncombat: *noncombat,
+            },
             Trigger::OpponentsDealtCombatDamage { your_turn } => {
                 TriggerSpec::OpponentsDealtCombatDamage {
                     your_turn: *your_turn,
@@ -11639,6 +11656,9 @@ impl Compiler<'_> {
                 player: *player,
                 min: *min,
             },
+            Trigger::OpponentAttacksYourPlaneswalker => {
+                TriggerSpec::OpponentAttacksYourPlaneswalker
+            }
             Trigger::PlayersAttacked { whose, each } => TriggerSpec::PlayersAttacked {
                 whose: *whose,
                 each: *each,
@@ -11713,6 +11733,13 @@ impl Compiler<'_> {
             Trigger::CrewsOrSaddles(o) => TriggerSpec::CrewsOrSaddles(self.trigger_obj(o)),
             Trigger::Crews(o) => TriggerSpec::Crews(self.trigger_obj(o)),
             Trigger::BecomesSaddled(o) => TriggerSpec::BecomesSaddled(self.trigger_obj(o)),
+            Trigger::BecomesCrewed(o) => TriggerSpec::BecomesCrewed(self.trigger_obj(o)),
+            Trigger::CyclesFirst => TriggerSpec::CyclesFirst,
+            Trigger::CreatesToken(f) => TriggerSpec::CreatesToken(self.filter(f)),
+            Trigger::CreatureExploits { exploiter, victim } => TriggerSpec::CreatureExploits {
+                exploiter: self.filter(exploiter),
+                victim: self.filter(victim),
+            },
             Trigger::YouTap(f) => TriggerSpec::YouTap(self.filter(f)),
             Trigger::ActivatesOf {
                 whose,
@@ -15935,6 +15962,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                     loses_abilities: false,
                     in_addition: false,
                     is_word: false,
+                    types_only: false,
                     ability: None,
                     supertype: None,
                     name: None,

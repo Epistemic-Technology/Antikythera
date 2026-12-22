@@ -1,0 +1,518 @@
+# Modern cards from the triggered abilities backlog, second half
+# (push-triggered-2).
+
+scenario "Bloodcrazed Hoplite's heroic counter removes a counter from an opponent's creature" {
+  battlefield A: "Bloodcrazed Hoplite", "Forest"
+  battlefield B: "Grizzly Bears" with 2 +1/+1
+  hand A: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Giant Growth" targeting "Bloodcrazed Hoplite"
+  run_to turn 1 postcombat_main
+  assert counters "Bloodcrazed Hoplite" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 1
+  assert power "Bloodcrazed Hoplite" 6
+}
+
+scenario "Bloodcrazed Hoplite triggers once for each counter put on it together" {
+  battlefield A: "Bloodcrazed Hoplite", 4 "Forest"
+  battlefield B: "Grizzly Bears" with 3 +1/+1
+  hand A: "Dragonscale Boon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dragonscale Boon" targeting "Bloodcrazed Hoplite"
+  run_to turn 1 postcombat_main
+  # Heroic's counter and the two from the spell: three removed.
+  assert counters "Bloodcrazed Hoplite" +1/+1 3
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Flourishing Defenses makes an Elf Warrior for a -1/-1 counter on any creature" {
+  battlefield A: "Flourishing Defenses"
+  battlefield B: "Hill Giant", 2 "Mountain"
+  hand B: "Blur of Blades"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blur of Blades" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Elf Warrior"
+  assert battlefield B lacks "Elf Warrior"
+}
+
+scenario "Flourishing Defenses triggers for each -1/-1 counter" {
+  battlefield A: "Flourishing Defenses", 5 "Swamp"
+  battlefield B: "Hill Giant", "Craw Wurm", "Grizzly Bears"
+  hand A: "Incremental Blight"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Incremental Blight" targeting "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 6 "Elf Warrior"
+}
+
+scenario "Flourishing Defenses' token is optional" {
+  battlefield A: "Flourishing Defenses"
+  battlefield B: "Hill Giant", 2 "Mountain"
+  hand B: "Blur of Blades"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blur of Blades" targeting "Hill Giant"
+  turn 2 A: decline "Flourishing Defenses"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Elf Warrior"
+}
+
+scenario "Gandalf draws when the Ring tempts you and another creature is the Ring-bearer" {
+  battlefield A: "Gandalf, Friend of the Shire", "Grizzly Bears", "Swamp"
+  graveyard A: "Hill Giant"
+  hand A: "Sam's Desperate Rescue"
+  library A: "Opt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sam's Desperate Rescue" targeting "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Opt"
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Gandalf doesn't draw when he is chosen as the Ring-bearer" {
+  battlefield A: "Gandalf, Friend of the Shire", "Grizzly Bears", "Swamp"
+  graveyard A: "Hill Giant"
+  hand A: "Sam's Desperate Rescue"
+  library A: "Opt", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sam's Desperate Rescue" targeting "Hill Giant"
+  turn 1 A: choose "Gandalf, Friend of the Shire"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Opt"
+}
+
+scenario "Gandalf lets sorceries be cast at instant speed" {
+  battlefield A: "Gandalf, Friend of the Shire", 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Counsel of the Soratami"
+  library A: "Opt", "Island", "Forest"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Counsel of the Soratami"
+  run_to turn 2 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Mishra adds {R}{R} when you discard an artifact card" {
+  battlefield A: "Mishra, Excavation Prodigy", "Mountain"
+  hand A: "Sol Ring", "Ash Zealot"
+  library A: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mishra, Excavation Prodigy" discarding "Sol Ring"
+  turn 1 A: wait
+  turn 1 A: cast "Ash Zealot"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ash Zealot"
+  assert hand A contains "Island"
+}
+
+scenario "Mishra adds nothing for a nonartifact discard" {
+  battlefield A: "Mishra, Excavation Prodigy", "Mountain"
+  hand A: "Shock", "Ash Zealot"
+  library A: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Mishra, Excavation Prodigy" discarding "Shock"
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Ash Zealot"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Durkwood Tracker fights an attacking creature" {
+  battlefield A: "Durkwood Tracker", 2 "Forest"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Durkwood Tracker" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Durkwood Tracker" 2
+  assert life A 20
+}
+
+scenario "Durkwood Tracker deals no damage once it has left the battlefield" {
+  battlefield A: "Durkwood Tracker", 2 "Forest"
+  battlefield B: "Grizzly Bears", "Island"
+  hand B: "Unsummon"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 declare_attackers A: activate "Durkwood Tracker" targeting "Grizzly Bears"
+  turn 2 declare_attackers B: cast "Unsummon" targeting "Durkwood Tracker" in response to "Durkwood Tracker"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Durkwood Tracker"
+  assert life A 18
+}
+
+scenario "Student of Elements flips when it gains flying" {
+  battlefield A: "Student of Elements // Tobita, Master of Winds", "Grizzly Bears", "Island"
+  hand A: "Jump"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jump" targeting "Student of Elements"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Tobita, Master of Winds"
+  assert has "Grizzly Bears" flying
+  assert has "Tobita, Master of Winds" flying
+  assert pt "Tobita, Master of Winds" 3 3
+}
+
+scenario "Student of Elements doesn't flip without flying" {
+  battlefield A: "Student of Elements // Tobita, Master of Winds", "Grizzly Bears", "Island"
+  hand A: "Jump"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jump" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Tobita, Master of Winds"
+}
+
+scenario "Blood Tyrant takes a counter for each life lost at upkeep" {
+  battlefield A: "Blood Tyrant"
+  library A: "Island", "Island"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert life A 19
+  assert life B 19
+  assert counters "Blood Tyrant" +1/+1 2
+}
+
+scenario "Elbrus transforms into Withengar after its creature deals combat damage" {
+  battlefield A: "Grizzly Bears", "Elbrus, the Binding Blade // Withengar Unbound" on "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert battlefield A contains "Withengar Unbound"
+  assert pt "Withengar Unbound" 13 13
+  assert pt "Grizzly Bears" 2 2
+  assert has "Withengar Unbound" intimidate
+}
+
+scenario "Fall of Cair Andros amasses the excess of noncombat damage" {
+  battlefield A: "Fall of Cair Andros", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Orc Army"
+  assert counters "Orc Army" +1/+1 1
+}
+
+scenario "Fall of Cair Andros counts damage already marked" {
+  battlefield A: "Fall of Cair Andros", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Shock", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Orc Army" +1/+1 2
+}
+
+scenario "Fall of Cair Andros ignores lethal-only damage, combat damage and its controller's creatures" {
+  battlefield A: "Fall of Cair Andros", "Mountain", "Craw Wurm", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Mountain"
+  hand A: "Lightning Bolt"
+  hand B: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 3 A: wait
+  turn 3 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 4 upkeep
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A lacks "Orc Army"
+}
+
+scenario "Fall of Cair Andros ignores excess combat damage" {
+  battlefield A: "Fall of Cair Andros", "Craw Wurm"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Craw Wurm"
+  turn 3 B: block "Craw Wurm" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A lacks "Orc Army"
+}
+
+scenario "Mobilizer Mech makes another Vehicle a creature when it becomes crewed" {
+  battlefield A: "Mobilizer Mech", "Smuggler's Copter", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Mobilizer Mech"
+  turn 2 A: trigger "Mobilizer Mech" targeting "Smuggler's Copter"
+  run_to turn 2 begin_combat
+  assert is "Mobilizer Mech" creature
+  assert is "Smuggler's Copter" creature
+  assert pt "Smuggler's Copter" 3 3
+  assert tapped "Hill Giant"
+}
+
+scenario "Mobilizer Mech doesn't trigger for another Vehicle's crew" {
+  battlefield A: "Mobilizer Mech", "Smuggler's Copter", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Smuggler's Copter"
+  run_to turn 2 begin_combat
+  assert is "Smuggler's Copter" creature
+  assert is not "Mobilizer Mech" creature
+}
+
+scenario "Mobilizer Mech's Vehicle stops being a creature at end of turn" {
+  battlefield A: "Mobilizer Mech", "Smuggler's Copter", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Mobilizer Mech"
+  run_to turn 3 upkeep
+  assert is not "Smuggler's Copter" creature
+}
+
+scenario "Oath of Kaya deals 3 damage as it enters and gains 3 life" {
+  battlefield A: "Plains", "Swamp", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Oath of Kaya"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oath of Kaya"
+  turn 1 A: trigger "Oath of Kaya" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 23
+}
+
+scenario "Oath of Kaya punishes an attack on a planeswalker, once for each planeswalker" {
+  battlefield A: "Oath of Kaya", "Jace Beleren", "Liliana of the Veil"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Craw Wurm"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears" at "Jace Beleren"
+  turn 2 B: attack "Hill Giant" at "Jace Beleren"
+  turn 2 B: attack "Craw Wurm" at "Liliana of the Veil"
+  run_to turn 2 postcombat_main
+  assert life B 16
+  assert life A 24
+}
+
+scenario "Oath of Kaya ignores an attack on its controller" {
+  battlefield A: "Oath of Kaya", "Jace Beleren"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears" at player A
+  run_to turn 2 postcombat_main
+  assert life B 20
+  assert life A 18
+}
+
+scenario "Valiant Rescuer makes a Soldier for the first card cycled each turn only" {
+  battlefield A: "Valiant Rescuer"
+  hand A: 2 "Street Wraith"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Street Wraith"
+  turn 1 A: wait
+  turn 1 A: activate "Street Wraith"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Human Soldier"
+  assert life A 16
+}
+
+scenario "Valiant Rescuer doesn't trigger after a card was cycled earlier in the turn" {
+  battlefield A: 2 "Plains"
+  hand A: "Street Wraith", "Valiant Rescuer", "Street Wraith"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Street Wraith"
+  turn 1 A: wait
+  turn 1 A: cast "Valiant Rescuer"
+  turn 1 A: wait
+  turn 1 A: activate "Street Wraith"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Human Soldier"
+}
+
+scenario "Valiant Rescuer triggers for another Valiant Rescuer cycled" {
+  battlefield A: "Valiant Rescuer", 2 "Plains"
+  hand A: "Valiant Rescuer"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Valiant Rescuer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Human Soldier"
+  assert graveyard A contains "Valiant Rescuer"
+}
+
+scenario "Valiant Rescuer ignores an opponent's cycling" {
+  battlefield A: "Valiant Rescuer"
+  hand B: "Street Wraith"
+  library B: "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Street Wraith"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Human Soldier"
+  assert battlefield B lacks "Human Soldier"
+}
+
+scenario "Drizzt creates Guenhwyvar as he enters" {
+  battlefield A: 2 "Forest", 3 "Plains"
+  hand A: "Drizzt Do'Urden"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Drizzt Do'Urden"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Guenhwyvar"
+  assert pt "Guenhwyvar" 4 1
+  assert has "Guenhwyvar" trample
+  assert is "Guenhwyvar" legendary
+}
+
+scenario "Drizzt grows by the difference when a stronger creature dies" {
+  battlefield A: "Drizzt Do'Urden", 3 "Swamp"
+  battlefield B: "Craw Wurm", "Grizzly Bears"
+  hand A: "Murder", "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Craw Wurm"
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert counters "Drizzt Do'Urden" +1/+1 3
+  assert power "Drizzt Do'Urden" 6
+}
+
+scenario "Drizzt ignores a creature with power not greater than his" {
+  battlefield A: "Drizzt Do'Urden", 3 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Murder"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murder" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Drizzt Do'Urden" +1/+1 0
+}
+
+scenario "Voldaren Bloodcaster makes Blood and transforms with five Blood tokens" {
+  battlefield A: "Voldaren Bloodcaster // Bloodbat Summoner", "Grizzly Bears", 4 "Blood"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 5 "Blood"
+  assert battlefield A contains "Bloodbat Summoner"
+  assert pt "Bloodbat Summoner" 3 3
+}
+
+scenario "Voldaren Bloodcaster doesn't transform with fewer than five Blood tokens" {
+  battlefield A: "Voldaren Bloodcaster // Bloodbat Summoner", "Grizzly Bears", 2 "Blood"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 3 "Blood"
+  assert battlefield A contains "Voldaren Bloodcaster"
+}
+
+scenario "Voldaren Bloodcaster makes Blood when it dies itself" {
+  battlefield A: "Voldaren Bloodcaster // Bloodbat Summoner"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Voldaren Bloodcaster"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 1 "Blood"
+}
+
+scenario "Bloodbat Summoner makes a Blood token a 2/2 flying, hasty Bat that stays one" {
+  battlefield A: "Voldaren Bloodcaster // Bloodbat Summoner", "Grizzly Bears", 4 "Blood"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 3 A: trigger "Bloodbat Summoner" targeting oldest "Blood"
+  run_to turn 4 upkeep
+  assert pt any A "Blood" 2 2
+  assert has any A "Blood" flying
+}
+
+scenario "Flamescroll Celebrant pings an opponent who activates a non-mana ability" {
+  battlefield A: "Flamescroll Celebrant // Revel in Silence"
+  battlefield B: "Prodigal Sorcerer"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 19
+  assert life B 19
+}
+
+scenario "Flamescroll Celebrant ignores mana abilities and its controller's abilities" {
+  battlefield A: "Flamescroll Celebrant // Revel in Silence", 2 "Mountain"
+  battlefield B: "Forest"
+  hand B: "Giant Growth"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Flamescroll Celebrant"
+  turn 1 B: cast "Giant Growth" targeting "Flamescroll Celebrant"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert power "Flamescroll Celebrant" 7
+}
+
+scenario "Revel in Silence stops spells and loyalty abilities, then exiles itself" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Jace Beleren", "Mountain", "Prodigal Sorcerer"
+  hand A: "Revel in Silence"
+  hand B: "Lightning Bolt"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Revel in Silence"
+  turn 2 B: check cannot_cast "Lightning Bolt"
+  turn 2 B: check cannot_activate "Jace Beleren"
+  turn 2 B: check can_activate "Prodigal Sorcerer"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Revel in Silence"
+}
+
+scenario "Skull Skaab makes a Zombie when it exploits a nontoken creature" {
+  battlefield A: "Island", "Swamp"
+  battlefield A: "Grizzly Bears"
+  hand A: "Skull Skaab"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skull Skaab"
+  answer A: yes
+  answer A: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Zombie"
+}
+
+scenario "Skull Skaab's ability triggers when it exploits itself" {
+  battlefield A: "Island", "Swamp"
+  hand A: "Skull Skaab"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skull Skaab"
+  answer A: yes
+  answer A: "Skull Skaab"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Skull Skaab"
+  assert battlefield A contains 1 "Zombie"
+}
+
+scenario "Skull Skaab ignores an exploited token" {
+  battlefield A: "Island", "Swamp", "Skull Skaab"
+  battlefield A: "2/2 black Zombie creature"
+  battlefield B: "Hill Giant"
+  hand A: "Sidisi's Faithful"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sidisi's Faithful"
+  answer A: yes
+  answer A: "Zombie"
+  turn 1 A: trigger "Sidisi's Faithful" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 0 "Zombie"
+  assert battlefield A contains "Skull Skaab"
+}
+
+scenario "Skull Skaab sees another creature you control exploit" {
+  battlefield A: "Island", "Swamp", "Skull Skaab", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Sidisi's Faithful"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sidisi's Faithful"
+  answer A: yes
+  answer A: "Grizzly Bears"
+  turn 1 A: trigger "Sidisi's Faithful" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Zombie"
+  assert hand B contains "Hill Giant"
+}

@@ -7404,6 +7404,10 @@ pub enum Trigger {
     WinsFlip {
         whose: Who,
     },
+    /// `whenever a player loses the game`.
+    LosesGame {
+        whose: Who,
+    },
     /// `whenever you cast instant or sorcery spell`; `whenever you cast or
     /// copy instant or sorcery spell` (`or_copy`, magecraft).
     CastsSpell {
@@ -7811,6 +7815,13 @@ pub enum Trigger {
     /// `whenever one or more creature your opponents control are dealt
     /// excess noncombat damage` (Magmatic Galleon).
     OpponentsCreaturesExcessNoncombat,
+    /// `whenever creature an opponent controls is dealt excess noncombat
+    /// damage`: "Whenever a creature an opponent controls is dealt excess
+    /// noncombat damage" (Fall of Cair Andros), once for each creature.
+    DealtExcess {
+        filter: Filter,
+        noncombat: bool,
+    },
     /// `whenever instant or sorcery spell you control that targets only a
     /// single creature deals damage to that creature` (Imodane).
     SingleTargetSpellDamage,
@@ -7872,6 +7883,9 @@ pub enum Trigger {
         whose: Who,
         each: bool,
     },
+    /// `whenever an opponent attacks a planeswalker you control with one
+    /// or more creatures` (Oath of Kaya).
+    OpponentAttacksYourPlaneswalker,
     /// `whenever you gain or lose life`, `... during your turn`.
     GainsOrLosesLife {
         your_turn: bool,
@@ -7887,6 +7901,20 @@ pub enum Trigger {
     /// `whenever this becomes saddled first time each turn`: "Whenever this
     /// creature becomes saddled for the first time each turn".
     BecomesSaddled(TriggerObj),
+    /// `whenever creature you control exploits a nontoken creature`
+    /// (Skull Skaab).
+    CreatureExploits {
+        exploiter: Box<Filter>,
+        victim: Box<Filter>,
+    },
+    /// `whenever you create a Blood token` (Voldaren Bloodcaster).
+    CreatesToken(Filter),
+    /// `whenever you cycle another card first time each turn` (Valiant
+    /// Rescuer).
+    CyclesFirst,
+    /// `whenever this becomes crewed`: "Whenever this Vehicle becomes
+    /// crewed" (Mobilizer Mech).
+    BecomesCrewed(TriggerObj),
     /// `whenever creature you control explores` (CR 701.44); `explores
     /// land card` / `explores nonland card` (`Some(true)` / `Some(false)`):
     /// "explores a land card", by what it revealed (Nicanzil).
@@ -10565,6 +10593,10 @@ pub enum Effect {
         /// flying and is an Angel ...", `and has no abilities` loses them
         /// last). Wording only.
         is_word: bool,
+        /// `in addition types`: "a 2/2 black Bat creature with flying
+        /// and haste in addition to its other types" (Bloodbat Summoner):
+        /// the types are added, the colors replace the old ones.
+        types_only: bool,
         /// `this becomes 2/4 Wizard creature with ability { ... }`: "it
         /// becomes a 2/4 Wizard creature with \"Whenever ...\"" (Great
         /// Hall of the Biblioplex): it gains the ability for as long as the

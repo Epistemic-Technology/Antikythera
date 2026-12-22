@@ -10151,6 +10151,13 @@ impl GameState {
             .get(ctx.source)
             .map(|o| o.def)
             .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def));
+        // "Whenever a creature you control exploits a nontoken creature"
+        // (Skull Skaab): emitted as the sacrifice happens, so a Skaab that
+        // exploits itself still sees it (it looks back in time).
+        self.emit(Event::Exploited {
+            creature: ctx.source,
+            victim,
+        });
         self.sacrifice(victim);
         let Some(def) = def else {
             return;
@@ -10786,6 +10793,11 @@ impl GameState {
             && !(self.player_static_sources > 0
                 && (self.name_cant_activate(source, ab.is_mana_ability())
                     || self.activation_silenced(p, source, ab.is_mana_ability(), ab.is_loyalty())))
+            // "... or activate planeswalkers' loyalty abilities this turn"
+            // (Revel in Silence).
+            && !(ab.is_loyalty()
+                && !self.player_rules.is_empty()
+                && self.player_rule(p, crate::card::PlayerRuleKind::CantCastOrLoyalty))
     }
 
     /// Whether an ability with this keyword may be activated now (CR
@@ -13225,6 +13237,7 @@ impl GameState {
         // activated, so they resolve before it.
         if let Some((card, def)) = cycled {
             let x = self.x_of(obj);
+            self.log_event(crate::card::TurnEvent::Cycled, controller, 1);
             self.emit(Event::Cycled {
                 player: controller,
                 card,

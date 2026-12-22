@@ -1,0 +1,7 @@
+token "Guenhwyvar, a legendary 4/1 green Cat creature with trample" {
+  name "Guenhwyvar"
+  type Legendary Creature — Cat
+  pt 4/1
+  color green
+  keywords trample
+}

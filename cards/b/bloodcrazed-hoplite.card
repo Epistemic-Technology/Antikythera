@@ -1,0 +1,8 @@
+card "Bloodcrazed Hoplite" {
+  oracle_id b1f441ce-7619-4ab5-ab36-724ed0a76728
+  cost {1}{B}
+  type Creature — Human Soldier
+  pt 2/1
+  label "Heroic" triggered whenever you cast a spell that targets this: put 1 +1/+1 counter on it
+  triggered whenever +1/+1 counter put on this: remove 1 +1/+1 counter from target creature an opponent controls
+}

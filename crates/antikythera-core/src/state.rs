@@ -4696,7 +4696,9 @@ impl GameState {
     /// cast more than one spell each turn." once they have cast one, or
     /// "Your opponents can't cast spells during your turn." (CR 101.2).
     pub fn cast_forbidden(&self, p: PlayerId) -> bool {
-        !self.player_rules.is_empty() && self.player_rule(p, PlayerRuleKind::CantCastSpells)
+        !self.player_rules.is_empty()
+            && (self.player_rule(p, PlayerRuleKind::CantCastSpells)
+                || self.player_rule(p, PlayerRuleKind::CantCastOrLoyalty))
             // CR 702.50a: "For the rest of the game, you can't cast spells."
             || !self.epics.is_empty() && self.epics.iter().any(|e| e.controller == p)
             || !self.cast_caps.is_empty()

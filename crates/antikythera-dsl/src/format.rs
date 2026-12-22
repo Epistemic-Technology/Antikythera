@@ -6094,6 +6094,7 @@ impl Fmt {
                 loses_abilities,
                 in_addition,
                 is_word,
+                types_only,
                 ability,
                 supertype,
                 name,
@@ -6211,6 +6212,9 @@ impl Fmt {
                 }
                 if *in_addition {
                     words.push("in addition".to_string());
+                }
+                if *types_only {
+                    words.push("types".to_string());
                 }
                 if *indefinite {
                     words.push("indefinitely".to_string());
@@ -11419,6 +11423,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             )
         }
         Trigger::WinsFlip { .. } => "whenever you win a coin flip".to_string(),
+        Trigger::LosesGame { .. } => "whenever a player loses the game".to_string(),
         Trigger::DayNight => "whenever day becomes night or night becomes day".to_string(),
         Trigger::Sacrificed { obj, whose } => {
             format!("whenever {} {}", sacrifices_words(*whose), trigger_obj(obj))
@@ -11943,6 +11948,11 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 .to_string()
         }
         Trigger::SingleTargetSpellDamage => "whenever instant or sorcery spell you control that targets only a single creature deals damage to that creature".to_string(),
+        Trigger::DealtExcess { filter: f, noncombat } => format!(
+            "whenever {} is dealt excess {}damage",
+            filter(f),
+            if *noncombat { "noncombat " } else { "" }
+        ),
         Trigger::OpponentsCreaturesExcessNoncombat => {
             "whenever one or more creature your opponents control are dealt excess noncombat damage"
                 .to_string()
@@ -12001,6 +12011,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             },
             filter(f)
         ),
+        Trigger::OpponentAttacksYourPlaneswalker => "whenever an opponent attacks a planeswalker you control with one or more creatures".to_string(),
         Trigger::PlayersAttacked { whose, each } => {
             crate::format::players_attacked_words(*whose, *each).to_string()
         }
@@ -12118,6 +12129,14 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::BecomesSaddled(o) => format!(
             "whenever {} becomes saddled first time each turn",
             trigger_obj(o)
+        ),
+        Trigger::BecomesCrewed(o) => format!("whenever {} becomes crewed", trigger_obj(o)),
+        Trigger::CyclesFirst => "whenever you cycle another card first time each turn".to_string(),
+        Trigger::CreatesToken(f) => format!("whenever you create a {}", filter(f)),
+        Trigger::CreatureExploits { exploiter, victim } => format!(
+            "whenever {} exploits a {}",
+            filter(exploiter),
+            filter(victim)
         ),
         Trigger::YouTap(f) => format!("whenever you tap {}", filter(f)),
         Trigger::ActivatesOf {
@@ -16973,6 +16992,9 @@ pub fn player_rule_words(kind: antikythera_core::card::PlayerRuleKind) -> &'stat
         antikythera_core::card::PlayerRuleKind::CantLose => "lose the game",
         antikythera_core::card::PlayerRuleKind::LifeCantChange => "change life",
         antikythera_core::card::PlayerRuleKind::CantCastSpells => "cast spells",
+        antikythera_core::card::PlayerRuleKind::CantCastOrLoyalty => {
+            "cast spells or activate loyalty"
+        }
         // Worded apart (`ignore legend rule this turn`).
         antikythera_core::card::PlayerRuleKind::NoLegendRule => "ignore the legend rule",
         // Worded apart (`spells you control can't be countered this turn`).

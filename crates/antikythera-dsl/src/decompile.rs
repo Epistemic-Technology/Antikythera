@@ -180,7 +180,8 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
             | TurnEvent::DamagedByCreature
             | TurnEvent::CreatureSpellCounteredByOpponent
             | TurnEvent::NoncreatureDestroyedByOpponent
-            | TurnEvent::ReturnedToHand,
+            | TurnEvent::ReturnedToHand
+            | TurnEvent::Cycled,
             ..,
         ) => unreachable!("worded as a tally"),
     }
@@ -2804,6 +2805,7 @@ impl Decompiler<'_> {
                 loses_abilities: *loses_abilities,
                 in_addition: *in_addition,
                 is_word: false,
+                types_only: false,
                 ability: None,
                 supertype: *supertype,
                 name: name.map(|n| self.pool.name_text(n).to_string()),
@@ -4284,6 +4286,7 @@ impl Decompiler<'_> {
                 whose: *whose,
             },
             TriggerSpec::WinsFlip { whose } => Trigger::WinsFlip { whose: *whose },
+            TriggerSpec::LosesGame { whose } => Trigger::LosesGame { whose: *whose },
             TriggerSpec::CastsSpell {
                 whose,
                 noncreature,
@@ -4484,6 +4487,10 @@ impl Decompiler<'_> {
             TriggerSpec::OpponentsCreaturesExcessNoncombat => {
                 Trigger::OpponentsCreaturesExcessNoncombat
             }
+            TriggerSpec::DealtExcess { filter, noncombat } => Trigger::DealtExcess {
+                filter: self.filter(filter),
+                noncombat: *noncombat,
+            },
             TriggerSpec::OpponentsDealtCombatDamage { your_turn } => {
                 Trigger::OpponentsDealtCombatDamage {
                     your_turn: *your_turn,
@@ -4544,6 +4551,9 @@ impl Decompiler<'_> {
                 min: *min,
                 planeswalkers: *planeswalkers,
             },
+            TriggerSpec::OpponentAttacksYourPlaneswalker => {
+                Trigger::OpponentAttacksYourPlaneswalker
+            }
             TriggerSpec::PlayersAttacked { whose, each } => Trigger::PlayersAttacked {
                 whose: *whose,
                 each: *each,
@@ -4631,6 +4641,13 @@ impl Decompiler<'_> {
             TriggerSpec::CrewsOrSaddles(o) => Trigger::CrewsOrSaddles(self.trigger_obj(o)),
             TriggerSpec::Crews(o) => Trigger::Crews(self.trigger_obj(o)),
             TriggerSpec::BecomesSaddled(o) => Trigger::BecomesSaddled(self.trigger_obj(o)),
+            TriggerSpec::BecomesCrewed(o) => Trigger::BecomesCrewed(self.trigger_obj(o)),
+            TriggerSpec::CyclesFirst => Trigger::CyclesFirst,
+            TriggerSpec::CreatesToken(f) => Trigger::CreatesToken(self.filter(f)),
+            TriggerSpec::CreatureExploits { exploiter, victim } => Trigger::CreatureExploits {
+                exploiter: Box::new(self.filter(exploiter)),
+                victim: Box::new(self.filter(victim)),
+            },
             TriggerSpec::YouTap(f) => Trigger::YouTap(self.filter(f)),
             TriggerSpec::ActivatesOfSubtype {
                 whose,

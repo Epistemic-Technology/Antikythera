@@ -1,0 +1,7 @@
+card "Oath of Kaya" {
+  oracle_id 8b3febb9-0597-46af-b005-982f1a31c83e
+  cost {1}{W}{B}
+  type Legendary Enchantment
+  triggered when this enters: deal 3 damage to any target and you gain 3 life
+  triggered whenever an opponent attacks a planeswalker you control with one or more creatures: deal 2 damage to that player and you gain 2 life
+}

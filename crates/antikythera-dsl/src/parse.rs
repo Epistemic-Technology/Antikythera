@@ -16898,6 +16898,7 @@ impl P {
                     loses_abilities,
                     in_addition,
                     is_word: true,
+                    types_only: false,
                     ability,
                     supertype: None,
                     name: None,
@@ -17542,6 +17543,7 @@ impl P {
                         loses_abilities: true,
                         in_addition: false,
                         is_word: false,
+                        types_only: false,
                         ability: None,
                         supertype: None,
                         name: None,
@@ -17580,6 +17582,7 @@ impl P {
                         loses_abilities: true,
                         in_addition,
                         is_word: false,
+                        types_only: false,
                         ability,
                         supertype,
                         name,
@@ -18654,12 +18657,15 @@ impl P {
                 if self.at_words(&["play", "lands"])
                     || self.at_words(&["cast", "creature", "spells", "this", "turn"])
                     || self.at_words(&["cast", "spells", "this", "turn"])
+                    || self.at_words(&["cast", "spells", "or", "activate", "loyalty"])
                     || self.at_words(&["gain", "life", "this", "turn"]) =>
             {
                 let kind = if self.eat_words(&["play", "lands"]) {
                     antikythera_core::card::PlayerRuleKind::CantPlayLands
                 } else if self.eat_words(&["gain", "life"]) {
                     antikythera_core::card::PlayerRuleKind::CantGainLife
+                } else if self.eat_words(&["cast", "spells", "or", "activate", "loyalty"]) {
+                    antikythera_core::card::PlayerRuleKind::CantCastOrLoyalty
                 } else if self.eat_words(&["cast", "spells"]) {
                     antikythera_core::card::PlayerRuleKind::CantCastSpells
                 } else {
@@ -19344,6 +19350,10 @@ impl P {
                         || self.eat_words(&["and", "lose", "all", "other", "abilities"]));
                 // "a black Demon in addition to its other colors and types".
                 let in_addition = self.eat_words(&["in", "addition"]);
+                // `in addition types`: "a 2/2 black Bat creature ... in
+                // addition to its other types" (Bloodbat Summoner): the
+                // colors replace, only the types are added (CR 205.1b).
+                let types_only = in_addition && !colors.is_empty() && self.eat_word("types");
                 let indefinite = self.eat_word("indefinitely");
                 if !indefinite {
                     self.until_end_of_turn();
@@ -19373,6 +19383,7 @@ impl P {
                     loses_abilities: loses_other,
                     in_addition,
                     is_word: false,
+                    types_only,
                     ability: ability.clone(),
                     supertype,
                     name: name.clone(),
@@ -19431,6 +19442,7 @@ impl P {
                     loses_abilities: loses_other,
                     in_addition,
                     is_word: false,
+                    types_only,
                     ability,
                     supertype,
                     name,
@@ -34034,6 +34046,20 @@ impl P {
         ]) {
             return Ok(Trigger::OpponentsCreaturesExcessNoncombat);
         }
+        // "Whenever a creature an opponent controls is dealt excess
+        // noncombat damage" (Fall of Cair Andros; CR 120.4a).
+        {
+            let at = self.pos;
+            if let Ok(filter) = self.filter()
+                && self.eat_words(&["is", "dealt", "excess"])
+            {
+                let noncombat = self.eat_word("noncombat");
+                if self.eat_word("damage") {
+                    return Ok(Trigger::DealtExcess { filter, noncombat });
+                }
+            }
+            self.pos = at;
+        }
         // "When one or more of your opponents are dealt combat damage
         // during your turn" (Fblthp, Impossibly Lost).
         if self.eat_words(&[
@@ -34057,12 +34083,19 @@ impl P {
             let before = self.pos;
             // (`counter_kind` takes the word "counter" too.)
             if let Ok(kind) = self.counter_kind()
-                && self.eat_words(&["put", "on", "this"])
+                && self.eat_words(&["put", "on"])
             {
-                return Ok(Trigger::Each(Box::new(Trigger::CountersPut {
-                    obj: TriggerObj::This,
-                    kind,
-                })));
+                // "Whenever a -1/-1 counter is put on a creature"
+                // (Flourishing Defenses): any matching permanent, once for
+                // each counter.
+                let obj = if self.eat_word("this") {
+                    Some(TriggerObj::This)
+                } else {
+                    self.filter().ok().map(TriggerObj::Filter)
+                };
+                if let Some(obj) = obj {
+                    return Ok(Trigger::Each(Box::new(Trigger::CountersPut { obj, kind })));
+                }
             }
             self.pos = before;
         }
@@ -34109,6 +34142,10 @@ impl P {
                 || self.at_words(&["you", "don't", "control"])
                 || self.at_words(&["there", "are"])
                 || self.at_words(&["this", "has"])
+                // "When this creature has flying, flip it." (Student of
+                // Elements).
+                || self.at_words(&["this", "is", "with"])
+                || self.at_words(&["this", "is", "permanent", "with"])
                 // "When you have 30 or more life" (Rune-Tail, Kitsune
                 // Ascendant).
                 || self.at_words(&["your", "life"]))
@@ -34187,6 +34224,19 @@ impl P {
         }
         if self.eat_words(&["you", "scry", "or", "surveil"]) {
             return Ok(Trigger::ScriesOrSurveils);
+        }
+        // "Whenever you create a Blood token" (Voldaren Bloodcaster; CR
+        // 111.2).
+        if self.at_words(&["you", "create", "a"]) && self.word_at(3).as_deref() != Some("token") {
+            let at = self.pos;
+            self.pos += 3;
+            // The filter reads `token` itself ("Blood token").
+            if let Ok(f) = self.filter()
+                && f.status.token == Some(true)
+            {
+                return Ok(Trigger::CreatesToken(f));
+            }
+            self.pos = at;
         }
         // Keyword actions and like events (CR 701.43, 701.23, 701.24,
         // 701.54, 702.112b, 309.7): "Whenever you exert a creature",
@@ -34495,6 +34545,10 @@ impl P {
         }
         if self.eat_words(&["you", "fully", "unlock", "a", "Room"]) {
             return Ok(Trigger::FullyUnlocks);
+        }
+        // "Whenever a player loses the game" (CR 104.3).
+        if self.eat_words(&["a", "player", "loses", "the", "game"]) {
+            return Ok(Trigger::LosesGame { whose: Who::Any });
         }
         if self.at_words(&["you", "win", "a", "coin", "flip"]) {
             self.pos += 5;
@@ -35161,6 +35215,24 @@ impl P {
                 return Ok(Trigger::PlayersAttacked { whose, each });
             }
         }
+        // "Whenever an opponent attacks a planeswalker you control with
+        // one or more creatures" (Oath of Kaya).
+        if self.eat_words(&[
+            "an",
+            "opponent",
+            "attacks",
+            "a",
+            "planeswalker",
+            "you",
+            "control",
+            "with",
+            "one",
+            "or",
+            "more",
+            "creatures",
+        ]) {
+            return Ok(Trigger::OpponentAttacksYourPlaneswalker);
+        }
         // "Whenever two or more creatures your opponents control attack".
         if let Some(&Tok::Num(n)) = self.peek()
             && self.word_at(1).as_deref() == Some("or")
@@ -35411,6 +35483,11 @@ impl P {
                     another: false,
                     or_discard: false,
                 });
+            }
+            // "Whenever you cycle another card for the first time each
+            // turn" (Valiant Rescuer).
+            if self.eat_words(&["another", "card", "first", "time", "each", "turn"]) {
+                return Ok(Trigger::CyclesFirst);
             }
             let or_discard = self.eat_words(&["or", "discard"]);
             let another = if self.eat_word("another") {
@@ -36218,11 +36295,29 @@ impl P {
                 self.pos += 6;
                 Ok(Trigger::CrewsOrSaddles(obj))
             }
+            // CR 702.122b: "Whenever this Vehicle becomes crewed".
+            "becomes" if obj == TriggerObj::This && self.at_word("crewed") => {
+                self.pos += 1;
+                Ok(Trigger::BecomesCrewed(obj))
+            }
             "becomes" if self.at_words(&["saddled", "first", "time", "each", "turn"]) => {
                 self.pos += 5;
                 Ok(Trigger::BecomesSaddled(obj))
             }
             "championed" if obj == TriggerObj::This => Ok(Trigger::Championed),
+            // "Whenever a creature you control exploits a nontoken
+            // creature" (Skull Skaab).
+            "exploits" if matches!(obj, TriggerObj::Filter(_)) && self.at_word("a") => {
+                self.pos += 1;
+                let TriggerObj::Filter(exploiter) = obj else {
+                    unreachable!()
+                };
+                let victim = self.filter()?;
+                Ok(Trigger::CreatureExploits {
+                    exploiter: Box::new(exploiter),
+                    victim: Box::new(victim),
+                })
+            }
             "exploits" if self.at_words(&["a", "creature"]) => {
                 self.pos += 2;
                 if obj != TriggerObj::This {
@@ -39288,6 +39383,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::RollsDice { .. }
         | Trigger::RollsNatural { .. }
         | Trigger::WinsFlip { .. }
+        | Trigger::LosesGame { .. }
         | Trigger::DrawsNth { .. }
         | Trigger::CollectsEvidence
         | Trigger::ManifestsDread

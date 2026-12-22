@@ -9137,3 +9137,22 @@ player) pairs.
 | `you may sacrifice 1 Food chosen or pay {2}{W}; when you do, ...` | "you may sacrifice a Food or pay {2}{W}. When you do, ..." (Nimble Hobbit): either payment, then the reflexive trigger. |
 | `<clause> unless that player discards 2 cards else sacrifices creature or planeswalker` | "... unless that player discards two cards or sacrifices a creature or planeswalker of their choice" (Remorseless Punishment; CR 608.2d): `UnlessSacrifices` with `discard_n`, the discard offered only with that many cards in hand. With `; repeat 1 more times`: "Repeat this process once." |
 | `counter that spell unless you sacrifice 1 creature chosen` | "counter that spell unless you sacrifice a creature" (Blood Funnel): the `unless you` act after a counter. |
+
+### Triggers added for Modern (push-triggered-2)
+
+| DSL | Meaning |
+|---|---|
+| `whenever -1/-1 counter put on creature` | "Whenever a -1/-1 counter is put on a creature" (Flourishing Defenses): any matching permanent, once for each counter of that kind (as `whenever +1/+1 counter put on this`). |
+| `whenever a player loses the game` | CR 104.3 (Blood Tyrant, Withengar Unbound): the player who lost is the triggering player. In a two-player game the game is over at once, so it never resolves. |
+| `put count each life lost this way +1/+1 counters on this` | "Put a +1/+1 counter on this creature for each 1 life lost this way." (Blood Tyrant). |
+| `when this is with flying: flip it` | "When this creature has flying, flip it." (Student of Elements): a state trigger (CR 603.8) on a keyword of the source. |
+| `if this on battlefield, this bites ...` | "If this creature is on the battlefield, it deals damage equal to its power to ..." (Durkwood Tracker): the condition names the source, so it is "it" after. |
+| `whenever creature an opponent controls is dealt excess noncombat damage` | "Whenever a creature an opponent controls is dealt excess noncombat damage" (Fall of Cair Andros; CR 120.4a): once for each matching creature (the triggering object), the excess its amount: damage beyond lethal damage given the damage already marked (1 from a deathtouch source). Without `noncombat`, combat damage too. `amass Orcs that much` there prints "amass Orcs X, where X is that excess damage". |
+| `whenever this becomes crewed` | "Whenever this Vehicle becomes crewed" (Mobilizer Mech; CR 702.122b): as its crew ability resolves, whether or not it is already a creature. |
+| `whenever an opponent attacks a planeswalker you control with one or more creatures` | Oath of Kaya (CR 508.1): once for each of the controller's planeswalkers an opponent's creatures attack in one declaration; the planeswalker is the triggering object, the attacking player `that player`. |
+| `whenever you cycle another card first time each turn` | "Whenever you cycle another card for the first time each turn" (Valiant Rescuer; CR 702.29a): the turn's first card its controller cycles, counted whether or not the source was on the battlefield then. |
+| `whenever creature dies if that creature power greater than this: put count equal difference power of that creature minus power +1/+1 counters on this` | "Whenever a creature dies, if it had power greater than Drizzt's power, put a number of +1/+1 counters on Drizzt equal to the difference." (Drizzt Do'Urden): the creature as it last existed; `power` alone is the source's. |
+| `whenever you create a Blood token` | "Whenever you create a Blood token" (Voldaren Bloodcaster; CR 111.2): once for each matching token its controller creates; the token is the triggering object. |
+| `becomes 2/2 black Bat creature with flying, haste in addition types indefinitely` | "becomes a 2/2 black Bat creature with flying and haste in addition to its other types" (Bloodbat Summoner; CR 205.1b): the types are added, the colors replace the old ones. |
+| `each opponent can't cast spells or activate loyalty this turn` | "Your opponents can't cast spells or activate planeswalkers' loyalty abilities this turn." (Revel in Silence). |
+| `whenever creature you control exploits a nontoken creature` | "Whenever a creature you control exploits a nontoken creature" (Skull Skaab; CR 702.110b): the exploiting creature is the triggering object; the sacrificed creature is judged just before it's sacrificed, so a creature that exploits itself still triggers its own ability. |

@@ -4955,11 +4955,14 @@ pub enum TurnEvent {
     /// spell or ability of an opponent's destroyed (CR 701.7; Cobra
     /// Trap), as they last existed.
     NoncreatureDestroyedByOpponent,
+    /// Cards the player cycled (CR 702.29a): "Whenever you cycle another
+    /// card for the first time each turn" (Valiant Rescuer).
+    Cycled,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 63;
+    pub const COUNT: usize = 64;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -5001,6 +5004,7 @@ impl TurnEvent {
             | TurnEvent::TurnedFaceUp
             | TurnEvent::Dilemmas => true,
             TurnEvent::TokenEvents
+            | TurnEvent::Cycled
             | TurnEvent::Waterbent
             | TurnEvent::Earthbent
             | TurnEvent::Firebent
@@ -12811,6 +12815,9 @@ pub enum PlayerRuleKind {
     NoLegendRule,
     /// "Players can't cast spells this turn." (CR 101.2; Bilbo's Gambit).
     CantCastSpells,
+    /// "Your opponents can't cast spells or activate planeswalkers'
+    /// loyalty abilities this turn." (Revel in Silence; CR 101.2, 606.3).
+    CantCastOrLoyalty,
     /// "that player can't gain life for the rest of the game" (Stigma
     /// Lasher; CR 119.7): not ended by the turn's end.
     CantGainLifeForGame,
@@ -13706,6 +13713,11 @@ pub enum TriggerSpec {
     /// damage beyond lethal damage given the damage already marked (1
     /// from a deathtouch source), once for the damage dealt at once.
     OpponentsCreaturesExcessNoncombat,
+    /// "Whenever a creature an opponent controls is dealt excess noncombat
+    /// damage" (Fall of Cair Andros; CR 120.4a): once for each matching
+    /// creature, the creature the triggering object and the excess the
+    /// trigger's amount (`that much`).
+    DealtExcess { filter: ObjFilter, noncombat: bool },
     /// "Whenever an instant or sorcery spell you control that targets only
     /// a single creature deals damage to that creature" (Imodane, the
     /// Pyrohammer): the resolving spell's targets are all that creature;
@@ -13836,6 +13848,9 @@ pub enum TriggerSpec {
     RollsNatural { whose: Who, result: u8 },
     /// "Whenever you win a coin flip" (CR 705.2).
     WinsFlip { whose: Who },
+    /// "Whenever a player loses the game" (CR 104.3; Blood Tyrant): the
+    /// player who lost is the triggering player.
+    LosesGame { whose: Who },
     /// "Whenever you cast a spell"; `noncreature` or `instant_or_sorcery`
     /// restrict it. `or_copy` is magecraft's "Whenever you cast or copy an
     /// instant or sorcery spell" (CR 207.2c): a copy of a spell made on
@@ -13976,6 +13991,13 @@ pub enum TriggerSpec {
     /// "When this creature exploits a creature" (CR 702.110): queued by
     /// the exploit trigger itself, never by an event.
     Exploits,
+    /// "Whenever a creature you control exploits a nontoken creature"
+    /// (Skull Skaab; CR 702.110b): the exploiter as it is now (or last
+    /// was), the creature as it is just before it's sacrificed.
+    CreatureExploits {
+        exploiter: ObjFilter,
+        victim: ObjFilter,
+    },
     /// "When a Faerie is championed with this creature" (CR 702.72a):
     /// queued by the champion trigger itself as it exiles the card, never
     /// by an event.
@@ -14000,6 +14022,10 @@ pub enum TriggerSpec {
     /// "When you discard this card" (CR 701.9): triggers from the card
     /// itself as it is discarded, controlled by the discarding player.
     DiscardsThis,
+    /// "Whenever you cycle another card for the first time each turn"
+    /// (Valiant Rescuer; CR 702.29a): the turn's first card its
+    /// controller cycles, which is the triggering object.
+    CyclesFirst,
     /// "When a spell or ability an opponent controls causes you to discard
     /// this card" (CR 701.9b): as `DiscardsThis`, only when the discard is
     /// made by the resolving spell or ability (the top of the stack) of
@@ -14236,6 +14262,12 @@ pub enum TriggerSpec {
     /// player attacked. The player attacked (the first, without `each`) is
     /// the triggering player.
     PlayersAttacked { whose: Who, each: bool },
+    /// "Whenever an opponent attacks a planeswalker you control with one
+    /// or more creatures" (Oath of Kaya; CR 508.1): once for each of the
+    /// controller's planeswalkers an opponent's creatures attack in one
+    /// declaration. The planeswalker is the triggering object, the
+    /// attacking player the triggering player.
+    OpponentAttacksYourPlaneswalker,
     /// "Whenever you gain or lose life" (CR 119.3, 119.9), `your_turn`:
     /// "... during your turn".
     GainsOrLosesLife { your_turn: bool },
@@ -14257,6 +14289,13 @@ pub enum TriggerSpec {
     /// turn" (CR 702.171b: it stays saddled until the turn ends, so the
     /// first time is the only time).
     BecomesSaddled(TriggerObj),
+    /// "Whenever you create a Blood token" (Voldaren Bloodcaster; CR
+    /// 111.2): once for each token its controller creates matching the
+    /// filter as it is on the battlefield, which is the triggering object.
+    CreatesToken(ObjFilter),
+    /// "Whenever this Vehicle becomes crewed" (CR 702.122b): its crew
+    /// ability resolved, whether or not it was a creature already.
+    BecomesCrewed(TriggerObj),
     /// "Whenever a creature you control explores" (CR 701.44): the
     /// exploring creature is the triggering object. With `Some(true)`,
     /// "explores a land card" (it revealed a land card); `Some(false)`,
@@ -14895,6 +14934,7 @@ impl TriggerSpec {
             | TriggerSpec::AttacksWithFilter { .. }
             | TriggerSpec::AttacksWithOthers { .. }
             | TriggerSpec::PlayersAttacked { .. }
+            | TriggerSpec::OpponentAttacksYourPlaneswalker
             | TriggerSpec::AttacksYou { .. } => WATCH_ATTACK,
             TriggerSpec::Blocks(_)
             | TriggerSpec::BlocksMany(..)
@@ -14908,6 +14948,7 @@ impl TriggerSpec {
             TriggerSpec::DealsCombatDamageToPlayer(_)
             | TriggerSpec::CreaturesDealCombatDamage(_)
             | TriggerSpec::CreaturesDealDamage(_)
+            | TriggerSpec::DealtExcess { .. }
             | TriggerSpec::NoncombatDamageToOpponent { .. }
             | TriggerSpec::OpponentDealtDamage
             | TriggerSpec::NoncombatDamageEqualToughness
@@ -14975,7 +15016,7 @@ impl TriggerSpec {
             | TriggerSpec::Cycles {
                 or_discard: true, ..
             } => WATCH_DISCARD,
-            TriggerSpec::Cycles { .. } => WATCH_CYCLE,
+            TriggerSpec::Cycles { .. } | TriggerSpec::CyclesFirst => WATCH_CYCLE,
             TriggerSpec::Either(pair) => pair.0.watch_mask() | pair.1.watch_mask(),
             TriggerSpec::Next(inner)
             | TriggerSpec::Batch(inner)
@@ -14983,6 +15024,7 @@ impl TriggerSpec {
             | TriggerSpec::OnNextTurn(inner)
             | TriggerSpec::YourTurn(inner) => inner.watch_mask(),
             TriggerSpec::UnlocksDoor { .. }
+            | TriggerSpec::LosesGame { .. }
             | TriggerSpec::BecomesStage(_)
             | TriggerSpec::FullyUnlocks { .. }
             | TriggerSpec::CollectsEvidence { .. }
@@ -14998,7 +15040,8 @@ impl TriggerSpec {
             | TriggerSpec::DayNight => WATCH_DESIG,
             TriggerSpec::Sacrifices(_)
             | TriggerSpec::Sacrificed { .. }
-            | TriggerSpec::SacrificesBatch(_) => WATCH_SACRIFICE,
+            | TriggerSpec::SacrificesBatch(_)
+            | TriggerSpec::CreatureExploits { .. } => WATCH_SACRIFICE,
             TriggerSpec::CountersPut { .. }
             | TriggerSpec::NthCounterPut { .. }
             | TriggerSpec::CountersRemoved { .. }
@@ -15011,6 +15054,7 @@ impl TriggerSpec {
             | TriggerSpec::CrewsOrSaddles(_)
             | TriggerSpec::Crews(_)
             | TriggerSpec::BecomesSaddled(_)
+            | TriggerSpec::BecomesCrewed(_)
             | TriggerSpec::Explores(..)
             | TriggerSpec::Activates { .. }
             | TriggerSpec::ActivatesOfSubtype { .. }
@@ -15018,6 +15062,7 @@ impl TriggerSpec {
             | TriggerSpec::PermanentTransforms { .. }
             | TriggerSpec::CountersSpell { .. }
             | TriggerSpec::Acts { .. }
+            | TriggerSpec::CreatesToken(_)
             | TriggerSpec::YouTap(_) => WATCH_ACT,
             TriggerSpec::AttackTriggersAbility => WATCH_TRIGGERED,
         }

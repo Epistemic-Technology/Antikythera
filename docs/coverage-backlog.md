@@ -24,7 +24,7 @@ open faults are in `KNOWN-ISSUES.md`.
 | Casting and costs | 36 | 214 |
 | Mana and payment | 18 | 40 |
 | Targets and filters | 38 | 155 |
-| Triggered abilities | 60 | 221 |
+| Triggered abilities | 56 | 204 |
 | Replacement and prevention | 24 | 104 |
 | Continuous effects and characteristics | 44 | 104 |
 | Copying | 21 | 55 |
@@ -553,32 +553,28 @@ open faults are in `KNOWN-ISSUES.md`.
   permanent that "phases in". Cards: Warping Wurm; Teferi's Imp; Shimmering
   Efreet; Ertai's Familiar; Spatial Binding; Time and Tide; Out of Time; King
   of the Oathbreakers (phases in).
-- **Batched discard and life-loss triggers with a filter.** [8] "One or more"
+- **Batched discard and life-loss triggers with a filter.** [7] "One or more"
   discards or life losses as one event, filtered by card type or by an exact
   amount. Cards: Doctor Doom, King of Latveria; Veronica, Dissident Scribe;
   Pure Intentions; Mangara's Blessing; Emet-Selch of the Third Seat;
-  Valgavoth, Harrower of Souls; Mishra, Excavation Prodigy ("you discard one
-  or more artifact cards"); Ob Nixilis, Captive Kingpin ("one or more
+  Valgavoth, Harrower of Souls; Ob Nixilis, Captive Kingpin ("one or more
   opponents each lose exactly 1 life").
-- **The triggering object compared with the source or a revealed card.** [5] A
+- **The triggering object compared with the source or a revealed card.** [4] A
   trigger condition comparing the triggering object's power or mana value with
   the source's or with a revealed card's, including "lesser mana value".
-  Cards: Drizzt Do'Urden (power greater than the source's); Powerbalance;
-  Rashmi, Eternities Crafter; Saruman of Many Colors; Kiora, Sovereign of the
-  Deep.
-- **State triggers.** [6] A trigger on a state being true rather than on an
+  Cards: Powerbalance; Rashmi, Eternities Crafter; Saruman of Many Colors;
+  Kiora, Sovereign of the Deep.
+- **State triggers.** [5] A trigger on a state being true rather than on an
   event. Cards: Floodgate; Opal Avenger; Phyrexian Devourer; Porphyry Nodes;
-  Bronze Bombshell ("a player other than its owner controls it"); Student of
-  Elements // Tobita, Master of Winds ("when this has flying").
+  Bronze Bombshell ("a player other than its owner controls it").
 - **A trigger on activating an ability, with a filter on its source or cost.**
-  [6] An ability of an artifact, a graveyard card, the equipped creature or
+  [5] An ability of an artifact, a graveyard card, the equipped creature or
   any player's non-mana ability; a power-up ability; an ability with {X} in
   its cost; `activates` takes no filter on the source. Cards: Neerdiv, Devious
   Diver; Marvel Boy, Noh-Varr; Magus Lucea Kane; Artifact Possession (an
   ability of the enchanted artifact "without {T} in its activation cost");
-  Flamescroll Celebrant // Revel in Silence (an opponent activates an ability
-  that isn't a mana ability); Chandra's Regulator ("a loyalty ability of a
-  Chandra planeswalker", and copying that ability).
+  Chandra's Regulator ("a loyalty ability of a Chandra planeswalker", and
+  copying that ability).
 - **Two events in one trigger.** [5] "Enters or attacks"; "enters or becomes
   monstrous"; "attacks or enters attacking"; "attacks or dies"; the source
   dying or another object's zone move. Cards: Kindred Discovery; Protector of
@@ -608,15 +604,19 @@ open faults are in `KNOWN-ISSUES.md`.
   ("loses hexproof, indestructible, protection, shroud, and ward": losing
   every protection and ward ability has no form); Skophos Maze-Warden ("an
   ability of a land named Labyrinth of Skophos").
-- **A trigger on a Vehicle becoming crewed.** [4] "Whenever this Vehicle
-  becomes crewed". Cards: Mobilizer Mech; Mindlink Mech; Ghost Ark; Mighty
+- **A trigger on a Vehicle becoming crewed.** [3] "Whenever this Vehicle
+  becomes crewed" exists now (`whenever this becomes crewed`); what is left
+  is the rest of each card: "for the first time each turn" and copying a
+  crewing creature (Mindlink Mech). Cards: Mindlink Mech; Ghost Ark; Mighty
   Servant of Leuk-o.
-- **A trigger on any player cycling, or on the first cycle each turn.** [4]
-  Cards: Astral Slide; Stoic Champion; Invigorating Boon; Valiant Rescuer.
-- **"The first time each turn" triggers.** [4] A trigger limited to the first
+- **A trigger on any player cycling, or on the first cycle each turn.** [3]
+  (`whenever you cycle another card first time each turn` exists now; any
+  player's cycling does not.) Cards: Astral Slide; Stoic Champion;
+  Invigorating Boon.
+- **"The first time each turn" triggers.** [3] A trigger limited to the first
   occurrence of its event each turn, including a per-player batch form and a
-  graveyard trigger. Cards: Erdwal Illuminator; Valiant Rescuer; Rielle, the
-  Everwise (per-player batch); Crawling Sensation (graveyard trigger).
+  graveyard trigger. Cards: Erdwal Illuminator; Rielle, the Everwise
+  (per-player batch); Crawling Sensation (graveyard trigger).
 - **Trigger doubling or countering by source or event.** [3] "Triggers an
   additional time" in general and for other `TriggerCause`s ("if you gaining
   life (drawing a card, ...) causes a triggered ability to trigger"), and
@@ -628,33 +628,29 @@ open faults are in `KNOWN-ISSUES.md`.
   that card as the source. Cards: Vivien's Invocation (the creature just put
   onto the battlefield as the source); Fires of Mount Doom
   ("when you play a card this way").
-- **Excess-damage triggers.** [3] A trigger on a creature or planeswalker
+- **Excess-damage triggers.** [2] A trigger on a creature or planeswalker
   being dealt excess damage, reading the excess amount. Cards: Aegar, the
-  Freezing Flame (an opponent's creature); Fall of Cair Andros; Toralf, God of
-  Fury.
-- **A trigger on creating tokens.** [3] Cards: Staff of the Storyteller; Akim,
-  the Soaring Wind; Voldaren Bloodcaster // Bloodbat Summoner ("whenever you
-  create a Blood token").
-- **Attack and block triggers with unsupported shapes.** [3] Cards: Oath of
-  Kaya ("an opponent attacks a planeswalker you control"); Canal Courier
-  ("this and another creature attack different players"); Hezrou ("one or more
-  creatures you control become blocked").
+  Freezing Flame (an opponent's creature); Toralf, God of Fury.
+- **A trigger on creating tokens.** [2] (`whenever you create a Blood token`,
+  one token matching a filter, exists now; "one or more tokens" as a batch
+  does not.) Cards: Staff of the Storyteller; Akim, the Soaring Wind.
+- **Attack and block triggers with unsupported shapes.** [2] Cards: Canal
+  Courier ("this and another creature attack different players"); Hezrou ("one
+  or more creatures you control become blocked").
 - **A trigger on a creature conniving.** [2] Cards: Iron Monger, Sadistic
   Tycoon; Ultron, Unlimited.
-- **A trigger on a player losing the game.** [2] "A player loses the game."
-  Cards: Blood Tyrant; Elbrus, the Binding Blade // Withengar Unbound.
 - **"Whenever you pay this enchantment's cumulative upkeep".** [2] Cards:
   Hibernation's End (also the count-bounded search); Balduvian Fallen (also
   "for each {B} or {R} spent this way").
-- **A trigger on a creature exploiting.** [2] Cards: Henry Wu, InGen
-  Geneticist; Skull Skaab (a creature you control).
-- **A "the Ring tempts you" trigger.** [1] "Whenever the Ring tempts you".
-  Cards: Gandalf, Friend of the Shire (also "cast sorcery spells as though
-  they had flash").
+- **A trigger on a creature exploiting.** [1] (`whenever creature you
+  control exploits a nontoken creature` exists now.) Cards: Henry Wu, InGen
+  Geneticist.
 - **Attack triggers that count attackers.** [2] A trigger or amount that
   counts attackers or the players and planeswalkers attacked: an exact number,
   or "whenever you attack with one or more creatures, ... that many". Cards:
-  Alluring Suitor // Deadly Dancer ("exactly two creatures" attack); Akiri,
+  Alluring Suitor // Deadly Dancer ("exactly two creatures" attack; also "when
+  this creature transforms into Deadly Dancer" and mana kept until end of
+  turn); Akiri,
   Fearless Voyager.
 - **"Becomes the target of a spell" with the spell as its object.** [2] The
   trigger's effect acts on the targeting spell (counter it unless, deal damage
@@ -669,9 +665,6 @@ open faults are in `KNOWN-ISSUES.md`.
   activate a loyalty ability this turn"); Codie, Vociferous Codex ("when you
   next cast a spell this turn", exiling from the library until a card
   qualifies).
-- **A trigger on a counter put on any creature, or of a kind.** [2] A counter
-  kind as the event on any creature, not only this one. Cards: Flourishing
-  Defenses; Bloodcrazed Hoplite.
 - **Reveal a card as it is drawn.** [2] "Reveal the first card you draw each
   turn" or "you may reveal it" as you draw, with a trigger or effect on the
   reveal. Cards: Keranos, God of Storms; God-Eternal Kefnet.
@@ -697,9 +690,6 @@ open faults are in `KNOWN-ISSUES.md`.
   lost, used as a comparison inside a trigger. Cards: Lolth, Spider Queen.
 - **A modal trigger with a common effect and "can't be blocked by more than
   one creature".** [1] Cards: Glorfindel, Dauntless Rescuer.
-- **"If this creature is on the battlefield" in a resolving ability.** [1] An
-  effect conditional on the source still being on the battlefield. Cards:
-  Durkwood Tracker.
 - **The triggering spell as a source.** [1] Cards: Sorcerer Class.
 - **Twice this turn with a choice among a damage batch.** [1] Cards: Kaito,
   Dancing Shadow.
@@ -934,9 +924,9 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Granted abilities that name the Aura or Equipment.** [2] An ability
   granted to the enchanted or equipped creature whose text refers back to the
   Aura or Equipment that grants it. Cards: Heliod's Punishment; Hankyu.
-- **A conditional type added to a returned card or a target land.** [2] A type
+- **A conditional type added to a returned card or a target land.** [1] A type
   added to the object an effect just returned or targeted, under a condition.
-  Cards: Captain's Hook; Voldaren Bloodcaster.
+  Cards: Captain's Hook.
 - **Having all loyalty abilities of other planeswalkers.** [2] A
   loyalty-only sibling of `Modification::AddActivatedOf` (layers'
   `activated_of`, keeping `is_loyalty` abilities) serves both. Kasmina's -8
@@ -2043,10 +2033,9 @@ open faults are in `KNOWN-ISSUES.md`.
   opponent who was dealt damage"; also needs "each creature blocks this turn
   if able").
 - **Condition wordings.** [11] *(wording)* One condition each that the
-  renderer does not print as Oracle does. Cards: Durkwood Tracker ("if this
-  creature is on the battlefield"); Chain Assassination ("another creature
-  died"); Combat Celebrant (hasn't been exerted); Hallowed Respite ("it
-  entered under your control"); Instrument of the Bards ("if that card is
+  renderer does not print as Oracle does. Cards: Chain Assassination ("another
+  creature died"); Combat Celebrant (hasn't been exerted); Hallowed Respite
+  ("it entered under your control"); Instrument of the Bards ("if that card is
   legendary"); Obscura Ascendancy ("if its mana value is equal to"); Lost Isle
   Calling (last-known verse counters); Koll, the Forgemaster ("if it was
   enchanted or equipped"); Vizier of Deferment ("attacked or blocked this
