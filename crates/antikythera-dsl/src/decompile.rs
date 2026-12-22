@@ -2103,7 +2103,7 @@ impl Decompiler<'_> {
                 hand_graveyard: *hand_graveyard,
                 hand: *hand,
                 joined: false,
-                player: player.map(|p| r(p)),
+                player: player.map(&r),
                 library: *library,
             },
             CoreEffect::ExileChosenName {

@@ -7104,7 +7104,7 @@ impl Compiler<'_> {
                     draw: *draw,
                     hand_graveyard: *hand_graveyard,
                     hand: *hand,
-                    player: player.map(|p| r(p)),
+                    player: player.map(r),
                     library: *library,
                 });
             }
