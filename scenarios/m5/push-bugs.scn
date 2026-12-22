@@ -1,0 +1,66 @@
+# Faults found by the Modern push in cards that already had files.
+
+# --- Lifelink: one source's simultaneous damage is one life gain (CR
+# 120.3f, 510.2, 702.15b).
+
+scenario "a lifelink trampler's damage to a blocker and the player is one life gain" {
+  battlefield A: "Ajani's Pridemate", "Spark Trooper"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spark Trooper"
+  turn 1 B: block "Spark Trooper" with "Grizzly Bears"
+  turn 1 A: assign "Spark Trooper" to "Grizzly Bears" 2, player B 4
+  run_to turn 1 postcombat_main
+  assert life A 26
+  assert life B 16
+  assert counters "Ajani's Pridemate" +1/+1 1
+}
+
+scenario "a lifelink attacker blocked by two creatures gains life once" {
+  battlefield A: "Ajani's Pridemate", "Spark Trooper"
+  battlefield B: 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spark Trooper"
+  turn 1 B: block "Spark Trooper" with "Grizzly Bears"
+  turn 1 B: block "Spark Trooper" with "Grizzly Bears"
+  turn 1 A: assign "Spark Trooper" to "Grizzly Bears" 3, "Grizzly Bears" 3
+  run_to turn 1 postcombat_main
+  assert life A 26
+  assert life B 20
+  assert graveyard B contains 2 "Grizzly Bears"
+  assert counters "Ajani's Pridemate" +1/+1 1
+}
+
+scenario "a gain-plus-one replacement applies once to a lifelink trampler's damage" {
+  battlefield A: "Angel of Vitality", "Spark Trooper"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spark Trooper"
+  turn 1 B: block "Spark Trooper" with "Grizzly Bears"
+  turn 1 A: assign "Spark Trooper" to "Grizzly Bears" 2, player B 4
+  run_to turn 1 postcombat_main
+  assert life A 27
+}
+
+scenario "two lifelink attackers are two life gains" {
+  battlefield A: "Ajani's Pridemate", "Vampire Nighthawk", "Spark Trooper"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Vampire Nighthawk", "Spark Trooper"
+  run_to turn 1 postcombat_main
+  assert life A 28
+  assert counters "Ajani's Pridemate" +1/+1 2
+}
+
+# Firesong and Sunspeaker gives Arc Trail lifelink: its damage to two
+# targets at once is one gain.
+scenario "a lifelink spell's damage to two targets is one life gain" {
+  battlefield A: "Ajani's Pridemate", "Firesong and Sunspeaker", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Arc Trail"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arc Trail" targeting "Grizzly Bears", player B
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert life B 19
+  assert counters "Ajani's Pridemate" +1/+1 1
+}

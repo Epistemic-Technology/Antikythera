@@ -927,6 +927,7 @@ impl GameState {
             extra_turn_now: false,
             effect_controller: None,
             life_source: None,
+            lifelink_batch: None,
             modular_putting: false,
             resume_player: None,
             extra_phases: Vec::new(),

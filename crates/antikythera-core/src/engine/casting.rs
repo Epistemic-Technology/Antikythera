@@ -23050,7 +23050,11 @@ impl GameState {
         if !holding {
             self.held_enters = Some(Vec::new());
         }
+        // CR 120.3f: what one instruction deals at once by one source gains
+        // life once (lifelink).
+        let damage = self.begin_simultaneous_damage();
         self.apply_effect_now(ctx, effect);
+        self.end_simultaneous_damage(damage);
         if !self.held_keep {
             self.release_enters();
         }
@@ -35407,7 +35411,26 @@ impl GameState {
         effects: &[Effect],
         splits: &[(usize, usize)],
     ) {
+        // "deals 2 damage to any target and 1 damage to another target"
+        // (Arc Trail): damage instructions in a row are dealt at once, one
+        // life gain for a lifelink source (CR 120.3f).
+        let deals = |e: &Effect| {
+            matches!(
+                e,
+                Effect::DealDamage { .. }
+                    | Effect::DealDamageDivided { .. }
+                    | Effect::DealDamageEvenly { .. }
+            )
+        };
+        let mut run: Option<bool> = None;
         for (i, effect) in effects.iter().enumerate() {
+            if !deals(effect) {
+                if let Some(began) = run.take() {
+                    self.end_simultaneous_damage(began);
+                }
+            } else if run.is_none() && effects.get(i + 1).is_some_and(deals) {
+                run = Some(self.begin_simultaneous_damage());
+            }
             // A spree mode's third part sees the targets from its own
             // start (CR 702.172a).
             match splits.iter().rev().find(|(e, _)| i >= *e).copied() {
@@ -35447,6 +35470,9 @@ impl GameState {
                 }
                 _ => self.apply_effect(ctx, effect),
             }
+        }
+        if let Some(began) = run {
+            self.end_simultaneous_damage(began);
         }
     }
 

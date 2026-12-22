@@ -3773,6 +3773,11 @@ pub struct GameState {
     /// (CR 702.15b): that source, for "Whenever a white instant or sorcery
     /// spell causes you to gain life" (`TriggerSpec::GainsLifeFrom`).
     pub life_source: Option<ObjId>,
+    /// While damage dealt at the same time is being dealt (combat damage,
+    /// CR 510.2; one instruction of a spell or ability): the life each
+    /// lifelink source's damage gains its controller, gained once for the
+    /// source's total when the damage is done (CR 120.3f, 702.15b).
+    pub lifelink_batch: Option<Vec<(ObjId, PlayerId, u32)>>,
     /// While a modular triggered ability puts its +1/+1 counters (CR
     /// 702.43a): what "If a modular triggered ability would put ..."
     /// (Zabaz, the Glimmerwasp) replaces.

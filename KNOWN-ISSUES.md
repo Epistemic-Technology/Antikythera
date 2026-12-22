@@ -747,12 +747,13 @@ touch the most played cards come first.
 
 ### Players and life
 
-- **Lifelink damage to several recipients at once is several life gains.**
-  `deal_damage` gains life per recipient, so a lifelink creature dealing
-  combat damage to two blockers puts two counters on Ajani's Pridemate, and a
-  red and white spell dealing damage to two targets with one "deals" triggers
-  Firesong and Sunspeaker twice; the rulings make one source's simultaneous
-  damage one life-gain event (CR 120.3f).
+- **A lifelink source's damage in two instructions in a row is one life
+  gain.** Damage instructions next to each other in a resolution are taken
+  as one ("deals 2 damage to any target and 1 damage to another target",
+  `apply_effects`), so two sentences that each deal damage ("~ deals 2
+  damage to target creature. ~ deals 2 damage to you.") gain life once for
+  a lifelink source; dealt one after the other, they are two gains (CR
+  120.3f, 608.2c). No card with a file is known to reach it.
 - **A long-ago draw from an empty library still loses the game.**
   `drew_from_empty_library` is cleared only by `lose_instead` (Exquisite
   Archangel), so once Platinum Angel is gone an old empty draw loses; CR
