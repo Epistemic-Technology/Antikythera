@@ -31504,6 +31504,11 @@ impl GameState {
                     }
                 }
             }
+            Effect::CantAttackYouUntilYourNextTurn => {
+                if !self.attack_you_bans.contains(&ctx.controller) {
+                    self.attack_you_bans.push(ctx.controller);
+                }
+            }
             Effect::OpponentsCastFromHandOnly => {
                 if !self.hand_only_casts.contains(&ctx.controller) {
                     self.hand_only_casts.push(ctx.controller);

@@ -2099,9 +2099,8 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Wording families and the rest
 
-- **One-off wordings.** [20] *(wording)* Each card needs its own renderer rule
-  or a form that prints the Oracle text. Cards: Aurelia's Fury; Banish into Fable; Blood on the Snow; Blood
-  Scrivener; Curse of Leeches // Leeching Lurker; Defiant
+- **One-off wordings.** [19] *(wording)* Each card needs its own renderer rule
+  or a form that prints the Oracle text. Cards: Aurelia's Fury; Banish into Fable; Blood on the Snow; Curse of Leeches // Leeching Lurker; Defiant
   Vanguard; Endbringer's Revel ("Any player may activate this ability but only
   as a sorcery"); Forsworn Paladin (mana spent to activate);
   Liege of the Tangle; Mythos of Nethroi;
@@ -2110,12 +2109,15 @@ open faults are in `KNOWN-ISSUES.md`.
   opponent); Sensei Golden-Tail; Tamiyo, Field Researcher (a
   delayed "whenever" over several targets); The Aesir Escape Valhalla; Urza,
   Lord Protector (meld); Vraska, Betrayal's Sting.
-- **Two statics, effects or durations in one sentence, or the reverse.** [15]
+- **Two statics, effects or durations in one sentence, or the reverse.** [14]
   *(wording)* Oracle joins two statics, effects or durations in one sentence
   where the renderer writes two, or splits what the renderer joins. Cards:
   Nahiri,
   Storm of Stone; Arlinn, the Pack's Hope // Arlinn, the Moon's Fury; Liliana
-  of the Dark Realms; Life and Limb; Grand Master of Flowers; Glorfindel,
+  of the Dark Realms; Grand Master of Flowers (also "without first strike,
+  double strike, or vigilance", setting its types to creature so it stops
+  being a planeswalker while its loyalty abilities stay activatable, and "on
+  him"); Glorfindel,
   Dauntless Rescuer ("choose one and"); Colfenor's Urn; Spectral
   Shield; Tribal Golem; Tek; Vow of Flight; Varchild, Betrayer of Kjeldor;
   Tsagan, Raider Warlord; Persistent Constrictor; Ultimate Nullification.

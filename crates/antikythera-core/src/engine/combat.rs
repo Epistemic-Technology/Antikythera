@@ -25,7 +25,9 @@ impl GameState {
                 && self.unless_rules_allow(*id, &c, false)
                 // "they can't attack this turn" (`attack_bans`, Peace in
                 // Our Time) too.
-                && ((self.player_static_sources == 0 && self.attack_bans.is_empty())
+                && ((self.player_static_sources == 0
+                    && self.attack_bans.is_empty()
+                    && self.attack_you_bans.is_empty())
                     || self.may_attack_something(*id, p))
                 // "Only land creatures can attack during that combat
                 // phase." (Bumi, Unleashed).

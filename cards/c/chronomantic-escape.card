@@ -1,0 +1,7 @@
+card "Chronomantic Escape" {
+  oracle_id 629133e2-af20-4107-bc82-11ba32d5e2a6
+  cost {4}{W}{W}
+  type Sorcery
+  spell: creatures can't attack you until your next turn; exile this suspended 3
+  suspend 3 {2}{W}
+}

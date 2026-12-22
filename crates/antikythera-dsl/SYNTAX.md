@@ -1023,7 +1023,7 @@ is paid; with {Q} in the same cost the source isn't one of them.
 | `whenever land card is put into your graveyard from anywhere` | "Whenever a land card is put into your graveyard from anywhere": a card the controller owns, matching as it is in the graveyard (milled, discarded, dying, ...) |
 | `whenever creature enters from your graveyard` | "Whenever a creature enters from your graveyard": a permanent the controller owns entering from their graveyard is "it" |
 | `when this enters from graveyard`, `whenever this or permanent enters from graveyard`, `whenever this or creature enters from your graveyard`, `whenever permanent you control enters from exile` | "When this creature enters from a graveyard" (any player's), "Whenever this creature or another permanent enters from a graveyard", "... enters from your graveyard" (one its controller owns), "Whenever a permanent you control enters from exile": a matching permanent put onto the battlefield from that zone (CR 400.7: returned by undying or persist, reanimated, flickered); one cast from there enters from the stack and doesn't count. It is the triggering object |
-| `whenever a creature card leaves your graveyard` | "Whenever a creature card leaves your graveyard" (Along the Crooked Way): the per-card form of `one or more ... leave your graveyard` with any card filter, once for each matching card, however it leaves |
+| `whenever a creature card leaves your graveyard`, `whenever a creature card leaves an opponent's graveyard` | "Whenever a creature card leaves your graveyard" (Along the Crooked Way): the per-card form of `one or more ... leave your graveyard` with any card filter, once for each matching card, however it leaves; `an opponent's graveyard` is a card another player owns leaving theirs (Erebos's Titan) |
 | `whenever a player draws their second card each turn` | any player's second card drawn in a turn (King T'Challa); the drawing player is `that player`. `you draw your second card each turn` and `an opponent draws their ...` are the controller's and the opponents' |
 | `whenever you draw your first or second card each turn` | "Whenever you draw your first or second card each turn" (Lady Octopus): the first card drawn in a turn and the second each trigger it, the third doesn't |
 | `whenever an opponent searches their library`, `whenever a player searches their library`, `whenever you search your library` | "Whenever an opponent searches their library" (CR 701.19): once per search of a player's own library, whatever it finds (a search the player chose not to make, "you may search", is none); that player is `that player` |
@@ -2655,7 +2655,10 @@ you or planeswalkers you control this turn", Sandswirl Wanderglyph, after
 `whenever an opponent casts a spell during their turn`, a spell cast on
 its caster's own turn): until end of turn, creatures that player controls
 can't attack the controller or planeswalkers the controller controls (CR
-508.1c). The static `opponents who attacked you can't cast spells` prints
+508.1c). `creatures can't attack you until your next turn` prints "Until
+your next turn, creatures can't attack you." (Chronomantic Escape, CR
+508.1c): until the controller's next turn begins, no creature may attack
+the controller (their planeswalkers may still be attacked). The static `opponents who attacked you can't cast spells` prints
 "Each opponent who attacked you or a planeswalker you control this turn
 can't cast spells.": a player who declared a creature attacking the
 controller or one of their planeswalkers this turn can't cast spells for

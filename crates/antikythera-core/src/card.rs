@@ -9064,6 +9064,10 @@ pub enum Effect {
     /// anywhere other than their hands." (Avatar's Wrath; CR 601.3): until
     /// the controller's next turn begins.
     OpponentsCastFromHandOnly,
+    /// "Until your next turn, creatures can't attack you." (Chronomantic
+    /// Escape; CR 508.1c): no creature may attack the controller (not
+    /// their planeswalkers) until the controller's next turn begins.
+    CantAttackYouUntilYourNextTurn,
     /// "You control target opponent during their next turn." (CR 723): the
     /// effect's controller makes every decision the first player `who`
     /// names makes during that player's next turn (only its combat phase
@@ -14390,7 +14394,9 @@ pub enum TriggerSpec {
     /// "Whenever one or more cards leave your graveyard", "... creature
     /// cards ..." (CR 603.2c, 603.10a): once for the matching cards that
     /// leave the controller's graveyard together, however they leave;
-    /// their number is the trigger's amount.
+    /// their number is the trigger's amount. With `status.not_own`, an
+    /// opponent's graveyard instead ("Whenever a creature card leaves an
+    /// opponent's graveyard", Erebos's Titan).
     LeavesGraveyard(ObjFilter),
     /// "Whenever a land card is put into your graveyard from anywhere":
     /// once per matching card its controller owns going to a graveyard,

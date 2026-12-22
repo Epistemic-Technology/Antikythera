@@ -22715,6 +22715,13 @@ impl P {
             // "Restart the game, leaving in exile all non-Aura permanent
             // cards exiled with Karn. ..." (Karn Liberated; CR 727).
             "restart" if self.eat_words(&["the", "game"]) => Ok(Effect::RestartGame),
+            // "Until your next turn, creatures can't attack you."
+            // (Chronomantic Escape).
+            "creatures"
+                if self.eat_words(&["can't", "attack", "you", "until", "your", "next", "turn"]) =>
+            {
+                Ok(Effect::CantAttackYouUntilYourNextTurn)
+            }
             // "Until your next turn, your opponents can't cast spells from
             // anywhere other than their hands." (Avatar's Wrath).
             "opponents"
@@ -36001,10 +36008,16 @@ impl P {
         if (self.at_word("a") || self.at_word("an")) && self.word_at(1).as_deref() != Some("card") {
             let before = self.pos;
             self.pos += 1;
-            if let Ok(f) = self.filter()
-                && self.eat_words(&["card", "leaves", "your", "graveyard"])
-            {
-                return Ok(Trigger::Each(Box::new(Trigger::LeavesGraveyard(f))));
+            if let Ok(mut f) = self.filter() {
+                if self.eat_words(&["card", "leaves", "your", "graveyard"]) {
+                    return Ok(Trigger::Each(Box::new(Trigger::LeavesGraveyard(f))));
+                }
+                // "Whenever a creature card leaves an opponent's
+                // graveyard" (Erebos's Titan): a card another player owns.
+                if self.eat_words(&["card", "leaves", "an", "opponent's", "graveyard"]) {
+                    f.status.not_own = true;
+                    return Ok(Trigger::Each(Box::new(Trigger::LeavesGraveyard(f))));
+                }
             }
             self.pos = before;
         }

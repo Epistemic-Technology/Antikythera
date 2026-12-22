@@ -3523,6 +3523,7 @@ impl Decompiler<'_> {
             CoreEffect::ExchangeLifeBetween { who } => Effect::ExchangeLifeBetween { who: r(*who) },
             CoreEffect::CrossReveal { who } => Effect::CrossReveal { who: r(*who) },
             CoreEffect::OpponentsCastFromHandOnly => Effect::OpponentsCastFromHandOnly,
+            CoreEffect::CantAttackYouUntilYourNextTurn => Effect::CantAttackYouUntilYourNextTurn,
             CoreEffect::RestartGame => Effect::RestartGame,
             CoreEffect::CantAttackThisTurn { who } => Effect::CantAttackThisTurn { who: r(*who) },
             CoreEffect::CantAttackYouThisTurn { who } => {

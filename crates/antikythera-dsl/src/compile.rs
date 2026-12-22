@@ -6890,6 +6890,9 @@ impl Compiler<'_> {
                 _ => return self.err("exchange control of two permanents"),
             },
             Effect::OpponentsCastFromHandOnly => out.push(CoreEffect::OpponentsCastFromHandOnly),
+            Effect::CantAttackYouUntilYourNextTurn => {
+                out.push(CoreEffect::CantAttackYouUntilYourNextTurn);
+            }
             Effect::RestartGame => out.push(CoreEffect::RestartGame),
             // "If this spell was kicked, creatures can't attack this
             // turn." (Orim's Chant): no player's creatures may attack

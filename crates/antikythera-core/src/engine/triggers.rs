@@ -3370,7 +3370,9 @@ impl GameState {
                 let mut c = self.pool.get(*def).printed?;
                 // The types it had there (Leyline of Transformation).
                 self.add_zone_types_for(owner, &mut c);
-                (owner == w.controller
+                // "leaves an opponent's graveyard" (`not_own`, Erebos's
+                // Titan): a card another player owns.
+                ((owner == w.controller) != filter.status.not_own
                     && filter.matches(*new, owner, &c, Some(w.source), Some(w.controller)))
                 .then_some((None, Some(owner)))
             }

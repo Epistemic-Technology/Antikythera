@@ -13877,6 +13877,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
              Then put those cards onto the battlefield under your control",
             this_ref(ctx.card)
         )),
+        Effect::CantAttackYouUntilYourNextTurn => Clause::imperative(
+            "until your next turn, creatures can't attack you".to_string(),
+        ),
         Effect::OpponentsCastFromHandOnly => Clause::imperative(
             "until your next turn, your opponents can't cast spells from anywhere other than \
              their hands"
@@ -32662,6 +32665,16 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             t => unreachable!("no next-turn form of {t:?}"),
         },
         Trigger::Each(inner) => match &**inner {
+            // "Whenever a creature card leaves an opponent's graveyard"
+            // (Erebos's Titan).
+            Trigger::LeavesGraveyard(f) if f.status.not_own => {
+                let mut g = f.clone();
+                g.status.not_own = false;
+                format!(
+                    "whenever {} leaves an opponent's graveyard",
+                    with_article(&format!("{} card", card_filter_phrase(&g, ctx.card)))
+                )
+            }
             Trigger::LeavesGraveyard(f) => format!(
                 "whenever {} leaves your graveyard",
                 with_article(&if *f == Filter::default() {
@@ -42365,6 +42378,28 @@ fn conditional_static(
 /// Whole-ability wordings Oracle uses for one card's phrasing, applied
 /// after the ability is rendered (wave 27, wording-13).
 fn wording_fixups(card: &Card, mut text: String) -> String {
+    // "instead you draw two cards and you lose 1 life." (Blood Scrivener).
+    text = text.replace(
+        ", instead you draw two cards and lose 1 life.",
+        ", instead you draw two cards and you lose 1 life.",
+    );
+    // "All Forests and all Saprolings are 1/1 green Saproling creatures and
+    // Forest lands in addition to their other types." (Life and Limb): two
+    // subtypes, each made the other's card type, with one P/T and color.
+    if let Some(rest) = text.strip_prefix("Each ")
+        && let Some((a, rest)) = rest.split_once(" or ")
+        && let Some((b, rest)) = rest.split_once(" has base power and toughness ")
+        && let Some((pt, rest)) = rest.split_once(", is ")
+        && let Some((color, rest)) = rest.split_once(", is a ")
+        && rest
+            == format!(
+                "{b} creature in addition to its other types, and is a {a} land in addition to its other types."
+            )
+    {
+        text = format!(
+            "All {a}s and all {b}s are {pt} {color} {b} creatures and {a} lands in addition to their other types."
+        );
+    }
     // "If that spell has mana value 5 or greater, put a +1/+1 counter on
     // this creature." (Prismari Apprentice): a cast trigger's spell judged
     // by mana value alone (`is with mana value ...`, no card type).

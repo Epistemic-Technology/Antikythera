@@ -20,7 +20,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
-| 6. Card-language traps | 132 |
+| 6. Card-language traps | 131 |
 | 7. Tools and performance | 55 |
 
 ## 1. Wrong in ordinary play
@@ -1372,9 +1372,6 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Replacement and prevention
 
-- **`replace you draw ...: effects { draw 2 ... }` applies to its own draws
-  and overflows the stack.** A replacement must not apply again to the event
-  it produced (CR 614.5). Blood Scrivener, not written.
 - **`dealt damage by enchanted this turn` is read only by replacement
   effects.** Kumano's Blessing uses it there; anywhere else the condition is
   not judged.

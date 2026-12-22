@@ -331,3 +331,108 @@ scenario "Paladin of Prahv's forecast is only during the upkeep" {
   illegal turn 3 A: activate "Paladin of Prahv" targeting "Hill Giant"
   run_to turn 3 end
 }
+
+scenario "Erebos's Titan returns to hand when a creature card leaves an opponent's graveyard" {
+  battlefield B: 2 "Swamp"
+  hand B: "Disentomb"
+  graveyard B: "Grizzly Bears"
+  graveyard A: "Erebos's Titan"
+  hand A: "Island"
+  start turn 3 B precombat_main
+  turn 3 B: cast "Disentomb" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Erebos's Titan"
+  assert graveyard A contains "Island"
+}
+
+scenario "Erebos's Titan ignores a creature card leaving its controller's graveyard" {
+  battlefield A: 2 "Swamp"
+  hand A: "Disentomb", "Island"
+  graveyard A: "Grizzly Bears", "Erebos's Titan"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Disentomb" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Erebos's Titan"
+  assert hand A contains "Island"
+}
+
+scenario "Erebos's Titan is indestructible while opponents control no creatures" {
+  battlefield A: "Erebos's Titan"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 3 B precombat_main
+  turn 3 B: cast "Murder" targeting "Erebos's Titan"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Erebos's Titan"
+}
+
+scenario "Erebos's Titan isn't indestructible while an opponent controls a creature" {
+  battlefield A: "Erebos's Titan"
+  battlefield B: 3 "Swamp", "Grizzly Bears"
+  hand B: "Murder"
+  start turn 3 B precombat_main
+  turn 3 B: cast "Murder" targeting "Erebos's Titan"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Erebos's Titan"
+}
+
+scenario "Blood Scrivener draws two and loses 1 life for a draw with an empty hand" {
+  battlefield A: "Blood Scrivener"
+  library A: "Island", "Forest", "Mountain", "Plains"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A count 2
+  assert life A 19
+  assert library A count 2
+}
+
+scenario "Blood Scrivener doesn't replace a draw with cards in hand" {
+  battlefield A: "Blood Scrivener"
+  hand A: "Swamp"
+  library A: "Island", "Forest", "Mountain", "Plains"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A count 2
+  assert life A 20
+}
+
+scenario "Two Blood Scriveners draw three and lose 2 life" {
+  battlefield A: "Blood Scrivener", "Blood Scrivener"
+  library A: "Island", "Forest", "Mountain", "Plains"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A count 3
+  assert life A 18
+}
+
+scenario "Life and Limb makes Forests 1/1 Saproling creatures and Saprolings Forests" {
+  battlefield A: "Life and Limb", "Forest", "Saproling"
+  start turn 3 A precombat_main
+  assert pt "Forest" 1 1
+  assert is "Forest" creature
+  assert is "Saproling" land
+}
+
+scenario "Chronomantic Escape stops creatures attacking you until your next turn, then suspends" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Chronomantic Escape"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Chronomantic Escape"
+  illegal turn 4 B: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert life A 20
+  assert exile A contains "Chronomantic Escape"
+  assert counters "Chronomantic Escape" time 3
+}
+
+scenario "Chronomantic Escape's attack ban ends at your next turn" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Chronomantic Escape"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Chronomantic Escape"
+  turn 6 B: attack "Grizzly Bears"
+  run_to turn 6 end
+  assert life A 18
+}

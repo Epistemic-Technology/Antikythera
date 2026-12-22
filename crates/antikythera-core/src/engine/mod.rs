@@ -803,6 +803,7 @@ impl GameState {
             hand_only_casts: Vec::new(),
             attacked_this_turn: Vec::new(),
             attack_bans: Vec::new(),
+            attack_you_bans: Vec::new(),
             search_ban_ignored: Vec::new(),
             untargetable: Vec::new(),
             player_grants: Vec::new(),
@@ -5736,6 +5737,10 @@ impl GameState {
             if !self.hand_only_casts.is_empty() {
                 let p = self.active_player;
                 self.hand_only_casts.retain(|q| *q != p);
+            }
+            if !self.attack_you_bans.is_empty() {
+                let p = self.active_player;
+                self.attack_you_bans.retain(|q| *q != p);
             }
             if !self.cast_bans.is_empty() {
                 self.cast_bans.retain(|b| b.duration != ends);

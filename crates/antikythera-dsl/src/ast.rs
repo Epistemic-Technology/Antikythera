@@ -11613,6 +11613,9 @@ pub enum Effect {
     /// next turn, your opponents can't cast spells from anywhere other than
     /// their hands." (Avatar's Wrath).
     OpponentsCastFromHandOnly,
+    /// `creatures can't attack you until your next turn`: "Until your next
+    /// turn, creatures can't attack you." (Chronomantic Escape).
+    CantAttackYouUntilYourNextTurn,
     /// `restart the game`: "Restart the game, leaving in exile all
     /// non-Aura permanent cards exiled with Karn. Then put those cards
     /// onto the battlefield under your control." (Karn Liberated; CR 727).

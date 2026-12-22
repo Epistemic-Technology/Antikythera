@@ -1,0 +1,8 @@
+card "Erebos's Titan" {
+  oracle_id 1341b64e-1f8f-4613-abea-a337cd0169de
+  cost {1}{B}{B}{B}
+  type Creature — Giant
+  pt 5/5
+  static as long as your opponents control no creature, this: has indestructible
+  triggered from graveyard whenever a creature card leaves an opponent's graveyard: you may discard 1 card; if you do, return this to hand
+}
