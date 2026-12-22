@@ -12062,6 +12062,11 @@ pub enum PlayerStaticKind {
     /// the controller's cycling abilities is {0} (the card is still
     /// discarded); the engine takes it.
     CyclingFree,
+    /// "You may pay {0} rather than pay the echo cost for permanents you
+    /// control." (Thick-Skinned Goblin; CR 118.9, 702.30a): its
+    /// controller's echo triggers are paid with nothing (the engine takes
+    /// it).
+    EchoFree,
     /// "Enchanted creature can't be the target of spells or abilities your
     /// opponents control.", "Enchanted creature can't be the target of
     /// spells." (CR 115.4): the permanent this is attached to, judged
@@ -12347,6 +12352,10 @@ pub enum AbilitySources {
     /// (CR 201.3: "Activated abilities of sources with the chosen name
     /// cost {2} more to activate.").
     ChosenName,
+    /// Those of cards in the static's controller's graveyard matching this
+    /// pooled filter ("Activated abilities of creature cards in your
+    /// graveyard cost {1} less to activate.", Embalmer's Tools).
+    GraveyardCards(u16),
 }
 
 /// Which activated abilities a `PlayerStaticKind::ActivationCost`

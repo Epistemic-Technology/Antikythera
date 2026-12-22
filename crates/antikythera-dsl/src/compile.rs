@@ -2547,6 +2547,7 @@ impl Compiler<'_> {
                     activator: Some(antikythera_core::card::RulePlayers::Opponents),
                     per: None,
                     pay: false,
+                    cond: None,
                 })?;
                 let tax = match (tax, cond) {
                     (AbilityDef::PlayerStatic { kind, .. }, Some(c)) => {
@@ -13741,13 +13742,24 @@ impl Compiler<'_> {
                 activator,
                 per,
                 pay: _,
+                cond,
             } => {
+                let condition = cond.as_ref().map(|c| {
+                    let c = self.static_cond(c);
+                    self.pool.intern_condition(c)
+                });
                 let sources = match sources {
                     crate::ast::ActivationSources::Filter(filter) => {
                         let f = self.filter(filter);
                         antikythera_core::card::AbilitySources::Filter(self.pool.intern_filter(f))
                     }
                     crate::ast::ActivationSources::Any => antikythera_core::card::AbilitySources::Any,
+                    crate::ast::ActivationSources::GraveyardCards(filter) => {
+                        let f = self.filter(filter);
+                        antikythera_core::card::AbilitySources::GraveyardCards(
+                            self.pool.intern_filter(f),
+                        )
+                    }
                     crate::ast::ActivationSources::ChosenName => {
                         antikythera_core::card::AbilitySources::ChosenName
                     }
@@ -13762,7 +13774,7 @@ impl Compiler<'_> {
                         activator: *activator,
                         per: *per,
                     },
-                    condition: None,
+                    condition,
                 }
             }
             Ability::PlayerStatic { kind, cond } => {

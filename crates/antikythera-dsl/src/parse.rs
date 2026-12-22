@@ -3575,7 +3575,12 @@ impl P {
         let sources = if self.eat_words(&["of", "sources", "with", "chosen", "name"]) {
             ActivationSources::ChosenName
         } else if self.eat_word("of") {
-            ActivationSources::Filter(Box::new(self.filter()?))
+            let f = self.filter()?;
+            if self.eat_words(&["card", "in", "your", "graveyard"]) {
+                ActivationSources::GraveyardCards(Box::new(f))
+            } else {
+                ActivationSources::Filter(Box::new(f))
+            }
         } else {
             ActivationSources::Any
         };
@@ -3611,6 +3616,7 @@ impl P {
             activator,
             per,
             pay: false,
+            cond: None,
         })
     }
 
@@ -4673,6 +4679,12 @@ impl P {
             "cycling" if self.at_words(&["cycling", "free"]) => {
                 self.pos += 2;
                 self.player_static(antikythera_core::card::PlayerStaticKind::CyclingFree)
+            }
+            // "You may pay {0} rather than pay the echo cost for permanents
+            // you control." (Thick-Skinned Goblin).
+            "echo" if self.at_words(&["echo", "free"]) => {
+                self.pos += 2;
+                self.player_static(antikythera_core::card::PlayerStaticKind::EchoFree)
             }
             // "Skip your draw step.", "Players skip their upkeep steps."
             // (CR 500.11).
@@ -7994,6 +8006,18 @@ impl P {
                 }
                 if condition.is_some() && self.at_word("spells") {
                     return self.cost_change(condition);
+                }
+                // `static during your turn, equip abilities you activate
+                // cost {1} less` (Nahiri, Storm of Stone).
+                if condition.is_some() && self.at_words(&["equip", "abilities", "you", "activate"])
+                {
+                    self.pos += 2;
+                    let mut a =
+                        self.activation_cost(antikythera_core::card::AbilityClass::Equip)?;
+                    if let Ability::ActivationCost { cond, .. } = &mut a {
+                        *cond = condition;
+                    }
+                    return Ok(a);
                 }
                 // "During your turn, you may play cards from your
                 // graveyard.": any card (`card in your graveyard: has play`).

@@ -1,0 +1,8 @@
+card "Kentaro, the Smiling Cat" {
+  oracle_id bfaf20a7-a11c-4f57-8eb6-b03b5223704d
+  cost {1}{W}
+  type Legendary Creature — Human Samurai
+  pt 2/1
+  bushido 1
+  spells Samurai you cast have alternative cost {X}
+}

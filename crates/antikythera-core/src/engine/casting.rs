@@ -1347,6 +1347,7 @@ impl GameState {
             couldnt: 0,
             created_tokens: SmallVec::new(),
             counts: None,
+            echo_free: false,
             source_left: false,
         };
         self.eval_num(n, &ctx)
@@ -1379,6 +1380,7 @@ impl GameState {
             couldnt: 0,
             created_tokens: SmallVec::new(),
             counts: None,
+            echo_free: false,
             source_left: false,
         };
         self.eval_count(c, &ctx)
@@ -6321,6 +6323,7 @@ impl GameState {
                     couldnt: 0,
                     created_tokens: SmallVec::new(),
                     counts: Some(o.card),
+                    echo_free: false,
                     source_left: false,
                 };
                 let n = sc.per.saturating_mul(self.eval_num(sc.times, &ctx));
@@ -6933,6 +6936,7 @@ impl GameState {
                         couldnt: 0,
                         created_tokens: SmallVec::new(),
                         counts: None,
+                        echo_free: false,
                         source_left: false,
                     };
                     if mv > self.eval_count(m, &ctx) {
@@ -7206,6 +7210,7 @@ impl GameState {
             couldnt: 0,
             created_tokens: SmallVec::new(),
             counts: None,
+            echo_free: false,
             source_left: false,
         };
         self.eval_num(n, &ctx)
@@ -9292,6 +9297,7 @@ impl GameState {
                 couldnt: 0,
                 created_tokens: SmallVec::new(),
                 counts: None,
+                echo_free: false,
                 source_left: false,
             };
             self.apply_effects(&mut ctx, &effects, &[]);
@@ -11046,6 +11052,20 @@ impl GameState {
                         AbilitySources::Filter(f) => {
                             self.filter_matches(self.pool.filter(*f), source, *id, you)
                         }
+                        // "of creature cards in your graveyard".
+                        AbilitySources::GraveyardCards(f) => {
+                            obj.zone == crate::state::Zone::Graveyard
+                                && obj.owner == you
+                                && self.characteristics(source).is_some_and(|c| {
+                                    self.pool.filter(*f).matches(
+                                        source,
+                                        you,
+                                        &c,
+                                        Some(*id),
+                                        Some(you),
+                                    )
+                                })
+                        }
                         // CR 201.3: the chosen name, in any zone.
                         AbilitySources::ChosenName => holder
                             .chosen
@@ -11229,6 +11249,7 @@ impl GameState {
                     couldnt: 0,
                     created_tokens: SmallVec::new(),
                     counts: None,
+                    echo_free: false,
                     source_left: false,
                 };
                 self.eval_count(count, &ctx)
@@ -12071,6 +12092,7 @@ impl GameState {
             couldnt: 0,
             created_tokens: SmallVec::new(),
             counts: None,
+            echo_free: false,
             source_left: false,
         };
         let amount = find(self, &ctx, self.effects_of(spell))?;
@@ -15636,6 +15658,7 @@ impl GameState {
                 couldnt: 0,
                 created_tokens: SmallVec::new(),
                 counts: None,
+                echo_free: false,
                 source_left: false,
             };
             let mut held: SmallVec<[Target; 2]> = SmallVec::new();
@@ -15703,6 +15726,7 @@ impl GameState {
                         couldnt: 0,
                         created_tokens: SmallVec::new(),
                         counts: pool.counts_owner(a),
+                        echo_free: false,
                         source_left: false,
                     };
                     for e in &ab.effects {
@@ -15894,6 +15918,7 @@ impl GameState {
             couldnt: 0,
             created_tokens: SmallVec::new(),
             counts: pool.counts_owner(a),
+            echo_free: false,
             source_left: false,
         };
         for e in ab.effects.iter().filter(|e| !e.adds_mana()) {
@@ -17365,6 +17390,7 @@ impl GameState {
                 couldnt: 0,
                 created_tokens: SmallVec::new(),
                 counts: None,
+                echo_free: false,
                 source_left: false,
             };
             let split = self.mode_splits_of(spell);
@@ -18457,6 +18483,7 @@ impl GameState {
                 created_tokens: SmallVec::new(),
                 // A spliced card's counts are its own.
                 counts: Some(*d),
+                echo_free: false,
                 source_left: false,
             };
             start += n;
@@ -28534,6 +28561,10 @@ impl GameState {
                     });
                 }
             }
+            // An echo cost paid with {0} (`EffectCtx::echo_free`).
+            Effect::UnlessPays { .. } | Effect::UnlessPaysCost { .. } if ctx.echo_free => {
+                ctx.echo_free = false;
+            }
             Effect::UnlessPays {
                 payer,
                 mana,
@@ -33172,6 +33203,10 @@ impl GameState {
                 {
                     o.marks &= !crate::state::OBJ_ECHO_DUE;
                 }
+                // "You may pay {0} rather than pay the echo cost for
+                // permanents you control." (CR 118.9): the engine takes it.
+                ctx.echo_free =
+                    self.has_player_static(ctx.controller, crate::card::PlayerStaticKind::EchoFree);
             }
             Effect::BecomeSaddled => {
                 // The Mount whose ability this is; one blinked in response
@@ -34709,6 +34744,7 @@ impl GameState {
                         couldnt: ctx.couldnt,
                         created_tokens: std::mem::take(&mut ctx.created_tokens),
                         counts: ctx.counts,
+                        echo_free: false,
                         source_left: false,
                     };
                     self.apply_effect(&mut second, effect);
@@ -35294,6 +35330,11 @@ pub(super) struct EffectCtx {
     /// new object the ability can't find (CR 400.7), so
     /// `Recipient::Source` doesn't follow it (w28-rules-15).
     pub source_left: bool,
+    /// "You may pay {0} rather than pay the echo cost for permanents you
+    /// control." (Thick-Skinned Goblin, CR 118.9): set as an echo
+    /// trigger resolves for a controller with such a permanent, and the
+    /// echo cost is then paid with nothing.
+    pub echo_free: bool,
 }
 
 /// One permission to play the top card of a library

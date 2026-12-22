@@ -198,3 +198,176 @@ scenario "Spark of Creativity's permission ends with the turn" {
   run_to turn 3 postcombat_main
   assert exile A contains "Forest"
 }
+
+scenario "Thick-Skinned Goblin pays a mana echo cost with nothing" {
+  battlefield A: "Thick-Skinned Goblin", 3 "Forest"
+  hand A: "Simian Grunts"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Simian Grunts"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Simian Grunts"
+  assert untapped_count "Forest" 3
+}
+
+scenario "Thick-Skinned Goblin pays a sacrifice echo cost with nothing" {
+  battlefield A: "Thick-Skinned Goblin", 6 "Mountain"
+  hand A: "Skizzik Surger"
+  library A: 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skizzik Surger"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Skizzik Surger"
+  assert battlefield A contains 6 "Mountain"
+}
+
+scenario "Without Thick-Skinned Goblin, an unpaid echo sacrifices the permanent" {
+  battlefield A: 6 "Mountain"
+  hand A: "Skizzik Surger"
+  library A: 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skizzik Surger"
+  turn 3 upkeep A: decline "Skizzik Surger"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Skizzik Surger"
+}
+
+scenario "Thick-Skinned Goblin doesn't pay an opponent's echo" {
+  battlefield A: "Thick-Skinned Goblin"
+  battlefield B: 3 "Forest"
+  hand B: "Simian Grunts"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Simian Grunts"
+  turn 4 upkeep B: decline "Simian Grunts"
+  run_to turn 4 precombat_main
+  assert graveyard B contains "Simian Grunts"
+}
+
+scenario "Thick-Skinned Goblin gains protection from red" {
+  battlefield A: "Thick-Skinned Goblin", "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A upkeep
+  turn 1 upkeep A: activate "Thick-Skinned Goblin"
+  illegal turn 1 B: cast "Shock" targeting "Thick-Skinned Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thick-Skinned Goblin"
+}
+
+scenario "Nahiri, Storm of Stone makes equip cost {1} less during your turn" {
+  battlefield A: "Nahiri, Storm of Stone", "Bonesplitter", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+}
+
+scenario "Nahiri, Storm of Stone gives first strike during your turn only" {
+  battlefield A: "Nahiri, Storm of Stone", "Grizzly Bears"
+  battlefield B: "Runeclaw Bear"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Runeclaw Bear"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Nahiri, Storm of Stone gives no first strike on the opponent's turn" {
+  battlefield A: "Nahiri, Storm of Stone", "Grizzly Bears"
+  battlefield B: "Runeclaw Bear"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Runeclaw Bear"
+  turn 2 A: block "Runeclaw Bear" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Runeclaw Bear"
+}
+
+scenario "Nahiri, Storm of Stone deals X damage to a tapped creature" {
+  battlefield A: "Nahiri, Storm of Stone"
+  battlefield B: "Hill Giant" tapped, "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Nahiri, Storm of Stone" x 2 targeting "Grizzly Bears"
+  turn 1 A: activate "Nahiri, Storm of Stone" x 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Nahiri, Storm of Stone" loyalty 3
+}
+
+scenario "Embalmer's Tools makes a graveyard creature card's ability cost {1} less" {
+  battlefield A: "Embalmer's Tools", 2 "Island"
+  graveyard A: "Brackwater Elemental"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Brackwater Elemental"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Brackwater Elemental"
+}
+
+scenario "Without Embalmer's Tools the unearth costs its full cost" {
+  battlefield A: 2 "Island"
+  graveyard A: "Brackwater Elemental"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Brackwater Elemental"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Brackwater Elemental"
+}
+
+scenario "Embalmer's Tools doesn't reduce an opponent's graveyard abilities" {
+  battlefield A: "Embalmer's Tools"
+  battlefield B: 2 "Island"
+  graveyard B: "Brackwater Elemental"
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate "Brackwater Elemental"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Brackwater Elemental"
+}
+
+scenario "Embalmer's Tools taps a Zombie to mill a player" {
+  battlefield A: "Embalmer's Tools", "Gravedigger"
+  library B: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Embalmer's Tools" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Island"
+  assert tapped "Gravedigger"
+}
+
+scenario "Kentaro lets a Samurai spell be cast for generic mana equal to its mana value" {
+  battlefield A: "Kentaro, the Smiling Cat", 2 "Island"
+  hand A: "Samurai of the Pale Curtain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Samurai of the Pale Curtain" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Samurai of the Pale Curtain"
+}
+
+scenario "Kentaro's {X} is the full mana value" {
+  battlefield A: "Kentaro, the Smiling Cat", 3 "Island"
+  hand A: "Mothrider Samurai"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Mothrider Samurai" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mothrider Samurai"
+}
+
+scenario "Kentaro doesn't help a non-Samurai" {
+  battlefield A: "Kentaro, the Smiling Cat", 2 "Island"
+  hand A: "Glorious Anthem"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Glorious Anthem" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Glorious Anthem"
+}
+
+scenario "Kentaro gets +1/+1 when it blocks" {
+  battlefield A: "Kentaro, the Smiling Cat"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Kentaro, the Smiling Cat"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}

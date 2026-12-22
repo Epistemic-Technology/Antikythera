@@ -630,9 +630,23 @@ impl GameState {
             if self.granted_emerge(b.id) {
                 return reqs(&def.mana_cost);
             }
+            // "You may pay {X} rather than pay the mana cost for Samurai
+            // spells you cast, where X is that spell's mana value."
+            // (Kentaro, the Smiling Cat): an {X} in a granted cost is the
+            // spell's mana value.
             return self
                 .granted_alt(b.p, def, b.id, &self.cost_changers(), b.stack)
-                .map_or_else(|| reqs(&def.mana_cost), |g| g.2.mana.requirements(0));
+                .map_or_else(
+                    || reqs(&def.mana_cost),
+                    |g| {
+                        let x = if g.2.mana.has_x() {
+                            def.mana_cost.mana_value()
+                        } else {
+                            0
+                        };
+                        g.2.mana.requirements(x)
+                    },
+                );
         }
         match (&def.flashback, b.flashback) {
             (Some(fb), true) => reqs(&fb.mana),

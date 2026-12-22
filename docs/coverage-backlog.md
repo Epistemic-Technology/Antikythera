@@ -87,7 +87,7 @@ open faults are in `KNOWN-ISSUES.md`.
   from the Brink; Corpseweft; Emrakul's Evangel; Nimble
   Hobbit; Remorseless Punishment; Killing Wave; Emrakul, the World Anew.
 - **Cost changes by a count, a target or a property the cost modifier can't
-  take.** [22] A reduction or increase whose amount or whose filter has no
+  take.** [18] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on
   one spell; "pay {0} for the first equip or exile cast each turn". Cards:
   Cavern-Hoard Dragon (the greatest number of artifacts an opponent controls);
@@ -98,13 +98,12 @@ open faults are in `KNOWN-ISSUES.md`.
   the Guildpact (per chosen color); Game Over (any player at half life);
   Fluctuator (cycling costs); Loreseeker's Stone (per card in hand, on an
   activation); Mistform Warchief (sharing a creature type); Locket of
-  Yesterdays (per same-name card in your graveyard); Embalmer's Tools (activated abilities of
-  graveyard cards); Kopala, Warden of Waves (spells and abilities that target
-  a Merfolk you control cost more); Vine Gecko (kicked spells); Nahiri, Storm
-  of Stone (an equip reduction joined to another static); Tezzeret, Betrayer
-  of Flesh (the first activated ability each turn); Kentaro, the Smiling Cat
-  (by the spell's mana value); Thick-Skinned Goblin (echo costs replaced);
-  Chorus of the Conclave; Ward of Bones; Damping Sphere.
+  Yesterdays (per same-name card in your graveyard); Kopala, Warden of Waves
+  (spells and abilities that target a Merfolk you control cost more; the
+  spell half is `CostTarget`, the ability half needs a target filter on
+  `PlayerStaticKind::ActivationCost`); Vine Gecko (kicked spells); Tezzeret,
+  Betrayer of Flesh (the first activated ability each turn); Chorus of the
+  Conclave; Ward of Bones; Damping Sphere.
 - **Free or {1} casts with filters.** [13] A cast without paying the mana
   cost, or for a fixed alternative cost, with a filter or limit the permission
   lacks. Variant with no card named: free casts from exile with a mana-value

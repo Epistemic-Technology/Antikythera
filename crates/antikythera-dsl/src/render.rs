@@ -43840,8 +43840,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             } else {
                 "You may"
             };
+            // "..., where X is that spell's mana value." (Kentaro, the
+            // Smiling Cat).
+            let x = if cost.mana.has_x() {
+                ", where X is that spell's mana value"
+            } else {
+                ""
+            };
             format!(
-                "{head} {} rather than pay the mana cost for {spells} you cast{from}.",
+                "{head} {} rather than pay the mana cost for {spells} you cast{from}{x}.",
                 parts.join(" and ")
             )
         }
@@ -45831,8 +45838,24 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             activator,
             per,
             pay,
+            cond,
         } => {
             use antikythera_core::card::{AbilityClass, RulePlayers};
+            // "During your turn, equip abilities you activate cost {1}
+            // less to activate." (joined to the line before it on Nahiri,
+            // Storm of Stone).
+            let lead = match cond {
+                Some(StaticCond::DuringYourTurn) => "During your turn, ".to_string(),
+                Some(c) => format!("As long as {}, ", static_cond_text(c, card)),
+                None => String::new(),
+            };
+            let what = |w: &str| {
+                if lead.is_empty() {
+                    w.to_string()
+                } else {
+                    format!("{lead}{}", lowercase_first(w))
+                }
+            };
             if *pay {
                 return format!(
                     "Equip costs you pay cost {{{by}}} {}.",
@@ -45840,7 +45863,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 );
             }
             let nonmana = *class == AbilityClass::NonMana;
-            let what = match class {
+            let what_word = match class {
                 AbilityClass::All | AbilityClass::NonMana if activator.is_some() => "Abilities",
                 AbilityClass::All | AbilityClass::NonMana => "Activated abilities",
                 AbilityClass::Keyword(k) => match k {
@@ -45882,13 +45905,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 };
                 return format!(
                     "{this}'s {} cost {{{by}}} {} to activate.{min}",
-                    lowercase_first(what),
+                    lowercase_first(what_word),
                     if *more { "more" } else { "less" }
                 );
             }
             let of = match sources {
                 crate::ast::ActivationSources::Filter(f) => {
                     format!(" of {}", filter_phrase(f, card, true))
+                }
+                crate::ast::ActivationSources::GraveyardCards(f) => {
+                    format!(" of {} in your graveyard", cards_phrase(f, card, true))
                 }
                 crate::ast::ActivationSources::Any => String::new(),
                 crate::ast::ActivationSources::ChosenName => {
@@ -45931,7 +45957,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 None => (by.to_string(), String::new()),
             };
             format!(
-                "{what}{who}{of}{pre} cost {{{amount}}} {} to activate{post}{per_text}.{min}",
+                "{}{who}{of}{pre} cost {{{amount}}} {} to activate{post}{per_text}.{min}",
+                what(what_word),
                 if *more { "more" } else { "less" }
             )
         }
@@ -46034,6 +46061,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     }
                 ),
                 K::CyclingFree => "you may pay {0} rather than pay cycling costs".to_string(),
+                K::EchoFree => {
+                    "you may pay {0} rather than pay the echo cost for permanents you control"
+                        .to_string()
+                }
                 K::LandsFromGraveyard => "you may play lands from your graveyard".to_string(),
                 K::TopHasPlot => {
                     "the top card of your library has plot. The plot cost is equal to its mana cost"
@@ -47398,6 +47429,26 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             {
                 if let Some(rest) = text.strip_prefix(&format!("{n}+ | ")) {
                     text = rest.to_string();
+                }
+                false
+            }
+            // "During your turn, creatures you control have first strike
+            // and equip abilities you activate cost {1} less to activate."
+            // (Nahiri, Storm of Stone): a conditional cost change after a
+            // static of the same condition, one sentence.
+            Ability::ActivationCost { cond: Some(c), .. }
+                if i > 0
+                    && matches!(&card.abilities[i - 1],
+                        Ability::Static { condition: Some(d), .. } if d == c) =>
+            {
+                if let Some(last) = lines.last_mut()
+                    && let Some(rest) = text.strip_prefix("During your turn, ")
+                    && last.starts_with("During your turn, ")
+                    && let Some(head) = last.strip_suffix('.')
+                {
+                    *last = format!("{head} and {rest}");
+                    i += 1;
+                    continue;
                 }
                 false
             }

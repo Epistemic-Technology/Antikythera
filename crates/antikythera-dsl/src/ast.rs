@@ -3223,6 +3223,9 @@ pub enum ActivationSources {
     Any,
     /// `of sources with chosen name`.
     ChosenName,
+    /// `of creature card in your graveyard`: "of creature cards in your
+    /// graveyard" (Embalmer's Tools).
+    GraveyardCards(Box<Filter>),
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]
@@ -3728,6 +3731,11 @@ pub enum Ability {
         /// {1} less." (Auriok Steelshaper), the same as `equip abilities
         /// you activate cost {1} less`; wording only.
         pay: bool,
+        /// `static during your turn, equip abilities you activate cost {1}
+        /// less`: only while this holds ("During your turn, ... equip
+        /// abilities you activate cost {1} less to activate.", Nahiri,
+        /// Storm of Stone).
+        cond: Option<StaticCond>,
     },
     /// `ban casting noncreature spell with mana value equal chosen
     /// number`: "Noncreature spells with mana value equal to the chosen

@@ -1,0 +1,8 @@
+card "Thick-Skinned Goblin" {
+  oracle_id e7436973-9ac8-45b2-9d79-769bfacef4b9
+  cost {1}{R}
+  type Creature — Goblin Shaman
+  pt 2/1
+  echo free
+  activated {R}: this gains protection from red until end of turn
+}

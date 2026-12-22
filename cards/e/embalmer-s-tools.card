@@ -1,0 +1,7 @@
+card "Embalmer's Tools" {
+  oracle_id 5bb4ee32-11c6-4ed4-a071-c3cf48070fff
+  cost {2}
+  type Artifact
+  activated abilities of creature card in your graveyard cost {1} less
+  activated tap untapped Zombie you control: target player mills 1 card
+}

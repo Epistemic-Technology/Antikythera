@@ -5054,8 +5054,9 @@ impl Decompiler<'_> {
                         activator,
                         per,
                     },
-                ..
+                condition,
             } => Ability::ActivationCost {
+                cond: condition.map(|i| self.static_cond(self.pool.condition(i))),
                 per: *per,
                 sources: match sources {
                     antikythera_core::card::AbilitySources::Filter(f) => {
@@ -5065,6 +5066,11 @@ impl Decompiler<'_> {
                     }
                     antikythera_core::card::AbilitySources::Any => {
                         crate::ast::ActivationSources::Any
+                    }
+                    antikythera_core::card::AbilitySources::GraveyardCards(f) => {
+                        crate::ast::ActivationSources::GraveyardCards(Box::new(
+                            self.filter(self.pool.filter(*f)),
+                        ))
                     }
                     antikythera_core::card::AbilitySources::ChosenName => {
                         crate::ast::ActivationSources::ChosenName
