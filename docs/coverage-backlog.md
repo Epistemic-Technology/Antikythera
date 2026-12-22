@@ -334,10 +334,9 @@ open faults are in `KNOWN-ISSUES.md`.
   player declared in the same phrase); Animation Module (player counters);
   The Animus (memory counters); Kozilek, the Great Distortion (a discard
   with mana value X).
-- **"The same name as" an object that isn't the source.** [13] Variants: in a
+- **"The same name as" an object that isn't the source.** [12] Variants: in a
   search, in a count, in a return, in a filter; three cards unplaced. Cards:
-  Pack Hunt (search); Verdant Succession (search); Infernal Tutor (search);
-  Captain Kirk, Boldly Going (search); Aven Shrine (count); Cephalid Shrine
+  Pack Hunt (search); Verdant Succession (search); Captain Kirk, Boldly Going (search); Aven Shrine (count); Cephalid Shrine
   (count); Mirror Box (count); Ozox, the Clattering King (return); Callidus
   Assassin (filter); The Curse of Fenric (filter); Guardian Project; Tainted
   Pact.
@@ -1104,29 +1103,26 @@ open faults are in `KNOWN-ISSUES.md`.
   Hew the Entwood (split dig destinations); Emergent Ultimatum (different
   names, monocolored); Chandra, Heart of Fire (two zones); Sword of Hearth
   and Home.
-- **Graveyard returns of new shapes.** [9] Returns from a graveyard in shapes
+- **Graveyard returns of new shapes.** [8] Returns from a graveyard in shapes
   the language lacks: one of each kind, cast from the graveyard with
   conditions, and the variants named with their cards. Also "return all land
   cards from your graveyard to the battlefield tapped" (no card named). Cards:
   Gruesome Menagerie; Breach the Multiverse; Bruna, Light of Alabaster;
-  Cosmic Rebirth ("If it has mana value 3 or less, you may put it
-  onto the battlefield. If you don't put it onto the battlefield, put it into
-  your hand." after a graveyard target: the `if it is ..., you may put it`
-  form reads only a revealed card); Bound // Determined;
+  Bound // Determined;
   Lich's Mastery; Dance of the Manse
   (artifact and/or enchantment cards "each with" mana value X; "If X is 6 or
   more, those permanents are 4/4 creatures"); Eerie Ultimatum
   (untargeted, "different names"); Rescue from the Underworld (the creature
   sacrificed as a cost returned later along with the target).
-- **Dig take shapes.** [8] New shapes of what a dig takes from the cards
+- **Dig take shapes.** [6] New shapes of what a dig takes from the cards
   looked at or revealed, and where the rest go. Cards: Kamahl's Druidic Vow
-  (an "and/or" filter); Overgrown Pest (a double-faced filter); Petals of
-  Insight (the looked-at cards to the bottom with "if you do"); Eye of
+  (an "and/or" filter: `take any land with mana value X or less card or
+  legendary permanent with mana value X or less card` prints "land and/or
+  legendary cards with mana value X or less", the alternative's
+  "permanent" dropped by `card_filter_phrase`); Overgrown Pest (a double-faced filter); Eye of
   Yawgmoth (the remaining cards exiled); Eivor, Wolf-Kissed ("You may put a
   Saga card and/or a land card from among them onto the battlefield": two
-  milled-card puts printed as one); Birthing Ritual; Stomping Slabs (no
-  "reveal the top seven cards" effect, nor "if a card named ... was revealed
-  this way" after it); Alrund, God of the Cosmos // Hakka, Whispering Raven
+  milled-card puts printed as one); Birthing Ritual; Alrund, God of the Cosmos // Hakka, Whispering Raven
   (the dig is `choose card type then dig 2 reveal take all of chosen type
   card rest bottom`, but there is no count of foretold cards you own in
   exile).
@@ -1143,12 +1139,15 @@ open faults are in `KNOWN-ISSUES.md`.
   Saprazzan Bailiff; Extract from Darkness; Sudden Salvation; Enslaved Horror
   ("each opponent may return"); Reincarnation ("each opponent may return");
   Infernal Caretaker (from every graveyard); Realmbreaker, the Invasion Tree
-  (from another player's graveyard).
+  (from another player's graveyard: `put 1 land card from a graveyard onto
+  battlefield tapped under your control chosen` exists (Soul of Windgrace)
+  but not limited to the milled target's graveyard, as Hama's `from that
+  player's graveyard` exile is; also needs `leaving exiles` on the land
+  put this way, and "Praetor" as a search filter).
 - **Acting on every card with the same name, across hand, graveyard and
-  library.** [9] All cards with the same name as a revealed, chosen or exiled
+  library.** [5] All cards with the same name as a revealed, chosen or exiled
   card or a chosen permanent, and a search of a player's graveyard, hand and
-  library for them. Cards: Infernal Tutor; Reap Intellect (three zones);
-  Shimian Specter; Haunting Echoes (three zones); Legion's End; Moratorium
+  library for them. Cards: Legion's End; Moratorium
   Stone (every card and permanent with the same name exiled); Dichotomancy;
   Clarion Ultimatum (per chosen permanent); Kassandra, Eagle Bearer (three
   zones, a named card).
@@ -1160,12 +1159,11 @@ open faults are in `KNOWN-ISSUES.md`.
   damage instead" on the card found); Tunnel Vision (put on top); Illuna, Apex
   of Wishes (until a nonland permanent card, onto the battlefield or into
   hand).
-- **Properties of the cards exiled with this.** [10] A filter, condition or
+- **Properties of the cards exiled with this.** [9] A filter, condition or
   value relative to the cards the source exiled or imprinted: same name, a
   shared card type or color, totals over them. Cards: Sutured Ghoul (their
   total power); Azor's Gateway // Sanctum of the Sun (five different mana
-  values among them); Godsend (a name match); Mirror Golem (protection from
-  their card types); Cemetery Illuminator (a play-from-top filter sharing a
+  values among them); Godsend (a name match); Cemetery Illuminator (a play-from-top filter sharing a
   card type); Cemetery Prowler; Resplendent Marshal; Thought Prison; Search
   the City (a name match in a play trigger); Jester's Scepter (a name match in
   a counter effect).

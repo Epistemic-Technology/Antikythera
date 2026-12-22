@@ -1,0 +1,6 @@
+card "Reap Intellect" {
+  oracle_id aa97eb3d-8b8d-418b-8615-839812d60fe0
+  cost {X}{2}{U}{B}
+  type Sorcery
+  spell: target opponent reveals hand exiling up to X nonland card; exile any number same name as all exiled this way from zones of that target 1
+}

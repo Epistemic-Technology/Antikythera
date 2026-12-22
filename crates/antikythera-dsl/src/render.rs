@@ -6914,6 +6914,7 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         }
         Some(SameRef::NotTriggering) => " other than that creature".to_string(),
         Some(SameRef::TriggeringName) => " with the same name as that spell".to_string(),
+        Some(SameRef::RevealedName) => " with the same name as that card".to_string(),
         Some(SameRef::TriggeringTotalPt) => " with the same total power and toughness".to_string(),
         Some(SameRef::OtherPlayerSharesType) => {
             " another player controls that shares a card type with it".to_string()
@@ -9487,6 +9488,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         | Effect::Surveil(n)
         | Effect::SurveilYou(n)
         | Effect::LookAtTop { count: n, .. }
+        | Effect::TopToBottom { count: n, .. }
         | Effect::DigSplit { count: n, .. }
         | Effect::Piles { count: n, .. }
         | Effect::ScryEach { count: n, .. } => {
@@ -15468,6 +15470,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 crate::ast::DontWords::PutHand => "don't put a card into your hand this way",
                 crate::ast::DontWords::DidntPutHand => "didn't put a card into your hand this way",
                 crate::ast::DontWords::CantSacrificeCreature => "can't sacrifice a creature",
+                crate::ast::DontWords::PutBattlefield => "don't put it onto the battlefield",
                 crate::ast::DontWords::ThePlayer | crate::ast::DontWords::ThatPlayer => "doesn't",
             };
             // "that player may pay {2}. If the player doesn't, ..."
@@ -16048,6 +16051,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 _ => format!("{head}. (unsupported split)"),
             };
             Clause::imperative(text)
+        }
+        // "put those cards on the bottom of your library in any order"
+        // (Petals of Insight); "reveal the top seven cards of your library,
+        // then put those cards on the bottom ..." (Stomping Slabs).
+        Effect::TopToBottom { count, reveal } => {
+            let bottom = "put those cards on the bottom of your library in any order";
+            if *reveal {
+                let n = count_words(*count, "one");
+                Clause::imperative(format!(
+                    "reveal the top {n} cards of your library, then {bottom}"
+                ))
+            } else {
+                Clause::imperative(bottom.to_string())
+            }
         }
         Effect::LookAtTop {
             count,
@@ -19653,6 +19670,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     };
                     Clause::imperative(format!("exile all {cards} from all graveyards"))
                 }
+                // "Exile all cards from target player's graveyard other than
+                // basic land cards." (Haunting Echoes): only lands are
+                // basic (CR 205.4c), so `nonbasic` is that.
+                Some(f)
+                    if !*hand
+                        && *f
+                            == (Filter {
+                                not_supertypes: vec![Supertype::Basic],
+                                ..Filter::default()
+                            }) =>
+                {
+                    Clause::imperative(format!(
+                        "exile all cards from {whose} {yards} other than basic land cards"
+                    ))
+                }
                 // "Exile all creature cards from target player's graveyard."
                 Some(f) => Clause::imperative(format!(
                     "exile all {} from {whose} {}{yards}",
@@ -19953,6 +19985,39 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // player shuffles."
         // "Then that player reveals their hand and exiles all cards with
         // that name from their hand and graveyard." (Legion's End).
+        // "Search that player's graveyard, hand, and library for all cards
+        // with the same name as that card and exile them. Then that player
+        // shuffles." (Shimian Specter); "For each card exiled this way,
+        // search that player's library for all cards ..." (Haunting
+        // Echoes).
+        Effect::ExileSameName {
+            what,
+            any,
+            player: Some(who),
+            library,
+            ..
+        } => {
+            let p = ctx.obj(*who);
+            let whose = if p == "you" {
+                "your".to_string()
+            } else {
+                format!("{p}'s")
+            };
+            let zones = if *library {
+                "library"
+            } else {
+                "graveyard, hand, and library"
+            };
+            let each = if matches!(what, Recipient::Those(crate::ast::Those::ExiledAll)) {
+                "for each card exiled this way, "
+            } else {
+                ""
+            };
+            let how = if *any { "any number of" } else { "all" };
+            Clause::imperative(format!(
+                "{each}search {whose} {zones} for {how} cards with the same name as that card and exile them. Then that player shuffles"
+            ))
+        }
         Effect::ExileSameName {
             hand_graveyard: true,
             ..
@@ -22958,6 +23023,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             words,
             ..
         } => {
+            // "You choose up to X nonland cards from it and exile them."
+            // (Reap Intellect).
+            if *words == crate::ast::HandWords::UpToX {
+                let what = match filter {
+                    None => "cards".to_string(),
+                    Some(f) => format!("{} cards", card_filter_phrase(f, ctx.card)),
+                };
+                return Clause::with_subject(
+                    *who,
+                    ctx.subj(*who),
+                    format!(
+                        "{} their hand. You choose up to X {what} from it and exile them",
+                        ctx.verb(*who, "reveals", "reveal")
+                    ),
+                );
+            }
             let what = match filter {
                 None => "a card".to_string(),
                 Some(f) => with_article(&format!("{} card", card_filter_phrase(f, ctx.card))),
@@ -23025,6 +23106,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 );
             } else if by_them {
                 ". That player exiles that card".to_string()
+            } else if *words == crate::ast::HandWords::BySearch {
+                String::new()
             } else {
                 format!(". Exile that card{until}")
             };
@@ -37799,6 +37882,10 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
         Mod::ProtectionFromChosenType => {
             format!("{} protection from the chosen card type", v("has", "have"))
         }
+        Mod::ProtectionFromExiledTypes => format!(
+            "{} protection from each of the exiled card's card types",
+            v("has", "have")
+        ),
         Mod::ProtectionFromOtherNumbers => format!(
             "{} protection from each mana value other than the chosen number",
             v("has", "have")
@@ -50358,10 +50445,12 @@ fn search_what(e: &Effect, ctx: &mut Ctx) -> String {
         }
     } else if filter == &Filter::default() {
         // "instead search your library for any card" after a
-        // search for a particular card.
+        // search for a particular card; "a card" after one for the name of
+        // a revealed card (Infernal Tutor).
         let other_search = matches!(ctx.current, Some(Ability::Spell { effects, .. })
             if effects.iter().flat_map(|s| &s.effects).any(|e| matches!(e,
-                Effect::Search { filter, .. } if filter != &Filter::default())));
+                Effect::Search { filter, .. } if filter != &Filter::default()
+                    && filter.same != Some(SameRef::RevealedName))));
         if one && other_search {
             "any card".to_string()
         } else if one {

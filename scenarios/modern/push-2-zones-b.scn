@@ -1,0 +1,228 @@
+# Modern cards from the zones, digs and searches backlog, second pass
+# (push-2-zones-b).
+
+scenario "Shimian Specter exiles every card with the chosen card's name from hand, graveyard and library" {
+  battlefield A: "Shimian Specter"
+  hand B: "Lightning Bolt", "Shock", "Island"
+  graveyard B: "Lightning Bolt", "Shock"
+  library B: "Lightning Bolt", "Forest", "Lightning Bolt"
+  turn 1 A: attack "Shimian Specter"
+  turn 1 combat_damage A: discard "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile B contains 4 "Lightning Bolt"
+  assert exile B count 4
+  assert hand B contains "Shock"
+  assert hand B contains "Island"
+  assert graveyard B contains "Shock"
+  assert library B count 1
+}
+
+scenario "Shimian Specter: with no nonland card in hand nothing is exiled" {
+  battlefield A: "Shimian Specter"
+  hand B: "Island"
+  graveyard B: "Lightning Bolt"
+  library B: "Lightning Bolt", "Forest"
+  turn 1 A: attack "Shimian Specter"
+  run_to turn 1 postcombat_main
+  assert exile B count 0
+  assert hand B contains "Island"
+  assert library B count 2
+}
+
+scenario "Haunting Echoes exiles the graveyard but basic lands, and the cards of those names from the library" {
+  battlefield A: 5 "Swamp"
+  hand A: "Haunting Echoes"
+  hand B: "Lightning Bolt"
+  graveyard B: "Lightning Bolt", "Mountain", "Grizzly Bears", "Shock"
+  library B: "Lightning Bolt", "Grizzly Bears", "Mountain", "Hill Giant", "Lightning Bolt"
+  turn 1 A: cast "Haunting Echoes" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mountain"
+  assert graveyard B count 1
+  assert exile B contains 3 "Lightning Bolt"
+  assert exile B contains 2 "Grizzly Bears"
+  assert exile B contains "Shock"
+  assert exile B count 6
+  assert library B count 2
+  assert library B contains "Mountain"
+  assert library B contains "Hill Giant"
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Cosmic Rebirth puts a permanent card with mana value 3 or less onto the battlefield" {
+  battlefield A: "Forest", "Plains", "Island"
+  hand A: "Cosmic Rebirth"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Cosmic Rebirth" targeting "Grizzly Bears"
+  turn 1 precombat_main A: accept "Cosmic Rebirth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A lacks "Grizzly Bears"
+  assert life A 23
+}
+
+scenario "Cosmic Rebirth puts the card into hand when the put is declined" {
+  battlefield A: "Forest", "Plains", "Island"
+  hand A: "Cosmic Rebirth"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Cosmic Rebirth" targeting "Grizzly Bears"
+  turn 1 precombat_main A: decline "Cosmic Rebirth"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert hand A contains "Grizzly Bears"
+  assert life A 23
+}
+
+scenario "Cosmic Rebirth puts a card with mana value 4 or more into hand" {
+  battlefield A: "Forest", "Plains", "Island"
+  hand A: "Cosmic Rebirth"
+  graveyard A: "Serra Angel"
+  turn 1 A: cast "Cosmic Rebirth" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Serra Angel"
+  assert hand A contains "Serra Angel"
+  assert life A 23
+}
+
+scenario "Stomping Slabs deals 7 damage when a Stomping Slabs is among the seven revealed" {
+  battlefield A: 3 "Mountain"
+  hand A: "Stomping Slabs"
+  library A: "Island", "Forest", "Stomping Slabs", "Swamp", "Plains", "Island", "Forest", "Hill Giant"
+  turn 1 A: cast "Stomping Slabs" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert library A count 8
+  assert graveyard A contains "Stomping Slabs"
+  # The seven went under the eighth card: it is drawn next.
+  run_to turn 3 precombat_main
+  assert hand A contains "Hill Giant"
+}
+
+scenario "Stomping Slabs deals no damage when the seven revealed hold no Stomping Slabs" {
+  battlefield A: 3 "Mountain"
+  hand A: "Stomping Slabs"
+  library A: "Island", "Forest", "Swamp", "Plains", "Island", "Forest", "Mountain", "Stomping Slabs"
+  turn 1 A: cast "Stomping Slabs" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert library A count 8
+  run_to turn 3 precombat_main
+  assert hand A contains "Stomping Slabs"
+}
+
+scenario "Petals of Insight: the three cards go to the bottom and Petals returns to hand" {
+  battlefield A: 5 "Island"
+  hand A: "Petals of Insight"
+  library A: "Hill Giant", "Serra Angel", "Wind Drake", "Grizzly Bears"
+  turn 1 A: cast "Petals of Insight"
+  turn 1 precombat_main A: accept "Petals of Insight"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Petals of Insight"
+  assert graveyard A lacks "Petals of Insight"
+  assert hand A count 1
+  assert library A count 4
+  run_to turn 3 precombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Petals of Insight: declined, you draw three cards" {
+  battlefield A: 5 "Island"
+  hand A: "Petals of Insight"
+  library A: "Hill Giant", "Serra Angel", "Wind Drake", "Grizzly Bears"
+  turn 1 A: cast "Petals of Insight"
+  turn 1 precombat_main A: decline "Petals of Insight"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Petals of Insight"
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Serra Angel"
+  assert hand A contains "Wind Drake"
+  assert library A count 1
+}
+
+scenario "Infernal Tutor finds a card with the same name as the card revealed from hand" {
+  battlefield A: 2 "Swamp"
+  hand A: "Infernal Tutor", "Lightning Bolt", "Shock"
+  library A: "Island", "Lightning Bolt", "Shock", "Forest"
+  turn 1 A: cast "Infernal Tutor"
+  turn 1 precombat_main A: choose "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert hand A contains 2 "Lightning Bolt"
+  assert hand A contains "Shock"
+  assert hand A count 3
+  assert library A count 3
+  assert library A lacks "Lightning Bolt"
+}
+
+scenario "Infernal Tutor with hellbent finds any card" {
+  battlefield A: 2 "Swamp"
+  hand A: "Infernal Tutor"
+  library A: "Island", "Serra Angel", "Forest"
+  turn 1 A: cast "Infernal Tutor"
+  turn 1 precombat_main A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert hand A count 1
+  assert library A count 2
+}
+
+scenario "Reap Intellect exiles up to X nonland cards and every card with their names" {
+  battlefield A: 3 "Island", 3 "Swamp"
+  hand A: "Reap Intellect"
+  hand B: "Lightning Bolt", "Shock", "Hill Giant", "Island"
+  graveyard B: "Lightning Bolt", "Hill Giant"
+  library B: "Shock", "Lightning Bolt", "Forest", "Hill Giant"
+  turn 1 A: cast "Reap Intellect" x 2 targeting player B
+  turn 1 precombat_main A: discard "Lightning Bolt"
+  turn 1 precombat_main A: discard "Shock"
+  run_to turn 1 postcombat_main
+  assert exile B contains 3 "Lightning Bolt"
+  assert exile B contains 2 "Shock"
+  assert exile B count 5
+  assert hand B contains "Hill Giant"
+  assert hand B contains "Island"
+  assert graveyard B contains "Hill Giant"
+  assert library B count 2
+}
+
+scenario "Reap Intellect with X 0 exiles nothing" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  hand A: "Reap Intellect"
+  hand B: "Lightning Bolt"
+  graveyard B: "Lightning Bolt"
+  turn 1 A: cast "Reap Intellect" x 0 targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B count 0
+  assert hand B contains "Lightning Bolt"
+}
+
+scenario "Mirror Golem has protection from the exiled card's card types" {
+  battlefield A: 6 "Plains"
+  hand A: "Mirror Golem"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt", "Shock"
+  graveyard B: "Lightning Bolt"
+  turn 1 A: cast "Mirror Golem"
+  turn 1 A: trigger "Mirror Golem" targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Lightning Bolt"
+  illegal turn 2 B: cast "Shock" targeting "Mirror Golem"
+  run_to turn 2 end
+}
+
+scenario "Mirror Golem without an exiled card has no protection" {
+  battlefield A: 6 "Plains"
+  hand A: "Mirror Golem"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt"
+  graveyard B: "Lightning Bolt"
+  turn 1 A: cast "Mirror Golem"
+  turn 1 A: trigger "Mirror Golem" targeting "Lightning Bolt"
+  turn 1 A: decline "Mirror Golem"
+  run_to turn 1 postcombat_main
+  assert exile B count 0
+  turn 2 B: cast "Lightning Bolt" targeting "Mirror Golem"
+  run_to turn 2 end
+  assert graveyard A lacks "Mirror Golem"
+  assert damage "Mirror Golem" 3
+}

@@ -191,6 +191,16 @@ pub enum HandWords {
     Plain,
     /// `exiling ... split they exile`: "That player exiles that card."
     TheyExile,
+    /// `exiling ... split by search`: "You choose a nonland card from it."
+    /// with the exile left to the search after it ("Search that player's
+    /// graveyard, hand, and library for all cards with the same name as
+    /// that card and exile them.", Shimian Specter): the chosen card is
+    /// exiled as it is chosen, one of the cards that search exiles.
+    BySearch,
+    /// `exiling up to X nonland card`: "You choose up to X nonland cards
+    /// from it and exile them." (Reap Intellect; not wording only: up to X
+    /// cards are chosen).
+    UpToX,
     /// `discarding ... joined`: "..., you choose ... from it, then that
     /// player discards that card." (one sentence).
     Joined,
@@ -235,6 +245,11 @@ pub enum DontWords {
     /// `if that player doesnt, ...`: "If that player doesn't, ..." (Risk
     /// Factor), `if they dont, ...` in meaning.
     ThatPlayer,
+    /// `if you dont put it onto battlefield, ...` after a target check
+    /// with a "you may put it onto the battlefield" inside: "If you don't
+    /// put it onto the battlefield, ..." (Cosmic Rebirth), `if you dont`
+    /// in meaning (the check failed or the put was declined).
+    PutBattlefield,
 }
 
 /// How `Effect::PutCard` names the cards it moves.
@@ -3036,6 +3051,10 @@ pub enum SameRef {
     /// `with same name as that spell`: "with the same name as that spell"
     /// (the object that triggered the ability, as it is or last existed).
     TriggeringName,
+    /// `with same name as that revealed card`: "with the same name as that
+    /// card" after `reveal 1 card from hand chosen` (Infernal Tutor): the
+    /// card the resolution revealed.
+    RevealedName,
     /// `with same total power and toughness`: "with the same total power
     /// and toughness" (as the triggering object; Wild Pair).
     TriggeringTotalPt,
@@ -8456,6 +8475,9 @@ pub enum Mod {
     /// chosen card type" (Serra's Emissary, after `as this enters choose
     /// card type`).
     ProtectionFromChosenType,
+    /// `has protection from exiled card types`: "has protection from each
+    /// of the exiled card's card types" (Mirror Golem).
+    ProtectionFromExiledTypes,
     /// `has protection from each color among permanent you control`
     /// (Empty-Shrine Kannushi; `Modification::ProtectionFromColorsYouControl`).
     ProtectionFromColorsYouControl,
@@ -9653,6 +9675,13 @@ pub enum Effect {
         /// name as that spell, exile those cards, then that player
         /// shuffles" (Invasive Surgery, Pick the Brain).
         joined: bool,
+        /// `from zones of <who>` / `from library of <who>`: "search that
+        /// player's graveyard, hand, and library for all cards with the
+        /// same name as that card and exile them. Then that player
+        /// shuffles." (Shimian Specter), "For each card exiled this way,
+        /// search that player's library ..." (Haunting Echoes).
+        player: Option<Recipient>,
+        library: bool,
     },
     /// `exile up to 4 with chosen name from zones of target opponent`
     /// (`any number`, `all`): "Search target opponent's graveyard, hand,
@@ -12092,6 +12121,16 @@ pub enum Effect {
         of: Option<Recipient>,
         by: Option<Recipient>,
         only: bool,
+    },
+    /// `put those 3 cards on bottom of library`: "put those cards on the
+    /// bottom of your library in any order" (Petals of Insight, after
+    /// `look at top 3 only`); `reveal top 7 then put them on bottom of
+    /// library`: "Reveal the top seven cards of your library, then put
+    /// those cards on the bottom of your library in any order." (Stomping
+    /// Slabs).
+    TopToBottom {
+        count: Num,
+        reveal: bool,
     },
     /// `piles reveal 5 chosen by opponent` ("Reveal the top five cards of
     /// your library and separate them into two piles. An opponent chooses

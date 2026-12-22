@@ -1814,6 +1814,20 @@ fn exiled_keyword_parts(
             *p = Modification::AddKeywords(set.difference(set.difference(had)));
         }
     }
+    // "protection from each of the exiled card's card types" (Mirror
+    // Golem): a protection per card type the exiled cards have.
+    if let Some(k) = parts
+        .iter()
+        .position(|p| matches!(p, Modification::ProtectionFromExiledTypes(_)))
+    {
+        let Modification::ProtectionFromExiledTypes(a) = parts.remove(k) else {
+            unreachable!("matched");
+        };
+        let types = work.state.card_types_exiled_with(source);
+        for t in types.iter() {
+            parts.push(Modification::AddAbility(a[t as usize]));
+        }
+    }
     parts
 }
 
@@ -2953,6 +2967,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::ProtectionFromChosenParity(_)
         | Modification::ProtectionFromOtherNumbers(_)
         | Modification::ProtectionFromChosenType(_)
+        | Modification::ProtectionFromExiledTypes(_)
         | Modification::ProtectionFromColorsYouControl
         | Modification::ChosenLandType
         | Modification::AddChosenType

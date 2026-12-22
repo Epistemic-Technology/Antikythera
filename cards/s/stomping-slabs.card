@@ -1,0 +1,6 @@
+card "Stomping Slabs" {
+  oracle_id b8780f7b-3093-4509-9cb9-afa9c5f218fa
+  cost {2}{R}
+  type Sorcery
+  spell: reveal top 7 then put them on bottom of library; if named this card was revealed this way, deal 7 damage to any target
+}

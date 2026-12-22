@@ -21059,6 +21059,7 @@ impl GameState {
             let of = match same.of {
                 // The cards exiled with the source (`with_same_exiled`).
                 crate::card::SameOf::Source | crate::card::SameOf::Exiled(_) => Some(ctx.source),
+                crate::card::SameOf::Revealed => ctx.revealed.first().copied(),
                 crate::card::SameOf::Sacrificed => self
                     .this_way
                     .as_ref()
@@ -25484,6 +25485,65 @@ impl GameState {
                 self.next_spell_less[i] =
                     self.next_spell_less[i].saturating_add(u16::try_from(*n).unwrap_or(u16::MAX));
             }
+            // "Search that player's graveyard, hand, and library for all
+            // cards with the same name as that card and exile them. Then
+            // that player shuffles." (Shimian Specter); "For each card
+            // exiled this way, search that player's library ..." (Haunting
+            // Echoes): one player's zones, every name among `what` as it
+            // last existed (CR 608.2h), one shuffle even with no name.
+            Effect::ExileSameName {
+                what,
+                player: Some(who),
+                library,
+                ..
+            } => {
+                let mut names: Vec<String> = Vec::new();
+                for t in self.recipients(ctx, *what) {
+                    let Target::Object(id) = t else {
+                        continue;
+                    };
+                    let def = self
+                        .objects
+                        .get(id)
+                        .map(|o| o.def)
+                        .or_else(|| self.lki.get(&id).map(|l| l.object.def));
+                    if let Some(def) = def {
+                        let name = self.pool.get(def).name.clone();
+                        if !names.contains(&name) {
+                            names.push(name);
+                        }
+                    }
+                }
+                // "For each card exiled this way, search ...": with none
+                // exiled, no search and no shuffle (Reap Intellect's ruling).
+                if names.is_empty() && *what == Recipient::ExiledThisWay {
+                    return;
+                }
+                let top_limit = self.search_limit(ctx.controller);
+                for t in self.recipients(ctx, *who) {
+                    let Target::Player(p) = t else {
+                        continue;
+                    };
+                    let ps = self.player(p);
+                    let none: &[ObjId] = &[];
+                    let (graveyard, hand) = if *library {
+                        (none, none)
+                    } else {
+                        (&ps.graveyard[..], &ps.hand[..])
+                    };
+                    let cards: Vec<ObjId> = graveyard
+                        .iter()
+                        .chain(hand.iter())
+                        .chain(ps.library.iter().rev().take(top_limit))
+                        .copied()
+                        .filter(|c| names.contains(&self.pool.get(self.objects[*c].def).name))
+                        .collect();
+                    for c in cards {
+                        self.move_object(c, Zone::Exile, true);
+                    }
+                    self.shuffle_library(p);
+                }
+            }
             Effect::ExileSameName {
                 what,
                 draw,
@@ -27424,8 +27484,11 @@ impl GameState {
                     }
                     // "You choose two of them. That player discards those
                     // cards." (Noggin Whack).
-                    let picks =
-                        reveal.map_or(usize::from((*picks).max(1)), |(_, k)| usize::from(k.max(1)));
+                    let picks = if *picks == crate::card::PICKS_X {
+                        ctx.x as usize
+                    } else {
+                        reveal.map_or(usize::from((*picks).max(1)), |(_, k)| usize::from(k.max(1)))
+                    };
                     let mut chosen: SmallVec<[ObjId; 2]> = SmallVec::new();
                     while chosen.len() < picks && !options.is_empty() {
                         let k =
@@ -30880,6 +30943,27 @@ impl GameState {
                         self.objects[id].revealed |= bits;
                     }
                 }
+            }
+            Effect::TopToBottom { count, reveal } => {
+                let n = self.eval_num(*count, ctx) as usize;
+                let p = ctx.controller;
+                let top: Vec<ObjId> = self
+                    .player(p)
+                    .library
+                    .iter()
+                    .rev()
+                    .take(n)
+                    .copied()
+                    .collect();
+                if *reveal {
+                    ctx.revealed.clear();
+                    for id in &top {
+                        self.reveal_in_library(*id);
+                        ctx.revealed.push(*id);
+                    }
+                }
+                self.put_on_bottom_in_order(p, top);
+                ctx.did = true;
             }
             Effect::RevealTop { who, look } => {
                 // "Each player reveals the top card of their library"

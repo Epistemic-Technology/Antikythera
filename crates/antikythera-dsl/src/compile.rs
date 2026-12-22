@@ -3034,6 +3034,7 @@ impl Compiler<'_> {
                     | SameRef::SharesTypeWith(_)
                     | SameRef::ExiledName(_)
                     | SameRef::TriggeringName
+                    | SameRef::RevealedName
                     | SameRef::TriggeringTotalPt
                     | SameRef::OtherPlayerSharesType
                     | SameRef::ExiledType(_)
@@ -3134,6 +3135,10 @@ impl Compiler<'_> {
                     },
                     SameRef::TriggeringName => Same {
                         of: SameOf::Triggering,
+                        what: SameWhat::Name,
+                    },
+                    SameRef::RevealedName => Same {
+                        of: SameOf::Revealed,
                         what: SameWhat::Name,
                     },
                     SameRef::TriggeringTotalPt => Same {
@@ -7089,6 +7094,8 @@ impl Compiler<'_> {
                 draw,
                 hand_graveyard,
                 hand,
+                player,
+                library,
                 ..
             } => {
                 out.push(CoreEffect::ExileSameName {
@@ -7097,6 +7104,8 @@ impl Compiler<'_> {
                     draw: *draw,
                     hand_graveyard: *hand_graveyard,
                     hand: *hand,
+                    player: player.map(|p| r(p)),
+                    library: *library,
                 });
             }
             Effect::ExileChosenName {
@@ -8286,6 +8295,8 @@ impl Compiler<'_> {
                         crate::ast::HandWords::TopTwo | crate::ast::HandWords::JoinedTwo
                     ) {
                         2
+                    } else if *words == crate::ast::HandWords::UpToX {
+                        antikythera_core::card::PICKS_X
                     } else {
                         0
                     },
@@ -10383,6 +10394,10 @@ impl Compiler<'_> {
                     on: *on,
                 });
             }
+            Effect::TopToBottom { count, reveal } => out.push(CoreEffect::TopToBottom {
+                count: *count,
+                reveal: *reveal,
+            }),
             Effect::LookAtTop { count, of, by, .. } => out.push(CoreEffect::LookAtTop {
                 count: *count,
                 who: r(of.unwrap_or(Recipient::You)),
@@ -12587,6 +12602,16 @@ impl Compiler<'_> {
             }
             // Protection from each card type, the source's choice picking
             // one (CR 702.16).
+            Mod::ProtectionFromExiledTypes => {
+                Modification::ProtectionFromExiledTypes(crate::render::CARD_TYPES.map(|t| {
+                    self.pool.register_ability(AbilityDef::Protection(
+                        antikythera_core::card::ObjFilter {
+                            types: antikythera_core::card::TypeSet::default().with(t),
+                            ..antikythera_core::card::ObjFilter::default()
+                        },
+                    ))
+                }))
+            }
             Mod::ProtectionFromChosenType => {
                 Modification::ProtectionFromChosenType(crate::render::CARD_TYPES.map(|t| {
                     self.pool.register_ability(AbilityDef::Protection(
@@ -16806,6 +16831,14 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
         matches!(a, AbilityDef::Static(s) if s.parts.iter().any(|m| matches!(m,
             antikythera_core::card::Modification::AddActivatedOf(f)
                 if matches!(**f, antikythera_core::card::CountExpr::ExiledWith(_)))))
+    }) {
+        def.links_exile = true;
+    }
+    // "This creature has protection from each of the exiled card's card
+    // types." (Mirror Golem): what its abilities exile.
+    if def.abilities.iter().any(|a| {
+        matches!(a, AbilityDef::Static(s) if s.parts.iter().any(|m| matches!(m,
+            antikythera_core::card::Modification::ProtectionFromExiledTypes(_))))
     }) {
         def.links_exile = true;
     }

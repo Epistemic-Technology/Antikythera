@@ -1,0 +1,8 @@
+card "Mirror Golem" {
+  oracle_id 3460e86f-c182-4ca9-bd90-7949b0759c98
+  cost {6}
+  type Artifact Creature — Golem
+  pt 3/4
+  label "Imprint" triggered when this enters: you may exile target card from a graveyard
+  static this: has protection from exiled card types
+}

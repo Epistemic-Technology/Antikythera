@@ -540,6 +540,7 @@ impl Decompiler<'_> {
                     (SameOf::Sacrificed, _) => SameRef::SacrificedType,
                     (SameOf::Triggering, SameWhat::LesserManaValue) => SameRef::LesserManaValue,
                     (SameOf::Triggering, SameWhat::Name) => SameRef::TriggeringName,
+                    (SameOf::Revealed, _) => SameRef::RevealedName,
                     (SameOf::Triggering, SameWhat::TotalPowerToughness) => {
                         SameRef::TriggeringTotalPt
                     }
@@ -2093,6 +2094,8 @@ impl Decompiler<'_> {
                 draw,
                 hand_graveyard,
                 hand,
+                player,
+                library,
             } => Effect::ExileSameName {
                 what: r(*what),
                 any: *any,
@@ -2100,6 +2103,8 @@ impl Decompiler<'_> {
                 hand_graveyard: *hand_graveyard,
                 hand: *hand,
                 joined: false,
+                player: player.map(|p| r(p)),
+                library: *library,
             },
             CoreEffect::ExileChosenName {
                 who,
@@ -3630,6 +3635,10 @@ impl Decompiler<'_> {
             CoreEffect::Connive { what } => Effect::Connive {
                 what: Self::recipient(*what),
             },
+            CoreEffect::TopToBottom { count, reveal } => Effect::TopToBottom {
+                count: *count,
+                reveal: *reveal,
+            },
             CoreEffect::LookAtTop { count, who, looker } => Effect::LookAtTop {
                 count: *count,
                 of: match r(*who) {
@@ -5065,6 +5074,7 @@ impl Decompiler<'_> {
             Modification::ProtectionFromChosenParity(_) => Mod::ProtectionFromChosenQuality,
             Modification::ProtectionFromOtherNumbers(_) => Mod::ProtectionFromOtherNumbers,
             Modification::ProtectionFromChosenType(_) => Mod::ProtectionFromChosenType,
+            Modification::ProtectionFromExiledTypes(_) => Mod::ProtectionFromExiledTypes,
             Modification::ProtectionFromColorsYouControl => Mod::ProtectionFromColorsYouControl,
             Modification::AddKeywords(k) | Modification::ExiledKeywords(k) => {
                 Mod::AddKeywords(keywords(*k))

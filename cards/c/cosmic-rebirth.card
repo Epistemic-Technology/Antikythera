@@ -1,0 +1,9 @@
+card "Cosmic Rebirth" {
+  oracle_id add60aad-2532-4f59-bfb9-f0168c2adda6
+  cost {1}{G}{W}
+  type Instant
+  spell {
+    choose target permanent card from your graveyard; if target 1 is thatare with mana value 3 or less, you may put target 1 onto battlefield; if you dont put it onto battlefield, put target 1 into your hand
+    you gain 3 life
+  }
+}
