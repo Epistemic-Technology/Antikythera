@@ -146,3 +146,30 @@ scenario "Pick the Brain without delirium and only lands revealed doesn't shuffl
   run_to turn 1 postcombat_main
   assert counters "Cosi's Trickster" +1/+1 0
 }
+
+# --- A once-each-turn granted trigger from a new granter is a new ability
+# (Cursed Wombat ruling).
+
+scenario "Cursed Wombat that leaves and returns grants a trigger that may trigger again" {
+  battlefield A: "Cursed Wombat", "Grizzly Bears", "Plains", 2 "Forest"
+  hand A: 2 "Battlegrowth", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Ephemerate" targeting "Cursed Wombat"
+  turn 1 A: wait
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 4
+}
+
+scenario "Cursed Wombat's granted trigger still triggers once a turn" {
+  battlefield A: "Cursed Wombat", "Grizzly Bears", 2 "Forest"
+  hand A: 2 "Battlegrowth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 3
+}

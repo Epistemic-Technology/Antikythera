@@ -632,6 +632,7 @@ impl GameState {
             trigger_again_links: Vec::new(),
             resolution_number: 0,
             limited_this_turn: Vec::new(),
+            limited_granted_this_turn: Vec::new(),
             doing_once: None,
             token_pt: None,
             activated_ever: Vec::new(),
@@ -5487,6 +5488,7 @@ impl GameState {
             self.activated_once.clear();
             self.grave_types_used.clear();
             self.limited_this_turn.clear();
+            self.limited_granted_this_turn.clear();
             self.resolved_this_turn.clear();
             self.modes_chosen.retain(|e| !e.3);
             self.record_attacked_last_turn();

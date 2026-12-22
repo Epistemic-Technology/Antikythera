@@ -2787,6 +2787,11 @@ pub struct GameState {
     /// what it limits (`TurnLimit::Do`) this turn. A new object has a new
     /// id, so it starts fresh (CR 400.7).
     pub limited_this_turn: Vec<(ObjId, crate::card::AbilityId)>,
+    /// The same for a limited triggered ability a static ability of
+    /// another permanent grants (Cursed Wombat): its object, the ability,
+    /// and the granter. A granter that left and returned is a new object,
+    /// and grants a new ability that may trigger again (ruling).
+    pub limited_granted_this_turn: Vec<(ObjId, crate::card::AbilityId, ObjId)>,
     /// "it enters with additional counters on it equal to ... the copied
     /// permanent has on it" (Dominion Saboteur): the entering object and
     /// the counters it is to enter with, from its copy choice until it
