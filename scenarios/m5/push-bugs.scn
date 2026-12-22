@@ -64,3 +64,57 @@ scenario "a lifelink spell's damage to two targets is one life gain" {
   assert life B 19
   assert counters "Ajani's Pridemate" +1/+1 1
 }
+
+# --- Scry and surveil of more than four cards (CR 701.18a, 701.42a).
+
+scenario "scry 5 can put the fifth card on the bottom" {
+  battlefield A: 7 "Forest"
+  hand A: "Nissa's Revelation"
+  library A: "Forest", "Island", "Plains", "Swamp", "Mountain", "Grizzly Bears", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa's Revelation"
+  turn 1 A: scry "Forest", "Island", "Plains", "Swamp", "Mountain"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Wastes"
+}
+
+scenario "scry 5 keeping every card orders them" {
+  battlefield A: 7 "Forest"
+  hand A: "Nissa's Revelation"
+  library A: "Forest", "Island", "Plains", "Swamp", "Grizzly Bears", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa's Revelation"
+  turn 1 A: scry none
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+}
+
+scenario "scry 5 unscripted keeps the order" {
+  battlefield A: 7 "Forest"
+  hand A: "Nissa's Revelation"
+  library A: "Forest", "Island", "Plains", "Swamp", "Grizzly Bears", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa's Revelation"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert hand A count 0
+  assert library A count 6
+}
+
+scenario "surveil 3 with Enhanced Surveillance looks at five cards" {
+  battlefield A: "Enhanced Surveillance", 3 "Island", 2 "Swamp"
+  hand A: "Connive // Concoct"
+  library A: "Forest", "Island", "Plains", "Swamp", "Grizzly Bears", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Concoct"
+  turn 1 A: surveil "Forest", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Forest"
+  assert library A count 4
+}

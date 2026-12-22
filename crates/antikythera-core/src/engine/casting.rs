@@ -17326,40 +17326,111 @@ impl GameState {
             opponents.get(k).copied().unwrap_or(first)
         };
         let lib = &self.player(q).library;
-        let n = (n as usize).min(lib.len()).min(4);
+        let n = (n as usize).min(lib.len());
         if n == 0 {
             return;
         }
         let top: Vec<ObjId> = lib[lib.len() - n..].iter().rev().copied().collect();
-        let options: Vec<Choice> = (0..(1u32 << n))
-            .map(|mask| {
-                Choice::ScryBottom(
-                    top.iter()
-                        .enumerate()
-                        .filter(|(i, _)| mask & (1 << i) != 0)
-                        .map(|(_, id)| *id)
-                        .collect(),
-                )
-            })
-            .collect();
         for id in &top {
             self.objects[*id].revealed |= 1 << p.index().min(7);
         }
-        let k = self.choose_mid(
-            p,
-            DecisionKind::Scry {
-                count: u32::try_from(n).unwrap_or(0),
-            },
-            options.clone(),
-        );
-        if let Choice::ScryBottom(down) = &options[k] {
-            for id in down {
-                let lib = &mut self.player_mut(q).library;
-                lib.retain(|x| x != id);
-                lib.insert(0, *id);
-            }
+        let down = self.scry_down(p, &top, false);
+        for id in &down {
+            let lib = &mut self.player_mut(q).library;
+            lib.retain(|x| x != id);
+            lib.insert(0, *id);
         }
+        self.scry_order_top(p, q, &top, &down);
         self.bump();
+    }
+
+    /// Which of `top` (the top card first) a scry or surveil by `p` puts
+    /// down (CR 701.18a, 701.42a), in the order they go. Up to
+    /// `SCRY_SUBSETS_MAX` cards, one decision lists every subset; more, a
+    /// decision a card (that card, or none for the rest staying on top),
+    /// so the options grow with the cards and not with their subsets.
+    fn scry_down(&mut self, p: PlayerId, top: &[ObjId], graveyard: bool) -> Vec<ObjId> {
+        let count = u32::try_from(top.len()).unwrap_or(u32::MAX);
+        let kind = if graveyard {
+            DecisionKind::Surveil { count }
+        } else {
+            DecisionKind::Scry { count }
+        };
+        let wrap = |ids: Vec<ObjId>| {
+            if graveyard {
+                Choice::SurveilGraveyard(ids)
+            } else {
+                Choice::ScryBottom(ids)
+            }
+        };
+        if count <= crate::decision::SCRY_SUBSETS_MAX {
+            let options: Vec<Choice> = (0..(1u32 << count))
+                .map(|mask| {
+                    wrap(
+                        top.iter()
+                            .enumerate()
+                            .filter(|(i, _)| mask & (1 << i) != 0)
+                            .map(|(_, id)| *id)
+                            .collect(),
+                    )
+                })
+                .collect();
+            let k = self.choose_mid(p, kind, options.clone());
+            return match options.into_iter().nth(k) {
+                Some(Choice::ScryBottom(ids) | Choice::SurveilGraveyard(ids)) => ids,
+                _ => Vec::new(),
+            };
+        }
+        let mut left = top.to_vec();
+        let mut down = Vec::new();
+        while !left.is_empty() {
+            let mut options = Vec::with_capacity(left.len() + 1);
+            options.push(wrap(Vec::new()));
+            options.extend(left.iter().map(|id| wrap(vec![*id])));
+            let k = self.choose_mid(p, kind, options);
+            if k == 0 || k > left.len() {
+                break;
+            }
+            down.push(left.remove(k - 1));
+        }
+        down
+    }
+
+    /// The cards of `top` a scry or surveil of more than
+    /// `SCRY_SUBSETS_MAX` cards left on top of `owner`'s library, put back
+    /// "in any order" (CR 701.18a, 701.42a): `p` picks each from the top
+    /// down. Unscripted, they keep their order. (A smaller one keeps
+    /// their order: the subset decision has no order.)
+    fn scry_order_top(&mut self, p: PlayerId, owner: PlayerId, top: &[ObjId], down: &[ObjId]) {
+        if top.len() <= crate::decision::SCRY_SUBSETS_MAX as usize {
+            return;
+        }
+        let mut left: Vec<ObjId> = top
+            .iter()
+            .copied()
+            .filter(|id| !down.contains(id))
+            .collect();
+        if left.len() < 2 {
+            return;
+        }
+        let m = left.len();
+        let mut order = Vec::with_capacity(m);
+        while left.len() > 1 {
+            let options: Vec<Choice> = left
+                .iter()
+                .map(|id| Choice::Target(Target::Object(*id)))
+                .collect();
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+            order.push(left.remove(k.min(left.len() - 1)));
+        }
+        order.extend(left);
+        // The kept cards are the library's top `m` (its end), in some order.
+        let lib = &mut self.player_mut(owner).library;
+        let len = lib.len();
+        debug_assert!(lib[len - m..].iter().all(|id| order.contains(id)));
+        for (i, id) in order.into_iter().enumerate() {
+            lib[len - 1 - i] = id;
+        }
     }
 
     pub(super) fn scry_or_surveil(&mut self, p: PlayerId, n: u32, graveyard: bool) {
@@ -17388,44 +17459,17 @@ impl GameState {
             self.log_event(crate::card::TurnEvent::Scried, p, 1);
         }
         let lib = &self.player(p).library;
-        let n = (n as usize).min(lib.len()).min(4);
+        let n = (n as usize).min(lib.len());
         if n == 0 {
             return;
         }
         // Top of the library is the end of the vector.
         let top: Vec<ObjId> = lib[lib.len() - n..].iter().rev().copied().collect();
-        let mut options: Vec<Choice> = Vec::new();
-        for mask in 0..(1u32 << n) {
-            let chosen: Vec<ObjId> = top
-                .iter()
-                .enumerate()
-                .filter(|(i, _)| mask & (1 << i) != 0)
-                .map(|(_, id)| *id)
-                .collect();
-            options.push(if graveyard {
-                Choice::SurveilGraveyard(chosen)
-            } else {
-                Choice::ScryBottom(chosen)
-            });
-        }
-        let kind = if graveyard {
-            DecisionKind::Surveil {
-                count: u32::try_from(n).unwrap_or(0),
-            }
-        } else {
-            DecisionKind::Scry {
-                count: u32::try_from(n).unwrap_or(0),
-            }
-        };
         // The scrying player knows these cards where they end up.
         for id in &top {
             self.objects[*id].revealed |= 1 << p.index().min(7);
         }
-        let k = self.choose_mid(p, kind, options.clone());
-        let down = match &options[k] {
-            Choice::ScryBottom(ids) | Choice::SurveilGraveyard(ids) => ids.clone(),
-            _ => Vec::new(),
-        };
+        let down = self.scry_down(p, &top, graveyard);
         for id in &down {
             if graveyard {
                 self.move_object(*id, Zone::Graveyard, true);
@@ -17435,6 +17479,7 @@ impl GameState {
                 lib.insert(0, *id);
             }
         }
+        self.scry_order_top(p, p, &top, &down);
         // "for each card you put on top of your library" (Starving
         // Revenant): the cards kept on top (`ThisWay::PutOnTop`).
         if let Some(log) = &mut self.this_way {

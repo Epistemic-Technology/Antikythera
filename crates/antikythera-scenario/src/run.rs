@@ -121,6 +121,10 @@ struct Runner {
     engine: Engine,
     actions: Vec<ScriptedAction>,
     fired: Vec<bool>,
+    /// A scry or surveil of more cards than one decision lists asks a card
+    /// at a time: the scripted line answering it and how many of its cards
+    /// have gone down.
+    down_progress: Option<(usize, usize)>,
     decisions: u32,
     /// Targets still to be chosen for the spell being cast.
     pending_targets: Option<Vec<TargetRef>>,
@@ -307,6 +311,7 @@ impl Runner {
             lenient_combat: sc.setup.lenient_combat,
             engine: Engine::from_setup(pool.clone(), &setup),
             fired: vec![false; actions.len()],
+            down_progress: None,
             actions,
             decisions: 0,
             pending_targets: None,
@@ -1470,6 +1475,11 @@ impl Runner {
     /// in any order; unscripted, all stay on top.
     fn choose_down(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
         let surveil = matches!(d.kind, DecisionKind::Surveil { .. });
+        if let DecisionKind::Scry { count } | DecisionKind::Surveil { count } = d.kind
+            && count > antikythera_core::decision::SCRY_SUBSETS_MAX
+        {
+            return self.choose_down_each(d, pos, surveil);
+        }
         let scripted = self.matching(
             d.player,
             pos,
@@ -1505,6 +1515,64 @@ impl Runner {
                 self.describe_options(d)
             ),
         })
+    }
+
+    /// A scry or surveil asked a card at a time: the scripted line's
+    /// cards in its order (the order a scry puts them on the bottom), then
+    /// none for the rest, as unscripted.
+    fn choose_down_each(&mut self, d: &Decision, pos: Position, surveil: bool) -> Res<ChoiceId> {
+        let i = match self.down_progress {
+            Some((i, _)) if !self.fired[i] => i,
+            _ => {
+                let scripted = self.matching(
+                    d.player,
+                    pos,
+                    true,
+                    |a| matches!(a, Action::Down { surveil: s, .. } if *s == surveil),
+                );
+                let Some(&i) = scripted.first() else {
+                    return Ok(0);
+                };
+                self.down_progress = Some((i, 0));
+                i
+            }
+        };
+        let done = self.down_progress.map_or(0, |(_, n)| n);
+        let a = self.actions[i].clone();
+        let Action::Down { cards, .. } = &a.action else {
+            unreachable!()
+        };
+        let Some(want) = cards.get(done) else {
+            self.fired[i] = true;
+            self.down_progress = None;
+            return Ok(0);
+        };
+        let found = d.options.iter().position(|c| match c {
+            Choice::ScryBottom(ids) | Choice::SurveilGraveyard(ids) => {
+                ids.len() == 1 && self.state().name_of(ids[0]) == want.as_str()
+            }
+            _ => false,
+        });
+        match found {
+            Some(k) => {
+                // The last of its cards: the rest stay, unscripted.
+                if done + 1 == cards.len() {
+                    self.fired[i] = true;
+                    self.down_progress = None;
+                } else {
+                    self.down_progress = Some((i, done + 1));
+                }
+                Ok(idx_u32(k))
+            }
+            None => Err(Failure {
+                line: a.line,
+                message: format!(
+                    "{} {want:?} is not possible here; options: {}",
+                    a.action.kind_name(),
+                    self.describe_options(d)
+                ),
+            }),
+        }
     }
 
     /// What `choose` may name besides the option's description: the card

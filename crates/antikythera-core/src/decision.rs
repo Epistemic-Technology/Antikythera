@@ -10,6 +10,11 @@ use crate::state::{GameResult, GameState, Target};
 /// Index into `Decision::options`.
 pub type ChoiceId = u32;
 
+/// The most cards a scry or surveil asks about in one decision, an option
+/// for each subset of them (2^4 = 16 options); with more it asks a card at
+/// a time (`DecisionKind::Scry`).
+pub const SCRY_SUBSETS_MAX: u32 = 4;
+
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum DecisionKind {
     /// Keep or mulligan the opening hand (CR 103.5).
@@ -55,9 +60,14 @@ pub enum DecisionKind {
     ChooseDiscardCost { spell: ObjId },
     /// The player or planeswalker `attacker` attacks (CR 508.1a).
     ChooseAttackTarget { attacker: ObjId },
-    /// Scry: which of the top cards go to the bottom (CR 701.18).
+    /// Scry: which of the top cards go to the bottom (CR 701.18). Of up
+    /// to `SCRY_SUBSETS_MAX` cards, one decision with an option per
+    /// subset; of more, one per card going down (`ScryBottom` of that
+    /// card), ending with the empty option, then a `ChooseCard` per card
+    /// kept to order them from the top down.
     Scry { count: u32 },
-    /// Surveil: which of the top cards go to the graveyard (CR 701.42).
+    /// Surveil: which of the top cards go to the graveyard (CR 701.42),
+    /// asked as for `Scry`.
     Surveil { count: u32 },
     /// A color: of one mana of any color an ability adds, or a color
     /// chosen as a permanent enters or an effect resolves ("the color of
@@ -646,7 +656,13 @@ impl Decision {
             K::ChooseAttackTarget { attacker } => {
                 format!("Choose what {} attacks.", obj(attacker))
             }
+            K::Scry { count } if count > SCRY_SUBSETS_MAX => {
+                format!("Scry {count}: choose a card to put on the bottom, or none for the rest.")
+            }
             K::Scry { count } => format!("Scry {count}: choose the cards to put on the bottom."),
+            K::Surveil { count } if count > SCRY_SUBSETS_MAX => format!(
+                "Surveil {count}: choose a card to put into your graveyard, or none for the rest."
+            ),
             K::Surveil { count } => {
                 format!("Surveil {count}: choose the cards to put into your graveyard.")
             }
