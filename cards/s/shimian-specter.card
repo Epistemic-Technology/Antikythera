@@ -1,0 +1,8 @@
+card "Shimian Specter" {
+  oracle_id f20f0bf4-c74b-4df7-a849-270c35f5d99e
+  cost {2}{B}{B}
+  type Creature — Specter
+  pt 2/2
+  keywords flying
+  triggered whenever this deals combat damage to a player: that player reveals hand exiling nonland card split by search; exile same name as that exiled card from zones of that player
+}

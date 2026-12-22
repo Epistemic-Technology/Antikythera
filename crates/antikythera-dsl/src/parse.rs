@@ -8878,6 +8878,8 @@ impl P {
                 .is_some_and(|w| color(w).is_none() && !matches!(w, "chosen" | "color" | "colors"))
             // "the card type of your choice" (Pippin, Guard of the Citadel).
             && !self.at_words(&["protection", "from", "card", "type", "of", "choice"])
+            // "each of the exiled card's card types" (Mirror Golem).
+            && !self.at_words(&["protection", "from", "exiled", "card", "types"])
     }
 
     fn nested_ability(&mut self) -> R<Ability> {
@@ -16046,6 +16048,11 @@ impl P {
             } else if self.at_words(&["if", "you", "didnt", "put", "into", "hand", "this", "way"]) {
                 self.pos += 8;
                 Some(DontWords::DidntPutHand)
+            } else if !self.revealed
+                && self.at_words(&["if", "you", "dont", "put", "it", "onto", "battlefield"])
+            {
+                self.pos += 7;
+                Some(DontWords::PutBattlefield)
             } else if self.at_words(&["if", "you", "cant", "sacrifice", "creature"]) {
                 self.pos += 5;
                 Some(DontWords::CantSacrificeCreature)
@@ -17782,6 +17789,30 @@ impl P {
                 // "You choose a nonland card from that player's graveyard
                 // or hand and exile it."
                 if and_choose || self.eat_word("exiling") {
+                    // `exiling up to X nonland card`: "You choose up to X
+                    // nonland cards from it and exile them." (Reap
+                    // Intellect).
+                    if !and_choose && self.eat_words(&["up", "to", "x"]) {
+                        let filter = if self.at_word("card") {
+                            Filter::default()
+                        } else {
+                            self.filter()?
+                        };
+                        self.expect_word("card")?;
+                        return Ok(Effect::DiscardChosen {
+                            reveal: None,
+                            who: subject,
+                            filter: (filter != Filter::default()).then_some(filter),
+                            may: true,
+                            look: false,
+                            exile: Some(true),
+                            until: false,
+                            and_choose: false,
+                            top: false,
+                            place: None,
+                            words: crate::ast::HandWords::UpToX,
+                        });
+                    }
                     // `exiling may nonland card split`: "You may choose a
                     // nonland card from it. If you do, exile that card."
                     let may = !and_choose && self.eat_word("may");
@@ -17803,6 +17834,8 @@ impl P {
                         // card." (Ghastlord of Fugue).
                         let words = if !joined && !until && self.eat_words(&["they", "exile"]) {
                             crate::ast::HandWords::TheyExile
+                        } else if !joined && !until && !may && self.eat_words(&["by", "search"]) {
+                            crate::ast::HandWords::BySearch
                         } else {
                             crate::ast::HandWords::Plain
                         };
@@ -21463,6 +21496,22 @@ impl P {
         let any = self.eat_words(&["any", "number"]);
         self.pos += 3;
         let what = self.recipient()?;
+        // `from zones of <who>` (Shimian Specter), `from library of <who>`
+        // (Haunting Echoes).
+        let library = self.eat_words(&["from", "library", "of"]);
+        if library || self.eat_words(&["from", "zones", "of"]) {
+            let player = Some(self.recipient()?);
+            return Ok(Effect::ExileSameName {
+                what,
+                any,
+                draw: false,
+                hand_graveyard: false,
+                hand: false,
+                joined: false,
+                player,
+                library,
+            });
+        }
         self.expect_words(&["from", "its", "controller"])?;
         // "Then that player reveals their hand and exiles all cards with
         // that name from their hand and graveyard." (Legion's End).
@@ -21483,6 +21532,8 @@ impl P {
             hand_graveyard,
             hand,
             joined,
+            player: None,
+            library: false,
         })
     }
 
@@ -21790,6 +21841,38 @@ impl P {
         }
         let w = self.word()?;
         match w.as_str() {
+            // `put those 3 cards on bottom of library` (Petals of Insight),
+            // `reveal top 7 then put them on bottom of library` (Stomping
+            // Slabs): `Effect::TopToBottom`.
+            "put"
+                if self.at_word("those")
+                    && matches!(self.peek_at(1), Some(Tok::Num(_)))
+                    && self.word_at(2).as_deref() == Some("cards")
+                    && self.word_at(3).as_deref() == Some("on") =>
+            {
+                self.pos += 1;
+                let count = self.num()?;
+                self.expect_words(&["cards", "on", "bottom", "of", "library"])?;
+                Ok(Effect::TopToBottom {
+                    count,
+                    reveal: false,
+                })
+            }
+            "reveal"
+                if self.at_word("top")
+                    && matches!(self.peek_at(1), Some(Tok::Num(_)))
+                    && self.word_at(2).as_deref() == Some("then")
+                    && self.word_at(3).as_deref() == Some("put") =>
+            {
+                self.pos += 1;
+                let count = self.num()?;
+                self.expect_words(&["then", "put", "them", "on", "bottom", "of", "library"])?;
+                self.revealed = true;
+                Ok(Effect::TopToBottom {
+                    count,
+                    reveal: true,
+                })
+            }
             // "Redistribute any number of players' life totals." (Reverse
             // the Sands).
             "redistribute" if self.at_words(&["life", "totals"]) => {
@@ -25717,6 +25800,12 @@ impl P {
                     && self.eat_words(&["with", "same", "name", "as", "that", "spell"])
                 {
                     filter.same = Some(SameRef::TriggeringName);
+                // "Search your library for a card with the same name as that
+                // card" after a card revealed from the hand (Infernal Tutor).
+                } else if filter.same.is_none()
+                    && self.eat_words(&["with", "same", "name", "as", "that", "revealed", "card"])
+                {
+                    filter.same = Some(SameRef::RevealedName);
                 } else if filter.same.is_none()
                     && self.eat_words(&["with", "same", "total", "power", "and", "toughness"])
                 {
@@ -33963,6 +34052,14 @@ impl P {
                     self.pos += 6;
                     f.same = Some(SameRef::TriggeringName);
                 }
+                "with"
+                    if self
+                        .at_words(&["with", "same", "name", "as", "that", "revealed", "card"])
+                        && f.same.is_none() =>
+                {
+                    self.pos += 7;
+                    f.same = Some(SameRef::RevealedName);
+                }
                 // "with the same total power and toughness" (as the
                 // triggering creature).
                 "with"
@@ -40309,6 +40406,11 @@ impl P {
             }
             "has" | "have" if self.eat_words(&["protection", "from", "chosen", "card", "type"]) => {
                 Ok(Mod::ProtectionFromChosenType)
+            }
+            "has" | "have"
+                if self.eat_words(&["protection", "from", "exiled", "card", "types"]) =>
+            {
+                Ok(Mod::ProtectionFromExiledTypes)
             }
             "has" | "have" => Ok(Mod::AddKeywords(self.keyword_list()?)),
             "loses" | "lose" if self.keyword_ahead() => {

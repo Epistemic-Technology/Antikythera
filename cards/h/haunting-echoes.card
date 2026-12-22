@@ -1,0 +1,6 @@
+card "Haunting Echoes" {
+  oracle_id 3abd345a-69a5-486e-ada9-dd1ca0decc28
+  cost {3}{B}{B}
+  type Sorcery
+  spell: exile all nonbasic card from graveyard of target player; exile same name as all exiled this way from library of that target 1
+}

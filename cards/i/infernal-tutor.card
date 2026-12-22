@@ -1,0 +1,9 @@
+card "Infernal Tutor" {
+  oracle_id 68a203a3-2283-4e29-b177-b3be43f76899
+  cost {1}{B}
+  type Sorcery
+  spell {
+    reveal 1 card from hand chosen; search card with same name as that revealed card reveal to hand
+    label "Hellbent" if hand 0 or less, instead search card to hand
+  }
+}

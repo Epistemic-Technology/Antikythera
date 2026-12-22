@@ -2620,6 +2620,11 @@ pub enum SameOf {
     /// ability with it must also have `StaticCondition::TopCard`, which
     /// keys the characteristics cache on the top cards.
     TopOfLibrary,
+    /// The card the resolution revealed ("Reveal a card from your hand.
+    /// Search your library for a card with the same name as that card",
+    /// Infernal Tutor): the first of the resolution's revealed cards; none,
+    /// nothing matches.
+    Revealed,
 }
 
 /// What a `Same` relation compares.
@@ -3261,6 +3266,12 @@ pub enum Modification {
     /// (`Chosen::CardType`) picks the granted protection, one per card
     /// type in `CardType` order.
     ProtectionFromChosenType([AbilityId; 9]),
+    /// "This creature has protection from each of the exiled card's card
+    /// types." (Mirror Golem, layer 6, CR 702.16, 607.2a): one granted
+    /// protection per card type, in `CardType` order, for each card type
+    /// of the cards exiled with the source (none for a card exiled face
+    /// down, CR 406.3a).
+    ProtectionFromExiledTypes([AbilityId; 9]),
     /// "has protection from each color among permanents you control"
     /// (Empty-Shrine Kannushi; layer 6, CR 702.16): the colors the static
     /// ability's controller's permanents have once layer 5 has applied.
@@ -3417,6 +3428,7 @@ impl Modification {
             | Modification::ProtectionFromChosenParity(_)
             | Modification::ProtectionFromOtherNumbers(_)
             | Modification::ProtectionFromChosenType(_)
+            | Modification::ProtectionFromExiledTypes(_)
             | Modification::ProtectionFromColorsYouControl
             | Modification::AddAbility(_)
             | Modification::AddActivatedOf(_)
@@ -7723,6 +7735,9 @@ impl From<u32> for Num {
     }
 }
 
+/// `Effect::DiscardChosen::picks` for "up to X" cards (Reap Intellect).
+pub const PICKS_X: u8 = u8::MAX;
+
 /// Effects of spells and abilities.
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 #[allow(clippy::large_enum_variant)] // filters are held inline, as in `AbilityDef`
@@ -8379,7 +8394,9 @@ pub enum Effect {
         /// "choose two cards from it. Put them on top of that player's
         /// library in any order." (Agonizing Memories): with `top`, this
         /// many cards are chosen (0 is one), the last chosen ending on
-        /// top.
+        /// top. `PICKS_X`: "You choose up to X nonland cards from it and
+        /// exile them." (Reap Intellect), X of the spell, `optional` letting
+        /// fewer be chosen.
         #[serde(default)]
         picks: u8,
         /// "Target player reveals three cards from their hand and you
@@ -8934,6 +8951,20 @@ pub enum Effect {
         /// alone, revealed (CR 701.20); nothing is shuffled.
         #[serde(default)]
         hand: bool,
+        /// "search that player's graveyard, hand, and library for all
+        /// cards with the same name as that card and exile them. Then that
+        /// player shuffles." (Shimian Specter), "For each card exiled this
+        /// way, search that player's library for ..." (Haunting Echoes):
+        /// this player's zones, whoever owns the named cards, for every
+        /// name among `what`; the library is shuffled even when there is
+        /// no name to look for (Shimian Specter's ruling), but for none of
+        /// the cards exiled this way (`Recipient::ExiledThisWay`) there is
+        /// no search (Reap Intellect's ruling).
+        #[serde(default)]
+        player: Option<Recipient>,
+        /// With `player`: the library alone is searched (Haunting Echoes).
+        #[serde(default)]
+        library: bool,
     },
     /// "Choose a card name. Search target opponent's graveyard, hand, and
     /// library for up to four cards with that name and exile them. Then
@@ -10230,6 +10261,17 @@ pub enum Effect {
         count: Num,
         who: Recipient,
         looker: Recipient,
+    },
+    /// "You may put those cards on the bottom of your library in any
+    /// order." (Petals of Insight, after a look at the top three), and with
+    /// `reveal` "Reveal the top seven cards of your library, then put those
+    /// cards on the bottom of your library in any order." (Stomping Slabs):
+    /// the controller's top `count` cards go to the bottom in the order
+    /// they choose (CR 401.4); revealed ones are the resolution's revealed
+    /// cards ("If a card named ... was revealed this way").
+    TopToBottom {
+        count: Num,
+        reveal: bool,
     },
     /// "Reveal the top card of your library" (CR 701.20) or, with `look`,
     /// "look at the top card of your library": the card stays where it is
@@ -19444,7 +19486,8 @@ impl DefFlags {
                             Modification::CdaPt { count, .. }
                                 | Modification::ModifyPtPer { count, .. } if count.reads_exile())
                             || matches!(m, Modification::AddActivatedOf(c) if c.reads_exile())
-                            || matches!(m, Modification::ExiledKeywords(_))))
+                            || matches!(m, Modification::ExiledKeywords(_)
+                                | Modification::ProtectionFromExiledTypes(_))))
             }),
         );
         flags.set(

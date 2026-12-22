@@ -1841,6 +1841,17 @@ impl Fmt {
             Effect::BecomeSaddledTarget { what } => {
                 format!("{} becomes saddled", self.recipient(*what, t))
             }
+            Effect::TopToBottom {
+                count,
+                reveal: false,
+            } => format!("put those {} cards on bottom of library", num(*count)),
+            Effect::TopToBottom {
+                count,
+                reveal: true,
+            } => format!(
+                "reveal top {} then put them on bottom of library",
+                num(*count)
+            ),
             Effect::LookAtTop {
                 count,
                 of,
@@ -2405,6 +2416,7 @@ impl Fmt {
                     crate::ast::DontWords::PutHand => "dont put into hand this way",
                     crate::ast::DontWords::DidntPutHand => "didnt put into hand this way",
                     crate::ast::DontWords::CantSacrificeCreature => "cant sacrifice creature",
+                    crate::ast::DontWords::PutBattlefield => "dont put it onto battlefield",
                     crate::ast::DontWords::ThePlayer | crate::ast::DontWords::ThatPlayer => {
                         unreachable!("formatted above")
                     }
@@ -4079,10 +4091,25 @@ impl Fmt {
             Effect::ExileSameName {
                 what,
                 any,
+                player: Some(who),
+                library,
+                ..
+            } => format!(
+                "exile {}same name as {} from {} of {}",
+                if *any { "any number " } else { "" },
+                self.recipient(*what, t),
+                if *library { "library" } else { "zones" },
+                self.recipient(*who, t),
+            ),
+            Effect::ExileSameName {
+                what,
+                any,
                 draw,
                 hand_graveyard,
                 hand,
                 joined,
+                player: None,
+                ..
             } => format!(
                 "exile {}same name as {} from its controller {}{}{}",
                 if *any { "any number " } else { "" },
@@ -5407,6 +5434,8 @@ impl Fmt {
                 let until = if *until { " until this leaves" } else { "" };
                 let until = if *words == crate::ast::HandWords::TheyExile {
                     " they exile"
+                } else if *words == crate::ast::HandWords::BySearch {
+                    " by search"
                 } else {
                     until
                 };
@@ -5415,6 +5444,12 @@ impl Fmt {
                     let they = if *joined { " they exile" } else { "" };
                     return format!(
                         "look at hand of {} exiling {may}{what}{until}{they}",
+                        self.recipient(*who, t)
+                    );
+                }
+                if *words == crate::ast::HandWords::UpToX {
+                    return format!(
+                        "{} reveals hand exiling up to X {what}",
                         self.recipient(*who, t)
                     );
                 }
@@ -9297,6 +9332,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
                 | crate::ast::SameRef::SacrificedType
                 | crate::ast::SameRef::Shares(..)
                 | crate::ast::SameRef::TriggeringName
+                | crate::ast::SameRef::RevealedName
                 | crate::ast::SameRef::TriggeringTotalPt
                 | crate::ast::SameRef::OtherPlayerSharesType
         )
@@ -10438,6 +10474,7 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
             )
         }
         SameRef::TriggeringName => "with same name as that spell".to_string(),
+        SameRef::RevealedName => "with same name as that revealed card".to_string(),
         SameRef::TriggeringTotalPt => "with same total power and toughness".to_string(),
         SameRef::OtherPlayerSharesType => {
             "another player controls that shares card type with it".to_string()
@@ -13135,6 +13172,7 @@ fn modification(m: &Mod) -> String {
             "has protection from other than chosen number".to_string()
         }
         Mod::ProtectionFromChosenType => "has protection from chosen card type".to_string(),
+        Mod::ProtectionFromExiledTypes => "has protection from exiled card types".to_string(),
         Mod::ProtectionFromColorsYouControl => {
             "has protection from each color among permanent you control".to_string()
         }

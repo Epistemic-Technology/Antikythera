@@ -1450,6 +1450,12 @@ impl GameState {
                 turn: self.turn_number,
                 on_return: None,
             });
+            // A static reading the cards exiled with its source (Mirror
+            // Golem's protection, Urborg Scavengers' keywords): the link
+            // is made after the move bumped the cache.
+            if self.exile_static_sources > 0 {
+                self.cbump();
+            }
         }
         // "You may play that card until you exile another card with this
         // creature." (CR 607.2a): a new card linked to the source ends
@@ -1516,6 +1522,16 @@ impl GameState {
             .fold(crate::card::KeywordSet::default(), |k, id| {
                 k.union(self.base_characteristics(&self.objects[id]).keywords)
             })
+    }
+
+    /// The card types of the cards `source` exiled (CR 607.2a; a card
+    /// exiled face down has none, CR 406.3a).
+    pub(crate) fn card_types_exiled_with(&self, source: ObjId) -> crate::card::TypeSet {
+        let mut types = crate::card::TypeSet::default();
+        for id in self.exiled_with(source) {
+            types = types.union(self.base_characteristics(&self.objects[id]).types);
+        }
+        types
     }
 
     pub(crate) fn types_exiled_with(&self, source: ObjId) -> u32 {

@@ -1,0 +1,6 @@
+card "Petals of Insight" {
+  oracle_id 1eb88d87-e024-47fe-bd63-0eac69c106f6
+  cost {4}{U}
+  type Sorcery — Arcane
+  spell: look at top 3 only; you may put those 3 cards on bottom of library; if you do, return this to its owner's hand; otherwise, draw 3 cards
+}
