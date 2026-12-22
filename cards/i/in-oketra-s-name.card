@@ -1,0 +1,6 @@
+card "In Oketra's Name" {
+  oracle_id f4a8756d-94df-40bc-a363-2938ada0a808
+  cost {1}{W}
+  type Instant
+  spell: each Zombie you control gets +2/+1; each other creature you control gets +1/+1
+}

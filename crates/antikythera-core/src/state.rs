@@ -8157,6 +8157,7 @@ impl GameState {
                     .matches(target, obj.controller, &c, None, None)
             }
             TargetSpec::Player
+            | TargetSpec::OtherPlayer
             | TargetSpec::PlayerLostLife
             | TargetSpec::PlayerDamagedBySource
             | TargetSpec::PlayerCombatDamagedBySource
@@ -8167,6 +8168,8 @@ impl GameState {
             | TargetSpec::OnStack { .. }
             | TargetSpec::PlayerOrPlaneswalker
             | TargetSpec::PlayerOrBattle
+            | TargetSpec::OpponentOrBattle
+            | TargetSpec::OtherBattleOrOpponent
             | TargetSpec::PermanentOrPlayer
             | TargetSpec::OpponentOrPlaneswalker
             | TargetSpec::SpellFiltered(_)
@@ -10276,6 +10279,7 @@ impl GameState {
                         crate::card::SameWhat::SharesType
                         | crate::card::SameWhat::SharesPermanentType
                         | crate::card::SameWhat::SharesCreatureType
+                        | crate::card::SameWhat::SharesNoCreatureType
                         | crate::card::SameWhat::DifferentController
                         | crate::card::SameWhat::SameController,
                 },
@@ -10734,9 +10738,13 @@ impl GameState {
         }
         // "two target creature cards that share a creature type": against
         // the earlier target, as it is or last existed.
+        // "two target creatures that share no creature types" (Rivals'
+        // Duel): likewise, the other way.
         if let Some(crate::card::Same {
             of: crate::card::SameOf::Target(n),
-            what: crate::card::SameWhat::SharesCreatureType,
+            what:
+                what @ (crate::card::SameWhat::SharesCreatureType
+                | crate::card::SameWhat::SharesNoCreatureType),
         }) = filter.same
             && let Some(Target::Object(other)) = targets.get(usize::from(n))
             && let Target::Object(id) = t
@@ -10748,7 +10756,7 @@ impl GameState {
             ) else {
                 return false;
             };
-            if !a.shares_creature_type(&b) {
+            if a.shares_creature_type(&b) != (what == crate::card::SameWhat::SharesCreatureType) {
                 return false;
             }
         }
@@ -10903,6 +10911,7 @@ impl GameState {
                         | TargetSpec::AnyOther
                         | TargetSpec::AnyOtherHost
                         | TargetSpec::Player
+                        | TargetSpec::OtherPlayer
                         | TargetSpec::PlayerOrPlaneswalker
                         | TargetSpec::PlayerOrBattle
                         | TargetSpec::PermanentOrPlayer => true,
@@ -10918,7 +10927,10 @@ impl GameState {
                         TargetSpec::PlayerCombatDamagedBySource => source.is_some_and(|s| {
                             self.combat_damaged_players_this_turn.contains(&(s, p))
                         }),
-                        TargetSpec::Opponent | TargetSpec::OpponentOrPlaneswalker => p != caster,
+                        TargetSpec::Opponent
+                        | TargetSpec::OpponentOrPlaneswalker
+                        | TargetSpec::OpponentOrBattle
+                        | TargetSpec::OtherBattleOrOpponent => p != caster,
                         _ => false,
                     }
                     && (!targeting || self.player_targetable(p, caster, source))
@@ -11234,7 +11246,8 @@ impl GameState {
                             && self.damaged_by_this_turn.iter().any(|(_, d)| *d == id)
                     }
                     TargetSpec::CreatureOrPlaneswalker => c.is_creature() || c.is_planeswalker(),
-                    TargetSpec::PlayerOrBattle => c.is_battle(),
+                    TargetSpec::PlayerOrBattle | TargetSpec::OpponentOrBattle => c.is_battle(),
+                    TargetSpec::OtherBattleOrOpponent => c.is_battle() && Some(id) != source,
                     TargetSpec::PermanentOrPlayer | TargetSpec::Permanent => true,
                     TargetSpec::PlayerOrPlaneswalker | TargetSpec::OpponentOrPlaneswalker => {
                         c.is_planeswalker()
@@ -11309,6 +11322,7 @@ impl GameState {
                     | TargetSpec::PermanentOrGraveyard(_)
                     | TargetSpec::GraveyardOrExile { .. }
                     | TargetSpec::Player
+                    | TargetSpec::OtherPlayer
                     | TargetSpec::PlayerLostLife
                     | TargetSpec::PlayerDamagedBySource
                     | TargetSpec::PlayerCombatDamagedBySource

@@ -1,0 +1,15 @@
+card "Ayara, Widow of the Realm // Ayara, Furnace Queen" {
+  oracle_id f9ef90b9-a2b4-4a5b-92fb-2268ea7d709f
+  layout transform
+  cost {1}{B}{B}
+  type Legendary Creature — Elf Noble
+  pt 3/3
+  activated {T}, sacrifice another creature or artifact: this deals count where mana value of the sacrificed permanent damage to target opponent or battle and you gain count where mana value of the sacrificed permanent life
+  activated {5}{R/P}, sorcery: transform this
+  face "Ayara, Furnace Queen" {
+    type Legendary Creature — Phyrexian Elf Noble
+    pt 4/4
+    color black red
+    triggered at beginning of your combat: return up to 1 target artifact or creature card from your graveyard to battlefield; target 1 gains haste indefinitely; delayed target 1: exile it at beginning of the next end step
+  }
+}

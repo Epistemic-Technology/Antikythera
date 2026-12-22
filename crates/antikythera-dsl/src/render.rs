@@ -2452,6 +2452,10 @@ struct Ctx<'a> {
     /// A target group's "where X is" count, printed at the end of the
     /// clause (Marshal's Anthem).
     target_where: Option<String>,
+    /// "for each isolation counter on it, exile up to one target ..."
+    /// (Quarantine Field): a target group's `count foreach` bound, leading
+    /// the clause.
+    target_lead: Option<String>,
     /// The target an earlier "earthbend N" put +1/+1 counters on: more
     /// on it are "an additional +1/+1 counter on that land" (Toph,
     /// Hardheaded Teacher).
@@ -2537,6 +2541,7 @@ impl<'a> Ctx<'a> {
             returned_cards: 0,
             in_where: false,
             target_where: None,
+            target_lead: None,
             earthbent: None,
             cond_named: false,
             you_own_source: false,
@@ -2650,6 +2655,25 @@ impl<'a> Ctx<'a> {
                     None => format!("up to one {phrase} of each card type"),
                 };
             }
+            // "Choose any target, then choose another target for each time
+            // this spell was kicked" (Comet Storm, Strength of the Tajuru):
+            // one more target than the kicks (CR 702.33d).
+            if let Some(Num::Count(k)) = max
+                && max.as_ref() == Some(min)
+                && let Some(count) = self.card.counts.get(usize::from(*k))
+                && let crate::ast::CountExpr::Plus { n: 1, inner, .. } = &count.expr
+                && matches!(**inner, crate::ast::CountExpr::TimesKicked)
+            {
+                let one = self.target_phrase_of(i);
+                let other = if one == "any target" {
+                    "target".to_string()
+                } else {
+                    one.clone()
+                };
+                return format!(
+                    "{one}, then choose another {other} for each time this spell was kicked"
+                );
+            }
             // "Whenever you scry, tap up to X target nonland permanents,
             // where X is the number of cards looked at while scrying this
             // way." (Elvish Mariner, Elrond): the scry trigger's amount
@@ -2657,6 +2681,23 @@ impl<'a> Ctx<'a> {
             let scry_x = *max == Some(Num::ThatMuch)
                 && *min == Num::N(0)
                 && matches!(self.trigger, Some(Trigger::Scries));
+            if let Some(Num::Count(k)) = max
+                && *min == Num::N(0)
+                && let Some(count) = self.card.counts.get(usize::from(*k))
+                && count.style == crate::ast::CountStyle::ForEach
+            {
+                let expr = count.expr.clone();
+                // "for each isolation counter on it": the source is named
+                // later in the sentence.
+                let lead = count_phrase(&expr, self.card, true).replacen(
+                    &format!(" on {}", this_ref(self.card)),
+                    " on it",
+                    1,
+                );
+                self.target_lead = Some(lead);
+                let phrase = self.target_phrase_of(i);
+                return format!("up to one {phrase}");
+            }
             let count = match max {
                 None => "any number of".to_string(),
                 _ if scry_x => "up to X".to_string(),
@@ -4329,7 +4370,8 @@ impl<'a> Ctx<'a> {
         // Return those creatures ...": the relation isn't repeated.
         let related = matches!(self.targets.get(a).map(Target::base),
             Some(Target::Filter(f)) if matches!(f.same, Some(SameRef::DifferentControllers
-                | SameRef::SameController | SameRef::SameOpponent)));
+                | SameRef::SameController | SameRef::SameOpponent
+                | SameRef::ShareNoCreatureType)));
         // Graveyard cards returned to the battlefield: "those creatures".
         let returned = matches!(
             self.targets.get(a).map(Target::base),
@@ -4587,7 +4629,10 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::BlockingCreature => "creature".to_string(),
             TargetSpec::PlayerOrPlaneswalker
             | TargetSpec::PlayerOrBattle
+            | TargetSpec::OpponentOrBattle
+            | TargetSpec::OtherBattleOrOpponent
             | TargetSpec::Player
+            | TargetSpec::OtherPlayer
             | TargetSpec::PlayerLostLife
             | TargetSpec::PlayerDamagedBySource
             | TargetSpec::PlayerCombatDamagedBySource
@@ -4721,6 +4766,8 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::Creature | TargetSpec::CreatureWithSubtype(_) => "target creature",
         TargetSpec::PlayerOrPlaneswalker => "target player or planeswalker",
         TargetSpec::PlayerOrBattle => "target player or battle",
+        TargetSpec::OpponentOrBattle => "target opponent or battle",
+        TargetSpec::OtherBattleOrOpponent => "another target battle or opponent",
         TargetSpec::PermanentOrPlayer => "target permanent or player",
         TargetSpec::CreatureOrPlaneswalker => "target creature or planeswalker",
         TargetSpec::Land => "target land",
@@ -4742,6 +4789,7 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::NoncreatureSpell => "target noncreature spell",
         TargetSpec::Opponent => "target opponent",
         TargetSpec::PlayerLostLife => "target player who lost life this turn",
+        TargetSpec::OtherPlayer => "another target player",
         TargetSpec::PlayerDamagedBySource => {
             "target player dealt damage by this creature this turn"
         }
@@ -4912,6 +4960,19 @@ fn enchanted_subtype_noun(card: &Card) -> String {
 /// control", "nonbasic land") or plural.
 #[allow(clippy::too_many_lines)] // one block per filter part
 fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
+    // "each creature except for creatures you control with flying" (Flame
+    // Sweep).
+    if let Some(k) = f.except_yours_with {
+        let mut g = f.clone();
+        g.except_yours_with = None;
+        g.or = None;
+        g.not_keywords.retain(|x| *x != k);
+        return format!(
+            "{} except for creatures you control with {}",
+            filter_phrase(&g, card, plural_form),
+            keyword_name(k)
+        );
+    }
     if f.chosen_linked {
         return "the chosen creature".to_string();
     }
@@ -5387,6 +5448,15 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
 
 #[allow(clippy::too_many_lines)] // one clause per qualifier
 fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
+    // "Zombies you control get +2/+1 until end of turn. Other creatures
+    // you control get +1/+1 until end of turn." (In Oketra's Name).
+    if f.other_than_group {
+        let mut g = f.clone();
+        g.other_than_group = false;
+        g.not_subtypes.clear();
+        g.relation = Relation::Other;
+        return filter_phrase_one(&g, card, plural_form);
+    }
     // "choose up to that many creatures tapped this way" (Suppression Ray).
     if f.status.tapped_this_way {
         let mut g = f.clone();
@@ -6003,6 +6073,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         }
         Some(antikythera_core::card::ThatPlayer::Target(_)) if f.that_opponent => {
             s.push_str(" target opponent controls");
+        }
+        Some(antikythera_core::card::ThatPlayer::Target(_)) if f.that_another => {
+            s.push_str(" another target player controls");
         }
         Some(antikythera_core::card::ThatPlayer::Target(_)) => {
             s.push_str(" target player controls")
@@ -6724,6 +6797,10 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         ),
         Some(SameRef::ShareCreatureType) => format!(
             " that {} a creature type",
+            if plural_form { "share" } else { "shares" }
+        ),
+        Some(SameRef::ShareNoCreatureType) => format!(
+            " that {} no creature types",
             if plural_form { "share" } else { "shares" }
         ),
         Some(SameRef::DifferentControllers) if f.per_player => " that player controls".to_string(),
@@ -11329,6 +11406,9 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
     if let Some(w) = ctx.target_where.take() {
         let _ = write!(c.tail, ", where X is {w}");
     }
+    if let Some(lead) = ctx.target_lead.take() {
+        c.text = format!("{lead}, {}", c.text);
+    }
     let mut nums = nums_of(e);
     // "remove those counters" (Cursed Recording): the count is printed
     // as "those", not explained.
@@ -12631,8 +12711,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // the same amount to each of several targets of one phrase;
                 // "deals 1 damage to each of one or two targets" (a
                 // variable group, CR 601.2c).
+                // "Choose any target, then choose another target for each
+                // time this spell was kicked. Comet Storm deals X damage to
+                // each of them.": a chosen group named again.
                 let many = matches!(to.as_slice(), [r @ Recipient::Target(i)]
-                    if ctx.is_many(*r) && !ctx.target_mentioned[*i]);
+                    if ctx.is_many(*r) && (!ctx.target_mentioned[*i] || ctx.chose_targets));
                 let each = if many || ctx.fresh_target_group(to) {
                     "each of "
                 } else {
@@ -34122,6 +34205,10 @@ fn affects_to(a: &Affects, ctx: &mut Ctx) -> String {
         // "If a source would deal damage to you or a creature you control"
         // (Hedron-Field Purists).
         Affects::YouOr(f) => format!("you or {}", filter_a(f, ctx.card)),
+        // "to a creature, battle, or opponent" (Disciples of the Inferno).
+        Affects::OpponentsAnd(f) if filter_a(f, ctx.card) == "a creature or battle" => {
+            "a creature, battle, or opponent".to_string()
+        }
         Affects::OpponentsAnd(f) => format!("an opponent or {}", filter_a(f, ctx.card)),
         Affects::Target(i) => ctx.obj(Recipient::Target(*i)),
         Affects::ThatTarget(i) => ctx.obj(Recipient::ThatTarget(*i)),
@@ -38831,6 +38918,22 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                         "{} {} are attached to it",
                         or_more(*n),
                         &phrase["the number of ".len()..phrase.len() - " attached to it".len()]
+                    )
+                }
+                // "If eight or more cards were returned to your hand this
+                // way" (Long Rest): `permanent you own returned this way`.
+                CountExpr::ThisWay {
+                    verb: antikythera_core::card::ThisWay::PutInHand,
+                    filter: Some(_),
+                } if *n >= 2
+                    && phrase.starts_with("the number of ")
+                    && phrase.ends_with(" returned to your hand this way") =>
+                {
+                    format!(
+                        "{} {} were returned to your hand this way",
+                        or_more(*n),
+                        &phrase["the number of ".len()
+                            ..phrase.len() - " returned to your hand this way".len()]
                     )
                 }
                 // "If you return four or more nontoken permanents you

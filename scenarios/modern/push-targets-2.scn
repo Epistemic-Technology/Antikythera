@@ -1,0 +1,285 @@
+# Modern cards from the targets-and-filters backlog, second half.
+
+# Comet Storm (CR 702.33d, 601.2c): one target, and another for each time
+# the spell was kicked; X damage to each of them.
+scenario "Comet Storm: kicked twice, three targets each dealt X" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Comet Storm"
+  turn 1 A: cast "Comet Storm" x 3 multikicked 2 targeting "Hill Giant", "Grizzly Bears", player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Comet Storm: unkicked, one target only" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Comet Storm"
+  turn 1 A: cast "Comet Storm" x 2 multikicked 0 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert life B 20
+}
+
+scenario "Comet Storm: kicked once needs two targets" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Comet Storm"
+  illegal turn 1 A: cast "Comet Storm" x 2 multikicked 1 targeting "Grizzly Bears", "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+}
+
+# Strength of the Tajuru: X +1/+1 counters on each of one more targets than
+# the kicks.
+scenario "Strength of the Tajuru: kicked once, two creatures get X counters" {
+  battlefield A: 5 "Forest", "Grizzly Bears", "Hill Giant"
+  hand A: "Strength of the Tajuru"
+  turn 1 A: cast "Strength of the Tajuru" x 2 multikicked 1 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Hill Giant" +1/+1 2
+}
+
+# Quarantine Field: one target for each isolation counter as the trigger
+# goes on the stack; they come back when it leaves.
+scenario "Quarantine Field: X 2 exiles two permanents until it leaves" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Darksteel Relic"
+  hand A: "Quarantine Field"
+  turn 1 A: cast "Quarantine Field" x 2
+  turn 1 A: trigger "Quarantine Field" targeting "Hill Giant", "Darksteel Relic"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Darksteel Relic"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Quarantine Field: no more targets than counters" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Quarantine Field"
+  turn 1 A: cast "Quarantine Field" x 1
+  illegal turn 1 A: trigger "Quarantine Field" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Quarantine Field: the permanents return when it leaves" {
+  battlefield A: 8 "Plains"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Quarantine Field", "Disenchant"
+  turn 1 A: cast "Quarantine Field" x 2
+  turn 1 A: trigger "Quarantine Field" targeting "Hill Giant", "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Disenchant" targeting "Quarantine Field"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# Biomantic Mastery: two different target players (CR 115.3: "another");
+# one of them may be the caster.
+scenario "Biomantic Mastery: a card for each creature of each player" {
+  battlefield A: 7 "Forest", "Grizzly Bears", "Llanowar Elves"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Raging Goblin"
+  hand A: "Biomantic Mastery"
+  turn 1 A: cast "Biomantic Mastery" targeting player A, player B
+  run_to turn 1 postcombat_main
+  assert hand A count 5
+}
+
+scenario "Biomantic Mastery: the same player can't be both targets" {
+  battlefield A: 7 "Forest"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Raging Goblin"
+  hand A: "Biomantic Mastery"
+  illegal turn 1 A: cast "Biomantic Mastery" targeting player B, player B
+  run_to turn 1 postcombat_main
+}
+
+# Rivals' Duel: the two targets share no creature type, judged again as it
+# resolves.
+scenario "Rivals' Duel: two creatures with no type in common fight" {
+  battlefield A: 4 "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Rivals' Duel"
+  turn 1 A: cast "Rivals' Duel" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Hill Giant" 2
+}
+
+scenario "Rivals' Duel: two Bears share a type" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  hand A: "Rivals' Duel"
+  illegal turn 1 A: cast "Rivals' Duel" targeting A "Grizzly Bears", B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Rivals' Duel: a changeling shares every type" {
+  battlefield A: 4 "Mountain", "Hill Giant"
+  battlefield B: "Changeling Outcast"
+  hand A: "Rivals' Duel"
+  illegal turn 1 A: cast "Rivals' Duel" targeting "Hill Giant", "Changeling Outcast"
+  run_to turn 1 postcombat_main
+}
+
+# In Oketra's Name: "other creatures" are the non-Zombies, not every
+# creature but the spell; the sets are locked in as it resolves.
+scenario "In Oketra's Name: Zombies +2/+1, other creatures +1/+1" {
+  battlefield A: 2 "Plains", "Walking Corpse", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "In Oketra's Name"
+  turn 1 A: cast "In Oketra's Name"
+  run_to turn 1 postcombat_main
+  assert power "Walking Corpse" 4
+  assert toughness "Walking Corpse" 3
+  assert power "Grizzly Bears" 3
+  assert toughness "Grizzly Bears" 3
+  assert power "Hill Giant" 3
+}
+
+# Flame Sweep: only the creatures you control with flying are spared.
+scenario "Flame Sweep: spares your fliers only" {
+  battlefield A: 3 "Mountain", "Wind Drake", "Grizzly Bears"
+  battlefield B: "Wind Drake", "Hill Giant"
+  hand A: "Flame Sweep"
+  turn 1 A: cast "Flame Sweep"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Wind Drake"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Wind Drake"
+  assert damage "Hill Giant" 2
+}
+
+# Ayara, Widow of the Realm: X damage to target opponent or battle, X the
+# sacrificed permanent's mana value.
+scenario "Ayara: sacrifice a creature, damage an opponent and gain life" {
+  battlefield A: "Ayara, Widow of the Realm", "Hill Giant"
+  turn 1 A: activate "Ayara, Widow of the Realm" sacrificing "Hill Giant" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert life A 24
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Ayara: you aren't an opponent" {
+  battlefield A: "Ayara, Widow of the Realm", "Hill Giant"
+  illegal turn 1 A: activate "Ayara, Widow of the Realm" sacrificing "Hill Giant" targeting player A
+  run_to turn 1 postcombat_main
+}
+
+scenario "Ayara, Furnace Queen: returns a creature card with haste, exiled at end step" {
+  battlefield A: "Ayara, Widow of the Realm", 6 "Swamp"
+  graveyard A: "Hill Giant"
+  turn 1 A: activate "Ayara, Widow of the Realm" ability 2
+  turn 1 A: trigger "Ayara, Furnace Queen" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ayara, Furnace Queen"
+  assert battlefield A contains "Hill Giant"
+  assert has "Hill Giant" haste
+  run_to turn 2 upkeep
+  assert exile A contains "Hill Giant"
+}
+
+# Invasion of Regatha: 4 damage to another battle or an opponent, 1 to up
+# to one creature.
+scenario "Invasion of Regatha: 4 to an opponent, 1 to a creature" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Llanowar Elves"
+  hand A: "Invasion of Regatha"
+  turn 1 A: cast "Invasion of Regatha"
+  turn 1 A: trigger "Invasion of Regatha" targeting player B, "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert graveyard B contains "Llanowar Elves"
+}
+
+scenario "Invasion of Regatha: not itself" {
+  battlefield A: 3 "Mountain"
+  hand A: "Invasion of Regatha"
+  turn 1 A: cast "Invasion of Regatha"
+  illegal turn 1 A: trigger "Invasion of Regatha" targeting "Invasion of Regatha"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Invasion of Regatha: not you" {
+  battlefield A: 3 "Mountain"
+  hand A: "Invasion of Regatha"
+  turn 1 A: cast "Invasion of Regatha"
+  illegal turn 1 A: trigger "Invasion of Regatha" targeting player A
+  run_to turn 1 postcombat_main
+}
+
+# Disciples of the Inferno: a noncreature source you control deals 2 more
+# to a creature, battle, or opponent; a creature source doesn't.
+scenario "Disciples of the Inferno: Shock deals 4 to an opponent and to a creature" {
+  battlefield A: "Invasion of Regatha" with 1 defense, "Hill Giant", 2 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Shock", "Lightning Bolt"
+  start turn 3 A
+  turn 3 A: attack "Hill Giant" at "Invasion of Regatha"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Disciples of the Inferno"
+  turn 3 postcombat_main A: cast "Shock" targeting player B
+  turn 3 postcombat_main A: cast "Lightning Bolt" targeting "Craw Wurm"
+  run_to turn 3 end
+  assert life B 16
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "Disciples of the Inferno: a creature's damage isn't increased" {
+  battlefield A: "Invasion of Regatha" with 1 defense, "Hill Giant", "Prodigal Pyromancer"
+  start turn 3 A
+  turn 3 A: attack "Hill Giant" at "Invasion of Regatha"
+  run_to turn 3 postcombat_main
+  turn 3 postcombat_main A: activate "Prodigal Pyromancer" targeting player B
+  run_to turn 3 end
+  assert life B 19
+}
+
+# Long Rest: X target cards, no two with the same mana value; eight or more
+# returned sets your life total to your starting life total.
+scenario "Long Rest: two cards with different mana values" {
+  battlefield A: 5 "Forest"
+  graveyard A: "Llanowar Elves", "Grizzly Bears", "Gray Ogre"
+  hand A: "Long Rest"
+  life A 10
+  turn 1 A: cast "Long Rest" x 2 targeting "Llanowar Elves", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Llanowar Elves"
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Gray Ogre"
+  assert exile A contains "Long Rest"
+  assert life A 10
+}
+
+scenario "Long Rest: not two cards with the same mana value" {
+  battlefield A: 5 "Forest"
+  graveyard A: "Grizzly Bears", "Runeclaw Bear", "Gray Ogre"
+  hand A: "Long Rest"
+  illegal turn 1 A: cast "Long Rest" x 2 targeting "Grizzly Bears", "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Long Rest: eight cards returned, life total becomes 20" {
+  battlefield A: 11 "Forest"
+  graveyard A: "Ornithopter", "Llanowar Elves", "Grizzly Bears", "Gray Ogre", "Hill Giant", "Serra Angel", "Shivan Dragon", "Aethersquall Ancient"
+  hand A: "Long Rest"
+  life A 7
+  turn 1 A: cast "Long Rest" x 8 targeting "Ornithopter", "Llanowar Elves", "Grizzly Bears", "Gray Ogre", "Hill Giant", "Serra Angel", "Shivan Dragon", "Aethersquall Ancient"
+  run_to turn 1 postcombat_main
+  assert hand A count 8
+  assert life A 20
+}
+
+scenario "Long Rest: seven returned, life unchanged" {
+  battlefield A: 10 "Forest"
+  graveyard A: "Ornithopter", "Llanowar Elves", "Grizzly Bears", "Gray Ogre", "Hill Giant", "Serra Angel", "Shivan Dragon"
+  hand A: "Long Rest"
+  life A 7
+  turn 1 A: cast "Long Rest" x 7 targeting "Ornithopter", "Llanowar Elves", "Grizzly Bears", "Gray Ogre", "Hill Giant", "Serra Angel", "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert hand A count 7
+  assert life A 7
+}

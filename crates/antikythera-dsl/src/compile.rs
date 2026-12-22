@@ -3004,6 +3004,7 @@ impl Compiler<'_> {
                     | SameRef::ShareCardType
                     | SameRef::SharePermanentType
                     | SameRef::ShareCreatureType
+                    | SameRef::ShareNoCreatureType
                     | SameRef::SameController
                     | SameRef::SameOpponent,
                 ) => Relation::Any,
@@ -3038,6 +3039,10 @@ impl Compiler<'_> {
                     SameRef::ShareCreatureType => Same {
                         of: target(0),
                         what: SameWhat::SharesCreatureType,
+                    },
+                    SameRef::ShareNoCreatureType => Same {
+                        of: target(0),
+                        what: SameWhat::SharesNoCreatureType,
                     },
                     SameRef::DifferentControllers => Same {
                         of: target(0),

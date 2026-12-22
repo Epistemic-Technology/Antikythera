@@ -1,0 +1,6 @@
+card "Flame Sweep" {
+  oracle_id 0b34f471-40da-4c7a-81df-245fc3d14092
+  cost {2}{R}
+  type Instant
+  spell: deal 2 damage to each creature except for creature you control with flying
+}

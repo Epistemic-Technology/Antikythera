@@ -1847,7 +1847,8 @@ impl GameState {
                         TargetSpec::OtherCreature
                         | TargetSpec::OtherPermanent
                         | TargetSpec::AnyOther
-                        | TargetSpec::AnyOtherHost => true,
+                        | TargetSpec::AnyOtherHost
+                        | TargetSpec::OtherPlayer => true,
                         TargetSpec::Filtered(f) => {
                             self.pool.filter(f).relation == crate::card::Relation::Other
                         }

@@ -1,0 +1,6 @@
+card "Rivals' Duel" {
+  oracle_id 4ade4e30-4008-4931-b88e-605776a96b58
+  cost {3}{R}
+  type Sorcery
+  spell: choose 2 target creature that share no creature type; those targets fight each other
+}

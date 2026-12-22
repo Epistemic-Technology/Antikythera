@@ -1,0 +1,15 @@
+card "Invasion of Regatha // Disciples of the Inferno" {
+  oracle_id 4f0bcfe5-7e52-4249-a26a-482619716f18
+  layout transform
+  cost {2}{R}
+  type Battle — Siege
+  defense 5
+  triggered when this enters: deal 4 damage to another target battle or opponent and deal 1 damage to up to 1 target creature
+  face "Disciples of the Inferno" {
+    type Creature — Human Monk
+    pt 4/4
+    color red
+    keywords prowess
+    replace damage from noncreature permanent you control to opponent and creature or battle: plus 2
+  }
+}

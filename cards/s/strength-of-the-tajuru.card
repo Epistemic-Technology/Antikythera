@@ -1,0 +1,7 @@
+card "Strength of the Tajuru" {
+  oracle_id 132401fb-6754-4190-9c85-1e57e7f63ed6
+  cost {X}{G}{G}
+  type Instant
+  multikicker {1}
+  spell: choose count where plus 1 times kicked target creature; put X +1/+1 counters on target 1
+}

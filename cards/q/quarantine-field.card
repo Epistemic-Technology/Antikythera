@@ -1,0 +1,7 @@
+card "Quarantine Field" {
+  oracle_id f8b07b1a-f9fb-427d-a5c8-b65a01f7b079
+  cost {X}{X}{W}{W}
+  type Enchantment
+  enters with X isolation counters
+  triggered when this enters: exile up to count foreach isolation counters on this target nonland permanent an opponent controls until this leaves
+}

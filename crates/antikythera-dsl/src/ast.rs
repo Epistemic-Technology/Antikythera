@@ -2241,6 +2241,10 @@ pub struct Filter {
     pub not_colors: Vec<Color>,
     pub subtypes: Vec<String>,
     pub not_subtypes: Vec<String>,
+    /// `other creature you control` after the group `Zombie you control`
+    /// in a spell (In Oketra's Name): "Other creatures you control", the
+    /// earlier group's subtypes held in `not_subtypes` (wording only).
+    pub other_than_group: bool,
     /// "with flying": has every one of these.
     pub keywords: Vec<Keyword>,
     /// "without flying": has none of these.
@@ -2382,6 +2386,11 @@ pub struct Filter {
     pub face_up: bool,
     /// `creature or Vehicle`: an alternative filter.
     pub or: Option<Box<Filter>>,
+    /// `creature except for creature you control with flying` (Flame
+    /// Sweep): the creatures without the keyword, or (`or`) those you
+    /// don't control; printed "creatures except for creatures you control
+    /// with flying". Wording only.
+    pub except_yours_with: Option<Keyword>,
     /// `Knight or a Soldier`: the alternative written with its own article,
     /// printed so in a condition ("you control a Knight or a Soldier").
     /// Wording only.
@@ -2426,6 +2435,9 @@ pub struct Filter {
     /// With `that_player` a target (`target player controls`, `target
     /// opponent controls`): the target is an opponent.
     pub that_opponent: bool,
+    /// With `that_player` a target: `another target player controls`
+    /// (Biomantic Mastery), a player no other "target" word chose.
+    pub that_another: bool,
     /// With `that_player` a target: `from their graveyard`, the player
     /// targeted before ("their graveyard"), rather than `from target
     /// player's graveyard`, which declares it ("target player's
@@ -2883,6 +2895,9 @@ pub enum SameRef {
     /// `that share creature type`: "that share a creature type" (with the
     /// first target).
     ShareCreatureType,
+    /// `that share no creature type`: "that share no creature types"
+    /// (Rivals' Duel; with the first target).
+    ShareNoCreatureType,
     /// `controlled by different players`: "two target creatures
     /// controlled by different players" (each controlled by a player
     /// other than the other's controller).

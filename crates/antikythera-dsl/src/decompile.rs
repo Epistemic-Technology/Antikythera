@@ -545,6 +545,9 @@ impl Decompiler<'_> {
                         SameRef::SharePermanentType
                     }
                     (SameOf::Target(_), SameWhat::SharesCreatureType) => SameRef::ShareCreatureType,
+                    (SameOf::Target(_), SameWhat::SharesNoCreatureType) => {
+                        SameRef::ShareNoCreatureType
+                    }
                     (SameOf::Target(_), SameWhat::DifferentController) => {
                         SameRef::DifferentControllers
                     }
@@ -591,6 +594,9 @@ impl Decompiler<'_> {
                 .attached_sub
                 .map(|s| self.pool.subtype_name(s).to_string()),
             that_opponent: false,
+            that_another: false,
+            other_than_group: false,
+            except_yours_with: None,
             their: false,
             in_zone: false,
             not_attached: f.not_attached,

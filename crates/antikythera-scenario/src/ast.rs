@@ -186,6 +186,10 @@ pub enum Action {
         mode: Option<usize>,
         /// `x N` for a spell with {X} in its cost.
         x: Option<u32>,
+        /// `x N multikicked M`: the multikicker count of a spell that also
+        /// has {X} in its cost (Comet Storm); without an `x`, `multikicked`
+        /// is `x`.
+        kicks: Option<u32>,
         /// `sacrificing "X"` / `discarding "X"`: additional costs.
         sacrifice: Option<String>,
         discard: Option<String>,

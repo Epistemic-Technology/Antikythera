@@ -377,19 +377,18 @@ open faults are in `KNOWN-ISSUES.md`.
   Turnkey; Necrotic Plague; Scrounge (a card from their graveyard); The Kami
   War // O-Kagachi Made Manifest (a card from your graveyard); Drana, the Last
   Bloodchief (a card from your graveyard).
-- **Variable target counts.** [8] The number of targets is a computed amount,
-  including one more target per kick and one target per counter on the source.
-  Cards: Agility Bobblehead; Reap; Vile Requiem; Recantation; Strength of the
-  Tajuru; Sylvan Paradise; Comet Storm (one more per multikick); Quarantine
-  Field (one per counter on it).
-- **Unsupported target kinds mixing players and permanents.** [6] An opponent
-  as a target for counters, "opponent or battle", and lists that mix players
-  with permanents; counters put on players. Cards: Etched Slith (an opponent
-  as a counter target); All Will Be One ("opponent, creature or
-  planeswalker"); Price of Betrayal (permanent or opponent); Ayara, Widow of
-  the Realm // Ayara, Furnace Queen ("opponent or battle"); Invasion of
-  Regatha // Disciples of the Inferno (battle or opponent); Cautery Sliver
-  ("target player, planeswalker, or Sliver creature").
+- **Variable target counts.** [5] The number of targets is a computed amount.
+  "One more per multikick" (`choose count where plus 1 times kicked target`)
+  and "for each counter on it, ... up to one target" (`up to count foreach
+  ... target`) are in. Cards: Agility Bobblehead; Reap; Vile Requiem;
+  Recantation; Sylvan Paradise.
+- **Unsupported target kinds mixing players and permanents.** [4] An opponent
+  as a target for counters, and lists that mix players with permanents;
+  counters put on players ("target opponent or battle" and "another target
+  battle or opponent" are in). Cards: Etched Slith (an opponent as a counter
+  target); All Will Be One ("opponent, creature or planeswalker"); Price of
+  Betrayal (permanent or opponent); Cautery Sliver ("target player,
+  planeswalker, or Sliver creature").
 - **Targets chosen by combat history.** [5] A target filter on what the
   creature did or had done to it in combat this turn: "blocked or was blocked
   by a Zombie this turn", "attacked or blocked this turn". Cards: Time to
@@ -412,11 +411,11 @@ open faults are in `KNOWN-ISSUES.md`.
   is changed to a specific object rather than to a new choice. Cards:
   Reflecting Mirror; Rebound; Perplexing Chimera (with its exchange); Twist
   Allegiance (a mass exchange).
-- **Player-target variants.** [4] "Another target player", a second player
-  target that must differ from the first; each player but the target. Cards:
-  Cybernetica Datasmith ("another target player"); Biomantic Mastery ("another
-  target player"); Death by Dragons (each player but the target); Admiral
-  Beckett Brass.
+- **Player-target variants.** [3] "Another target player", a second player
+  target that must differ from the first (in: `another target player`
+  declared in a count, Biomantic Mastery); each player but the target. Cards:
+  Cybernetica Datasmith ("another target player"); Death by Dragons (each
+  player but the target); Admiral Beckett Brass.
 - **Relative clauses on a target or group that don't parse.** [3] One clause
   each. Cards: Martial Impetus ("attacking one of your opponents"); Coils of
   the Medusa ("blocking enchanted creature"); Lullmage's Domination (a "whose"
@@ -424,16 +423,13 @@ open faults are in `KNOWN-ISSUES.md`.
 - **One target per opponent or per player.** [2] "For each opponent, ...
   target ... that player controls"; exactly one target for each player. Cards:
   Diluvian Primordial; Vaevictis Asmadi, the Dire.
-- **Comparisons between two targets.** [3] A second target restricted by the
-  first. Cards: Daring Thief ("shares a card type with it"); Puca's Mischief
-  ("mana value equal or lesser"); Rivals' Duel ("share no creature types").
+- **Comparisons between two targets.** [2] A second target restricted by the
+  first ("share no creature types" is in: `that share no creature type`).
+  Cards: Daring Thief ("shares a card type with it"); Puca's Mischief ("mana
+  value equal or lesser").
 - **A bound in a reflexive or cost-X target.** [3] *(fault)* The form is
   accepted but carries the wrong meaning. Cards: Argentum Masticore;
   Grishnákh, Brash Instigator; Scrap Welder.
-- **Targets that must have different mana values.** [1] Any number of target
-  cards, each with a different mana value (the engine has it for a group of
-  graveyard targets, `any number of target with different mana values ...`;
-  Long Rest's wording isn't rendered). Cards: Long Rest.
 - **A count over a target named inside the count.** [2] The amount is counted
   over something belonging to a target that is declared inside the count
   expression itself. Cards: Fateful Handoff; Cerebral Eruption.
@@ -446,8 +442,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A list of target kinds with one qualifier.** [1] One target chosen from a
   list of three kinds of object, with a filter that applies to all three.
   Cards: Thraben Exorcism.
-- **A group with an excluded subgroup.** [1] "Each creature except for
-  creatures you control with flying". Cards: Flame Sweep.
 - **A spell filter by its controller.** [1] Target spell an opponent (or a
   named player) controls, in sentences that don't parse. Cards: Drown in the
   Loch.
@@ -460,8 +454,12 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A condition that declares a target or reads a target's controller or
   owner.** [1] An "if" condition that itself names a target, or that tests the
   controller or owner of the target. Cards: Nezumi Graverobber.
-- **Targets all from a single graveyard.** [1] Cards: Serene Remembrance.
-- **A non-Zombie "other" filter.** [1] Cards: In Oketra's Name.
+- **Targets all from a single graveyard.** [1] The single-graveyard group is
+  in (`up to 3 target card from a graveyard`); what's missing is the source
+  shuffled with several targets: `shuffle this and` takes one target
+  (`Recipient::SourceAndTarget`), so "Shuffle Serene Remembrance and up to
+  three target cards from a single graveyard into their owners' libraries"
+  doesn't parse. Cards: Serene Remembrance.
 - **A target bound like Skyfire Kirin's.** [1] The bound is reported fixed;
   the card only needs a retry. Cards: Krile Baldesion.
 - **"Up to X targets" in a reflexive trigger.** Cards: none named.
@@ -1229,8 +1227,7 @@ open faults are in `KNOWN-ISSUES.md`.
   exile" counted or chosen from. Cards: Niko Defies Destiny (a count of
   foretold cards you own in exile); Mirror of Fate (choosing face-up exiled
   cards).
-- **Exile-until variants.** [3] Cards: Quarantine Field (a target count from
-  counters); Out of Time (phasing); Idol of Endurance (from a graveyard).
+- **Exile-until variants.** [2] Cards: Out of Time (phasing); Idol of Endurance (from a graveyard).
 - **"Each player returns ... all cards they own exiled with it".** [3]
   *(wording)* Cards: Parallax Wave; Parallax Tide; Parallax Nexus.
 - **"Then put all revealed cards not cast this way on the bottom".** [3]
@@ -1778,9 +1775,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Hornburg Hero; Flayer of Loyalties.
 - **Villainous choice.** [5] Cards: Genesis of the Daleks; Damocles Base;
   Sword of Kang; Sycorax Commander; Dr. Eggman.
-- **"For each time this spell was kicked".** [4] A multikicker count used for
-  the number of targets or the size of an effect. Cards: Comet Storm; Strength
-  of the Tajuru; Voyager Drake; Temporal Firestorm.
+- **"For each time this spell was kicked".** [2] A multikicker count used for
+  the number of targets or the size of an effect. Cards: Voyager Drake;
+  Temporal Firestorm.
 - **"Suspended card" in choices, costs and groups.** [4] Cards: Clockspinning;
   Jhoira's Timebug; Rift Elemental; Dust of Moments.
 - **Cumulative upkeep whose cost is an effect.** [3] A cumulative upkeep cost
@@ -2072,11 +2069,10 @@ open faults are in `KNOWN-ISSUES.md`.
   sacrificed this way); Nahiri's Wrath (the total mana value of the cards discarded this
   way); Command the Dreadhorde (a count over the spell's targets); Builder's
   Bane (each player's own artifacts destroyed this way).
-- **"That spell's controller" and other recipients.** [7] *(wording)* The
+- **"That spell's controller" and other recipients.** [6] *(wording)* The
   recipient of an effect is not printed as Oracle names it. Cards: Bonecrusher
   Giant // Stomp; Diffusion Sliver; Swans of Bryn Argoll; Righteous Authority;
-  Biomantic Mastery ("another target player"); Nissa, Worldwaker (searched
-  lands); Winds of Abandon (the overload batch).
+  Nissa, Worldwaker (searched lands); Winds of Abandon (the overload batch).
 - **A later reference to the group an effect just handled.** [4] A follow-up
   effect on, or damage dealt by, the objects an earlier part of the effect
   affected. Cards: Fangs of Kalonia (the group affected this way under
