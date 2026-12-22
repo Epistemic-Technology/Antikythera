@@ -1548,7 +1548,7 @@ impl GameState {
                 // a name is the source's.
                 f.is_none_or(|f| {
                     let o = &self.objects[**id];
-                    let c = self.base_characteristics(o);
+                    let c = self.zone_characteristics(**id, o);
                     f.matches(**id, o.owner, &c, source, Some(you))
                 })
             })
@@ -1573,7 +1573,7 @@ impl GameState {
             .filter(|id| self.objects[**id].kind != crate::state::ObjKind::Token)
             .map(|id| {
                 let o = &self.objects[*id];
-                let c = self.base_characteristics(o);
+                let c = self.zone_characteristics(*id, o);
                 if f.is_some_and(|f| !f.matches(*id, o.owner, &c, source, Some(you)))
                     || o.marks & crate::state::OBJ_FACE_DOWN_EXILE != 0
                 {
@@ -1590,7 +1590,7 @@ impl GameState {
     fn card_matches(&self, id: ObjId, f: Option<&crate::card::ObjFilter>, you: PlayerId) -> bool {
         f.is_none_or(|f| {
             let o = &self.objects[id];
-            let c = self.base_characteristics(o);
+            let c = self.zone_characteristics(id, o);
             f.matches(id, o.owner, &c, None, Some(you))
         })
     }
@@ -1608,7 +1608,7 @@ impl GameState {
             if o.exiled_face_down() {
                 continue;
             }
-            let c = self.base_characteristics(o);
+            let c = self.zone_characteristics(id, o);
             match count {
                 CountExpr::ExiledStat(Stat::Power) => sum += i64::from(c.power()),
                 CountExpr::ExiledStat(Stat::Toughness) => sum += i64::from(c.toughness()),

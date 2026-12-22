@@ -416,13 +416,14 @@ touch the most played cards come first.
   removes it.
 - **"Until end of combat" made outside combat lasts to the end of the turn's
   next combat.**
-- **A search by power or toughness ignores a characteristic-defining
-  ability.** Rootless Yew does not find Enigma Drake, nor Wild Pair Maro:
-  their power in the library is read as printed (CR 604.3).
-  `SetBasePTSourceTest`, `WildPairTest`. Likewise a count of a card's
-  toughness in a hand or graveyard: Talara's Bane gains 0 life for Maro
-  rather than the cards in that hand (its ruling: read while the card is
-  in the hand; `scenarios/modern/push-choices.scn`, skipped).
+- **A card off the battlefield gets its characteristic-defining power and
+  toughness as if entering.** `layers::off_battlefield_pt` runs a layer
+  pass to layer 7a with the card judged as it would enter (CR 604.3 has the
+  ability work in every zone, and only it), so a battlefield effect that
+  would apply to the card on the battlefield applies to it first: under
+  Humility a Tarmogoyf in a graveyard or library has lost the ability and
+  has its printed power. Inside a layer pass such a card has its printed
+  values.
 - **Nighthawk Scavenger's power outside the battlefield is 1, not 1 plus the
   count.** The printed "1+*" is read as 1 by the gate, and its `cda power plus
   1 ...` counts the 1 too (CR 604.3). No card or scenario depends on it.

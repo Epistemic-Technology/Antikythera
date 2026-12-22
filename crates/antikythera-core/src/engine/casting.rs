@@ -1892,7 +1892,7 @@ impl GameState {
                 let mut seen: Vec<&crate::mana::ManaCost> = Vec::new();
                 for id in &self.player(you).graveyard {
                     let o = &self.objects[*id];
-                    let c = self.base_characteristics(o);
+                    let c = self.zone_characteristics(*id, o);
                     if f.is_none_or(|f| {
                         f.matches(*id, o.owner, &c, None, Some(you)) && self.status_ok(f, *id)
                     }) {
@@ -1995,7 +1995,7 @@ impl GameState {
                         .iter()
                         .filter_map(|id| {
                             let o = &self.objects[*id];
-                            let c = self.base_characteristics(o);
+                            let c = self.zone_characteristics(*id, o);
                             f.is_none_or(|f| {
                                 f.matches(*id, o.owner, &c, None, Some(you))
                                     && self.status_ok(f, *id)
@@ -2037,7 +2037,7 @@ impl GameState {
                         .filter(|id| {
                             **id != ctx.source && {
                                 let o = &self.objects[**id];
-                                let c = self.base_characteristics(o);
+                                let c = self.zone_characteristics(**id, o);
                                 f.matches(**id, o.owner, &c, None, Some(you))
                                     && self.status_ok(f, **id)
                             }
@@ -3207,7 +3207,7 @@ impl GameState {
         };
         let card_ok = |id: ObjId| {
             let o = &self.objects[id];
-            let c = self.base_characteristics(o);
+            let c = self.zone_characteristics(id, o);
             filter.matches(id, p, &c, Some(ctx.source), Some(p))
                 && self.status_ok(filter, id)
                 && !moved_here(id)
@@ -3496,7 +3496,7 @@ impl GameState {
                     .flat_map(|q| self.player(q).graveyard.iter().copied())
                     .filter(|id| {
                         let o = &self.objects[*id];
-                        let c = self.base_characteristics(o);
+                        let c = self.zone_characteristics(*id, o);
                         let f = crate::card::ObjFilter {
                             who: None,
                             that_player: None,
@@ -3566,7 +3566,7 @@ impl GameState {
                 .exiled_with(ctx.source)
                 .filter(|id| {
                     let o = &self.objects[*id];
-                    let c = self.base_characteristics(o);
+                    let c = self.zone_characteristics(*id, o);
                     filter.matches(*id, o.owner, &c, None, Some(p))
                 })
                 .collect(),
@@ -5484,7 +5484,7 @@ impl GameState {
             .iter()
             .filter_map(|id| {
                 let o = &self.objects[*id];
-                let c = self.base_characteristics(o);
+                let c = self.zone_characteristics(*id, o);
                 (f.matches(*id, o.owner, &c, None, Some(you)) && self.status_ok(f, *id))
                     .then(|| c.power())
             })
@@ -5504,7 +5504,7 @@ impl GameState {
             .iter()
             .filter_map(|id| {
                 let o = &self.objects[*id];
-                let c = self.base_characteristics(o);
+                let c = self.zone_characteristics(*id, o);
                 f.is_none_or(|f| {
                     f.matches(*id, o.owner, &c, None, Some(you)) && self.status_ok(f, *id)
                 })
@@ -5526,7 +5526,7 @@ impl GameState {
             .filter(|id| {
                 f.is_none_or(|f| {
                     let o = &self.objects[**id];
-                    let c = self.base_characteristics(o);
+                    let c = self.zone_characteristics(**id, o);
                     (f.matches(**id, o.owner, &c, None, Some(you))
                         || self.graveyard_alias_matches(f, o, &c, **id, you))
                         && self.status_ok(f, **id)
@@ -10039,7 +10039,7 @@ impl GameState {
         you: PlayerId,
     ) -> Option<u8> {
         let o = &self.objects[id];
-        let c = self.base_characteristics(o);
+        let c = self.zone_characteristics(id, o);
         let main_ok = f.matches(id, o.owner, &c, Some(source), Some(you));
         let def = self.pool.get(o.def);
         if def.faces.is_empty()
@@ -15121,7 +15121,7 @@ impl GameState {
                         *id != this
                             && cost.discard_filter.as_ref().is_none_or(|f| {
                                 let o = &self.objects[*id];
-                                let ch = self.base_characteristics(o);
+                                let ch = self.zone_characteristics(*id, o);
                                 f.matches(*id, o.owner, &ch, None, Some(p))
                                     && self.status_ok(f, *id)
                                     // "with the same name": the first
@@ -20440,7 +20440,7 @@ impl GameState {
                     self.exiled_with(ctx.source)
                         .filter(|id| {
                             let o = &self.objects[*id];
-                            let c = self.base_characteristics(o);
+                            let c = self.zone_characteristics(*id, o);
                             !chosen.iter().any(|(_, ch)| ch == id)
                                 && !exiled_now.contains(id)
                                 && (!filter.status.you_own || o.owner == you)
@@ -22212,7 +22212,7 @@ impl GameState {
                         continue;
                     }
                     let o = &self.objects[*id];
-                    let c = self.base_characteristics(o);
+                    let c = self.zone_characteristics(*id, o);
                     let card_name = &self.pool.get(o.def).name;
                     if filter.matches(*id, p, &c, Some(ctx.source), Some(p))
                         && self.status_ok(filter, *id)
@@ -22408,7 +22408,7 @@ impl GameState {
                     Some((f, alt))
                         if {
                             let o = &self.objects[id];
-                            let c = self.base_characteristics(o);
+                            let c = self.zone_characteristics(id, o);
                             // "If this spell's additional cost was paid and
                             // the revealed card is the chosen type"
                             // (Celestial Reunion): the type the behold chose,
@@ -24712,7 +24712,7 @@ impl GameState {
                     ids.extend(zones.into_iter().flatten().copied().filter(|id| {
                         filter.as_ref().is_none_or(|f| {
                             let o = &self.objects[*id];
-                            let c = self.base_characteristics(o);
+                            let c = self.zone_characteristics(*id, o);
                             f.matches(*id, p, &c, Some(ctx.source), Some(ctx.controller))
                         })
                     }));
@@ -24752,7 +24752,7 @@ impl GameState {
                         .filter(|id| {
                             filter.as_ref().is_none_or(|f| {
                                 let o = &self.objects[*id];
-                                let c = self.base_characteristics(o);
+                                let c = self.zone_characteristics(*id, o);
                                 f.matches(*id, p, &c, Some(ctx.source), Some(ctx.controller))
                                     && self.status_ok(f, *id)
                             })
@@ -25033,7 +25033,7 @@ impl GameState {
                         if let Some(f) = filter {
                             cards.retain(|id| {
                                 let o = &self.objects[*id];
-                                let c = self.base_characteristics(o);
+                                let c = self.zone_characteristics(*id, o);
                                 f.matches(*id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
                                     // "that were put there from the
                                     // battlefield this turn" (Cry of the
@@ -25140,7 +25140,7 @@ impl GameState {
                 for p in &self.players {
                     for id in &p.graveyard {
                         let o = &self.objects[*id];
-                        let c = self.base_characteristics(o);
+                        let c = self.zone_characteristics(*id, o);
                         // The mana value is game state (`status_ok`).
                         if f.matches(*id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
                             && self.status_ok(f, *id)
@@ -26322,7 +26322,7 @@ impl GameState {
                     self.reveal_in_library(card);
                 }
                 let o = &self.objects[card];
-                let c = self.base_characteristics(o);
+                let c = self.zone_characteristics(card, o);
                 if filter.matches(card, p, &c, None, Some(p)) {
                     let new = self.put_onto_battlefield(card, p);
                     ctx.created = Some(new);
@@ -26363,7 +26363,7 @@ impl GameState {
                     .chain(yard.iter())
                     .filter(|id| {
                         let o = &self.objects[**id];
-                        let c = self.base_characteristics(o);
+                        let c = self.zone_characteristics(**id, o);
                         filter.matches(**id, p, &c, None, Some(p))
                             && self.status_ok(filter, **id)
                             // An Aura that couldn't enchant the host stays
@@ -26742,7 +26742,7 @@ impl GameState {
                                 .filter(|id| {
                                     filter.as_ref().is_none_or(|f| {
                                         let o = &self.objects[**id];
-                                        let c = self.base_characteristics(o);
+                                        let c = self.zone_characteristics(**id, o);
                                         f.matches(**id, o.owner, &c, None, Some(p))
                                     })
                                 })
@@ -26826,7 +26826,7 @@ impl GameState {
                             if *hand_only && o.zone == Zone::Graveyard {
                                 return true;
                             }
-                            let c = self.base_characteristics(o);
+                            let c = self.zone_characteristics(**id, o);
                             filter.matches(**id, p, &c, Some(ctx.source), Some(ctx.controller))
                                 && self.status_ok(filter, **id)
                         })
@@ -26913,7 +26913,7 @@ impl GameState {
                     .copied()
                     .filter(|id| {
                         let o = &self.objects[*id];
-                        let c = self.base_characteristics(o);
+                        let c = self.zone_characteristics(*id, o);
                         filter.matches(*id, o.owner, &c, Some(ctx.source), Some(you))
                             && self.status_ok(filter, *id)
                     })
@@ -27036,7 +27036,7 @@ impl GameState {
                         .filter(|id| {
                             !found.contains(id) && {
                                 let o = &self.objects[*id];
-                                let c = self.base_characteristics(o);
+                                let c = self.zone_characteristics(*id, o);
                                 filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
                             }
                         })
@@ -28394,7 +28394,7 @@ impl GameState {
                         .iter()
                         .filter(|id| {
                             let o = &self.objects[**id];
-                            let c = self.base_characteristics(o);
+                            let c = self.zone_characteristics(**id, o);
                             filter.matches(**id, p, &c, None, Some(p))
                                 && self.status_ok(filter, **id)
                         })
@@ -28440,7 +28440,7 @@ impl GameState {
                         .filter(|id| {
                             filter.as_ref().is_none_or(|f| {
                                 let o = &self.objects[*id];
-                                let c = self.base_characteristics(o);
+                                let c = self.zone_characteristics(*id, o);
                                 f.matches(*id, p, &c, None, Some(p)) && self.status_ok(f, *id)
                             })
                         })
@@ -31125,7 +31125,7 @@ impl GameState {
                         self.reveal_in_library(*id);
                         ctx.revealed.push(*id);
                         let o = &self.objects[*id];
-                        let c = self.base_characteristics(o);
+                        let c = self.zone_characteristics(*id, o);
                         if filter.matches(
                             *id,
                             o.controller,
@@ -32483,7 +32483,7 @@ impl GameState {
                     .flat_map(|p| self.player(*p).graveyard.iter().copied())
                     .filter(|id| {
                         let o = &self.objects[*id];
-                        let c = self.base_characteristics(o);
+                        let c = self.zone_characteristics(*id, o);
                         filter.matches(*id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
                             && self.status_ok(filter, *id)
                     })
@@ -32530,7 +32530,7 @@ impl GameState {
                     .filter(|id| !put_there.contains(id))
                     .filter(|id| {
                         let o = &self.objects[*id];
-                        let c = self.base_characteristics(o);
+                        let c = self.zone_characteristics(*id, o);
                         // "with mana value 2 or less": the mana value
                         // `matches` leaves to the caller.
                         filter.matches(*id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
@@ -32623,7 +32623,7 @@ impl GameState {
                         let Target::Player(q) = t else { continue };
                         for id in self.player(q).graveyard.clone() {
                             let o = &self.objects[id];
-                            let c = self.base_characteristics(o);
+                            let c = self.zone_characteristics(id, o);
                             if filter.as_ref().is_none_or(|f| {
                                 f.matches(id, o.owner, &c, Some(ctx.source), Some(p))
                             }) {

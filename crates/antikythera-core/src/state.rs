@@ -2054,6 +2054,10 @@ pub struct DerivedCache(
     /// The player-level static sources (`GameState::player_static_ids`),
     /// for `cversion` + 1 (0: not worked out).
     pub(crate) RefCell<(u64, SmallVec<[ObjId; 4]>)>,
+    /// The power and toughness a characteristic-defining ability gives
+    /// cards off the battlefield (`GameState::cda_off_battlefield`), each
+    /// for the `GameState::version` it was worked out at.
+    pub(crate) RefCell<SmallVec<[(u64, ObjId, i16, i16); 2]>>,
 );
 
 /// A current borrow of the characteristics cache
@@ -6801,6 +6805,11 @@ impl GameState {
             {
                 c.colors = *set;
             }
+            // CR 604.3: a characteristic-defining ability functions in
+            // every zone (Maro in a hand, Tarmogoyf in a library).
+            if self.pool.get(obj.def).has_cda() {
+                self.cda_off_battlefield(id, obj, &mut c);
+            }
             return Some(c);
         }
         // The hit path stays small: called about 4,000 times a game, its
@@ -6832,6 +6841,46 @@ impl GameState {
         #[cfg(debug_assertions)]
         self.check_cache_hit(id, obj, out);
         out
+    }
+
+    /// The power and toughness the characteristic-defining ability of
+    /// `obj`, off the battlefield, gives it (CR 604.3): worked out by a
+    /// layer pass as far as layer 7a (`layers::off_battlefield_pt`), and
+    /// kept for the state's `version`. Inside a layer pass a card off the
+    /// battlefield keeps its printed values (a pass doesn't start another).
+    #[cold]
+    #[inline(never)]
+    fn cda_off_battlefield(&self, id: ObjId, obj: &GameObject, c: &mut Characteristics) {
+        let pool = &self.pool;
+        let cda = c.abilities.iter().any(|a| {
+            matches!(pool.ability(*a), crate::card::AbilityDef::Static(s)
+            if s.parts.iter().any(|m| matches!(
+                m,
+                crate::card::Modification::CdaPt { granted: false, .. }
+            )))
+        });
+        if !cda || crate::layers::in_pass() {
+            return;
+        }
+        if let Some(&(_, _, p, t)) = self
+            .cache
+            .5
+            .borrow()
+            .iter()
+            .find(|e| e.0 == self.version && e.1 == id)
+        {
+            c.power = p;
+            c.toughness = t;
+            return;
+        }
+        let Some((p, t)) = crate::layers::off_battlefield_pt(self, id, obj.controller) else {
+            return;
+        };
+        let mut cached = self.cache.5.borrow_mut();
+        cached.retain(|e| e.0 == self.version && e.1 != id);
+        cached.push((self.version, id, p, t));
+        c.power = p;
+        c.toughness = t;
     }
 
     /// Debug builds: the cache is only as good as the `cbump` discipline;
@@ -7006,6 +7055,19 @@ impl GameState {
             }
             _ => self.base_characteristics_cold(o, true),
         }
+    }
+
+    /// `base_characteristics` of `o` (whose id is `id`), with the power
+    /// and toughness its characteristic-defining ability gives it off the
+    /// battlefield (CR 604.3): what a filter or count of cards in a
+    /// library, hand, graveyard, or exile reads ("a creature card with
+    /// power 6 or greater", "that card's toughness").
+    pub fn zone_characteristics(&self, id: ObjId, o: &GameObject) -> Characteristics {
+        let mut c = self.base_characteristics(o);
+        if o.zone != Zone::Battlefield && self.pool.get(o.def).has_cda() {
+            self.cda_off_battlefield(id, o, &mut c);
+        }
+        c
     }
 
     /// The card types of `o`'s card as printed, and creature too where

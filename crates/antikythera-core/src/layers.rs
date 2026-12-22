@@ -395,6 +395,36 @@ pub fn compute_entering(state: &GameState, obj: ObjId, controller: PlayerId) -> 
     }
 }
 
+thread_local! {
+    /// Whether a layer pass is running on this thread: a card off the
+    /// battlefield read during one keeps its printed power and toughness
+    /// rather than start another (`GameState::cda_off_battlefield`).
+    static PASSING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Whether a layer pass is running on this thread.
+pub(crate) fn in_pass() -> bool {
+    PASSING.with(std::cell::Cell::get)
+}
+
+/// CR 604.3: the power and toughness `obj`, a card off the battlefield,
+/// has by its characteristic-defining ability: a pass judging it as if it
+/// were entering under `controller` (its own static abilities then apply,
+/// counted from where the cards really are: Maro in a hand counts that
+/// hand, itself included), up to layer 7a. `None` if no pass is needed.
+pub(crate) fn off_battlefield_pt(
+    state: &GameState,
+    obj: ObjId,
+    controller: PlayerId,
+) -> Option<(i16, i16)> {
+    #[cfg(debug_assertions)]
+    let _guard = PassGuard::enter();
+    match pass(state, Some((obj, controller)), None, Layer::L7aCda).0 {
+        Derived::Printed => None,
+        Derived::Battlefield(map) => map.get(&obj).map(|c| (c.power, c.toughness)),
+    }
+}
+
 #[cfg(debug_assertions)]
 thread_local! {
     /// Whether a layer pass is running on this thread (debug builds).
@@ -471,6 +501,15 @@ fn pass(
     settled: Option<crate::state::CharMap>,
     through: Layer,
 ) -> (Derived, bool) {
+    // Restored as the pass ends, also for a pass inside an outer one
+    // that a reader started (`base_power` from a count).
+    struct Passing(bool);
+    impl Drop for Passing {
+        fn drop(&mut self) {
+            PASSING.with(|f| f.set(self.0));
+        }
+    }
+    let _passing = Passing(PASSING.with(|f| f.replace(true)));
     // Fast path: nothing can modify anything.
     let plain = |id: &ObjId| {
         let o = &state.objects[*id];
