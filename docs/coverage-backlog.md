@@ -2100,7 +2100,10 @@ open faults are in `KNOWN-ISSUES.md`.
 ## Wording families and the rest
 
 - **One-off wordings.** [19] *(wording)* Each card needs its own renderer rule
-  or a form that prints the Oracle text. Cards: Aurelia's Fury; Banish into Fable; Blood on the Snow; Curse of Leeches // Leeching Lurker; Defiant
+  or a form that prints the Oracle text. Cards: Aurelia's Fury; Banish into Fable (no "When you cast this
+  spell from your hand" trigger, and "copy it if ..., then copy it if ...
+  You may choose new targets for the copies." prints as separate
+  sentences); Blood on the Snow; Curse of Leeches // Leeching Lurker; Defiant
   Vanguard; Endbringer's Revel ("Any player may activate this ability but only
   as a sorcery"); Forsworn Paladin (mana spent to activate);
   Liege of the Tangle; Mythos of Nethroi;

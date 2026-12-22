@@ -436,3 +436,53 @@ scenario "Chronomantic Escape's attack ban ends at your next turn" {
   run_to turn 6 end
   assert life A 18
 }
+
+scenario "Shanna, Purifying Blade draws up to the life gained this turn" {
+  battlefield A: "Shanna, Purifying Blade", 5 "Island"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 3 A
+  turn 3 A: attack "Shanna, Purifying Blade"
+  turn 3 A: choose "3"
+  run_to turn 4 upkeep
+  assert life A 23
+  assert hand A count 4
+}
+
+scenario "Shanna, Purifying Blade can't pay more than the life gained" {
+  battlefield A: "Shanna, Purifying Blade", 5 "Island"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 3 A
+  turn 3 A: attack "Shanna, Purifying Blade"
+  illegal turn 3 A: choose "4"
+  run_to turn 4 upkeep
+}
+
+scenario "Shanna, Purifying Blade with no life gained draws nothing" {
+  battlefield A: "Shanna, Purifying Blade", 5 "Island"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 3 A precombat_main
+  run_to turn 4 upkeep
+  assert hand A count 0
+}
+
+scenario "Scythe of the Wretched returns a creature its equipped creature damaged and moves onto it" {
+  battlefield A: "Hill Giant", "Scythe of the Wretched" on "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Hill Giant"
+  turn 3 declare_blockers B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert attached "Scythe of the Wretched" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "Scythe of the Wretched ignores a creature the equipped creature didn't damage" {
+  battlefield A: "Hill Giant", "Scythe of the Wretched" on "Hill Giant", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}

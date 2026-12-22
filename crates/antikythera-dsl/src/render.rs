@@ -6553,7 +6553,13 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     // "a creature dealt damage by enchanted creature this turn" (Kumano's
     // Blessing).
     if f.status.damaged_by_attached {
-        s.push_str(" dealt damage by enchanted creature this turn");
+        // "dealt damage by equipped creature this turn" (Scythe of the
+        // Wretched).
+        if card.subtypes.iter().any(|t| t == "Equipment") {
+            s.push_str(" dealt damage by equipped creature this turn");
+        } else {
+            s.push_str(" dealt damage by enchanted creature this turn");
+        }
     }
     // "whose controller was dealt combat damage by this creature this turn".
     if f.status.controller_combat_damaged {
@@ -26505,6 +26511,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 format!("pay any amount of {mana}")
             }
+        } else if *max_times == antikythera_core::card::PAY_X_AT_MOST_LIFE_GAINED {
+            // "you may pay {X}. ... X can't be greater than the amount of
+            // life you gained this turn." (Shanna, Purifying Blade): the
+            // bound printed last, after the ability (`wording_fixups`).
+            format!("pay {mana}{X_CAP_LIFE_GAINED}")
         } else if *max_times == antikythera_core::card::PAY_X_AT_MOST_THAT_MUCH {
             // "you may pay {X}, where X is less than or equal to the
             // amount of life you gained" (Well of Lost Dreams).
@@ -42374,10 +42385,27 @@ fn conditional_static(
 
 // ---- abilities and cards ----
 
+/// Marks a `pay {X} at most life gained this turn` in an ability's text
+/// until `wording_fixups` prints its bound last.
+const X_CAP_LIFE_GAINED: &str = "\u{1}";
+
 /// The text of one ability, as Oracle prints it.
 /// Whole-ability wordings Oracle uses for one card's phrasing, applied
 /// after the ability is rendered (wave 27, wording-13).
 fn wording_fixups(card: &Card, mut text: String) -> String {
+    // "X can't be greater than the amount of life you gained this turn."
+    // (Shanna, Purifying Blade): a `pay {X} at most life gained this turn`
+    // bound, after the rest of the ability.
+    if text.contains(X_CAP_LIFE_GAINED) {
+        text = text.replace(X_CAP_LIFE_GAINED, "");
+        text.push_str(" X can't be greater than the amount of life you gained this turn.");
+    }
+    // "return that card to the battlefield under your control. Attach this
+    // Equipment to that creature." (Scythe of the Wretched).
+    text = text.replace(
+        "return that card to the battlefield under your control. Attach this Equipment to it.",
+        "return that card to the battlefield under your control. Attach this Equipment to that creature.",
+    );
     // "instead you draw two cards and you lose 1 life." (Blood Scrivener).
     text = text.replace(
         ", instead you draw two cards and lose 1 life.",

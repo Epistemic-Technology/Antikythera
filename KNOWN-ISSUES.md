@@ -1373,8 +1373,8 @@ same wording. The fix is usually for the compiler to refuse the form.
 ### Replacement and prevention
 
 - **`dealt damage by enchanted this turn` is read only by replacement
-  effects.** Kumano's Blessing uses it there; anywhere else the condition is
-  not judged.
+  effects and dies triggers.** Kumano's Blessing and Scythe of the Wretched
+  use it there; anywhere else the condition is not judged.
 
 ### Continuous effects and characteristics
 

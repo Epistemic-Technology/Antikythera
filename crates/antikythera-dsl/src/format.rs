@@ -7321,6 +7321,8 @@ impl Fmt {
                 pay_amount(mana, *life),
                 if *max_times == antikythera_core::card::PAY_X_AT_MOST_THAT_MUCH {
                     " at most that much".to_string()
+                } else if *max_times == antikythera_core::card::PAY_X_AT_MOST_LIFE_GAINED {
+                    " at most life gained this turn".to_string()
                 } else if *max_times > 0 {
                     format!(" up to {max_times} times")
                 } else if *any_times {

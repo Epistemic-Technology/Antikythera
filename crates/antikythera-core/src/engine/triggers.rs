@@ -1762,6 +1762,17 @@ impl GameState {
                         ) && (!f.enchanted || enchants(*old))
                             && (!f.status.damaged_by_source
                                 || self.damaged_by_this_turn.contains(&(w.source, *old)))
+                            // "Whenever a creature dealt damage by equipped
+                            // creature this turn dies" (Scythe of the
+                            // Wretched): the creature the source is attached
+                            // to as it dies, whenever it dealt the damage
+                            // (its rulings).
+                            && (!f.status.damaged_by_attached
+                                || self
+                                    .objects
+                                    .get(w.source)
+                                    .and_then(|s| s.attached_to)
+                                    .is_some_and(|a| self.damaged_by_this_turn.contains(&(a, *old))))
                             && (!f.needs_state() || self.lki_status_ok(f, *old, l))
                             // "Whenever another creature you own dies"
                             // (Athreos, God of Passage): owned by the

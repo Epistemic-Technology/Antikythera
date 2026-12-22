@@ -23798,6 +23798,14 @@ impl P {
                 if life == 0 && mana.has_x() && self.eat_words(&["at", "most", "that", "much"]) {
                     max_times = antikythera_core::card::PAY_X_AT_MOST_THAT_MUCH;
                 }
+                // `pay {X} at most life gained this turn` (Shanna, Purifying
+                // Blade): X up to the life the controller gained this turn.
+                if life == 0
+                    && mana.has_x()
+                    && self.eat_words(&["at", "most", "life", "gained", "this", "turn"])
+                {
+                    max_times = antikythera_core::card::PAY_X_AT_MOST_LIFE_GAINED;
+                }
                 // `pay {1} up to 3 times`: "up to three times".
                 if life == 0
                     && max_times == 0
