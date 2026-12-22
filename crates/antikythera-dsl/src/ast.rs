@@ -2873,6 +2873,9 @@ pub enum SameRef {
     SameNameAs(usize),
     /// `that shares color with target 1`: "that shares a color with it".
     SharesColorWith(usize),
+    /// `that shares card type with target 1`: "that shares a card type
+    /// with it" (Counterlash: a spell in hand and the countered spell).
+    SharesTypeWith(usize),
     /// `that share card type`, in the spec of a spell's first targets:
     /// "two target nonland permanents that share a card type" (each
     /// shares one with the first).

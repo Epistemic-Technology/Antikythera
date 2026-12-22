@@ -20936,6 +20936,35 @@ impl GameState {
         // of charge counters on this artifact" (Brain in a Jar): the
         // count as the effect happens.
         let bound_filled;
+        let same_filled;
+        // "a spell that shares a card type with it" (Counterlash): the
+        // target as it is or last existed (CR 608.2h).
+        let filter = match filter {
+            Some(f)
+                if matches!(
+                    f.same,
+                    Some(crate::card::Same {
+                        of: crate::card::SameOf::Target(_),
+                        ..
+                    })
+                ) =>
+            {
+                let Some(crate::card::Same {
+                    of: crate::card::SameOf::Target(n),
+                    ..
+                }) = f.same
+                else {
+                    unreachable!("checked")
+                };
+                let of = match ctx.targets.get(usize::from(n)) {
+                    Some(Target::Object(id)) => Some(*id),
+                    _ => None,
+                };
+                same_filled = self.with_same_of(f, of);
+                Some(&same_filled)
+            }
+            f => f,
+        };
         let filter = match filter {
             Some(f) if f.status.bound.is_some() => {
                 let mut g = f.clone();

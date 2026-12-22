@@ -10136,6 +10136,7 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::NotNamedThis => "not named this".to_string(),
         SameRef::SameNameAs(n) => format!("with same name as target {}", n + 1),
         SameRef::SharesColorWith(n) => format!("that shares color with target {}", n + 1),
+        SameRef::SharesTypeWith(n) => format!("that shares card type with target {}", n + 1),
         SameRef::ShareCardType => "that share card type".to_string(),
         SameRef::SharePermanentType => "that share permanent type".to_string(),
         SameRef::ShareCreatureType => "that share creature type".to_string(),

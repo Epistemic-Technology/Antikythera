@@ -1,0 +1,7 @@
+card "Living Inferno" {
+  oracle_id 6783c46d-e4e5-4b43-9d97-6eae8aab4cb9
+  cost {6}{R}{R}
+  type Creature — Elemental
+  pt 8/5
+  activated {T}: deal count equal power damage divided among any number of target creature; target 1 each bites this
+}

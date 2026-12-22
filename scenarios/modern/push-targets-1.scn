@@ -157,3 +157,99 @@ scenario "Arena: the opponent's creature of their choice fights yours" {
   assert tapped "Serra Angel"
   assert battlefield B contains "Grizzly Bears"
 }
+
+scenario "Thraben Exorcism exiles a Spirit, a creature with disturb, or an enchantment" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Baithook Angler", "Spectral Sailor", "Pacifism" on "Grizzly Bears", "Grizzly Bears"
+  hand A: 3 "Thraben Exorcism"
+  illegal turn 1 A: cast "Thraben Exorcism" targeting "Grizzly Bears"
+  turn 1 A: cast "Thraben Exorcism" targeting "Baithook Angler"
+  turn 1 A: wait
+  turn 1 A: cast "Thraben Exorcism" targeting "Spectral Sailor"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Baithook Angler"
+  assert exile B contains "Spectral Sailor"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Thraben Exorcism exiles an enchantment without disturb" {
+  battlefield A: 2 "Plains"
+  battlefield B: "Pacifism" on "Grizzly Bears", "Grizzly Bears"
+  hand A: "Thraben Exorcism"
+  turn 1 A: cast "Thraben Exorcism" targeting "Pacifism"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Pacifism"
+}
+
+scenario "Face of Divinity alone gives +2/+2 only" {
+  battlefield A: "Grizzly Bears", "Face of Divinity" on "Grizzly Bears"
+  assert pt "Grizzly Bears" 4 4
+  assert has not "Grizzly Bears" first_strike
+  assert has not "Grizzly Bears" lifelink
+}
+
+scenario "Face of Divinity with another Aura on the creature gives first strike and lifelink" {
+  battlefield A: "Grizzly Bears", "Face of Divinity" on "Grizzly Bears", 1 "Plains"
+  hand A: "Holy Strength"
+  turn 1 A: check has not "Grizzly Bears" first_strike
+  turn 1 A: cast "Holy Strength" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 6
+  assert has "Grizzly Bears" first_strike
+  assert has "Grizzly Bears" lifelink
+}
+
+scenario "Face of Divinity: an opponent's Aura counts too" {
+  battlefield A: "Grizzly Bears", "Face of Divinity" on "Grizzly Bears"
+  battlefield B: "Pacifism" on "Grizzly Bears"
+  assert has "Grizzly Bears" first_strike
+}
+
+scenario "Living Inferno divides its power among creatures, and each bites it back" {
+  battlefield A: "Living Inferno"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Living Inferno" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Living Inferno" 2
+}
+
+scenario "Living Inferno dies to the damage the creatures deal back" {
+  battlefield A: "Living Inferno"
+  battlefield B: "Hill Giant", "Gray Ogre"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Living Inferno" targeting "Hill Giant", "Gray Ogre"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Living Inferno"
+}
+
+scenario "Counterlash counters a spell and casts a spell sharing a card type with it free" {
+  battlefield A: 6 "Island"
+  battlefield B: "Mountain"
+  hand A: "Counterlash", "Lightning Bolt", "Grizzly Bears"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Counterlash" targeting "Shock"
+  turn 2 A: choose "Lightning Bolt"
+  target A: player B
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Shock"
+  assert life A 20
+  assert life B 17
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Counterlash offers no spell that shares no card type with the countered one" {
+  battlefield A: 6 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Counterlash", "Lightning Bolt"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Counterlash" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A contains "Lightning Bolt"
+}

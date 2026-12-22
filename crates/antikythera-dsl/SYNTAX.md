@@ -3474,7 +3474,10 @@ word `enchanted` is the permanent this is attached to), `with other aura`
 ("Enchant creature with another Aura attached to it", Daybreak Coronet: as
 `with aura`, and once the Aura with this enchant ability is attached it
 needs an Aura other than itself there, else it goes to the graveyard, CR
-704.5m), `enchanted by aura
+704.5m; as a static ability's condition, `static as long as attached is
+with other aura, enchanted: has first strike, lifelink` is "As long as
+another Aura is attached to enchanted creature, it has first strike and
+lifelink.", Face of Divinity), `enchanted by aura
 you control` ("other creatures you control that are enchanted by Auras you
 control", Archon of the Wild Rose; "Each creature that's enchanted by an
 Aura you control can't attack you", `ban attacking you or planeswalkers
@@ -6331,6 +6334,11 @@ colorless, CR 105.2c), and targets. After such a recipient, `those
 creatures` is the target and the group together ("Untap target creature
 and each other creature that shares a color with it. Those creatures get
 +2/+0 until end of turn.", Rally the Righteous).
+`counter target spell; cast free that shares card type with target 1 spell
+from hand` is "Counter target spell. You may cast a spell that shares a
+card type with it from your hand without paying its mana cost."
+(Counterlash): a card in hand sharing a card type with the target as it
+is or last existed (CR 608.2h).
 Two subjects, one of them a target, each doing the same thing: `you and
 target opponent each draw 1 card` ("You and target opponent each draw a
 card.", you first, then the target) and `this and up to 1 another target
@@ -8680,6 +8688,7 @@ Forms that change only how Oracle words what an existing form does:
 | `enters with 6 +1/+1 counters` and `escapes with 12 +1/+1 counters instead` | "Polukranos enters with six +1/+1 counters on it. It escapes with twelve +1/+1 counters on it instead." (Polukranos, Unchained): the card's `enters with` +1/+1 counters only if it didn't escape. |
 | `clash; if you win, that player skips next controlled creature untap worded the player` | "If you win, creatures that player controls don't untap during the player's next untap step." (Pollen Lullaby): `skips next controlled creature untap`, worded so. |
 | `deal x damage divided among any number of target creature your opponents control; target 1 each bites this` | "... Each of those creatures deals damage equal to its power to Polukranos." (Polukranos, World Eater). |
+| `deal count equal power damage divided among any number of target creature; target 1 each bites this` | "This creature deals damage equal to its power divided as you choose among any number of target creatures. Each of those creatures deals damage equal to its power to this creature." (Living Inferno): the amount is fixed as the division is announced (CR 601.2d). |
 | `target opponent sacrifices 1 creature or planeswalker they control with greatest mana value` | "Target opponent sacrifices a creature or planeswalker they control with the greatest mana value among creatures and planeswalkers they control." (Riveteers Charm). |
 | `remove count where Elf you control counters from target permanent` | "Remove X counters from target permanent, where X is the number of Elves you control." (Thornmantle Striker): any kinds, each counter's kind chosen by the controller (CR 122.8; scenarios `choose "2"`, the second kind on it; unscripted, the first). The same for `remove 2 counters from ...`. `remove count each hand of target opponent +1/+1 counters from this` after `put ... on this` prints "then remove a +1/+1 counter from this creature for each card in target opponent's hand" (Descendant of Masumaro). |
 | `remove up to X counters from target permanent` | "Remove up to X counters from target permanent." (Hex Parasite): up to the resolution's X, one at a time, each of a kind the controller chooses, or stop (`choose done`); X is then the number removed, so `count foreach counters removed this way` after it counts them. |

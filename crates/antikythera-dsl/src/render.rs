@@ -6720,6 +6720,10 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             " that {} a color with it",
             if plural_form { "share" } else { "shares" }
         ),
+        Some(SameRef::SharesTypeWith(_)) => format!(
+            " that {} a card type with it",
+            if plural_form { "share" } else { "shares" }
+        ),
         Some(SameRef::LesserPower) => " with lesser power".to_string(),
         Some(SameRef::GreaterPower) => " with greater power".to_string(),
         Some(SameRef::ItsColors) => " of its colors".to_string(),
@@ -11795,6 +11799,16 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
                 let rest = c.text.replacen("becomes X", "becomes that number", 1);
                 c.text = format!("count {phrase}. {}", capitalize(&rest));
+            }
+            // "deals damage equal to its power divided as you choose among
+            // any number of target creatures" (Living Inferno).
+            CountStyle::Equal if matches!(e, Effect::DealDamageDivided { .. }) => {
+                let phrase = count_phrase_in(&count.expr, ctx, false);
+                c.text = c.text.replacen(
+                    "X damage divided",
+                    &format!("damage equal to {phrase} divided"),
+                    1,
+                );
             }
             CountStyle::Equal if matches!(e, Effect::LifeBecomes { .. }) => {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
@@ -21881,9 +21895,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             let p = card_filter_phrase(f, ctx.card);
                             // "an instant or sorcery spell with mana value 1
                             // or 2 from your hand" (Founding the Third Path).
-                            match p.trim().split_once(" with mana value ") {
-                                Some((kind, mv)) => format!("{kind} spell with mana value {mv}"),
-                                None => format!("{} spell", p.trim()),
+                            // "a spell that shares a card type with it from
+                            // your hand" (Counterlash).
+                            match (
+                                p.trim().split_once(" with mana value "),
+                                p.trim().strip_prefix("that "),
+                            ) {
+                                (_, Some(rel)) => format!("spell that {rel}"),
+                                (Some((kind, mv)), _) => {
+                                    format!("{kind} spell with mana value {mv}")
+                                }
+                                (None, None) => format!("{} spell", p.trim()),
                             }
                         }
                         None => "spell".to_string(),
@@ -40522,6 +40544,24 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 format!("enchanted {}", enchanted_noun(card))
             };
             format!("{noun}'s power is {n}{}", cmp_words(cmp))
+        }
+        // "As long as another Aura is attached to enchanted creature" (Face
+        // of Divinity): `attached is with other aura`.
+        StaticCond::AttachedIs(f)
+            if *f
+                == (Filter {
+                    status: antikythera_core::card::StatusQuals {
+                        aura_other: true,
+                        enchanted: Some(true),
+                        ..Default::default()
+                    },
+                    ..Filter::default()
+                }) =>
+        {
+            format!(
+                "another Aura is attached to enchanted {}",
+                enchanted_noun(card)
+            )
         }
         // "As long as The Reality Chip is attached to a creature" (an
         // Equipment creature that reconfigures).

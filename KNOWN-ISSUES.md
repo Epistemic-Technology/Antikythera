@@ -1207,9 +1207,13 @@ same wording. The fix is usually for the compiler to refuse the form.
   permanents.** `ThatPlayer::Targets` is honoured by `CountExpr::Permanents`
   only; for a group (`each creature those players control`) `that_player_in`
   returns no restriction. No card known.
-- **`with disturb` in `Spirit or creature with disturb or enchantment` seems
-  to bind to the whole union.** The quality should restrict the creature
-  alternative only (Thraben Exorcism, not in).
+- **A qualifier before `creature or enchantment` covers both types.** In
+  `Spirit or a with disturb creature or enchantment`, `or` followed by a
+  card type joins the types (`any_types`), so "with disturb" restricts the
+  enchantment too, and it prints "Spirit or creature or enchantment with
+  disturb". Write `or an enchantment` to start a side of its own, as
+  Thraben Exorcism is written ("Spirit, creature with disturb, or
+  enchantment").
 - **A trailing `if target N is ...` covers the whole sentence.** `mill 2 cards
   then destroy target 1 if target 1 is ...` checks before the mill and skips
   the mill when the check fails. Write `if target N last is` (the last clause

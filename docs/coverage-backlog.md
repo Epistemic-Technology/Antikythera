@@ -317,7 +317,7 @@ open faults are in `KNOWN-ISSUES.md`.
 ## Targets and filters
 
 - **Sharing a creature type, color, card type or permanent type with a
-  non-target object.** [17] Variants: the sacrificed permanent (Endemic
+  non-target object.** [16] Variants: the sacrificed permanent (Endemic
   Plague, Fatal Grudge, Spirit-Sister's Call); the dying creature (Heirloom
   Blade, Faces of the Past); the entering one (Spreading Plague, Cloudstone
   Curio); the attacker (Conjurer's Mantle); this; tapped creatures; a creature
@@ -326,17 +326,25 @@ open faults are in `KNOWN-ISSUES.md`.
   Past; Spreading Plague; Cloudstone Curio ("shares a permanent type");
   Conjurer's Mantle; Haunted One; Folk Hero; Mistform Warchief; Cryptic
   Gateway; Descendants' Path; Radagast the Brown; Jaded Response ("if it
-  shares a color with a creature you control"); Holistic Wisdom; Counterlash;
-  Grindstone.
-- **Targets and groups.** [13] *(wording)* The card can be written but the
+  shares a color with a creature you control"); Holistic Wisdom; Grindstone.
+  (A cast from hand sharing a card type with a target is in: `that shares
+  card type with target 1`, Counterlash.)
+- **Targets and groups.** [10] *(wording)* The card can be written but the
   rendered text of its target or group differs from Oracle. Cards: Nicol
-  Bolas, God-Pharaoh (a player-or-permanent target); Thraben Exorcism; Path of
-  Mettle // Metzali, Tower of Triumph; Living Inferno (a divided bite);
-  Fulgent Distraction; Dance of the Manse; Invasion of New Capenna // Holy
-  Frazzle-Cannon; Devastating Mastery; Fall of the Impostor; Face of
-  Divinity; Animation Module (player
-  counters); The Animus (memory counters); Kozilek, the Great Distortion (a
-  discard with mana value X).
+  Bolas, God-Pharaoh (a player-or-permanent target: "target opponent,
+  creature an opponent controls, or planeswalker an opponent controls" has
+  no `TargetSpec`; its other abilities write as Stolen Goods and Mind
+  Swords do); Path of Mettle // Metzali, Tower of Triumph; Fulgent
+  Distraction ("unattach all Equipment from them": `attached to` takes one
+  target, not a group); Dance of the Manse; Invasion of New Capenna // Holy
+  Frazzle-Cannon (a group sharing a creature type with the attacker);
+  Devastating Mastery ("an opponent chooses up to two nonland permanents
+  they control and returns them": `an opponent` isn't a chooser); Fall of
+  the Impostor ("Exile a creature with the greatest power among creatures
+  target opponent controls": a chosen, not targeted, permanent of a target
+  player declared in the same phrase); Animation Module (player counters);
+  The Animus (memory counters); Kozilek, the Great Distortion (a discard
+  with mana value X).
 - **"The same name as" an object that isn't the source.** [13] Variants: in a
   search, in a count, in a return, in a filter; three cards unplaced. Cards:
   Pack Hunt (search); Verdant Succession (search); Infernal Tutor (search);
@@ -443,9 +451,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **One target that may be in any of several zones.** [1] A single target that
   is a spell, a permanent or a card in a graveyard; mixed battlefield and
   graveyard targets. Cards: Endless Detour.
-- **A list of target kinds with one qualifier.** [1] One target chosen from a
-  list of three kinds of object, with a filter that applies to all three.
-  Cards: Thraben Exorcism.
 - **A group with an excluded subgroup.** [1] "Each creature except for
   creatures you control with flying". Cards: Flame Sweep.
 - **A spell filter by its controller.** [1] Target spell an opponent (or a

@@ -1,0 +1,6 @@
+card "Thraben Exorcism" {
+  oracle_id b43e25d8-1c8b-4316-84f3-c4ec6f77092e
+  cost {1}{W}
+  type Instant
+  spell: exile target Spirit or a with disturb creature or an enchantment
+}

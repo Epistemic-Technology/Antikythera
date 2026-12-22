@@ -1489,6 +1489,17 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                             .combat
                             .as_ref()
                             .is_some_and(|c| c.attackers.len() == 1 && c.attackers[0].id == host))
+                    // "As long as another Aura is attached to enchanted
+                    // creature" (Face of Divinity): attaching and leaving
+                    // bump the cache.
+                    && (!filter.status.aura_other
+                        || state.battlefield.iter().any(|a| {
+                            *a != source
+                                && state.objects[*a].attached_to == Some(host)
+                                && work.index.get(a).is_some_and(|j| {
+                                    chars[*j].has_subtype(crate::card::Subtype::AURA)
+                                })
+                        }))
                     // "As long as enchanted creature has toxic" (CR 702.164).
                     && (!filter.status.toxic
                         || chars[i].abilities.iter().any(|a| {

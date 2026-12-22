@@ -2977,6 +2977,7 @@ impl Compiler<'_> {
                 Some(
                     SameRef::SameNameAs(_)
                     | SameRef::SharesColorWith(_)
+                    | SameRef::SharesTypeWith(_)
                     | SameRef::ExiledName(_)
                     | SameRef::TriggeringName
                     | SameRef::TriggeringTotalPt
@@ -3034,6 +3035,10 @@ impl Compiler<'_> {
                     SameRef::SharesColorWith(n) => Same {
                         of: target(n),
                         what: SameWhat::Color,
+                    },
+                    SameRef::SharesTypeWith(n) => Same {
+                        of: target(n),
+                        what: SameWhat::SharesType,
                     },
                     SameRef::ItsColors => Same {
                         of: SameOf::Source,
@@ -16932,6 +16937,14 @@ fn layers_ignore(c: &StaticCondition) -> Option<String> {
             rest.counter = None;
         }
         rest.entered_this_turn &= !keep.entered_this_turn;
+        // "another Aura is attached to it" (Face of Divinity): enchanted
+        // too, judged together.
+        if keep.aura_other && rest.aura_other {
+            rest.aura_other = false;
+            if rest.enchanted == Some(true) {
+                rest.enchanted = None;
+            }
+        }
         rest.transformed &= !keep.transformed;
         rest.toxic &= !keep.toxic;
         rest.attacking_alone &= !keep.attacking_alone;
@@ -16972,6 +16985,7 @@ fn layers_ignore(c: &StaticCondition) -> Option<String> {
             StatusQuals {
                 toxic: true,
                 attacking_alone: true,
+                aura_other: true,
                 ..any_counter
             },
         ),

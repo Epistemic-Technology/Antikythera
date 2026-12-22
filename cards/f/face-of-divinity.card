@@ -1,0 +1,8 @@
+card "Face of Divinity" {
+  oracle_id 90b5ed05-7a67-4bd3-a8c4-2a4565d084fc
+  cost {2}{W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +2/+2
+  static as long as attached is with other aura, enchanted: has first strike, lifelink
+}

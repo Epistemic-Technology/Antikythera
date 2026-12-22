@@ -1,0 +1,6 @@
+card "Counterlash" {
+  oracle_id 16de96d0-a58e-42a7-9a13-45358542a246
+  cost {4}{U}{U}
+  type Instant
+  spell: counter target spell; cast free that shares card type with target 1 spell from hand
+}

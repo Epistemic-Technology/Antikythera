@@ -33045,6 +33045,14 @@ impl P {
                     f.same = Some(SameRef::SharesColorWith(n));
                 }
                 "that"
+                    if self.at_words(&["that", "shares", "card", "type", "with", "target"])
+                        && f.same.is_none() =>
+                {
+                    self.pos += 6;
+                    let n = self.declared_target()?;
+                    f.same = Some(SameRef::SharesTypeWith(n));
+                }
+                "that"
                     if self.at_words(&[
                         "that",
                         "shares",
