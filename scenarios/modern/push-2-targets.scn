@@ -373,3 +373,16 @@ scenario "Daring Thief can't take a permanent sharing no card type" {
   assert battlefield A contains "Daring Thief"
   assert battlefield B contains "Forest"
 }
+
+scenario "Fulgent Distraction taps both targets and unattaches Equipment from them only" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Hill Giant", "Leonin Scimitar" on "Hill Giant", "Llanowar Elves", "Short Sword" on "Llanowar Elves"
+  hand A: "Fulgent Distraction"
+  turn 1 A: cast "Fulgent Distraction" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 end
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert power "Grizzly Bears" 2
+  assert power "Hill Giant" 3
+  assert power "Llanowar Elves" 2
+}

@@ -34012,6 +34012,8 @@ impl P {
                         AttachedRef::Source
                     } else if self.eat_word("you") {
                         AttachedRef::You
+                    } else if !self.targets.is_empty() && self.eat_word("them") {
+                        AttachedRef::Targets
                     } else if self.in_trigger && self.eat_words(&["that", "creature"]) {
                         AttachedRef::TriggeringObject
                     } else if self.eat_word("attached")

@@ -2735,6 +2735,7 @@ fn same_filled<'f>(
     let name = c.and_then(|c| work.state.name_key(&c));
     let share = f
         .same
+        .filter(|s| !matches!(s.of, crate::card::SameOf::Target(_)))
         .and_then(|s| crate::state::creature_share_negate(s.what))
         .map(|neg| Box::new(crate::card::CreatureShare::of(c.as_ref(), neg)));
     let mut g = f.with_same(

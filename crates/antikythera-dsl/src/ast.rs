@@ -2929,6 +2929,9 @@ pub enum AttachedRef {
     /// `attached to you`: the controller, a player ("all Curses attached
     /// to you", Witchbane Orb).
     You,
+    /// `attached to them`: any of the targets ("unattach all Equipment
+    /// from them", Fulgent Distraction).
+    Targets,
 }
 
 /// What a `SameRef::Shares` relation compares.

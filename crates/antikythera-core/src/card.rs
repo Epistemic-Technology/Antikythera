@@ -2542,6 +2542,10 @@ pub enum AttachedTo {
     /// The ability's controller, a player ("destroy all Curses attached to
     /// you", Witchbane Orb); judged only for an effect's group.
     Controller,
+    /// Any of the ability's object targets still legal ("unattach all
+    /// Equipment from them", Fulgent Distraction); judged only for an
+    /// effect's group.
+    Targets,
 }
 
 /// What a filter's `same` relates the object to (CR 201.2: "named ~" is

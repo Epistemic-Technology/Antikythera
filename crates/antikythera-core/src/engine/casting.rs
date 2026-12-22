@@ -20728,7 +20728,7 @@ impl GameState {
                 _ => None,
             },
             AttachedTo::TriggeringObject => ctx.trigger_obj.or(Some(ctx.source)),
-            AttachedTo::Controller => None,
+            AttachedTo::Controller | AttachedTo::Targets => None,
         };
         other.is_some_and(|o| self.blocked_with_ok(bw, id, Some(o)))
     }
@@ -20763,8 +20763,9 @@ impl GameState {
                     .get(*id)
                     .is_some_and(|o| o.zone == Zone::Battlefield)
             }),
-            // A player, not an object (`group_into` judges it).
-            AttachedTo::Controller => None,
+            // A player, not an object, or several objects (`group_into`
+            // judges them).
+            AttachedTo::Controller | AttachedTo::Targets => None,
         }
     }
 
@@ -20792,9 +20793,25 @@ impl GameState {
         // "all Auras attached to it": nothing if what it names is gone.
         // "all Curses attached to you" (Witchbane Orb): a player host.
         let to_you = filter.attached_to == Some(crate::card::AttachedTo::Controller);
+        // "unattach all Equipment from them" (Fulgent Distraction): the
+        // targets still legal.
+        let to_targets = filter.attached_to == Some(crate::card::AttachedTo::Targets);
+        let hosts: SmallVec<[ObjId; 2]> = if to_targets {
+            ctx.targets
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| ctx.legal.get(*i).copied().unwrap_or(false))
+                .filter_map(|(_, t)| match t {
+                    Target::Object(id) => Some(*id),
+                    Target::Player(_) => None,
+                })
+                .collect()
+        } else {
+            SmallVec::new()
+        };
         let host = filter
             .attached_to
-            .filter(|_| !to_you)
+            .filter(|_| !to_you && !to_targets)
             .map(|a| self.attached_host(ctx, a));
         let was = filter.attached_to.and_then(|a| self.attached_was(ctx, a));
         if host == Some(None) && was.is_none() {
@@ -20852,6 +20869,12 @@ impl GameState {
                     None => host.is_none_or(|h| self.objects[*id].attached_to == h),
                 })
                 .filter(|id| !to_you || self.objects[*id].attached_player() == Some(ctx.controller))
+                .filter(|id| {
+                    !to_targets
+                        || self.objects[*id]
+                            .attached_to
+                            .is_some_and(|h| hosts.contains(&h))
+                })
                 .filter(|id| {
                     let o = &self.objects[*id];
                     // "all artifacts target player owns" (Hurkyl's Recall).
@@ -21094,7 +21117,6 @@ impl GameState {
                 // "that shares a creature type with equipped creature": what
                 // the source is attached to, or was as it left.
                 crate::card::SameOf::Host => self.host_or_lki(ctx.source),
-                crate::card::SameOf::YouControl(_) => None,
                 crate::card::SameOf::TopOfLibrary => {
                     self.player(ctx.controller).library.last().copied()
                 }
@@ -21129,7 +21151,8 @@ impl GameState {
                     ctx.trigger_obj
                 }
                 // Judged for targets only (`trigger_rel_ok`).
-                crate::card::SameOf::Triggering => None,
+                // `YouControl`: filled in above.
+                crate::card::SameOf::YouControl(_) | crate::card::SameOf::Triggering => None,
             };
             // "deals X damage to target creature and 1 damage to each other
             // creature with the same controller" (Fear, Fire, Foes!): a

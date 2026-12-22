@@ -10258,6 +10258,7 @@ fn filter_one(f: &Filter) -> String {
         Some(crate::ast::AttachedRef::Source) => words.push("attached to this".to_string()),
         Some(crate::ast::AttachedRef::Host) => words.push("attached to attached".to_string()),
         Some(crate::ast::AttachedRef::You) => words.push("attached to you".to_string()),
+        Some(crate::ast::AttachedRef::Targets) => words.push("attached to them".to_string()),
         Some(crate::ast::AttachedRef::TriggeringObject) => {
             words.push("attached to that creature".to_string());
         }

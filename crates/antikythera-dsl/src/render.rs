@@ -3998,6 +3998,7 @@ impl<'a> Ctx<'a> {
                 format!("{phrase} attached to that {}", self.target_noun[n])
             }
             Some(AttachedRef::TriggeringObject) => format!("{phrase} attached to that creature"),
+            Some(AttachedRef::Targets) => format!("{phrase} attached to them"),
             _ => match f.blocked_with.as_ref() {
                 // "creatures blocking or blocked by target creature",
                 // "creatures that were blocked by that creature this
@@ -5260,9 +5261,10 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             AttachedRef::Source => format!("{p} attached to {}", it_obj(card)),
             AttachedRef::Host => format!("{p} attached to it"),
             AttachedRef::You => format!("{p} attached to you"),
-            AttachedRef::Target(_) | AttachedRef::ThatTarget(_) | AttachedRef::TriggeringObject => {
-                p
-            }
+            AttachedRef::Target(_)
+            | AttachedRef::ThatTarget(_)
+            | AttachedRef::TriggeringObject
+            | AttachedRef::Targets => p,
         };
     }
     let Some(alt) = &f.or else {
@@ -6888,6 +6890,7 @@ fn stat_name(s: antikythera_core::card::Stat) -> &'static str {
 /// " named ~", " not named ~" (CR 201.4b: the card's own name), and the
 /// relations to a target outside a recipient that names it (" with the
 /// same name as it").
+#[allow(clippy::too_many_lines)]
 fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     // "a creature named Keimi" (a token's name).
     if let Some(n) = &f.named_card {

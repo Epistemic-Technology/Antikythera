@@ -10357,6 +10357,9 @@ impl GameState {
         let types = c.as_ref().map(|c| c.types).unwrap_or_default();
         let share = f
             .same
+            // A relation to a target is judged with the targets
+            // (`that_player_ok`, `Recipient::AttachedAndSharing`).
+            .filter(|s| !matches!(s.of, crate::card::SameOf::Target(_)))
             .and_then(|s| creature_share_negate(s.what))
             .map(|neg| Box::new(crate::card::CreatureShare::of(c.as_ref(), neg)));
         let mut g = f.with_same(name, c.map(|c| c.colors).unwrap_or_default(), power, types);
@@ -10405,6 +10408,9 @@ impl GameState {
         }
         let share = f
             .same
+            // A relation to a target is judged with the targets
+            // (`that_player_ok`, `Recipient::AttachedAndSharing`).
+            .filter(|s| !matches!(s.of, crate::card::SameOf::Target(_)))
             .and_then(|s| creature_share_negate(s.what))
             .map(|neg| Box::new(crate::card::CreatureShare::of(cs.iter(), neg)));
         let mut g = f.with_same(None, colors, None, types);

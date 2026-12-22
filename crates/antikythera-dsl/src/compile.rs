@@ -3232,6 +3232,7 @@ impl Compiler<'_> {
                     AttachedRef::Host => AttachedTo::SourceHost,
                     AttachedRef::TriggeringObject => AttachedTo::TriggeringObject,
                     AttachedRef::You => AttachedTo::Controller,
+                    AttachedRef::Targets => AttachedTo::Targets,
                     AttachedRef::Target(n) | AttachedRef::ThatTarget(n) => AttachedTo::Target(
                         u8::try_from(target_index(self.tmap, n)).unwrap_or(u8::MAX),
                     ),

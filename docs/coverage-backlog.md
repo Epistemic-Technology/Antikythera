@@ -317,14 +317,13 @@ open faults are in `KNOWN-ISSUES.md`.
   creatures); Holistic Wisdom (a cost-exiled card); Grindstone (two milled
   cards). (A cast from hand sharing a card type with a target is in:
   `that shares card type with target 1`, Counterlash.)
-- **Targets and groups.** [9] *(wording)* The card can be written but the
+- **Targets and groups.** [8] *(wording)* The card can be written but the
   rendered text of its target or group differs from Oracle. Cards: Nicol
   Bolas, God-Pharaoh (a player-or-permanent target: "target opponent,
   creature an opponent controls, or planeswalker an opponent controls" has
   no `TargetSpec`; its other abilities write as Stolen Goods and Mind
-  Swords do); Path of Mettle // Metzali, Tower of Triumph; Fulgent
-  Distraction ("unattach all Equipment from them": `attached to` takes one
-  target, not a group); Dance of the Manse; Devastating Mastery ("an opponent chooses up to two nonland permanents
+  Swords do); Path of Mettle // Metzali, Tower of Triumph; Dance of the
+  Manse; Devastating Mastery ("an opponent chooses up to two nonland permanents
   they control and returns them": `an opponent` isn't a chooser); Fall of
   the Impostor ("Exile a creature with the greatest power among creatures
   target opponent controls": a chosen, not targeted, permanent of a target
