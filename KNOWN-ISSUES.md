@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 185 |
-| 3. The engine chooses for the player | 49 |
+| 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 131 |
@@ -979,11 +979,6 @@ hand first.
   of target opponent` (Unmoored Ego, The Rise of Sozin) exiles the first four
   found, hand, then library, then graveyard; the player should choose which,
   and may choose fewer.
-- **A scry or surveil of up to four cards keeps the order of the cards.**
-  Its one decision lists the subsets that go down (`scry_down`): those kept
-  stay on top, and a scry's go to the bottom, in the order they were; CR
-  701.18a and 701.42a let the player order both. Of five or more the
-  player orders them.
 - **Rowan's Grim Search puts the two cards back on top in the order they
   were.** The player should choose the order, as in the other "any order"
   digs.

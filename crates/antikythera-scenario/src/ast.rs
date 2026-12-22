@@ -363,10 +363,17 @@ pub enum Action {
     Choose(String),
     /// `surveil "Forest", "Island"` / `scry "Forest"` / `surveil none`:
     /// the cards of the top ones looked at that go to the graveyard (or
-    /// the bottom); the rest stay on top (CR 701.42a, 701.18a).
+    /// the bottom); the rest stay on top (CR 701.42a, 701.18a). With
+    /// `in order` a scry puts them on the bottom in the line's order (the
+    /// first named nearest the top), which a scry of more than four cards
+    /// always does; `top "Island", "Forest"` puts the cards kept back on
+    /// top in that order, the first named on top (those not named after
+    /// them, in their order). Otherwise each pile keeps its order.
     Down {
         surveil: bool,
         cards: Vec<String>,
+        in_order: bool,
+        top: Vec<String>,
     },
 }
 

@@ -76,7 +76,8 @@ pub const fn decision_kind_index(k: DecisionKind) -> usize {
         DecisionKind::ChooseSacrifice { .. } => 15,
         DecisionKind::ChooseDiscardCost { .. } => 16,
         DecisionKind::ChooseAttackTarget { .. } => 17,
-        DecisionKind::Scry { .. } => 18,
+        // The one-hot slots are full: a scry's order shares the scry's.
+        DecisionKind::Scry { .. } | DecisionKind::ScryOrder { .. } => 18,
         DecisionKind::Surveil { .. } => 19,
         DecisionKind::PayOrCounter { .. } => 20,
         DecisionKind::Kicker { .. } => 21,
@@ -183,7 +184,8 @@ pub const fn choice_kind_index(c: &Choice) -> usize {
         Choice::X(_) => 23,
         Choice::Sacrifice(_) => 24,
         Choice::AttackTarget(_) => 25,
-        Choice::ScryBottom(_) => 26,
+        // An order of cards shares the scry's bottom pile's slot.
+        Choice::ScryBottom(_) | Choice::Order(_) => 26,
         Choice::SurveilGraveyard(_) => 27,
         Choice::Color(_) => 28,
         Choice::CastFace { .. } => 29,
@@ -526,7 +528,7 @@ pub fn option_features(state: &GameState, decision: &Decision, max: usize) -> (V
                     .map_or(0.0, |f| state.pool.get(*f).mana_cost.mana_value() as f32);
                 (card_id(state, *card), -1.0, 0.0, f32::from(*face), cost)
             }
-            Choice::ScryBottom(ids) | Choice::SurveilGraveyard(ids) => {
+            Choice::ScryBottom(ids) | Choice::SurveilGraveyard(ids) | Choice::Order(ids) => {
                 (-1.0, -1.0, 0.0, ids.len() as f32, 0.0)
             }
             Choice::Keep

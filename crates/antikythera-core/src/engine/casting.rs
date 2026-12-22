@@ -17313,9 +17313,6 @@ impl GameState {
         }
     }
 
-    /// Scry (CR 701.18) or surveil (CR 701.42) `n`: the player chooses
-    /// which of the top `n` cards go down (to the bottom, or the graveyard),
-    /// in their order; the rest stay on top in their order.
     /// CR 701.29a: `p` fateseals `n`: an opponent's library (chosen with
     /// more than one) is scried by `p`. Not a scry (no "whenever you
     /// scry").
@@ -17356,10 +17353,12 @@ impl GameState {
     }
 
     /// Which of `top` (the top card first) a scry or surveil by `p` puts
-    /// down (CR 701.18a, 701.42a), in the order they go. Up to
-    /// `SCRY_SUBSETS_MAX` cards, one decision lists every subset; more, a
-    /// decision a card (that card, or none for the rest staying on top),
-    /// so the options grow with the cards and not with their subsets.
+    /// down (CR 701.22a, 701.25a), in the order they go. Up to
+    /// `SCRY_SUBSETS_MAX` cards, one decision lists every subset, and a
+    /// scry's two or more going to the bottom are then ordered
+    /// (`scry_order`); more, a decision a card (that card, or none for the
+    /// rest staying on top), so the options grow with the cards and not
+    /// with their subsets.
     fn scry_down(&mut self, p: PlayerId, top: &[ObjId], graveyard: bool) -> Vec<ObjId> {
         let count = u32::try_from(top.len()).unwrap_or(u32::MAX);
         let kind = if graveyard {
@@ -17387,9 +17386,15 @@ impl GameState {
                 })
                 .collect();
             let k = self.choose_mid(p, kind, options.clone());
-            return match options.into_iter().nth(k) {
+            let down = match options.into_iter().nth(k) {
                 Some(Choice::ScryBottom(ids) | Choice::SurveilGraveyard(ids)) => ids,
                 _ => Vec::new(),
+            };
+            // Cards put into a graveyard have no order to choose.
+            return if graveyard {
+                down
+            } else {
+                self.scry_order(p, down, true)
             };
         }
         let mut left = top.to_vec();
@@ -17407,15 +17412,50 @@ impl GameState {
         down
     }
 
-    /// The cards of `top` a scry or surveil of more than
-    /// `SCRY_SUBSETS_MAX` cards left on top of `owner`'s library, put back
-    /// "in any order" (CR 701.18a, 701.42a): `p` picks each from the top
-    /// down. Unscripted, they keep their order. (A smaller one keeps
-    /// their order: the subset decision has no order.)
-    fn scry_order_top(&mut self, p: PlayerId, owner: PlayerId, top: &[ObjId], down: &[ObjId]) {
-        if top.len() <= crate::decision::SCRY_SUBSETS_MAX as usize {
-            return;
+    /// `cards` (nearest the top first), which a scry, surveil or fateseal
+    /// of up to `SCRY_SUBSETS_MAX` cards by `p` puts on the bottom
+    /// (`bottom`) or back on top "in any order" (CR 701.22a, 701.25a,
+    /// 701.29a), in the order `p` chooses: one decision listing every
+    /// order, the current one first (so unscripted they keep it). One card
+    /// has no order to choose and asks nothing.
+    fn scry_order(&mut self, p: PlayerId, cards: Vec<ObjId>, bottom: bool) -> Vec<ObjId> {
+        // Every order of the indices, in lexicographic order: the
+        // identity first (at most 4! = 24).
+        fn orders(rest: &mut Vec<usize>, prefix: &mut Vec<usize>, out: &mut Vec<Vec<usize>>) {
+            if rest.is_empty() {
+                out.push(prefix.clone());
+                return;
+            }
+            for i in 0..rest.len() {
+                let x = rest.remove(i);
+                prefix.push(x);
+                orders(rest, prefix, out);
+                prefix.pop();
+                rest.insert(i, x);
+            }
         }
+        if cards.len() < 2 {
+            return cards;
+        }
+        let mut all = Vec::new();
+        orders(&mut (0..cards.len()).collect(), &mut Vec::new(), &mut all);
+        let options: Vec<Choice> = all
+            .iter()
+            .map(|q| Choice::Order(q.iter().map(|i| cards[*i]).collect()))
+            .collect();
+        let k = self.choose_mid(p, DecisionKind::ScryOrder { bottom }, options.clone());
+        match options.into_iter().nth(k) {
+            Some(Choice::Order(ids)) => ids,
+            _ => cards,
+        }
+    }
+
+    /// The cards of `top` a scry, surveil or fateseal left on top of
+    /// `owner`'s library, put back "in any order" (CR 701.22a, 701.25a,
+    /// 701.29a). Of up to `SCRY_SUBSETS_MAX` cards looked at, one
+    /// decision (`scry_order`); of more, `p` picks each from the top down.
+    /// Unscripted, they keep their order.
+    fn scry_order_top(&mut self, p: PlayerId, owner: PlayerId, top: &[ObjId], down: &[ObjId]) {
         let mut left: Vec<ObjId> = top
             .iter()
             .copied()
@@ -17425,16 +17465,21 @@ impl GameState {
             return;
         }
         let m = left.len();
-        let mut order = Vec::with_capacity(m);
-        while left.len() > 1 {
-            let options: Vec<Choice> = left
-                .iter()
-                .map(|id| Choice::Target(Target::Object(*id)))
-                .collect();
-            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
-            order.push(left.remove(k.min(left.len() - 1)));
-        }
-        order.extend(left);
+        let order = if top.len() <= crate::decision::SCRY_SUBSETS_MAX as usize {
+            self.scry_order(p, left, false)
+        } else {
+            let mut order = Vec::with_capacity(m);
+            while left.len() > 1 {
+                let options: Vec<Choice> = left
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+                order.push(left.remove(k.min(left.len() - 1)));
+            }
+            order.extend(left);
+            order
+        };
         // The kept cards are the library's top `m` (its end), in some order.
         let lib = &mut self.player_mut(owner).library;
         let len = lib.len();
@@ -17444,6 +17489,10 @@ impl GameState {
         }
     }
 
+    /// Scry (CR 701.22) or surveil (CR 701.25) `n`: the player chooses
+    /// which of the top `n` cards go down (to the bottom, or the
+    /// graveyard), and the order of those going to the bottom and of the
+    /// rest, put back on top.
     pub(super) fn scry_or_surveil(&mut self, p: PlayerId, n: u32, graveyard: bool) {
         // "If you've surveilled this turn" (CR 701.25c: surveil 0 is no
         // surveil).

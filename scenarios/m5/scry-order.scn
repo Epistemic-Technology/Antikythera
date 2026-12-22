@@ -1,0 +1,155 @@
+# Scry, surveil and fateseal of four or fewer cards put each pile in an
+# order the player chooses (CR 701.22a, 701.25a, 701.29a); unscripted,
+# each keeps its order.
+
+scenario "scry 2 can put the second card on top" {
+  battlefield A: "Island"
+  hand A: "Preordain"
+  library A: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Preordain"
+  turn 1 A: scry none top "Island", "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert hand A lacks "Forest"
+}
+
+scenario "scry 2 unscripted keeps the order" {
+  battlefield A: "Island"
+  hand A: "Preordain"
+  library A: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Preordain"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert hand A lacks "Island"
+}
+
+scenario "scry 2 to the bottom in order" {
+  battlefield A: "Island"
+  hand A: "Preordain"
+  library A: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Preordain"
+  turn 1 A: scry "Island", "Forest" in order
+  run_to turn 3 precombat_main
+  assert hand A contains "Plains"
+  assert hand A contains "Island"
+  assert hand A lacks "Forest"
+}
+
+scenario "scry 2 to the bottom without an order keeps theirs" {
+  battlefield A: "Island"
+  hand A: "Preordain"
+  library A: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Preordain"
+  turn 1 A: scry "Island", "Forest"
+  run_to turn 3 precombat_main
+  assert hand A contains "Plains"
+  assert hand A contains "Forest"
+  assert hand A lacks "Island"
+}
+
+scenario "scry 4 orders the cards kept, those not named after them" {
+  battlefield A: 4 "Island"
+  hand A: "Foresee"
+  library A: "Forest", "Island", "Plains", "Swamp", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Foresee"
+  turn 1 A: scry "Forest" top "Swamp"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Swamp"
+  assert hand A contains "Island"
+  assert hand A lacks "Plains"
+  assert hand A lacks "Forest"
+}
+
+scenario "surveil 2 can put the second card on top" {
+  battlefield A: 2 "Island"
+  hand A: "Discovery // Dispersal"
+  library A: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Discovery"
+  turn 1 A: surveil none top "Island", "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert hand A lacks "Forest"
+}
+
+scenario "surveil 2 with Enhanced Surveillance orders four cards" {
+  battlefield A: "Enhanced Surveillance", 2 "Island"
+  hand A: "Discovery // Dispersal"
+  library A: "Forest", "Island", "Plains", "Swamp", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Discovery"
+  turn 1 A: surveil "Forest" top "Swamp"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert hand A contains "Swamp"
+  assert hand A lacks "Island"
+}
+
+scenario "an ordered surveil still counts the cards topped this way" {
+  battlefield A: 2 "Swamp", 2 "Island"
+  hand A: "Starving Revenant"
+  library A: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Starving Revenant"
+  turn 1 A: surveil none top "Island", "Forest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert hand A contains "Forest"
+  assert life A 14
+}
+
+scenario "an ordered scry is one scry" {
+  battlefield A: "Chance-Met Elves", "Island"
+  hand A: "Preordain"
+  library A: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Preordain"
+  turn 1 A: scry none top "Island", "Forest"
+  run_to turn 1 postcombat_main
+  assert counters "Chance-Met Elves" +1/+1 1
+  assert hand A contains "Island"
+}
+
+# Spin into Myth on A's own creature, so B's library holds only the cards
+# set up (a card moved earlier in the resolution can't be named).
+scenario "fateseal 2 orders the opponent's top cards" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  hand A: "Spin into Myth"
+  library B: "Forest", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spin into Myth" targeting "Grizzly Bears"
+  turn 1 A: scry none top "Island", "Forest"
+  run_to turn 2 precombat_main
+  assert hand B contains "Island"
+  assert hand B lacks "Forest"
+}
+
+scenario "fateseal 2 to the bottom in order" {
+  battlefield A: 5 "Island", "Grizzly Bears"
+  hand A: "Spin into Myth"
+  library B: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spin into Myth" targeting "Grizzly Bears"
+  turn 1 A: scry "Island", "Forest" in order
+  run_to turn 2 precombat_main
+  assert hand B contains "Island"
+  assert hand B lacks "Forest"
+}
+
+scenario "scry 5 orders the cards kept from the line" {
+  battlefield A: 7 "Forest"
+  hand A: "Nissa's Revelation"
+  library A: "Forest", "Island", "Plains", "Swamp", "Grizzly Bears", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa's Revelation"
+  turn 1 A: scry none top "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+}

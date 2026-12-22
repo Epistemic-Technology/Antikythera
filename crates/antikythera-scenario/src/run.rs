@@ -116,6 +116,20 @@ pub fn run(pool: &Arc<CardPool>, sc: &Scenario) -> Report {
     }
 }
 
+/// What a fired `scry`/`surveil` line says of the order of its piles
+/// (`in order`, `top "X", "Y"`).
+#[derive(Clone)]
+struct ScryScript {
+    line: usize,
+    /// The cards going to the bottom in their order; empty, as they are.
+    bottom: Vec<String>,
+    /// The cards kept, from the top down; those not named after them.
+    top: Vec<String>,
+    /// More cards than one decision lists: the kept ones are ordered a
+    /// card at a time (`ChooseCard`).
+    each: bool,
+}
+
 #[allow(clippy::struct_excessive_bools)] // one flag per scripted cost choice
 struct Runner {
     engine: Engine,
@@ -125,6 +139,9 @@ struct Runner {
     /// at a time: the scripted line answering it and how many of its cards
     /// have gone down.
     down_progress: Option<(usize, usize)>,
+    /// The orders the `scry`/`surveil` line last answered gives its
+    /// piles, for the ordering decisions that follow it.
+    scry_script: Option<ScryScript>,
     decisions: u32,
     /// Targets still to be chosen for the spell being cast.
     pending_targets: Option<Vec<TargetRef>>,
@@ -312,6 +329,7 @@ impl Runner {
             engine: Engine::from_setup(pool.clone(), &setup),
             fired: vec![false; actions.len()],
             down_progress: None,
+            scry_script: None,
             actions,
             decisions: 0,
             pending_targets: None,
@@ -935,11 +953,32 @@ impl Runner {
         if let Some(c) = self.queued_choice(d)? {
             return Ok(c);
         }
+        // A scry's order is asked straight after its cards.
+        if !matches!(
+            d.kind,
+            DecisionKind::Scry { .. }
+                | DecisionKind::Surveil { .. }
+                | DecisionKind::ScryOrder { .. }
+                | DecisionKind::ChooseCard
+        ) {
+            self.scry_script = None;
+        }
         match d.kind {
             DecisionKind::Mulligan => Ok(index_of(d, &Choice::Keep).unwrap_or(0)),
             // Bottom nothing; keep everything on top; put nothing in the
             // graveyard; pay a counter's ransom.
             DecisionKind::Scry { .. } | DecisionKind::Surveil { .. } => self.choose_down(d, pos),
+            // The order of a scry's piles: as its line gives (`in order`,
+            // `top ...`); unscripted, as they are.
+            DecisionKind::ScryOrder { bottom } => self.choose_scry_order(d, bottom),
+            DecisionKind::ChooseCard
+                if self
+                    .scry_script
+                    .as_ref()
+                    .is_some_and(|s| s.each && !s.top.is_empty()) =>
+            {
+                self.choose_top_each(d)
+            }
             DecisionKind::Bottom => Ok(0),
             // What to sacrifice or return for an effect ("return another
             // permanent you control to its owner's hand", "sacrifice a
@@ -1480,6 +1519,7 @@ impl Runner {
         {
             return self.choose_down_each(d, pos, surveil);
         }
+        self.scry_script = None;
         let scripted = self.matching(
             d.player,
             pos,
@@ -1491,9 +1531,21 @@ impl Runner {
         };
         self.fired[i] = true;
         let a = self.actions[i].clone();
-        let Action::Down { cards, .. } = &a.action else {
+        let Action::Down {
+            cards,
+            in_order,
+            top,
+            ..
+        } = &a.action
+        else {
             unreachable!()
         };
+        self.scry_script = Some(ScryScript {
+            line: a.line,
+            bottom: if *in_order { cards.clone() } else { Vec::new() },
+            top: top.clone(),
+            each: false,
+        });
         let mut want: Vec<String> = cards.clone();
         want.sort();
         let found = d.options.iter().position(|c| match c {
@@ -1507,14 +1559,38 @@ impl Runner {
             }
             _ => false,
         });
-        found.map(idx_u32).ok_or_else(|| Failure {
+        let k = found.ok_or_else(|| Failure {
             line: a.line,
             message: format!(
                 "{} {cards:?} is not possible here; options: {}",
                 a.action.kind_name(),
                 self.describe_options(d)
             ),
-        })
+        })?;
+        // `top` names only cards kept: those looked at (the last option
+        // puts every one down) but not put down.
+        if !top.is_empty() {
+            let ids = |c: Option<&Choice>| match c {
+                Some(Choice::ScryBottom(ids) | Choice::SurveilGraveyard(ids)) => ids.clone(),
+                _ => Vec::new(),
+            };
+            let down = ids(d.options.get(k));
+            let mut kept: Vec<&str> = ids(d.options.last())
+                .into_iter()
+                .filter(|id| !down.contains(id))
+                .map(|id| self.state().name_of(id))
+                .collect();
+            for name in top {
+                let Some(at) = kept.iter().position(|n| *n == name.as_str()) else {
+                    return Err(Failure {
+                        line: a.line,
+                        message: format!("top {name:?} is not a card kept on top"),
+                    });
+                };
+                kept.remove(at);
+            }
+        }
+        Ok(idx_u32(k))
     }
 
     /// A scry or surveil asked a card at a time: the scripted line's
@@ -1533,18 +1609,27 @@ impl Runner {
                 let Some(&i) = scripted.first() else {
                     return Ok(0);
                 };
+                self.scry_script = None;
                 self.down_progress = Some((i, 0));
                 i
             }
         };
         let done = self.down_progress.map_or(0, |(_, n)| n);
         let a = self.actions[i].clone();
-        let Action::Down { cards, .. } = &a.action else {
+        let Action::Down { cards, top, .. } = &a.action else {
             unreachable!()
+        };
+        // The kept cards are then ordered from the line's `top`.
+        let script = ScryScript {
+            line: a.line,
+            bottom: Vec::new(),
+            top: top.clone(),
+            each: true,
         };
         let Some(want) = cards.get(done) else {
             self.fired[i] = true;
             self.down_progress = None;
+            self.scry_script = Some(script);
             return Ok(0);
         };
         let found = d.options.iter().position(|c| match c {
@@ -1559,6 +1644,7 @@ impl Runner {
                 if done + 1 == cards.len() {
                     self.fired[i] = true;
                     self.down_progress = None;
+                    self.scry_script = Some(script);
                 } else {
                     self.down_progress = Some((i, done + 1));
                 }
@@ -1573,6 +1659,66 @@ impl Runner {
                 ),
             }),
         }
+    }
+
+    /// The order of a scry's pile of up to four cards
+    /// (`DecisionKind::ScryOrder`): the first order whose cards begin with
+    /// those its line names for that pile; none named, as they are.
+    fn choose_scry_order(&mut self, d: &Decision, bottom: bool) -> Res<ChoiceId> {
+        let Some(script) = self.scry_script.clone() else {
+            return Ok(0);
+        };
+        // The bottom is asked first, then the top.
+        let want = if bottom {
+            script.bottom
+        } else {
+            self.scry_script = None;
+            script.top
+        };
+        if want.is_empty() {
+            return Ok(0);
+        }
+        let found = d.options.iter().position(|c| match c {
+            Choice::Order(ids) => {
+                ids.len() >= want.len()
+                    && ids
+                        .iter()
+                        .zip(&want)
+                        .all(|(id, w)| self.state().name_of(*id) == w.as_str())
+            }
+            _ => false,
+        });
+        found.map(idx_u32).ok_or_else(|| Failure {
+            line: script.line,
+            message: format!(
+                "the {} order {want:?} is not possible here; options: {}",
+                if bottom { "bottom" } else { "top" },
+                self.describe_options(d)
+            ),
+        })
+    }
+
+    /// The next card, from the top down, of the kept cards of a scry of
+    /// more than four, from its line's `top`.
+    fn choose_top_each(&mut self, d: &Decision) -> Res<ChoiceId> {
+        let Some(script) = self.scry_script.as_mut() else {
+            return Ok(0);
+        };
+        let want = script.top.remove(0);
+        let line = script.line;
+        if script.top.is_empty() {
+            self.scry_script = None;
+        }
+        let found = d.options.iter().position(|c| {
+            matches!(c, Choice::Target(Target::Object(id)) if self.state().name_of(*id) == want.as_str())
+        });
+        found.map(idx_u32).ok_or_else(|| Failure {
+            line,
+            message: format!(
+                "top {want:?} is not possible here; options: {}",
+                self.describe_options(d)
+            ),
+        })
     }
 
     /// What `choose` may name besides the option's description: the card
@@ -4476,6 +4622,7 @@ impl Runner {
             Choice::X(n) => format!("X = {n}"),
             Choice::ScryBottom(ids) => format!("bottom {}", self.describe_ids(ids)),
             Choice::SurveilGraveyard(ids) => format!("graveyard {}", self.describe_ids(ids)),
+            Choice::Order(ids) => format!("order {}", self.describe_ids(ids)),
             Choice::Sacrifice(id) => format!("sacrifice {}", self.describe_ids(&[*id])),
             Choice::AttackTarget(t) => format!("attack {}", self.describe_target(*t)),
             Choice::KeepLegend { def, age, .. } => {
