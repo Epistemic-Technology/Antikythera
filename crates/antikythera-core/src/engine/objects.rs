@@ -3114,7 +3114,9 @@ impl GameState {
             }
         }
         if lifelink && let Some(c) = controller {
+            let was = self.life_source.replace(source);
             self.gain_life(c, amount);
+            self.life_source = was;
         }
     }
 
@@ -3800,6 +3802,10 @@ impl GameState {
         }
         if !back.is_empty() {
             self.cbump();
+            // "Whenever ... phases in" (King of the Oathbreakers).
+            for id in &back {
+                self.emit(crate::event::Event::PhasedIn { obj: *id });
+            }
         }
         back
     }

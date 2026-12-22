@@ -11538,6 +11538,9 @@ impl Compiler<'_> {
                 TriggerSpec::Dies(self.trigger_obj(o))
             }
             Trigger::DiesOrExiled(o, _) => TriggerSpec::DiesOrExiled(self.trigger_obj(o)),
+            Trigger::ExiledFromBattlefield(o) => {
+                TriggerSpec::ExiledFromBattlefield(self.trigger_obj(o))
+            }
             Trigger::EveryStep(step) => TriggerSpec::BeginningOfStep {
                 step: *step,
                 whose: Who::Any,
@@ -11674,6 +11677,10 @@ impl Compiler<'_> {
                 TriggerSpec::DealsCombatDamageToPlayer(self.trigger_obj(o))
             }
             Trigger::GainsLife { whose } => TriggerSpec::GainsLife { whose: *whose },
+            Trigger::GainsLifeFrom { whose, filter } => TriggerSpec::GainsLifeFrom {
+                whose: *whose,
+                filter: self.filter(filter),
+            },
             Trigger::LosesLife { whose } => TriggerSpec::LosesLife { whose: *whose },
             Trigger::LosesLifeFirst { whose } => TriggerSpec::LosesLifeFirst { whose: *whose },
             Trigger::SurveilsFirst { whose } => TriggerSpec::SurveilsFirst { whose: *whose },
@@ -11802,9 +11809,14 @@ impl Compiler<'_> {
                 to: *to,
                 combat: *combat,
             },
-            Trigger::DealsDamageTo { obj, filter } => TriggerSpec::DealsDamageTo {
+            Trigger::DealsDamageTo {
+                obj,
+                filter,
+                combat,
+            } => TriggerSpec::DealsDamageTo {
                 what: self.trigger_obj(obj),
                 filter: self.filter(filter),
+                combat: *combat,
             },
             Trigger::CastsFiltered {
                 whose,
@@ -11999,6 +12011,9 @@ impl Compiler<'_> {
             Trigger::OpponentAttacksYourPlaneswalker => {
                 TriggerSpec::OpponentAttacksYourPlaneswalker
             }
+            Trigger::OpponentAttacksYourPlaneswalkers => {
+                TriggerSpec::OpponentAttacksYourPlaneswalkers
+            }
             Trigger::PlayersAttacked { whose, each } => TriggerSpec::PlayersAttacked {
                 whose: *whose,
                 each: *each,
@@ -12058,6 +12073,7 @@ impl Compiler<'_> {
                 cards: *cards,
                 library: library.as_ref().map(|f| self.filter(f)),
             },
+            Trigger::CardsToExile => TriggerSpec::CardsToExile,
             Trigger::ThisAttachment { attached } => TriggerSpec::ThisAttachment {
                 attached: *attached,
             },
@@ -12074,6 +12090,7 @@ impl Compiler<'_> {
             Trigger::Crews(o) => TriggerSpec::Crews(self.trigger_obj(o)),
             Trigger::BecomesSaddled(o) => TriggerSpec::BecomesSaddled(self.trigger_obj(o)),
             Trigger::BecomesCrewed(o) => TriggerSpec::BecomesCrewed(self.trigger_obj(o)),
+            Trigger::PhasesIn(o) => TriggerSpec::PhasesIn(self.trigger_obj(o)),
             Trigger::CyclesFirst => TriggerSpec::CyclesFirst,
             Trigger::CreatesToken(f) => TriggerSpec::CreatesToken(self.filter(f)),
             Trigger::CreatureExploits { exploiter, victim } => TriggerSpec::CreatureExploits {
@@ -15072,7 +15089,14 @@ impl Compiler<'_> {
                 }
                 other => {
                     let expanded = expand_mechanic(other);
-                    return self.ability(&expanded);
+                    let mut def = self.ability(&expanded)?;
+                    // "Whenever you activate this creature's outlast
+                    // ability" (`ActivationKind::OutlastThis`) knows the
+                    // ability by its text.
+                    if let (Mechanic::Outlast(_), AbilityDef::Activated(ab)) = (other, &mut def) {
+                        ab.text = render::ability_text(self.card, a, self.lookup);
+                    }
+                    return Ok(def);
                 }
             },
             Ability::CombatTax {

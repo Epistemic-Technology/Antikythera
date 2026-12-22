@@ -1,0 +1,9 @@
+card "Evershrike" {
+  oracle_id 9f148f1f-53c5-477d-ba91-a2415db65adf
+  cost {3}{W/B}{W/B}
+  type Creature — Elemental Spirit
+  pt 2/2
+  keywords flying
+  static this: +2/+2 count each Aura attached to this
+  activated {X}{W/B}{W/B}, from graveyard: return this to battlefield; you may put Aura card with mana value at most x from hand onto battlefield attached to it; if you don't, exile this creature
+}

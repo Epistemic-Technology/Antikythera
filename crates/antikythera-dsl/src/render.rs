@@ -4734,6 +4734,7 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::Opponent
             | TargetSpec::OpponentOrPlaneswalker => "player".to_string(),
             TargetSpec::PermanentOrPlayer => "permanent or player".to_string(),
+            TargetSpec::CreatureOrPlayer => "creature or player".to_string(),
             TargetSpec::Land => "land".to_string(),
             TargetSpec::ArtifactCreatureOrLand
             | TargetSpec::ArtifactOrEnchantment
@@ -4861,6 +4862,7 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::Creature | TargetSpec::CreatureWithSubtype(_) => "target creature",
         TargetSpec::PlayerOrPlaneswalker => "target player or planeswalker",
         TargetSpec::PlayerOrBattle => "target player or battle",
+        TargetSpec::CreatureOrPlayer => "target creature or player",
         TargetSpec::OpponentOrBattle => "target opponent or battle",
         TargetSpec::OtherBattleOrOpponent => "another target battle or opponent",
         TargetSpec::PermanentOrPlayer => "target permanent or player",
@@ -32710,7 +32712,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             filter_a(b, ctx.card)
         ),
         // Otherwise only batched (`Trigger::Batch`).
-        Trigger::PutIntoExile { .. } | Trigger::PutIntoGraveyards(_) => {
+        Trigger::PutIntoExile { .. } | Trigger::PutIntoGraveyards(_) | Trigger::CardsToExile => {
             trigger_text(&Trigger::Batch(Box::new(t.clone())), ctx, next)
         }
         // "When you next cast an instant or sorcery spell" (the delayed
@@ -32726,6 +32728,22 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             .replacen("whenever you activate", "when you next activate", 1),
         // CR 603.2c.
         Trigger::Batch(inner) => match &**inner {
+            // "Whenever this creature deals damage to one or more
+            // creatures" (Briarbridge Patrol).
+            Trigger::DealsDamageTo {
+                obj,
+                filter,
+                combat,
+            } => {
+                let s = format!(
+                    "whenever {} deals {}damage to one or more {}",
+                    trigger_subject(obj, ctx),
+                    if *combat { "combat " } else { "" },
+                    filter_phrase(filter, ctx.card, true)
+                );
+                ctx.source_mentioned = false;
+                s
+            }
             // "Whenever you discard one or more artifact cards" (Urza,
             // Powerstone Prodigy).
             Trigger::Discards { whose, filter: f } => format!(
@@ -32811,6 +32829,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             Trigger::DiscardsBatch { .. } => {
                 "whenever one or more players discard one or more cards".to_string()
             }
+            Trigger::CardsToExile => "whenever one or more cards are put into exile".to_string(),
             Trigger::YouTap(f) => format!(
                 "whenever you tap one or more {}",
                 controller_first(f, filter_phrase(f, ctx.card, true))
@@ -32978,7 +32997,14 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             // "Whenever a creature dies or a creature card is put into a
             // graveyard from a library" (Dreadhound): an adjective shared by
             // two different nouns isn't a shared subject.
-            if k >= 2 && k < wb.len() && !matches!(wb[k], "card" | "cards") {
+            // "Whenever a permanent you control transforms or a permanent
+            // you control enters transformed" (Corruption of Towashi):
+            // Oracle repeats the subject.
+            if k >= 2
+                && k < wb.len()
+                && !matches!(wb[k], "card" | "cards")
+                && !rb.ends_with(" enters transformed")
+            {
                 format!("{head} {ra} or {}", wb[k..].join(" "))
             } else {
                 format!("{head} {ra} or {rb}")
@@ -33315,6 +33341,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::OpponentAttacksYourPlaneswalker => {
             "whenever an opponent attacks a planeswalker you control with one or more creatures".to_string()
         }
+        // Mila, Crafty Companion.
+        Trigger::OpponentAttacksYourPlaneswalkers => {
+            "whenever an opponent attacks one or more planeswalkers you control".to_string()
+        }
         Trigger::PlayersAttacked { whose, each } => {
             crate::format::players_attacked_words(*whose, *each).to_string()
         }
@@ -33502,6 +33532,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         ),
         // "Whenever this Vehicle becomes crewed" (Mobilizer Mech).
         Trigger::BecomesCrewed(o) => format!("whenever {} becomes crewed", trigger_subject(o, ctx)),
+        Trigger::PhasesIn(o) => format!("whenever {} phases in", trigger_subject(o, ctx)),
         // "Whenever a creature you control exploits a nontoken creature"
         // (Skull Skaab).
         Trigger::CreatureExploits { exploiter, victim } => format!(
@@ -33591,6 +33622,11 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 "leave the battlefield"
             }
         ),
+        // "When Urza's Sylex is put into exile from the battlefield".
+        Trigger::ExiledFromBattlefield(o) => format!(
+            "when {} is put into exile from the battlefield",
+            trigger_subject(o, ctx)
+        ),
         Trigger::DiesOrExiled(o, from_bf) => {
             let dies = trigger_text(&Trigger::Dies(o.clone()), ctx, next);
             format!(
@@ -33644,6 +33680,19 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             };
             format!(
                 "whenever {} enters tapped",
+                trigger_subject(&TriggerObj::Filter(g), ctx)
+            )
+        }
+        // "... or a permanent you control enters transformed" (Corruption
+        // of Towashi).
+        Trigger::Enters(TriggerObj::Filter(f)) if f.enters_transformed => {
+            let mut g = Filter {
+                enters_transformed: false,
+                ..f.clone()
+            };
+            g.status.transformed = false;
+            format!(
+                "whenever {} enters transformed",
                 trigger_subject(&TriggerObj::Filter(g), ctx)
             )
         }
@@ -34142,6 +34191,16 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             Who::Opponents => "whenever an opponent gains life".to_string(),
             Who::Any => "whenever a player gains life".to_string(),
         },
+        // "Whenever a white instant or sorcery spell causes you to gain
+        // life" (Firesong and Sunspeaker).
+        Trigger::GainsLifeFrom { filter, .. } => {
+            let s = if filter.types.is_empty() && filter.any_types.is_empty() {
+                bare_spell(filter, ctx.card)
+            } else {
+                format!("{} spell", filter_phrase(filter, ctx.card, false))
+            };
+            format!("whenever {} causes you to gain life", with_article(&s))
+        }
         Trigger::LosesLife { whose } => match whose {
             Who::You => "whenever you lose life".to_string(),
             Who::Opponents => "whenever an opponent loses life".to_string(),
@@ -34365,7 +34424,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 trigger_subject(o, ctx)
             )
         }
-        Trigger::DealsDamageTo { obj, filter } => {
+        Trigger::DealsDamageTo { obj, filter, .. } => {
             let s = format!(
                 "whenever {} deals damage to {}",
                 trigger_subject(obj, ctx),

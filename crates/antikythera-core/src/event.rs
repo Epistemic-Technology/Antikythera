@@ -65,6 +65,10 @@ pub enum Event {
     BecameCrewed {
         obj: ObjId,
     },
+    /// A permanent phased in (CR 702.26a).
+    PhasedIn {
+        obj: ObjId,
+    },
     /// `creature` exploited `victim`: sacrificed it to its exploit
     /// trigger (CR 702.110b); emitted just before the sacrifice.
     Exploited {
@@ -523,6 +527,7 @@ impl Event {
             | Event::Crewed { .. }
             | Event::BecameSaddled { .. }
             | Event::BecameCrewed { .. }
+            | Event::PhasedIn { .. }
             | Event::Activated { .. }
             | Event::Transformed { .. }
             | Event::Countered { .. }

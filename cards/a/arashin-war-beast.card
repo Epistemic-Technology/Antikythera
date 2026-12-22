@@ -1,0 +1,7 @@
+card "Arashin War Beast" {
+  oracle_id 75c81ce4-ca1d-464a-bb39-e568f8ebf71f
+  cost {5}{G}{G}
+  type Creature — Beast
+  pt 6/6
+  triggered whenever this deals combat damage to one or more blocking creature: manifest
+}

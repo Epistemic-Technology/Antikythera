@@ -512,6 +512,7 @@ impl Decompiler<'_> {
             each: false,
             enters_under: false,
             enters_tapped: false,
+            enters_transformed: false,
             status: f.status,
             counter_many: false,
             counter_some: false,
@@ -4358,6 +4359,9 @@ impl Decompiler<'_> {
             TriggerSpec::ExiledWhileCrafting => Trigger::ExiledWhileCrafting,
             TriggerSpec::ReturnedToHand(o) => Trigger::ReturnedToHand(self.trigger_obj(o)),
             TriggerSpec::DiesOrExiled(o) => Trigger::DiesOrExiled(self.trigger_obj(o), false),
+            TriggerSpec::ExiledFromBattlefield(o) => {
+                Trigger::ExiledFromBattlefield(self.trigger_obj(o))
+            }
             TriggerSpec::Blocks(o) => Trigger::Blocks(self.trigger_obj(o)),
             TriggerSpec::BlocksMany(o, n) => Trigger::BlocksMany(self.trigger_obj(o), *n),
             TriggerSpec::CreaturesBlock => Trigger::CreaturesBlock,
@@ -4379,6 +4383,10 @@ impl Decompiler<'_> {
                 Trigger::DealsCombatDamageToPlayer(self.trigger_obj(o))
             }
             TriggerSpec::GainsLife { whose } => Trigger::GainsLife { whose: *whose },
+            TriggerSpec::GainsLifeFrom { whose, filter } => Trigger::GainsLifeFrom {
+                whose: *whose,
+                filter: Box::new(self.filter(filter)),
+            },
             TriggerSpec::LosesLife { whose } => Trigger::LosesLife { whose: *whose },
             TriggerSpec::LosesLifeFirst { whose } => Trigger::LosesLifeFirst { whose: *whose },
             TriggerSpec::SurveilsFirst { whose } => Trigger::SurveilsFirst { whose: *whose },
@@ -4491,9 +4499,14 @@ impl Decompiler<'_> {
                 to: *to,
                 combat: *combat,
             },
-            TriggerSpec::DealsDamageTo { what, filter } => Trigger::DealsDamageTo {
+            TriggerSpec::DealsDamageTo {
+                what,
+                filter,
+                combat,
+            } => Trigger::DealsDamageTo {
                 obj: self.trigger_obj(what),
                 filter: Box::new(self.filter(filter)),
+                combat: *combat,
             },
             TriggerSpec::CastsFiltered {
                 whose,
@@ -4659,6 +4672,9 @@ impl Decompiler<'_> {
             TriggerSpec::OpponentAttacksYourPlaneswalker => {
                 Trigger::OpponentAttacksYourPlaneswalker
             }
+            TriggerSpec::OpponentAttacksYourPlaneswalkers => {
+                Trigger::OpponentAttacksYourPlaneswalkers
+            }
             TriggerSpec::PlayersAttacked { whose, each } => Trigger::PlayersAttacked {
                 whose: *whose,
                 each: *each,
@@ -4728,6 +4744,7 @@ impl Decompiler<'_> {
                 cards: *cards,
                 library: library.as_ref().map(|f| Box::new(self.filter(f))),
             },
+            TriggerSpec::CardsToExile => Trigger::CardsToExile,
             TriggerSpec::ThisAttachment { attached } => Trigger::ThisAttachment {
                 attached: *attached,
             },
@@ -4747,6 +4764,7 @@ impl Decompiler<'_> {
             TriggerSpec::Crews(o) => Trigger::Crews(self.trigger_obj(o)),
             TriggerSpec::BecomesSaddled(o) => Trigger::BecomesSaddled(self.trigger_obj(o)),
             TriggerSpec::BecomesCrewed(o) => Trigger::BecomesCrewed(self.trigger_obj(o)),
+            TriggerSpec::PhasesIn(o) => Trigger::PhasesIn(self.trigger_obj(o)),
             TriggerSpec::CyclesFirst => Trigger::CyclesFirst,
             TriggerSpec::CreatesToken(f) => Trigger::CreatesToken(self.filter(f)),
             TriggerSpec::CreatureExploits { exploiter, victim } => Trigger::CreatureExploits {

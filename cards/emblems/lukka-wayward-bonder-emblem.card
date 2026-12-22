@@ -1,0 +1,3 @@
+emblem "Lukka, Wayward Bonder emblem" {
+  triggered whenever creature you control enters: it bites any target
+}

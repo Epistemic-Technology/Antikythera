@@ -9432,3 +9432,18 @@ player) pairs.
 | `search library of each player, nonland card to exile; cast free all spell from among those cards` | "For each player, search that player's library for a nonland card and exile it, then that player shuffles. You may cast those cards without paying their mana costs." (Jace, Architect of Thought): the searcher chooses in each library in turn order. |
 | `any opponent may have you put that card into graveyard; if a player does, this deals count equal mana value of that card damage to that player; otherwise, put that card into hand` | "Any opponent may have you put that card into your graveyard. If a player does, this creature deals damage to that player equal to that card's mana value. Otherwise, put that card into your hand." (Sin Prodder): after `any opponent may`, `that player` is the player who did. |
 | `impulse 3 remains spells if card is creature and you control Lukka planeswalker` | "Exile the top three cards of your library. Creature cards exiled this way gain \"You may cast this card from exile as long as you control a Lukka planeswalker.\"" (Lukka, Coppercoat Outcast): both conditions judged whenever a card could be cast. |
+
+### Triggers added for Modern (push-2-triggered-a)
+
+| DSL | Meaning |
+|---|---|
+| `whenever you get one or more energy: this deals that much damage to any target` | "Whenever you get one or more {E}, this enchantment deals that much damage to any target." (Aether Revolt): `that much` is the energy got (CR 107.14). |
+| `whenever one or more cards are put into exile during your turn` | Stonebinder's Familiar (CR 603.2c, 111.1): once for the cards (not tokens) put into exile together from any zone; `during your turn` and `once each turn` as for any trigger. |
+| `whenever you activate this creature's outlast ability` | Herald of Anafenza (CR 702.107): the source's own `outlast` ability, not another creature's. |
+| `whenever this deals damage to one or more creature`, `whenever this deals combat damage to one or more blocking creature` | "Whenever this creature deals damage to one or more creatures" (Briarbridge Patrol), "... deals combat damage to one or more blocking creatures" (Arashin War Beast; CR 603.2c): once for the matching permanents dealt damage at once (first-strike and regular damage are two events); `combat` only combat damage. |
+| `whenever this or Spirit you control phases in` | "Whenever King of the Oathbreakers or another Spirit you control phases in" (CR 702.26a): the permanent that phased in, with its controller's other permanents, as the untap step begins; the triggering object ("it"). |
+| `whenever an opponent attacks one or more planeswalkers you control` | Mila, Crafty Companion (CR 508.1): once for a declaration in which an opponent's creatures attack any of the controller's planeswalkers, however many; the attacking player is `that player`. |
+| `when this is put into exile from battlefield` | "When Urza's Sylex is put into exile from the battlefield" (CR 603.6c, 603.10a): the source leaves the battlefield for exile (as a cost too). |
+| `whenever permanent you control enters transformed` | "Whenever a permanent you control enters transformed" (Corruption of Towashi; CR 712.14): it enters with its back face up. |
+| `whenever white instant or sorcery spell causes you to gain life` | Firesong and Sunspeaker: you gain life from the damage of a source with lifelink matching the filter (CR 702.15b), or as a matching spell resolves; a triggered ability of the spell's card doesn't count. Once per life-gain event. |
+| `target creature or player` | The older Oracle wording: a creature or a player, never a planeswalker or battle. |

@@ -855,6 +855,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
         TargetSpec::PlayerOrPlaneswalker,
     ),
     (&["player", "or", "battle"], TargetSpec::PlayerOrBattle),
+    (&["creature", "or", "player"], TargetSpec::CreatureOrPlayer),
     (
         &["permanent", "or", "player"],
         TargetSpec::PermanentOrPlayer,
@@ -7395,6 +7396,7 @@ impl P {
                         }
                         | Trigger::Dies(TriggerObj::This)
                         | Trigger::DiesOrExiled(TriggerObj::This, _)
+                        | Trigger::ExiledFromBattlefield(TriggerObj::This)
                         | Trigger::Leaves(TriggerObj::This)
                         | Trigger::TurnedFaceUp(TriggerObj::This)
                         | Trigger::CastThis { .. }
@@ -35349,6 +35351,8 @@ impl P {
                 ActivationKind::NonManaOf(mask)
             } else if self.eat_words(&["a", "boast", "ability"]) {
                 ActivationKind::Boast
+            } else if self.eat_words(&["this", "creature's", "outlast", "ability"]) {
+                ActivationKind::OutlastThis
             } else if self.eat_words(&["an", "ability", "of", "a", "creature"]) {
                 ActivationKind::OfCreature
             } else if self.eat_words(&[
@@ -36074,6 +36078,21 @@ impl P {
                 return Ok(Trigger::PlayersAttacked { whose, each });
             }
         }
+        // "Whenever an opponent attacks one or more planeswalkers you
+        // control" (Mila, Crafty Companion).
+        if self.eat_words(&[
+            "an",
+            "opponent",
+            "attacks",
+            "one",
+            "or",
+            "more",
+            "planeswalkers",
+            "you",
+            "control",
+        ]) {
+            return Ok(Trigger::OpponentAttacksYourPlaneswalkers);
+        }
         // "Whenever an opponent attacks a planeswalker you control with
         // one or more creatures" (Oath of Kaya).
         if self.eat_words(&[
@@ -36762,6 +36781,16 @@ impl P {
         {
             return Ok(Trigger::OwnedByAnotherToGraveyard(f.clone()));
         }
+        // "Whenever a white instant or sorcery spell causes you to gain
+        // life" (Firesong and Sunspeaker).
+        if let TriggerObj::Filter(f) = &obj
+            && self.eat_words(&["spell", "causes", "you", "to", "gain", "life"])
+        {
+            return Ok(Trigger::GainsLifeFrom {
+                whose: Who::You,
+                filter: Box::new(f.clone()),
+            });
+        }
         // "a creature enters from your graveyard".
         if let TriggerObj::Filter(f) = &obj
             && self.eat_words(&["enters", "from", "your", "graveyard"])
@@ -36955,6 +36984,14 @@ impl P {
                 library: None,
             }))));
         }
+        // "Whenever one or more cards are put into exile during your
+        // turn" (Stonebinder's Familiar): from anywhere.
+        if self.at_words(&["one", "or", "more", "cards", "are", "put", "into", "exile"])
+            && self.word_at(8).as_deref() != Some("from")
+        {
+            self.pos += 8;
+            return Ok(Some(Trigger::Batch(Box::new(Trigger::CardsToExile))));
+        }
         if !self.at_words(&["one", "or", "more"])
             || !(3..12).any(|k| self.word_at(k).as_deref() == Some("andor"))
             || !(4..24).any(|k| {
@@ -37103,6 +37140,17 @@ impl P {
                 }
                 _ => self.fail("`enters tapped` takes a filter without `tapped`"),
             },
+            // "a permanent you control enters transformed" (Corruption of
+            // Towashi): judged as it enters.
+            "enters" if self.at_word("transformed") => match obj {
+                TriggerObj::Filter(mut f) if !f.status.transformed => {
+                    self.pos += 1;
+                    f.status.transformed = true;
+                    f.enters_transformed = true;
+                    Ok(Trigger::Enters(TriggerObj::Filter(f)))
+                }
+                _ => self.fail("`enters transformed` takes a filter without `transformed`"),
+            },
             "enters" => Ok(Trigger::Enters(obj)),
             "dies" if self.at_words(&["or", "is", "put", "into", "exile"]) => {
                 self.pos += 5;
@@ -37166,6 +37214,12 @@ impl P {
             "saddles" if self.at_words(&["a", "Mount", "or", "crews", "a", "Vehicle"]) => {
                 self.pos += 6;
                 Ok(Trigger::CrewsOrSaddles(obj))
+            }
+            // CR 702.26a: "Whenever this creature or another Spirit you
+            // control phases in".
+            "phases" if self.at_word("in") => {
+                self.pos += 1;
+                Ok(Trigger::PhasesIn(obj))
             }
             // CR 702.122b: "Whenever this Vehicle becomes crewed".
             "becomes" if obj == TriggerObj::This && self.at_word("crewed") => {
@@ -37283,6 +37337,13 @@ impl P {
                     from: antikythera_core::state::Zone::Library,
                     named,
                 })
+            }
+            // "When Urza's Sylex is put into exile from the battlefield".
+            "is" if obj == TriggerObj::This
+                && self.at_words(&["put", "into", "exile", "from", "battlefield"]) =>
+            {
+                self.pos += 5;
+                Ok(Trigger::ExiledFromBattlefield(obj))
             }
             "is" => {
                 self.expect_words(&["put", "into", "a", "graveyard"])?;
@@ -37464,6 +37525,19 @@ impl P {
                     self.pos += 3;
                     antikythera_core::card::DamageTo::ThatPlayer
                 } else if self.eat_word("to") {
+                    // "Whenever this creature deals damage to one or more
+                    // creatures" (Briarbridge Patrol), "... deals combat
+                    // damage to one or more blocking creatures" (Arashin
+                    // War Beast; CR 603.2c): once for the creatures dealt
+                    // damage at once.
+                    if self.eat_words(&["one", "or", "more"]) {
+                        let filter = Box::new(self.filter()?);
+                        return Ok(Trigger::Batch(Box::new(Trigger::DealsDamageTo {
+                            obj,
+                            filter,
+                            combat,
+                        })));
+                    }
                     self.eat_word("a");
                     self.eat_word("an");
                     // "deals damage to a player or planeswalker" (Vraska,
@@ -37482,7 +37556,11 @@ impl P {
                     ) && !matches!(self.peek_at(1), Some(Tok::Word(w)) if w != "if" && w != "while");
                     if !combat && !simple {
                         let filter = Box::new(self.filter()?);
-                        return Ok(Trigger::DealsDamageTo { obj, filter });
+                        return Ok(Trigger::DealsDamageTo {
+                            obj,
+                            filter,
+                            combat: false,
+                        });
                     }
                     match self.word()?.as_str() {
                         "creature" => antikythera_core::card::DamageTo::Creature,
@@ -40265,6 +40343,12 @@ fn no_trigger_amount(t: &Trigger) -> bool {
         // enchantment." (Font of Agonies).
         | Trigger::Acts {
             action: antikythera_core::card::KeywordAction::PayLife,
+            ..
+        }
+        // "Whenever you get one or more {E}, this enchantment deals that
+        // much damage to any target." (Aether Revolt): the energy got.
+        | Trigger::Acts {
+            action: antikythera_core::card::KeywordAction::GetEnergy,
             ..
         }
         | Trigger::OneOrMoreAttack(..)

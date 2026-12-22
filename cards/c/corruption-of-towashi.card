@@ -1,0 +1,7 @@
+card "Corruption of Towashi" {
+  oracle_id 242c39b4-5ef0-469a-a852-738f79d93bd6
+  cost {4}{U}
+  type Enchantment
+  triggered when this enters: incubate 4
+  triggered do once each turn whenever permanent you control transforms or whenever permanent you control enters transformed: you may draw 1 card
+}

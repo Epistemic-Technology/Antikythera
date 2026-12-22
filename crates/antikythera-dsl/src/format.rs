@@ -10925,6 +10925,7 @@ pub fn natural_when(t: &Trigger) -> bool {
             | Trigger::BecomesLevel(_)
             | Trigger::Dies(TriggerObj::This)
             | Trigger::DiesOrExiled(TriggerObj::This, _)
+            | Trigger::ExiledFromBattlefield(TriggerObj::This)
             | Trigger::Leaves(TriggerObj::This)
             | Trigger::LosesControl(TriggerObj::This)
             | Trigger::ChosenLeaves
@@ -11183,6 +11184,7 @@ pub fn activates_words(whose: Who, kind: antikythera_core::card::ActivationKind)
             return format!("{who} an ability of {article} {list}{tail}");
         }
         K::Boast => "a boast ability",
+        K::OutlastThis => "this creature's outlast ability",
         K::OfEquippedNonMana => {
             return "an ability of equipped creature is activated, if it isn't a mana ability"
                 .to_string();
@@ -11310,7 +11312,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             library: None,
         } => format!("whenever a {} is exiled from the battlefield", filter(b)),
         // Otherwise only batched (`Trigger::Batch`).
-        Trigger::PutIntoExile { .. } => {
+        Trigger::PutIntoExile { .. } | Trigger::CardsToExile => {
             trigger_text(&Trigger::Batch(Box::new(t.clone())), next)
         }
         Trigger::Next(inner)
@@ -11324,6 +11326,16 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         }
         Trigger::Next(inner) => trigger_text(inner, next).replacen("whenever", "when next", 1),
         Trigger::Batch(inner) => match &**inner {
+            Trigger::DealsDamageTo {
+                obj,
+                filter: f,
+                combat,
+            } => format!(
+                "whenever {} deals {}damage to one or more {}",
+                trigger_obj(obj),
+                if *combat { "combat " } else { "" },
+                filter(f)
+            ),
             Trigger::Discards { whose, filter: f } => format!(
                 "whenever {} one or more {} cards",
                 discards_words(*whose),
@@ -11352,6 +11364,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 "whenever one or more players discard one or more cards".to_string()
             }
             Trigger::YouTap(f) => format!("whenever you tap one or more {}", filter(f)),
+            Trigger::CardsToExile => "whenever one or more cards are put into exile".to_string(),
             Trigger::PutIntoExile {
                 battlefield: None,
                 graveyard: Some(_),
@@ -11454,6 +11467,14 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             };
             format!("whenever {} enters tapped", filter(&g))
         }
+        Trigger::Enters(TriggerObj::Filter(f)) if f.enters_transformed => {
+            let mut g = Filter {
+                enters_transformed: false,
+                ..f.clone()
+            };
+            g.status.transformed = false;
+            format!("whenever {} enters transformed", filter(&g))
+        }
         Trigger::Enters(o) => format!("whenever {} enters", trigger_obj(o)),
         Trigger::Dies(o) => format!("whenever {} dies", trigger_obj(o)),
         Trigger::PutInGraveyard {
@@ -11470,6 +11491,12 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         ),
         Trigger::EachPlayersEndStep => "at beginning of each player's end step".to_string(),
         Trigger::EachPlayersCombat => "at beginning of each player's combat".to_string(),
+        Trigger::ExiledFromBattlefield(o) => {
+            format!(
+                "whenever {} is put into exile from battlefield",
+                trigger_obj(o)
+            )
+        }
         Trigger::DiesOrExiled(o, from_bf) => {
             format!(
                 "whenever {} dies or is put into exile{}",
@@ -11692,6 +11719,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             Who::You => "whenever you roll dice".to_string(),
             _ => "whenever a player rolls dice".to_string(),
         },
+        Trigger::GainsLifeFrom { filter: f, .. } => {
+            format!("whenever {} spell causes you to gain life", filter(f))
+        }
         Trigger::GainsLife { whose } => match whose {
             Who::You => "whenever you gain life".to_string(),
             Who::Opponents => "whenever an opponent gains life".to_string(),
@@ -11886,7 +11916,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::DealtCombatDamage(o) => {
             format!("whenever {} is dealt combat damage", trigger_obj(o))
         }
-        Trigger::DealsDamageTo { obj, filter: f } => {
+        Trigger::DealsDamageTo { obj, filter: f, .. } => {
             format!(
                 "whenever {} deals damage to {}",
                 trigger_obj(obj),
@@ -12272,6 +12302,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             filter(f)
         ),
         Trigger::OpponentAttacksYourPlaneswalker => "whenever an opponent attacks a planeswalker you control with one or more creatures".to_string(),
+        Trigger::OpponentAttacksYourPlaneswalkers => {
+            "whenever an opponent attacks one or more planeswalkers you control".to_string()
+        }
         Trigger::PlayersAttacked { whose, each } => {
             crate::format::players_attacked_words(*whose, *each).to_string()
         }
@@ -12391,6 +12424,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             trigger_obj(o)
         ),
         Trigger::BecomesCrewed(o) => format!("whenever {} becomes crewed", trigger_obj(o)),
+        Trigger::PhasesIn(o) => format!("whenever {} phases in", trigger_obj(o)),
         Trigger::CyclesFirst => "whenever you cycle another card first time each turn".to_string(),
         Trigger::CreatesToken(f) => format!("whenever you create a {}", filter(f)),
         Trigger::CreatureExploits { exploiter, victim } => format!(

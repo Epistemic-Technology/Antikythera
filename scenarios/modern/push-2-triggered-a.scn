@@ -1,0 +1,369 @@
+# Modern cards from the triggered abilities backlog, second pass, part a
+# (push-2-triggered-a).
+
+scenario "Aether Revolt deals damage equal to the energy you get" {
+  battlefield A: "Aether Revolt", 2 "Forest"
+  hand A: "Servant of the Conduit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Servant of the Conduit"
+  turn 1 A: trigger "Aether Revolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert energy A 2
+  assert life B 18
+}
+
+scenario "Aether Revolt adds 2 to noncombat damage after a permanent of yours left" {
+  battlefield A: "Aether Revolt", "Grizzly Bears", "Plains", "Mountain"
+  hand A: "Path to Exile", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "Aether Revolt adds nothing when no permanent of yours left" {
+  battlefield A: "Aether Revolt", "Mountain"
+  battlefield B: "Grizzly Bears", "Plains"
+  hand A: "Lightning Bolt"
+  hand B: "Path to Exile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "Stonebinder's Familiar grows once a turn for cards exiled during your turn" {
+  battlefield A: "Stonebinder's Familiar", 2 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: 2 "Path to Exile"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Path to Exile" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Path to Exile" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Hill Giant"
+  assert counters "Stonebinder's Familiar" +1/+1 1
+}
+
+scenario "Stonebinder's Familiar doesn't grow during an opponent's turn" {
+  battlefield A: "Stonebinder's Familiar", "Grizzly Bears"
+  battlefield B: "Plains"
+  hand B: "Path to Exile"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Path to Exile" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert counters "Stonebinder's Familiar" +1/+1 0
+}
+
+scenario "Herald of Anafenza makes a Warrior when its outlast ability is activated" {
+  battlefield A: "Herald of Anafenza", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Herald of Anafenza"
+  run_to turn 1 postcombat_main
+  assert counters "Herald of Anafenza" +1/+1 1
+  assert battlefield A contains "Warrior"
+}
+
+scenario "Herald of Anafenza ignores another creature's outlast" {
+  battlefield A: "Herald of Anafenza", "Salt Road Patrol", 2 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Salt Road Patrol"
+  run_to turn 1 postcombat_main
+  assert counters "Salt Road Patrol" +1/+1 1
+  assert battlefield A lacks "Warrior"
+}
+
+scenario "Arashin War Beast manifests once for damage to two blockers" {
+  battlefield A: "Arashin War Beast"
+  battlefield B: 2 "Grizzly Bears"
+  library A: "Island", "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Arashin War Beast"
+  turn 1 B: block "Arashin War Beast" with "Grizzly Bears"
+  turn 1 B: block "Arashin War Beast" with "Grizzly Bears"
+  turn 1 A: assign "Arashin War Beast" to "Grizzly Bears" 3, "Grizzly Bears" 3
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 2 "Grizzly Bears"
+  assert library A count 2
+}
+
+scenario "Arashin War Beast doesn't manifest for damage to a player" {
+  battlefield A: "Arashin War Beast"
+  library A: "Island", "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Arashin War Beast"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert library A count 3
+}
+
+scenario "Briarbridge Patrol investigates once for damage to two creatures" {
+  battlefield A: "Briarbridge Patrol"
+  battlefield B: 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Briarbridge Patrol"
+  turn 1 B: block "Briarbridge Patrol" with "Grizzly Bears"
+  turn 1 B: block "Briarbridge Patrol" with "Grizzly Bears"
+  turn 1 A: assign "Briarbridge Patrol" to "Grizzly Bears" 2, "Grizzly Bears" 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Clue"
+}
+
+scenario "Briarbridge Patrol puts a creature onto the battlefield after three Clues were sacrificed" {
+  battlefield A: "Briarbridge Patrol", 3 "Clue", 6 "Island"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Clue"
+  turn 1 A: wait
+  turn 1 A: activate "Clue"
+  turn 1 A: wait
+  turn 1 A: activate "Clue"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Briarbridge Patrol does nothing after two Clues" {
+  battlefield A: "Briarbridge Patrol", 2 "Clue", 4 "Island"
+  hand A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Clue"
+  turn 1 A: wait
+  turn 1 A: activate "Clue"
+  run_to turn 2 upkeep
+  assert hand A contains "Hill Giant"
+}
+
+scenario "King of the Oathbreakers phases out a Spirit targeted by a spell, and it comes back with a Spirit token" {
+  battlefield A: "King of the Oathbreakers", "Accursed Spirit"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Accursed Spirit"
+  run_to turn 2 postcombat_main
+  assert battlefield A lacks "Accursed Spirit"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Accursed Spirit"
+  assert damage "Accursed Spirit" 0
+  assert battlefield A contains "Spirit"
+  assert tapped "Spirit"
+}
+
+scenario "King of the Oathbreakers ignores an ability" {
+  battlefield A: "King of the Oathbreakers"
+  battlefield B: "Prodigal Sorcerer"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting "King of the Oathbreakers"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "King of the Oathbreakers"
+  assert damage "King of the Oathbreakers" 1
+}
+
+scenario "Mila adds loyalty once to each planeswalker however many are attacked" {
+  battlefield A: "Mila, Crafty Companion // Lukka, Wayward Bonder", "Jace Beleren", "Chandra Nalaar"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears" at "Jace Beleren"
+  turn 2 B: attack "Hill Giant" at "Chandra Nalaar"
+  run_to turn 2 declare_blockers
+  assert counters "Jace Beleren" loyalty 4
+  assert counters "Chandra Nalaar" loyalty 7
+}
+
+scenario "Mila ignores an attack on a player" {
+  battlefield A: "Mila, Crafty Companion // Lukka, Wayward Bonder", "Jace Beleren"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 declare_blockers
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "Lukka draws two cards after a creature card is discarded" {
+  battlefield A: "Lukka, Wayward Bonder"
+  hand A: "Grizzly Bears"
+  library A: "Island", "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lukka, Wayward Bonder" ability 1
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert counters "Lukka, Wayward Bonder" loyalty 6
+}
+
+scenario "Lukka draws one card after a noncreature card is discarded" {
+  battlefield A: "Lukka, Wayward Bonder"
+  hand A: "Shock"
+  library A: "Island", "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lukka, Wayward Bonder" ability 1
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Lukka's emblem deals damage equal to an entering creature's power" {
+  battlefield A: "Lukka, Wayward Bonder" with 7 loyalty, 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lukka, Wayward Bonder" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: trigger "Lukka, Wayward Bonder emblem" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Evershrike returns with an Aura from hand attached" {
+  battlefield A: 3 "Plains"
+  graveyard A: "Evershrike"
+  hand A: "Holy Strength"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Evershrike" x 1
+  run_to turn 1 postcombat_main
+  assert attached "Holy Strength" to "Evershrike"
+  assert pt "Evershrike" 5 6
+}
+
+scenario "Evershrike is exiled when no Aura with small enough mana value is put on it" {
+  battlefield A: 2 "Plains"
+  graveyard A: "Evershrike"
+  hand A: "Holy Strength"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Evershrike" x 0
+  run_to turn 1 postcombat_main
+  assert exile A contains "Evershrike"
+  assert hand A contains "Holy Strength"
+}
+
+scenario "Evershrike is exiled when its controller declines to put an Aura on it" {
+  battlefield A: 3 "Plains"
+  graveyard A: "Evershrike"
+  hand A: "Holy Strength"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Evershrike" x 1
+  turn 1 A: decline "Evershrike"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Evershrike"
+  assert hand A contains "Holy Strength"
+}
+
+scenario "Urza's Sylex keeps six lands each and finds a planeswalker as it is exiled" {
+  battlefield A: "Urza's Sylex", 4 "Plains", 3 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", 2 "Mountain"
+  library A: "Jace Beleren", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Urza's Sylex"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Urza's Sylex"
+  assert hand A contains "Jace Beleren"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains 1 "Island"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains 2 "Mountain"
+}
+
+scenario "Urza's Sylex's search is optional" {
+  battlefield A: "Urza's Sylex", 6 "Plains"
+  library A: "Jace Beleren", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Urza's Sylex"
+  turn 1 A: decline "Urza's Sylex"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Jace Beleren"
+  assert battlefield A contains 6 "Plains"
+}
+
+scenario "Corruption of Towashi incubates 4 and draws once a turn as permanents transform" {
+  battlefield A: 9 "Island"
+  hand A: "Corruption of Towashi"
+  library A: "Opt", "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Corruption of Towashi"
+  turn 1 A: wait
+  turn 1 A: activate "Incubator"
+  run_to turn 1 postcombat_main
+  assert is "Phyrexian Token" creature
+  assert counters "Phyrexian Token" +1/+1 4
+  assert hand A count 1
+  assert hand A contains "Opt"
+}
+
+scenario "Corruption of Towashi draws only once a turn" {
+  battlefield A: "Corruption of Towashi", "Incubator" with 1 +1/+1, "Incubator" with 2 +1/+1, 4 "Island"
+  library A: "Opt", "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Incubator"
+  turn 1 A: wait
+  turn 1 A: activate "Incubator"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Corruption of Towashi draws for a permanent entering transformed" {
+  battlefield A: "Corruption of Towashi", 2 "Island"
+  graveyard A: "Baithook Angler"
+  library A: "Opt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Baithook Angler" disturbed
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hook-Haunt Drifter"
+  assert hand A contains "Opt"
+}
+
+scenario "Corruption of Towashi's draw is optional" {
+  battlefield A: "Corruption of Towashi", "Incubator" with 1 +1/+1, 2 "Island"
+  library A: "Opt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Incubator"
+  turn 1 A: decline "Corruption of Towashi"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Firesong and Sunspeaker gives red instants lifelink, and a white one's life gain deals 3 damage" {
+  battlefield A: "Firesong and Sunspeaker", "Mountain", "Plains"
+  hand A: "Lightning Helix"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Helix" targeting player B
+  turn 1 A: trigger "Firesong and Sunspeaker" targeting player B
+  turn 1 A: trigger "Firesong and Sunspeaker" targeting player B
+  run_to turn 1 postcombat_main
+  # Helix: 3 damage, 3 life; lifelink: 3 more life (two gains, two triggers).
+  assert life A 26
+  assert life B 11
+}
+
+scenario "Firesong and Sunspeaker's lifelink alone doesn't trigger it for a red spell" {
+  battlefield A: "Firesong and Sunspeaker", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert life B 17
+}
+
+scenario "Firesong and Sunspeaker triggers on a white spell's own life gain" {
+  battlefield A: "Firesong and Sunspeaker", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 A: trigger "Firesong and Sunspeaker" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Firesong and Sunspeaker ignores a white card's cycling trigger" {
+  battlefield A: "Firesong and Sunspeaker", 2 "Plains"
+  hand A: "Renewed Faith"
+  library A: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Renewed Faith"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 20
+  assert hand A contains "Plains"
+}
