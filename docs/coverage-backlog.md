@@ -1519,12 +1519,6 @@ open faults are in `KNOWN-ISSUES.md`.
   the Tangle.
 - **Aura tokens.** [2] *(wording)* Cards: Scriv, the Obligator; Smoke Spirits'
   Aid.
-- **A token an opponent creates, with a follow-up for that opponent.** [1] "An
-  opponent creates ... and they scry". `an opponent` is a subject only before
-  `draws`, `gains control`, `gains N life` and `does` (whose verbs are
-  discard and draw); `an opponent creates` and a following "they scry 2" (the
-  same opponent, printed "and they scry 2") both need adding. Cards:
-  Ingenious Mastery.
 - **An oil counter removed this turn.** [1] A record of a counter of a kind
   having been removed this turn. Cards: Churning Reservoir.
 - **An untargeted distribution by a count.** [1] Counters distributed among

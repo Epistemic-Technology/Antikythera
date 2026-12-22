@@ -217,3 +217,28 @@ scenario "Archipelagore: mutated once, taps one creature that doesn't untap" {
   assert tapped "Hill Giant"
   assert untapped "Serra Angel"
 }
+
+scenario "Ingenious Mastery for {2}{U}: draw three, the opponent gets two Treasures and scries 2" {
+  battlefield A: 3 "Island"
+  hand A: "Ingenious Mastery"
+  library A: "Island", "Island", "Island", "Island"
+  library B: "Hill Giant", "Grizzly Bears", "Serra Angel"
+  turn 1 B: scry "Hill Giant", "Grizzly Bears"
+  turn 1 A: cast "Ingenious Mastery" alternative
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert battlefield B contains 2 "Treasure"
+  assert battlefield A lacks "Treasure"
+  run_to turn 2 draw
+  assert hand B contains "Serra Angel"
+}
+
+scenario "Ingenious Mastery for its mana cost: draw X, no Treasures" {
+  battlefield A: 5 "Island"
+  hand A: "Ingenious Mastery"
+  library A: "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Ingenious Mastery" x 2
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert battlefield B lacks "Treasure"
+}

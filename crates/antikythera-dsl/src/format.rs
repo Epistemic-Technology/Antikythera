@@ -13819,6 +13819,15 @@ fn static_cond(c: &StaticCond) -> String {
         {
             "didn't play from exile this turn".to_string()
         }
+        StaticCond::Not(a)
+            if **a
+                == (StaticCond::AltPaid {
+                    kind: antikythera_core::card::PaidCost::Mana,
+                    this: false,
+                }) =>
+        {
+            "not alt cost paid".to_string()
+        }
         // Only an `otherwise` (`Ability::Static`) writes it.
         StaticCond::Not(a) => static_cond(a),
         StaticCond::ThatPlayer { cond, they } => format!(

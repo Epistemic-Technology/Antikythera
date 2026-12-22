@@ -10901,6 +10901,14 @@ impl P {
                     this: false,
                 });
             }
+            // `not alt cost paid`: "If that cost wasn't paid, you draw X
+            // cards." (Ingenious Mastery).
+            if self.eat_words(&["not", "alt", "cost", "paid"]) {
+                return Ok(StaticCond::Not(Box::new(StaticCond::AltPaid {
+                    kind: PaidCost::Mana,
+                    this: false,
+                })));
+            }
             if self.eat_word("foretold") {
                 return Ok(StaticCond::AltPaid {
                     kind: PaidCost::Foretold,
@@ -13134,6 +13142,8 @@ impl P {
                 && matches!(self.peek_at(3), Some(Tok::Num(_)))
                 && self.word_at(4).as_deref() == Some("life"))
             || self.at_words(&["an", "opponent", "does"])
+            || self.at_words(&["an", "opponent", "creates"])
+            || self.at_words(&["an", "opponent", "scries"])
             || self.at_words(&["another", "player", "gains", "control"])
             || RECIPIENTS.iter().any(|(ws, _)| self.at_words(ws))
     }
@@ -13200,6 +13210,9 @@ impl P {
                     // (Ziatora, the Incinerator).
                     | "create"
                     | "creates"
+                    // "an opponent creates two Treasure tokens and they
+                    // scry 2" (Ingenious Mastery).
+                    | "scries"
             )
         )
     }
@@ -30667,6 +30680,10 @@ impl P {
                 && matches!(self.peek_at(3), Some(Tok::Num(_)))
                 && self.word_at(4).as_deref() == Some("life"))
             || self.at_words(&["an", "opponent", "does"])
+            // "then an opponent creates two Treasure tokens and they scry
+            // 2" (Ingenious Mastery).
+            || self.at_words(&["an", "opponent", "creates"])
+            || self.at_words(&["an", "opponent", "scries"])
         {
             self.pos += 2;
             return Ok(Recipient::AnOpponent);

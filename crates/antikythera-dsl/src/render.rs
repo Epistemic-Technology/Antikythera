@@ -21614,6 +21614,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Some(false) => "it becomes day".to_string(),
             None => "if it's night, it becomes day. Otherwise, it becomes night".to_string(),
         }),
+        // "then an opponent creates two Treasure tokens and they scry 2"
+        // (Ingenious Mastery): the opponent just named.
+        Effect::ScryEach {
+            who: Recipient::AnOpponent,
+            count,
+            may: false,
+        } => Clause::imperative(format!("they scry {}", digits(*count))),
         Effect::ScryEach { who, count, may } => {
             let s = ctx.subj(*who);
             let verb = if *may {
@@ -41077,6 +41084,17 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 }) =>
         {
             "you didn't play a card from exile this turn".to_string()
+        }
+        // "If the {2}{U} cost was paid, ... If that cost wasn't paid, ..."
+        // (Ingenious Mastery).
+        StaticCond::Not(a)
+            if **a
+                == (StaticCond::AltPaid {
+                    kind: antikythera_core::card::PaidCost::Mana,
+                    this: false,
+                }) =>
+        {
+            "that cost wasn't paid".to_string()
         }
         StaticCond::Not(a) => format!("not ({})", static_cond_text(a, card)),
         StaticCond::FlashPay(n) => format!("you pay {{{n}}} more to cast it"),
