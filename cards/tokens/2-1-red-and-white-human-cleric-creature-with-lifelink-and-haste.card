@@ -1,0 +1,7 @@
+token "2/1 red and white Human Cleric creature with lifelink and haste" {
+  name "Human Cleric"
+  type Creature — Human Cleric
+  pt 2/1
+  color red white
+  keywords lifelink, haste
+}

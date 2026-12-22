@@ -990,6 +990,7 @@ impl Fmt {
             Affects::YouAndOr(f) => format!("you andor {}", filter(f)),
             Affects::YouOr(f) => format!("you or {}", filter(f)),
             Affects::OpponentsAnd(f) => format!("opponent and {}", filter(f)),
+            Affects::PlayersAnd(f) => format!("player and {}", filter(f)),
             Affects::Target(i) => self.recipient(Recipient::Target(*i), targets),
             Affects::ThatTarget(i) => self.recipient(Recipient::ThatTarget(*i), targets),
             Affects::Targets(a, n) => self.recipient(Recipient::Targets(*a, *n), targets),
@@ -7115,6 +7116,8 @@ impl Fmt {
             Effect::GrantChoice { to, keywords: ks } => {
                 let v = if matches!(to, Recipient::Group(_)) {
                     "gain"
+                } else if matches!(to, Recipient::SourceAndTarget(_)) {
+                    "each gain"
                 } else {
                     "gains"
                 };
@@ -17143,6 +17146,13 @@ fn mode_head_dsl(head: crate::ast::ModeHead) -> String {
         crate::ast::ModeHead::Repeat { n, up_to } => {
             format!("choose {}{n} repeat", if up_to { "up to " } else { "" })
         }
+        crate::ast::ModeHead::Exactly(n) => format!("choose {n}"),
+        crate::ast::ModeHead::Characteristics { random } => if random {
+            "choose one at random tokens"
+        } else {
+            "choose one unchosen this turn tokens"
+        }
+        .to_string(),
     }
 }
 

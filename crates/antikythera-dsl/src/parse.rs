@@ -6954,7 +6954,7 @@ impl P {
                     && matches!(effects.as_slice(), [s] if s.label.is_none()
                         && matches!(s.effects.as_slice(), [Effect::Modes(_) | Effect::ModesTwo(_)
                             | Effect::ModesOf(ModeHead::OneOrMore | ModeHead::UpTo(_) | ModeHead::OneOrBoth
-                                | ModeHead::Repeat { .. } | ModeHead::ReturnTargets(_), _)]));
+                                | ModeHead::Repeat { .. } | ModeHead::ReturnTargets(_) | ModeHead::Exactly(_), _)]));
                 if lone_modes {
                     match effects.pop().and_then(|mut s| s.effects.pop()) {
                         Some(Effect::Modes(modes)) => return Ok(Ability::Modal(modes)),
@@ -8822,6 +8822,16 @@ impl P {
                 },
                 3,
             )
+        } else if let Some(Tok::Num(k)) = self.peek_at(1)
+            && *k > 2
+            && self.peek_at(2) == Some(&Tok::LBrace)
+        {
+            (ModeHead::Exactly(u8::try_from(*k).ok()?), 2)
+        } else if w(1, "one") && w(2, "at") && w(3, "random") && w(4, "tokens") {
+            (ModeHead::Characteristics { random: true }, 5)
+        } else if w(1, "one") && w(2, "unchosen") && w(3, "this") && w(4, "turn") && w(5, "tokens")
+        {
+            (ModeHead::Characteristics { random: false }, 6)
         } else if w(1, "one") && w(2, "unchosen") {
             let this_turn = w(3, "this") && w(4, "turn");
             let mut n = if this_turn { 5 } else { 3 };
@@ -12660,6 +12670,7 @@ impl P {
                 or_life: 0,
                 discard_n: 0,
                 effect: Box::new(e),
+                except_target: None,
             });
         }
         // `unless that player discards 2 cards else sacrifices creature or
@@ -12686,6 +12697,7 @@ impl P {
                 or_life: 0,
                 discard_n: n,
                 effect: Box::new(e),
+                except_target: None,
             });
         }
         if sacrifices(self) {
@@ -12711,11 +12723,17 @@ impl P {
             // "unless they sacrifice another nonland permanent" (Torment of
             // Venom): other than the target, but `another` is other than
             // the source, and a spell isn't on the battlefield.
-            if self.in_spell && filter.relation == Relation::Other {
-                return self.fail(
-                    "`unless they sacrifice another` in a spell: `another` excludes the source, not the target; this form isn't supported",
-                );
-            }
+            // In a spell it is other than the spell's last target so far.
+            let except_target = if self.in_spell && filter.relation == Relation::Other {
+                if self.targets.is_empty() {
+                    return self.fail(
+                        "`unless they sacrifice another` in a spell: `another` is other than the spell's target, and there is none",
+                    );
+                }
+                Some(self.targets.len() - 1)
+            } else {
+                None
+            };
             // `else discard 1 card` (`or` would start another clause).
             let or_discard = self.at_word("else")
                 && matches!(self.word_at(1).as_deref(), Some("discard" | "discards"))
@@ -12745,6 +12763,7 @@ impl P {
                 or_life,
                 discard_n: 0,
                 effect: Box::new(e),
+                except_target,
             });
         }
         // "unless that player discards a card": discarding is the payment.
@@ -33705,6 +33724,10 @@ impl P {
             self.pos += 2;
             return Ok(Affects::OpponentsAnd(self.filter()?));
         }
+        if self.at_words(&["player", "and"]) {
+            self.pos += 2;
+            return Ok(Affects::PlayersAnd(self.filter()?));
+        }
         if self.eat_words(&[
             "that",
             "player",
@@ -38814,6 +38837,7 @@ impl P {
                 | Affects::YouAnd(_)
                 | Affects::YouAndOr(_)
                 | Affects::YouOr(_)
+                | Affects::PlayersAnd(_)
         ) {
             return self.fail("a damage source is an object, not a player".to_string());
         }

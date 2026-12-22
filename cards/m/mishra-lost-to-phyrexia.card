@@ -1,0 +1,14 @@
+card "Mishra, Lost to Phyrexia" {
+  oracle_id 3989308a-4c0f-493a-b38f-cb4f5019dfe7
+  type Legendary Artifact Creature — Phyrexian Artificer
+  pt 9/9
+  color black red
+  triggered whenever this enters or attacks: choose 3 {
+    mode: target opponent discards 2 cards
+    mode: this deals 3 damage to any target
+    mode: destroy target artifact or planeswalker
+    mode: creatures you control gain menace and trample until end of turn
+    mode: each creature you don't control gets -1/-1
+    mode: create 2 tapped "Powerstone"
+  }
+}

@@ -1,0 +1,8 @@
+token "1/2 red and white Human Rogue creature with haste and enters ping" {
+  name "Human Rogue"
+  type Creature — Human Rogue
+  pt 1/2
+  color red white
+  keywords haste
+  triggered when this enters: this deals 1 damage to any target
+}

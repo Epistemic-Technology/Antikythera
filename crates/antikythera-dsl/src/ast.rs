@@ -6584,6 +6584,19 @@ pub enum ModeHead {
     /// choose the same mode more than once." (CR 700.2d), exactly or up
     /// to that many modes, a mode repeated allowed.
     Repeat { n: u8, up_to: bool },
+    /// `choose one at random tokens`, `choose one unchosen this turn
+    /// tokens`: "choose one at random. Create a red and white creature
+    /// token with those characteristics." (Outlaws' Merriment), "choose
+    /// one that hasn't been chosen this turn. Create a creature token with
+    /// those characteristics." (Genku, Future Shaper): modes that each
+    /// create one creature token, printed as the token's characteristics
+    /// ("• 3/1 Human Warrior with trample and haste."), the colors they
+    /// all share in the head. Without `random`, as `choose one unchosen
+    /// this turn`.
+    Characteristics { random: bool },
+    /// `choose 3`: "choose three —" (Mishra, Lost to Phyrexia), exactly
+    /// that many different modes (CR 700.2).
+    Exactly(u8),
     /// `choose up to 2 return targets { mode: return target artifact card
     /// from your graveyard to hand ... }`: "Choose up to two. Return those
     /// cards from your graveyard to your hand." over modes that are only
@@ -7183,6 +7196,8 @@ pub enum Affects {
     /// `opponent and permanent an opponent controls`: "an opponent or a
     /// permanent an opponent controls".
     OpponentsAnd(Filter),
+    /// `player and battle`: "a player or battle" (Rankle and Torbran).
+    PlayersAnd(Filter),
     Target(usize),
     /// `that target 1`: the same target named again, "that creature".
     ThatTarget(usize),
@@ -11026,6 +11041,10 @@ pub enum Effect {
         /// (Remorseless Punishment). 0: one card, the other forms.
         discard_n: u32,
         effect: Box<Effect>,
+        /// In a spell, `another` in the filter: other than this target
+        /// (0-based), "another nonland permanent" (Torment of Venom: not
+        /// the creature the spell put counters on).
+        except_target: Option<usize>,
     },
     /// `each opponent may discard 1 card or sacrifice permanent`: "Each
     /// opponent may discard a card or sacrifice a permanent of their

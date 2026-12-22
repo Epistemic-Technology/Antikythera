@@ -1,0 +1,10 @@
+card "Outlaws' Merriment" {
+  oracle_id 78826624-8784-4003-8813-230f299a588f
+  cost {1}{R}{W}{W}
+  type Enchantment
+  triggered at beginning of your upkeep: choose one at random tokens {
+    mode: create 1 "3/1 red and white Human Warrior creature with trample and haste"
+    mode: create 1 "2/1 red and white Human Cleric creature with lifelink and haste"
+    mode: create 1 "1/2 red and white Human Rogue creature with haste and enters ping"
+  }
+}

@@ -1630,6 +1630,10 @@ impl GameState {
                 Target::Player(p) => p != controller,
                 Target::Object(id) => self.filter_matches(f, id, source, controller),
             },
+            Affects::PlayersAnd(f) => match target {
+                Target::Player(_) => true,
+                Target::Object(id) => self.filter_matches(f, id, source, controller),
+            },
             Affects::Target(_)
             | Affects::Targets(..)
             | Affects::DamagedThisWay
@@ -1666,9 +1670,10 @@ impl GameState {
             Affects::Any => true,
             Affects::This => src == source,
             Affects::You | Affects::Players(_) | Affects::TriggerPlayerAnd => false,
-            Affects::Objects(f) | Affects::YouAnd(f) | Affects::OpponentsAnd(f) => {
-                self.source_matches(f, src, source, controller)
-            }
+            Affects::Objects(f)
+            | Affects::YouAnd(f)
+            | Affects::OpponentsAnd(f)
+            | Affects::PlayersAnd(f) => self.source_matches(f, src, source, controller),
             Affects::Target(_)
             | Affects::Targets(..)
             | Affects::DamagedThisWay

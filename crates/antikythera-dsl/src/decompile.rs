@@ -1501,6 +1501,7 @@ impl Decompiler<'_> {
                 tail: false,
             }),
             CoreRecipient::TargetAndGroup(t, i) => Recipient::TargetAnd(t, i),
+            CoreRecipient::SourceAndTarget(i) => Recipient::SourceAndTarget(i),
             CoreRecipient::AttachedAndSharing(i) => Recipient::AttachedAnd(i),
             CoreRecipient::YouAndGroup(i) => Recipient::YouAnd(i),
             CoreRecipient::Attached => Recipient::Attached,
@@ -3073,6 +3074,7 @@ impl Decompiler<'_> {
                 or_life,
                 discard_n,
                 effects,
+                ..
             } => Effect::UnlessSacrifices {
                 payer: Self::recipient(*payer),
                 filter: self.filter(filter),
@@ -3080,6 +3082,7 @@ impl Decompiler<'_> {
                 or_life: *or_life,
                 discard_n: u32::from(*discard_n),
                 discard_first: *discard_n > 1,
+                except_target: None,
                 effect: Box::new(
                     effects
                         .first()
@@ -4797,6 +4800,7 @@ impl Decompiler<'_> {
             CoreAffects::Objects(f) => Affects::Objects(self.filter(f)),
             CoreAffects::YouAnd(f) => Affects::YouAnd(self.filter(f)),
             CoreAffects::OpponentsAnd(f) => Affects::OpponentsAnd(self.filter(f)),
+            CoreAffects::PlayersAnd(f) => Affects::PlayersAnd(self.filter(f)),
             CoreAffects::Target(i) => Affects::Target(*i),
             CoreAffects::Targets(a, u8::MAX) => Affects::Target(usize::from(*a)),
             CoreAffects::Targets(a, n) => Affects::Targets(usize::from(*a), usize::from(*n)),

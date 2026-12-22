@@ -4136,8 +4136,18 @@ impl<'a> Ctx<'a> {
             Recipient::YouAndTarget(a) => format!("you and {}", self.subj(Recipient::Target(a))),
             // "This creature and up to one other target creature each get
             // +3/+3 until end of turn."
+            // Named in full even after the trigger named it: "Whenever
+            // this creature attacks, this creature and up to one other
+            // target creature you control both gain ..." (Ballroom
+            // Brawlers).
             Recipient::SourceAndTarget(a) => {
-                let first = self.source_subj();
+                let first = if self.source_mentioned
+                    && !(is_spell(self.card) && works_from_graveyard(self.current))
+                {
+                    self.source_name()
+                } else {
+                    self.source_subj()
+                };
                 format!("{first} and {}", self.subj(Recipient::Target(a)))
             }
             // "This creature and each other creature with the same name as
@@ -8470,6 +8480,59 @@ fn merge_token_restrictions(quoted: &mut Vec<String>) {
         }
         i += 1;
     }
+}
+
+/// The modes of `choose one at random tokens` (Outlaws' Merriment), each
+/// `create 1 "<token>"`: the colors every token shares, if they all share
+/// them ("red and white"), and each mode's token described without them,
+/// its article or "creature token" ("3/1 Human Warrior with trample and
+/// haste.").
+fn token_mode_bullets(modes: &[crate::ast::Mode], ctx: &Ctx) -> (Option<String>, Vec<String>) {
+    let tokens: Vec<&str> = modes
+        .iter()
+        .filter_map(|m| match m.effects.as_slice() {
+            [s] => match s.effects.as_slice() {
+                [Effect::CreateToken { token, .. }] => Some(token.as_str()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    let colors: Vec<Option<String>> = tokens
+        .iter()
+        .map(|t| {
+            ctx.lookup
+                .get(*t)
+                .and_then(|d| d.color_indicator.as_ref())
+                .map(|cs| {
+                    cs.iter()
+                        .map(|c| color_name(*c))
+                        .collect::<Vec<_>>()
+                        .join(" and ")
+                })
+        })
+        .collect();
+    let shared =
+        colors.first().cloned().flatten().filter(|c| {
+            tokens.len() > 1 && colors.iter().all(|x| x.as_deref() == Some(c.as_str()))
+        });
+    let bullets = tokens
+        .iter()
+        .map(|t| {
+            let s = token_description_plain(t, Num::N(1), false, false, ctx);
+            let s = s
+                .strip_prefix("a ")
+                .or_else(|| s.strip_prefix("an "))
+                .unwrap_or(&s)
+                .replacen(" creature token", "", 1);
+            let s = match &shared {
+                Some(c) => s.replacen(&format!(" {c}"), "", 1),
+                None => s,
+            };
+            if s.ends_with('"') { s } else { format!("{s}.") }
+        })
+        .collect();
+    (shared, bullets)
 }
 
 /// A token's description; a legendary one is named first: "Galactus, a
@@ -16573,6 +16636,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Effect::ModesOf(h @ crate::ast::ModeHead::Unchosen { stop: true, .. }, _) => {
                     format!("{}.", mode_head_text(*h))
                 }
+                Effect::ModesOf(h @ crate::ast::ModeHead::Characteristics { .. }, _) => {
+                    let (colors, bullets) = token_mode_bullets(modes, ctx);
+                    let mut out = format!(
+                        "{}. Create {} creature token with those characteristics.",
+                        mode_head_text(*h),
+                        colors.as_deref().map_or_else(
+                            || "a".to_string(),
+                            |c| format!("{} {c}", article(c))
+                        )
+                    );
+                    for b in bullets {
+                        out.push_str("\n• ");
+                        out.push_str(&b);
+                    }
+                    return Clause::imperative(out);
+                }
                 Effect::ModesOf(h, _) => mode_head_full(*h, ctx),
                 _ => "choose one —".to_string(),
             };
@@ -23581,6 +23660,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         };
                         same(*a) == same(*b)
                     }
+                    // "Target creature gets +X/+X or -X/-X until end of
+                    // turn, where X is the number of Swamps you control."
+                    // (Liliana of the Dark Realms): one X for both.
+                    (
+                        Effect::PumpVar {
+                            to: a, times: x, ..
+                        },
+                        Effect::PumpVar {
+                            to: b, times: y, ..
+                        },
+                    ) => {
+                        let same = |r: Recipient| match r {
+                            Recipient::ThatTarget(n) => Recipient::Target(n),
+                            r => r,
+                        };
+                        same(*a) == same(*b) && x == y
+                    }
                     _ => false,
                 } =>
         {
@@ -23714,16 +23810,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ))
                 .until_eot();
             }
-            Clause::with_subject(
-                *to,
-                s,
-                format!(
-                    "{} your choice of {}",
-                    ctx.verb(*to, "gains", "gain"),
-                    or_list(&ks)
-                ),
-            )
-            .until_eot()
+            // "This creature and up to one other target creature you
+            // control both gain your choice of ..." (Ballroom Brawlers).
+            let verb = if matches!(to, Recipient::SourceAndTarget(_)) {
+                "both gain"
+            } else {
+                ctx.verb(*to, "gains", "gain")
+            };
+            Clause::with_subject(*to, s, format!("{verb} your choice of {}", or_list(&ks)))
+                .until_eot()
         }
         Effect::DiscardUnless { who, count, filter } => {
             let what = format!("{} {}", count_words(*count, "a"), plural(*count, "card"));
@@ -31221,7 +31316,20 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     const NEW_TARGETS_THEN: &str = ". You may choose new targets for the copy, then ";
     const SHUFFLE_EXILE: &str = "Shuffle your library, then exile the top ";
     const REST_ANY: &str = " onto the battlefield. Put the rest on the bottom of your library in any order. That creature gains \"";
+    // "You choose a green or white creature card from it. You gain life
+    // equal to that creature card's toughness, then that player discards
+    // that card." (Talara's Bane): the life gain printed before the
+    // discard; it is counted from the discarded card, the same card, and
+    // nothing can happen between the two (CR 608.2).
+    const CHOSEN_CREATURE_GAIN: &str = " creature card from it. That player discards that card. You gain life equal to the discarded card's toughness.";
     let out = sentences_inner(ss, ctx);
+    if out.contains(CHOSEN_CREATURE_GAIN) {
+        return out.replacen(
+            CHOSEN_CREATURE_GAIN,
+            " creature card from it. You gain life equal to that creature card's toughness, then that player discards that card.",
+            1,
+        );
+    }
     // "You may put a creature card from among them onto the battlefield.
     // It gains "At the beginning of your end step, ..." Then put the
     // rest of the cards revealed this way on the bottom of your library in
@@ -34258,6 +34366,8 @@ fn affects_to(a: &Affects, ctx: &mut Ctx) -> String {
         // (Hedron-Field Purists).
         Affects::YouOr(f) => format!("you or {}", filter_a(f, ctx.card)),
         Affects::OpponentsAnd(f) => format!("an opponent or {}", filter_a(f, ctx.card)),
+        // "a player or battle" (Rankle and Torbran): one article.
+        Affects::PlayersAnd(f) => format!("a player or {}", filter_phrase(f, ctx.card, false)),
         Affects::Target(i) => ctx.obj(Recipient::Target(*i)),
         Affects::ThatTarget(i) => ctx.obj(Recipient::ThatTarget(*i)),
         Affects::Targets(a, n) => ctx.obj(Recipient::Targets(*a, *n)),
@@ -48677,6 +48787,15 @@ fn mode_head_text(head: crate::ast::ModeHead) -> String {
             if up_to { "up to " } else { "" },
             count_words(Num::N(u32::from(n)), "one")
         ),
+        crate::ast::ModeHead::Exactly(n) => {
+            format!("choose {}", count_words(Num::N(u32::from(n)), "one"))
+        }
+        crate::ast::ModeHead::Characteristics { random } => if random {
+            "choose one at random"
+        } else {
+            "choose one that hasn't been chosen this turn"
+        }
+        .to_string(),
     }
 }
 

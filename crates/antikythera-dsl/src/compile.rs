@@ -3250,6 +3250,7 @@ impl Compiler<'_> {
                 split2: None,
                 more: Vec::new(),
                 once: antikythera_core::card::ModeOnce::Any,
+                random: false,
                 name: m.name.clone(),
                 up_to: None,
                 when: None,
@@ -3269,6 +3270,7 @@ impl Compiler<'_> {
                     split2: Some((u16::try_from(a.effects.len()).unwrap_or(u16::MAX), 0)),
                     more: Vec::new(),
                     once: antikythera_core::card::ModeOnce::Any,
+                    random: false,
                     name: None,
                     up_to: None,
                     when: None,
@@ -3285,6 +3287,7 @@ impl Compiler<'_> {
                 split2: None,
                 more: Vec::new(),
                 once: antikythera_core::card::ModeOnce::Any,
+                random: false,
                 name: None,
                 up_to: None,
                 when: None,
@@ -3453,6 +3456,20 @@ impl Compiler<'_> {
             ModeHead::OneOrBoth => return self.err("`choose one or both` takes two modes"),
             ModeHead::UpTo(k) | ModeHead::ReturnTargets(k) => usize::from(k).min(n),
             ModeHead::Repeat { n: k, up_to } => return self.repeat_modes(&singles, k, up_to),
+            ModeHead::Exactly(k) => return self.exact_modes(&singles, k),
+            // CR 700.2: "choose one at random" is the game's pick as the
+            // ability is put on the stack; the other is "choose one that
+            // hasn't been chosen this turn".
+            ModeHead::Characteristics { random } => {
+                for m in &mut singles {
+                    if random {
+                        m.random = true;
+                    } else {
+                        m.once = antikythera_core::card::ModeOnce::ThisTurn;
+                    }
+                }
+                return Ok(singles);
+            }
         };
         // The chosen mode is kept in five bits (`CastInfo`).
         if !(2..=5).contains(&n) {
@@ -3486,6 +3503,42 @@ impl Compiler<'_> {
             return self.err("at most thirty-two sets of modes");
         }
         Ok(out)
+    }
+
+    /// "Choose three —" (CR 700.2): every set of exactly `k` different
+    /// modes, each in printed order, the sets in dictionary order of their
+    /// modes' numbers (1+2+3, 1+2+4, ..., 4+5+6).
+    fn exact_modes(&mut self, singles: &[CoreMode], k: u8) -> Result<Vec<CoreMode>, CompileError> {
+        fn combos(
+            n: usize,
+            from: usize,
+            left: usize,
+            cur: &mut Vec<usize>,
+            out: &mut Vec<Vec<usize>>,
+        ) {
+            if left == 0 {
+                out.push(cur.clone());
+                return;
+            }
+            for i in from..n {
+                cur.push(i);
+                combos(n, i + 1, left - 1, cur, out);
+                cur.pop();
+            }
+        }
+        let k = usize::from(k);
+        if singles.len() <= k {
+            return self.err("`choose N` takes more than N modes");
+        }
+        let mut sets = Vec::new();
+        combos(singles.len(), 0, k, &mut Vec::new(), &mut sets);
+        if sets.len() > 32 {
+            return self.err("at most thirty-two sets of modes");
+        }
+        Ok(sets
+            .iter()
+            .map(|s| combined_mode(&s.iter().map(|i| &singles[*i]).collect::<Vec<_>>()))
+            .collect())
     }
 
     /// "Choose three. You may choose the same mode more than once." (CR
@@ -3556,6 +3609,7 @@ impl Compiler<'_> {
                 split2: None,
                 more: Vec::new(),
                 once: antikythera_core::card::ModeOnce::Any,
+                random: false,
                 name: None,
                 up_to: None,
                 when: None,
@@ -3626,6 +3680,7 @@ impl Compiler<'_> {
                 split2: None,
                 more: Vec::new(),
                 once: antikythera_core::card::ModeOnce::Any,
+                random: false,
                 name: None,
                 up_to: None,
                 when: None,
@@ -9320,17 +9375,32 @@ impl Compiler<'_> {
                 or_life,
                 discard_n,
                 effect,
+                except_target,
                 ..
             } => {
                 let mut effects = Vec::new();
                 self.effect(effect, &mut effects)?;
+                let mut filter = self.filter(filter);
+                // "another" in a spell: not its target (the spell isn't a
+                // permanent to exclude).
+                let except_target = match except_target {
+                    Some(i) => {
+                        filter.relation = antikythera_core::card::Relation::Any;
+                        match r(Recipient::Target(*i)) {
+                            CoreRecipient::Target(j) => u8::try_from(j).ok(),
+                            _ => None,
+                        }
+                    }
+                    None => None,
+                };
                 out.push(CoreEffect::UnlessSacrifices {
                     payer: r(*payer),
-                    filter: self.filter(filter),
+                    filter,
                     or_discard: *or_discard,
                     or_life: *or_life,
                     discard_n: u8::try_from(*discard_n).unwrap_or(u8::MAX),
                     effects,
+                    except_target,
                 });
             }
             Effect::UnlessPaysCost {
@@ -9747,6 +9817,7 @@ impl Compiler<'_> {
                     | Affects::YouAndOr(f)
                     | Affects::YouOr(f)
                     | Affects::OpponentsAnd(f)
+                    | Affects::PlayersAnd(f)
                     | Affects::OtherThanTarget(f, _)
                     | Affects::Chosen(f) => f.chosen.and_then(crate::ast::OfChosen::implied),
                     _ => None,
@@ -11211,6 +11282,26 @@ impl Compiler<'_> {
                 }
                 out.push(CoreEffect::OneOf(list));
             }
+            // "This creature and up to one other target creature you
+            // control both gain your choice of first strike or lifelink"
+            // (Ballroom Brawlers): one choice for both.
+            Effect::GrantChoice {
+                to: Recipient::SourceAndTarget(a),
+                keywords,
+            } => {
+                let CoreRecipient::Target(i) = r(Recipient::Target(*a)) else {
+                    return self.err("`this and target ... gain choice of`: one target");
+                };
+                out.push(CoreEffect::OneOf(
+                    keywords
+                        .iter()
+                        .map(|k| CoreEffect::Grant {
+                            keywords: KeywordSet::of([*k]),
+                            to: CoreRecipient::SourceAndTarget(i),
+                        })
+                        .collect(),
+                ));
+            }
             Effect::GrantChoice { to, keywords } => out.push(CoreEffect::OneOf(
                 keywords
                     .iter()
@@ -11866,6 +11957,7 @@ impl Compiler<'_> {
                 CoreAffects::YouAnd(self.filter(f))
             }
             Affects::OpponentsAnd(f) => CoreAffects::OpponentsAnd(self.filter(f)),
+            Affects::PlayersAnd(f) => CoreAffects::PlayersAnd(self.filter(f)),
             // A variable group: its targets to the end of the list.
             Affects::Target(i) if Some(*i) == self.many => CoreAffects::Targets(
                 u8::try_from(target_index(self.tmap, *i)).unwrap_or(u8::MAX),
@@ -12627,6 +12719,7 @@ impl Compiler<'_> {
                     split2: None,
                     more: Vec::new(),
                     once: antikythera_core::card::ModeOnce::Any,
+                    random: false,
                     name: None,
                     up_to: None,
                     when: None,
@@ -15893,6 +15986,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 discard_first: false,
                 or_life: 0,
                 discard_n: 0,
+                except_target: None,
                 effect: Box::new(E::Counter {
                     to: Recipient::TriggeringObject,
                     dest: crate::ast::CounteredTo::Graveyard,
@@ -16936,6 +17030,7 @@ fn combined_mode(parts: &[&CoreMode]) -> CoreMode {
         split2: None,
         more: Vec::new(),
         once: antikythera_core::card::ModeOnce::Any,
+        random: false,
         name: None,
         up_to: None,
         when: None,

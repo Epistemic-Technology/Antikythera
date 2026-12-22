@@ -1863,19 +1863,19 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Choices and randomness
 
-- **Random choices.** [19] A mode, an opponent, a target, a creature or a card
+- **Random choices.** [18] A mode, an opponent, a target, a creature or a card
   chosen at random, including a random card returned from a graveyard and a
-  random pick among cards an effect exiled or chose. Cards: Umaro, Raging Yeti
+  random pick among cards an effect exiled or chose (a random mode is
+  `Mode::random`, so far only under `choose one at random tokens`). Cards: Umaro, Raging Yeti
   (random mode); Cult of Skaro (random mode); The Ruinous Powers (random
   opponent); Ruhan of the Fomori (random opponent); Ursine Monstrosity (random
   opponent); Explosion of Riches (random opponent); The Nipton Lottery;
   Infectious Rage; Tomb Tyrant; Storm of Memories; Mysterious Stranger;
   Capricious Hellraiser (a filtered pick among random exiles, then a copy);
-  Ore-Rich Stalactite; Grip of Chaos; Tibalt's Trickery; Outlaws' Merriment
-  (random mode); Chef's Kiss (random target); Kheru Lich Lord (a random
+  Ore-Rich Stalactite; Grip of Chaos; Tibalt's Trickery; Chef's Kiss (random target); Kheru Lich Lord (a random
   creature card returned to the battlefield); Haphazard Bombardment (an
   untargeted choice of four, then a random destroy).
-- **Another player making the choice an effect needs.** [19] An opponent or
+- **Another player making the choice an effect needs.** [18] An opponent or
   the affected player chooses a target, a sacrifice, a mode, among revealed
   cards, a card in a graveyard, a number, or the permanent to tap, untap,
   return or put a counter on ("target opponent chooses a creature they
@@ -1886,8 +1886,7 @@ open faults are in `KNOWN-ISSUES.md`.
   your revealed card); Scrounge (a card from a graveyard); Shrouded Lore (a
   card from a graveyard); Drana, the Last Bloodchief (a card from a
   graveyard); The Kami War (a card from a graveyard); Devastating Mastery (a
-  permanent); Teferi, Temporal Pilgrim (a permanent); Torment of Venom (a
-  permanent); Choice of Damnations (a number, then "all but that many").
+  permanent); Teferi, Temporal Pilgrim (a permanent); Choice of Damnations (a number, then "all but that many").
 - **A chosen or secretly chosen player.** [9] An untargeted "choose an
   opponent" or "choose a player", openly or in secret, that later text reads,
   including "choose an opponent. You and that player each create" and a chosen
@@ -1905,13 +1904,14 @@ open faults are in `KNOWN-ISSUES.md`.
   Calix, Guided by Fate; Deification; Eerie Ultimatum; Painter's Servant;
   Realmbreaker, the Invasion Tree; Sarpadian Empires, Vol. VII; Teferi, Who
   Slows the Sunset; The Three Seasons.
-- **Modal heads beyond "choose one" and "choose two".** [5] "Choose any
-  number", "choose one and", "choose three" of six modes, and heads over the
-  current limit on modes. Cards: Rankle and Torbran ("choose any number", with
-  a this-turn "plus 2" damage increase); Glorfindel, Dauntless Rescuer
-  ("choose one and"); Mishra, Lost to Phyrexia ("choose three" of six);
-  Planewide Celebration (over the limit); Shadrix Silverquill (over the
-  limit).
+- **Modal heads beyond "choose one" and "choose two".** [3] "Choose one
+  and", and heads over the current limit on modes. Cards: Glorfindel,
+  Dauntless Rescuer ("choose one and"); Planewide Celebration ("Choose four.
+  You may choose the same mode more than once." over four modes is 35 sets:
+  a spell's chosen set is kept in five bits of `CastInfo`, and every bit of
+  its `u32` is taken, so `choose 4 repeat` stops at thirty-two); Shadrix
+  Silverquill ("you may choose two", zero or two modes, with "each mode must
+  target a different player").
 - **A chosen card name, number, or odd or even, and what reads it.** [2]
   Choosing a card name, a number, or odd or even, including as a spell effect,
   with checks against it: "if a card with the chosen name is revealed", a
@@ -1949,18 +1949,9 @@ open faults are in `KNOWN-ISSUES.md`.
   creature or permanent chosen as the permanent enters, which it then copies,
   attaches to or takes abilities from. Cards: Metamorphic Alteration; Scheming
   Fence.
-- **Modes as parameters of one sentence.** [1] Modes under a head that carries
-  a sentence shared by all of them, each mode supplying only a parameter such
-  as a token description. Cards: Genku, Future Shaper (each mode names a token
-  to create).
-- **A choice between alternatives inside one effect.** [2] "Both gain your
-  choice" of one keyword from a list for two creatures, "+X/+X or -X/-X" as a
-  choice, and a choice among three keywords or counter kinds printed with
-  commas. Cards: Ballroom Brawlers ("both gain your choice"); Liliana of the
-  Dark Realms ("+X/+X or -X/-X").
-- **Reveal-and-choose forms.** [2] Forms of revealing cards and choosing among
+- **Reveal-and-choose forms.** [1] Forms of revealing cards and choosing among
   them that the existing reveal-and-choose does not cover. Cards: Distended
-  Mindbender; Talara's Bane.
+  Mindbender (two cards chosen by two different filters, one discard).
 - **Exact values of X as conditions, with "do all of the above".** [1] "If X
   is 1 / 2 / 3" each with its own effect, and X of 4 or more doing all of
   them. Cards: Multiple Choice.
@@ -2094,9 +2085,8 @@ open faults are in `KNOWN-ISSUES.md`.
   overload); Aurelia's Fury (the creatures and players dealt damage this way);
   Alpha Brawl (an earlier group as a damage source); Master of the Wild Hunt
   (damage dealt by a tapped group).
-- **An "unless" whose way out is not a mana payment.** [4] "Unless they
-  sacrifice another ..." and "unless its controller has ~ deal N damage to
-  them". Cards: Torment of Venom (sacrifice another permanent); Grip of
+- **An "unless" whose way out is not a mana payment.** [3] "Unless its
+  controller has ~ deal N damage to them". Cards: Grip of
   Amnesia (its controller does something other than pay); Blazing Salvo (has
   it deal damage to them); Dwarven Scorcher (has it deal damage to them).
 - **"Repeat this process" loops.** [4] An open "repeat this process",

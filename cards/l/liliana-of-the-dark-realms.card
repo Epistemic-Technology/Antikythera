@@ -1,0 +1,9 @@
+card "Liliana of the Dark Realms" {
+  oracle_id 92301066-8904-41bc-84bd-4aa286cbab9c
+  cost {2}{B}{B}
+  type Legendary Planeswalker — Liliana
+  loyalty 3
+  loyalty +1: search Swamp card reveal to hand
+  loyalty -3: target creature gets +1/+1 count where Swamp you control until end of turn or target 1 gets -1/-1 count where Swamp you control until end of turn
+  loyalty -6: emblem "Liliana of the Dark Realms emblem"
+}
