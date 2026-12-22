@@ -30560,7 +30560,7 @@ impl P {
                         ..Filter::default()
                     })
             {
-                f.not_subtypes = prev.subtypes.clone();
+                f.not_subtypes.clone_from(&prev.subtypes);
                 f.relation = Relation::Any;
                 f.other_than_group = true;
             }
