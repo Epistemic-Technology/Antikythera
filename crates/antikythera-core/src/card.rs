@@ -14880,7 +14880,6 @@ impl TriggerSpec {
             TriggerSpec::RollsDice { .. }
             | TriggerSpec::RollsNatural { .. }
             | TriggerSpec::WinsFlip { .. } => WATCH_ROLL,
-            TriggerSpec::LosesGame { .. } => WATCH_DESIG,
             TriggerSpec::CastsSpell { .. }
             | TriggerSpec::CastsFiltered { .. }
             | TriggerSpec::CastsNth { .. }
@@ -14918,6 +14917,7 @@ impl TriggerSpec {
             | TriggerSpec::OnNextTurn(inner)
             | TriggerSpec::YourTurn(inner) => inner.watch_mask(),
             TriggerSpec::UnlocksDoor { .. }
+            | TriggerSpec::LosesGame { .. }
             | TriggerSpec::BecomesStage(_)
             | TriggerSpec::FullyUnlocks { .. }
             | TriggerSpec::CollectsEvidence { .. }

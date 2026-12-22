@@ -7872,8 +7872,8 @@ pub enum Trigger {
     /// `whenever creature you control exploits a nontoken creature`
     /// (Skull Skaab).
     CreatureExploits {
-        exploiter: Filter,
-        victim: Filter,
+        exploiter: Box<Filter>,
+        victim: Box<Filter>,
     },
     /// `whenever you create a Blood token` (Voldaren Bloodcaster).
     CreatesToken(Filter),

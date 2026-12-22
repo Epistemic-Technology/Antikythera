@@ -4623,8 +4623,8 @@ impl Decompiler<'_> {
             TriggerSpec::CyclesFirst => Trigger::CyclesFirst,
             TriggerSpec::CreatesToken(f) => Trigger::CreatesToken(self.filter(f)),
             TriggerSpec::CreatureExploits { exploiter, victim } => Trigger::CreatureExploits {
-                exploiter: self.filter(exploiter),
-                victim: self.filter(victim),
+                exploiter: Box::new(self.filter(exploiter)),
+                victim: Box::new(self.filter(victim)),
             },
             TriggerSpec::YouTap(f) => Trigger::YouTap(self.filter(f)),
             TriggerSpec::ActivatesOfSubtype {

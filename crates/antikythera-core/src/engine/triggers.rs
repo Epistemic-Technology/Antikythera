@@ -4396,10 +4396,6 @@ impl GameState {
 
     // ----- resolution --------------------------------------------------------------
 
-    /// CR 608.2 for an ability object (triggered or activated) on top of
-    /// the stack: check its intervening "if" (CR 603.4) and targets, apply
-    /// its effects, and remove it (CR 608.2n).
-    #[allow(clippy::too_many_lines)]
     /// The excess damage (CR 120.4a) in `amount` damage `source` just dealt
     /// creature `obj`: the damage is marked as the event is emitted, so the
     /// excess is what went beyond lethal damage given the damage marked
@@ -4434,6 +4430,10 @@ impl GameState {
         amount.saturating_sub(lethal)
     }
 
+    /// CR 608.2 for an ability object (triggered or activated) on top of
+    /// the stack: check its intervening "if" (CR 603.4) and targets, apply
+    /// its effects, and remove it (CR 608.2n).
+    #[allow(clippy::too_many_lines)]
     pub(super) fn resolve_ability(&mut self, id: ObjId) {
         let obj = self.objects[id].clone();
         let sa = obj.ability.expect("ability object");

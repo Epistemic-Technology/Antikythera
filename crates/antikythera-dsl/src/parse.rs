@@ -36029,7 +36029,10 @@ impl P {
                     unreachable!()
                 };
                 let victim = self.filter()?;
-                Ok(Trigger::CreatureExploits { exploiter, victim })
+                Ok(Trigger::CreatureExploits {
+                    exploiter: Box::new(exploiter),
+                    victim: Box::new(victim),
+                })
             }
             "exploits" if self.at_words(&["a", "creature"]) => {
                 self.pos += 2;
