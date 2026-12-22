@@ -1,0 +1,9 @@
+card "Konda's Banner" {
+  oracle_id a355908b-4359-4bfe-9bc4-ccf721ab3a13
+  cost {2}
+  type Legendary Artifact — Equipment
+  attached only to legendary creature
+  static plural creature that shares color with equipped: +1/+1
+  static plural creature that shares creature type with equipped: +1/+1
+  equip {2}
+}

@@ -3024,6 +3024,8 @@ impl Compiler<'_> {
                     SameRef::SameNameAs(_)
                     | SameRef::SharesColorWith(_)
                     | SameRef::SharesTypeWith(_)
+                    | SameRef::PowerAtMostTarget(_)
+                    | SameRef::ManaValueAtMostTarget(_)
                     | SameRef::ExiledName(_)
                     | SameRef::TriggeringName
                     | SameRef::TriggeringTotalPt
@@ -3036,7 +3038,12 @@ impl Compiler<'_> {
                     | SameRef::ShareCreatureType
                     | SameRef::ShareNoCreatureType
                     | SameRef::SameController
-                    | SameRef::SameOpponent,
+                    | SameRef::SameOpponent
+                    | SameRef::Shares(
+                        _,
+                        crate::ast::ShareObj::It | crate::ast::ShareObj::ThatCreature,
+                        _,
+                    ),
                 ) => Relation::Any,
                 _ => f.relation,
             },
@@ -3092,6 +3099,14 @@ impl Compiler<'_> {
                         of: target(n),
                         what: SameWhat::SharesType,
                     },
+                    SameRef::PowerAtMostTarget(n) => Same {
+                        of: target(n),
+                        what: SameWhat::PowerAtMost,
+                    },
+                    SameRef::ManaValueAtMostTarget(n) => Same {
+                        of: target(n),
+                        what: SameWhat::ManaValueAtMost,
+                    },
                     SameRef::ItsColors => Same {
                         of: SameOf::Source,
                         what: SameWhat::Color,
@@ -3144,6 +3159,31 @@ impl Compiler<'_> {
                         of: SameOf::Sacrificed,
                         what: SameWhat::SharesType,
                     },
+                    SameRef::Shares(what, obj, neg) => {
+                        use crate::ast::{ShareObj, ShareWhat};
+                        Same {
+                            of: match obj {
+                                ShareObj::Equipped | ShareObj::Enchanted => SameOf::Host,
+                                ShareObj::SacrificedCreature => SameOf::Sacrificed,
+                                ShareObj::This => SameOf::Source,
+                                ShareObj::It | ShareObj::ThatCreature
+                                    if f.relation == Relation::Other =>
+                                {
+                                    SameOf::TriggeringOther
+                                }
+                                ShareObj::It | ShareObj::ThatCreature => SameOf::Triggering,
+                                ShareObj::YouControl(l) => SameOf::YouControl(l),
+                                ShareObj::TopCard => SameOf::TopOfLibrary,
+                            },
+                            what: match (what, neg) {
+                                (ShareWhat::Color, _) => SameWhat::Color,
+                                (ShareWhat::CardType, _) => SameWhat::SharesType,
+                                (ShareWhat::PermanentType, _) => SameWhat::SharesPermanentType,
+                                (ShareWhat::CreatureType, false) => SameWhat::SharesCreatureType,
+                                (ShareWhat::CreatureType, true) => SameWhat::SharesNoCreatureType,
+                            },
+                        }
+                    }
                 }
             }),
             // `named "Keimi"`: the name, interned (CR 201.2); one no
@@ -3164,6 +3204,8 @@ impl Compiler<'_> {
             enchanted: f.enchanted,
             chosen_linked: f.chosen_linked,
             chooser: f.chooser,
+            creature_share: None,
+            not_obj: None,
             paired: f.paired.is_some(),
             no_abilities: f.no_abilities,
             any_types: TypeSet::of(f.any_types.iter().copied()),
@@ -5532,6 +5574,9 @@ impl Compiler<'_> {
                 CoreRecipient::TargetAndGroup(ti(t), groups[usize::from(i)])
             }
             Recipient::AttachedAnd(i) => CoreRecipient::AttachedAndSharing(groups[usize::from(i)]),
+            Recipient::TriggeringAnd(i) => {
+                CoreRecipient::TriggeringAndGroup(groups[usize::from(i)])
+            }
             Recipient::YouAnd(i) => CoreRecipient::YouAndGroup(groups[usize::from(i)]),
             // A variable group: its targets to the end of the list.
             // `that target 1` after "one or two target creatures": all of

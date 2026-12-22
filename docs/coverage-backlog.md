@@ -306,28 +306,25 @@ open faults are in `KNOWN-ISSUES.md`.
 ## Targets and filters
 
 - **Sharing a creature type, color, card type or permanent type with a
-  non-target object.** [16] Variants: the sacrificed permanent (Endemic
-  Plague, Fatal Grudge, Spirit-Sister's Call); the dying creature (Heirloom
-  Blade, Faces of the Past); the entering one (Spreading Plague, Cloudstone
-  Curio); the attacker (Conjurer's Mantle); this; tapped creatures; a creature
-  you control; a cost-exiled card; the countered spell; two milled cards.
-  Cards: Endemic Plague; Spirit-Sister's Call; Heirloom Blade; Faces of the
-  Past; Spreading Plague; Cloudstone Curio ("shares a permanent type");
-  Conjurer's Mantle; Haunted One; Folk Hero; Mistform Warchief; Cryptic
-  Gateway; Descendants' Path; Radagast the Brown; Jaded Response ("if it
-  shares a color with a creature you control"); Holistic Wisdom; Grindstone.
-  (A cast from hand sharing a card type with a target is in: `that shares
-  card type with target 1`, Counterlash.)
-- **Targets and groups.** [10] *(wording)* The card can be written but the
+  non-target object.** [8] The relation is in (`that shares <what> with
+  <object>`, SYNTAX.md: equipped or enchanted creature, the sacrificed
+  creature, this, the triggering object, a creature you control, the top
+  card). Left: Spirit-Sister's Call (gates but for wording: the target
+  named "the chosen card", "return the chosen card from your graveyard",
+  and the granted "If this permanent would leave ..." prints "this
+  creature"); Faces of the Past (the dying creature; tap or untap a group);
+  Haunted One; Folk Hero; Mistform Warchief; Cryptic Gateway (tapped
+  creatures); Holistic Wisdom (a cost-exiled card); Grindstone (two milled
+  cards). (A cast from hand sharing a card type with a target is in:
+  `that shares card type with target 1`, Counterlash.)
+- **Targets and groups.** [9] *(wording)* The card can be written but the
   rendered text of its target or group differs from Oracle. Cards: Nicol
   Bolas, God-Pharaoh (a player-or-permanent target: "target opponent,
   creature an opponent controls, or planeswalker an opponent controls" has
   no `TargetSpec`; its other abilities write as Stolen Goods and Mind
   Swords do); Path of Mettle // Metzali, Tower of Triumph; Fulgent
   Distraction ("unattach all Equipment from them": `attached to` takes one
-  target, not a group); Dance of the Manse; Invasion of New Capenna // Holy
-  Frazzle-Cannon (a group sharing a creature type with the attacker);
-  Devastating Mastery ("an opponent chooses up to two nonland permanents
+  target, not a group); Dance of the Manse; Devastating Mastery ("an opponent chooses up to two nonland permanents
   they control and returns them": `an opponent` isn't a chooser); Fall of
   the Impostor ("Exile a creature with the greatest power among creatures
   target opponent controls": a chosen, not targeted, permanent of a target
@@ -341,15 +338,15 @@ open faults are in `KNOWN-ISSUES.md`.
   (count); Mirror Box (count); Ozox, the Clattering King (return); Callidus
   Assassin (filter); The Curse of Fenric (filter); Guardian Project; Tainted
   Pact.
-- **Stat bounds in filters.** [11] Variants: base power; even or odd mana
+- **Stat bounds in filters.** [10] Variants: base power; even or odd mana
   value; a bound computed from a count; below 0; power only; another target's
   power; greater power than the source. Cards: Primo, the Unbounded (base
   power); Sword of the Squeak (base power); Desecrate Reality (even or odd
   mana value); Fell the Mighty ("greater than <count>"); Obscura Ascendancy
   ("1 plus the number of counters"); Evolving Door (the sacrificed creature's mana value plus one, in a
   search); Wasp, Shrinking Savior (below 0); Ensign Harry Kim, Operations
-  (power only); Spawnbroker (another target's power); Earthshape (another
-  target's power); Éowyn, Fearless Knight ("with greater power").
+  (power only); Earthshape (another target's power; `with power at most
+  power of target 1` is in, Spawnbroker); Éowyn, Fearless Knight ("with greater power").
 - **Filters by an ability or keyword the object has.** [11] Variants: "with a
   mana ability"; "with cycling"; "with flashback"; "if it has madness"; "with
   enchant creature"; double-faced; goaded; eternalize or embalm; an activated
@@ -430,10 +427,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **One target per opponent or per player.** [2] "For each opponent, ...
   target ... that player controls"; exactly one target for each player. Cards:
   Diluvian Primordial; Vaevictis Asmadi, the Dire.
-- **Comparisons between two targets.** [2] A second target restricted by the
-  first ("share no creature types" is in: `that share no creature type`).
-  Cards: Daring Thief ("shares a card type with it"); Puca's Mischief ("mana
-  value equal or lesser").
 - **A bound in a reflexive or cost-X target.** [3] *(fault)* The form is
   accepted but carries the wrong meaning. Cards: Argentum Masticore;
   Grishnákh, Brash Instigator; Scrap Welder.
@@ -1226,10 +1219,12 @@ open faults are in `KNOWN-ISSUES.md`.
   returns the cards they exiled).
 - **"From among them" and "the nonland card" in a dig.** [3] *(wording)*
   Cards: Muxus, Goblin Grandee; Intuition; Duelist's Flame.
-- **A take or search filtered by a type shared with another object.** [3]
-  Cards: Call to the Kindred (shares a creature type "with enchanted
-  creature"); Tajuru Paragon ("with it"); Hiveheart Shaman ("doesn't share a
-  land type with a land you control").
+- **A take or search filtered by a type shared with another object.** [2]
+  Cards: Call to the Kindred (the relation is in, `that shares creature type
+  with enchanted`; the dig's wording isn't: "If you do, you may put ... onto
+  the battlefield, then you put the rest of those cards on the bottom of
+  your library in any order"); Hiveheart Shaman ("doesn't share a land type
+  with a land you control").
 - **A card from a dig or search put onto the battlefield tapped and
   attacking.** [2] Cards: Jet, Rebel Leader; Arthur,
   Marigold Knight.
@@ -1803,8 +1798,8 @@ open faults are in `KNOWN-ISSUES.md`.
   Reflections; Tempt with Mayhem.
 - **A full party condition.** [3] Cards: Nalia de'Arnise; The Destined Black
   Mage; Multiclass Baldric.
-- **Attach restrictions.** [2] Limits on what an Equipment or Aura can be
-  attached to. Cards: Konda's Banner; Consecrate Land.
+- **Attach restrictions.** [1] Limits on what an Equipment or Aura can be
+  attached to. Cards: Consecrate Land.
 - **A total of a keyword's amount.** [2] "For each point of bushido", an
   amount equal to a creature's total bushido; a total toxic value. Cards:
   Takeno, Samurai General (bushido); Goliath Hatchery (toxic).
@@ -1975,13 +1970,13 @@ open faults are in `KNOWN-ISSUES.md`.
   Borborygmos and Fblthp ("twice that much"); Locket of Yesterdays (cards in a
   graveyard with the same name as the spell); Lethal Exploit (a count taken as
   the spell was cast); Soul Foundry; Reckless Crew.
-- **A filter that reads an earlier card's characteristics.** [12] Effects and
+- **A filter that reads an earlier card's characteristics.** [9] Effects and
   filters that read the name, types or colors of a card exiled with the
   source, or that "share a card type with" it or with a permanent sacrificed
   earlier in the effect or as a cost. Cards: Thought Prison; Mirror Golem;
-  Cemetery Illuminator; Cemetery Prowler; Resplendent Marshal; Cloudstone
-  Curio; Mirror Box; Pyre of Heroes; Tajuru Paragon; Braids, Arisen Nightmare;
-  Reweave; Spirit-Sister's Call.
+  Cemetery Illuminator; Cemetery Prowler; Resplendent Marshal (a creature
+  type shared with a card exiled this way, not linked); Mirror Box; Braids,
+  Arisen Nightmare; Reweave; Spirit-Sister's Call.
 - **Counts of this turn's tallies.** [13] An amount counted over what has
   happened this turn that the engine does not track: damage dealt to
   opponents; opponents dealt damage; spells your opponents cast; tokens you

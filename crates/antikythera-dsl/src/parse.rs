@@ -15973,6 +15973,9 @@ impl P {
             let words = if self.at_words(&["if", "you", "dont", "draw", "this", "way"]) {
                 self.pos += 6;
                 Some(DontWords::Draw)
+            } else if self.at_words(&["if", "you", "dont", "cast", "it"]) {
+                self.pos += 5;
+                Some(DontWords::CastIt)
             } else if self.at_words(&["if", "you", "dont", "put", "into", "hand", "this", "way"]) {
                 self.pos += 8;
                 Some(DontWords::PutHand)
@@ -23169,7 +23172,7 @@ impl P {
             // `return 1 land you control chosen`: the controller chooses.
             "return"
                 if matches!(self.peek(), Some(Tok::Num(_)))
-                    && (1..8).any(|k| self.word_at(k).as_deref() == Some("chosen")) =>
+                    && (1..16).any(|k| self.word_at(k).as_deref() == Some("chosen")) =>
             {
                 let count = self.num()?;
                 let filter = self.filter()?;
@@ -24397,7 +24400,7 @@ impl P {
                 let short = self.eat_word("short");
                 let joined = self.eat_word("joined");
                 let rest_revealed = self.eat_word("revealed");
-                let among = all && self.eat_word("among");
+                let among = (all || revealing) && self.eat_word("among");
                 let alt = if self.eat_word("instead") {
                     use crate::ast::InsteadWording;
                     // `instead label "Spell mastery" ...`: its own
@@ -30843,6 +30846,23 @@ impl P {
             self.pos += 2;
             return Ok(Recipient::CreatedThat);
         }
+        // `that creature and each other creature you control that shares
+        // creature type with it`: the triggering object and a group
+        // (Holy Frazzle-Cannon).
+        if self.in_trigger
+            && !self.no_trigger_obj
+            && !self.self_trigger
+            && (self.at_words(&["that", "creature", "and", "each", "other"])
+                || self.at_words(&["that", "creature", "and", "all", "other"]))
+        {
+            let save = (self.pos, self.groups.len());
+            self.pos += 3;
+            if let Ok(Recipient::Group(g)) = self.recipient() {
+                return Ok(Recipient::TriggeringAnd(g));
+            }
+            self.pos = save.0;
+            self.groups.truncate(save.1);
+        }
         for (ws, r) in RECIPIENTS {
             if self.at_words(ws) {
                 // "each creature with flying" is a group, not "each creature";
@@ -31056,6 +31076,93 @@ impl P {
                 .all(|(i, w)| matches!(self.peek_at(n + i), Some(Tok::Word(x)) if x.eq_ignore_ascii_case(w)))
         };
         (at(&["exiled", "card"]) || at(&["card", "exiled", "with", "this"])).then_some((n, mk))
+    }
+
+    /// At `that shares <what> with <object>` or `that doesn't share
+    /// creature type with <object>` (`SameRef::Shares`): its length in
+    /// tokens and the relation.
+    fn at_share_relation(&self) -> Option<(usize, SameRef)> {
+        use crate::ast::{ShareObj, ShareWhat};
+        let (mut n, neg) =
+            if self.at_words(&["that", "shares"]) || self.at_words(&["that", "share"]) {
+                (2, false)
+            } else if self.at_words(&["that", "doesn't", "share"]) {
+                (3, true)
+            } else {
+                return None;
+            };
+        let w = |k: usize| self.word_at(k).map(|x| x.to_ascii_lowercase());
+        let what = match (w(n).as_deref(), w(n + 1).as_deref()) {
+            (Some("color"), _) => {
+                n += 1;
+                ShareWhat::Color
+            }
+            (Some("card"), Some("type")) => {
+                n += 2;
+                ShareWhat::CardType
+            }
+            (Some("permanent"), Some("type")) => {
+                n += 2;
+                ShareWhat::PermanentType
+            }
+            (Some("creature"), Some("type")) => {
+                n += 2;
+                ShareWhat::CreatureType
+            }
+            _ => return None,
+        };
+        if neg && what != ShareWhat::CreatureType {
+            return None;
+        }
+        if w(n).as_deref() != Some("with") {
+            return None;
+        }
+        n += 1;
+        let obj = match (
+            w(n).as_deref(),
+            w(n + 1).as_deref(),
+            w(n + 2).as_deref(),
+            w(n + 3).as_deref(),
+        ) {
+            (Some("equipped"), ..) => {
+                n += 1;
+                ShareObj::Equipped
+            }
+            (Some("enchanted"), ..) => {
+                n += 1;
+                ShareObj::Enchanted
+            }
+            (Some("the"), Some("sacrificed"), Some("creature"), _) => {
+                n += 3;
+                ShareObj::SacrificedCreature
+            }
+            (Some("this"), ..) => {
+                n += 1;
+                ShareObj::This
+            }
+            (Some("it"), ..) => {
+                n += 1;
+                ShareObj::It
+            }
+            (Some("that"), Some("creature"), ..) => {
+                n += 2;
+                ShareObj::ThatCreature
+            }
+            (Some("creature"), Some("you"), Some("control"), _) => {
+                n += 3;
+                ShareObj::YouControl(false)
+            }
+            (Some("legendary"), Some("creature"), Some("you"), Some("control")) => {
+                n += 4;
+                ShareObj::YouControl(true)
+            }
+            (Some("top"), Some("card"), ..) => {
+                n += 2;
+                ShareObj::TopCard
+            }
+            _ => return None,
+        };
+        Some((n, SameRef::Shares(what, obj, neg)))
     }
 
     /// Like `at_words`, also accepting the plural of each word ("two
@@ -33210,6 +33317,37 @@ impl P {
                 }
                 // "with power greater than its base power" (Kutzil,
                 // Malamet Exemplar).
+                // "with power less than or equal to that creature's power"
+                // (Spawnbroker): another target's.
+                "with"
+                    if self.at_words(&["with", "power", "at", "most", "power", "of", "target"])
+                        && f.same.is_none() =>
+                {
+                    self.pos += 7;
+                    let n = self.number()?;
+                    if n == 0 {
+                        return self.fail("`power of target N` counts targets from 1");
+                    }
+                    f.same = Some(SameRef::PowerAtMostTarget(n as usize - 1));
+                    // Before the controller: "target creature with power
+                    // ... an opponent controls".
+                    named_before_who = f.who.is_none();
+                }
+                // "with equal or lesser mana value" (Puca's Mischief):
+                // another target's.
+                "with"
+                    if self.at_words(&[
+                        "with", "equal", "or", "lesser", "mana", "value", "than", "target",
+                    ]) && f.same.is_none() =>
+                {
+                    self.pos += 8;
+                    let n = self.number()?;
+                    if n == 0 {
+                        return self.fail("`than target N` counts targets from 1");
+                    }
+                    f.same = Some(SameRef::ManaValueAtMostTarget(n as usize - 1));
+                    named_before_who = f.who.is_none();
+                }
                 "with" if self.at_words(&["with", "power", "over", "base"]) => {
                     f.status.power_over_base = true;
                     self.pos += 4;
@@ -33681,6 +33819,16 @@ impl P {
                         false
                     };
                     f.same = Some(mk(a));
+                }
+                // "that shares a color with equipped creature", "that
+                // doesn't share a creature type with a creature you
+                // control": a relation to an object that isn't a target.
+                "that" if f.same.is_none() && self.at_share_relation().is_some() => {
+                    let Some((n, r)) = self.at_share_relation() else {
+                        return self.fail("expected a share relation");
+                    };
+                    self.pos += n;
+                    f.same = Some(r);
                 }
                 // "with the same name as that spell" (the triggering
                 // object).

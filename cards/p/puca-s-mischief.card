@@ -1,0 +1,6 @@
+card "Puca's Mischief" {
+  oracle_id a8e6655c-e63f-4a60-98f6-9d5bf8631488
+  cost {3}{U}
+  type Enchantment
+  triggered at beginning of your upkeep: you may exchange control of target nonland permanent you control and target nonland permanent an opponent controls with equal or lesser mana value than target 1
+}

@@ -1,0 +1,9 @@
+card "Tajuru Paragon" {
+  oracle_id b03a9d03-4853-4856-8cfa-ad4085e0e3e3
+  cost {1}{G}
+  type Creature — Elf
+  pt 3/2
+  static this: add subtype Cleric, add subtype Rogue, add subtype Warrior, add subtype Wizard
+  kicker {3}
+  triggered when this enters if kicked: dig 6 reveal take that shares creature type with it card may rest bottom random
+}

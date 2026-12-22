@@ -1,0 +1,6 @@
+card "Cloudstone Curio" {
+  oracle_id 5cd2fd32-4da2-40eb-b003-c0b9a9ec91c1
+  cost {3}
+  type Artifact
+  triggered whenever nonartifact permanent you control enters: you may return 1 other permanent that shares permanent type with it you control chosen
+}

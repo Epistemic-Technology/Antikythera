@@ -1,0 +1,6 @@
+card "Ringsight" {
+  oracle_id 66e42be3-5125-41b4-9efe-8a6a66899bb6
+  cost {1}{U}{B}
+  type Sorcery
+  spell: the ring tempts you; search that shares color with legendary creature you control card reveal to hand
+}

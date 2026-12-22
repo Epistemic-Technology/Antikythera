@@ -1682,6 +1682,69 @@ pub struct ObjFilter {
     /// are judged for them. Read only where targets are chosen.
     #[serde(default)]
     pub chooser: Option<TargetChooser>,
+    /// "that shares a creature type with equipped creature", "that doesn't
+    /// share a creature type with a creature you control": a `same`
+    /// relation of `SameWhat::SharesCreatureType` (or `SharesNoCreatureType`)
+    /// filled in from the object or objects it is about
+    /// (`ObjFilter::with_creature_share`; CR 205.3m, a changeling has
+    /// every creature type, CR 702.73a).
+    #[serde(default)]
+    pub creature_share: Option<Box<CreatureShare>>,
+    /// Not this object: `SameOf::TriggeringOther` filled in.
+    #[serde(default)]
+    pub not_obj: Option<crate::ids::ObjId>,
+}
+
+/// `ObjFilter::creature_share`: the creature types an object must share
+/// one of (or, with `negate`, share none of).
+#[derive(Clone, Eq, PartialEq, Hash, Debug, Default, Serialize, Deserialize)]
+pub struct CreatureShare {
+    /// The creature types of the object (or objects) related to.
+    pub types: Vec<Subtype>,
+    /// One of them has every creature type (a changeling, CR 702.73a).
+    pub all: bool,
+    /// "doesn't share": matches only an object sharing none.
+    pub negate: bool,
+}
+
+impl CreatureShare {
+    /// The creature types of objects with characteristics `cs` (none:
+    /// nothing shares one).
+    pub fn of<'c>(
+        cs: impl IntoIterator<Item = &'c crate::state::Characteristics>,
+        negate: bool,
+    ) -> Self {
+        let mut out = Self {
+            negate,
+            ..Self::default()
+        };
+        for c in cs {
+            if c.has(Keyword::Changeling) || c.subtypes.contains(&Subtype::ALL_CREATURE_TYPES) {
+                out.all = true;
+            }
+            for s in c.subtypes.iter() {
+                if s.is_creature_type()
+                    && *s != Subtype::ALL_CREATURE_TYPES
+                    && !out.types.contains(s)
+                {
+                    out.types.push(*s);
+                }
+            }
+        }
+        out
+    }
+
+    /// Whether characteristics `c` share a creature type with these.
+    pub fn shares(&self, c: &crate::state::Characteristics) -> bool {
+        let c_all = c.has(Keyword::Changeling) || c.subtypes.contains(&Subtype::ALL_CREATURE_TYPES);
+        if self.all {
+            return c_all || c.subtypes.iter().any(|s| s.is_creature_type());
+        }
+        if c_all {
+            return !self.types.is_empty();
+        }
+        c.subtypes.iter().any(|s| self.types.contains(s))
+    }
 }
 
 /// Who chooses a target of a filter with `ObjFilter::chooser`.
@@ -2514,6 +2577,27 @@ pub enum SameOf {
     /// existed on the battlefield (CR 608.2h); the first one sacrificed in
     /// the resolution's log.
     Sacrificed,
+    /// What the source is attached to ("that shares a color with equipped
+    /// creature", Konda's Banner), as it is or last existed (CR 608.2h);
+    /// attached to nothing, nothing matches.
+    Host,
+    /// Any creature the source's controller controls ("that shares a
+    /// creature type with a creature you control"; with `true`, "... with
+    /// a legendary creature you control"): the union of their colors and
+    /// creature types, as they are now; with none, nothing shares.
+    YouControl(bool),
+    /// The triggering object, as for `Triggering`, and the object must not
+    /// be it: "another permanent you control that shares a permanent type
+    /// with it" (Cloudstone Curio). Filled in for an effect's choices and
+    /// groups.
+    TriggeringOther,
+    /// The top card of the source's controller's library, as printed
+    /// ("creatures you control that share a color with that card", Crown
+    /// of Convergence, after "As long as the top card of your library is
+    /// a creature card"); an empty library, nothing matches. A static
+    /// ability with it must also have `StaticCondition::TopCard`, which
+    /// keys the characteristics cache on the top cards.
+    TopOfLibrary,
 }
 
 /// What a `Same` relation compares.
@@ -2531,6 +2615,14 @@ pub enum SameWhat {
     /// Has greater power ("This creature can't attack unless a creature
     /// with greater power also attacks.", Okk).
     GreaterPower,
+    /// Has power at most the other object's ("target creature with power
+    /// less than or equal to that creature's power", Spawnbroker); no
+    /// object, nothing.
+    PowerAtMost,
+    /// Has mana value at most the other object's ("target nonland
+    /// permanent an opponent controls with equal or lesser mana value",
+    /// Puca's Mischief); filled in by `GameState::with_same_of`.
+    ManaValueAtMost,
     /// Has mana value at most the source's power ("with mana value less
     /// than or equal to this creature's power"); no source, nothing.
     ManaValueAtMostPower,
@@ -2799,6 +2891,9 @@ impl ObjFilter {
             SameWhat::LesserPower => {
                 f.power = Some((Cmp::AtMost, power.map_or(i16::MIN, |p| p.saturating_sub(1))));
             }
+            SameWhat::PowerAtMost => {
+                f.power = Some((Cmp::AtMost, power.unwrap_or(i16::MIN)));
+            }
             // No object: nothing has greater power.
             SameWhat::GreaterPower => {
                 f.power = Some((
@@ -2833,6 +2928,7 @@ impl ObjFilter {
             | SameWhat::DifferentController
             | SameWhat::SameController
             | SameWhat::LesserManaValue
+            | SameWhat::ManaValueAtMost
             | SameWhat::NotIt
             | SameWhat::TotalPowerToughness
             | SameWhat::SharesTypeOtherController => {}
@@ -2905,6 +3001,9 @@ impl ObjFilter {
         {
             return false;
         }
+        if self.not_obj == Some(obj) {
+            return false;
+        }
         let is_source = source == Some(obj);
         let relation_ok = match self.relation {
             Relation::Any => true,
@@ -2957,6 +3056,11 @@ impl ObjFilter {
             return false;
         }
         if !self.any_types.is_empty() && !c.types.intersects(self.any_types) {
+            return false;
+        }
+        if let Some(cs) = &self.creature_share
+            && cs.shares(c) == cs.negate
+        {
             return false;
         }
         if self.status.toughness_over_power && c.toughness <= c.power {
@@ -7369,6 +7473,11 @@ pub enum Recipient {
     /// a creature type with it get +1/+1 until end of turn." (Crown of
     /// Vigor). Judged against the host as it is, or as it last existed.
     AttachedAndSharing(u16),
+    /// The triggering object and every battlefield object matching the
+    /// pool's `g`th filter: "put a +1/+1 counter on that creature and each
+    /// other creature you control that shares a creature type with it"
+    /// (Holy Frazzle-Cannon). The group is judged as the effect happens.
+    TriggeringAndGroup(u16),
     /// The controller and every battlefield object matching the pool's
     /// `n`th interned filter: "You and permanents you control gain
     /// hexproof until end of turn." (Dawn's Truce).

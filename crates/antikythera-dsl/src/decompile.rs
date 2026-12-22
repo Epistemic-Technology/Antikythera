@@ -526,11 +526,59 @@ impl Decompiler<'_> {
                     (SameOf::Source, SameWhat::NotName) => SameRef::NotNamedThis,
                     (SameOf::Source, SameWhat::LesserPower) => SameRef::LesserPower,
                     (SameOf::Source, SameWhat::GreaterPower) => SameRef::GreaterPower,
+                    (SameOf::Target(n), SameWhat::PowerAtMost) => {
+                        SameRef::PowerAtMostTarget(usize::from(n))
+                    }
+                    (SameOf::Target(n), SameWhat::ManaValueAtMost) => {
+                        SameRef::ManaValueAtMostTarget(usize::from(n))
+                    }
                     (SameOf::Source, SameWhat::Color) => SameRef::ItsColors,
                     (SameOf::Exiled(a), SameWhat::Name) => SameRef::ExiledName(a),
                     (SameOf::Exiled(a), SameWhat::Color) => SameRef::ExiledColor(a),
                     (SameOf::Exiled(a), _) => SameRef::ExiledType(a),
-                    (SameOf::Sacrificed, _) => SameRef::SacrificedType,
+                    (SameOf::Sacrificed, SameWhat::SharesType) => SameRef::SacrificedType,
+                    (
+                        SameOf::Host
+                        | SameOf::YouControl(_)
+                        | SameOf::Sacrificed
+                        | SameOf::TopOfLibrary,
+                        w,
+                    ) => {
+                        use crate::ast::{ShareObj, ShareWhat};
+                        let obj = match r.of {
+                            SameOf::Host => ShareObj::Equipped,
+                            SameOf::TopOfLibrary => ShareObj::TopCard,
+                            SameOf::YouControl(l) => ShareObj::YouControl(l),
+                            _ => ShareObj::SacrificedCreature,
+                        };
+                        let (what, neg) = match w {
+                            SameWhat::Color => (ShareWhat::Color, false),
+                            SameWhat::SharesType => (ShareWhat::CardType, false),
+                            SameWhat::SharesPermanentType => (ShareWhat::PermanentType, false),
+                            SameWhat::SharesNoCreatureType => (ShareWhat::CreatureType, true),
+                            _ => (ShareWhat::CreatureType, false),
+                        };
+                        SameRef::Shares(what, obj, neg)
+                    }
+                    (SameOf::TriggeringOther, w)
+                    | (
+                        SameOf::Triggering,
+                        w @ (SameWhat::Color
+                        | SameWhat::SharesType
+                        | SameWhat::SharesPermanentType
+                        | SameWhat::SharesCreatureType
+                        | SameWhat::SharesNoCreatureType),
+                    ) => {
+                        use crate::ast::{ShareObj, ShareWhat};
+                        let (what, neg) = match w {
+                            SameWhat::Color => (ShareWhat::Color, false),
+                            SameWhat::SharesType => (ShareWhat::CardType, false),
+                            SameWhat::SharesPermanentType => (ShareWhat::PermanentType, false),
+                            SameWhat::SharesNoCreatureType => (ShareWhat::CreatureType, true),
+                            _ => (ShareWhat::CreatureType, false),
+                        };
+                        SameRef::Shares(what, ShareObj::It, neg)
+                    }
                     (SameOf::Triggering, SameWhat::LesserManaValue) => SameRef::LesserManaValue,
                     (SameOf::Triggering, SameWhat::Name) => SameRef::TriggeringName,
                     (SameOf::Triggering, SameWhat::TotalPowerToughness) => {
@@ -1550,6 +1598,7 @@ impl Decompiler<'_> {
             CoreRecipient::TargetAndGroup(t, i) => Recipient::TargetAnd(t, i),
             CoreRecipient::SourceAndTarget(i) => Recipient::SourceAndTarget(i),
             CoreRecipient::AttachedAndSharing(i) => Recipient::AttachedAnd(i),
+            CoreRecipient::TriggeringAndGroup(i) => Recipient::TriggeringAnd(i),
             CoreRecipient::YouAndGroup(i) => Recipient::YouAnd(i),
             CoreRecipient::Attached => Recipient::Attached,
             CoreRecipient::AttachedController => Recipient::AttachedController,
