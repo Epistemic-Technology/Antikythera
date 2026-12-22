@@ -20,7 +20,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
-| 6. Card-language traps | 131 |
+| 6. Card-language traps | 132 |
 | 7. Tools and performance | 55 |
 
 ## 1. Wrong in ordinary play
@@ -1480,6 +1480,10 @@ same wording. The fix is usually for the compiler to refuse the form.
   should exile the discarded card; `exile it from graveyard` is the form to
   write (Leonardo da Vinci, written that way). Accepted cards have not been
   swept for the bare form.
+- **`it gains ...` after `if revealed creature card, put it onto battlefield`
+  does not reach the card put.** Doors of Durin: `it gains trample until your
+  next turn if you control Dwarf` after the put gates and grants nothing.
+  Write `that card gains ...`, which prints "it" and works.
 - **`delayed it: sacrifice it` after a put does not sacrifice the card that
   was put.** Write `delayed that card` (Incandescent Soulstoke).
 - **`it` after an untargeted graveyard put in a spell (`it gains haste`) names

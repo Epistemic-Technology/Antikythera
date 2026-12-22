@@ -18562,7 +18562,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let yours = what.iter().all(|w| {
                 matches!(
                     w,
-                    Recipient::Target(i) if matches!(ctx.targets[*i].base(),
+                    // "Return that card to your hand." (Aberrant Mind
+                    // Sorcerer): the target named again.
+                    Recipient::Target(i) | Recipient::ThatTarget(i) if *i < ctx.targets.len() && matches!(ctx.targets[*i].base(),
                         Target::Spec(TargetSpec::CreatureCardInYourGraveyard)
                         | Target::GraveyardCard { who: Who::You, .. }
                         | Target::ExileCard { who: Who::You, .. }
@@ -21803,7 +21805,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // A card from your own graveyard goes to "your library"; one
             // from an opponent's, to "their library".
             let graveyard_of = match *what {
-                Recipient::Target(i) | Recipient::Targets(i, _) => {
+                // "You may put that card on top of your library." (Aberrant
+                // Mind Sorcerer): the target named again.
+                Recipient::Target(i) | Recipient::Targets(i, _) | Recipient::ThatTarget(i) => {
                     match ctx.targets.get(i).map(Target::base) {
                         Some(
                             Target::GraveyardCard { who: Who::You, .. }
@@ -42361,6 +42365,88 @@ fn conditional_static(
 /// Whole-ability wordings Oracle uses for one card's phrasing, applied
 /// after the ability is rendered (wave 27, wording-13).
 fn wording_fixups(card: &Card, mut text: String) -> String {
+    // "If that spell has mana value 5 or greater, put a +1/+1 counter on
+    // this creature." (Prismari Apprentice): a cast trigger's spell judged
+    // by mana value alone (`is with mana value ...`, no card type).
+    text = text.replace(
+        ". If that spell is a permanent with mana value ",
+        ". If that spell has mana value ",
+    );
+    // "Forecast — {1}{W}, Reveal this card from your hand: Whenever target
+    // creature deals damage this turn, you gain that much life." (Paladin
+    // of Prahv): a delayed trigger about a target, its target named in the
+    // trigger.
+    if let Some((head, rest)) = text.split_once(": Choose target ")
+        && let Some((noun, tail)) = rest.split_once(". Whenever it deals damage this turn, ")
+        && !noun.contains(' ')
+    {
+        text = format!("{head}: Whenever target {noun} deals damage this turn, {tail}");
+    }
+    // "If a triggered ability of another Shrine you control triggers
+    // while you control six or more Shrines, that ability triggers an
+    // additional time." (Sanctum of All): a count condition on the
+    // controller's permanents after the event.
+    if let Some(rest) = text.strip_prefix("As long as you control ")
+        && let Some((cond, rest)) = rest.split_once(", if a triggered ability of ")
+        && let Some(whose) = rest.strip_suffix(" triggers, it triggers an additional time.")
+        && cond.contains(" or more ")
+    {
+        text = format!(
+            "If a triggered ability of {whose} triggers while you control {cond}, that ability triggers an additional time."
+        );
+    }
+    // "{3}{G}: Roll a d20. Activate only if this card is in your
+    // graveyard.\n1—9 | Put this card on top of your library. ..."
+    // (Loathsome Troll): a die roll activated from the graveyard says so
+    // once, after the roll, rather than in each result.
+    if let Some((cost, rows)) = text.split_once(": Roll a d20.\n")
+        && !cost.contains(". ")
+        && rows
+            .lines()
+            .all(|l| l.contains(" this card from your graveyard "))
+    {
+        text = format!(
+            "{cost}: Roll a d20. Activate only if this card is in your graveyard.\n{}",
+            rows.replace(" this card from your graveyard ", " this card ")
+        );
+    }
+    // "{2}{R}{G}, Discard this card: ... Shuffle this card into your
+    // library from your graveyard, then draw a card." (Kogla and Yidaro):
+    // the discarded card is shuffled in from the graveyard it went to.
+    if text.contains(", Discard this card: ") || text.starts_with("Discard this card: ") {
+        let from = format!("Shuffle {} into its owner's library", card.name);
+        if text.contains(&from) {
+            text = text.replacen(
+                &from,
+                "Shuffle this card into your library from your graveyard",
+                1,
+            );
+        }
+    }
+    // "then you may pay eight {E}. If you pay, untap all creatures you
+    // control, and after this phase, there is an additional combat phase."
+    // (Lightning Runner).
+    text = text.replacen(
+        " {E}. If you do, untap all creatures you control and after this phase, there is an additional combat phase.",
+        " {E}. If you pay, untap all creatures you control, and after this phase, there is an additional combat phase.",
+        1,
+    );
+    // "Until your next turn, it gains trample if you control a Dwarf and
+    // hexproof if you control an Elf." (Doors of Durin): two conditional
+    // grants with one duration.
+    if let Some((head, rest)) = text.split_once(" It gains ")
+        && let Some((first, rest)) = rest.split_once(" until your next turn if you control ")
+        && let Some((a, rest)) = rest.split_once(". It gains ")
+        && let Some((second, rest)) = rest.split_once(" until your next turn if you control ")
+        && let Some((b, tail)) = rest.split_once('.')
+        && !first.contains(' ')
+        && !second.contains(' ')
+        && !a.contains('.')
+    {
+        text = format!(
+            "{head} Until your next turn, it gains {first} if you control {a} and {second} if you control {b}.{tail}"
+        );
+    }
     // "Then you may pay an amount of {E} equal to that card's mana value.
     // If you do, return it from your graveyard to the battlefield."
     // (Jolted Awake): the target card named by its zone again.

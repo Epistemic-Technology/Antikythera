@@ -1,0 +1,7 @@
+card "Devouring Rage" {
+  oracle_id 19a8c2d3-b06e-4a76-bb28-8928ce84186c
+  cost {4}{R}
+  type Instant — Arcane
+  additional cost may sacrifice any number Spirit
+  spell: target creature gets +3/+0; that target 1 gets +3/+0 count foreach Spirit sacrificed this way
+}

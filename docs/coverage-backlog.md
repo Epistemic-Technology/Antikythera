@@ -2099,22 +2099,21 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Wording families and the rest
 
-- **One-off wordings.** [25] *(wording)* Each card needs its own renderer rule
-  or a form that prints the Oracle text. Cards: Aberrant Mind Sorcerer (d20
-  rows); Aurelia's Fury; Banish into Fable; Blood on the Snow; Blood
+- **One-off wordings.** [20] *(wording)* Each card needs its own renderer rule
+  or a form that prints the Oracle text. Cards: Aurelia's Fury; Banish into Fable; Blood on the Snow; Blood
   Scrivener; Curse of Leeches // Leeching Lurker; Defiant
   Vanguard; Endbringer's Revel ("Any player may activate this ability but only
   as a sorcery"); Forsworn Paladin (mana spent to activate);
-  Kogla and Yidaro; Liege of the Tangle; Loathsome Troll; Mythos of Nethroi;
-  Mythos of Snapdax; Mythos of Vadrok; Paladin of Prahv (forecast);
+  Liege of the Tangle; Mythos of Nethroi;
+  Mythos of Snapdax; Mythos of Vadrok;
   Ratonhnhaké꞉ton; Roar of Jukai (a splice cost paid by an
-  opponent); Sanctum of All; Sensei Golden-Tail; Tamiyo, Field Researcher (a
+  opponent); Sensei Golden-Tail; Tamiyo, Field Researcher (a
   delayed "whenever" over several targets); The Aesir Escape Valhalla; Urza,
   Lord Protector (meld); Vraska, Betrayal's Sting.
-- **Two statics, effects or durations in one sentence, or the reverse.** [17]
+- **Two statics, effects or durations in one sentence, or the reverse.** [15]
   *(wording)* Oracle joins two statics, effects or durations in one sentence
   where the renderer writes two, or splits what the renderer joins. Cards:
-  Doors of Durin; Lightning Runner ("If you pay"); Nahiri,
+  Nahiri,
   Storm of Stone; Arlinn, the Pack's Hope // Arlinn, the Moon's Fury; Liliana
   of the Dark Realms; Life and Limb; Grand Master of Flowers; Glorfindel,
   Dauntless Rescuer ("choose one and"); Colfenor's Urn; Spectral
@@ -2163,13 +2162,13 @@ open faults are in `KNOWN-ISSUES.md`.
   Canoptek Scarab Swarm; Murmuration; Woodvine Elemental; Big Apple, 3 A.M.
   (the reverse placement); Kry Shield (duration or timing); Barbed Wire
   (duration or timing); Basandra, Battle Seraph (duration or timing).
-- **Pronouns and possessives.** [8] *(wording)* "him", "she", "they" in place
+- **Pronouns and possessives.** [6] *(wording)* "him", "she", "they" in place
   of the self-reference the renderer prints, "he"/"she" not reaching
   possessives and counts, and other possessives that differ from Oracle.
   Cards: Bob, Reluctant HYDRA Agent ("his owner's"); Toph, Greatest
   Earthbender ("cast her"); Kes, Evolving Telepath ("on her"); Fang, Roku's
-  Companion; Aberrant Mind Sorcerer; Mishra, Claimed by Gix; Titania, Voice of
-  Gaea; Loathsome Troll.
+  Companion; Mishra, Claimed by Gix; Titania, Voice of
+  Gaea.
 - **"All" against "each" and plural groups.** [6] *(wording)* The renderer's
   quantifier or plural differs from Oracle. Cards: Bedlam ("All creatures" for
   "Creatures"); Song of Serenity (the same); Galadriel's

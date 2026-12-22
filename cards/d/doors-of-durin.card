@@ -1,0 +1,6 @@
+card "Doors of Durin" {
+  oracle_id d82c77a1-2b81-415d-9f18-47e059c15e01
+  cost {3}{R}{G}
+  type Legendary Artifact
+  triggered whenever you attack: scry 2, then you may reveal top card; if revealed creature card, put it onto battlefield tapped and attacking; that card gains trample until your next turn if you control Dwarf; that card gains hexproof until your next turn if you control Elf
+}
