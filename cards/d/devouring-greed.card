@@ -1,0 +1,7 @@
+card "Devouring Greed" {
+  oracle_id efbe96b5-1f58-4818-a346-ea554813adbc
+  cost {2}{B}{B}
+  type Sorcery — Arcane
+  additional cost may sacrifice any number Spirit
+  spell: target player loses count each plus 2 2 Spirit sacrificed this way life; you gain that much life
+}

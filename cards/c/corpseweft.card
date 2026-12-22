@@ -1,0 +1,6 @@
+card "Corpseweft" {
+  oracle_id 9ffb5615-124e-4848-9e0d-120851bd50e5
+  cost {2}{B}
+  type Enchantment
+  activated {1}{B}, exile one or more creature cards from graveyard: create 1 tapped "0/0 black Zombie Horror creature" sized count where 2 exiled this way
+}

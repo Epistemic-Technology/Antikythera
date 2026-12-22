@@ -1,0 +1,9 @@
+card "Nahiri, Storm of Stone" {
+  oracle_id 6332d6d3-1d77-486c-b040-02fc7225f245
+  cost {2}{R/W}{R/W}
+  type Legendary Planeswalker — Nahiri
+  loyalty 6
+  static during your turn, creature you control: has first strike
+  static during your turn, equip abilities you activate cost {1} less
+  loyalty -X: deal X damage to target tapped creature
+}

@@ -3287,6 +3287,7 @@ impl Fmt {
                 "pay any energy".to_string()
             }
             Effect::PayEnergy(n) => format!("pay {n} energy"),
+            Effect::PayEnergyCount(n) => format!("pay energy {}", num(*n)),
             Effect::PayAnyLife => "pay any life".to_string(),
             Effect::AddPoison { count, who } => {
                 let v = if *who == Recipient::You {
@@ -5882,6 +5883,9 @@ impl Fmt {
             Effect::ChooseExiledPlay(f) => {
                 format!("choose per opponent {} card to play remains", filter(f))
             }
+            Effect::ChooseExiledThisWay(f) => {
+                format!("choose {} card exiled this way", filter(f))
+            }
             Effect::ChooseExiledCard(k) => {
                 format!(
                     "choose exiled card an opponent owns with {} counter",
@@ -7251,6 +7255,18 @@ impl Fmt {
                         filter(sacrifice)
                     )
                 }
+            }
+            Effect::UnlessSacrifices {
+                filter: f,
+                discard_n: n @ 2..,
+                effect,
+                ..
+            } => {
+                let inner = self.effect(effect, t);
+                format!(
+                    "{inner} unless that player discards {n} cards else sacrifices {}",
+                    filter(f)
+                )
             }
             Effect::UnlessSacrifices {
                 filter: f,
@@ -12353,7 +12369,9 @@ fn cost_text(c: &Cost) -> String {
                         "exile any number {what}cards from graveyard with {k} symbols"
                     ));
                 } else if let Some(g) = &c.exile_cards {
-                    let n = if g.x {
+                    let n = if g.one_or_more {
+                        "one or more ".to_string()
+                    } else if g.x {
                         "X ".to_string()
                     } else if g.n > 1 {
                         format!("{} ", g.n)
@@ -16342,8 +16360,18 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             activator,
             per,
             pay,
+            cond,
         } => {
             use antikythera_core::card::{AbilityClass, RulePlayers};
+            let lead = cond.as_ref().map_or_else(String::new, |c| {
+                format!(
+                    "static {}, ",
+                    match c {
+                        StaticCond::DuringYourTurn => "during your turn".to_string(),
+                        c => format!("as long as {}", static_cond(c)),
+                    }
+                )
+            });
             if *pay {
                 let _ = writeln!(
                     out,
@@ -16371,6 +16399,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             };
             let of = match sources {
                 crate::ast::ActivationSources::Filter(f) => format!(" of {}", filter(f)),
+                crate::ast::ActivationSources::GraveyardCards(f) => {
+                    format!(" of {} card in your graveyard", filter(f))
+                }
                 crate::ast::ActivationSources::Any => String::new(),
                 crate::ast::ActivationSources::ChosenName => {
                     " of sources with chosen name".to_string()
@@ -16378,7 +16409,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             };
             let _ = writeln!(
                 out,
-                "{indent}{head}{who}{of} cost {{{by}}} {}{}{}{}",
+                "{indent}{lead}{head}{who}{of} cost {{{by}}} {}{}{}{}",
                 if *more { "more" } else { "less" },
                 per.map_or_else(String::new, |n| format!(" {}", num(n))),
                 if *class == AbilityClass::NonMana {
@@ -16452,6 +16483,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     "first equip free during your turns".to_string()
                 }
                 K::CyclingFree => "cycling free".to_string(),
+                K::EchoFree => "echo free".to_string(),
                 K::LandsFromGraveyard => "you may play lands from your graveyard".to_string(),
                 K::TopHasPlot => "top card has plot".to_string(),
                 K::PlotFromTop => "may plot from top".to_string(),

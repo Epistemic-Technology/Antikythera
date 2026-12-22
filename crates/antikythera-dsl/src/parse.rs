@@ -3575,7 +3575,12 @@ impl P {
         let sources = if self.eat_words(&["of", "sources", "with", "chosen", "name"]) {
             ActivationSources::ChosenName
         } else if self.eat_word("of") {
-            ActivationSources::Filter(Box::new(self.filter()?))
+            let f = self.filter()?;
+            if self.eat_words(&["card", "in", "your", "graveyard"]) {
+                ActivationSources::GraveyardCards(Box::new(f))
+            } else {
+                ActivationSources::Filter(Box::new(f))
+            }
         } else {
             ActivationSources::Any
         };
@@ -3611,6 +3616,7 @@ impl P {
             activator,
             per,
             pay: false,
+            cond: None,
         })
     }
 
@@ -4673,6 +4679,12 @@ impl P {
             "cycling" if self.at_words(&["cycling", "free"]) => {
                 self.pos += 2;
                 self.player_static(antikythera_core::card::PlayerStaticKind::CyclingFree)
+            }
+            // "You may pay {0} rather than pay the echo cost for permanents
+            // you control." (Thick-Skinned Goblin).
+            "echo" if self.at_words(&["echo", "free"]) => {
+                self.pos += 2;
+                self.player_static(antikythera_core::card::PlayerStaticKind::EchoFree)
             }
             // "Skip your draw step.", "Players skip their upkeep steps."
             // (CR 500.11).
@@ -7995,6 +8007,18 @@ impl P {
                 }
                 if condition.is_some() && self.at_word("spells") {
                     return self.cost_change(condition);
+                }
+                // `static during your turn, equip abilities you activate
+                // cost {1} less` (Nahiri, Storm of Stone).
+                if condition.is_some() && self.at_words(&["equip", "abilities", "you", "activate"])
+                {
+                    self.pos += 2;
+                    let mut a =
+                        self.activation_cost(antikythera_core::card::AbilityClass::Equip)?;
+                    if let Ability::ActivationCost { cond, .. } = &mut a {
+                        *cond = condition;
+                    }
+                    return Ok(a);
                 }
                 // "During your turn, you may play cards from your
                 // graveyard.": any card (`card in your graveyard: has play`).
@@ -12585,6 +12609,33 @@ impl P {
                 or_discard: true,
                 discard_first: true,
                 or_life: 0,
+                discard_n: 0,
+                effect: Box::new(e),
+            });
+        }
+        // `unless that player discards 2 cards else sacrifices creature or
+        // planeswalker` (Remorseless Punishment): the clause's subject.
+        if self.at_words(&["that", "player", "discards"])
+            && matches!(self.peek_at(3), Some(Tok::Num(n)) if *n > 1)
+            && self.word_at(4).as_deref() == Some("cards")
+            && self.word_at(5).as_deref() == Some("else")
+            && self.word_at(6).as_deref() == Some("sacrifices")
+        {
+            let Some(payer) = self.subject else {
+                return self.fail("`unless that player discards` needs a clause with a subject");
+            };
+            let Some(Tok::Num(n)) = self.peek_at(3).cloned() else {
+                return self.fail("expected a number");
+            };
+            self.pos += 7;
+            let filter = self.filter()?;
+            return Ok(Effect::UnlessSacrifices {
+                payer,
+                filter,
+                or_discard: true,
+                discard_first: true,
+                or_life: 0,
+                discard_n: n,
                 effect: Box::new(e),
             });
         }
@@ -12643,6 +12694,7 @@ impl P {
                 or_discard,
                 discard_first: false,
                 or_life,
+                discard_n: 0,
                 effect: Box::new(e),
             });
         }
@@ -21419,6 +21471,20 @@ impl P {
                 self.group_named = true;
                 Ok(Effect::ChooseLandOfEachBasicType)
             }
+            // `choose instant or sorcery card exiled this way` (Chandra,
+            // Pyromaster): then `that created it`.
+            "choose"
+                if (1..6).any(|k| {
+                    self.word_at(k).as_deref() == Some("card")
+                        && self.word_at(k + 1).as_deref() == Some("exiled")
+                        && self.word_at(k + 2).as_deref() == Some("this")
+                        && self.word_at(k + 3).as_deref() == Some("way")
+                }) && !self.at_words(&["per", "opponent"]) =>
+            {
+                let filter = self.filter()?;
+                self.expect_words(&["card", "exiled", "this", "way"])?;
+                Ok(Effect::ChooseExiledThisWay(filter))
+            }
             "choose" if self.at_words(&["per", "opponent"]) => {
                 self.pos += 2;
                 let filter = self.filter()?;
@@ -23405,6 +23471,12 @@ impl P {
                 self.pos += 2;
                 self.that_spell_spent = true;
                 Ok(Effect::PayEnergy(antikythera_core::card::PAY_ANY_ENERGY))
+            }
+            // `pay energy count equal mana value of target 1`.
+            "pay" if self.at_word("energy") => {
+                self.pos += 1;
+                let n = self.num()?;
+                Ok(Effect::PayEnergyCount(n))
             }
             "pay"
                 if matches!(self.peek(), Some(Tok::Num(_)))
@@ -25693,6 +25765,15 @@ impl P {
                         x: Num::N(0),
                         dest,
                         discard,
+                    });
+                }
+                // `counter that spell unless you sacrifice creature`
+                // (Blood Funnel): an act of the controller's, the generic
+                // `unless you` form.
+                if self.at_words(&["unless", "you"]) {
+                    return Ok(Effect::Counter {
+                        to,
+                        dest: crate::ast::CounteredTo::Graveyard,
                     });
                 }
                 if self.eat_word("unless") {
@@ -37139,7 +37220,14 @@ impl P {
                     // total mana value x`: "Exile one or more other
                     // artifacts you control with total mana value X"
                     // (Fabrication Foundry): X is their total.
-                    "exile" if self.at_words(&["exile", "one", "or", "more"]) => {
+                    "exile"
+                        if self.at_words(&["exile", "one", "or", "more"])
+                            && !(4..9).any(|k| {
+                                self.word_at(k).as_deref() == Some("cards")
+                                    && self.word_at(k + 1).as_deref() == Some("from")
+                                    && self.word_at(k + 2).as_deref() == Some("graveyard")
+                            }) =>
+                    {
                         self.pos += 4;
                         cost.chosen = antikythera_core::card::ChosenCost::Exile;
                         cost.sacrifice_any = 5;
@@ -37176,7 +37264,13 @@ impl P {
                         let top = !cost.exile_self_joined && self.eat_word("top");
                         let (mut n, mut x) = (1, false);
                         let any = !top && self.eat_words(&["any", "number"]);
+                        // `exile one or more creature cards from
+                        // graveyard` (Corpseweft): X at least 1.
+                        let one_or_more = !any && !top && self.eat_words(&["one", "or", "more"]);
                         if any {
+                            n = 0;
+                        } else if one_or_more {
+                            x = true;
                             n = 0;
                         } else if let Some(Tok::Num(k)) = self.peek() {
                             n = *k;
@@ -37230,6 +37324,7 @@ impl P {
                                 filter,
                                 top,
                                 pips,
+                                one_or_more,
                             }));
                             cost.order.push(CostItem::ExileCards);
                             // `and this`: "... and this creature".

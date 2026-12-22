@@ -69,7 +69,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Casting and costs
 
-- **One-off cost parts, each needing a cost form of its own.** [29] Cost
+- **One-off cost parts, each needing a cost form of its own.** [24] Cost
   components the language lacks; the variant is given after the card where the
   backlog names it. Cards: Mossbridge Troll (tap any number of untapped
   creatures with total power N or greater); Nivmagus Elemental (exile a spell
@@ -81,14 +81,12 @@ open faults are in `KNOWN-ISSUES.md`.
   Shelob, Dread Weaver (a card exiled with this); Caller of the Hunt (choose a
   creature type); Dusk Mangler (a three-way additional cost); Scrap Welder
   ("sacrifice an artifact with mana value X", X then bounding a later "less
-  than X"); Magewright's Stone ({T} in an activated cost); Blood Funnel (a
-  counter "unless you sacrifice a creature"); Bloodthirsty Adversary (a repeated payment); The Book of Vile
+  than X"); Magewright's Stone ({T} in an activated cost); Bloodthirsty Adversary (a repeated payment); The Book of Vile
   Darkness; Rakdos Riteknife; Weight of Conscience; Thelon of Havenwood; Back
-  from the Brink; Corpseweft; Emrakul's Evangel; Nimble
-  Hobbit; Remorseless Punishment; Killing Wave; Emrakul, the World Anew;
-  Devouring Greed.
+  from the Brink; Emrakul's Evangel ("sacrifice this and any number of
+  other" creatures); Killing Wave; Emrakul, the World Anew.
 - **Cost changes by a count, a target or a property the cost modifier can't
-  take.** [22] A reduction or increase whose amount or whose filter has no
+  take.** [18] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on
   one spell; "pay {0} for the first equip or exile cast each turn". Cards:
   Cavern-Hoard Dragon (the greatest number of artifacts an opponent controls);
@@ -99,30 +97,28 @@ open faults are in `KNOWN-ISSUES.md`.
   the Guildpact (per chosen color); Game Over (any player at half life);
   Fluctuator (cycling costs); Loreseeker's Stone (per card in hand, on an
   activation); Mistform Warchief (sharing a creature type); Locket of
-  Yesterdays (per same-name card in your graveyard); Embalmer's Tools (activated abilities of
-  graveyard cards); Kopala, Warden of Waves (spells and abilities that target
-  a Merfolk you control cost more); Vine Gecko (kicked spells); Nahiri, Storm
-  of Stone (an equip reduction joined to another static); Tezzeret, Betrayer
-  of Flesh (the first activated ability each turn); Kentaro, the Smiling Cat
-  (by the spell's mana value); Thick-Skinned Goblin (echo costs replaced);
-  Chorus of the Conclave; Ward of Bones; Damping Sphere.
-- **Free or {1} casts with filters.** [14] A cast without paying the mana
+  Yesterdays (per same-name card in your graveyard); Kopala, Warden of Waves
+  (spells and abilities that target a Merfolk you control cost more; the
+  spell half is `CostTarget`, the ability half needs a target filter on
+  `PlayerStaticKind::ActivationCost`); Vine Gecko (kicked spells); Tezzeret,
+  Betrayer of Flesh (the first activated ability each turn); Chorus of the
+  Conclave; Ward of Bones; Damping Sphere.
+- **Free or {1} casts with filters.** [12] A cast without paying the mana
   cost, or for a fixed alternative cost, with a filter or limit the permission
   lacks. Variant with no card named: free casts from exile with a mana-value
   cap. Cards: Finale of Promise; Kaya the Inexorable; Jadzi,
   Oracle of Arcavios // Journey to the Oracle (a card revealed from the
-  library cast for {1}); Ziatora's Envoy; Serra Paragon; Chandra, Pyromaster;
-  Garth One-Eye; Master of Predicaments; Spark of Creativity; Panglacial Wurm;
+  library cast for {1}); Ziatora's Envoy; Serra Paragon;
+  Garth One-Eye; Master of Predicaments; Panglacial Wurm;
   Viral Spawning; Mavinda, Students' Advocate; Baral
   and Kari Zev (a card of lesser mana value that shares a card type with the
   triggering spell); Temporal Aperture (free casts for the rest of the turn).
-- **Energy as a variable payment or gain.** [15] Paying or getting an amount
+- **Energy as a variable payment or gain.** [12] Paying or getting an amount
   of {E} that is X, a count or another computed number, including "pay any
   amount of {E}" with the amount used by the effect. Cards: Pia Nalaar, Chief
   Mechanic; Satya, Aetherflux Genius; HELIOS One; Aurora Shifter; Sphinx of
   the Revelation; Electrosiphon; Vault 112: Sadistic Simulation; Wheel of
-  Potential; Amped Raptor; Blaster Hulk; Confiscation Coup ({E} equal to a
-  count, as a payment); Jolted Awake; Die Young; Chthonian Nightmare (any
+  Potential; Amped Raptor; Blaster Hulk; Chthonian Nightmare (any
   amount); Primal Prayers.
 - **Casting or playing other players' cards.** [16] Permissions over cards
   owned by other players, from their library, hand, graveyard or exile. Cards:
@@ -1015,13 +1011,12 @@ open faults are in `KNOWN-ISSUES.md`.
   Rush; Mercurial Transformation; Jace, Mirror Mage (starting loyalty in a
   copy); Ludevic, Necrogenius // Olag, Ludevic's Hubris; Arna Kennerüd,
   Skycaptain; Ajani's Chosen; Mythos of Illuna; Vesuvan Duplimancy.
-- **Copy an exiled card and cast the copy.** [8] "Copy the exiled card. You
+- **Copy an exiled card and cast the copy.** [7] "Copy the exiled card. You
   may cast the copy without paying its mana cost": a card exiled with or
   imprinted on the source is copied and the copy cast. Cards: Elite Arcanist
   (imprint, with X its mana value); Jacob Frye (also needs "partner with");
   Eye of the Storm (cast free); Spellweaver Helix (imprints two cards and
-  copies the other); Chandra, Pyromaster (several copies of one chosen exiled
-  card); Spellbinder; Panoptic Mirror; Wizard's Spellbook.
+  copies the other); Spellbinder; Panoptic Mirror; Wizard's Spellbook.
 - **Copy exceptions beyond the ones the language has.** [5] Including an
   exception that applies only under a condition. Cards: Hulking Metamorph
   (keeps this creature's power and toughness); Moritte of the Frost (is snow

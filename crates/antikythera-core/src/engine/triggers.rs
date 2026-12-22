@@ -4446,6 +4446,7 @@ impl GameState {
             couldnt: 0,
             created_tokens: SmallVec::new(),
             counts: self.pool.counts_owner(sa.ability),
+            echo_free: false,
             source_left: matches!(self.pool.ability(sa.ability), AbilityDef::Activated(_))
                 && !self.objects.contains_key(sa.source)
                 && match self.cost_moved_source.iter().position(|o| *o == id) {

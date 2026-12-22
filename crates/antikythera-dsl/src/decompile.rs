@@ -772,6 +772,7 @@ impl Decompiler<'_> {
                 }),
                 top: false,
                 pips: Some(k),
+                one_or_more: false,
             }));
         }
         c.exile_cards.as_ref().map(|g| {
@@ -781,6 +782,7 @@ impl Decompiler<'_> {
                 filter: g.filter.as_ref().map(|f| self.filter(f)),
                 top: g.top,
                 pips: None,
+                one_or_more: false,
             })
         })
     }
@@ -3055,13 +3057,15 @@ impl Decompiler<'_> {
                 filter,
                 or_discard,
                 or_life,
+                discard_n,
                 effects,
             } => Effect::UnlessSacrifices {
                 payer: Self::recipient(*payer),
                 filter: self.filter(filter),
                 or_discard: *or_discard,
                 or_life: *or_life,
-                discard_first: false,
+                discard_n: u32::from(*discard_n),
+                discard_first: *discard_n > 1,
                 effect: Box::new(
                     effects
                         .first()
@@ -3185,6 +3189,7 @@ impl Decompiler<'_> {
             },
             CoreEffect::PayEnergy(n) => Effect::PayEnergy(*n),
             CoreEffect::PayAnyLife => Effect::PayAnyLife,
+            CoreEffect::PayEnergyCount(n) => Effect::PayEnergyCount(*n),
             CoreEffect::Proliferate { times } => Effect::Proliferate {
                 times: (*times != antikythera_core::card::Num::N(1)).then_some(*times),
                 again: false,
@@ -3355,6 +3360,9 @@ impl Decompiler<'_> {
             },
             CoreEffect::WinGame { who } => Effect::WinGame { who: r(*who) },
             CoreEffect::ChooseExiledCard { counter } => Effect::ChooseExiledCard(*counter),
+            CoreEffect::ChooseExiledThisWay { filter } => {
+                Effect::ChooseExiledThisWay(self.filter(filter))
+            }
             CoreEffect::ChooseExiledPlay { filter } => {
                 Effect::ChooseExiledPlay(self.filter(filter))
             }
@@ -5067,8 +5075,9 @@ impl Decompiler<'_> {
                         activator,
                         per,
                     },
-                ..
+                condition,
             } => Ability::ActivationCost {
+                cond: condition.map(|i| self.static_cond(self.pool.condition(i))),
                 per: *per,
                 sources: match sources {
                     antikythera_core::card::AbilitySources::Filter(f) => {
@@ -5078,6 +5087,11 @@ impl Decompiler<'_> {
                     }
                     antikythera_core::card::AbilitySources::Any => {
                         crate::ast::ActivationSources::Any
+                    }
+                    antikythera_core::card::AbilitySources::GraveyardCards(f) => {
+                        crate::ast::ActivationSources::GraveyardCards(Box::new(
+                            self.filter(self.pool.filter(*f)),
+                        ))
                     }
                     antikythera_core::card::AbilitySources::ChosenName => {
                         crate::ast::ActivationSources::ChosenName

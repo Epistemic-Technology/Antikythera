@@ -7995,7 +7995,9 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                         parts.push(format!("Exile this card and {what} from your graveyard"));
                         continue;
                     }
-                    let what = if n == Num::N(1) {
+                    let what = if g.one_or_more {
+                        format!("one or more {kind}cards")
+                    } else if n == Num::N(1) {
                         with_article(&format!("{kind}card"))
                     } else {
                         format!("{} {kind}cards", count_words(n, "a"))
@@ -9130,6 +9132,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         Effect::AddCounterList { counters, .. } => counters.iter().map(|(_, n)| *n).collect(),
         Effect::CounterUnlessPays { x, .. } => vec![*x],
         Effect::UnlessPays { x, .. } if *x != Num::X => vec![*x],
+        Effect::PayEnergyCount(n) => vec![*n],
         Effect::Scry(n)
         | Effect::Fateseal(n)
         | Effect::Surveil(n)
@@ -12032,7 +12035,27 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     None => format!("{lead}, {}", c.text),
                 };
             }
-            CountStyle::Each | CountStyle::EachFirst => {
+            CountStyle::Each | CountStyle::EachFirst => 'each: {
+                // "loses 2 life plus 2 life for each Spirit sacrificed this
+                // way" (Devouring Greed): a fixed amount, then the count.
+                if let crate::ast::CountExpr::Plus {
+                    n,
+                    word: false,
+                    after: false,
+                    inner,
+                } = &count.expr
+                    && c.text.contains("X life")
+                {
+                    let per = match &**inner {
+                        crate::ast::CountExpr::Times(m, _) => *m,
+                        _ => 1,
+                    };
+                    c.text = c
+                        .text
+                        .replacen("X life", &format!("{n} life plus {per} life"), 1);
+                    let _ = write!(c.tail, " {}", count_phrase_in(inner, ctx, true));
+                    break 'each;
+                }
                 // "gain 1 life for each", "deals 1 damage ... for each".
                 let per = match &count.expr {
                     crate::ast::CountExpr::Times(n, _) => *n,
@@ -17477,6 +17500,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative("pay any amount of {E}".to_string())
         }
         Effect::PayEnergy(n) => Clause::imperative(format!("pay {}", energy(*n))),
+        // "pay an amount of {E} equal to that permanent's mana value": the
+        // count's "equal to ..." follows.
+        Effect::PayEnergyCount(_) => Clause::imperative("pay an amount of {E}".to_string()),
         Effect::PayAnyLife => Clause::imperative("pay any amount of life".to_string()),
         Effect::AddPoison { count, who } => {
             let s = ctx.subj(*who);
@@ -24265,6 +24291,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             "choose an exiled card an opponent owns with {} on it",
             counters(Num::N(1), *k)
         )),
+        Effect::ChooseExiledThisWay(f) => Clause::imperative(format!(
+            "choose {} exiled this way",
+            card_filter_a(f, ctx.card)
+        )),
         Effect::ChooseExiledPlay(f) => Clause::imperative(format!(
             "for each opponent, choose {} that player owns exiled this way. You may play the \
              chosen cards for as long as they remain exiled",
@@ -25946,6 +25976,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // their choice".
         // "Each opponent loses 3 life unless they discard a card or
         // sacrifice a creature." (Polygraph Orb).
+        // "Target opponent loses 5 life unless that player discards two
+        // cards or sacrifices a creature or planeswalker of their choice."
+        // (Remorseless Punishment).
+        Effect::UnlessSacrifices {
+            filter,
+            discard_n: n @ 2..,
+            effect,
+            ..
+        } => {
+            let mut c = clause(effect, ctx);
+            let what = filter_a(filter, ctx.card);
+            let _ = write!(
+                c.tail,
+                " unless that player discards {} cards or sacrifices {what} of their choice",
+                number_word(*n)
+            );
+            c
+        }
         Effect::UnlessSacrifices {
             filter,
             discard_first: true,
@@ -41220,6 +41268,18 @@ fn conditional_static(
 /// Whole-ability wordings Oracle uses for one card's phrasing, applied
 /// after the ability is rendered (wave 27, wording-13).
 fn wording_fixups(card: &Card, mut text: String) -> String {
+    // "Then you may pay an amount of {E} equal to that card's mana value.
+    // If you do, return it from your graveyard to the battlefield."
+    // (Jolted Awake): the target card named by its zone again.
+    if text.contains(" equal to that card's mana value. If you do, return it to the battlefield.")
+        && text.contains(" target artifact or creature card in your graveyard.")
+    {
+        text = text.replacen(
+            " equal to that card's mana value. If you do, return it to the battlefield.",
+            " equal to that card's mana value. If you do, return it from your graveyard to the battlefield.",
+            1,
+        );
+    }
     // "you may pay {1}{G} if this permanent is attached to a creature you
     // control. If you do, create a token that's a copy of that creature.
     // If you didn't create a token this way, create ..." (Springheart
@@ -43929,8 +43989,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             } else {
                 "You may"
             };
+            // "..., where X is that spell's mana value." (Kentaro, the
+            // Smiling Cat).
+            let x = if cost.mana.has_x() {
+                ", where X is that spell's mana value"
+            } else {
+                ""
+            };
             format!(
-                "{head} {} rather than pay the mana cost for {spells} you cast{from}.",
+                "{head} {} rather than pay the mana cost for {spells} you cast{from}{x}.",
                 parts.join(" and ")
             )
         }
@@ -45921,8 +45988,24 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             activator,
             per,
             pay,
+            cond,
         } => {
             use antikythera_core::card::{AbilityClass, RulePlayers};
+            // "During your turn, equip abilities you activate cost {1}
+            // less to activate." (joined to the line before it on Nahiri,
+            // Storm of Stone).
+            let lead = match cond {
+                Some(StaticCond::DuringYourTurn) => "During your turn, ".to_string(),
+                Some(c) => format!("As long as {}, ", static_cond_text(c, card)),
+                None => String::new(),
+            };
+            let what = |w: &str| {
+                if lead.is_empty() {
+                    w.to_string()
+                } else {
+                    format!("{lead}{}", lowercase_first(w))
+                }
+            };
             if *pay {
                 return format!(
                     "Equip costs you pay cost {{{by}}} {}.",
@@ -45930,7 +46013,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 );
             }
             let nonmana = *class == AbilityClass::NonMana;
-            let what = match class {
+            let what_word = match class {
                 AbilityClass::All | AbilityClass::NonMana if activator.is_some() => "Abilities",
                 AbilityClass::All | AbilityClass::NonMana => "Activated abilities",
                 AbilityClass::Keyword(k) => match k {
@@ -45972,13 +46055,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 };
                 return format!(
                     "{this}'s {} cost {{{by}}} {} to activate.{min}",
-                    lowercase_first(what),
+                    lowercase_first(what_word),
                     if *more { "more" } else { "less" }
                 );
             }
             let of = match sources {
                 crate::ast::ActivationSources::Filter(f) => {
                     format!(" of {}", filter_phrase(f, card, true))
+                }
+                crate::ast::ActivationSources::GraveyardCards(f) => {
+                    format!(" of {} in your graveyard", cards_phrase(f, card, true))
                 }
                 crate::ast::ActivationSources::Any => String::new(),
                 crate::ast::ActivationSources::ChosenName => {
@@ -46021,7 +46107,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 None => (by.to_string(), String::new()),
             };
             format!(
-                "{what}{who}{of}{pre} cost {{{amount}}} {} to activate{post}{per_text}.{min}",
+                "{}{who}{of}{pre} cost {{{amount}}} {} to activate{post}{per_text}.{min}",
+                what(what_word),
                 if *more { "more" } else { "less" }
             )
         }
@@ -46124,6 +46211,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     }
                 ),
                 K::CyclingFree => "you may pay {0} rather than pay cycling costs".to_string(),
+                K::EchoFree => {
+                    "you may pay {0} rather than pay the echo cost for permanents you control"
+                        .to_string()
+                }
                 K::LandsFromGraveyard => "you may play lands from your graveyard".to_string(),
                 K::TopHasPlot => {
                     "the top card of your library has plot. The plot cost is equal to its mana cost"
@@ -47488,6 +47579,26 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             {
                 if let Some(rest) = text.strip_prefix(&format!("{n}+ | ")) {
                     text = rest.to_string();
+                }
+                false
+            }
+            // "During your turn, creatures you control have first strike
+            // and equip abilities you activate cost {1} less to activate."
+            // (Nahiri, Storm of Stone): a conditional cost change after a
+            // static of the same condition, one sentence.
+            Ability::ActivationCost { cond: Some(c), .. }
+                if i > 0
+                    && matches!(&card.abilities[i - 1],
+                        Ability::Static { condition: Some(d), .. } if d == c) =>
+            {
+                if let Some(last) = lines.last_mut()
+                    && let Some(rest) = text.strip_prefix("During your turn, ")
+                    && last.starts_with("During your turn, ")
+                    && let Some(head) = last.strip_suffix('.')
+                {
+                    *last = format!("{head} and {rest}");
+                    i += 1;
+                    continue;
                 }
                 false
             }

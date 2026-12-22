@@ -2547,6 +2547,7 @@ impl Compiler<'_> {
                     activator: Some(antikythera_core::card::RulePlayers::Opponents),
                     per: None,
                     pay: false,
+                    cond: None,
                 })?;
                 let tax = match (tax, cond) {
                     (AbilityDef::PlayerStatic { kind, .. }, Some(c)) => {
@@ -5189,7 +5190,9 @@ impl Compiler<'_> {
             craft: None,
             mana: c.mana.clone(),
             // "Remove one or more +1/+1 counters": X is at least 1.
-            x_not_zero: c.x_not_zero || c.remove_one_or_more,
+            x_not_zero: c.x_not_zero
+                || c.remove_one_or_more
+                || c.exile_cards.as_ref().is_some_and(|g| g.one_or_more),
             uncopyable: c.uncopyable,
             discard_self: c.discard_self,
             exile_self: c.exile_self,
@@ -8306,6 +8309,10 @@ impl Compiler<'_> {
                 });
             }
             Effect::WinGame { who } => out.push(CoreEffect::WinGame { who: r(*who) }),
+            Effect::ChooseExiledThisWay(f) => {
+                let filter = self.filter(f);
+                out.push(CoreEffect::ChooseExiledThisWay { filter });
+            }
             Effect::ChooseExiledCard(k) => {
                 out.push(CoreEffect::ChooseExiledCard { counter: *k });
             }
@@ -9259,6 +9266,7 @@ impl Compiler<'_> {
                 filter,
                 or_discard,
                 or_life,
+                discard_n,
                 effect,
                 ..
             } => {
@@ -9269,6 +9277,7 @@ impl Compiler<'_> {
                     filter: self.filter(filter),
                     or_discard: *or_discard,
                     or_life: *or_life,
+                    discard_n: u8::try_from(*discard_n).unwrap_or(u8::MAX),
                     effects,
                 });
             }
@@ -11142,6 +11151,7 @@ impl Compiler<'_> {
                 who: r(*who),
             }),
             Effect::PayEnergy(n) => out.push(CoreEffect::PayEnergy(*n)),
+            Effect::PayEnergyCount(n) => out.push(CoreEffect::PayEnergyCount(*n)),
             Effect::PayAnyLife => out.push(CoreEffect::PayAnyLife),
         }
         Ok(())
@@ -13751,13 +13761,24 @@ impl Compiler<'_> {
                 activator,
                 per,
                 pay: _,
+                cond,
             } => {
+                let condition = cond.as_ref().map(|c| {
+                    let c = self.static_cond(c);
+                    self.pool.intern_condition(c)
+                });
                 let sources = match sources {
                     crate::ast::ActivationSources::Filter(filter) => {
                         let f = self.filter(filter);
                         antikythera_core::card::AbilitySources::Filter(self.pool.intern_filter(f))
                     }
                     crate::ast::ActivationSources::Any => antikythera_core::card::AbilitySources::Any,
+                    crate::ast::ActivationSources::GraveyardCards(filter) => {
+                        let f = self.filter(filter);
+                        antikythera_core::card::AbilitySources::GraveyardCards(
+                            self.pool.intern_filter(f),
+                        )
+                    }
                     crate::ast::ActivationSources::ChosenName => {
                         antikythera_core::card::AbilitySources::ChosenName
                     }
@@ -13772,7 +13793,7 @@ impl Compiler<'_> {
                         activator: *activator,
                         per: *per,
                     },
-                    condition: None,
+                    condition,
                 }
             }
             Ability::PlayerStatic { kind, cond } => {
@@ -15696,6 +15717,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 or_discard: false,
                 discard_first: false,
                 or_life: 0,
+                discard_n: 0,
                 effect: Box::new(E::Counter {
                     to: Recipient::TriggeringObject,
                     dest: crate::ast::CounteredTo::Graveyard,

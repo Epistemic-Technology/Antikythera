@@ -3037,6 +3037,7 @@ impl GameState {
                             couldnt: 0,
                             created_tokens: SmallVec::new(),
                             counts: other.then_some(c.def),
+                            echo_free: false,
                             source_left: false,
                         };
                         self.eval_num(n, &ctx)
@@ -3345,6 +3346,7 @@ impl GameState {
                     couldnt: 0,
                     created_tokens: SmallVec::new(),
                     counts: None,
+                    echo_free: false,
                     source_left: false,
                 };
                 // "Shimatsu enters with that many +1/+1 counters on it": what
@@ -3672,6 +3674,7 @@ impl GameState {
                 couldnt: 0,
                 created_tokens: SmallVec::new(),
                 counts: None,
+                echo_free: false,
                 source_left: false,
             };
             // A draw the effects make isn't replaced by this ability again
@@ -4035,6 +4038,7 @@ impl GameState {
                 couldnt: 0,
                 created_tokens: SmallVec::new(),
                 counts: None,
+                echo_free: false,
                 source_left: false,
             };
             for effect in &r.then {

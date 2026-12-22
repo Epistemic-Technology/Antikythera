@@ -1,0 +1,572 @@
+# Modern cards from the casting and costs backlog, first half
+# (push-casting-1).
+
+scenario "Devouring Greed drains 2 plus 2 for each Spirit sacrificed" {
+  battlefield A: 4 "Swamp", "Kami of Ancient Law", "Kami of Old Stone", "Grizzly Bears"
+  hand A: "Devouring Greed"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Devouring Greed" x 2 sacrificing "Kami of Ancient Law" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kami of Ancient Law"
+  assert graveyard A contains "Kami of Old Stone"
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 14
+  assert life A 26
+}
+
+scenario "Devouring Greed with no Spirit sacrificed drains 2" {
+  battlefield A: 4 "Swamp", "Kami of Ancient Law"
+  hand A: "Devouring Greed"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Devouring Greed" x 0 targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kami of Ancient Law"
+  assert life B 18
+  assert life A 22
+}
+
+scenario "Devouring Greed can't sacrifice a non-Spirit" {
+  battlefield A: 4 "Swamp", "Grizzly Bears"
+  hand A: "Devouring Greed"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Devouring Greed" x 1 sacrificing "Grizzly Bears" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Die Young gives -1/-1 for each energy paid" {
+  energy A: 2
+  battlefield A: 2 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Die Young"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Die Young" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert energy A 0
+}
+
+scenario "Die Young may pay part of the energy" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Die Young"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Die Young" targeting "Serra Angel"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert power "Serra Angel" 3
+  assert toughness "Serra Angel" 3
+  assert energy A 1
+}
+
+scenario "Die Young gives no energy when its target is gone" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand A: "Die Young"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Die Young" targeting "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears" in response to "Die Young"
+  run_to turn 1 postcombat_main
+  assert energy A 0
+}
+
+scenario "Confiscation Coup steals a creature for energy equal to its mana value" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Confiscation Coup"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Confiscation Coup" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Hill Giant"
+  assert energy A 0
+}
+
+scenario "Confiscation Coup can't pay more energy than it has" {
+  battlefield A: 5 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Confiscation Coup"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Confiscation Coup" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+  assert energy A 4
+}
+
+scenario "Confiscation Coup may decline to pay" {
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Confiscation Coup"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Confiscation Coup" targeting "Hill Giant"
+  turn 1 A: decline "Confiscation Coup"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert energy A 4
+}
+
+scenario "Confiscation Coup takes a mana value 0 artifact for no energy" {
+  battlefield A: 5 "Island"
+  battlefield B: "Ornithopter"
+  hand A: "Confiscation Coup"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Confiscation Coup" targeting "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert energy A 4
+}
+
+scenario "Jolted Awake returns a creature card for its mana value in energy" {
+  energy A: 2
+  battlefield A: "Plains"
+  graveyard A: "Hill Giant"
+  hand A: "Jolted Awake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jolted Awake" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert energy A 0
+}
+
+scenario "Jolted Awake without enough energy leaves the card" {
+  battlefield A: "Plains"
+  graveyard A: "Serra Angel"
+  hand A: "Jolted Awake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jolted Awake" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert energy A 2
+}
+
+scenario "Jolted Awake with no target still gives energy" {
+  battlefield A: "Plains"
+  hand A: "Jolted Awake"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jolted Awake" targeting none
+  run_to turn 1 postcombat_main
+  assert energy A 2
+}
+
+scenario "Spark of Creativity deals damage equal to the exiled card's mana value" {
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Spark of Creativity"
+  library A: "Serra Angel", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spark of Creativity" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert exile A contains "Serra Angel"
+}
+
+scenario "Spark of Creativity's exiled card may be played instead" {
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Spark of Creativity"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spark of Creativity" targeting "Hill Giant"
+  turn 1 A: decline "Spark of Creativity"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Spark of Creativity's card can't be played if the damage was dealt" {
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Spark of Creativity"
+  library A: "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spark of Creativity" targeting "Hill Giant"
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Forest"
+}
+
+scenario "Spark of Creativity's permission ends with the turn" {
+  battlefield A: "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Spark of Creativity"
+  library A: "Forest", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spark of Creativity" targeting "Hill Giant"
+  turn 1 A: decline "Spark of Creativity"
+  illegal turn 3 A: play "Forest"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Forest"
+}
+
+scenario "Thick-Skinned Goblin pays a mana echo cost with nothing" {
+  battlefield A: "Thick-Skinned Goblin", 3 "Forest"
+  hand A: "Simian Grunts"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Simian Grunts"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Simian Grunts"
+  assert untapped_count "Forest" 3
+}
+
+scenario "Thick-Skinned Goblin pays a sacrifice echo cost with nothing" {
+  battlefield A: "Thick-Skinned Goblin", 6 "Mountain"
+  hand A: "Skizzik Surger"
+  library A: 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skizzik Surger"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Skizzik Surger"
+  assert battlefield A contains 6 "Mountain"
+}
+
+scenario "Without Thick-Skinned Goblin, an unpaid echo sacrifices the permanent" {
+  battlefield A: 6 "Mountain"
+  hand A: "Skizzik Surger"
+  library A: 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Skizzik Surger"
+  turn 3 upkeep A: decline "Skizzik Surger"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Skizzik Surger"
+}
+
+scenario "Thick-Skinned Goblin doesn't pay an opponent's echo" {
+  battlefield A: "Thick-Skinned Goblin"
+  battlefield B: 3 "Forest"
+  hand B: "Simian Grunts"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Simian Grunts"
+  turn 4 upkeep B: decline "Simian Grunts"
+  run_to turn 4 precombat_main
+  assert graveyard B contains "Simian Grunts"
+}
+
+scenario "Thick-Skinned Goblin gains protection from red" {
+  battlefield A: "Thick-Skinned Goblin", "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 1 A upkeep
+  turn 1 upkeep A: activate "Thick-Skinned Goblin"
+  illegal turn 1 B: cast "Shock" targeting "Thick-Skinned Goblin"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thick-Skinned Goblin"
+}
+
+scenario "Nahiri, Storm of Stone makes equip cost {1} less during your turn" {
+  battlefield A: "Nahiri, Storm of Stone", "Bonesplitter", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 4
+}
+
+scenario "Nahiri, Storm of Stone gives first strike during your turn only" {
+  battlefield A: "Nahiri, Storm of Stone", "Grizzly Bears"
+  battlefield B: "Runeclaw Bear"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Runeclaw Bear"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Nahiri, Storm of Stone gives no first strike on the opponent's turn" {
+  battlefield A: "Nahiri, Storm of Stone", "Grizzly Bears"
+  battlefield B: "Runeclaw Bear"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Runeclaw Bear"
+  turn 2 A: block "Runeclaw Bear" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Runeclaw Bear"
+}
+
+scenario "Nahiri, Storm of Stone deals X damage to a tapped creature" {
+  battlefield A: "Nahiri, Storm of Stone"
+  battlefield B: "Hill Giant" tapped, "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Nahiri, Storm of Stone" x 2 targeting "Grizzly Bears"
+  turn 1 A: activate "Nahiri, Storm of Stone" x 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Nahiri, Storm of Stone" loyalty 3
+}
+
+scenario "Embalmer's Tools makes a graveyard creature card's ability cost {1} less" {
+  battlefield A: "Embalmer's Tools", 2 "Island"
+  graveyard A: "Brackwater Elemental"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Brackwater Elemental"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Brackwater Elemental"
+}
+
+scenario "Without Embalmer's Tools the unearth costs its full cost" {
+  battlefield A: 2 "Island"
+  graveyard A: "Brackwater Elemental"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Brackwater Elemental"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Brackwater Elemental"
+}
+
+scenario "Embalmer's Tools doesn't reduce an opponent's graveyard abilities" {
+  battlefield A: "Embalmer's Tools"
+  battlefield B: 2 "Island"
+  graveyard B: "Brackwater Elemental"
+  start turn 2 B precombat_main
+  illegal turn 2 B: activate "Brackwater Elemental"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Brackwater Elemental"
+}
+
+scenario "Embalmer's Tools taps a Zombie to mill a player" {
+  battlefield A: "Embalmer's Tools", "Gravedigger"
+  library B: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Embalmer's Tools" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Island"
+  assert tapped "Gravedigger"
+}
+
+scenario "Kentaro lets a Samurai spell be cast for generic mana equal to its mana value" {
+  battlefield A: "Kentaro, the Smiling Cat", 2 "Island"
+  hand A: "Samurai of the Pale Curtain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Samurai of the Pale Curtain" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Samurai of the Pale Curtain"
+}
+
+scenario "Kentaro's {X} is the full mana value" {
+  battlefield A: "Kentaro, the Smiling Cat", 3 "Island"
+  hand A: "Mothrider Samurai"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Mothrider Samurai" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Mothrider Samurai"
+}
+
+scenario "Kentaro doesn't help a non-Samurai" {
+  battlefield A: "Kentaro, the Smiling Cat", 2 "Island"
+  hand A: "Glorious Anthem"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Glorious Anthem" alternative
+  run_to turn 1 postcombat_main
+  assert hand A contains "Glorious Anthem"
+}
+
+scenario "Kentaro gets +1/+1 when it blocks" {
+  battlefield A: "Kentaro, the Smiling Cat"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Kentaro, the Smiling Cat"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Corpseweft makes a tapped Zombie Horror twice as big as the cards exiled" {
+  battlefield A: "Corpseweft", 2 "Swamp"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Corpseweft" x 2
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Hill Giant"
+  assert graveyard A contains "Shock"
+  assert pt "Zombie Horror" 4 4
+  assert tapped "Zombie Horror"
+}
+
+scenario "Corpseweft can't exile no cards" {
+  battlefield A: "Corpseweft", 2 "Swamp"
+  graveyard A: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Corpseweft"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Zombie Horror"
+}
+
+scenario "Corpseweft exiles only creature cards" {
+  battlefield A: "Corpseweft", 2 "Swamp"
+  graveyard A: "Grizzly Bears", "Shock", "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Corpseweft" x 2
+  turn 1 A: activate "Corpseweft" x 1
+  run_to turn 1 postcombat_main
+  assert pt "Zombie Horror" 2 2
+  assert graveyard A contains "Shock"
+}
+
+scenario "Chandra, Pyromaster's +1 pings a player and keeps a creature from blocking" {
+  battlefield A: "Chandra, Pyromaster", "Grizzly Bears"
+  battlefield B: "Runeclaw Bear"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Pyromaster" ability 1 targeting player B, "Runeclaw Bear"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert damage "Runeclaw Bear" 1
+}
+
+scenario "Chandra, Pyromaster's 0 exiles the top card to play this turn" {
+  battlefield A: "Chandra, Pyromaster"
+  library A: "Mountain", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Pyromaster" ability 2
+  turn 1 A: play "Mountain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mountain"
+}
+
+scenario "Chandra, Pyromaster's -7 copies an exiled instant three times" {
+  battlefield A: "Chandra, Pyromaster" with 7 loyalty
+  library A: "Lightning Bolt", "Grizzly Bears", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Pyromaster" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 11
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Chandra, Pyromaster's -7 chooses among the instants and sorceries exiled" {
+  battlefield A: "Chandra, Pyromaster" with 7 loyalty
+  battlefield B: "Grizzly Bears"
+  library A: "Lightning Bolt", "Shock", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Pyromaster" ability 3
+  turn 1 A: wait
+  turn 1 A: choose "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: decline "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 18
+}
+
+scenario "Nimble Hobbit sacrifices a Food to tap a creature as it attacks" {
+  battlefield A: "Nimble Hobbit", "Food"
+  battlefield B: "Runeclaw Bear"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Nimble Hobbit"
+  turn 1 A: accept "Nimble Hobbit"
+  turn 1 A: trigger "Nimble Hobbit" targeting "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+  assert tapped "Runeclaw Bear"
+  assert battlefield A lacks "Food"
+  assert life B 19
+}
+
+scenario "Nimble Hobbit pays {2}{W} without a Food" {
+  battlefield A: "Nimble Hobbit", 3 "Plains"
+  battlefield B: "Runeclaw Bear"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Nimble Hobbit"
+  turn 1 A: accept "Nimble Hobbit"
+  run_to turn 1 postcombat_main
+  assert tapped "Runeclaw Bear"
+  assert tapped_count "Plains" 3
+}
+
+scenario "Nimble Hobbit taps nothing when its controller declines" {
+  battlefield A: "Nimble Hobbit", "Food"
+  battlefield B: "Runeclaw Bear"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Nimble Hobbit"
+  turn 1 A: decline "Nimble Hobbit"
+  run_to turn 1 postcombat_main
+  assert untapped "Runeclaw Bear"
+  assert battlefield A contains "Food"
+}
+
+scenario "Remorseless Punishment: an opponent with nothing to give loses 10 life" {
+  battlefield A: 5 "Swamp"
+  hand A: "Remorseless Punishment"
+  hand B: "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Remorseless Punishment" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert hand B contains "Island"
+}
+
+scenario "Remorseless Punishment: discarding two cards, then sacrificing a creature" {
+  battlefield A: 5 "Swamp"
+  hand A: "Remorseless Punishment"
+  battlefield B: "Grizzly Bears"
+  hand B: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Remorseless Punishment" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Island"
+  assert graveyard B contains "Forest"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Remorseless Punishment: a player may take the life loss instead" {
+  battlefield A: 5 "Swamp"
+  hand A: "Remorseless Punishment"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Remorseless Punishment" targeting player B
+  turn 1 B: choose "3"
+  turn 1 B: choose "3"
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Blood Funnel: a noncreature spell costs {2} less and resolves when a creature is sacrificed" {
+  battlefield A: "Blood Funnel", "Grizzly Bears", "Mountain"
+  hand A: "Fireball"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fireball" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Blood Funnel counters the spell without a creature to sacrifice" {
+  battlefield A: "Blood Funnel", "Mountain"
+  hand A: "Fireball"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fireball" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Fireball"
+}
+
+scenario "Blood Funnel: its controller may decline to sacrifice" {
+  battlefield A: "Blood Funnel", "Grizzly Bears", "Mountain"
+  hand A: "Fireball"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fireball" x 2 targeting player B
+  turn 1 A: decline "Blood Funnel"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Blood Funnel leaves creature spells alone" {
+  battlefield A: "Blood Funnel", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert untapped_count "Forest" 0
+}

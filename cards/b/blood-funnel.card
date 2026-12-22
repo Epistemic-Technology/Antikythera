@@ -1,0 +1,7 @@
+card "Blood Funnel" {
+  oracle_id 81dd22f7-f6c6-4cf2-9744-b1d918dbcf9a
+  cost {1}{B}
+  type Enchantment
+  spells noncreature you cast cost {2} less
+  triggered whenever you cast noncreature spell: counter that spell unless you sacrifice 1 creature chosen
+}

@@ -2049,6 +2049,10 @@ pub struct ExileCards {
     /// or more black mana symbols among their mana costs" (Baron Helmut
     /// Zemo; `Cost::exile_pips`, of the filter's color); `n` is 0.
     pub pips: Option<u8>,
+    /// `exile one or more creature cards from graveyard` (with `x`):
+    /// "Exile one or more creature cards from your graveyard"
+    /// (Corpseweft), X at least 1 (`Cost::x_not_zero`).
+    pub one_or_more: bool,
 }
 
 /// How "copy it" and "you may cast the copy" join (`Effect::CastCopy`).
@@ -3227,6 +3231,9 @@ pub enum ActivationSources {
     Any,
     /// `of sources with chosen name`.
     ChosenName,
+    /// `of creature card in your graveyard`: "of creature cards in your
+    /// graveyard" (Embalmer's Tools).
+    GraveyardCards(Box<Filter>),
 }
 
 #[derive(Clone, Eq, PartialEq, Debug)]
@@ -3732,6 +3739,11 @@ pub enum Ability {
         /// {1} less." (Auriok Steelshaper), the same as `equip abilities
         /// you activate cost {1} less`; wording only.
         pay: bool,
+        /// `static during your turn, equip abilities you activate cost {1}
+        /// less`: only while this holds ("During your turn, ... equip
+        /// abilities you activate cost {1} less to activate.", Nahiri,
+        /// Storm of Stone).
+        cond: Option<StaticCond>,
     },
     /// `ban casting noncreature spell with mana value equal chosen
     /// number`: "Noncreature spells with mana value equal to the chosen
@@ -10460,6 +10472,10 @@ pub enum Effect {
     /// exiled card an opponent owns with a void counter on it." (Dauthi
     /// Voidwalker): the chosen card is the resolution's card (`it`).
     ChooseExiledCard(CounterKind),
+    /// `choose instant or sorcery card exiled this way`: "Choose an
+    /// instant or sorcery card exiled this way" (Chandra, Pyromaster),
+    /// then `that created it`.
+    ChooseExiledThisWay(Filter),
     /// `who` is `None` for the imperative "discard a card".
     Discard {
         count: Num,
@@ -10921,6 +10937,11 @@ pub enum Effect {
         /// `<clause> unless target 1 sacrifices creature else pays 3 life`:
         /// "... or pays 3 life".
         or_life: u32,
+        /// `<clause> unless that player discards 2 cards else sacrifices
+        /// creature or planeswalker`: "unless that player discards two
+        /// cards or sacrifices a creature or planeswalker of their choice"
+        /// (Remorseless Punishment). 0: one card, the other forms.
+        discard_n: u32,
         effect: Box<Effect>,
     },
     /// `each opponent may discard 1 card or sacrifice permanent`: "Each
@@ -12524,6 +12545,9 @@ pub enum Effect {
     },
     /// `pay 2 energy`, inside `may`.
     PayEnergy(u32),
+    /// `pay energy count equal mana value of target 1`: "pay an amount of
+    /// {E} equal to that permanent's mana value" (Confiscation Coup).
+    PayEnergyCount(Num),
     /// `pay any life`: "pay any amount of life" (Necrodominance).
     PayAnyLife,
     /// `if creature card was exiled this way, <sentence>`, `if the

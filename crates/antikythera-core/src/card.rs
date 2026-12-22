@@ -9039,6 +9039,11 @@ pub enum Effect {
         /// life stops it too (CR 119.4: with at least that much). 0: no.
         #[serde(default)]
         or_life: u32,
+        /// With `or_discard`: how many cards are discarded ("unless that
+        /// player discards two cards or sacrifices ...", Remorseless
+        /// Punishment), offered only with that many in hand. 0: one.
+        #[serde(default)]
+        discard_n: u8,
         effects: Vec<Effect>,
     },
     /// "Each opponent may discard a card or sacrifice a permanent of their
@@ -9284,6 +9289,10 @@ pub enum Effect {
     /// may pay any amount of {E}", the amount chosen as it resolves; later
     /// "X" and "that much" in the resolution are the amount paid.
     PayEnergy(u32),
+    /// "you may pay an amount of {E} equal to that permanent's mana value"
+    /// (Confiscation Coup, CR 107.14): the count, fixed as it resolves,
+    /// paid only if its controller has that much (`did` false otherwise).
+    PayEnergyCount(Num),
     /// "You may pay any amount of life." (Necrodominance, Plunge into
     /// Darkness; CR 119.4): the amount chosen as it resolves, 0 to the
     /// life its controller has; later "X" and "that much"/"that many" in
@@ -10060,6 +10069,14 @@ pub enum Effect {
     /// `EffectCtx::created`) for the effects after it.
     ChooseExiledCard {
         counter: CounterKind,
+    },
+    /// "Choose an instant or sorcery card exiled this way and copy it
+    /// three times." (Chandra, Pyromaster; CR 608.2d): of the cards this
+    /// resolution exiled, still in exile and matching the filter, the
+    /// controller chooses one, which becomes the resolution's card ("it",
+    /// `EffectCtx::created`); with none, nothing is chosen.
+    ChooseExiledThisWay {
+        filter: ObjFilter,
     },
     /// Firebending's effect (CR 702.189a): "add N {R}. Until end of
     /// combat, you don't lose this mana as steps and phases end."
@@ -11193,6 +11210,7 @@ impl Effect {
                 | Effect::ChooseAct { .. }
                 | Effect::ChooseExiledPlay { .. }
                 | Effect::ChooseExiledCard { .. }
+                | Effect::ChooseExiledThisWay { .. }
                 // Which of the cards exiled with it (Muse Vessel).
                 | Effect::ChooseLinked(_)
                 | Effect::Forage
@@ -12091,6 +12109,11 @@ pub enum PlayerStaticKind {
     /// the controller's cycling abilities is {0} (the card is still
     /// discarded); the engine takes it.
     CyclingFree,
+    /// "You may pay {0} rather than pay the echo cost for permanents you
+    /// control." (Thick-Skinned Goblin; CR 118.9, 702.30a): its
+    /// controller's echo triggers are paid with nothing (the engine takes
+    /// it).
+    EchoFree,
     /// "Enchanted creature can't be the target of spells or abilities your
     /// opponents control.", "Enchanted creature can't be the target of
     /// spells." (CR 115.4): the permanent this is attached to, judged
@@ -12376,6 +12399,10 @@ pub enum AbilitySources {
     /// (CR 201.3: "Activated abilities of sources with the chosen name
     /// cost {2} more to activate.").
     ChosenName,
+    /// Those of cards in the static's controller's graveyard matching this
+    /// pooled filter ("Activated abilities of creature cards in your
+    /// graveyard cost {1} less to activate.", Embalmer's Tools).
+    GraveyardCards(u16),
 }
 
 /// Which activated abilities a `PlayerStaticKind::ActivationCost`

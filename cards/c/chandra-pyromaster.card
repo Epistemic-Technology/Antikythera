@@ -1,0 +1,9 @@
+card "Chandra, Pyromaster" {
+  oracle_id 68e12748-9a7b-4e99-a6de-be097a269342
+  cost {2}{R}{R}
+  type Legendary Planeswalker — Chandra
+  loyalty 4
+  loyalty +1: deal 1 damage to target player or planeswalker and deal 1 damage to up to 1 target creature that player or planeswalker 1 controls; that target 2 can't block this turn
+  loyalty 0: impulse 1 this turn it
+  loyalty -7: exile top 10 cards; choose instant or sorcery card exiled this way and copy that created it times 3 may cast free
+}
