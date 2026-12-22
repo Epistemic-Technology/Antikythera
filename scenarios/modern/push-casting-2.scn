@@ -403,3 +403,85 @@ scenario "Well of Lost Dreams: X can't exceed the life gained" {
   run_to turn 1 end
   assert hand A count 0
 }
+
+# Thunderblade Charge: "Whenever one or more creatures you control deal
+# combat damage to a player, if this card is in your graveyard, you may pay
+# {2}{R}{R}{R}. If you do, you may cast it without paying its mana cost."
+scenario "Thunderblade Charge: paid, it is cast from the graveyard" {
+  battlefield A: "Grizzly Bears", "Savannah Lions", 5 "Mountain"
+  graveyard A: "Thunderblade Charge"
+  start turn 3 A
+  turn 3 declare_attackers A: attack "Grizzly Bears", "Savannah Lions"
+  turn 3 combat_damage A: accept "Thunderblade Charge"
+  turn 3 combat_damage A: cast "Thunderblade Charge" targeting player B
+  run_to turn 3 end
+  assert life B 13
+  assert graveyard A contains "Thunderblade Charge"
+  assert tapped_count "Mountain" 5
+}
+
+scenario "Thunderblade Charge: declined, nothing is paid" {
+  battlefield A: "Grizzly Bears", 5 "Mountain"
+  graveyard A: "Thunderblade Charge"
+  start turn 3 A
+  turn 3 declare_attackers A: attack "Grizzly Bears"
+  turn 3 combat_damage A: decline "Thunderblade Charge"
+  run_to turn 3 end
+  assert life B 18
+  assert untapped_count "Mountain" 5
+}
+
+scenario "Thunderblade Charge: without the mana it can't be paid" {
+  battlefield A: "Grizzly Bears", 4 "Mountain"
+  graveyard A: "Thunderblade Charge"
+  start turn 3 A
+  turn 3 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 3 end
+  assert life B 18
+  assert graveyard A contains "Thunderblade Charge"
+}
+
+# Haakon, Stromgald Scourge: "You may cast this card from your graveyard,
+# but not from anywhere else. As long as Haakon is on the battlefield, you
+# may cast Knight spells from your graveyard. When Haakon dies, you lose 2
+# life."
+scenario "Haakon: cast from the graveyard, then a Knight from there" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Haakon, Stromgald Scourge", "Black Knight"
+  turn 1 A: cast "Haakon, Stromgald Scourge" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Black Knight" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Haakon, Stromgald Scourge"
+  assert battlefield A contains "Black Knight"
+}
+
+scenario "Haakon: not from the hand" {
+  battlefield A: 3 "Swamp"
+  hand A: "Haakon, Stromgald Scourge"
+  illegal turn 1 A: cast "Haakon, Stromgald Scourge" any_cost
+  run_to turn 1 end
+  assert hand A contains "Haakon, Stromgald Scourge"
+}
+
+scenario "Haakon: not by cascade" {
+  battlefield A: 2 "Forest", 2 "Mountain"
+  hand A: "Bloodbraid Elf"
+  library A: "Haakon, Stromgald Scourge", 5 "Forest"
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 end
+  assert battlefield A lacks "Haakon, Stromgald Scourge"
+}
+
+scenario "Haakon: no Knight from the graveyard without it, and it costs 2 life when it dies" {
+  battlefield A: "Haakon, Stromgald Scourge", 2 "Swamp"
+  battlefield B: 2 "Mountain"
+  graveyard A: "Black Knight"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Haakon, Stromgald Scourge"
+  illegal turn 3 A: cast "Black Knight" from graveyard
+  run_to turn 3 end
+  assert life A 18
+  assert graveyard A contains "Black Knight"
+}

@@ -21771,6 +21771,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             #[allow(clippy::single_match_else)] // the hand's long phrase
             let what = match what {
+                // "you may cast it without paying its mana cost" of a
+                // card's own graveyard trigger (Thunderblade Charge).
+                Some(Recipient::Source) if ctx.trigger.is_some() => "it".to_string(),
                 // "a card exiled with Krang & Shredder" (CR 607.2a).
                 Some(Recipient::ExiledWith(i)) => {
                     let f = ctx
@@ -46768,6 +46771,9 @@ fn graveyard_cast_text(card: &Card, g: &crate::ast::GraveyardCast) -> String {
     } else {
         s.push_str("You may cast this card from your graveyard");
     }
+    if g.only {
+        s.push_str(", but not from anywhere else");
+    }
     if let Some(c) = g.cond.as_ref().filter(|_| !g.lead) {
         let _ = write!(
             s,
@@ -47250,6 +47256,11 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
                 .to_string(),
         );
     }
+    // "You may cast this card from your graveyard, but not from anywhere
+    // else." printed first (Haakon, Stromgald Scourge).
+    if let Some(g) = card.graveyard_cast.as_ref().filter(|g| g.only) {
+        lines.push(graveyard_cast_text(card, g));
+    }
     // "You may cast this card from exile." printed first (Eternal
     // Scourge).
     if card.exile_cast && card.exile_cast_first && card.graveyard_cast.is_none() {
@@ -47639,7 +47650,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         ));
     }
     // CR 601.3: "You may cast this card from your graveyard ...".
-    if let Some(g) = &card.graveyard_cast {
+    if let Some(g) = card.graveyard_cast.as_ref().filter(|g| !g.only) {
         let mut line = graveyard_cast_text(card, g);
         // "You may cast this card from your graveyard. If you do, it enters
         // with a finality counter on it." (Hundred-Battle Veteran): the

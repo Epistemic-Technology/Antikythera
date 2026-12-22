@@ -162,7 +162,10 @@ open faults are in `KNOWN-ISSUES.md`.
   emblem, which nothing activates); Chorus of the Conclave; Plague of
   Vermin.
 - **A life or mana cost scaled by a count.** [9] Including a cost equal to the
-  permanent's own mana cost (Essence Leak, Disruption Aura). Cards: Tornado;
+  permanent's own mana cost (Essence Leak, Disruption Aura: `unless you pay its
+  mana cost` doesn't parse; `Effect::UnlessPays` has a fixed `ManaCost` and
+  about 40 construction sites, so a source-mana-cost flag there is the
+  change). Cards: Tornado;
   Hand of Vecna; Skeleton Scavengers; Extravagant Spirit; Phyrexian Purge;
   Overencumbered; Magnetic Mountain; Essence Leak; Disruption Aura.
 - **Several or all permanents sacrificed in one cost.** [6] A cost that
@@ -172,13 +175,12 @@ open faults are in `KNOWN-ISSUES.md`.
   sacrifice filters); Baba Lysaga, Night Witch ("up to three"); Kaervek's
   Spite ("all permanents you control", which `sacrifice all permanent you
   control` may now cover); Tectonic Split (half your lands).
-- **Cast bans and limits.** [6] A "can't cast" or a limit on casting in a form
+- **Cast bans and limits.** [5] A "can't cast" or a limit on casting in a form
   the ban lacks. "Cast only during the declare blockers step" is also missing,
   with no card named. Cards: Innocuous Researcher (until your next turn); Hand
   to Hand (filtered, this turn); Mana Maze (sharing a color with the last
   spell); Brand of Ill Omen (on the enchanted creature's controller); Lavinia,
-  Azorius Renegade (a ban comparing the spell with a counted number); Haakon,
-  Stromgald Scourge (cast only from the graveyard).
+  Azorius Renegade (a ban comparing the spell with a counted number).
 - **A play permission over exiled cards with a limit or rider.** [7] The
   permission to play or cast exiled cards carries a condition the permission
   can't hold. Cards: Robber of the Rich (only on "a turn you attacked with a
@@ -193,8 +195,8 @@ open faults are in `KNOWN-ISSUES.md`.
   counters removed from another object. "Remove X ki counters" is also
   missing, with no card named. Cards: Light Up the Night (any number from
   among permanents you control); Galloping Lizrog (any number from among
-  permanents you control); Ion Storm (a counter of any kind from a permanent
-  you control); Moxite Refinery (X counters of any kind); Falco Spara,
+  permanents you control); Ion Storm ("a +1/+1 counter or a charge counter"
+  from a permanent you control: `remove_counters` holds one kind); Moxite Refinery (X counters of any kind); Falco Spara,
   Pactweaver (a counter from a creature you control, to cast a spell); Hankyu
   (a granted ability's cost removing counters from the Equipment).
 - **Discard and reveal costs with a number or a relation.** [3] A discard or
@@ -230,9 +232,10 @@ open faults are in `KNOWN-ISSUES.md`.
   cost, you may exile any number of [color] cards from your hand. This spell
   costs {2} less for each card exiled this way": a second announced number
   beside the spell's X. Cards: March of Burgeoning Life.
-- **A card casting itself from the graveyard in its own trigger.** [2] A
-  trigger of the card in the graveyard that lets its owner cast it from there.
-  Cards: Thunderblade Charge; Skyclave Shade.
+- **A card casting itself from the graveyard in its own trigger.** [1] A
+  trigger of the card in the graveyard that lets its owner cast it from there
+  for the rest of the turn (`cast free this` casts it as the trigger
+  resolves). Cards: Skyclave Shade.
 - **An exiled card cast by its owner.** [2] Another player, the card's owner,
   casts the exiled card without paying its mana cost. Cards: Omen Machine (a
   random or exiled card); Spell Queller (when the source leaves).
@@ -1310,8 +1313,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Phoenix.
 - **Alternating exile.** [1] Players exile cards in turn. Cards: Struggle for
   Sanity.
-- **Casting itself from the graveyard in its own trigger.** [1] The form gates
-  but carries the wrong meaning. Cards: Thunderblade Charge.
 - **Not yet written: "exile target card from defending player's graveyard".**
   [1] The form round-trips; the card has no file. Cards: Graven Abomination.
 - **"To your hand" in a return.** [1] *(wording)* Cards: Phenomenon

@@ -1780,6 +1780,9 @@ pub struct GraveyardCast {
     /// graveyard" (Risen Executioner): generic mana `.0` times the count,
     /// added when cast from the graveyard.
     pub more: Option<(u32, Num)>,
+    /// `only` last: ", but not from anywhere else" (Haakon, Stromgald
+    /// Scourge).
+    pub only: bool,
 }
 
 /// One alternative of a ward cost (`Mechanic::WardAlts`): a cost, or

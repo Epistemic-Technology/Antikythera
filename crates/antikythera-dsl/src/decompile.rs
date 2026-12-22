@@ -305,6 +305,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
                 exile: g.exile,
                 lead: false,
                 more: def.grave_more,
+                only: g.only,
             }
         }),
         groups: pool.filters().iter().map(|f| d.filter(f)).collect(),

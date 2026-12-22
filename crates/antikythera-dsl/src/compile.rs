@@ -1923,6 +1923,7 @@ impl Compiler<'_> {
                     alt_mana: g.mana.is_some(),
                     counter: g.counter,
                     exile: g.exile,
+                    only: g.only,
                 },
             );
         }

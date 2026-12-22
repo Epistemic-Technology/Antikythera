@@ -15658,6 +15658,11 @@ pub struct GraveyardCast {
     /// leaves the stack, as with flashback (CR 702.34a's wording aside).
     #[serde(default)]
     pub exile: bool,
+    /// "You may cast this card from your graveyard, but not from anywhere
+    /// else." (Haakon, Stromgald Scourge): no cast of it from another zone,
+    /// an effect's included.
+    #[serde(default)]
+    pub only: bool,
 }
 
 /// A modal spell's entwine or escalate cost that isn't mana alone

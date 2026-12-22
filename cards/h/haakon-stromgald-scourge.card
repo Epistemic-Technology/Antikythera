@@ -1,0 +1,9 @@
+card "Haakon, Stromgald Scourge" {
+  oracle_id 8f089280-e5da-4fda-8bff-dea2971d0292
+  cost {1}{B}{B}
+  type Legendary Creature — Zombie Knight
+  pt 3/3
+  cast from graveyard only
+  static as long as this on battlefield, Knight card in your graveyard: has cast
+  triggered when this dies: you lose 2 life
+}

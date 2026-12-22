@@ -5691,7 +5691,7 @@ impl GameState {
         changers: &[ObjId],
     ) -> bool {
         // CR 118.6: no mana cost is a cost that can't be paid.
-        if def.no_mana_cost {
+        if def.no_mana_cost || self.graveyard_only_elsewhere(def, id) {
             return false;
         }
         if !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id)) {
@@ -5707,6 +5707,16 @@ impl GameState {
             return true;
         }
         self.way_targets_available(p, def, id)
+    }
+
+    /// "You may cast this card from your graveyard, but not from anywhere
+    /// else." (Haakon, Stromgald Scourge): `id` is elsewhere.
+    fn graveyard_only_elsewhere(&self, def: &crate::card::CardDef, id: ObjId) -> bool {
+        def.graveyard_cast.as_ref().is_some_and(|g| g.only)
+            && self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone != Zone::Graveyard)
     }
 
     /// `castable` for a card given flashback {0} until end of turn: its
@@ -9639,7 +9649,11 @@ impl GameState {
         let def = self.pool.get(face);
         // "Each player can't cast more than one spell each turn." (CR
         // 101.2): an effect's permission doesn't override it.
-        if def.is_land() || self.cast_forbidden(p) || self.play_from_banned(card, p) {
+        if def.is_land()
+            || self.cast_forbidden(p)
+            || self.play_from_banned(card, p)
+            || self.graveyard_only_elsewhere(def, card)
+        {
             return false;
         }
         // "Players can't cast noncreature spells from graveyards or

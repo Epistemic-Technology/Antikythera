@@ -2311,6 +2311,7 @@ impl P {
                 }
                 g.counter = self.eat_words(&["enters", "with", "counter"]);
                 g.exile = self.eat_words(&["exile", "instead"]);
+                g.only = self.eat_word("only");
                 card.graveyard_cast = Some(g);
                 self.end_stmt()
             }

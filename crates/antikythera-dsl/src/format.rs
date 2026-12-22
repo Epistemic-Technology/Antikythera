@@ -280,6 +280,9 @@ fn format_inner(card: &Card) -> String {
         if g.exile {
             line.push_str(" exile instead");
         }
+        if g.only {
+            line.push_str(" only");
+        }
         let _ = writeln!(out, "{line}");
     }
     for a in &card.abilities {
