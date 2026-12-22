@@ -7213,6 +7213,17 @@ impl Fmt {
             } => format!("pay life {}", num(*n)),
             Effect::Pay {
                 mana,
+                max_times: antikythera_core::card::PAY_ANY_AMOUNT,
+                ..
+            } => {
+                if *mana == antikythera_core::mana::ManaCost::generic(1) {
+                    "pay any mana".to_string()
+                } else {
+                    format!("pay any {mana}")
+                }
+            }
+            Effect::Pay {
+                mana,
                 life,
                 any_times,
                 max_times,
@@ -7220,7 +7231,9 @@ impl Fmt {
             } => format!(
                 "pay {}{}",
                 pay_amount(mana, *life),
-                if *max_times > 0 {
+                if *max_times == antikythera_core::card::PAY_X_AT_MOST_THAT_MUCH {
+                    " at most that much".to_string()
+                } else if *max_times > 0 {
                     format!(" up to {max_times} times")
                 } else if *any_times {
                     " any times".to_string()
@@ -7562,6 +7575,7 @@ impl Fmt {
                         Some(antikythera_core::card::REDIRECT_NEXT_TIME) => {
                             "next time ".to_string()
                         }
+                        Some(antikythera_core::card::REDIRECT_NEXT_X) => "next X ".to_string(),
                         Some(n) => format!("next {n} "),
                     };
                     let to = match to {
@@ -8903,6 +8917,7 @@ fn outcome(o: &Outcome) -> String {
             let next = match next {
                 None => String::new(),
                 Some(antikythera_core::card::REDIRECT_NEXT_TIME) => "next time ".to_string(),
+                Some(antikythera_core::card::REDIRECT_NEXT_X) => "next X ".to_string(),
                 Some(n) => format!("next {n} "),
             };
             match to {
@@ -9360,6 +9375,9 @@ fn filter_one(f: &Filter) -> String {
     // Before the card types: `with different mana values creature card`.
     if f.status.different_mana_values {
         words.push("with different mana values".to_string());
+    }
+    if f.status.same_name {
+        words.push("with same name".to_string());
     }
     if f.status.unchosen && f.unchosen_wording == crate::ast::UnchosenWording::Other {
         words.push("unchosen".to_string());
@@ -12231,6 +12249,9 @@ fn cost_text(c: &Cost) -> String {
                 }
             }
             CostItem::Sacrifice => match &c.sacrifice {
+                Some(SacCost::Filter(f)) if c.sacrifice_all => {
+                    parts.push(format!("sacrifice all {}", filter(f)));
+                }
                 Some(SacCost::Filter(f)) if c.sacrifice_any == 5 => parts.push(format!(
                     "exile one or more {} with total mana value x",
                     filter(f)
@@ -12405,6 +12426,10 @@ fn cost_text(c: &Cost) -> String {
                 {
                     // Kozilek, the Great Distortion.
                     parts.push("discard card with mana value X".to_string());
+                } else if let Some(f) = &c.discard_filter
+                    && c.discard > 1
+                {
+                    parts.push(format!("discard {} {} cards", c.discard, filter(f)));
                 } else if let Some(f) = &c.discard_filter {
                     // `discard legendary card with same name as legendary
                     // permanent you control`: the name after the noun.
@@ -15271,6 +15296,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Fading(n) => format!("fading {n}"),
                 crate::ast::Mechanic::LevelUp(c) => format!("level up {c}"),
                 crate::ast::Mechanic::Recover(c) => format!("recover {c}"),
+                crate::ast::Mechanic::RecoverHalfLife => "recover pay half life up".to_string(),
                 crate::ast::Mechanic::Escalate(c) => format!("escalate {c}"),
                 crate::ast::Mechanic::Prowl(c) => format!("prowl {c}"),
                 crate::ast::Mechanic::Miracle(c) => format!("miracle {c}"),
@@ -16122,6 +16148,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     | antikythera_core::card::TriggerCause::YouGainLife => "enters",
                     antikythera_core::card::TriggerCause::Dies => "dies",
                     antikythera_core::card::TriggerCause::Attacks => "attacks",
+                    antikythera_core::card::TriggerCause::EntersOrLeaves
+                    | antikythera_core::card::TriggerCause::Leaves => "enters or leaves",
                 };
                 let or_dies = if *cause == antikythera_core::card::TriggerCause::EntersOrDies {
                     " or dies"

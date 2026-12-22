@@ -804,6 +804,11 @@ impl Decompiler<'_> {
             loyalty: (c.loyalty != 0 || c.loyalty_x || c.loyalty_ability).then_some(c.loyalty),
             loyalty_x: c.loyalty_x,
             sacrifice: match (&c.sacrifice, c.sac_also.as_deref().map(Vec::as_slice)) {
+                // "Sacrifice all lands you control".
+                (None, None) if c.sacrifice_all.is_some() => c
+                    .sacrifice_all
+                    .as_deref()
+                    .map(|f| SacCost::Filter(self.filter(f))),
                 // "Sacrifice a Swamp and a Forest": the first filter leads.
                 (None, Some([f, ..])) => Some(SacCost::Filter(self.filter(f))),
                 (s, _) => s.as_ref().map(|s| match s {
@@ -845,6 +850,7 @@ impl Decompiler<'_> {
             convoke: c.convoke,
             exert: c.exert,
             discard_hand: c.discard_hand,
+            sacrifice_all: c.sacrifice_all.is_some(),
             life_x: c.life_x,
             half_life: c.half_life,
             blight_put: c.blight_put,

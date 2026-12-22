@@ -3882,6 +3882,11 @@ impl P {
                         cause = antikythera_core::card::TriggerCause::Attacks;
                     } else {
                         self.expect_word("enters")?;
+                        // `... when legendary permanent or artifact enters or
+                        // leaves the battlefield` (Gandalf the White).
+                        if !suppress && self.eat_words(&["or", "leaves"]) {
+                            cause = antikythera_core::card::TriggerCause::EntersOrLeaves;
+                        }
                         battlefield = self.eat_words(&["the", "battlefield"]);
                         // `trigger never permanent when creature enters or
                         // dies` (Hushbringer).
@@ -5135,6 +5140,12 @@ impl P {
                     n,
                     each_player,
                 })
+            }
+            // "Recover—Pay half your life, rounded up." (Garza's Assassin).
+            "recover" if self.at_words(&["recover", "pay", "half", "life", "up"]) => {
+                self.pos += 5;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::RecoverHalfLife))
             }
             // CR 702.59a: recover; CR 702.120a: escalate.
             "recover" | "escalate" | "prowl" | "miracle" | "emerge"
@@ -11943,6 +11954,10 @@ impl P {
             // "Choose target ... card in your graveyard." (Conduit of
             // Worlds).
             || self.at_words(&["that", "target"])
+            // `cast free this`: "you may cast it without paying its mana
+            // cost" of a card's own trigger in the graveyard (Thunderblade
+            // Charge).
+            || (self.at_word("this") && self.word_at(1).is_none())
         {
             let what = self.recipient()?;
             // `cast free exiled card that is instant spell with mana value
@@ -17291,7 +17306,11 @@ impl P {
                     && matches!(self.word_at(1).as_deref(), Some("card" | "cards"))
                     && matches!(self.word_at(2).as_deref(), Some("discarding" | "exiling")))
                     || self.at_words(&["count", "where"])
-                    || self.at_words(&["count", "equal"]) =>
+                    || self.at_words(&["count", "equal"])
+                    // `reveals that much cards exiling card` after `pay any
+                    // life` (Vizkopa Confessor).
+                    || (self.at_words(&["that", "much", "cards", "exiling"])
+                        && self.that_spell_spent) =>
             {
                 let n = self.num()?;
                 // `reveals count where Faerie you control, cards
@@ -23393,6 +23412,32 @@ impl P {
                 }
                 Ok(Effect::Exile { what })
             }
+            // "pay any amount of mana" (Karn, Living Legacy), "you may pay
+            // any amount of {R}" (Leyline Tyrant): `that much` after it is
+            // the amount paid.
+            "pay"
+                if self.at_words(&["any", "mana"])
+                    || (self.at_word("any") && matches!(self.peek_at(1), Some(Tok::Sym(_)))) =>
+            {
+                self.pos += 1;
+                let mana = if self.eat_word("mana") {
+                    ManaCost::generic(1)
+                } else {
+                    let m = self.mana_cost()?;
+                    if m.symbols().len() != 1 {
+                        return self.fail("`pay any` takes one mana symbol");
+                    }
+                    m
+                };
+                self.that_spell_spent = true;
+                Ok(Effect::Pay {
+                    mana,
+                    life: 0,
+                    any_times: true,
+                    life_count: None,
+                    max_times: antikythera_core::card::PAY_ANY_AMOUNT,
+                })
+            }
             // "you may pay any amount of life" (Necrodominance).
             // After it, `that much` is the amount paid, in a trigger too.
             "pay" if self.at_words(&["any", "life"]) => {
@@ -23432,8 +23477,14 @@ impl P {
                 // `pay {1}{G} any times`: "any number of times".
                 let mut any_times = life == 0 && self.eat_words(&["any", "times"]);
                 let mut max_times = 0;
+                // `pay {X} at most that much` (Well of Lost Dreams): X up
+                // to the trigger's amount.
+                if life == 0 && mana.has_x() && self.eat_words(&["at", "most", "that", "much"]) {
+                    max_times = antikythera_core::card::PAY_X_AT_MOST_THAT_MUCH;
+                }
                 // `pay {1} up to 3 times`: "up to three times".
                 if life == 0
+                    && max_times == 0
                     && !any_times
                     && self.at_words(&["up", "to"])
                     && matches!(self.peek_at(2), Some(Tok::Num(k)) if *k > 0)
@@ -32451,6 +32502,15 @@ impl P {
                     f.status.different_mana_values = true;
                     self.pos += 4;
                 }
+                // `discard 2 with same name nonland cards`: "Discard two
+                // nonland cards with the same name" (Sphinx of the Chimes).
+                "with"
+                    if self.at_words(&["with", "same", "name"])
+                        && self.word_at(3).as_deref() != Some("as") =>
+                {
+                    f.status.same_name = true;
+                    self.pos += 3;
+                }
                 // "with mana cost {0} or {1}" (Urza's Saga): the printed
                 // cost, one generic symbol of the two.
                 "with" if self.at_words(&["with", "mana", "cost"]) => {
@@ -36849,6 +36909,10 @@ impl P {
                             cost.sacrifice = Some(SacCost::This);
                         } else if self.eat_word("granter") {
                             cost.sacrifice = Some(SacCost::Granter);
+                        } else if self.eat_word("all") {
+                            // `sacrifice all land you control`.
+                            cost.sacrifice_all = true;
+                            cost.sacrifice = Some(SacCost::Filter(self.filter()?));
                         } else {
                             // `sacrifice 2 Goblin`.
                             if let Some(Tok::Num(n)) = self.peek() {
@@ -37270,6 +37334,14 @@ impl P {
                             self.pos += 5;
                             cost.discard = 1;
                             cost.discard_filter = Some(crate::ast::mana_value_x_filter());
+                        } else if matches!(self.peek(), Some(Tok::Num(_)))
+                            && !matches!(self.word_at(1).as_deref(), Some("card" | "cards"))
+                        {
+                            // `discard 2 artifact cards`: "Discard two
+                            // artifact cards" (Psychic Overload).
+                            cost.discard = self.count()?;
+                            cost.discard_filter = Some(self.filter()?);
+                            self.cards_word()?;
                         } else if matches!(self.peek(), Some(Tok::Num(_))) {
                             cost.discard = self.count()?;
                             self.cards_word()?;
@@ -38588,6 +38660,8 @@ impl P {
             "redirect" => {
                 let next = if self.eat_words(&["next", "time"]) {
                     Some(antikythera_core::card::REDIRECT_NEXT_TIME)
+                } else if self.eat_words(&["next", "X"]) {
+                    Some(antikythera_core::card::REDIRECT_NEXT_X)
                 } else if self.eat_word("next") {
                     Some(self.number()?)
                 } else {

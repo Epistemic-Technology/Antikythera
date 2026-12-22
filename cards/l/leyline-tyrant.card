@@ -1,0 +1,9 @@
+card "Leyline Tyrant" {
+  oracle_id f92aaa00-6ece-4033-b3df-b2fc2c4718d9
+  cost {2}{R}{R}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying
+  you don't lose unspent red mana
+  triggered when this dies: you may pay any {R}; when you do, this deals that much damage to any target
+}

@@ -2039,6 +2039,11 @@ pub struct StatusQuals {
     /// constraint on the set, like `different_powers`.
     #[serde(default)]
     pub different_mana_values: bool,
+    /// "Discard two nonland cards with the same name" (Sphinx of the
+    /// Chimes): the cards a discard cost takes share a name. A constraint
+    /// on the set, like `different_mana_values`.
+    #[serde(default)]
+    pub same_name: bool,
     /// "creatures that aren't of the chosen type" (Kindred Judgment): the
     /// choice `ObjFilter::chosen` fills in is excluded instead of required
     /// (a changeling is of every type, CR 702.73a). A characteristic, not
@@ -8966,7 +8971,9 @@ pub enum Effect {
         life_count: Option<Num>,
         /// With `any_times`, "you may pay {1} up to three times"
         /// (Hawkeye, Master Marksman): at most this many times (0: no
-        /// limit).
+        /// limit). `PAY_ANY_AMOUNT`: "pay any amount of mana" (`mana`
+        /// {1}), "pay any amount of {R}" (`mana` {R}), the amount chosen as
+        /// it resolves (CR 107.1c by analogy: any number, 0 too).
         #[serde(default)]
         max_times: u8,
     },
@@ -12885,6 +12892,11 @@ pub enum Affects {
 /// Yojimbo): all of one damage event, then the effect is used up.
 pub const REDIRECT_NEXT_TIME: u32 = u32::MAX;
 
+/// `Replacement::Redirect`'s `next` for "the next X damage ... is dealt to
+/// ... instead" (Shining Shoal): the amount is the spell's X, fixed as the
+/// effect is created (CR 107.3, 608.2h).
+pub const REDIRECT_NEXT_X: u32 = u32::MAX - 1;
+
 /// Where a redirection effect sends the damage (CR 614.9).
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum RedirectTo {
@@ -13137,6 +13149,15 @@ pub const COLLECT_EVIDENCE_X: u32 = u32::MAX;
 
 /// `Effect::PayEnergy`'s "any amount of {E}".
 pub const PAY_ANY_ENERGY: u32 = u32::MAX;
+
+/// `Effect::Pay`'s `max_times` for "pay any amount of mana" and "pay any
+/// amount of {R}" (Karn, Living Legacy; Leyline Tyrant): `mana` paid as many
+/// times as chosen, without a limit but what can be paid.
+pub const PAY_ANY_AMOUNT: u8 = u8::MAX;
+/// `Effect::Pay::max_times` on a `{X}` payment: "you may pay {X}, where X
+/// is less than or equal to the amount of life you gained" (Well of Lost
+/// Dreams): X at most the trigger's amount.
+pub const PAY_X_AT_MOST_THAT_MUCH: u8 = u8::MAX - 1;
 impl Affects {
     fn fill_chosen(&mut self, chosen: crate::state::Chosen, pool: &CardPool) {
         match self {
@@ -14582,15 +14603,28 @@ pub enum TriggerCause {
     /// Beverly Crusher): the ability's controller gaining life; no cause
     /// filter.
     YouGainLife,
+    /// "If a legendary permanent or an artifact entering or leaving the
+    /// battlefield causes a triggered ability of a permanent you control to
+    /// trigger, ..." (Gandalf the White): either event, to any zone.
+    EntersOrLeaves,
+    /// The event kind of a permanent leaving the battlefield for a zone
+    /// other than a graveyard (`Dies` is that one); no ability is about it
+    /// alone.
+    Leaves,
 }
 
 impl TriggerCause {
     /// Whether an ability about `self` is about the event `kind` (one of
-    /// `Enters`, `Dies`, `Attacks`).
+    /// `Enters`, `Dies`, `Leaves`, `Attacks`).
     pub fn covers(self, kind: TriggerCause) -> bool {
         self == kind
             || (self == TriggerCause::EntersOrDies
                 && matches!(kind, TriggerCause::Enters | TriggerCause::Dies))
+            || (self == TriggerCause::EntersOrLeaves
+                && matches!(
+                    kind,
+                    TriggerCause::Enters | TriggerCause::Dies | TriggerCause::Leaves
+                ))
     }
 }
 
@@ -15398,6 +15432,13 @@ pub struct Cost {
     /// payable too).
     #[serde(default)]
     pub discard_hand: bool,
+    /// "Sacrifice all lands you control" (Tomb of Urami), "As an
+    /// additional cost to cast this spell, sacrifice all creatures you
+    /// control" (Soulblast; CR 118.3, 701.21): every permanent of the
+    /// payer's matching the filter as the cost is paid, none chosen
+    /// (payable with none).
+    #[serde(default)]
+    pub sacrifice_all: Option<Box<ObjFilter>>,
     /// "As an additional cost to cast this spell, pay X life" (CR 107.3,
     /// 119.4): X announced as the spell is cast; payable only with at
     /// least that much life.
@@ -15743,6 +15784,7 @@ impl Cost {
             convoke: false,
             exert: false,
             discard_hand: false,
+            sacrifice_all: None,
             life_x: false,
             half_life: false,
             blight_put: false,

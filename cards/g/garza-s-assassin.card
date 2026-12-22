@@ -1,0 +1,8 @@
+card "Garza's Assassin" {
+  oracle_id 9660b7c4-7b04-4ec3-b867-299c141f77e6
+  cost {B}{B}{B}
+  type Creature — Human Assassin
+  pt 2/2
+  activated sacrifice this: destroy target nonblack creature
+  recover pay half life up
+}

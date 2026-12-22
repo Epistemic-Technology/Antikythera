@@ -1,0 +1,9 @@
+card "Psychic Overload" {
+  oracle_id c50354fc-7dfe-4ea7-87dd-488ca6213344
+  cost {3}{U}
+  type Enchantment — Aura
+  enchant permanent
+  triggered when this enters: tap attached
+  static enchanted: has doesn't untap during its controller's untap step
+  static enchanted: has ability { activated discard 2 artifact cards: untap this }
+}

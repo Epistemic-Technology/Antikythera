@@ -1,0 +1,6 @@
+card "Tomb of Urami" {
+  oracle_id f002be6a-e459-49c4-b765-062e30107439
+  type Legendary Land
+  activated {T}: add {B}; deal 1 damage to you if you don't control Ogre
+  activated {2}{B}{B}, {T}, sacrifice all land you control: create 1 "Urami, a legendary 5/5 black Demon Spirit creature with flying"
+}

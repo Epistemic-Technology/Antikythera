@@ -134,42 +134,44 @@ open faults are in `KNOWN-ISSUES.md`.
   Primordial (one instant or sorcery card from each opponent's graveyard,
   without paying); Ashiok, Nightmare Muse; Spellshift; Plargg and Nassari;
   Urabrask // The Great Work (casting from any graveyard).
-- **Keyword costs that are not mana.** [15] Evoke, cumulative upkeep,
-  replicate, buyback and recover with a non-mana cost, and Heart of Bogardan's
-  unpaid trigger. A kicker cost that isn't mana is also missing, with no card
-  named. Cards: Fury (evoke); Grief (evoke); Decomposition (cumulative
-  upkeep); Aboroth (cumulative upkeep); Glacial Chasm (cumulative upkeep);
-  Psychic Vortex (cumulative upkeep); Herald of Leshrac (cumulative upkeep);
-  Morinfen (cumulative upkeep); Polar Kraken (cumulative upkeep); Sheltering
-  Ancient (cumulative upkeep); Karplusan Minotaur (cumulative upkeep, a coin
-  flip); Psionic Ritual (replicate); Flowstone Flood (buyback); Garza's
-  Assassin (recover); Heart of Bogardan.
-- **Alternative costs with no form.** [8] Including the Shoal cycle's "you
+- **Keyword costs that are not mana.** [13] Evoke, cumulative upkeep,
+  replicate and buyback with a non-mana cost, and Heart of Bogardan's unpaid
+  trigger. A kicker cost that isn't mana is also missing, with no card named.
+  Cards: Fury (evoke); Grief (evoke); Decomposition (cumulative upkeep);
+  Aboroth (cumulative upkeep); Glacial Chasm (cumulative upkeep); Psychic
+  Vortex (cumulative upkeep); Herald of Leshrac (cumulative upkeep); Morinfen
+  (cumulative upkeep); Polar Kraken (cumulative upkeep); Karplusan Minotaur
+  (cumulative upkeep, a coin flip); Psionic Ritual (replicate); Flowstone
+  Flood (buyback); Heart of Bogardan.
+- **Alternative costs with no form.** [7] Including the Shoal cycle's "you
   may exile a [color] card with mana value X from your hand rather than pay
   this spell's mana cost" (now `alternative cost exile green card with mana
   value X from hand`; Disrupting, Nourishing and Sickening Shoal have files,
-  the others' effects may need checking). Cards: Shining Shoal; Blazing
+  the others' effects may need checking). Cards: Blazing
   Shoal; Bismuth Mindrender (life equal to
   mana value); Marshland Bloodcaster (life equal to mana value); Abolish (a
   Plains); Amped Raptor (energy); Scourge of Nel Toth (mana and sacrifices,
   from the graveyard); Dream Halls (an alternative cost for every spell).
-- **Paying any amount of mana or life.** [7] "Pay any amount of mana", with
-  the chosen amount read by the effect that follows; "pay any amount of life"
-  by its controller is `pay any life`, but not in turn order by each player,
-  as a cost, or read by these cards' other parts. Cards: Power Leak; Karn,
-  Living Legacy; Chorus of the Conclave; Plague of Vermin; Vizkopa Confessor;
-  Leyline Tyrant; Mask of Griselbrand.
+- **Paying any amount of mana or life.** [4] "Pay any amount of mana" is
+  `pay any mana` (`pay any {R}`), its amount `that much` after it, and "pay
+  any amount of life" by its controller is `pay any life`, but neither in
+  turn order by each player, as a cost, or read by these cards' other parts.
+  Cards: Power Leak; Karn, Living Legacy (its −1 is `pay any mana then dig
+  that much ...`; its emblem's "Tap an untapped artifact you control: This
+  emblem deals 1 damage to any target." is an activated ability of an
+  emblem, which nothing activates); Chorus of the Conclave; Plague of
+  Vermin.
 - **A life or mana cost scaled by a count.** [9] Including a cost equal to the
   permanent's own mana cost (Essence Leak, Disruption Aura). Cards: Tornado;
   Hand of Vecna; Skeleton Scavengers; Extravagant Spirit; Phyrexian Purge;
   Overencumbered; Magnetic Mountain; Essence Leak; Disruption Aura.
-- **Several or all permanents sacrificed in one cost.** [8] A cost that
-  sacrifices named permanents together, a bounded or computed number of them,
-  or all of them. Cards: Urborg Panther (named creatures sacrificed together);
+- **Several or all permanents sacrificed in one cost.** [6] A cost that
+  sacrifices named permanents together, or a bounded or computed number of
+  them (`sacrifice all <filter>` is a cost part now). Cards: Urborg Panther (named creatures sacrificed together);
   Mechtitan Core (this and four other artifacts); Sandstone Deadfall (two
   sacrifice filters); Baba Lysaga, Night Witch ("up to three"); Kaervek's
-  Spite ("all permanents you control"); Tectonic Split (half your lands);
-  Soulblast (sacrifice all); Tomb of Urami (sacrifice all).
+  Spite ("all permanents you control", which `sacrifice all permanent you
+  control` may now cover); Tectonic Split (half your lands).
 - **Cast bans and limits.** [6] A "can't cast" or a limit on casting in a form
   the ban lacks. "Cast only during the declare blockers step" is also missing,
   with no card named. Cards: Innocuous Researcher (until your next turn); Hand
@@ -195,12 +197,12 @@ open faults are in `KNOWN-ISSUES.md`.
   you control); Moxite Refinery (X counters of any kind); Falco Spara,
   Pactweaver (a counter from a creature you control, to cast a spell); Hankyu
   (a granted ability's cost removing counters from the Equipment).
-- **Discard and reveal costs with a number or a relation.** [5] A discard or
+- **Discard and reveal costs with a number or a relation.** [3] A discard or
   reveal cost whose cards are counted by X, chosen at random, or bound to each
-  other. Cards: Gix, Yawgmoth Praetor ("discard X cards"); Devastating Dreams
-  (X cards at random); Sphinx of the Chimes (two cards with the same name);
-  Psychic Overload ("discard two artifact cards"); Illuminated Folio (reveal
-  two cards that share a color).
+  other (`discard 2 artifact cards` and `discard 2 with same name nonland
+  cards` exist). Cards: Gix, Yawgmoth Praetor ("discard X cards"); Devastating
+  Dreams (X cards at random); Illuminated Folio (reveal two cards that share a
+  color: no reveal-N cost exists).
 - **Graveyard-exile costs with a relation among the cards.** [5] Exiling
   graveyard cards as a cost where the cards are bound by a total, a count of
   types or a single graveyard, or the exile is optional. Cards: Night Soil
@@ -221,10 +223,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Will; Bösium Strip.
 - **Casting from outside the game.** [3] Cards: Research // Development;
   Spawnsire of Ulamog; Invasion of Arcavios // Invocation of the Founders.
-- **Flash granted for a spell type or a duration.** [3] Cards: Arlinn, the
-  Pack's Hope // Arlinn, the Moon's Fury (until your next turn); Cherished
-  Hatchling (Dinosaurs this turn, with a granted fight); Gandalf the White (as
-  a static).
+- **Flash granted for a duration.** [2] Cards: Arlinn, the Pack's Hope //
+  Arlinn, the Moon's Fury (until your next turn); Cherished Hatchling
+  (Dinosaurs this turn, with a granted fight).
 - **The March cycle's exile-from-hand cost reduction.** [1] "As an additional
   cost, you may exile any number of [color] cards from your hand. This spell
   costs {2} less for each card exiled this way": a second announced number
@@ -246,8 +247,6 @@ open faults are in `KNOWN-ISSUES.md`.
   creature in addition to paying its other costs" on a once-each-turn
   graveyard permission: `GraveRider` has life and forage only. Cards: Maestros
   Ascendancy.
-- **An {X} payment bounded by the trigger's amount.** [1] X capped by the life
-  gained. Cards: Well of Lost Dreams.
 - **A ninjutsu-like activation from the hand.** [1] Cards: Zareth San, the
   Trickster.
 - **Exiling and copying graveyard cards to cast.** [1] The trigger exiles
@@ -347,7 +346,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Captain Kirk, Boldly Going (search); Aven Shrine (count); Cephalid Shrine
   (count); Mirror Box (count); Ozox, the Clattering King (return); Callidus
   Assassin (filter); The Curse of Fenric (filter); Guardian Project; Tainted
-  Pact; Sphinx of the Chimes.
+  Pact.
 - **Stat bounds in filters.** [12] Variants: base power; even or odd mana
   value; a bound computed from a count; below 0; power only; another target's
   power; greater power than the source. Cards: Primo, the Unbounded (base
@@ -621,12 +620,11 @@ open faults are in `KNOWN-ISSUES.md`.
   occurrence of its event each turn, including a per-player batch form and a
   graveyard trigger. Cards: Erdwal Illuminator; Valiant Rescuer; Rielle, the
   Everwise (per-player batch); Crawling Sensation (graveyard trigger).
-- **Trigger doubling or countering by source or event.** [3] "Triggers an
-  additional time" in general and for other `TriggerCause`s ("if you gaining
-  life (drawing a card, ...) causes a triggered ability to trigger"), and
-  countering a trigger by its cause. Cards: Gandalf the White (entering and
-  leaving the battlefield, with an "or" filter); Hama Pashar, Ruin Seeker (a
-  dungeon room ability); Strict Proctor.
+- **Trigger doubling or countering by source or event.** [2] "Triggers an
+  additional time" in general and for other `TriggerCause`s ("if you drawing a
+  card causes a triggered ability to trigger"), and countering a trigger by
+  its cause. Cards: Hama Pashar, Ruin Seeker (a dungeon room ability); Strict
+  Proctor.
 - **Reflexive triggers on a card handled "this way".** [2] A reflexive trigger
   on a card put, exiled, revealed or played by the same effect, sometimes with
   that card as the source. Cards: Vivien's Invocation (the creature just put
@@ -1756,13 +1754,12 @@ open faults are in `KNOWN-ISSUES.md`.
   Unrest; Hideous Taskmaster; Adventurers' Guildhouse; Pontiff of Blight
   (extort to other creatures); Skrelv, Defector Mite (toxic); Monument to
   Perfection (toxic 9 in a becomes).
-- **Keyword costs that are variable or not mana.** [8] Echo, evoke, kicker,
+- **Keyword costs that are variable or not mana.** [7] Echo, evoke, kicker,
   recover, buyback and madness take only a fixed mana cost. With no card
-  named: recover accepts only a mana cost. Cards: Volcano Hellion (echo {X}); Thick-Skinned Goblin (echo);
+  named: recover accepts only a mana cost or half your life. Cards: Volcano Hellion (echo {X}); Thick-Skinned Goblin (echo);
   Endurance (evoke by exiling a card from the hand); Thieving Skydiver
   ("Kicker {X}. X can't be 0."); Temporal Firestorm ("Kicker {A} and/or {B}");
-  Garza's Assassin (recover with a life
-  cost); Walk the Aeons (buyback sacrificing three permanents); Emrakul, the
+  Walk the Aeons (buyback sacrificing three permanents); Emrakul, the
   World Anew (madness for a non-mana cost).
 - **Suspend and time counters given by an effect.** [9] An effect that exiles
   a card with time counters and gives it suspend, including a card exiled as a
@@ -1800,10 +1797,10 @@ open faults are in `KNOWN-ISSUES.md`.
   of the Tajuru; Voyager Drake; Temporal Firestorm.
 - **"Suspended card" in choices, costs and groups.** [4] Cards: Clockspinning;
   Jhoira's Timebug; Rift Elemental; Dust of Moments.
-- **Cumulative upkeep whose cost is an effect.** [4] A cumulative upkeep cost
-  that chooses, flips a coin or gives away control instead of paying mana or a
-  simple cost. Cards: Sheltering Ancient; Jötun Grunt; Herald of Leshrac;
-  Karplusan Minotaur.
+- **Cumulative upkeep whose cost is an effect.** [3] A cumulative upkeep cost
+  that flips a coin or gives away control instead of paying mana or a simple
+  cost (a counter on a chosen permanent exists). Cards: Jötun Grunt; Herald of
+  Leshrac; Karplusan Minotaur.
 - **Dungeons.** [4] Venturing into and completing dungeons, and a limit of one
   venture each turn for each opponent. Cards: Acererak the Archlich; Ellywick
   Tumblestrum; Hama Pashar, Ruin Seeker; Keen-Eared Sentry (one venture each
@@ -2082,13 +2079,12 @@ open faults are in `KNOWN-ISSUES.md`.
   discarded by different players share a type); Atemsis, All-Seeing (different
   mana values among revealed cards); Equinox (an "if it ..." check on the
   spell to be countered).
-- **A total or count over the things an effect just handled.** [9] An amount
+- **A total or count over the things an effect just handled.** [8] An amount
   read from the objects the effect exiled, tapped, sacrificed, discarded,
   destroyed or targeted, or from the counters it removed. Cards: Stitcher
   Geralf; Catti-brie of Mithral Hall; Sensational Spider-Man; Urge to Feed
   (creatures tapped this way); Bound // Determined (the colors of the creature
-  sacrificed this way); Soulblast (the total power of the sacrificed
-  creatures); Nahiri's Wrath (the total mana value of the cards discarded this
+  sacrificed this way); Nahiri's Wrath (the total mana value of the cards discarded this
   way); Command the Dreadhorde (a count over the spell's targets); Builder's
   Bane (each player's own artifacts destroyed this way).
 - **"That spell's controller" and other recipients.** [7] *(wording)* The

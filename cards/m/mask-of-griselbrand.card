@@ -1,0 +1,8 @@
+card "Mask of Griselbrand" {
+  oracle_id b46da6bd-578c-4040-97c3-0005b78e31be
+  cost {1}{B}{B}
+  type Legendary Artifact — Equipment
+  static equipped: has flying, lifelink
+  triggered whenever equipped creature dies: you may pay life count where power of it; if you do, draw count where power of it cards
+  equip {3}
+}

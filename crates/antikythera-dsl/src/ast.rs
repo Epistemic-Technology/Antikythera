@@ -1929,6 +1929,10 @@ pub struct Cost {
     pub exert: bool,
     /// `discard hand`: "Discard your hand".
     pub discard_hand: bool,
+    /// `sacrifice all land you control`: "Sacrifice all lands you
+    /// control", the `sacrifice` filter's every permanent (Tomb of Urami,
+    /// Soulblast).
+    pub sacrifice_all: bool,
     /// `pay x life`: "pay X life" (a spell's additional cost, X announced
     /// as it is cast).
     pub life_x: bool,
@@ -4454,6 +4458,10 @@ pub enum Mechanic {
     /// return this card from your graveyard to your hand. Otherwise, exile
     /// this card." (from the graveyard).
     Recover(ManaCost),
+    /// CR 702.59: `recover pay half life up`: "Recover—Pay half your life,
+    /// rounded up." (Garza's Assassin): recover whose cost is half its
+    /// controller's life, rounded up (CR 107.1a, 119.4).
+    RecoverHalfLife,
     /// CR 702.152: `blitz {3}{G}`, `blitz {2}{B}{B}, pay 2 life`: the
     /// card's alternative cost; the permanent has haste and "When this
     /// creature dies, draw a card" and is sacrificed at the beginning of

@@ -839,6 +839,20 @@ impl GameState {
                     l.characteristics,
                 )
             }),
+            // Leaving for another zone (Gandalf the White's "leaving the
+            // battlefield"), as it last existed too.
+            Event::ZoneChange {
+                old,
+                from: Zone::Battlefield,
+                ..
+            } => self.lki.get(old).map(|l| {
+                (
+                    TriggerCause::Leaves,
+                    *old,
+                    l.object.controller,
+                    l.characteristics,
+                )
+            }),
             Event::Attack { attacker, .. } => self.objects.get(*attacker).and_then(|o| {
                 Some((
                     TriggerCause::Attacks,

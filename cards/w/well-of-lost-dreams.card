@@ -1,0 +1,6 @@
+card "Well of Lost Dreams" {
+  oracle_id b0394cf2-12a0-4d4f-87e0-fe8937e6faff
+  cost {4}
+  type Artifact
+  triggered whenever you gain life: you may pay {X} at most that much; if you do, draw X cards
+}

@@ -8920,7 +8920,8 @@ impl GameState {
             .filter(|f| f.same.is_some())
             .map(|f| self.with_same_of(f, Some(source)));
         let filter = filled.as_ref().or(filter);
-        self.player(p)
+        let mut cands: Vec<ObjId> = self
+            .player(p)
             .hand
             .iter()
             .copied()
@@ -8932,7 +8933,22 @@ impl GameState {
                             && self.status_ok(f, *id)
                     })
             })
-            .collect()
+            .collect();
+        // "Discard two nonland cards with the same name" (Sphinx of the
+        // Chimes): only a card with a namesake among the others.
+        if filter.is_some_and(|f| f.status.same_name) {
+            let names: Vec<&str> = cands
+                .iter()
+                .map(|id| self.pool.get(self.objects[*id].def).name.as_str())
+                .collect();
+            let keep: Vec<bool> = names
+                .iter()
+                .map(|n| names.iter().filter(|m| *m == n).count() > 1)
+                .collect();
+            let mut k = keep.into_iter();
+            cands.retain(|_| k.next().unwrap_or(false));
+        }
+        cands
     }
 
     /// Whether `spell` (being cast) has a kicker its caster could pay on
@@ -10586,6 +10602,11 @@ impl GameState {
                         .into_iter()
                         .map(Some)
                         .collect();
+                    // "Discard two artifact cards" (Psychic Overload): that
+                    // many to choose from (CR 602.2b, 118.3).
+                    if c.len() < ab.cost.discard as usize {
+                        c.clear();
+                    }
                     // "Discard a card at random": no choice to offer; the
                     // card is picked as the cost is paid.
                     if ab.cost.discard_random {
@@ -14587,6 +14608,21 @@ impl GameState {
                 self.discard_card(p, c);
             }
         }
+        // "Sacrifice all lands you control" (CR 701.21): every one the
+        // payer controls as the cost is paid, the source too if it matches.
+        if let Some(f) = &cost.sacrifice_all {
+            let all: Vec<ObjId> = self
+                .battlefield
+                .iter()
+                .copied()
+                .filter(|id| {
+                    self.objects[*id].controller == p && self.filter_matches(f, *id, this, p)
+                })
+                .collect();
+            for s in all {
+                self.sacrifice(s);
+            }
+        }
         // "Put a -1/-1 counter on this creature" (CR 118.3).
         if let Some((k, n)) = cost.put_counters {
             self.add_counters(this, k, n);
@@ -14907,6 +14943,8 @@ impl GameState {
         } else if cost.discard > 0
             && let Some(c) = discard
         {
+            // "with the same name": the first card's, read before it moves.
+            let first_def = self.objects[c].def;
             if cost.hand_to_top {
                 // "Put a card from your hand on top of your library".
                 self.move_object(c, Zone::Library, true);
@@ -14937,6 +14975,11 @@ impl GameState {
                                 let ch = self.base_characteristics(o);
                                 f.matches(*id, o.owner, &ch, None, Some(p))
                                     && self.status_ok(f, *id)
+                                    // "with the same name": the first
+                                    // card's.
+                                    && (!f.status.same_name
+                                        || self.pool.get(o.def).name
+                                            == self.pool.get(first_def).name)
                             })
                     })
                     .collect();
@@ -28468,7 +28511,9 @@ impl GameState {
                     }
                     req
                 };
-                let most = if *max_times > 0 {
+                let most = if *max_times == crate::card::PAY_ANY_AMOUNT {
+                    99
+                } else if *max_times > 0 {
                     u32::from(*max_times)
                 } else {
                     30
@@ -28511,14 +28556,26 @@ impl GameState {
                     ctx.did = false;
                 }
             }
-            Effect::Pay { mana, life, .. } => {
+            Effect::Pay {
+                mana,
+                life,
+                max_times,
+                ..
+            } => {
                 let p = ctx.controller;
                 // "You may pay {X}. When you do, ...": the player chooses
                 // X as they pay (CR 107.1c, 107.3), any value they can
                 // pay; later "X" in the resolution, and in the reflexive
                 // ability, is that value.
                 let x = if mana.has_x() {
-                    let max = (0u32..=99)
+                    // "where X is less than or equal to the amount of life
+                    // you gained" (Well of Lost Dreams).
+                    let most = if *max_times == crate::card::PAY_X_AT_MOST_THAT_MUCH {
+                        ctx.trigger_amount.min(99)
+                    } else {
+                        99
+                    };
+                    let max = (0u32..=most)
                         .take_while(|&n| self.can_pay(p, &mana.requirements(n)))
                         .last()
                         .unwrap_or(0);
@@ -35231,6 +35288,10 @@ impl GameState {
         };
         let remaining = match r.replacement {
             Replacement::PreventNext(n) => self.eval_num(n, ctx),
+            Replacement::Redirect {
+                next: Some(crate::card::REDIRECT_NEXT_X),
+                ..
+            } => ctx.x,
             Replacement::Redirect { next: Some(n), .. } => n,
             Replacement::PreventNextTime | Replacement::DestroyNextTime => 1,
             _ => 0,

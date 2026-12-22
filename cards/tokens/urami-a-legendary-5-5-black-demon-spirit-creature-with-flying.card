@@ -1,0 +1,7 @@
+token "Urami, a legendary 5/5 black Demon Spirit creature with flying" {
+  name "Urami"
+  type Legendary Creature — Demon Spirit
+  pt 5/5
+  color black
+  keywords flying
+}
