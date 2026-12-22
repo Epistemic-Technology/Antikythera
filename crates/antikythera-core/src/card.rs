@@ -3638,6 +3638,10 @@ pub enum CountExpr {
     /// of cards in their hand" (`their`, The Rack: wording only): the
     /// hand of the player the source chose as it entered.
     ChosenHand { their: bool },
+    /// "for each card in its controller's hand" (Righteous Authority):
+    /// the hand of the controller of what the source is attached to; 0
+    /// unattached.
+    HostHand,
     /// Players among those the resolution's last per-player act asked
     /// (`ThisWayLog::asked`) who didn't discard `n` cards matching the
     /// filter this way ("For each opponent who didn't discard two nonland
@@ -3920,7 +3924,8 @@ impl CountExpr {
             CountExpr::CardsInHand
             | CountExpr::CardsInOpponentsHands
             | CountExpr::OpponentMostCards
-            | CountExpr::ChosenHand { .. } => true,
+            | CountExpr::ChosenHand { .. }
+            | CountExpr::HostHand => true,
             // Through a wrapper ("half the highest life total among your
             // opponents, rounded up", Malignus).
             CountExpr::Times(_, inner)
@@ -4109,6 +4114,7 @@ impl CountExpr {
             | CountExpr::CardsInOpponentsHands
             | CountExpr::CardTypesInOpponentsGraveyards
             | CountExpr::ChosenHand { .. }
+            | CountExpr::HostHand
             // "for each creature in your party" (Ravager's Mace): the
             // creature types as layer 4 left them.
             | CountExpr::Party(_)
@@ -5374,6 +5380,14 @@ pub enum StaticCondition {
         filter: ObjFilter,
         target: u8,
     },
+    /// "If another creature died this turn, draw a card." (Chain
+    /// Assassination): a creature matching the filter other than the
+    /// resolution's target `target` died this turn. Judged only as an
+    /// effect resolves.
+    DiedOtherThanTarget {
+        filter: ObjFilter,
+        target: u8,
+    },
     /// "if it's attached to a creature you control": the triggering
     /// object is attached to a permanent matching the filter (Stolen
     /// Uniform's Equipment). Judged by a triggered ability only.
@@ -5545,6 +5559,10 @@ pub enum StaticCondition {
     ItEnteredUnderYourControl,
     /// "it's attacking alone" (CR 506.5).
     SourceAttackingAlone,
+    /// "this creature has been exerted this turn" (Combat Celebrant, CR
+    /// 701.43): exerted by the active player, whose untap step ends every
+    /// exert of theirs before it.
+    SourceExertedThisTurn,
     /// "if this creature attacked or blocked this combat" (the Clockwork
     /// creatures): it is an attacking or blocking creature of the combat
     /// now ending.
@@ -7180,6 +7198,13 @@ pub enum Recipient {
     /// The owner of what the source is attached to ("enchanted creature
     /// deals 1 damage to its owner", Enslave).
     AttachedOwner,
+    /// What the source's host is attached to: "if enchanted Equipment is
+    /// attached to a creature, destroy that creature" (Artificer's Hex).
+    AttachedHost,
+    /// What the `n`th target is attached to, or was as it last existed
+    /// (CR 608.2h): "Destroy target Equipment. If that Equipment was
+    /// attached to a creature, Unforge deals 2 damage to that creature."
+    TargetHost(usize),
     /// "the chosen player" (Stuffy Doll): the player the source chose as
     /// it entered (`Chosen::Player`), as it last existed once it has left.
     ChosenPlayer,

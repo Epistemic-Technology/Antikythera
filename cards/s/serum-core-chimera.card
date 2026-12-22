@@ -1,0 +1,9 @@
+card "Serum-Core Chimera" {
+  oracle_id ed54a59b-b24c-4681-b862-fa634fe759fd
+  cost {2}{U}{R}
+  type Creature — Phyrexian Chimera
+  pt 2/4
+  keywords flying
+  triggered whenever you cast a noncreature spell: put 1 oil counters on this
+  activated remove 3 oil counters from this, sorcery: draw 1 card; then you may discard 1 nonland card chosen; when you discard a card this way, this deals 3 damage to target creature or planeswalker
+}

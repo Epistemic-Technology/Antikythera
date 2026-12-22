@@ -675,6 +675,8 @@ impl Fmt {
             Recipient::Attached => "attached".to_string(),
             Recipient::AttachedController => "controller of enchanted".to_string(),
             Recipient::AttachedOwner => "owner of enchanted".to_string(),
+            Recipient::AttachedHost => "host of enchanted".to_string(),
+            Recipient::TargetHost(i) => format!("host of target {}", i + 1),
             Recipient::ChosenPlayer => "chosen player".to_string(),
             Recipient::ChosenLinked => "the chosen creature".to_string(),
             Recipient::BlockingIt => "each creature blocking it".to_string(),
@@ -7175,6 +7177,9 @@ impl Fmt {
                 let body = self.line(effects, targets);
                 self.mentioned = outer;
                 match (discarded, when) {
+                    (Some(f), _) if !*many && *f == crate::ast::Filter::default() => {
+                        format!("when you discard a card this way, {body}")
+                    }
                     (Some(f), _) => format!(
                         "when you discard {}{} card this way, {body}",
                         if *many { "one or more " } else { "" },
@@ -8045,6 +8050,7 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
             format!("the {verb} {noun} is mana value {n}{tail}")
         }
         ThisWayWording::IsDealtExcess => format!("{what} is excess damaged this way"),
+        ThisWayWording::ItDealsExcess => "it deals excess damage this way".to_string(),
         ThisWayWording::TwoShareType => {
             format!("two cards that share card type were {verb} this way")
         }
@@ -8669,6 +8675,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::FewerThanTheirHand(n) => format!("card fewer than {n} in their hand"),
         CountExpr::OpponentsHandAtMost(n) => format!("opponents hand {n} or less"),
         CountExpr::ChosenHand { their: false } => "hand of chosen player".to_string(),
+        CountExpr::HostHand => "attached controller hand".to_string(),
         CountExpr::ChosenHand { their: true } => "their hand of chosen player".to_string(),
         CountExpr::Their(what) => match what {
             antikythera_core::card::PlayerCount::Hand => "their hand",
@@ -8715,6 +8722,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ThatSpellColors => "colors of that spell".to_string(),
         CountExpr::SourceDamage => "damage dealt to it this turn".to_string(),
         CountExpr::TriggerAmount => "damage dealt".to_string(),
+        CountExpr::ThatExcess => "that excess".to_string(),
         CountExpr::TriggerAmountTo { those: false } => "damage it dealt to that player".to_string(),
         CountExpr::TriggerAmountTo { those: true } => {
             "damage those creatures dealt to that player".to_string()
@@ -13111,6 +13119,11 @@ fn static_cond(c: &StaticCond) -> String {
             target + 1,
             filter(fl)
         ),
+        StaticCond::DiedOtherThanTarget { filter: fl, target } => format!(
+            "other than that target {} {} died this turn",
+            target + 1,
+            filter(fl)
+        ),
         StaticCond::MostLife => "most life".to_string(),
         StaticCond::TargetMoreHand { .. } => {
             "target opponent more cards in hand than you".to_string()
@@ -13678,6 +13691,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::Not(a) if **a == StaticCond::AttackedThisTurn => {
             "didn't attack this turn".to_string()
         }
+        StaticCond::Not(a) if **a == StaticCond::ExertedThisTurn => {
+            "not exerted this turn".to_string()
+        }
         StaticCond::Not(a) if **a == StaticCond::LostLifeThisTurn { gained: false } => {
             "didn't lose life this turn".to_string()
         }
@@ -13741,6 +13757,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::Isnt(fl) => format!("this isnt {}", filter(fl)),
         StaticCond::Modified => "modified".to_string(),
         StaticCond::AttackingAlone => "attacking alone".to_string(),
+        StaticCond::ExertedThisTurn => "exerted this turn".to_string(),
         StaticCond::AttackedOrBlocked => "attacked or blocked this combat".to_string(),
         StaticCond::AttackedTotalPower(n) => format!("attacked total power {n}"),
         StaticCond::Blocked => "blocked".to_string(),
@@ -14243,6 +14260,11 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         Ability::Exert(effects) => {
             let (targets, effects) = crate::ast::exert_parts(effects);
             body(out, indent, "exert", effects, targets, groups);
+        }
+        Ability::ExertIf(cond, effects) => {
+            let (targets, effects) = crate::ast::exert_parts(effects);
+            let head = format!("exert if {}", static_cond(cond));
+            body(out, indent, &head, effects, targets, groups);
         }
         Ability::CumulativeUpkeepDo(effects) => {
             body(out, indent, "cumulative upkeep", effects, &[], groups);

@@ -1,0 +1,8 @@
+card "Righteous Authority" {
+  oracle_id 386faeef-f5cc-4ef9-b8cb-6ef06b33cbd0
+  cost {3}{W}{U}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +1/+1 count each attached controller hand
+  triggered at beginning of enchanted controller's draw step: that player draws 1 card
+}

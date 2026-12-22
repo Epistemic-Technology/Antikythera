@@ -1269,6 +1269,9 @@ pub enum CountExpr {
     ChosenHand {
         their: bool,
     },
+    /// `attached controller hand`: "card in its controller's hand"
+    /// (Righteous Authority).
+    HostHand,
     /// `that players hand`, `that players life`: `Their` worded "the
     /// number of cards in that player's hand" (Stormbreath Dragon), "half
     /// that player's life total, rounded down" (Heartless Hidetsugu).
@@ -1319,6 +1322,10 @@ pub enum CountExpr {
     /// `damage dealt`: "the amount of damage dealt", the triggering
     /// event's amount (Kotis, the Fangkeeper).
     TriggerAmount,
+    /// `that excess`: "that amount of excess damage", the excess a "When
+    /// it deals excess damage this way" reflexive ability carries
+    /// (Unleash the Inferno); wording only.
+    ThatExcess,
     /// `damage it dealt to that player`, `damage those creatures dealt
     /// to that player`: the same, printed "the amount of damage it dealt
     /// to that player" (Desmond Miles) and "the amount of damage those
@@ -3912,6 +3919,11 @@ pub enum Ability {
     /// sentence holding them (see `exert_parts`): a reflexive trigger, its
     /// targets chosen once the creature is exerted (CR 603.12).
     Exert(Vec<Sentence>),
+    /// `exert if not exerted this turn: effects`: "If this creature hasn't
+    /// been exerted this turn, you may exert it as it attacks. When you do,
+    /// [effects]." (Combat Celebrant): `Exert` offered only while the
+    /// condition holds (an intervening "if", CR 603.4).
+    ExertIf(StaticCond, Vec<Sentence>),
     /// `cumulative upkeep: an opponent gains 1 life`: "Cumulative
     /// upkeep—An opponent gains 1 life." (CR 702.24a, Wall of Shards): an
     /// upkeep cost that is an effect, done once for each age counter.
@@ -5483,6 +5495,13 @@ pub enum StaticCond {
         filter: Filter,
         target: usize,
     },
+    /// `other than that target 1 creature died this turn`: "another
+    /// creature died this turn" (Chain Assassination), judged as the
+    /// effect resolves (`target` from 0).
+    DiedOtherThanTarget {
+        filter: Filter,
+        target: usize,
+    },
     /// `it is attached to creature you control`: "it's attached to a
     /// creature you control" (the triggering object; Stolen Uniform).
     ItAttachedTo(Filter),
@@ -6037,6 +6056,10 @@ pub enum StaticCond {
     Modified,
     /// `attacking alone`: "it's attacking alone".
     AttackingAlone,
+    /// `exerted this turn`: "this creature has been exerted this turn";
+    /// `not exerted this turn`, "this creature hasn't been exerted this
+    /// turn" (Combat Celebrant).
+    ExertedThisTurn,
     /// `attacked or blocked this combat`: "this creature attacked or
     /// blocked this combat".
     AttackedOrBlocked,
@@ -8761,6 +8784,12 @@ pub enum Recipient {
     /// `owner of enchanted`: "its owner" after the enchanted creature,
     /// "enchanted creature's owner" otherwise (Enslave).
     AttachedOwner,
+    /// `host of enchanted`: what the source's host is attached to, "that
+    /// creature" (Artificer's Hex).
+    AttachedHost,
+    /// `host of target 1`: what the target is or was attached to, "that
+    /// creature" (Unforge).
+    TargetHost(usize),
     /// `chosen player`: "the chosen player" (the source's choice as it
     /// entered).
     ChosenPlayer,
@@ -12936,6 +12965,10 @@ pub enum ThisWayWording {
     /// way" (The Last Agni Kai, CR 120.4a): `that much` inside is the
     /// excess dealt to the matching permanents.
     IsDealtExcess,
+    /// `it deals excess damage this way`: "When it deals excess damage
+    /// this way" (Unleash the Inferno): the spell's damage, to any
+    /// permanent.
+    ItDealsExcess,
     /// `you exiled 4 or more cards this way [late]`: "if you exiled four
     /// or more cards this way" (Portent of Calamity): at least that many
     /// (no filter); `late` prints it after the sentence it governs.

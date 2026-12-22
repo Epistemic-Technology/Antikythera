@@ -1,0 +1,6 @@
+card "Urge to Feed" {
+  oracle_id c9f2f0ae-5869-43dc-a225-4dfe3d37c166
+  cost {B}{B}
+  type Instant
+  spell: target creature gets -3/-3 until end of turn; you may tap any number untapped Vampire creature you control chosen; if you do, put 1 +1/+1 counter on each of them
+}

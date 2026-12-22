@@ -1,0 +1,6 @@
+card "Unleash the Inferno" {
+  oracle_id d305d2dd-578c-4964-a7c2-26490bb2ef2e
+  cost {1}{B}{R}{G}
+  type Instant
+  spell: deal 7 damage to target creature or planeswalker; when it deals excess damage this way, destroy target artifact or enchantment an opponent controls with mana value at most count where that excess
+}

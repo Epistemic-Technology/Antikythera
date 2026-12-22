@@ -1,0 +1,15 @@
+card "Invasion of Tarkir // Defiant Thundermaw" {
+  oracle_id 5c7f02ad-1daf-4d1a-bef0-0b2064f9b67e
+  layout transform
+  cost {1}{R}
+  type Battle — Siege
+  defense 5
+  triggered when this enters: reveal any number Dragon card from hand chosen; when you do, this deals count where plus 2 after revealed this way damage to any other target
+  face "Defiant Thundermaw" {
+    type Creature — Dragon
+    pt 4/4
+    color red
+    keywords flying, trample
+    triggered whenever Dragon you control attacks: it deals 2 damage to any target
+  }
+}

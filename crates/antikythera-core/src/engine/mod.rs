@@ -675,6 +675,8 @@ impl GameState {
             reflexive_moved: Vec::new(),
             batch_kept: Vec::new(),
             stack_batches: Vec::new(),
+            reflexive_revealed: Vec::new(),
+            stack_revealed: Vec::new(),
             pending_granters: Vec::new(),
             granters: Vec::new(),
             ninjutsu: Vec::new(),
@@ -4617,6 +4619,7 @@ impl GameState {
                 self.entered_x.clear();
                 self.reflexive_x.clear();
                 self.reflexive_moved.clear();
+                self.reflexive_revealed.clear();
                 self.batch_kept.clear();
                 self.pending_granters.clear();
                 self.flow = Flow::Discarding;
@@ -5408,6 +5411,7 @@ impl GameState {
             self.exile_cast_costs.clear();
             self.granters.clear();
             self.stack_batches.clear();
+            self.stack_revealed.clear();
             if !self.spent_mana.is_empty() {
                 let objects = &self.objects;
                 self.spent_mana

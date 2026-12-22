@@ -1,0 +1,6 @@
+card "Unforge" {
+  oracle_id fa360a9d-3cff-4833-9ce2-b2f53d26127f
+  cost {2}{R}
+  type Instant
+  spell: destroy target Equipment; if that target 1 was attached to creature, deal 2 damage to host of target 1
+}

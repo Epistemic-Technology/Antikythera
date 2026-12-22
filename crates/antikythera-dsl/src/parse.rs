@@ -6046,24 +6046,35 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::Exert(Vec::new()))
             }
-            "exert" if self.peek_at(1) == Some(&Tok::Colon) => {
+            "exert"
+                if self.peek_at(1) == Some(&Tok::Colon)
+                    || self.word_at(1).as_deref() == Some("if") =>
+            {
                 self.pos += 1;
+                // `exert if not exerted this turn: ...` (Combat Celebrant).
+                let cond = if self.eat_word("if") {
+                    Some(self.static_cond()?)
+                } else {
+                    None
+                };
                 let effects = self.effects_body()?;
+                let wrap = |e: Vec<Sentence>| match &cond {
+                    Some(c) => Ability::ExertIf(c.clone(), e),
+                    None => Ability::Exert(e),
+                };
                 if self.targets.is_empty() {
-                    return Ok(Ability::Exert(effects));
+                    return Ok(wrap(effects));
                 }
                 // "When you do, target creature can't block this turn": a
                 // reflexive trigger with the targets (CR 603.12).
                 let targets = std::mem::take(&mut self.targets);
-                Ok(Ability::Exert(vec![Sentence::new(vec![
-                    Effect::WhenYouDo {
-                        targets,
-                        effects,
-                        discarded: None,
-                        when: None,
-                        many: false,
-                    },
-                ])]))
+                Ok(wrap(vec![Sentence::new(vec![Effect::WhenYouDo {
+                    targets,
+                    effects,
+                    discarded: None,
+                    when: None,
+                    many: false,
+                }])]))
             }
             "escape" if matches!(self.peek_at(1), Some(Tok::Sym(_))) => {
                 self.pos += 1;
@@ -10223,7 +10234,11 @@ impl P {
         if self.eat_words(&["this", "still", "on", "battlefield"]) {
             return Ok(StaticCond::StillOnBattlefield);
         }
-        if self.in_delayed && self.eat_words(&["it", "entered", "under", "your", "control"]) {
+        // In a spell, after its target was exiled and returned (Hallowed
+        // Respite): what the target became.
+        if (self.in_delayed || (self.in_spell && !self.targets.is_empty()))
+            && self.eat_words(&["it", "entered", "under", "your", "control"])
+        {
             return Ok(StaticCond::EnteredUnderYourControl);
         }
         if self.eat_words(&["this", "was"]) {
@@ -10255,6 +10270,12 @@ impl P {
         }
         if self.eat_words(&["attacking", "alone"]) {
             return Ok(StaticCond::AttackingAlone);
+        }
+        if self.eat_words(&["exerted", "this", "turn"]) {
+            return Ok(StaticCond::ExertedThisTurn);
+        }
+        if self.eat_words(&["not", "exerted", "this", "turn"]) {
+            return Ok(StaticCond::Not(Box::new(StaticCond::ExertedThisTurn)));
         }
         if self.eat_words(&["attacked", "or", "blocked", "this", "combat"]) {
             return Ok(StaticCond::AttackedOrBlocked);
@@ -11179,6 +11200,24 @@ impl P {
             };
             let filter = self.filter()?;
             return Ok(StaticCond::YouControlGreaterMv { filter, target });
+        }
+        // `other than that target 1 creature died this turn`: "another
+        // creature died this turn" (Chain Assassination).
+        if self.at_words(&["other", "than", "that", "target"])
+            && (6..12).any(|k| {
+                self.word_at(k).as_deref() == Some("died")
+                    && self.word_at(k + 1).as_deref() == Some("this")
+                    && self.word_at(k + 2).as_deref() == Some("turn")
+            })
+        {
+            self.pos += 4;
+            let n = self.number()?;
+            let Some(target) = (n as usize).checked_sub(1) else {
+                return self.fail("targets are numbered from 1");
+            };
+            let filter = self.filter()?;
+            self.expect_words(&["died", "this", "turn"])?;
+            return Ok(StaticCond::DiedOtherThanTarget { filter, target });
         }
         if self.eat_words(&["you", "control", "other", "than", "that", "target"]) {
             let n = self.number()?;
@@ -14238,6 +14277,16 @@ impl P {
     /// otherwise.
     fn this_way_you_wordings(&mut self) -> R<Option<crate::ast::ThisWayCond>> {
         use crate::ast::{ThisWayCond, ThisWayWording};
+        // `it deals excess damage this way` (Unleash the Inferno).
+        if self.eat_words(&["it", "deals", "excess", "damage", "this", "way"]) {
+            return Ok(Some(ThisWayCond {
+                verb: antikythera_core::card::ThisWay::ExcessDamaged,
+                filter: None,
+                card: false,
+                negated: false,
+                wording: ThisWayWording::ItDealsExcess,
+            }));
+        }
         // `you discard land card this way`: "If you discard a land card
         // this way".
         if self.eat_words(&["you", "discard"]) {
@@ -15428,9 +15477,15 @@ impl P {
         }
         // "When you discard a card this way, ...": the same after "discard
         // a card".
+        // Only if a card was discarded: after "you may discard a nonland
+        // card" (Serum-Core Chimera) as after a discard that must happen.
         if self.at_words(&["when", "you", "discard", "a", "card", "this", "way"]) {
             self.pos += 4;
-            return self.when_you_do();
+            let mut e = self.when_you_do()?;
+            if let Effect::WhenYouDo { discarded, .. } = &mut e {
+                *discarded = Some(Filter::default());
+            }
+            return Ok(e);
         }
         // "When you search your library this way, ..." (Prishe's
         // Wanderings), "When you put an Equipment onto the battlefield
@@ -15472,6 +15527,7 @@ impl P {
         if self.at_words(&["when", "you", "search", "library", "this", "way"])
             || (self.at_words(&["when", "excess", "damage", "dealt", "to"])
                 && self.this_way_ahead())
+            || self.at_words(&["when", "it", "deals", "excess", "damage", "this", "way"])
             || (self.at_words(&["when", "you", "put"]) && self.this_way_ahead())
             || (self.at_words(&["when", "you", "exile"]) && self.this_way_ahead())
             // "When you reveal a nonland card this way, ..." (Calibrated
@@ -27397,6 +27453,9 @@ impl P {
         // `their hand of target 1`: "the number of cards in their hand".
         // `hand of chosen player`, `their hand of chosen player`: the
         // source's chosen player's hand (Nyxathid, The Rack).
+        if self.eat_words(&["attached", "controller", "hand"]) {
+            return Ok(CountExpr::HostHand);
+        }
         if self.eat_words(&["hand", "of", "chosen", "player"]) {
             return Ok(CountExpr::ChosenHand { their: false });
         }
@@ -28345,6 +28404,9 @@ impl P {
             "player",
         ]) {
             return Ok(CountExpr::TriggerAmountTo { those: true });
+        }
+        if self.eat_words(&["that", "excess"]) {
+            return Ok(CountExpr::ThatExcess);
         }
         // `damage dealt`: the triggering event's amount (Kotis).
         if self.at_words(&["damage", "dealt"])
@@ -29878,6 +29940,18 @@ impl P {
         // `owner of enchanted`: "its owner" (Enslave).
         if self.eat_words(&["owner", "of", "enchanted"]) {
             return Ok(Recipient::AttachedOwner);
+        }
+        // `host of enchanted`: "that creature" (Artificer's Hex).
+        if self.eat_words(&["host", "of", "enchanted"]) {
+            return Ok(Recipient::AttachedHost);
+        }
+        // `host of target 1`: "that creature" (Unforge).
+        if self.eat_words(&["host", "of", "target"]) {
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            return Ok(Recipient::TargetHost(n - 1));
         }
         // `chosen player`: "the chosen player" (Stuffy Doll).
         if self.eat_words(&["chosen", "player"]) {
@@ -33607,6 +33681,14 @@ impl P {
                         f.colors.get_or_insert_with(Vec::new).push(c);
                         self.pos += 1;
                     } else if let Some(t) = card_type(&w) {
+                        // `count each black creature you control creature`:
+                        // a type after `you control` once the filter has
+                        // one starts the next filter ("sacrifices a creature of their choice
+                        // for each black creature you control", Din of the
+                        // Fireherd).
+                        if f.who.is_some() && !f.types.is_empty() && f.or.is_none() {
+                            break;
+                        }
                         f.types.push(t);
                         self.pos += 1;
                     } else if w == "outlaw" && f.subtypes.is_empty() {

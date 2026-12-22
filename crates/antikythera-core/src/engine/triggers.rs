@@ -4355,6 +4355,15 @@ impl GameState {
             let (_, moved) = self.reflexive_moved.swap_remove(i);
             self.paid_costs.push((obj, moved));
         }
+        if !self.reflexive_revealed.is_empty()
+            && let Some(i) = self
+                .reflexive_revealed
+                .iter()
+                .position(|(ts, _)| *ts == t.timestamp)
+        {
+            let (_, cards) = self.reflexive_revealed.swap_remove(i);
+            self.stack_revealed.push((obj, cards));
+        }
         if !self.batch_kept.is_empty()
             && let Some(i) = self
                 .batch_kept
@@ -4557,7 +4566,11 @@ impl GameState {
             trigger_amount: sa.trigger_amount,
             // A reflexive ability's "that token" (see `Effect::Reflexive`).
             created: if reflexive { sa.trigger_obj } else { None },
-            revealed: Vec::new(),
+            // A reflexive ability's "cards revealed this way".
+            revealed: match self.stack_revealed.iter().position(|(o, _)| *o == id) {
+                Some(i) if reflexive => self.stack_revealed.swap_remove(i).1,
+                _ => Vec::new(),
+            },
             x,
             did: true,
             chosen: Chosen::None,

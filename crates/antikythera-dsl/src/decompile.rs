@@ -418,6 +418,7 @@ impl Decompiler<'_> {
             C::OpponentsControlling(f) => A::OpponentsControlling(self.filter(f)),
             C::TheirPermanents(f) => A::TheirPermanents(self.filter(f)),
             C::ChosenHand { their } => A::ChosenHand { their: *their },
+            C::HostHand => A::HostHand,
             C::UnlockedDoors => A::UnlockedDoors,
             C::ItsCreatureTypes(n) => A::ItsCreatureTypes(*n),
             C::Prime(c) => A::Prime(Box::new(self.cda_count(c))),
@@ -944,6 +945,12 @@ impl Decompiler<'_> {
                     target: usize::from(*target),
                 }
             }
+            StaticCondition::DiedOtherThanTarget { filter, target } => {
+                StaticCond::DiedOtherThanTarget {
+                    filter: self.filter(filter),
+                    target: usize::from(*target),
+                }
+            }
             StaticCondition::DefenderMostLife => {
                 unreachable!("only a trigger's condition (`TrigCond::DefenderMostLife`)")
             }
@@ -1302,6 +1309,7 @@ impl Decompiler<'_> {
             StaticCondition::SourceIs(f) => StaticCond::Is(unowned(f)),
             StaticCondition::SourceModified => StaticCond::Modified,
             StaticCondition::SourceAttackingAlone => StaticCond::AttackingAlone,
+            StaticCondition::SourceExertedThisTurn => StaticCond::ExertedThisTurn,
             StaticCondition::SourceAttackedOrBlocked => StaticCond::AttackedOrBlocked,
             StaticCondition::AttackedTotalPower(n) => StaticCond::AttackedTotalPower(*n),
             StaticCondition::SourceBlocked => StaticCond::Blocked,
@@ -1512,6 +1520,8 @@ impl Decompiler<'_> {
             CoreRecipient::Attached => Recipient::Attached,
             CoreRecipient::AttachedController => Recipient::AttachedController,
             CoreRecipient::AttachedOwner => Recipient::AttachedOwner,
+            CoreRecipient::AttachedHost => Recipient::AttachedHost,
+            CoreRecipient::TargetHost(i) => Recipient::TargetHost(i),
             CoreRecipient::ChosenPlayer => Recipient::ChosenPlayer,
             CoreRecipient::ChosenLinked => Recipient::ChosenLinked,
             CoreRecipient::BlockingIt => Recipient::BlockingIt,

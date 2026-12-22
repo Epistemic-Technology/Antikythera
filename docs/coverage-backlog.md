@@ -2002,7 +2002,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Counts, conditions and one-off effects
 
-- **Counts and amounts the language lacks, one per card.** [19] Each card
+- **Counts and amounts the language lacks, one per card.** [16] Each card
   needs a count or variable amount of its own. Also named without a card: "the
   number of times you descended" and a spell's number of colors. Cards: Curse
   of Surveillance (Curses attached to a player); Vraska, Betrayal's Sting
@@ -2017,9 +2017,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Borborygmos and Fblthp ("twice that much"); Locket of Yesterdays (cards in a
   graveyard with the same name as the spell); Lethal Exploit (a count taken as
   the spell was cast); Knight-Errant of Eos (the creatures that convoked the
-  spell); Din of the Fireherd (a sacrifice count taken from a counted value;
-  the form doesn't parse); Soul Foundry; Unleash the Inferno; Reckless Crew;
-  Righteous Authority.
+  spell); Soul Foundry; Reckless Crew.
 - **A filter that reads an earlier card's characteristics.** [12] Effects and
   filters that read the name, types or colors of a card exiled with the
   source, or that "share a card type with" it or with a permanent sacrificed
@@ -2038,28 +2036,32 @@ open faults are in `KNOWN-ISSUES.md`.
   Excess; Moraug, Fury of Akoum; You've Been Caught Stealing ("for each
   opponent who was dealt damage"; also needs "each creature blocks this turn
   if able").
-- **Condition wordings.** [11] *(wording)* One condition each that the
-  renderer does not print as Oracle does. Cards: Chain Assassination ("another
-  creature died"); Combat Celebrant (hasn't been exerted); Hallowed Respite
-  ("it entered under your control"); Instrument of the Bards ("if that card is
+- **Condition wordings.** [7] *(wording)* One condition each that the
+  renderer does not print as Oracle does. Cards: Instrument of the Bards ("if that card is
   legendary"); Obscura Ascendancy ("if its mana value is equal to"); Lost Isle
   Calling (last-known verse counters); Koll, the Forgemaster ("if it was
-  enchanted or equipped"); Vizier of Deferment ("attacked or blocked this
-  turn"); Invasion of Pyrulea // Gargantuan Slabhorn (a double-faced card);
-  Colfenor's Urn (three or more cards exiled with this).
-- **Reflexive and "this way" references.** [11] *(wording)* The card is
+  enchanted or equipped"); Invasion of Pyrulea // Gargantuan Slabhorn (a
+  double-faced card: the filter has no double-faced qualifier for a library
+  card); Colfenor's Urn (`if 3 cards exiled with this` prints "if there are
+  three or more cards exiled with this artifact", Oracle "if three or more
+  cards have been exiled with this artifact", and the rulings count every
+  card exiled with it this game, not only those still in exile; also
+  "sacrifice it" and "return those cards").
+- **Reflexive and "this way" references.** [7] *(wording)* The card is
   expressible but the reference to what the effect just did is not printed as
-  Oracle prints it. Cards: Serum-Core Chimera; Invasion of
-  Tarkir // Defiant Thundermaw; Cemetery Desecrator; Cerebral Eruption;
-  Unleash the Inferno; Rally the Horde; Plumb the Forbidden (also the engine: a
+  Oracle prints it. Cards: Cemetery Desecrator; Cerebral Eruption; Rally the
+  Horde; Plumb the Forbidden (also the engine: a
   cast trigger doesn't see what its spell's any-number sacrifice cost
-  sacrificed, and `if additional cost paid` is false for it); Pharika's Spawn;
-  Dragon's Fire; Shilgengar, Sire of Famine; Profaner of the Dead (the
+  sacrificed, and `if additional cost paid` is false for it);
+  Dragon's Fire; Shilgengar, Sire of Famine ("If you sacrificed an Angel this
+  way, ... equal to its toughness" prints "If an Angel was sacrificed this
+  way, ... the sacrificed creature's toughness"; a mass return can't put a
+  finality counter "on it" for each card and has no following "Those
+  creatures are Vampires in addition"); Profaner of the Dead (the
   exploited creature's toughness).
-- **Aura and Equipment attachments.** [10] Attaching, moving and reattaching
+- **Aura and Equipment attachments.** [9] Attaching, moving and reattaching
   Auras and Equipment in shapes the language lacks, and filters on Auras by
-  what they are attached to. Cards: Artificer's Hex;
-  Bronzehide Lion; Daybreak Coronet; Glamer Spinners (all Auras on a permanent
+  what they are attached to. Cards: Bronzehide Lion; Daybreak Coronet; Glamer Spinners (all Auras on a permanent
   moved to another with the same controller); Simic Guildmage; Nettlevine
   Blight; Umbra Mystic; Murderous Spoils; Miracle Worker (an Aura attached to
   a creature you control).
@@ -2072,17 +2074,17 @@ open faults are in `KNOWN-ISSUES.md`.
   discarded by different players share a type); Atemsis, All-Seeing (different
   mana values among revealed cards); Equinox (an "if it ..." check on the
   spell to be countered).
-- **A total or count over the things an effect just handled.** [8] An amount
+- **A total or count over the things an effect just handled.** [6] An amount
   read from the objects the effect exiled, tapped, sacrificed, discarded,
   destroyed or targeted, or from the counters it removed. Cards: Stitcher
-  Geralf; Catti-brie of Mithral Hall; Sensational Spider-Man; Urge to Feed
-  (creatures tapped this way); Bound // Determined (the colors of the creature
-  sacrificed this way); Nahiri's Wrath (the total mana value of the cards discarded this
-  way); Command the Dreadhorde (a count over the spell's targets); Builder's
+  Geralf; Catti-brie of Mithral Hall; Sensational Spider-Man; Bound //
+  Determined (the colors of the creature sacrificed this way); Command the
+  Dreadhorde (the total mana value of a group of permanent targets and a
+  group of graveyard-card targets, the life lost before the return); Builder's
   Bane (each player's own artifacts destroyed this way).
 - **"That spell's controller" and other recipients.** [6] *(wording)* The
   recipient of an effect is not printed as Oracle names it. Cards: Bonecrusher
-  Giant // Stomp; Diffusion Sliver; Righteous Authority;
+  Giant // Stomp; Diffusion Sliver;
   Nissa, Worldwaker (searched lands); Winds of Abandon (the overload batch).
 - **A later reference to the group an effect just handled.** [4] A follow-up
   effect on, or damage dealt by, the objects an earlier part of the effect
@@ -2101,11 +2103,9 @@ open faults are in `KNOWN-ISSUES.md`.
   (while the exiled cards share a name); Linessa, Zephyr Mage ("then repeats
   this process for an artifact, an enchantment, and a land"); Demonlord
   Belzenlok (a count across the repeated passes).
-- **Conditions on this turn's or this game's history.** [4] Facts about
-  earlier events that the engine does not record. Cards: Vizier of Deferment
-  ("attacked or blocked this turn" on an object); Mindstorm Crown ("no cards
-  in hand at the beginning of this turn"); Chain Assassination (a creature
-  other than the target died this turn); Yidaro, Wandering Monster ("cycled a
+- **Conditions on this turn's or this game's history.** [2] Facts about
+  earlier events that the engine does not record. Cards: Mindstorm Crown ("no
+  cards in hand at the beginning of this turn"); Yidaro, Wandering Monster ("cycled a
   card named X N or more times this game").
 - **Per-object "unless that player pays".** [2] A payment asked once for each
   object the effect would handle. Cards: Cut the Tethers; Sword-Point
@@ -2131,8 +2131,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Lightning Storm.
 - **Doubling X on the stack.** [1] Doubling the value of X of a spell or
   ability. Cards: Unbound Flourishing.
-- **The creature a destroyed Equipment was attached to.** [1] A reference to
-  what the Equipment was attached to before it was destroyed. Cards: Unforge.
 - **The creature with the least power.** [1] A superlative choice among
   creatures on the battlefield. Cards: Porphyry Nodes.
 - **A negated condition on the last exiled card.** [1] Repeating a process
