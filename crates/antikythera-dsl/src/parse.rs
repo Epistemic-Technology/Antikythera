@@ -854,6 +854,7 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
         TargetSpec::PlayerOrPlaneswalker,
     ),
     (&["player", "or", "battle"], TargetSpec::PlayerOrBattle),
+    (&["creature", "or", "player"], TargetSpec::CreatureOrPlayer),
     (
         &["permanent", "or", "player"],
         TargetSpec::PermanentOrPlayer,
@@ -36605,6 +36606,16 @@ impl P {
         {
             return Ok(Trigger::OwnedByAnotherToGraveyard(f.clone()));
         }
+        // "Whenever a white instant or sorcery spell causes you to gain
+        // life" (Firesong and Sunspeaker).
+        if let TriggerObj::Filter(f) = &obj
+            && self.eat_words(&["spell", "causes", "you", "to", "gain", "life"])
+        {
+            return Ok(Trigger::GainsLifeFrom {
+                whose: Who::You,
+                filter: Box::new(f.clone()),
+            });
+        }
         // "a creature enters from your graveyard".
         if let TriggerObj::Filter(f) = &obj
             && self.eat_words(&["enters", "from", "your", "graveyard"])
@@ -36953,6 +36964,17 @@ impl P {
                     Ok(Trigger::Enters(TriggerObj::Filter(f)))
                 }
                 _ => self.fail("`enters tapped` takes a filter without `tapped`"),
+            },
+            // "a permanent you control enters transformed" (Corruption of
+            // Towashi): judged as it enters.
+            "enters" if self.at_word("transformed") => match obj {
+                TriggerObj::Filter(mut f) if !f.status.transformed => {
+                    self.pos += 1;
+                    f.status.transformed = true;
+                    f.enters_transformed = true;
+                    Ok(Trigger::Enters(TriggerObj::Filter(f)))
+                }
+                _ => self.fail("`enters transformed` takes a filter without `transformed`"),
             },
             "enters" => Ok(Trigger::Enters(obj)),
             "dies" if self.at_words(&["or", "is", "put", "into", "exile"]) => {

@@ -11418,6 +11418,14 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             };
             format!("whenever {} enters tapped", filter(&g))
         }
+        Trigger::Enters(TriggerObj::Filter(f)) if f.enters_transformed => {
+            let mut g = Filter {
+                enters_transformed: false,
+                ..f.clone()
+            };
+            g.status.transformed = false;
+            format!("whenever {} enters transformed", filter(&g))
+        }
         Trigger::Enters(o) => format!("whenever {} enters", trigger_obj(o)),
         Trigger::Dies(o) => format!("whenever {} dies", trigger_obj(o)),
         Trigger::PutInGraveyard {
@@ -11662,6 +11670,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             Who::You => "whenever you roll dice".to_string(),
             _ => "whenever a player rolls dice".to_string(),
         },
+        Trigger::GainsLifeFrom { filter: f, .. } => {
+            format!("whenever {} spell causes you to gain life", filter(f))
+        }
         Trigger::GainsLife { whose } => match whose {
             Who::You => "whenever you gain life".to_string(),
             Who::Opponents => "whenever an opponent gains life".to_string(),

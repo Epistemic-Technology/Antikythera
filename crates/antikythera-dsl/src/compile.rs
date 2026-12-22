@@ -11642,6 +11642,10 @@ impl Compiler<'_> {
                 TriggerSpec::DealsCombatDamageToPlayer(self.trigger_obj(o))
             }
             Trigger::GainsLife { whose } => TriggerSpec::GainsLife { whose: *whose },
+            Trigger::GainsLifeFrom { whose, filter } => TriggerSpec::GainsLifeFrom {
+                whose: *whose,
+                filter: self.filter(filter),
+            },
             Trigger::LosesLife { whose } => TriggerSpec::LosesLife { whose: *whose },
             Trigger::LosesLifeFirst { whose } => TriggerSpec::LosesLifeFirst { whose: *whose },
             Trigger::SurveilsFirst { whose } => TriggerSpec::SurveilsFirst { whose: *whose },

@@ -273,3 +273,97 @@ scenario "Urza's Sylex's search is optional" {
   assert hand A lacks "Jace Beleren"
   assert battlefield A contains 6 "Plains"
 }
+
+scenario "Corruption of Towashi incubates 4 and draws once a turn as permanents transform" {
+  battlefield A: 9 "Island"
+  hand A: "Corruption of Towashi"
+  library A: "Opt", "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Corruption of Towashi"
+  turn 1 A: wait
+  turn 1 A: activate "Incubator"
+  run_to turn 1 postcombat_main
+  assert is "Phyrexian Token" creature
+  assert counters "Phyrexian Token" +1/+1 4
+  assert hand A count 1
+  assert hand A contains "Opt"
+}
+
+scenario "Corruption of Towashi draws only once a turn" {
+  battlefield A: "Corruption of Towashi", "Incubator" with 1 +1/+1, "Incubator" with 2 +1/+1, 4 "Island"
+  library A: "Opt", "Forest", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Incubator"
+  turn 1 A: wait
+  turn 1 A: activate "Incubator"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Corruption of Towashi draws for a permanent entering transformed" {
+  battlefield A: "Corruption of Towashi", 2 "Island"
+  graveyard A: "Baithook Angler"
+  library A: "Opt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Baithook Angler" disturbed
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hook-Haunt Drifter"
+  assert hand A contains "Opt"
+}
+
+scenario "Corruption of Towashi's draw is optional" {
+  battlefield A: "Corruption of Towashi", "Incubator" with 1 +1/+1, 2 "Island"
+  library A: "Opt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Incubator"
+  turn 1 A: decline "Corruption of Towashi"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Firesong and Sunspeaker gives red instants lifelink, and a white one's life gain deals 3 damage" {
+  battlefield A: "Firesong and Sunspeaker", "Mountain", "Plains"
+  hand A: "Lightning Helix"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Helix" targeting player B
+  turn 1 A: trigger "Firesong and Sunspeaker" targeting player B
+  turn 1 A: trigger "Firesong and Sunspeaker" targeting player B
+  run_to turn 1 postcombat_main
+  # Helix: 3 damage, 3 life; lifelink: 3 more life (two gains, two triggers).
+  assert life A 26
+  assert life B 11
+}
+
+scenario "Firesong and Sunspeaker's lifelink alone doesn't trigger it for a red spell" {
+  battlefield A: "Firesong and Sunspeaker", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert life B 17
+}
+
+scenario "Firesong and Sunspeaker triggers on a white spell's own life gain" {
+  battlefield A: "Firesong and Sunspeaker", "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Healing Salve"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 A: trigger "Firesong and Sunspeaker" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Firesong and Sunspeaker ignores a white card's cycling trigger" {
+  battlefield A: "Firesong and Sunspeaker", 2 "Plains"
+  hand A: "Renewed Faith"
+  library A: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Renewed Faith"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert life B 20
+  assert hand A contains "Plains"
+}

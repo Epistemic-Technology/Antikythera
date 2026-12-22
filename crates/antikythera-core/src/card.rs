@@ -6905,6 +6905,9 @@ pub enum TargetSpec {
     ArtifactOrCreature,
     /// "target player or battle".
     PlayerOrBattle,
+    /// "target creature or player" (older Oracle wording, Firesong and
+    /// Sunspeaker): no planeswalker or battle.
+    CreatureOrPlayer,
     /// "target opponent or battle" (Ayara, Widow of the Realm).
     OpponentOrBattle,
     /// "another target battle or opponent" (Invasion of Regatha): a
@@ -14097,6 +14100,11 @@ pub enum TriggerSpec {
     YouLoseControl(TriggerObj),
     /// "Whenever you gain life".
     GainsLife { whose: Who },
+    /// "Whenever a white instant or sorcery spell causes you to gain life"
+    /// (Firesong and Sunspeaker): the life is gained by the damage of a
+    /// source with lifelink matching the filter (CR 702.15b), or as a
+    /// spell or ability matching it resolves.
+    GainsLifeFrom { whose: Who, filter: ObjFilter },
     /// "Whenever an opponent loses life", "Whenever a player loses life"
     /// (CR 119.3): once per life-losing event, damage included; the player
     /// is the triggering player and the amount lost the trigger's amount
@@ -15296,6 +15304,7 @@ impl TriggerSpec {
             | TriggerSpec::Reflexive
             | TriggerSpec::State(_) => 0,
             TriggerSpec::GainsLife { .. }
+            | TriggerSpec::GainsLifeFrom { .. }
             | TriggerSpec::LosesLife { .. }
             | TriggerSpec::GainsLifeFirst { .. }
             | TriggerSpec::LosesLifeFirst { .. }

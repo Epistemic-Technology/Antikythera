@@ -1,0 +1,8 @@
+card "Firesong and Sunspeaker" {
+  oracle_id fffaa634-42a0-4038-b027-24f28754fec7
+  cost {4}{R}{W}
+  type Legendary Creature — Minotaur Cleric
+  pt 4/6
+  spells red instant or sorcery you control have lifelink
+  triggered whenever white instant or sorcery spell causes you to gain life: this deals 3 damage to target creature or player
+}

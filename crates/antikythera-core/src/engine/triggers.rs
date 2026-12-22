@@ -2405,6 +2405,28 @@ impl GameState {
             (TriggerSpec::GainsLife { whose }, Event::LifeChange { player, delta, .. }) => {
                 (*delta > 0 && whose_ok(*whose, *player)).then_some((None, Some(*player)))
             }
+            // The lifelink source dealing the damage, else the resolving
+            // spell (not a triggered ability of its card: ruling).
+            (
+                TriggerSpec::GainsLifeFrom { whose, filter },
+                Event::LifeChange { player, delta, .. },
+            ) => {
+                if *delta <= 0 || !whose_ok(*whose, *player) {
+                    return None;
+                }
+                let by = match self.life_source {
+                    Some(s) => s,
+                    None => self.this_way.as_ref()?.resolving?,
+                };
+                let o = self.objects.get(by)?;
+                if self.life_source.is_none() && o.ability.is_some() {
+                    return None;
+                }
+                let c = self.characteristics(by)?;
+                (filter.matches(by, o.controller, &c, Some(w.source), Some(w.controller))
+                    && self.status_ok(filter, by))
+                .then_some((Some(by), Some(*player)))
+            }
             (TriggerSpec::LosesLife { whose }, Event::LifeChange { player, delta, .. }) => {
                 (*delta < 0 && whose_ok(*whose, *player)).then_some((None, Some(*player)))
             }

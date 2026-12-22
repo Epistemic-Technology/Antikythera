@@ -2113,6 +2113,10 @@ pub struct ThisWayLog {
     /// abilities your opponents control can't cause you to sacrifice
     /// permanents.").
     pub controller: Option<PlayerId>,
+    /// The resolving spell or ability ("Whenever a white instant or
+    /// sorcery spell causes you to gain life"); `None` while costs are
+    /// paid.
+    pub resolving: Option<ObjId>,
     /// The mana spent to activate the resolving ability, when its
     /// activation recorded it (`StaticCondition::ActivationSpent`).
     pub activation_spent: Option<SpentMana>,
@@ -3762,6 +3766,10 @@ pub struct GameState {
     /// applied: who puts counters it puts ("Whenever you put one or more
     /// +1/+1 counters on a creature", CR 122.6).
     pub effect_controller: Option<PlayerId>,
+    /// While a source with lifelink causes its controller to gain life
+    /// (CR 702.15b): that source, for "Whenever a white instant or sorcery
+    /// spell causes you to gain life" (`TriggerSpec::GainsLifeFrom`).
+    pub life_source: Option<ObjId>,
     /// While a modular triggered ability puts its +1/+1 counters (CR
     /// 702.43a): what "If a modular triggered ability would put ..."
     /// (Zabaz, the Glimmerwasp) replaces.
@@ -8196,6 +8204,7 @@ impl GameState {
             | TargetSpec::AnyOtherHost
             | TargetSpec::AnyDamaged
             | TargetSpec::Creature
+            | TargetSpec::CreatureOrPlayer
             | TargetSpec::CreatureYouControl
             | TargetSpec::OtherCreature
             | TargetSpec::NonlegendaryCreatureYouControl
@@ -11105,6 +11114,7 @@ impl GameState {
                         | TargetSpec::OtherPlayer
                         | TargetSpec::PlayerOrPlaneswalker
                         | TargetSpec::PlayerOrBattle
+                        | TargetSpec::CreatureOrPlayer
                         | TargetSpec::PermanentOrPlayer => true,
                         TargetSpec::AnyDamaged => {
                             self.tallied(crate::card::TurnEvent::Damaged, p) > 0
@@ -11444,7 +11454,7 @@ impl GameState {
                         c.is_planeswalker()
                     }
                     TargetSpec::Land => c.is_land(),
-                    TargetSpec::Creature => c.is_creature(),
+                    TargetSpec::Creature | TargetSpec::CreatureOrPlayer => c.is_creature(),
                     TargetSpec::CreatureWithSubtype(s) => c.is_creature() && c.has_subtype(s),
                     TargetSpec::OtherCreature => c.is_creature() && Some(id) != source,
                     TargetSpec::TappedCreature => c.is_creature() && obj.tapped,

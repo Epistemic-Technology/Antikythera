@@ -4724,6 +4724,7 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::Opponent
             | TargetSpec::OpponentOrPlaneswalker => "player".to_string(),
             TargetSpec::PermanentOrPlayer => "permanent or player".to_string(),
+            TargetSpec::CreatureOrPlayer => "creature or player".to_string(),
             TargetSpec::Land => "land".to_string(),
             TargetSpec::ArtifactCreatureOrLand
             | TargetSpec::ArtifactOrEnchantment
@@ -4851,6 +4852,7 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::Creature | TargetSpec::CreatureWithSubtype(_) => "target creature",
         TargetSpec::PlayerOrPlaneswalker => "target player or planeswalker",
         TargetSpec::PlayerOrBattle => "target player or battle",
+        TargetSpec::CreatureOrPlayer => "target creature or player",
         TargetSpec::OpponentOrBattle => "target opponent or battle",
         TargetSpec::OtherBattleOrOpponent => "another target battle or opponent",
         TargetSpec::PermanentOrPlayer => "target permanent or player",
@@ -32843,7 +32845,14 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             // "Whenever a creature dies or a creature card is put into a
             // graveyard from a library" (Dreadhound): an adjective shared by
             // two different nouns isn't a shared subject.
-            if k >= 2 && k < wb.len() && !matches!(wb[k], "card" | "cards") {
+            // "Whenever a permanent you control transforms or a permanent
+            // you control enters transformed" (Corruption of Towashi):
+            // Oracle repeats the subject.
+            if k >= 2
+                && k < wb.len()
+                && !matches!(wb[k], "card" | "cards")
+                && !rb.ends_with(" enters transformed")
+            {
                 format!("{head} {ra} or {}", wb[k..].join(" "))
             } else {
                 format!("{head} {ra} or {rb}")
@@ -33522,6 +33531,19 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 trigger_subject(&TriggerObj::Filter(g), ctx)
             )
         }
+        // "... or a permanent you control enters transformed" (Corruption
+        // of Towashi).
+        Trigger::Enters(TriggerObj::Filter(f)) if f.enters_transformed => {
+            let mut g = Filter {
+                enters_transformed: false,
+                ..f.clone()
+            };
+            g.status.transformed = false;
+            format!(
+                "whenever {} enters transformed",
+                trigger_subject(&TriggerObj::Filter(g), ctx)
+            )
+        }
         Trigger::Enters(o @ (TriggerObj::Filter(_) | TriggerObj::ThisOr(_))) => {
             format!("whenever {} enters", trigger_subject(o, ctx))
         }
@@ -34017,6 +34039,16 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             Who::Opponents => "whenever an opponent gains life".to_string(),
             Who::Any => "whenever a player gains life".to_string(),
         },
+        // "Whenever a white instant or sorcery spell causes you to gain
+        // life" (Firesong and Sunspeaker).
+        Trigger::GainsLifeFrom { filter, .. } => {
+            let s = if filter.types.is_empty() && filter.any_types.is_empty() {
+                bare_spell(filter, ctx.card)
+            } else {
+                format!("{} spell", filter_phrase(filter, ctx.card, false))
+            };
+            format!("whenever {} causes you to gain life", with_article(&s))
+        }
         Trigger::LosesLife { whose } => match whose {
             Who::You => "whenever you lose life".to_string(),
             Who::Opponents => "whenever an opponent loses life".to_string(),

@@ -925,6 +925,7 @@ impl GameState {
             unpreventable_turn: false,
             extra_turn_now: false,
             effect_controller: None,
+            life_source: None,
             modular_putting: false,
             resume_player: None,
             extra_phases: Vec::new(),

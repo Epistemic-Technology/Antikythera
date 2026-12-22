@@ -477,7 +477,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Triggered abilities
 
-- **Triggers on keyword actions and events that have no trigger.** [19] Each
+- **Triggers on keyword actions and events that have no trigger.** [18] Each
   card needs a trigger event the engine does not raise; the action is named
   after each card. Cards: Erdwal Illuminator (you investigate); Savior of
   Ollenbock (a creature trains); Renegade Krasis (evolves); Grudge Keeper
@@ -493,9 +493,7 @@ open faults are in `KNOWN-ISSUES.md`.
   control counters a spell); Shah of Naar Isle ("this creature's echo cost is
   paid"); Foul Emissary ("when you sacrifice this while casting a spell with
   emerge"); Vizier of the Anointed (an eternalize or
-  embalm ability activated); Tom Bombadil (a final chapter ability resolves);
-  Corruption of Towashi (another permanent transforms "or enters
-  transformed").
+  embalm ability activated); Tom Bombadil (a final chapter ability resolves).
 - **Zone-move triggers with zones or filters the trigger can't name.** [12]
   "Put into an opponent's graveyard from the battlefield" or "from anywhere";
   "from anywhere other than the battlefield"; into any graveyard; "into a
@@ -535,14 +533,14 @@ open faults are in `KNOWN-ISSUES.md`.
   Phoenix (passive "is dealt damage by ... or by ..."); Bloodfeather Phoenix
   (an instant or sorcery spell as the source); Flame Channeler // Embodiment
   of Flame (a spell as the source).
-- **One-off trigger events and conditions.** [15] Each card needs its own
+- **One-off trigger events and conditions.** [14] Each card needs its own
   trigger event or condition; the entry does not say which. Cards: Shuriken;
   Isildur's Fateful Strike; The Creation of Avacyn; Orvar, the
   All-Form ("if it targets one or more other permanents you control", then a
   token copy of one of those targets, chosen as it resolves); Borborygmos and Fblthp; Heliod's Punishment; Dog Umbra; Helm of
   Kaldra; Kitsune Mystic // Autumn-Tail, Kitsune Sage; Dancing Sword;
   Knowledge Pool; Inferno of the Star Mounts; Quicksilver Fountain; Multiple
-  Choice; Firesong and Sunspeaker.
+  Choice.
 - **Filtered cast triggers.** [7] The first {X} spell each turn; a spell
   sharing a creature type; a spell "with one or more targets". Cards: Zimone,
   Infinite Analyst; Owlin Spiralmancer; Sevinne, the Chronoclasm; Folk Hero;

@@ -9401,3 +9401,6 @@ player) pairs.
 | `whenever this or Spirit you control phases in` | "Whenever King of the Oathbreakers or another Spirit you control phases in" (CR 702.26a): the permanent that phased in, with its controller's other permanents, as the untap step begins; the triggering object ("it"). |
 | `whenever an opponent attacks one or more planeswalkers you control` | Mila, Crafty Companion (CR 508.1): once for a declaration in which an opponent's creatures attack any of the controller's planeswalkers, however many; the attacking player is `that player`. |
 | `when this is put into exile from battlefield` | "When Urza's Sylex is put into exile from the battlefield" (CR 603.6c, 603.10a): the source leaves the battlefield for exile (as a cost too). |
+| `whenever permanent you control enters transformed` | "Whenever a permanent you control enters transformed" (Corruption of Towashi; CR 712.14): it enters with its back face up. |
+| `whenever white instant or sorcery spell causes you to gain life` | Firesong and Sunspeaker: you gain life from the damage of a source with lifelink matching the filter (CR 702.15b), or as a matching spell resolves; a triggered ability of the spell's card doesn't count. Once per life-gain event. |
+| `target creature or player` | The older Oracle wording: a creature or a player, never a planeswalker or battle. |

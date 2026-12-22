@@ -512,6 +512,7 @@ impl Decompiler<'_> {
             each: false,
             enters_under: false,
             enters_tapped: false,
+            enters_transformed: false,
             status: f.status,
             counter_many: false,
             counter_some: false,
@@ -4368,6 +4369,10 @@ impl Decompiler<'_> {
                 Trigger::DealsCombatDamageToPlayer(self.trigger_obj(o))
             }
             TriggerSpec::GainsLife { whose } => Trigger::GainsLife { whose: *whose },
+            TriggerSpec::GainsLifeFrom { whose, filter } => Trigger::GainsLifeFrom {
+                whose: *whose,
+                filter: Box::new(self.filter(filter)),
+            },
             TriggerSpec::LosesLife { whose } => Trigger::LosesLife { whose: *whose },
             TriggerSpec::LosesLifeFirst { whose } => Trigger::LosesLifeFirst { whose: *whose },
             TriggerSpec::SurveilsFirst { whose } => Trigger::SurveilsFirst { whose: *whose },

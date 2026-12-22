@@ -2321,6 +2321,10 @@ pub struct Filter {
     /// permanent you control enters tapped" (Amulet of Vigor), the
     /// filter's `tapped` printed after the verb. Wording only.
     pub enters_tapped: bool,
+    /// `whenever permanent you control enters transformed`: "... or a
+    /// permanent you control enters transformed" (Corruption of Towashi),
+    /// the filter's `transformed` printed after the verb. Wording only.
+    pub enters_transformed: bool,
     /// "artifact or enchantment": at least one of these types (written
     /// with `or`).
     pub any_types: Vec<CardType>,
@@ -7536,6 +7540,12 @@ pub enum Trigger {
     DealsCombatDamageToDefending(TriggerObj),
     GainsLife {
         whose: Who,
+    },
+    /// `whenever white instant or sorcery spell causes you to gain life`
+    /// (`TriggerSpec::GainsLifeFrom`).
+    GainsLifeFrom {
+        whose: Who,
+        filter: Box<Filter>,
     },
     /// `whenever an opponent loses life`, `whenever a player loses life`.
     LosesLife {

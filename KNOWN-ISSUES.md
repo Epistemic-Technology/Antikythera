@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 186 |
+| 2. Wrong in a specific interaction | 188 |
 | 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -242,6 +242,10 @@ touch the most played cards come first.
 
 ### Triggered abilities
 
+- **"Whenever you activate this creature's outlast ability" knows the
+  ability by its text.** `ActivationKind::OutlastThis` matches an ability of
+  the source whose text starts "Outlast ", so an outlast ability granted to
+  Herald of Anafenza without that text wouldn't trigger it.
 - **Ward abilities are recognized by shape, so a non-ward trigger worded like
   ward is treated as ward.** `triggers.rs` `is_ward`: under Nowhere to Run,
   Frost Titan's "counter it unless that player pays {2}" stops triggering,
@@ -743,6 +747,12 @@ touch the most played cards come first.
 
 ### Players and life
 
+- **Lifelink damage to several recipients at once is several life gains.**
+  `deal_damage` gains life per recipient, so a lifelink creature dealing
+  combat damage to two blockers puts two counters on Ajani's Pridemate, and a
+  red and white spell dealing damage to two targets with one "deals" triggers
+  Firesong and Sunspeaker twice; the rulings make one source's simultaneous
+  damage one life-gain event (CR 120.3f).
 - **A long-ago draw from an empty library still loses the game.**
   `drew_from_empty_library` is cleared only by `lose_instead` (Exquisite
   Archangel), so once Platinum Angel is gone an old empty draw loses; CR

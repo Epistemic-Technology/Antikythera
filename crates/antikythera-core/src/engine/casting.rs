@@ -15250,6 +15250,7 @@ impl GameState {
     pub(super) fn begin_this_way(&mut self, obj: ObjId) -> Option<crate::state::ThisWayLog> {
         let mut log = crate::state::ThisWayLog {
             controller: self.objects.get(obj).map(|o| o.controller),
+            resolving: Some(obj),
             ..Default::default()
         };
         if !self.paid_costs.is_empty()

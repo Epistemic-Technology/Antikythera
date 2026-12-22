@@ -3114,7 +3114,9 @@ impl GameState {
             }
         }
         if lifelink && let Some(c) = controller {
+            let was = self.life_source.replace(source);
             self.gain_life(c, amount);
+            self.life_source = was;
         }
     }
 
