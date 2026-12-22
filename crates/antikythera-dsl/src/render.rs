@@ -2030,6 +2030,16 @@ fn exile_card_phrase(f: &Filter, who: Who, linked: bool, card: &Card) -> String 
 /// How a permanent refers to itself: "this creature", "this Aura"; a
 /// legendary permanent by its name, or the part of it before a comma
 /// ("Sacrifice Lunatic Pandora", "When Pol Jamaar enters"; CR 201.5).
+/// "a creature named ...", "an artifact named ...", "a land named ..." in
+/// a meld (`Effect::Meld::partner_type`).
+fn meld_partner_noun(t: Option<antikythera_core::card::CardType>) -> &'static str {
+    match t {
+        Some(antikythera_core::card::CardType::Artifact) => "an artifact",
+        Some(antikythera_core::card::CardType::Land) => "a land",
+        _ => "a creature",
+    }
+}
+
 pub fn this_ref(card: &Card) -> String {
     // `short_name` on a card that isn't legendary: it names itself in
     // full ("When Enduring Innocence dies", a card that may not stay a
@@ -16884,7 +16894,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     })
                 })
                 .collect();
-            if ctx.current.is_some() && others.len() == 1 && *others[0] == **ability && *to != Recipient::Source {
+            // "That creature gains bushido 1" (Sensei Golden-Tail): a
+            // keyword is named even when it is the card's other ability.
+            if ctx.current.is_some()
+                && others.len() == 1
+                && *others[0] == **ability
+                && *to != Recipient::Source
+                && !matches!(**ability, Ability::Mechanic(_))
+            {
                 return Clause::with_subject(
                     *to,
                     s,
@@ -18898,6 +18915,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 (false, true, false) => " attacking",
                 // CR 712.14a: "return it to the battlefield tapped and
                 // transformed under its owner's control".
+                // "When Homura dies, return it to the battlefield
+                // flipped." (CR 710): a flip card's flipped half.
+                (true, false, true) if ctx.card.layout == antikythera_core::card::Layout::Flip => " tapped and flipped",
+                (false, _, true) if ctx.card.layout == antikythera_core::card::Layout::Flip => " flipped",
                 (true, false, true) => " tapped and transformed",
                 (true, false, false) => " tapped",
                 (false, _, true) => " transformed",
@@ -19101,6 +19122,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         1,
                     );
                     format!("return {o} to the battlefield{tapped} under their owners' control")
+                } else if tapped.ends_with("flipped") {
+                    // "When Homura dies, return it to the battlefield
+                    // flipped." (no owner named).
+                    format!("return {o} to the battlefield{tapped}")
                 } else {
                     format!("return {o} to the battlefield{tapped} under {its} owner's control")
                 }
@@ -24100,9 +24125,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             partner,
             into,
             pay: None,
+            partner_type,
         } => Clause::imperative(format!(
-            "if you both own and control {} and a creature named {partner}, exile them, then meld them into {into}",
-            this_ref(ctx.card)
+            "if you both own and control {} and {} named {partner}, exile them, then meld them into {into}",
+            this_ref(ctx.card),
+            meld_partner_noun(*partner_type)
         )),
         // "if you both own and control Vanille and a creature named Fang,
         // Fearless l'Cie, you may pay {3}{B}{G}. If you do, exile them,
@@ -24111,9 +24138,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             partner,
             into,
             pay: Some(m),
+            partner_type,
         } => Clause::imperative(format!(
-            "if you both own and control {} and a creature named {partner}, you may pay {m}. If you do, exile them, then meld them into {into}",
-            this_ref(ctx.card)
+            "if you both own and control {} and {} named {partner}, you may pay {m}. If you do, exile them, then meld them into {into}",
+            this_ref(ctx.card),
+            meld_partner_noun(*partner_type)
         )),
         Effect::Flip { what } => {
             let o = ctx.obj(*what);
@@ -25648,7 +25677,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     "its"
                 };
-                let what = if colors.is_empty() || *types_only {
+                let what = if colors.is_empty() && *types_only {
+                    // `in addition creature types`: "becomes a Samurai in
+                    // addition to its other creature types" (Sensei
+                    // Golden-Tail).
+                    "creature types"
+                } else if colors.is_empty() || *types_only {
                     "types"
                 } else {
                     "colors and types"
@@ -34646,6 +34680,8 @@ fn condition_text(c: Condition, ctx: &mut Ctx) -> String {
         Condition::AttackedOpponent => "if you attacked an opponent this combat".to_string(),
         // Printed by the meld effect itself.
         Condition::MeldPair => String::new(),
+        // A trigger's condition is printed from its syntax tree.
+        Condition::StaticAndMeldPair(_) => String::new(),
     }
 }
 
@@ -38556,9 +38592,13 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         // \"[−12]: ...\"" (Ichormoon Gauntlet): two quoted abilities, one
         // "have".
         let after_quoted = quoted && prev_quoted;
-        if (have || quoted) && prev_have || after_quoted {
+        if quoted && prev_have {
             // "have vigilance and \"{T}: Surveil 1.\"" (Tocasia, Dig Site
-            // Mentor): a quoted ability after keywords too.
+            // Mentor): a quoted ability after keywords too, joined to them
+            // as one part ("get +2/+2 and have flying and \"{R}: ...\"",
+            // Homura's Essence), as `has` is above.
+            *part = format!("\u{1}{}", &part["have ".len()..]);
+        } else if (have || quoted) && prev_have || after_quoted {
             *part = part["have ".len()..].to_string();
         }
         prev_have = have && !part.starts_with("have base power and toughness ");
@@ -39877,6 +39917,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             count_words(Num::N(*n), "one"),
             kind.name(),
             this_ref(card)
+        ),
+        StaticCond::SourceCountersHad { kind, n } => format!(
+            "it had {} or more {} counters on it",
+            count_words(Num::N(*n), "one"),
+            kind.name()
         ),
         StaticCond::SourceCountersNamed {
             kind,
@@ -43727,6 +43772,19 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 && out.ends_with("your life total is less than your starting life total, ")
             {
                 text = text.replacen("your life total becomes ", "it becomes ", 1);
+            }
+            // "At the beginning of your upkeep, if there are four or more
+            // land cards in your graveyard and you both own and control
+            // Titania, Voice of Gaea and a land named Argoth, ..., exile
+            // them, then meld them into ..." (CR 701.42a): a meld after
+            // another intervening "if" joins it.
+            if matches!(condition, Some(crate::ast::TrigCond::Static(_)))
+                && text.starts_with("if you both own and control ")
+                && out.ends_with(", ")
+            {
+                out.truncate(out.len() - 2);
+                out.push_str(" and ");
+                text = text["if ".len()..].to_string();
             }
             out.push_str(&mana_trigger_body(trigger, text, card));
             // "Whenever an opponent sacrifices a nontoken permanent or

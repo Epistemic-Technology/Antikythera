@@ -5643,6 +5643,14 @@ pub enum StaticCond {
         n: u32,
         at_least: bool,
     },
+    /// `this has 7 or more verse counters had`: "If it had seven or more
+    /// verse counters on it" (Lost Isle Calling, after the source is
+    /// exiled as a cost): `SourceCounters` in the past tense, read as the
+    /// source last existed (CR 608.2h).
+    SourceCountersHad {
+        kind: CounterKind,
+        n: u32,
+    },
     /// `there are 3 or more brick counters on this`: "there are three or
     /// more brick counters on this artifact" (the same condition, worded
     /// from the counters).
@@ -10435,6 +10443,12 @@ pub enum Effect {
         /// you do, exile them, then meld them into Ragnarok, Divine
         /// Deliverance." (the payment first, then the meld).
         pay: Option<ManaCost>,
+        /// `meld with artifact "The Mightstone and Weakstone" ...`, `meld
+        /// with land "Argoth, Sanctum of Nature" ...`: "an artifact named
+        /// ...", "a land named ..." (Urza, Lord Protector; Titania, Voice
+        /// of Gaea). Wording only: the engine judges the partner by its
+        /// card's type (`GameState::meld_partner`). `None` is a creature.
+        partner_type: Option<antikythera_core::card::CardType>,
     },
     /// `flip this`: "flip this creature", "flip it" (CR 710).
     Flip {

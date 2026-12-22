@@ -5505,8 +5505,18 @@ impl Fmt {
             }
             Effect::Transform { what } => format!("transform {}", self.recipient(*what, t)),
             Effect::Flip { what } => format!("flip {}", self.recipient(*what, t)),
-            Effect::Meld { partner, into, pay } => format!(
-                "meld with {partner:?} into {into:?}{}",
+            Effect::Meld {
+                partner,
+                into,
+                pay,
+                partner_type,
+            } => format!(
+                "meld with {}{partner:?} into {into:?}{}",
+                match partner_type {
+                    Some(antikythera_core::card::CardType::Artifact) => "artifact ",
+                    Some(antikythera_core::card::CardType::Land) => "land ",
+                    _ => "",
+                },
                 pay.as_ref()
                     .map_or(String::new(), |m| format!(" paying {m}"))
             ),
@@ -6280,7 +6290,9 @@ impl Fmt {
                 if *in_addition {
                     words.push("in addition".to_string());
                 }
-                if *types_only {
+                if *types_only && colors.is_empty() {
+                    words.push("creature types".to_string());
+                } else if *types_only {
                     words.push("types".to_string());
                 }
                 if *indefinite {
@@ -6932,8 +6944,14 @@ impl Fmt {
                     {
                         format!("exile {n} {cs} from an opponent's graveyard chosen")
                     }
+                    // `exile 1 another card from a graveyard chosen`
+                    // (Cemetery Desecrator): any other card, not "other
+                    // permanent".
                     ChooseAct::ExileFromAnyGraveyard => {
-                        format!("exile {n} {f} {cs} from a graveyard chosen")
+                        format!(
+                            "exile {n} {} {cs} from a graveyard chosen",
+                            card_filter_words(filter_ref)
+                        )
                     }
                     ChooseAct::ExileTopOfGraveyard if unfiltered => {
                         format!("exile top {n} {cs} from your graveyard chosen")
@@ -13277,6 +13295,9 @@ fn static_cond(c: &StaticCond) -> String {
             n,
             at_least: true,
         } => format!("this has {n} or more counters"),
+        StaticCond::SourceCountersHad { kind, n } => {
+            format!("this has {n} or more {} counters had", kind.name())
+        }
         StaticCond::SourceCountersNamed { kind, n, at_least } => {
             if *at_least {
                 format!("this has {n} or more {} counters named", kind.name())
@@ -14734,6 +14755,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             match condition {
                 Some(
                     antikythera_core::card::Condition::Static(_)
+                    | antikythera_core::card::Condition::StaticAndMeldPair(_)
                     | antikythera_core::card::Condition::While(_)
                     | antikythera_core::card::Condition::WhileSecond(_)
                     | antikythera_core::card::Condition::AlsoOnBattlefield(_),
@@ -17138,6 +17160,7 @@ pub(crate) fn granted_mechanic(a: &Ability) -> Option<String> {
         Ability::Mechanic(crate::ast::Mechanic::Mentor) => Some("mentor".to_string()),
         Ability::Mechanic(crate::ast::Mechanic::Extort) => Some("extort".to_string()),
         Ability::Mechanic(crate::ast::Mechanic::Afterlife(n)) => Some(format!("afterlife {n}")),
+        Ability::Mechanic(crate::ast::Mechanic::Bushido(n)) => Some(format!("bushido {n}")),
         Ability::Mechanic(crate::ast::Mechanic::Outlast(c)) => Some(format!("outlast {c}")),
         Ability::Protection(f) if *f == Filter::default() => {
             Some("protection from everything".to_string())

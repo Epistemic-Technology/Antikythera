@@ -8,8 +8,9 @@ use ways::CostBasis;
 
 use crate::card::{
     AbilityDef, AbilityId, ActivatedAbility, ActivatedKeyword, Affects, CardDest, CardSet,
-    ChoiceKind, Cost, CounterKind, Effect, EffectCond, Keyword, KeywordSet, Layout, Modification,
-    PtValue, Recipient, Replacement, Replaces, SacCost, SearchTo, Subtype, TargetSpec,
+    CardType, ChoiceKind, Cost, CounterKind, Effect, EffectCond, Keyword, KeywordSet, Layout,
+    Modification, PtValue, Recipient, Replacement, Replaces, SacCost, SearchTo, Subtype,
+    TargetSpec,
 };
 use crate::decision::{Choice, DecisionKind};
 use crate::event::Event;
@@ -2310,6 +2311,16 @@ impl GameState {
                 return ctx.created.map_or(0, |id| self.stat_value(id, *stat));
             }
             CountExpr::ExiledCardManaValue => {
+                // "Exile another card from a graveyard. When you do, ...
+                // where X is the mana value of the exiled card" (Cemetery
+                // Desecrator): a choose-exile links nothing to the source,
+                // but the card it moved is the resolution's (or, in the
+                // reflexive ability, the ability's) object.
+                if let Some(o) = ctx.created.and_then(|id| self.objects.get(id))
+                    && o.zone == Zone::Exile
+                {
+                    return self.mana_value(o);
+                }
                 return self
                     .linked_exiles
                     .iter()
@@ -9257,11 +9268,26 @@ impl GameState {
                 _ => None,
             })
         })?;
+        // "a creature named Bruna, the Fading Light", "an artifact named
+        // The Mightstone and Weakstone" (Urza, Lord Protector), "a land
+        // named Argoth, Sanctum of Nature" (Titania, Voice of Gaea): the
+        // pair's card's type.
+        let ty = match self.pool.lookup(&partner).map(|r| &self.pool.get(r).types) {
+            Some(t) if !t.contains(CardType::Creature) && t.contains(CardType::Artifact) => {
+                CardType::Artifact
+            }
+            Some(t) if !t.contains(CardType::Creature) && t.contains(CardType::Land) => {
+                CardType::Land
+            }
+            _ => CardType::Creature,
+        };
         self.permanents_of(you).find(|id| {
             *id != source
                 && self.objects[*id].owner == you
                 && self.name_of(*id) == &*partner
-                && self.characteristics(*id).is_some_and(|c| c.is_creature())
+                && self
+                    .characteristics(*id)
+                    .is_some_and(|c| c.types.contains(ty))
         })
     }
 
@@ -29833,8 +29859,14 @@ impl GameState {
                     // back face up; any other card stays where it is.
                     if *transformed {
                         let d = self.pool.get(o.card);
+                        // "return it to the battlefield flipped" (Homura,
+                        // Human Ascendant; CR 710): a flip card enters with
+                        // its flipped half's characteristics.
                         let back = match d.faces.first() {
-                            Some(b) if d.layout == Layout::Transform && o.kind == ObjKind::Card => {
+                            Some(b)
+                                if matches!(d.layout, Layout::Transform | Layout::Flip)
+                                    && o.kind == ObjKind::Card =>
+                            {
                                 *b
                             }
                             _ => continue,

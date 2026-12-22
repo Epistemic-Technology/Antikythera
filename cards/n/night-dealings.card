@@ -1,0 +1,7 @@
+card "Night Dealings" {
+  oracle_id 9d52641e-b9ad-4781-a374-1d2868eb32a8
+  cost {2}{B}{B}
+  type Enchantment
+  triggered whenever source you control deals damage to another player: put that much theft counters on this
+  activated {2}{B}{B}, remove X theft counters from this: search nonland card with mana value X reveal to hand
+}

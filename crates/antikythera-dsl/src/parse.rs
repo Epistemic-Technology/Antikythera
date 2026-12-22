@@ -8653,7 +8653,13 @@ impl P {
         if let Some(w) = self.word_at(0)
             && matches!(
                 w.as_str(),
-                "poisonous" | "frenzy" | "absorb" | "afflict" | "annihilator" | "afterlife"
+                "poisonous"
+                    | "frenzy"
+                    | "absorb"
+                    | "afflict"
+                    | "annihilator"
+                    | "afterlife"
+                    | "bushido"
             )
             && matches!(self.peek_at(1), Some(Tok::Num(_)))
         {
@@ -8669,6 +8675,8 @@ impl P {
                 // "Enchanted creature gets +1/+1 and has afterlife 1."
                 // (Indebted Spirit).
                 "afterlife" => Mechanic::Afterlife(n),
+                // "That creature gains bushido 1" (Sensei Golden-Tail).
+                "bushido" => Mechanic::Bushido(n),
                 _ => Mechanic::Absorb(n),
             })));
         }
@@ -8775,7 +8783,13 @@ impl P {
             || (self.word_at(0).is_some_and(|w| {
                 matches!(
                     w.as_str(),
-                    "poisonous" | "frenzy" | "absorb" | "afflict" | "annihilator" | "afterlife"
+                    "poisonous"
+                        | "frenzy"
+                        | "absorb"
+                        | "afflict"
+                        | "annihilator"
+                        | "afterlife"
+                        | "bushido"
                 )
             }) && matches!(self.peek_at(1), Some(Tok::Num(_))))
             || self.at_word("provoke")
@@ -9096,6 +9110,9 @@ impl P {
         let kind = self.counter_kind()?;
         if self.eat_word("named") {
             return Ok(StaticCond::SourceCountersNamed { kind, n, at_least });
+        }
+        if at_least && self.eat_word("had") {
+            return Ok(StaticCond::SourceCountersHad { kind, n });
         }
         Ok(StaticCond::SourceCounters { kind, n, at_least })
     }
@@ -19523,7 +19540,15 @@ impl P {
                 // `in addition types`: "a 2/2 black Bat creature ... in
                 // addition to its other types" (Bloodbat Summoner): the
                 // colors replace, only the types are added (CR 205.1b).
-                let types_only = in_addition && !colors.is_empty() && self.eat_word("types");
+                // `in addition creature types`: "a Samurai in addition to its
+                // other creature types" (Sensei Golden-Tail; wording only,
+                // with subtypes alone).
+                let types_only = in_addition
+                    && ((!colors.is_empty() && self.eat_word("types"))
+                        || (colors.is_empty()
+                            && types.is_empty()
+                            && !subtypes.is_empty()
+                            && self.eat_words(&["creature", "types"])));
                 let indefinite = self.eat_word("indefinitely");
                 if !indefinite {
                     self.until_end_of_turn();
@@ -21015,10 +21040,12 @@ impl P {
             attacking = true;
         }
         // CR 712.14a: `transformed`, `tapped and transformed`.
+        // `flipped`: a flip card's flipped half (CR 710; Homura, Human
+        // Ascendant), the same effect.
         let transformed = if tapped && !attacking {
-            self.eat_words(&["and", "transformed"])
+            self.eat_words(&["and", "transformed"]) || self.eat_words(&["and", "flipped"])
         } else {
-            !tapped && self.eat_word("transformed")
+            !tapped && (self.eat_word("transformed") || self.eat_word("flipped"))
         };
         let front_up = !transformed && self.eat_words(&["front", "face", "up"]);
         self.eat_words(&["under", "its", "owner's", "control"]);
@@ -25348,6 +25375,13 @@ impl P {
             // creature, you may flip it.").
             "meld" => {
                 self.expect_word("with")?;
+                let partner_type = if self.eat_word("artifact") {
+                    Some(antikythera_core::card::CardType::Artifact)
+                } else if self.eat_word("land") {
+                    Some(antikythera_core::card::CardType::Land)
+                } else {
+                    None
+                };
                 let partner = self.string()?;
                 self.expect_word("into")?;
                 let into = self.string()?;
@@ -25356,7 +25390,12 @@ impl P {
                 } else {
                     None
                 };
-                Ok(Effect::Meld { partner, into, pay })
+                Ok(Effect::Meld {
+                    partner,
+                    into,
+                    pay,
+                    partner_type,
+                })
             }
             "flip" if self.eat_word("it") => Ok(Effect::Flip {
                 what: Recipient::SourceIt,
@@ -29162,6 +29201,9 @@ impl P {
             || (self.at_words(&["up", "to", "that", "much"])
                 && (target(4) || (self.word_at(4).as_deref() == Some("another") && target(5))))
             || (self.at_words(&["up", "to", "count", "where", "times", "kicked"]) && target(6))
+            // "tap up to X target creatures, where X is the number of times
+            // this creature has mutated" (Archipelagore).
+            || (self.at_words(&["up", "to", "count", "where", "times", "mutated"]) && target(6))
             // "for each isolation counter on it, exile up to one target
             // nonland permanent an opponent controls" (Quarantine Field): a
             // count known as the targets are chosen, leading the sentence.

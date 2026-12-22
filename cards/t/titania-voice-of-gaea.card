@@ -1,0 +1,10 @@
+card "Titania, Voice of Gaea" {
+  oracle_id 42bccda5-1754-4619-b94f-7a72f934a718
+  cost {1}{G}{G}
+  type Legendary Creature — Elemental
+  pt 3/4
+  short_name "Titania, Voice of Gaea"
+  keywords reach
+  triggered whenever one or more land card put into your graveyard from anywhere: you gain 2 life
+  triggered at beginning of your upkeep if 4 land cards in your graveyard: meld with land "Argoth, Sanctum of Nature" into "Titania, Gaea Incarnate"
+}

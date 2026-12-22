@@ -1,0 +1,13 @@
+card "Homura, Human Ascendant // Homura's Essence" {
+  oracle_id fa023c32-2cec-416c-90b7-07b7a19c82d4
+  layout flip
+  cost {4}{R}{R}
+  type Legendary Creature — Human Monk
+  pt 4/4
+  keywords can't block
+  triggered when this dies: return this to battlefield flipped
+  face "Homura's Essence" {
+    type Legendary Enchantment
+    static creature you control: +2/+2, has flying, has ability { activated {R}: this gets +1/+0 until end of turn }
+  }
+}

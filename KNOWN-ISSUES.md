@@ -1003,7 +1003,9 @@ hand first.
   counter; the player should choose +1/+1 or loyalty.
 - **"Remove a counter from this creature" of any kind is picked by the
   engine.** It takes -1/-1 counters first, then kinds that don't change power
-  or toughness, then the rest.
+  or toughness, then the rest. The same holds for an effect's "remove X
+  counters from target permanent" (Cemetery Desecrator, whose ruling lets
+  its controller choose which counters, of more than one kind).
 
 ### Card faces, face-down and merged permanents
 

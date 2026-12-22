@@ -3843,6 +3843,11 @@ impl Compiler<'_> {
                     at_least: *at_least,
                 }
             }
+            StaticCond::SourceCountersHad { kind, n } => StaticCondition::SourceCounters {
+                kind: *kind,
+                n: *n,
+                at_least: true,
+            },
             StaticCond::SourceCountersFewerThan { kind, n } => StaticCondition::SourceCounters {
                 kind: *kind,
                 n: n - 1,
@@ -8206,7 +8211,9 @@ impl Compiler<'_> {
                 out.push(CoreEffect::GraveyardToBottom { who: r(*who) });
             }
             Effect::Flip { what } => out.push(CoreEffect::Flip { what: r(*what) }),
-            Effect::Meld { partner, into, pay } => {
+            Effect::Meld {
+                partner, into, pay, ..
+            } => {
                 let meld = CoreEffect::Meld {
                     partner: partner.as_str().into(),
                     into: into.as_str().into(),
@@ -8624,7 +8631,7 @@ impl Compiler<'_> {
                 });
                 // `in addition types` (Bloodbat Summoner): the colors set,
                 // for the same duration (CR 205.1b adds only the types).
-                if *types_only {
+                if *types_only && !colors.is_empty() {
                     out.push(CoreEffect::BecomeColor {
                         to: r(*to),
                         colors: ColorSet::of(colors.iter().copied()),
@@ -13128,6 +13135,21 @@ impl Compiler<'_> {
                         Some(antikythera_core::card::Condition::Static(
                             self.pool
                                 .intern_condition(antikythera_core::card::StaticCondition::TriggerIs(f)),
+                        ))
+                    }
+                    // "if there are four or more land cards in your
+                    // graveyard and you both own and control Titania, ...
+                    // and a land named Argoth, ..." (CR 603.4, 701.42a):
+                    // both halves of the intervening "if".
+                    Some(crate::ast::TrigCond::Static(c))
+                        if effects
+                            .first()
+                            .and_then(|s| s.effects.first())
+                            .is_some_and(|e| matches!(e, crate::ast::Effect::Meld { .. })) =>
+                    {
+                        let c = self.static_cond(c);
+                        Some(antikythera_core::card::Condition::StaticAndMeldPair(
+                            self.pool.intern_condition(c),
                         ))
                     }
                     Some(crate::ast::TrigCond::Static(c)) => {
