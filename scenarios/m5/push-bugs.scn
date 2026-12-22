@@ -173,3 +173,27 @@ scenario "Cursed Wombat's granted trigger still triggers once a turn" {
   run_to turn 1 postcombat_main
   assert counters "Grizzly Bears" +1/+1 3
 }
+
+# --- A granted ability's count is the granting card's, not one of the
+# receiving card's own (Krenko's own count is the Goblins it controls).
+
+scenario "Varolz's granted scavenge counts the scavenged card's power" {
+  battlefield A: "Varolz, the Scar-Striped", 4 "Mountain"
+  graveyard A: "Krenko, Mob Boss"
+  turn 1 A: activate "Krenko, Mob Boss" targeting "Varolz, the Scar-Striped"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Krenko, Mob Boss"
+  assert counters "Varolz, the Scar-Striped" +1/+1 3
+}
+
+scenario "Pontiff of Blight's granted extort gains the life lost" {
+  battlefield A: "Pontiff of Blight", "Krenko, Mob Boss", "Raging Goblin", 3 "Plains"
+  hand A: "Savannah Lions"
+  turn 1 A: cast "Savannah Lions"
+  turn 1 A: decline "Pontiff of Blight"
+  turn 1 A: decline "Raging Goblin"
+  turn 1 A: accept "Krenko, Mob Boss"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+}
