@@ -5190,7 +5190,9 @@ impl Compiler<'_> {
             craft: None,
             mana: c.mana.clone(),
             // "Remove one or more +1/+1 counters": X is at least 1.
-            x_not_zero: c.x_not_zero || c.remove_one_or_more,
+            x_not_zero: c.x_not_zero
+                || c.remove_one_or_more
+                || c.exile_cards.as_ref().is_some_and(|g| g.one_or_more),
             uncopyable: c.uncopyable,
             discard_self: c.discard_self,
             exile_self: c.exile_self,
@@ -8300,6 +8302,10 @@ impl Compiler<'_> {
                 });
             }
             Effect::WinGame { who } => out.push(CoreEffect::WinGame { who: r(*who) }),
+            Effect::ChooseExiledThisWay(f) => {
+                let filter = self.filter(f);
+                out.push(CoreEffect::ChooseExiledThisWay { filter });
+            }
             Effect::ChooseExiledCard(k) => {
                 out.push(CoreEffect::ChooseExiledCard { counter: *k });
             }

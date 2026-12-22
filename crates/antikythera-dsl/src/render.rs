@@ -7975,7 +7975,9 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                         parts.push(format!("Exile this card and {what} from your graveyard"));
                         continue;
                     }
-                    let what = if n == Num::N(1) {
+                    let what = if g.one_or_more {
+                        format!("one or more {kind}cards")
+                    } else if n == Num::N(1) {
                         with_article(&format!("{kind}card"))
                     } else {
                         format!("{} {kind}cards", count_words(n, "a"))
@@ -24163,6 +24165,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::ChooseExiledCard(k) => Clause::imperative(format!(
             "choose an exiled card an opponent owns with {} on it",
             counters(Num::N(1), *k)
+        )),
+        Effect::ChooseExiledThisWay(f) => Clause::imperative(format!(
+            "choose {} exiled this way",
+            card_filter_a(f, ctx.card)
         )),
         Effect::ChooseExiledPlay(f) => Clause::imperative(format!(
             "for each opponent, choose {} that player owns exiled this way. You may play the \

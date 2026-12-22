@@ -5865,6 +5865,9 @@ impl Fmt {
             Effect::ChooseExiledPlay(f) => {
                 format!("choose per opponent {} card to play remains", filter(f))
             }
+            Effect::ChooseExiledThisWay(f) => {
+                format!("choose {} card exiled this way", filter(f))
+            }
             Effect::ChooseExiledCard(k) => {
                 format!(
                     "choose exiled card an opponent owns with {} counter",
@@ -12314,7 +12317,9 @@ fn cost_text(c: &Cost) -> String {
                         "exile any number {what}cards from graveyard with {k} symbols"
                     ));
                 } else if let Some(g) = &c.exile_cards {
-                    let n = if g.x {
+                    let n = if g.one_or_more {
+                        "one or more ".to_string()
+                    } else if g.x {
                         "X ".to_string()
                     } else if g.n > 1 {
                         format!("{} ", g.n)

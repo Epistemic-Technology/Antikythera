@@ -10487,8 +10487,11 @@ impl GameState {
                         continue;
                     }
                 }
+                // "Exile one or more creature cards from your graveyard"
+                // (Corpseweft): X at least 1, so at least one.
                 if let Some(g) = &ab.cost.exile_cards
-                    && self.exile_candidates(p, g.filter.as_ref(), id).len() < g.n as usize
+                    && self.exile_candidates(p, g.filter.as_ref(), id).len()
+                        < (g.n as usize).max(usize::from(g.x && ab.cost.x_not_zero))
                 {
                     continue;
                 }
@@ -31453,6 +31456,41 @@ impl GameState {
                             .is_some_and(|o| o.zone == Zone::Exile && o.counters(*counter) > 0)
                     })
                     .collect();
+                ctx.created = None;
+                if cards.is_empty() {
+                    return;
+                }
+                let k = if cards.len() == 1 {
+                    0
+                } else {
+                    let options: Vec<Choice> = cards
+                        .iter()
+                        .map(|id| Choice::Discard {
+                            card: *id,
+                            def: self.objects[*id].def,
+                        })
+                        .collect();
+                    self.choose_mid(you, DecisionKind::ChooseCard, options)
+                };
+                ctx.created = Some(cards[k.min(cards.len() - 1)]);
+            }
+            Effect::ChooseExiledThisWay { filter } => {
+                let you = ctx.controller;
+                let cards: Vec<ObjId> = self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                    log.moved
+                        .iter()
+                        .filter(|m| m.is(crate::card::ThisWay::Exiled))
+                        .map(|m| m.new)
+                        .filter(|id| {
+                            self.objects.get(*id).is_some_and(|o| {
+                                o.zone == Zone::Exile && {
+                                    let c = self.base_characteristics(o);
+                                    filter.matches(*id, o.owner, &c, Some(ctx.source), Some(you))
+                                }
+                            })
+                        })
+                        .collect()
+                });
                 ctx.created = None;
                 if cards.is_empty() {
                     return;

@@ -10053,6 +10053,14 @@ pub enum Effect {
     ChooseExiledCard {
         counter: CounterKind,
     },
+    /// "Choose an instant or sorcery card exiled this way and copy it
+    /// three times." (Chandra, Pyromaster; CR 608.2d): of the cards this
+    /// resolution exiled, still in exile and matching the filter, the
+    /// controller chooses one, which becomes the resolution's card ("it",
+    /// `EffectCtx::created`); with none, nothing is chosen.
+    ChooseExiledThisWay {
+        filter: ObjFilter,
+    },
     /// Firebending's effect (CR 702.189a): "add N {R}. Until end of
     /// combat, you don't lose this mana as steps and phases end."
     Firebend(Num),
@@ -11169,6 +11177,7 @@ impl Effect {
                 | Effect::ChooseAct { .. }
                 | Effect::ChooseExiledPlay { .. }
                 | Effect::ChooseExiledCard { .. }
+                | Effect::ChooseExiledThisWay { .. }
                 // Which of the cards exiled with it (Muse Vessel).
                 | Effect::ChooseLinked(_)
                 | Effect::Forage

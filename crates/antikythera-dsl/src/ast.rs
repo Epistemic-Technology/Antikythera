@@ -2045,6 +2045,10 @@ pub struct ExileCards {
     /// or more black mana symbols among their mana costs" (Baron Helmut
     /// Zemo; `Cost::exile_pips`, of the filter's color); `n` is 0.
     pub pips: Option<u8>,
+    /// `exile one or more creature cards from graveyard` (with `x`):
+    /// "Exile one or more creature cards from your graveyard"
+    /// (Corpseweft), X at least 1 (`Cost::x_not_zero`).
+    pub one_or_more: bool,
 }
 
 /// How "copy it" and "you may cast the copy" join (`Effect::CastCopy`).
@@ -10448,6 +10452,10 @@ pub enum Effect {
     /// exiled card an opponent owns with a void counter on it." (Dauthi
     /// Voidwalker): the chosen card is the resolution's card (`it`).
     ChooseExiledCard(CounterKind),
+    /// `choose instant or sorcery card exiled this way`: "Choose an
+    /// instant or sorcery card exiled this way" (Chandra, Pyromaster),
+    /// then `that created it`.
+    ChooseExiledThisWay(Filter),
     /// `who` is `None` for the imperative "discard a card".
     Discard {
         count: Num,

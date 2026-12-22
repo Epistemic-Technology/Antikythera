@@ -21362,6 +21362,20 @@ impl P {
                 self.group_named = true;
                 Ok(Effect::ChooseLandOfEachBasicType)
             }
+            // `choose instant or sorcery card exiled this way` (Chandra,
+            // Pyromaster): then `that created it`.
+            "choose"
+                if (1..6).any(|k| {
+                    self.word_at(k).as_deref() == Some("card")
+                        && self.word_at(k + 1).as_deref() == Some("exiled")
+                        && self.word_at(k + 2).as_deref() == Some("this")
+                        && self.word_at(k + 3).as_deref() == Some("way")
+                }) && !self.at_words(&["per", "opponent"]) =>
+            {
+                let filter = self.filter()?;
+                self.expect_words(&["card", "exiled", "this", "way"])?;
+                Ok(Effect::ChooseExiledThisWay(filter))
+            }
             "choose" if self.at_words(&["per", "opponent"]) => {
                 self.pos += 2;
                 let filter = self.filter()?;
@@ -37052,7 +37066,14 @@ impl P {
                     // total mana value x`: "Exile one or more other
                     // artifacts you control with total mana value X"
                     // (Fabrication Foundry): X is their total.
-                    "exile" if self.at_words(&["exile", "one", "or", "more"]) => {
+                    "exile"
+                        if self.at_words(&["exile", "one", "or", "more"])
+                            && !(4..9).any(|k| {
+                                self.word_at(k).as_deref() == Some("cards")
+                                    && self.word_at(k + 1).as_deref() == Some("from")
+                                    && self.word_at(k + 2).as_deref() == Some("graveyard")
+                            }) =>
+                    {
                         self.pos += 4;
                         cost.chosen = antikythera_core::card::ChosenCost::Exile;
                         cost.sacrifice_any = 5;
@@ -37089,7 +37110,13 @@ impl P {
                         let top = !cost.exile_self_joined && self.eat_word("top");
                         let (mut n, mut x) = (1, false);
                         let any = !top && self.eat_words(&["any", "number"]);
+                        // `exile one or more creature cards from
+                        // graveyard` (Corpseweft): X at least 1.
+                        let one_or_more = !any && !top && self.eat_words(&["one", "or", "more"]);
                         if any {
+                            n = 0;
+                        } else if one_or_more {
+                            x = true;
                             n = 0;
                         } else if let Some(Tok::Num(k)) = self.peek() {
                             n = *k;
@@ -37143,6 +37170,7 @@ impl P {
                                 filter,
                                 top,
                                 pips,
+                                one_or_more,
                             }));
                             cost.order.push(CostItem::ExileCards);
                             // `and this`: "... and this creature".

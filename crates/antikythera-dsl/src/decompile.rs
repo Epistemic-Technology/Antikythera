@@ -772,6 +772,7 @@ impl Decompiler<'_> {
                 }),
                 top: false,
                 pips: Some(k),
+                one_or_more: false,
             }));
         }
         c.exile_cards.as_ref().map(|g| {
@@ -781,6 +782,7 @@ impl Decompiler<'_> {
                 filter: g.filter.as_ref().map(|f| self.filter(f)),
                 top: g.top,
                 pips: None,
+                one_or_more: false,
             })
         })
     }
@@ -3351,6 +3353,9 @@ impl Decompiler<'_> {
             },
             CoreEffect::WinGame { who } => Effect::WinGame { who: r(*who) },
             CoreEffect::ChooseExiledCard { counter } => Effect::ChooseExiledCard(*counter),
+            CoreEffect::ChooseExiledThisWay { filter } => {
+                Effect::ChooseExiledThisWay(self.filter(filter))
+            }
             CoreEffect::ChooseExiledPlay { filter } => {
                 Effect::ChooseExiledPlay(self.filter(filter))
             }

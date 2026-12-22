@@ -371,3 +371,88 @@ scenario "Kentaro gets +1/+1 when it blocks" {
   run_to turn 2 postcombat_main
   assert graveyard B contains "Hill Giant"
 }
+
+scenario "Corpseweft makes a tapped Zombie Horror twice as big as the cards exiled" {
+  battlefield A: "Corpseweft", 2 "Swamp"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Corpseweft" x 2
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Hill Giant"
+  assert graveyard A contains "Shock"
+  assert pt "Zombie Horror" 4 4
+  assert tapped "Zombie Horror"
+}
+
+scenario "Corpseweft can't exile no cards" {
+  battlefield A: "Corpseweft", 2 "Swamp"
+  graveyard A: "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Corpseweft"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Zombie Horror"
+}
+
+scenario "Corpseweft exiles only creature cards" {
+  battlefield A: "Corpseweft", 2 "Swamp"
+  graveyard A: "Grizzly Bears", "Shock", "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Corpseweft" x 2
+  turn 1 A: activate "Corpseweft" x 1
+  run_to turn 1 postcombat_main
+  assert pt "Zombie Horror" 2 2
+  assert graveyard A contains "Shock"
+}
+
+scenario "Chandra, Pyromaster's +1 pings a player and keeps a creature from blocking" {
+  battlefield A: "Chandra, Pyromaster", "Grizzly Bears"
+  battlefield B: "Runeclaw Bear"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Pyromaster" ability 1 targeting player B, "Runeclaw Bear"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Runeclaw Bear"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert damage "Runeclaw Bear" 1
+}
+
+scenario "Chandra, Pyromaster's 0 exiles the top card to play this turn" {
+  battlefield A: "Chandra, Pyromaster"
+  library A: "Mountain", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Pyromaster" ability 2
+  turn 1 A: play "Mountain"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mountain"
+}
+
+scenario "Chandra, Pyromaster's -7 copies an exiled instant three times" {
+  battlefield A: "Chandra, Pyromaster" with 7 loyalty
+  library A: "Lightning Bolt", "Grizzly Bears", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Pyromaster" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 11
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Chandra, Pyromaster's -7 chooses among the instants and sorceries exiled" {
+  battlefield A: "Chandra, Pyromaster" with 7 loyalty
+  battlefield B: "Grizzly Bears"
+  library A: "Lightning Bolt", "Shock", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Pyromaster" ability 3
+  turn 1 A: wait
+  turn 1 A: choose "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: decline "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 18
+}
