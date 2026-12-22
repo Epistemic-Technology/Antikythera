@@ -2834,6 +2834,7 @@ impl Compiler<'_> {
                 no_mana_cost: false,
                 colors_exactly: false,
                 loyalty_x: false,
+                loyalty: x.loyalty,
             });
         }
         if haunted.is_some() || haunt_spell.is_some() {
@@ -7494,6 +7495,11 @@ impl Compiler<'_> {
                 free: *free,
                 times: *times,
                 among: match many {
+                    // "copy a card exiled with this artifact" (Panoptic
+                    // Mirror): one of them, however many are exiled.
+                    crate::ast::CopyMany::One if *what == Recipient::ACardExiledWith => {
+                        antikythera_core::card::CopyAmong::UpTo(1)
+                    }
                     crate::ast::CopyMany::One | crate::ast::CopyMany::Any => {
                         antikythera_core::card::CopyAmong::Each
                     }
@@ -13502,6 +13508,22 @@ impl Compiler<'_> {
                             {
                                 for one in ms {
                                     let one = Mod::AddAbility(Box::new(Ability::Mana(vec![*one])));
+                                    parts.push(self.modification_or_grant(&one)?);
+                                }
+                                continue;
+                            }
+                            // "Creatures you control have \"{T}: Add {U} or
+                            // {R}. Spend this mana only to ...\"" (Sorcerer
+                            // Class): the same, each with the restriction.
+                            if let Mod::AddAbility(a) = m
+                                && let Ability::RestrictedMana { mana, restriction } = &**a
+                                && mana.len() > 1
+                            {
+                                for one in mana {
+                                    let one = Mod::AddAbility(Box::new(Ability::RestrictedMana {
+                                        mana: vec![*one],
+                                        restriction: restriction.clone(),
+                                    }));
                                     parts.push(self.modification_or_grant(&one)?);
                                 }
                                 continue;

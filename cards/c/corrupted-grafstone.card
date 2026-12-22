@@ -1,0 +1,7 @@
+card "Corrupted Grafstone" {
+  oracle_id 4c702b96-3288-435d-9154-5b7454419896
+  cost {2}
+  type Artifact
+  enters tapped
+  activated {T}: add any color among graveyard
+}

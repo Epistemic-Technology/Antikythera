@@ -1,0 +1,8 @@
+card "Caged Sun" {
+  oracle_id 09b895ff-e729-48d1-bfc1-ea5fd7adda6a
+  cost {6}
+  type Artifact
+  as this enters choose color
+  static creature you control of chosen color: +1/+1
+  triggered whenever land you control is tapped for chosen ability additional: add chosen
+}

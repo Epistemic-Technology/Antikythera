@@ -9103,6 +9103,11 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
             .to_string(),
         );
     }
+    // "except it's not legendary and its starting loyalty is 1" (Jace,
+    // Mirror Mage).
+    if let Some(n) = x.loyalty {
+        parts.push(format!("its starting loyalty is {n}"));
+    }
     if x.legendary && !legendary_joined {
         parts.push(if x.legendary_addition {
             "it's legendary in addition to its other types".to_string()
@@ -9257,7 +9262,14 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         }
     }
     if !has.is_empty() {
-        parts.push(format!("it has {}", list(&has)));
+        // "except the token has \"When this token enters, ...\"" (Mythos
+        // of Illuna).
+        let who = if x.the_token && parts.is_empty() {
+            "the token"
+        } else {
+            "it"
+        };
+        parts.push(format!("{who} has {}", list(&has)));
     }
     // "it isn't legendary and is a Mutant in addition to its other types".
     if x.and_is
@@ -21296,7 +21308,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 this_ref(ctx.card)
             ))
         }
-        Effect::CopyForEachTarget { among, the, one } => {
+        Effect::CopyForEachTarget {
+            among,
+            the,
+            one,
+            the_spell,
+        } => {
             let each = ctx.obj(*among).replacen("each ", "each other ", 1);
             let noun = match among {
                 Recipient::Group(i) => ctx.card.groups.get(usize::from(*i)).map_or_else(
@@ -21319,7 +21336,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ));
             }
             Clause::imperative(format!(
-                "copy that spell for {each} {} spell could target. Each copy targets a different one of those {noun}",
+                "copy {} spell for {each} {} spell could target. Each copy targets a different one of those {noun}",
+                if *the_spell { "the" } else { "that" },
                 if *the { "that the" } else { "that" }
             ))
         }
@@ -21475,6 +21493,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && !s.to_lowercase().starts_with("each ")
             {
                 format!("become copies of {o}")
+            } else if let Recipient::Target(i) = who
+                && matches!(ctx.targets.get(*i), Some(Target::Many { .. }))
+            {
+                // "Any number of target creatures you control each become
+                // a copy of that creature until end of turn." (Polymorphous
+                // Rush).
+                format!("each become a copy of {o}")
             } else {
                 format!("becomes a copy of {o}")
             };
@@ -23449,7 +23474,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChooseAct::Tap | ChooseAct::Enlist => format!("tap {}", permanents()),
                 ChooseAct::Choose if *this_way => format!("choose exactly {}", permanents()),
                 // "Choose a nonlegendary creature on the battlefield."
-                // (Cytoshape): types alone, anyone's.
+                // (Cytoshape), "Choose a creature on the battlefield."
+                // (Polymorphous Rush): types alone, anyone's.
                 ChooseAct::Choose
                     if *filter
                         == (Filter {
@@ -23457,7 +23483,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             not_supertypes: filter.not_supertypes.clone(),
                             ..Filter::default()
                         })
-                        && !filter.not_supertypes.is_empty() =>
+                        && (!filter.not_supertypes.is_empty()
+                            || (!filter.types.is_empty() && !*up_to)) =>
                 {
                     format!("choose {} on the battlefield", permanents())
                 }
@@ -24645,6 +24672,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             "for each color among {}, add one mana of that color",
             filter_phrase(f, ctx.card, true)
         )),
+        // "Choose a color of a card in your graveyard. Add one mana of that
+        // color." (Corrupted Grafstone): any card there.
+        Effect::AddManaColorAmong {
+            filter: f,
+            graveyard: true,
+        } if *f == crate::ast::Filter::default() => Clause::imperative(
+            "choose a color of a card in your graveyard. Add one mana of that color".to_string(),
+        ),
         Effect::AddManaColorAmong {
             filter: f,
             graveyard,
@@ -28988,7 +29023,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         wording: crate::ast::CopyCastWording::Sentences,
                         ..
                     }]
-                ) && body.starts_with("copy the exiled card. ") =>
+                ) && (body.starts_with("copy the exiled card. ")
+                    // "you may copy a card exiled with this artifact. If
+                    // you do, ..." (Panoptic Mirror).
+                    || body.starts_with("copy a card exiled with ")) =>
                 {
                     body.replacen(". You may cast ", ". If you do, you may cast ", 1)
                 }
@@ -34024,6 +34062,20 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         {
             let mut g = f.clone();
             g.who = None;
+            // "Whenever a land's ability causes you to add one or more
+            // mana of the chosen color" (Caged Sun).
+            if form.ability {
+                let a = trigger_filter_a(&g, ctx.card);
+                let noun = a
+                    .strip_prefix("an ")
+                    .or_else(|| a.strip_prefix("a "))
+                    .unwrap_or(&a);
+                return format!(
+                    "whenever {} {noun}'s ability causes you to add one or more {}",
+                    if noun.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" },
+                    tapped_for_kind(*form)
+                );
+            }
             format!(
                 "whenever you tap {} for {}",
                 trigger_filter_a(&g, ctx.card),
@@ -34302,6 +34354,18 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 }
                 // "Whenever an opponent casts a spell, if it has a single
                 // target," (Captured by the Consulate).
+                // "if that spell targets only this creature" (Ink-Treader
+                // Nephilim).
+                if t.if_has
+                    && let Some(g) = &t.filter
+                {
+                    let p = if g.relation == Relation::This {
+                        this_ref(ctx.card)
+                    } else {
+                        filter_phrase(g, ctx.card, false)
+                    };
+                    return format!(", if that spell targets only {p}");
+                }
                 if t.if_has {
                     return ", if it has a single target".to_string();
                 }
@@ -41206,6 +41270,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         {
             "you didn't play a card from exile this turn".to_string()
         }
+        // "if {C} wasn't spent to cast it" (Wumpus Aberration).
+        StaticCond::Not(a) if matches!(**a, StaticCond::ManaSpent { .. }) => {
+            static_cond_text(a, card).replacen(" was spent ", " wasn't spent ", 1)
+        }
         StaticCond::Not(a) => format!("not ({})", static_cond_text(a, card)),
         StaticCond::FlashPay(n) => format!("you pay {{{n}}} more to cast it"),
         StaticCond::FlashBehold => {
@@ -41995,6 +42063,7 @@ fn restrictions_text(cost: &Cost, card: &Card) -> String {
             Restrict::Sorcery if cost.sorcery && cost.loyalty.is_none() => {
                 items.push("as a sorcery".to_string());
             }
+            Restrict::Instant => items.push("as an instant".to_string()),
             Restrict::Once if cost.per_turn == 1 => items.push("once each turn".to_string()),
             Restrict::OnceEver => items.push("once".to_string()),
             Restrict::Cond(i) => items.push(match &cost.conditions[*i] {
@@ -43007,7 +43076,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             let shared_tail = match (a, modes.first()) {
                 (Ability::Modal(_), Some(first)) if modes.len() > 1 => {
                     first.effects.last().filter(|last| {
-                        matches!(last.effects.as_slice(), [Effect::Delayed { .. }])
+                        // "Then return a creature or planeswalker card ..."
+                        // after the modes (Blood on the Snow): a "Then"
+                        // sentence ending every mode alike.
+                        (last.then_first
+                            || matches!(last.effects.as_slice(), [Effect::Delayed { .. }]))
                             && modes
                                 .iter()
                                 .all(|m| m.effects.len() > 1 && m.effects.last() == Some(*last))

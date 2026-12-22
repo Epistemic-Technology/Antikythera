@@ -1185,8 +1185,7 @@ same wording. The fix is usually for the compiler to refuse the form.
 - **`if spent treasure` in an activated ability reads the mana spent to cast
   the permanent, not the mana paid to activate.** `StaticCond::ManaSpent`
   reads the source's cast. Write `if activation spent treasure` instead, as
-  Jetmir's Fixer does (`cards/j/jetmir-s-fixer.card`); Forsworn Paladin is not
-  written.
+  Jetmir's Fixer and Forsworn Paladin do.
 - **`add X mana any combination count where total power attacking creature`
   adds no or too little mana.** Klauth, Unrivaled Ancient: `keep mana add X
   mana any combination count where total power attacking creature only to cast

@@ -1,0 +1,9 @@
+card "Forsworn Paladin" {
+  oracle_id d3564614-4463-4683-83f0-07561ab3431c
+  cost {B}
+  type Creature — Human Knight
+  pt 1/1
+  keywords menace
+  activated {1}{B}, {T}, pay 1 life: create 1 "Treasure"
+  activated {2}{B}: target creature gets +2/+0 until end of turn; if activation spent treasure, also that target 1 gains deathtouch until end of turn
+}

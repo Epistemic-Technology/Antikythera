@@ -1,0 +1,10 @@
+card "Mythos of Illuna" {
+  oracle_id 42b10f0f-19cd-45d2-a2db-d5463ddc5e5b
+  cost {2}{U}{U}
+  type Sorcery
+  except {
+    the token
+    triggered when this enters if it's creature: it fights up to 1 target creature you don't control
+  }
+  spell: create token copy of target permanent; if spent {R}{G}, instead create token copy of that target 1 with exceptions
+}

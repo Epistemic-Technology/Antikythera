@@ -726,6 +726,21 @@ impl GameState {
         {
             *n = self.x_of(id);
         }
+        // "except ... its starting loyalty is 1" (Jace, Mirror Mage).
+        if to == Zone::Battlefield
+            && let Some(e) = except
+            && let Some(l) = self
+                .pool
+                .get(e)
+                .copy_except
+                .as_ref()
+                .and_then(|x| x.loyalty)
+            && let Some((_, n)) = counters
+                .iter_mut()
+                .find(|(k, _)| *k == CounterKind::Loyalty)
+        {
+            *n = l;
+        }
         self.shield_counters |= counters.iter().any(|(k, _)| *k == CounterKind::Shield);
         self.trigger_counters |= counters.iter().any(|(k, _)| k.triggers());
         // CR 614.12: "As this enters, choose ..." is chosen before it

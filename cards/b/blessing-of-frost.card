@@ -1,0 +1,6 @@
+card "Blessing of Frost" {
+  oracle_id 240d650b-97ea-40ad-8c1b-fe1ea52d861f
+  cost {3}{G}
+  type Snow Sorcery
+  spell: distribute count where snow spent +1/+1 counters among any number of creature you control; then draw count each creature you control with power 4 or greater cards
+}

@@ -1,0 +1,7 @@
+card "Diamond Lion" {
+  oracle_id 7ea9bb3b-76e9-4150-9e4f-1cd3abfe8ad7
+  cost {2}
+  type Artifact Creature — Cat
+  pt 2/2
+  activated {T}, discard hand, sacrifice this, instant: add any 3
+}

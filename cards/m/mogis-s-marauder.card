@@ -1,0 +1,7 @@
+card "Mogis's Marauder" {
+  oracle_id 7a8bfc6b-0a24-42ad-a2c5-ac8d29d4c1b9
+  cost {2}{B}
+  type Creature — Human Berserker
+  pt 2/2
+  triggered when this enters: up to count where devotion black target creature each gain intimidate and haste until end of turn
+}

@@ -1,0 +1,8 @@
+card "Spellbinder" {
+  oracle_id da50989e-4fd4-4353-afd5-9c1354330ec2
+  cost {3}
+  type Artifact — Equipment
+  label "Imprint" triggered when this enters: you may exile 1 instant card from your hand chosen
+  triggered whenever equipped creature deals combat damage to a player: you may copy exiled card may cast free
+  equip {4}
+}

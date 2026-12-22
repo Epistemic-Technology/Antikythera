@@ -1,0 +1,7 @@
+card "Ink-Treader Nephilim" {
+  oracle_id 3846b499-59c8-4e77-b46a-1d697bcbded7
+  cost {R}{G}{W}{U}
+  type Creature — Nephilim
+  pt 3/3
+  triggered whenever a player casts instant or sorcery spell if it targets only this: copy the spell for each other creature that spell could target
+}

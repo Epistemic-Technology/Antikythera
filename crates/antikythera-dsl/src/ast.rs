@@ -1714,6 +1714,9 @@ pub struct Except {
     /// `if legendary`: "except it isn't legendary if the spell is
     /// legendary" (Double Major; the same exception). Wording only.
     pub if_legendary: bool,
+    /// `loyalty 1`: "its starting loyalty is 1" (Jace, Mirror Mage; CR
+    /// 306.5b).
+    pub loyalty: Option<u32>,
 }
 
 /// What takes an activated ability's cost down (`reduced {1} each Town you
@@ -6639,6 +6642,12 @@ pub enum StaticCond {
 #[derive(Copy, Clone, Eq, PartialEq, Debug)]
 pub enum Restrict {
     Sorcery,
+    /// `instant`: "Activate only as an instant." on a mana ability (Diamond
+    /// Lion): not while a cost is being paid (CR 605.3a), only with
+    /// priority. Only on a mana ability payment doesn't use (one that
+    /// discards the hand, say), which the engine offers only with priority
+    /// anyway; wording only.
+    Instant,
     Once,
     /// `once ever`: "only once" (not each turn).
     OnceEver,
@@ -11086,6 +11095,9 @@ pub enum Effect {
         among: Recipient,
         the: bool,
         one: bool,
+        /// `copy the spell for each ...`: "copy the spell" (Ink-Treader
+        /// Nephilim). Wording only.
+        the_spell: bool,
     },
     /// `when you do, <sentence>`: a reflexive triggered ability (CR
     /// 603.12) with targets of its own, chosen as it triggers.

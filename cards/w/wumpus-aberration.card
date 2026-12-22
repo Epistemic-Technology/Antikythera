@@ -1,0 +1,9 @@
+card "Wumpus Aberration" {
+  oracle_id c116801e-9893-46e8-a967-352b5fa27e86
+  cost {3}{G}
+  type Creature — Eldrazi Beast
+  pt 6/6
+  keywords devoid
+  triggered when you cast this if not spent {C}: target opponent does you may put creature card from hand onto battlefield
+  keywords trample
+}

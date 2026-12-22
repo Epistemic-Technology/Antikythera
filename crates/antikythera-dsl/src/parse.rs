@@ -2450,6 +2450,13 @@ impl P {
                             except.if_legendary = true;
                             self.end_stmt()?;
                         }
+                        // `loyalty 1`: "its starting loyalty is 1" (Jace,
+                        // Mirror Mage).
+                        Some("loyalty") if matches!(self.peek_at(1), Some(Tok::Num(_))) => {
+                            self.pos += 1;
+                            except.loyalty = Some(self.number()?);
+                            self.end_stmt()?;
+                        }
                         // "except his name is Absorbing Man".
                         Some("named") if self.word_at(1).as_deref() == Some("this") => {
                             self.pos += 2;
@@ -2770,10 +2777,15 @@ impl P {
         // `graveyard` first: "... among <cards> in your graveyard".
         if self.eat_words(&["any", "color", "among"]) {
             let graveyard = self.eat_word("graveyard");
-            return Ok(Effect::AddManaColorAmong {
-                filter: self.filter()?,
-                graveyard,
-            });
+            // `add any color among graveyard`: "Choose a color of a card in
+            // your graveyard. Add one mana of that color." (Corrupted
+            // Grafstone): any card there.
+            let filter = if graveyard && self.at_stmt_end() {
+                crate::ast::Filter::default()
+            } else {
+                self.filter()?
+            };
+            return Ok(Effect::AddManaColorAmong { filter, graveyard });
         }
         // `add own color`: "Add one mana of any of this creature's colors."
         if self.eat_words(&["own", "color"]) {
@@ -10933,6 +10945,14 @@ impl P {
         }
         if self.eat_word("spent") {
             return self.spent_cond();
+        }
+        // `not spent {C}`: "if {C} wasn't spent to cast it" (Wumpus
+        // Aberration; CR 601.2h).
+        if self.eat_words(&["not", "spent"]) {
+            return match self.spent_cond()? {
+                c @ StaticCond::ManaSpent { .. } => Ok(StaticCond::Not(Box::new(c))),
+                _ => self.fail("`not spent` takes one kind of mana"),
+            };
         }
         // `activation spent treasure`, `activation spent exactly 3 colors`.
         if self.eat_words(&["activation", "spent"]) {
@@ -25917,7 +25937,14 @@ impl P {
                 } else {
                     None
                 };
-                let what = if those.is_some() {
+                // `copy the spell for each other creature that spell could
+                // target` (Ink-Treader Nephilim): "copy the spell".
+                let the_spell =
+                    those.is_none() && self.at_words(&["the", "spell", "for", "each", "other"]);
+                let what = if the_spell {
+                    self.pos += 2;
+                    Recipient::TriggeringObject
+                } else if those.is_some() {
                     Recipient::Those(crate::ast::Those::Exiled)
                 } else {
                     self.recipient()?
@@ -25935,6 +25962,7 @@ impl P {
                         among: Recipient::Source,
                         the: false,
                         one: true,
+                        the_spell: false,
                     });
                 }
                 let one =
@@ -25949,7 +25977,12 @@ impl P {
                         self.expect_word("that")?;
                     }
                     self.expect_words(&["spell", "could", "target"])?;
-                    return Ok(Effect::CopyForEachTarget { among, the, one });
+                    return Ok(Effect::CopyForEachTarget {
+                        among,
+                        the,
+                        one,
+                        the_spell,
+                    });
                 }
                 // `copy ... times N`: copies of a card (CR 707.12) or
                 // of a spell (CR 707.10).
@@ -29211,6 +29244,12 @@ impl P {
             || (self.at_words(&["up", "to", "that", "much"])
                 && (target(4) || (self.word_at(4).as_deref() == Some("another") && target(5))))
             || (self.at_words(&["up", "to", "count", "where", "times", "kicked"]) && target(6))
+            // "up to X target creatures ..., where X is your devotion to
+            // black" (Mogis's Marauder).
+            || (self.at_words(&["up", "to", "count", "where", "devotion"])
+                && (5..9)
+                    .take_while(|&k| matches!(self.peek_at(k), Some(Tok::Word(_))))
+                    .any(target))
             // "for each isolation counter on it, exile up to one target
             // nonland permanent an opponent controls" (Quarantine Field): a
             // count known as the targets are chosen, leading the sentence.
@@ -30995,6 +31034,17 @@ impl P {
             return Ok(Some(Box::new(crate::ast::Targeting {
                 single: true,
                 if_has: true,
+                ..Default::default()
+            })));
+        }
+        // `spell if it targets only this`: "a spell, if that spell targets
+        // only this creature," (Ink-Treader Nephilim): `that targets only
+        // this` printed as an intervening "if".
+        if self.eat_words(&["if", "it", "targets", "only"]) {
+            return Ok(Some(Box::new(crate::ast::Targeting {
+                single: true,
+                if_has: true,
+                filter: Some(self.filter()?),
                 ..Default::default()
             })));
         }
@@ -36281,6 +36331,10 @@ impl P {
                         && p.word_at(n + 1).as_deref() == Some("it")
                         && p.word_at(n + 2).as_deref() == Some("has")
                         && p.word_at(n + 4).as_deref() == Some("single"))
+                    || (p.word_at(n).as_deref() == Some("if")
+                        && p.word_at(n + 1).as_deref() == Some("it")
+                        && p.word_at(n + 2).as_deref() == Some("targets")
+                        && p.word_at(n + 3).as_deref() == Some("only"))
                     || p.word_at(n).as_deref() == Some("or")
                     // "an instant or sorcery spell from your hand" (Goliath
                     // Daydreamer), "... from your library" (Melek, Izzet
@@ -37001,6 +37055,7 @@ impl P {
                     Some(antikythera_core::mana::Mana::Colorless)
                 };
                 let passive = self.eat_word("passive");
+                let ability = self.eat_word("ability");
                 let additional = self.eat_word("additional");
                 Ok(Trigger::TappedForMana(
                     obj,
@@ -37008,6 +37063,7 @@ impl P {
                         made,
                         additional,
                         passive,
+                        ability,
                     },
                 ))
             }
@@ -38399,6 +38455,12 @@ impl P {
                         self.pos += 1;
                         cost.sorcery = true;
                         cost.restrict.push(Restrict::Sorcery);
+                    }
+                    // `instant`: "Activate only as an instant." (Diamond
+                    // Lion).
+                    "instant" if matches!(self.peek_at(1), Some(Tok::Colon | Tok::Comma)) => {
+                        self.pos += 1;
+                        cost.restrict.push(Restrict::Instant);
                     }
                     // `convoke`: "For each mana in this ability's activation
                     // cost, you may tap an untapped creature you control

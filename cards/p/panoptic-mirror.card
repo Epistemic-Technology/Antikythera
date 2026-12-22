@@ -1,0 +1,7 @@
+card "Panoptic Mirror" {
+  oracle_id 505cb78d-b292-4d16-b3f2-110164b4cc93
+  cost {5}
+  type Artifact
+  label "Imprint" activated {X}, {T}: you may exile 1 instant or sorcery with mana value X card from your hand chosen
+  triggered at beginning of your upkeep: you may copy a card exiled with this may cast free
+}

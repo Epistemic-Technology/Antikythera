@@ -1,0 +1,7 @@
+card "Polymorphous Rush" {
+  oracle_id 3098626a-b786-4f54-83df-51833729c1ec
+  cost {2}{U}
+  type Instant
+  strive {1}{U}
+  spell: choose 1 creature chosen; any number of target creature you control becomes a copy of that created creature until end of turn
+}
