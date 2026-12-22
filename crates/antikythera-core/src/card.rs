@@ -5411,6 +5411,15 @@ pub enum StaticCondition {
         n: u32,
         at_least: bool,
     },
+    /// "Exile this enchantment: ... If it had seven or more verse counters
+    /// on it, ..." (Lost Isle Calling): `n` or more, read from the source
+    /// as it last existed once it has left (CR 608.2h). Unlike
+    /// `SourceCounters`, which a source that left fails (an intervening
+    /// "if" about counters still on it, The Ozolith).
+    SourceCountersHad {
+        kind: CounterKind,
+        n: u32,
+    },
     /// "it has an even number of counters on it" (`even`; zero is even),
     /// "an odd number": of every kind together (Sab-Sunen).
     SourceCounterParity {

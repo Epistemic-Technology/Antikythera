@@ -1184,6 +1184,9 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
             }
             seen.iter().count() >= *n as usize
         }
+        StaticCondition::SourceCountersHad { kind, n } => {
+            state.objects.get(source).map_or(0, |o| o.counters(*kind)) >= *n
+        }
         StaticCondition::SourceCounters { kind, n, at_least } => {
             let have = state.objects.get(source).map_or(0, |o| o.counters(*kind));
             if *at_least { have >= *n } else { have <= *n }

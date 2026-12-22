@@ -34685,10 +34685,9 @@ fn condition_text(c: Condition, ctx: &mut Ctx) -> String {
             "if it attacked the player with the most life or tied for most life".to_string()
         }
         Condition::AttackedOpponent => "if you attacked an opponent this combat".to_string(),
-        // Printed by the meld effect itself.
-        Condition::MeldPair => String::new(),
-        // A trigger's condition is printed from its syntax tree.
-        Condition::StaticAndMeldPair(_) => String::new(),
+        // Printed by the meld effect itself (and, joined to it, the
+        // trigger's condition from its syntax tree).
+        Condition::MeldPair | Condition::StaticAndMeldPair(_) => String::new(),
     }
 }
 

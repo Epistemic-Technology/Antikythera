@@ -1027,6 +1027,9 @@ impl Decompiler<'_> {
             StaticCondition::LifeAtMostHalfStarting => StaticCond::LifeAtMostHalfStarting,
             StaticCondition::OpponentPoisonAtLeast(n) => StaticCond::OpponentPoisonAtLeast(*n),
             StaticCondition::SourceCounterParity { even } => StaticCond::SourceCounterParity(*even),
+            StaticCondition::SourceCountersHad { kind, n } => {
+                StaticCond::SourceCountersHad { kind: *kind, n: *n }
+            }
             StaticCondition::SourceCounters { kind, n, at_least } => StaticCond::SourceCounters {
                 kind: *kind,
                 n: *n,

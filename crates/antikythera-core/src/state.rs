@@ -9349,15 +9349,15 @@ impl GameState {
                     .any(|p| p != you && self.player(p).life < l)
             }
             C::BasicLandTypes(n) => self.basic_land_types(you) >= *n as usize,
-            // "Exile this enchantment: ... If it had seven or more verse
-            // counters on it, ..." (Lost Isle Calling): a source that has
-            // left is read as it last existed (CR 608.2h).
-            C::SourceCounters { kind, n, at_least } => {
-                let have = self
-                    .objects
+            C::SourceCountersHad { kind, n } => {
+                self.objects
                     .get(source)
                     .or_else(|| self.lki.get(&source).map(|l| &l.object))
-                    .map_or(0, |o| o.counters(*kind));
+                    .map_or(0, |o| o.counters(*kind))
+                    >= *n
+            }
+            C::SourceCounters { kind, n, at_least } => {
+                let have = self.objects.get(source).map_or(0, |o| o.counters(*kind));
                 if *at_least { have >= *n } else { have <= *n }
             }
             C::SourceCounterParity { even } => {

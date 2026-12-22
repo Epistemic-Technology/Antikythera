@@ -3843,11 +3843,6 @@ impl Compiler<'_> {
                     at_least: *at_least,
                 }
             }
-            StaticCond::SourceCountersHad { kind, n } => StaticCondition::SourceCounters {
-                kind: *kind,
-                n: *n,
-                at_least: true,
-            },
             StaticCond::SourceCountersFewerThan { kind, n } => StaticCondition::SourceCounters {
                 kind: *kind,
                 n: n - 1,
@@ -3895,6 +3890,9 @@ impl Compiler<'_> {
                     at_least: false,
                 }),
             ),
+            StaticCond::SourceCountersHad { kind, n } => {
+                StaticCondition::SourceCountersHad { kind: *kind, n: *n }
+            }
             StaticCond::SourceCountersThere { kind, n, .. } => StaticCondition::SourceCounters {
                 kind: *kind,
                 n: *n,
