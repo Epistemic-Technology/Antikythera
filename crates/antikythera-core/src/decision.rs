@@ -60,15 +60,21 @@ pub enum DecisionKind {
     ChooseDiscardCost { spell: ObjId },
     /// The player or planeswalker `attacker` attacks (CR 508.1a).
     ChooseAttackTarget { attacker: ObjId },
-    /// Scry: which of the top cards go to the bottom (CR 701.18). Of up
+    /// Scry: which of the top cards go to the bottom (CR 701.22). Of up
     /// to `SCRY_SUBSETS_MAX` cards, one decision with an option per
-    /// subset; of more, one per card going down (`ScryBottom` of that
-    /// card), ending with the empty option, then a `ChooseCard` per card
-    /// kept to order them from the top down.
+    /// subset, then a `ScryOrder` for each pile of two or more cards; of
+    /// more, one per card going down (`ScryBottom` of that card), ending
+    /// with the empty option, then a `ChooseCard` per card kept to order
+    /// them from the top down.
     Scry { count: u32 },
-    /// Surveil: which of the top cards go to the graveyard (CR 701.42),
+    /// Surveil: which of the top cards go to the graveyard (CR 701.25),
     /// asked as for `Scry`.
     Surveil { count: u32 },
+    /// The order of the cards a scry, surveil or fateseal of up to
+    /// `SCRY_SUBSETS_MAX` cards puts on the bottom (`bottom`) or back on
+    /// top of the library "in any order" (CR 701.22a, 701.25a, 701.29a):
+    /// a `Choice::Order` for each order, the current one first.
+    ScryOrder { bottom: bool },
     /// A color: of one mana of any color an ability adds, or a color
     /// chosen as a permanent enters or an effect resolves ("the color of
     /// your choice").
@@ -243,6 +249,9 @@ pub enum Choice {
     ScryBottom(Vec<ObjId>),
     /// Surveil: put these cards into the graveyard.
     SurveilGraveyard(Vec<ObjId>),
+    /// Put these cards in this order, the first nearest the top of the
+    /// library (`DecisionKind::ScryOrder`).
+    Order(Vec<ObjId>),
     /// A color of mana to add (CR 106.4), or a chosen color.
     Color(crate::mana::Color),
     /// A chosen creature type or basic land type.
@@ -376,6 +385,7 @@ impl Choice {
             Choice::Discard { def, .. } => format!("discard {}", state.pool.get(*def).name),
             Choice::ScryBottom(ids) => format!("bottom {}", names(ids)),
             Choice::SurveilGraveyard(ids) => format!("graveyard {}", names(ids)),
+            Choice::Order(ids) => format!("in the order {}", names(ids)),
             Choice::Trigger(i) => {
                 let source = state
                     .pending_triggers
@@ -578,6 +588,11 @@ impl Decision {
         let Some(c) = self.options.get(i) else {
             return String::new();
         };
+        // The current order is the first option.
+        if let (DecisionKind::ScryOrder { .. }, Choice::Order(ids), 0) = (self.kind, c, i) {
+            let names: Vec<&str> = ids.iter().map(|id| state.name_of(*id)).collect();
+            return format!("keep the current order: {}", names.join(", "));
+        }
         if let (DecisionKind::ChooseMode { spell }, Choice::Mode(m)) = (self.kind, c)
             && let Some(mode) = state.modes_of(spell).and_then(|ms| ms.get(*m))
             && !mode.text.is_empty()
@@ -666,6 +681,12 @@ impl Decision {
             K::Surveil { count } => {
                 format!("Surveil {count}: choose the cards to put into your graveyard.")
             }
+            K::ScryOrder { bottom: true } => "Choose the order of the cards going to the bottom \
+                of the library, the first named nearest the top."
+                .into(),
+            K::ScryOrder { bottom: false } => "Choose the order of the cards going back on top \
+                of the library, the first named on top."
+                .into(),
             K::ChooseColor => "Choose a color.".into(),
             K::ChooseType => "Choose a type.".into(),
             K::Edict => "Choose a permanent to sacrifice.".into(),

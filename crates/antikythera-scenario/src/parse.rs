@@ -1004,10 +1004,29 @@ fn parse_action(line: &mut Line, illegal: bool) -> Result<ScriptedAction, ParseE
                     }
                 }
             }
+            let in_order = line.peek_ident("in");
+            if in_order {
+                line.pos += 1;
+                line.keyword("order")?;
+            }
+            let mut top = Vec::new();
+            if line.peek_ident("top") {
+                line.pos += 1;
+                loop {
+                    top.push(line.string()?);
+                    if line.peek() == Some(&Tok::Comma) {
+                        line.pos += 1;
+                    } else {
+                        break;
+                    }
+                }
+            }
             (
                 Action::Down {
                     surveil: verb == "surveil",
                     cards,
+                    in_order,
+                    top,
                 },
                 None,
             )

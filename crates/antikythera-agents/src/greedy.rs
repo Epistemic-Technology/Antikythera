@@ -327,7 +327,8 @@ impl GreedyAgent {
         match d.kind {
             DecisionKind::Mulligan => Self::best_by(d, |c| i64::from(*c == Choice::Keep)),
             // "You may": yes (the first option).
-            // Scry keeps, surveil keeps, and a counter's ransom is paid.
+            // Scry keeps, surveil keeps (in their order), and a counter's
+            // ransom is paid.
             DecisionKind::Bottom
             | DecisionKind::AssignCombatDamage { .. }
             | DecisionKind::OrderTriggers
@@ -336,6 +337,7 @@ impl GreedyAgent {
             | DecisionKind::CastFromExile { .. }
             | DecisionKind::Scry { .. }
             | DecisionKind::Surveil { .. }
+            | DecisionKind::ScryOrder { .. }
             | DecisionKind::ChooseColor
             | DecisionKind::ChooseType
             | DecisionKind::SearchLibrary
