@@ -909,12 +909,27 @@ impl Fmt {
                 // `all Aura attached to target creature`: the target is
                 // declared inside the group's filter.
                 let attached = self.groups.get(usize::from(i)).and_then(|f| f.attached_to);
-                match attached {
-                    Some(crate::ast::AttachedRef::Target(n)) if !self.mentioned[n] => {
+                // `all creature blocking or blocked by target creature`
+                // (Trial // Error) likewise.
+                let blocked = self.groups.get(usize::from(i)).and_then(|grp| {
+                    match grp.blocked_with.as_ref().map(|hist| &hist.other) {
+                        Some(crate::ast::BlockHistOther::Target(tn)) => Some(*tn),
+                        _ => None,
+                    }
+                });
+                match (attached, blocked) {
+                    (Some(crate::ast::AttachedRef::Target(n)), _) if !self.mentioned[n] => {
                         let declared = self.recipient(Recipient::Target(n), targets);
                         text.replace(
                             &format!("attached to target {}", n + 1),
                             &format!("attached to {declared}"),
+                        )
+                    }
+                    (_, Some(tn)) if !self.mentioned[tn] => {
+                        let declared = self.recipient(Recipient::Target(tn), targets);
+                        text.replace(
+                            &format!("blocked by target {}", tn + 1),
+                            &format!("blocked by {declared}"),
                         )
                     }
                     _ => text,
@@ -3744,6 +3759,12 @@ impl Fmt {
             Effect::CantAttackThisTurn { who } => {
                 format!("{} can't attack this turn", self.recipient(*who, t))
             }
+            Effect::CreaturesCantAttackThisTurn { who } => {
+                format!(
+                    "creatures of {} can't attack this turn",
+                    self.recipient(*who, t)
+                )
+            }
             Effect::CantAttackYouThisTurn { who } => format!(
                 "{} can't attack you or planeswalkers this turn",
                 self.recipient(*who, t)
@@ -4179,6 +4200,30 @@ impl Fmt {
             Effect::ExtraLandPlays(n) => format!("play {n} additional land this turn"),
             Effect::FaceDownSpellsLess(n) => {
                 format!("face-down spells cost {{{n}}} less this turn")
+            }
+            Effect::AttackDemand {
+                who,
+                of_player,
+                aim,
+                span,
+            } => {
+                use antikythera_core::card::{DemandAim, DemandSpan};
+                let who = match who {
+                    None => "opponent creatures".to_string(),
+                    Some(rec) if *of_player => format!("creatures of {}", self.recipient(*rec, t)),
+                    Some(rec) => self.recipient(*rec, t),
+                };
+                let aim = match aim {
+                    DemandAim::You => "you",
+                    DemandAim::Source => "this",
+                    DemandAim::Any => "any",
+                };
+                let span = match span {
+                    DemandSpan::ThisTurn => "this turn",
+                    DemandSpan::NextTurn => "next turn",
+                    DemandSpan::UntilYourNextTurn => "until your next turn",
+                };
+                format!("demand {who} attack {aim} {span}")
             }
             Effect::Goad { what, spelled } => format!(
                 "goad {}{}",
@@ -9288,6 +9333,33 @@ fn static_subject(f: &Filter) -> String {
 }
 
 #[allow(clippy::too_many_lines)] // one arm per filter word
+/// `Filter::blocked_with` as written.
+fn block_hist(b: &crate::ast::BlockHist) -> String {
+    use crate::ast::BlockHistOther as O;
+    use antikythera_core::card::{BlockWhen, CombatWith};
+    let other = match &b.other {
+        O::Kind(k) => filter(k),
+        O::It => "it".to_string(),
+        O::OneOfThose => "one of those creatures".to_string(),
+        O::Target(n) => format!("target {}", n + 1),
+        O::ThatTarget(n) => format!("that target {}", n + 1),
+    };
+    let when = match b.when {
+        BlockWhen::Now => "",
+        BlockWhen::ThisCombat => " this combat",
+        BlockWhen::ThisTurn => " this turn",
+    };
+    match (b.when, b.side, &b.other) {
+        (BlockWhen::Now, _, _) => format!("blocking or blocked by {other}"),
+        (_, CombatWith::BlockedBy, O::It) => format!("it blocked{when}"),
+        (_, CombatWith::BlockingOrBlockedBy, _) => {
+            format!("that blocked or was blocked by {other}{when}")
+        }
+        (_, CombatWith::BlockedBy, _) => format!("that was blocked by {other}{when}"),
+        _ => format!("that blocked {other}{when}"),
+    }
+}
+
 pub fn filter(f: &Filter) -> String {
     // `creature except for creature you control with flying` (Flame Sweep).
     if let Some(k) = f.except_yours_with {
@@ -9999,6 +10071,9 @@ fn filter_one(f: &Filter) -> String {
             }
             .to_string(),
         );
+    }
+    if let Some(b) = &f.blocked_with {
+        words.push(block_hist(b));
     }
     if f.status.entered_this_turn && f.entered_long {
         words.push("that entered the battlefield this turn".to_string());
@@ -13298,6 +13373,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::UnlockedDoors(n) => format!("{n} unlocked doors"),
         StaticCond::UnlockedDoorNames(n) => format!("{n} unlocked door names"),
         StaticCond::AttackedWith(f) => format!("attacked with {} this turn", filter(f)),
+        StaticCond::ThisAndOthersAttacked(n) => {
+            format!("this and {n} others attacked this combat")
+        }
         StaticCond::AttackedThisCombat(fs) => format!(
             "attacked this combat with {}",
             fs.iter().map(filter).collect::<Vec<_>>().join(" and ")

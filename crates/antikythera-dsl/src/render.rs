@@ -3972,7 +3972,31 @@ impl<'a> Ctx<'a> {
                 format!("{phrase} attached to that {}", self.target_noun[n])
             }
             Some(AttachedRef::TriggeringObject) => format!("{phrase} attached to that creature"),
-            _ => phrase,
+            _ => match f.blocked_with.as_ref() {
+                // "creatures blocking or blocked by target creature",
+                // "creatures that were blocked by that creature this
+                // combat".
+                Some(
+                    b @ crate::ast::BlockHist {
+                        other: crate::ast::BlockHistOther::Target(n),
+                        ..
+                    },
+                ) => {
+                    let what = self.obj(Recipient::Target(*n));
+                    format!("{phrase} {}", block_hist_text(b, &what, true))
+                }
+                Some(
+                    b @ crate::ast::BlockHist {
+                        other: crate::ast::BlockHistOther::ThatTarget(n),
+                        ..
+                    },
+                ) => {
+                    self.target_mentioned[*n] = true;
+                    let what = format!("that {}", self.target_noun[*n]);
+                    format!("{phrase} {}", block_hist_text(b, &what, true))
+                }
+                _ => phrase,
+            },
         }
     }
 
@@ -6408,6 +6432,21 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             crate::ast::CombatRef::CrewedByThis => write!(s, " crewed by {this} this turn"),
         };
     }
+    // "that blocked or was blocked by a Zombie this turn" (Time to
+    // Reflect), "that blocked or were blocked by it this turn" (Gaze of
+    // the Gorgon), "it blocked this turn" (Defiant Vanguard); one naming a
+    // target is printed with the group (`attached_phrase`).
+    if let Some(b) = &f.blocked_with {
+        let other = match &b.other {
+            crate::ast::BlockHistOther::Kind(k) => Some(filter_a(k, card)),
+            crate::ast::BlockHistOther::It => Some("it".to_string()),
+            crate::ast::BlockHistOther::OneOfThose => Some("one of those creatures".to_string()),
+            _ => None,
+        };
+        if let Some(other) = other {
+            let _ = write!(s, " {}", block_hist_text(b, &other, plural_form));
+        }
+    }
     // "creatures that don't have a name" (CR 708.2a).
     if f.status.nameless {
         that(
@@ -7664,6 +7703,28 @@ fn hand_exile_text(cost: &crate::ast::Cost, card: &Card) -> String {
         format!("{} {kind}cards", count_words(n, "a"))
     };
     format!("exile {what} from your hand")
+}
+
+/// A filter's `blocked_with` with the other creature printed `other`.
+fn block_hist_text(b: &crate::ast::BlockHist, other: &str, plural: bool) -> String {
+    use antikythera_core::card::{BlockWhen, CombatWith};
+    let when = match b.when {
+        BlockWhen::Now => "",
+        BlockWhen::ThisCombat => " this combat",
+        BlockWhen::ThisTurn => " this turn",
+    };
+    let was = if plural { "were" } else { "was" };
+    match (b.when, b.side, &b.other) {
+        (BlockWhen::Now, _, _) => format!("blocking or blocked by {other}"),
+        (_, CombatWith::BlockedBy, crate::ast::BlockHistOther::It) => {
+            format!("it blocked{when}")
+        }
+        (_, CombatWith::BlockingOrBlockedBy, _) => {
+            format!("that blocked or {was} blocked by {other}{when}")
+        }
+        (_, CombatWith::BlockedBy, _) => format!("that {was} blocked by {other}{when}"),
+        _ => format!("that blocked {other}{when}"),
+    }
 }
 
 fn filter_a(f: &Filter, card: &Card) -> String {
@@ -13714,6 +13775,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::CantAttackThisTurn { who } => {
             let s = ctx.subj(*who);
             Clause::with_subject(*who, s, "can't attack this turn".to_string())
+        }
+        // "creatures that player controls can't attack this turn" (Oriss,
+        // Samite Guardian).
+        Effect::CreaturesCantAttackThisTurn { who } => {
+            let p = match *who {
+                Recipient::Target(n) | Recipient::ThatTarget(n) if ctx.target_mentioned[n] => {
+                    "that player".to_string()
+                }
+                r => ctx.obj(r),
+            };
+            Clause::imperative(format!("creatures {p} controls can't attack this turn"))
         }
         Effect::CantAttackYouThisTurn { who } => {
             let s = ctx.subj(*who);
@@ -19899,6 +19971,52 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::Goad { what, .. } => {
             let o = ctx.obj(*what);
             Clause::imperative(format!("goad {o}"))
+        }
+        // CR 508.1d.
+        Effect::AttackDemand {
+            who,
+            of_player,
+            aim,
+            span,
+        } => {
+            use antikythera_core::card::{DemandAim, DemandSpan};
+            let aim_text = match aim {
+                DemandAim::You => "you".to_string(),
+                DemandAim::Source => this_ref(ctx.card),
+                DemandAim::Any => String::new(),
+            };
+            let text = match (who, *of_player, span) {
+                // "until your next turn, creatures your opponents control
+                // attack each combat if able and attack a player other than
+                // you if able" (Kardur, Doomscourge; in a two-player game
+                // there is no other player).
+                (None, _, _) => "until your next turn, creatures your opponents control attack each combat if able and attack a player other than you if able".to_string(),
+                // "During target opponent's next turn, creatures that
+                // player controls attack Gideon Jura if able."
+                (Some(p), true, DemandSpan::NextTurn) => {
+                    let p = ctx.obj(*p);
+                    format!(
+                        "during {p}'s next turn, creatures that player controls attack {aim_text} if able"
+                    )
+                }
+                (Some(p), true, _) => {
+                    let p = ctx.obj(*p);
+                    format!("creatures {p} controls attack {aim_text} this turn if able")
+                }
+                // "Up to one target creature an opponent controls attacks
+                // Gideon during its controller's next turn if able."
+                (Some(c), false, DemandSpan::NextTurn) => {
+                    let s = ctx.subj(*c);
+                    format!("{s} attacks {aim_text} during its controller's next turn if able")
+                }
+                // "Target creature an opponent controls attacks you this
+                // turn if able." (Alluring Siren).
+                (Some(c), false, _) => {
+                    let s = ctx.subj(*c);
+                    format!("{s} attacks {aim_text} this turn if able")
+                }
+            };
+            Clause::imperative(text)
         }
         // CR 702.84a's replacement, as its own sentence (Whip of Erebos).
         Effect::ExileOnLeave { what, granted } => {
@@ -28964,7 +29082,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 body
             };
-            let t = if *dies_word == crate::ast::DiesWord::Source {
+            let t = if *this_turn
+                && matches!(
+                    trigger,
+                    Trigger::BeginningOfStep {
+                        step: Step::EndOfCombat,
+                        whose: Who::Any,
+                    }
+                ) {
+                // `at end of combat this turn`: "At this turn's next end
+                // of combat" (Gaze of the Gorgon, CR 603.7c: once, and
+                // only this turn).
+                "at this turn's next end of combat".to_string()
+            } else if *dies_word == crate::ast::DiesWord::Source {
                 // "When this artifact leaves the battlefield this turn"
                 // (War Barge).
                 format!(
@@ -30890,6 +31020,14 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                 // "players may play cards they exiled this way, and they
                 // can't play cards from their hand" (Memory Vessel).
                 Some(Join::And) if c.text.starts_with("they can't play cards") => ", and ",
+                // "Target player can't cast spells this turn, and creatures
+                // that player controls can't attack this turn." (Oriss,
+                // Samite Guardian).
+                Some(Join::And | Join::AndRepeat)
+                    if c.text.starts_with("creatures that player controls can't") =>
+                {
+                    ", and "
+                }
                 // "you may have Allies you control gain lifelink until end
                 // of turn, and you may put a +1/+1 counter on this
                 // creature" (Talus Paladin).
@@ -40644,6 +40782,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::AttackedWith(f) => {
             format!("you attacked with {} this turn", filter_a(f, card))
         }
+        StaticCond::ThisAndOthersAttacked(n) => format!(
+            "{} and at least {} other creatures attacked this combat",
+            this_ref(card),
+            count_words(Num::N(*n), "one")
+        ),
         // "if a Pirate and a Vehicle attacked this combat".
         StaticCond::AttackedThisCombat(fs) => format!(
             "{} attacked this combat",

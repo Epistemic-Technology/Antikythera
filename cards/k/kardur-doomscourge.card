@@ -1,0 +1,8 @@
+card "Kardur, Doomscourge" {
+  oracle_id bc14356c-3a1a-47af-9a6e-2b449de0331f
+  cost {2}{B}{R}
+  type Legendary Creature — Demon Berserker
+  pt 4/3
+  triggered when this enters: demand opponent creatures attack any until your next turn
+  triggered whenever an attacking creature dies: each opponent loses 1 life and you gain 1 life
+}

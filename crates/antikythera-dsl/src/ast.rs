@@ -2442,6 +2442,10 @@ pub struct Filter {
     /// `blocking this`, `blocked by this`, `blocked by it`, `blocking or
     /// blocked by this` (`ObjFilter::combat_with`).
     pub combat_with: Option<CombatRef>,
+    /// `that blocked or was blocked by Zombie this turn`, `it blocked this
+    /// turn`, `that was blocked by that target 1 this combat`, `blocking
+    /// or blocked by target creature` (`ObjFilter::blocked_with`).
+    pub blocked_with: Option<BlockHist>,
     /// `that player controls` / `from that player's graveyard` (the
     /// triggering player), `that target 1 player controls` (the 1st
     /// target's controller), all printed "that player" (`ObjFilter::that_player`).
@@ -2867,6 +2871,35 @@ pub enum CombatRef {
     /// `crewed by this`: "crewed by this creature this turn" (CR 702.122;
     /// a Vehicle the source crewed, Balthier and Fran).
     CrewedByThis,
+}
+
+/// A filter's block with another creature (`Filter::blocked_with`).
+#[derive(Clone, Eq, PartialEq, Debug)]
+pub struct BlockHist {
+    /// `Blocking`: the object blocked the other; `BlockedBy`: the other
+    /// blocked it; `BlockingOrBlockedBy`: either.
+    pub side: antikythera_core::card::CombatWith,
+    pub other: BlockHistOther,
+    pub when: antikythera_core::card::BlockWhen,
+}
+
+/// The other creature of a `BlockHist`.
+#[derive(Clone, Eq, PartialEq, Debug)]
+pub enum BlockHistOther {
+    /// Any creature of this kind as the block began (`Zombie`,
+    /// `legendary creature`): types, supertypes and one subtype only.
+    Kind(Box<Filter>),
+    /// `it`: the object a delayed trigger is about, else the source.
+    It,
+    /// `one of those creatures`: in a delayed trigger about each of
+    /// several targets, the one it is about ("each creature that was
+    /// blocked by one of those creatures this turn", Triton Tactics: the
+    /// triggers together cover them all). Otherwise as `It`.
+    OneOfThose,
+    /// `target 1` (declared here on first mention, "target creature").
+    Target(usize),
+    /// `that target 1`: "that creature".
+    ThatTarget(usize),
 }
 
 /// What a filter's objects must be attached to.
@@ -5748,6 +5781,12 @@ pub enum StaticCond {
     /// filter, one of your creatures declared as an attacker in the
     /// current combat matches it (one creature may match several).
     AttackedThisCombat(Vec<Filter>),
+    /// `this and 2 others attacked this combat`: "Kytheon and at least
+    /// two other creatures attacked this combat" (Kytheon, Hero of
+    /// Akros): the source and at least N other creatures declared as
+    /// attackers in the current combat, those since gone included and
+    /// those put onto the battlefield attacking not (its ruling).
+    ThisAndOthersAttacked(u32),
     /// `entered another Knight this turn`: "another Knight entered the
     /// battlefield under your control this turn" (judged as it is or as it
     /// last existed); `had another creature enter this turn`: "you had
@@ -9598,6 +9637,17 @@ pub enum Effect {
         what: Recipient,
         spelled: bool,
     },
+    /// `demand <who> attack <you | this | any> <this turn | next turn |
+    /// until your next turn>`: an attack requirement
+    /// (`antikythera_core::card::Effect::AttackDemand`). `who` is a
+    /// creature, `creatures of <player>` (`of_player`), or `opponent
+    /// creatures` (`None`).
+    AttackDemand {
+        who: Option<Recipient>,
+        of_player: bool,
+        aim: antikythera_core::card::DemandAim,
+        span: antikythera_core::card::DemandSpan,
+    },
     /// `leaving exiles it`: "If it would leave the battlefield, exile it
     /// instead of putting it anywhere else." (CR 702.84a's replacement).
     /// `leaving exiles target 1 granted`: "It gains \"If this creature
@@ -11492,6 +11542,12 @@ pub enum Effect {
     /// `they can't attack this turn`: "they can't attack this turn" (Peace
     /// in Our Time).
     CantAttackThisTurn {
+        who: Recipient,
+    },
+    /// `creatures of target 1 can't attack this turn`: "creatures that
+    /// player controls can't attack this turn" (Oriss, Samite Guardian):
+    /// `CantAttackThisTurn` about a player named before.
+    CreaturesCantAttackThisTurn {
         who: Recipient,
     },
     /// `owner may top target 1 dealing 2 damage else bottom`: "Its owner

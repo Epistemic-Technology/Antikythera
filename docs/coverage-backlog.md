@@ -403,11 +403,17 @@ open faults are in `KNOWN-ISSUES.md`.
   target); All Will Be One ("opponent, creature or planeswalker"); Price of
   Betrayal (permanent or opponent); Cautery Sliver ("target player,
   planeswalker, or Sliver creature").
-- **Targets chosen by combat history.** [5] A target filter on what the
-  creature did or had done to it in combat this turn: "blocked or was blocked
-  by a Zombie this turn", "attacked or blocked this turn". Cards: Time to
-  Reflect; You Cannot Pass!; Gaze of the Gorgon; Trial // Error; Triton
-  Tactics.
+- **Targets chosen by combat history.** [1] A target filter on what the
+  creature did or had done to it in combat this turn. The blocks are now in
+  (`that blocked or was blocked by Zombie this turn`, `ObjFilter::
+  blocked_with`). Triton Tactics gates (`delayed targets 1 to 2: at end of
+  combat this turn, tap each single creature that was blocked by one of those
+  creatures this turn, and it doesn't untap next untap step`) but the `it`
+  of "and it doesn't untap" is the object the delayed trigger is about, not
+  each tapped creature, so the attacker untaps; `those creatures` prints a
+  sentence of its own and is the creatures tapped this way (an attacker
+  already tapped is left out). Needs `it` after a group in the same sentence
+  to name each member. Cards: Triton Tactics.
 - **Targeting bans on groups.** [5] A group of objects can't be targeted.
   Cards: Dense Foliage; Spellbane Centaur; Bartel Runeaxe; Lurker; Autumn
   Willow.
@@ -1338,25 +1344,24 @@ open faults are in `KNOWN-ISSUES.md`.
   Air Nomad Student; Aggression; Angel's Trumpet; Wolverine, Best There Is;
   Sea Troll; Heat Stroke; Thijarian Witness; Mongrel Pack; Boxing Ring; Shape
   of the Wiitigo (since your last upkeep); Intrepid Ace.
-- **Forced attacks aimed at a player or planeswalker, or for a set time.** [9]
-  A creature must attack a named player or planeswalker, not merely attack, or
-  the requirement lasts for one combat. Cards: Alluring Siren; Public Enemy
-  ("attack <a player> each combat"); Gideon Jura (this planeswalker); Kardur,
-  Doomscourge ("a player other than you" until your next turn); Trove of
-  Temptation; Sizzling Soloist (during the next combat); Silver Surfer,
-  Galactus's Herald; The Brothers' War; Galactus, Devourer of Worlds.
+- **Forced attacks aimed at a player or planeswalker, or for a set time.** [6]
+  Requirements a resolving ability leaves are in (`demand ... attack you|this|any
+  this turn|next turn|until your next turn`, `GameState::attack_demands`);
+  what is left are static ones on an Aura or Equipment, one-combat spans and
+  choices. Cards: Public Enemy ("attack <a player> each combat", a static on
+  an Aura); Trove of Temptation (static); Sizzling Soloist (during the next
+  combat); Silver Surfer, Galactus's Herald; The Brothers' War; Galactus,
+  Devourer of Worlds.
 - **Attack taxes for a turn or with a filter.** [9] Cards: War Tax; War
   Cadence; Forbidding Spirit; Nils, Discipline Enforcer; Elephant Grass;
   Norn's Annex; Reclamation; Flooded Woodlands; Onakke Oathkeeper.
-- **The creatures a creature blocked or was blocked by.** [8] The relation as
-  a target filter ("that blocked or was blocked by" doesn't parse), as a
-  remembered set for a later effect, as the subject of a static, and with a
-  creature blocking again or a death limited to combat. Cards: Time to Reflect
-  (target filter); You Cannot Pass! (target filter); Triton Tactics ("each
-  creature that was blocked by one of those creatures"); Ride Down (the
-  attackers a destroyed blocker blocked); Cathedral Membrane ("each creature
-  it blocked", "dies during combat"); Defiant Vanguard; Balduvian Warlord (a
-  re-block); Alms Beast (a static over creatures blocking or blocked by it).
+- **The creatures a creature blocked or was blocked by.** [3] The relation
+  itself is in (`it blocked this turn`, `that was blocked by that target 1
+  this combat`, `ObjFilter::blocked_with`); what is left is a creature
+  blocking again and a death limited to combat. Cards: Triton Tactics (see
+  "Targets chosen by combat history"); Cathedral Membrane ("dies during
+  combat"); Balduvian Warlord (removed from combat, then a re-block of an
+  attacker of your choice).
 - **Assign combat damage as though it weren't blocked, or to a creature.** [7]
   Cards: Wolverine, Claws Out; Wolf Pack; Imaryll, Elfhame Elite; Siege
   Behemoth; Deathcoil Wurm; Cunning Giant; Butcher Orgg.
@@ -1373,9 +1378,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Explorer; Ordruun Mentor; Soaring Lightbringer; Long-Range Sensor.
 - **A cap on the number of attackers.** [3] No more than one or two attackers.
   Cards: Crawlspace; Caverns of Despair; Dueling Grounds.
-- **Battalion-style attack triggers with a filter.** [3] "Whenever this and at
+- **Battalion-style attack triggers with a filter.** [2] "Whenever this and at
   least two other creatures attack" where the other attackers carry a filter.
-  Cards: Kytheon, Hero of Akros; Odric, Master Tactician; Creepy Puppeteer.
+  (`this and 2 others attacked this combat` is in, an intervening-if.) Cards:
+  Odric, Master Tactician; Creepy Puppeteer.
 - **Non-mana attack costs.** [3] A cost to attack that is not mana: returning
   an enchantment, paying life or Phyrexian mana, sacrificing lands. Cards:
   Floodtide Serpent; Norn's Annex; Leviathan.
@@ -1409,8 +1415,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Moraug, Fury of Akoum.
 - **A condition that a creature is attacking a battle.** [1] "If it's
   attacking a battle." Cards: Rampaging Geoderm.
-- **"Creatures that player controls can't attack this turn".** [1] An attack
-  ban on a player's creatures set by an effect. Cards: Oriss, Samite Guardian.
 - **"Can't be blocked except by three or more creatures" with a counter
   replacement.** [1] The card also replaces a countered spell's fate. Cards:
   Guile.
@@ -2209,9 +2213,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Earthbender ("cast her"); Kes, Evolving Telepath ("on her"); Fang, Roku's
   Companion; Aberrant Mind Sorcerer; Mishra, Claimed by Gix; Titania, Voice of
   Gaea; Loathsome Troll.
-- **"All" against "each" and plural groups.** [7] *(wording)* The renderer's
+- **"All" against "each" and plural groups.** [6] *(wording)* The renderer's
   quantifier or plural differs from Oracle. Cards: Bedlam ("All creatures" for
-  "Creatures"); Song of Serenity (the same); Alms Beast; Galadriel's
+  "Creatures"); Song of Serenity (the same); Galadriel's
   Dismissal; Vulture, Feathered Fiend ("on each of those creatures"); Jorn,
   God of Winter; Allosaurus Shepherd.
 - **Lists of types.** [8] *(wording)* "X, Y, or Z" printed "X or Y or Z" or

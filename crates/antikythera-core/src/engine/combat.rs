@@ -1122,6 +1122,22 @@ impl GameState {
         // blocking or blocked by a Goblin", Sting, the Glinting Dagger),
         // and the "blocks" triggers below read characteristics.
         self.combat_bump();
+        // The record of the turn's blocks, with the creatures as they are
+        // now blocking (read after the bump).
+        for (blocker, attacker) in &blocks {
+            if let (Some(blocker_c), Some(attacker_c)) = (
+                self.characteristics(*blocker),
+                self.characteristics(*attacker),
+            ) {
+                self.blocks_this_turn.push(crate::state::BlockRecord {
+                    blocker: *blocker,
+                    attacker: *attacker,
+                    combat: self.combats_this_turn,
+                    blocker_c,
+                    attacker_c,
+                });
+            }
+        }
         let mut first = true;
         for (blocker, attacker) in blocks {
             self.first_block_event = first;

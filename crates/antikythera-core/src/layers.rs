@@ -251,6 +251,10 @@ impl Work<'_> {
                     && (!filter.status.not_own
                         || controller.is_some_and(|p| self.state.objects[*id].owner != p))
                     && self.status_ok_working(&rest, *id, c)
+                    // "Creatures blocking or blocked by this creature have
+                    // lifelink." (Alms Beast, CR 509.1g): the combat as it
+                    // is; a change to it bumps the cache (`combat_bump`).
+                    && self.state.combat_with_ok(filter.combat_with, source, *id)
                     // "Each creature that's attacking one of your opponents
                     // has trample." (Oviya): judged for the effect's
                     // controller; only the attack target, no

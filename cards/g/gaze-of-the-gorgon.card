@@ -1,0 +1,6 @@
+card "Gaze of the Gorgon" {
+  oracle_id ec62aed5-b59b-4ba0-b265-a9c2a798ffb3
+  cost {3}{B/G}
+  type Instant
+  spell: regenerate target creature; delayed target 1: at end of combat this turn, destroy all creature that blocked or was blocked by it this turn
+}

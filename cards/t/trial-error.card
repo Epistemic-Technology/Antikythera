@@ -1,0 +1,14 @@
+card "Trial // Error" {
+  oracle_id a40bebe3-6f00-4754-9f70-351055e3b524
+  layout split
+  face "Trial" {
+    cost {W}{U}
+    type Instant
+    spell: return all creature blocking or blocked by target creature to owner's hand
+  }
+  face "Error" {
+    cost {U}{B}
+    type Instant
+    spell: counter target multicolored spell
+  }
+}

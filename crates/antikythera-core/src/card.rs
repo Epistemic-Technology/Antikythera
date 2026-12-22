@@ -1620,6 +1620,15 @@ pub struct ObjFilter {
     /// elsewhere, or once the source has left the battlefield (its last
     /// known information, CR 113.7a), it doesn't restrict.
     pub combat_with: Option<CombatWith>,
+    /// "that blocked or was blocked by a Zombie this turn", "creatures it
+    /// blocked this turn", "creatures that were blocked by that creature
+    /// this combat", "creatures blocking or blocked by target creature":
+    /// a block between the object and another creature, read from the
+    /// turn's record of declared blocks (`GameState::blocks_this_turn`).
+    /// Against a kind it is judged by `GameState::status_ok`; against a
+    /// particular object, only for an effect's group.
+    #[serde(default)]
+    pub blocked_with: Option<BlockedWith>,
     /// "target creature that player controls", "target card from that
     /// player's graveyard": a target controlled (in a graveyard, owned) by
     /// the triggering player or by an earlier target's controller.
@@ -1720,6 +1729,81 @@ pub enum ThatPlayer {
     /// each creature that player controls", Canker Abomination). Judged
     /// for an effect's groups and counts.
     Chosen,
+}
+
+/// A filter's `blocked_with`: which side of a block the object was on,
+/// what was on the other side, and when (CR 509.1).
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub struct BlockedWith {
+    /// `Blocking`: the object blocked the other creature; `BlockedBy`: the
+    /// other creature blocked it; `BlockingOrBlockedBy`: either.
+    pub side: CombatWith,
+    pub other: BlockOther,
+    pub when: BlockWhen,
+}
+
+/// The other creature of a `BlockedWith`.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum BlockOther {
+    /// Any creature that had these types as the block began ("only cares
+    /// that the second creature was a Zombie at the moment it blocked or
+    /// became blocked", Time to Reflect's ruling).
+    Kind {
+        supertypes: SupertypeSet,
+        types: TypeSet,
+        subtype: Option<Subtype>,
+    },
+    /// A particular creature, even one that has since left the
+    /// battlefield (Gaze of the Gorgon's ruling).
+    Of(AttachedTo),
+}
+
+/// When a `BlockedWith`'s block happened.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum BlockWhen {
+    /// It is blocking or blocked now (CR 506.4: still in combat).
+    Now,
+    /// It was declared this combat ("this combat").
+    ThisCombat,
+    /// It was declared this turn ("this turn").
+    ThisTurn,
+}
+
+/// Whose creatures an `Effect::AttackDemand` binds.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum DemandWho {
+    /// The creature recipient.
+    Creature(Recipient),
+    /// The creatures the player recipient controls.
+    CreaturesOf(Recipient),
+    /// The creatures each opponent of the controller controls.
+    Opponents,
+}
+
+/// What an `Effect::AttackDemand`'s creatures must attack, if able.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum DemandAim {
+    /// Anything ("attack each combat if able").
+    Any,
+    /// The demand's controller, not their planeswalkers ("attacks you",
+    /// Alluring Siren's ruling).
+    You,
+    /// The source, a planeswalker ("attack Gideon Jura").
+    Source,
+}
+
+/// When an `Effect::AttackDemand` applies.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum DemandSpan {
+    /// "this turn".
+    ThisTurn,
+    /// "during target opponent's next turn", "during its controller's
+    /// next turn": the next turn of the player whose creatures it binds
+    /// (for one creature, of whoever controls it as that turn begins),
+    /// each of its combats.
+    NextTurn,
+    /// "until your next turn": until the controller's next turn begins.
+    UntilYourNextTurn,
 }
 
 /// How an object a filter matches must be in combat with the source.
@@ -2954,6 +3038,7 @@ impl ObjFilter {
             || self.status.any()
             || self.name_unlike.is_some()
             || self.name_like.is_some()
+            || self.blocked_with.is_some()
     }
 }
 
@@ -9484,6 +9569,21 @@ pub enum Effect {
     /// than the controller if able.
     Goad {
         what: Recipient,
+    },
+    /// An attack requirement (CR 508.1d) made by a resolving spell or
+    /// ability, kept in `GameState::attack_demands`: "Target creature an
+    /// opponent controls attacks you this turn if able." (Alluring Siren),
+    /// "During target opponent's next turn, creatures that player controls
+    /// attack Gideon Jura if able.", "until your next turn, creatures your
+    /// opponents control attack each combat if able ..." (Kardur,
+    /// Doomscourge). A player's creatures are those they control as
+    /// attackers are declared, so ones that come later are included
+    /// (Gideon Jura's ruling: it states a true thing, it changes no
+    /// characteristics).
+    AttackDemand {
+        who: DemandWho,
+        aim: DemandAim,
+        span: DemandSpan,
     },
     /// "If it would leave the battlefield, exile it instead of putting it
     /// anywhere else" (unearth, CR 702.84a): each recipient on the
@@ -20919,6 +21019,7 @@ impl CardPool {
             || sa.affected.status.attacking_opponent
             || sa.affected.status.attacking_you_player
             || sa.affected.blocking
+            || sa.affected.combat_with.is_some()
             || matches!(sa.condition, Some(
                 StaticCondition::SourceAttacking
                     | StaticCondition::SourceAttackedBattle

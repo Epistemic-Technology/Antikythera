@@ -1,0 +1,6 @@
+card "Ride Down" {
+  oracle_id 9d136448-7331-4a61-b2ad-cfeb23dfa464
+  cost {R}{W}
+  type Instant
+  spell: destroy target blocking creature; all creature that was blocked by that target 1 this combat gains trample
+}

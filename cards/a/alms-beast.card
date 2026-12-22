@@ -1,0 +1,7 @@
+card "Alms Beast" {
+  oracle_id b221939c-93e7-4ffc-b995-5b67e173ee15
+  cost {2}{W}{B}
+  type Creature — Beast
+  pt 6/6
+  static plural creature blocking or blocked by this: has lifelink
+}
