@@ -8513,7 +8513,7 @@ fn token_mode_bullets(modes: &[crate::ast::Mode], ctx: &Ctx) -> (Option<String>,
         .iter()
         .map(|t| {
             ctx.lookup
-                .get(*t)
+                .get(t)
                 .and_then(|d| d.color_indicator.as_ref())
                 .map(|cs| {
                     cs.iter()

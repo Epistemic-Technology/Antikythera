@@ -15664,17 +15664,17 @@ impl P {
                 self.pos += 1;
             }
             let saved = self.subject.take();
-            let mut then = vec![self.sentence()?];
+            let mut won = vec![self.sentence()?];
             // "If you win the flip, exile this permanent and return it to
             // the battlefield ... at the beginning of the next end step."
             // (Frenetic Sliver): a delayed return right after is part of
             // what winning does.
             while self.peek() == Some(&Tok::Semi) && self.word_at(1).as_deref() == Some("delayed") {
                 self.pos += 1;
-                then.push(self.sentence()?);
+                won.push(self.sentence()?);
             }
             self.subject = saved;
-            return Ok(Effect::IfWonFlip(then));
+            return Ok(Effect::IfWonFlip(won));
         }
         // `if source is red, ...` in what a prevention does: "If damage
         // from a red source is prevented this way, ..." (Honorable Passage).
