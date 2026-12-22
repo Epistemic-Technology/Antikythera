@@ -1,0 +1,179 @@
+# Modern cards from the combat backlog (push-combat): the creatures a
+# creature blocked or was blocked by, from the turn's record of blocks.
+
+scenario "Alms Beast: a creature blocking it has lifelink" {
+  battlefield A: "Alms Beast"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Alms Beast"
+  turn 1 B: block "Alms Beast" with "Grizzly Bears"
+  turn 1 declare_blockers A: check has "Grizzly Bears" lifelink
+  run_to turn 1 postcombat_main
+  assert life B 22
+  assert life A 20
+  assert has not "Alms Beast" lifelink
+}
+
+scenario "Alms Beast: a creature in another block has no lifelink" {
+  battlefield A: "Alms Beast", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Alms Beast", "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Grizzly Bears"
+  turn 1 declare_blockers A: check has not "Grizzly Bears" lifelink
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "Time to Reflect exiles a creature a Zombie blocked, after the Zombie died" {
+  battlefield A: "Hill Giant", "Plains"
+  battlefield B: "Walking Corpse", "Grizzly Bears"
+  hand A: "Time to Reflect"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Walking Corpse"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Walking Corpse"
+  illegal turn 1 postcombat_main A: cast "Time to Reflect" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Time to Reflect" targeting "Hill Giant"
+  run_to turn 1 end
+  assert exile A contains "Hill Giant"
+}
+
+scenario "Time to Reflect: a Zombie blocking a non-Zombie is not a target" {
+  battlefield A: "Plains"
+  battlefield B: "Grizzly Bears"
+  battlefield A: "Walking Corpse"
+  hand A: "Time to Reflect"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  turn 2 A: block "Grizzly Bears" with "Walking Corpse"
+  illegal turn 2 declare_blockers A: cast "Time to Reflect" targeting "Walking Corpse"
+  turn 2 declare_blockers A: cast "Time to Reflect" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Grizzly Bears"
+}
+
+scenario "You Cannot Pass! destroys the creature blocking a legendary attacker, not the attacker" {
+  battlefield A: "Grizzly Bears", "Plains"
+  battlefield B: "Isamaru, Hound of Konda"
+  hand A: "You Cannot Pass!"
+  start turn 2 B
+  turn 2 B: attack "Isamaru, Hound of Konda"
+  turn 2 A: block "Isamaru, Hound of Konda" with "Grizzly Bears"
+  illegal turn 2 declare_blockers A: cast "You Cannot Pass!" targeting "Isamaru, Hound of Konda"
+  turn 2 declare_blockers A: cast "You Cannot Pass!" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Isamaru, Hound of Konda"
+  assert life A 20
+}
+
+scenario "Gaze of the Gorgon: the regenerated blocker survives and the attacker it blocked is destroyed" {
+  battlefield A: "Grizzly Bears", 4 "Swamp"
+  battlefield B: "Craw Wurm", "Hill Giant"
+  hand A: "Gaze of the Gorgon"
+  start turn 2 B
+  turn 2 B: attack "Craw Wurm", "Hill Giant"
+  turn 2 A: block "Craw Wurm" with "Grizzly Bears"
+  turn 2 declare_blockers A: cast "Gaze of the Gorgon" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Craw Wurm"
+  assert battlefield B contains "Hill Giant"
+  assert life A 17
+}
+
+scenario "Gaze of the Gorgon: cast after combat, the trigger waits for no later turn" {
+  battlefield A: "Grizzly Bears", 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Gaze of the Gorgon"
+  start turn 1 A precombat_main
+  turn 1 postcombat_main A: cast "Gaze of the Gorgon" targeting "Grizzly Bears"
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Defiant Vanguard: dead in combat, it still destroys the creature it blocked" {
+  battlefield A: "Defiant Vanguard"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 A: block "Hill Giant" with "Defiant Vanguard"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Defiant Vanguard"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Defiant Vanguard: blocking a smaller creature, both are destroyed" {
+  battlefield A: "Defiant Vanguard"
+  battlefield B: "Llanowar Elves"
+  start turn 2 B
+  turn 2 B: attack "Llanowar Elves"
+  turn 2 A: block "Llanowar Elves" with "Defiant Vanguard"
+  run_to turn 2 combat_damage
+  assert battlefield A contains "Defiant Vanguard"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Defiant Vanguard"
+  assert graveyard B contains "Llanowar Elves"
+}
+
+scenario "Defiant Vanguard finds a Rebel" {
+  battlefield A: "Defiant Vanguard", 5 "Plains"
+  library A: "Defiant Vanguard", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Defiant Vanguard"
+  turn 1 A: choose "Defiant Vanguard"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Defiant Vanguard"
+}
+
+scenario "Ride Down: the blocker is destroyed and the creature it blocked tramples over" {
+  battlefield A: "Craw Wurm", "Hill Giant", "Mountain", "Plains"
+  battlefield B: "Grizzly Bears", "Savannah Lions"
+  hand A: "Ride Down"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Craw Wurm", "Hill Giant"
+  turn 1 B: block "Craw Wurm" with "Grizzly Bears"
+  turn 1 B: block "Hill Giant" with "Savannah Lions"
+  turn 1 declare_blockers A: cast "Ride Down" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert has "Craw Wurm" trample
+  assert has not "Hill Giant" trample
+  assert life B 14
+}
+
+scenario "Trial returns every creature blocking the target" {
+  battlefield A: "Craw Wurm", "Plains", "Island"
+  battlefield B: "Grizzly Bears", "Savannah Lions", "Hill Giant"
+  hand A: "Trial // Error"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Grizzly Bears"
+  turn 1 B: block "Craw Wurm" with "Savannah Lions"
+  turn 1 declare_blockers A: cast "Trial" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert hand B contains "Savannah Lions"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Craw Wurm"
+}
+
+scenario "Error counters a multicolored spell" {
+  battlefield A: "Island", "Swamp", "Grizzly Bears"
+  battlefield B: "Mountain", "Plains"
+  hand A: "Trial // Error"
+  hand B: "Lightning Helix"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Helix" targeting "Grizzly Bears"
+  turn 2 A: cast "Error" targeting "Lightning Helix"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Lightning Helix"
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 20
+}

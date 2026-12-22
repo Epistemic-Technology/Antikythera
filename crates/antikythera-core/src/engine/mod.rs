@@ -640,6 +640,7 @@ impl GameState {
             battle_attackers_this_turn: Vec::new(),
             attacked_last_turn: Vec::new(),
             blockers_this_turn: Vec::new(),
+            blocks_this_turn: Vec::new(),
             dealt_damage_this_turn: Vec::new(),
             damaged_players_this_turn: Vec::new(),
             combat_damaged_players_this_turn: Vec::new(),
@@ -5426,6 +5427,7 @@ impl GameState {
             self.modes_chosen.retain(|e| !e.3);
             self.record_attacked_last_turn();
             self.blockers_this_turn.clear();
+            self.blocks_this_turn.clear();
             self.targeted_by_controller.clear();
             self.dealt_damage_this_turn.clear();
             self.damaged_players_this_turn.clear();

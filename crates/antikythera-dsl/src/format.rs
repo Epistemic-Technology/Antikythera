@@ -907,12 +907,27 @@ impl Fmt {
                 // `all Aura attached to target creature`: the target is
                 // declared inside the group's filter.
                 let attached = self.groups.get(usize::from(i)).and_then(|f| f.attached_to);
-                match attached {
-                    Some(crate::ast::AttachedRef::Target(n)) if !self.mentioned[n] => {
+                // `all creature blocking or blocked by target creature`
+                // (Trial // Error) likewise.
+                let blocked = self.groups.get(usize::from(i)).and_then(|f| {
+                    match f.blocked_with.as_ref().map(|b| &b.other) {
+                        Some(crate::ast::BlockHistOther::Target(n)) => Some(*n),
+                        _ => None,
+                    }
+                });
+                match (attached, blocked) {
+                    (Some(crate::ast::AttachedRef::Target(n)), _) if !self.mentioned[n] => {
                         let declared = self.recipient(Recipient::Target(n), targets);
                         text.replace(
                             &format!("attached to target {}", n + 1),
                             &format!("attached to {declared}"),
+                        )
+                    }
+                    (_, Some(n)) if !self.mentioned[n] => {
+                        let declared = self.recipient(Recipient::Target(n), targets);
+                        text.replace(
+                            &format!("blocked by target {}", n + 1),
+                            &format!("blocked by {declared}"),
                         )
                     }
                     _ => text,
@@ -9280,6 +9295,33 @@ fn static_subject(f: &Filter) -> String {
 }
 
 #[allow(clippy::too_many_lines)] // one arm per filter word
+/// `Filter::blocked_with` as written.
+fn block_hist(b: &crate::ast::BlockHist) -> String {
+    use crate::ast::BlockHistOther as O;
+    use antikythera_core::card::{BlockWhen, CombatWith};
+    let other = match &b.other {
+        O::Kind(k) => filter(k),
+        O::It => "it".to_string(),
+        O::OneOfThose => "one of those creatures".to_string(),
+        O::Target(n) => format!("target {}", n + 1),
+        O::ThatTarget(n) => format!("that target {}", n + 1),
+    };
+    let when = match b.when {
+        BlockWhen::Now => "",
+        BlockWhen::ThisCombat => " this combat",
+        BlockWhen::ThisTurn => " this turn",
+    };
+    match (b.when, b.side, &b.other) {
+        (BlockWhen::Now, _, _) => format!("blocking or blocked by {other}"),
+        (_, CombatWith::BlockedBy, O::It) => format!("it blocked{when}"),
+        (_, CombatWith::BlockingOrBlockedBy, _) => {
+            format!("that blocked or was blocked by {other}{when}")
+        }
+        (_, CombatWith::BlockedBy, _) => format!("that was blocked by {other}{when}"),
+        _ => format!("that blocked {other}{when}"),
+    }
+}
+
 pub fn filter(f: &Filter) -> String {
     // `creature except for creature you control with flying` (Flame Sweep).
     if let Some(k) = f.except_yours_with {
@@ -9991,6 +10033,9 @@ fn filter_one(f: &Filter) -> String {
             }
             .to_string(),
         );
+    }
+    if let Some(b) = &f.blocked_with {
+        words.push(block_hist(b));
     }
     if f.status.entered_this_turn && f.entered_long {
         words.push("that entered the battlefield this turn".to_string());

@@ -1118,6 +1118,20 @@ impl GameState {
                 self.blockers_this_turn.push(*b);
             }
         }
+        for (blocker, attacker) in &blocks {
+            if let (Some(blocker_c), Some(attacker_c)) = (
+                self.characteristics(*blocker),
+                self.characteristics(*attacker),
+            ) {
+                self.blocks_this_turn.push(crate::state::BlockRecord {
+                    blocker: *blocker,
+                    attacker: *attacker,
+                    combat: self.combats_this_turn,
+                    blocker_c,
+                    attacker_c,
+                });
+            }
+        }
         // Blocking status feeds statics ("as long as equipped creature is
         // blocking or blocked by a Goblin", Sting, the Glinting Dagger),
         // and the "blocks" triggers below read characteristics.

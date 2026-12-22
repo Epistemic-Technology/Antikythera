@@ -1,0 +1,8 @@
+card "Defiant Vanguard" {
+  oracle_id 680766e2-637b-40bc-a15f-0b4dc55bd619
+  cost {2}{W}
+  type Creature — Human Rebel
+  pt 2/2
+  triggered when this blocks: delayed this: at end of combat, destroy it and all creature it blocked this turn
+  activated {5}, {T}: search Rebel permanent card with mana value 4 or less to battlefield
+}

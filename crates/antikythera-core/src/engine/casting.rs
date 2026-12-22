@@ -20538,6 +20538,36 @@ impl GameState {
 
     /// What a filter's "attached to" names as `ctx`'s effects resolve: the
     /// source, what it's attached to, or a target still legal.
+    /// `ObjFilter::blocked_with` against a particular creature
+    /// (`BlockOther::Of`), named by the effect: the source, a target, or
+    /// the object a delayed trigger is about, even one that has since
+    /// left the battlefield ("It doesn't matter whether the targeted
+    /// creature is still on the battlefield", Gaze of the Gorgon).
+    fn block_anchor_ok(&self, f: &crate::card::ObjFilter, ctx: &EffectCtx, id: ObjId) -> bool {
+        use crate::card::{AttachedTo, BlockOther};
+        let Some(bw) = f.blocked_with else {
+            return true;
+        };
+        let BlockOther::Of(a) = bw.other else {
+            return true;
+        };
+        let other = match a {
+            AttachedTo::Source => Some(ctx.source),
+            AttachedTo::SourceHost => self
+                .objects
+                .get(ctx.source)
+                .and_then(|o| o.attached_to)
+                .or_else(|| self.lki.get(&ctx.source)?.object.attached_to),
+            AttachedTo::Target(n) => match ctx.targets.get(usize::from(n)) {
+                Some(Target::Object(t)) => Some(*t),
+                _ => None,
+            },
+            AttachedTo::TriggeringObject => ctx.trigger_obj.or(Some(ctx.source)),
+            AttachedTo::Controller => None,
+        };
+        other.is_some_and(|o| self.blocked_with_ok(bw, id, Some(o)))
+    }
+
     fn attached_host(&self, ctx: &EffectCtx, a: crate::card::AttachedTo) -> Option<ObjId> {
         use crate::card::AttachedTo;
         match a {
@@ -20676,6 +20706,7 @@ impl GameState {
                         filter.matches(*id, o.controller, &c, source, Some(ctx.controller))
                     }) && self.status_ok(filter, *id)
                         && self.combat_with_ok(filter.combat_with, source, *id)
+                        && self.block_anchor_ok(filter, ctx, *id)
                         && self.chosen_ok(filter, *id)
                         && (!filter.status.player_quals()
                             || self.player_quals_ok(&filter.status, *id, ctx.controller))

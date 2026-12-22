@@ -3178,6 +3178,29 @@ impl Compiler<'_> {
                     CombatRef::CrewedByThis => CombatWith::CrewedBy,
                 }
             }),
+            blocked_with: f.blocked_with.as_ref().map(|b| {
+                use crate::ast::BlockHistOther as O;
+                use antikythera_core::card::{AttachedTo, BlockOther, BlockedWith};
+                let other = match &b.other {
+                    O::Kind(k) => {
+                        let k = self.filter(k);
+                        BlockOther::Kind {
+                            supertypes: k.supertypes,
+                            types: k.types,
+                            subtype: k.subtypes.iter().next().copied(),
+                        }
+                    }
+                    O::It | O::OneOfThose => BlockOther::Of(AttachedTo::TriggeringObject),
+                    O::Target(n) | O::ThatTarget(n) => BlockOther::Of(AttachedTo::Target(
+                        u8::try_from(target_index(self.tmap, *n)).unwrap_or(u8::MAX),
+                    )),
+                };
+                BlockedWith {
+                    side: b.side,
+                    other,
+                    when: b.when,
+                }
+            }),
             // "for each creature target opponent controls" after "If this
             // spell was kicked, instead" (Mirror Universe Intrusion): the
             // player target's index in the engine's list.
@@ -13202,11 +13225,19 @@ impl Compiler<'_> {
                     (filter, condition)
                 };
                 // "Creatures blocking or blocked by this creature have
-                // lifelink." (Alms Beast): the layers don't judge a combat
-                // relation, so the ability would reach every creature.
-                if filter.combat_with.is_some() {
+                // lifelink." (Alms Beast): the layers judge a block with
+                // the source; a crew or saddle relation they don't.
+                if filter.combat_with.is_some_and(|r| {
+                    !matches!(
+                        r,
+                        crate::ast::CombatRef::BlockingThis
+                            | crate::ast::CombatRef::BlockedByThis
+                            | crate::ast::CombatRef::BlockingOrBlockedByThis
+                    )
+                }) || filter.blocked_with.is_some()
+                {
                     return self.err(
-                        "a static ability's subject can't name a combat relation: the layers would ignore it",
+                        "a static ability's subject can't name this combat relation: the layers would ignore it",
                     );
                 }
                 let condition = condition.as_ref().map(|c| self.static_cond(c));

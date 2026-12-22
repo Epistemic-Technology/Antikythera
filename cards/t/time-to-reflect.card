@@ -1,0 +1,6 @@
+card "Time to Reflect" {
+  oracle_id 7ce28a3c-5f93-4434-918e-1e74f9fc71d8
+  cost {W}
+  type Instant
+  spell: exile target creature that blocked or was blocked by Zombie this turn
+}

@@ -33047,6 +33047,100 @@ impl P {
                     f.status.token = Some(w != "nontoken");
                     self.pos += 1;
                 }
+                // "creatures blocking or blocked by target creature"
+                // (Trial // Error): the combat as it is.
+                "blocking"
+                    if f.blocked_with.is_none()
+                        && self.at_words(&["blocking", "or", "blocked", "by", "target"]) =>
+                {
+                    self.pos += 4;
+                    let other = match self.recipient()? {
+                        Recipient::Target(n) => crate::ast::BlockHistOther::Target(n),
+                        _ => return self.fail("expected a target after `blocking or blocked by`"),
+                    };
+                    f.blocked_with = Some(crate::ast::BlockHist {
+                        side: antikythera_core::card::CombatWith::BlockingOrBlockedBy,
+                        other,
+                        when: antikythera_core::card::BlockWhen::Now,
+                    });
+                }
+                // "that blocked or was blocked by a Zombie this turn",
+                // "that was blocked by that creature this combat", "that
+                // blocked it this turn", "creatures it blocked this turn":
+                // from the turn's record of blocks.
+                "that" | "it"
+                    if f.blocked_with.is_none()
+                        && (self.at_words(&["that", "blocked", "or", "was", "blocked", "by"])
+                            || self.at_words(&["that", "was", "blocked", "by"])
+                            || (self.at_words(&["that", "blocked"])
+                                && !self.at_words(&["that", "blocked", "this"]))
+                            || self.at_words(&["it", "blocked", "this"])) =>
+                {
+                    use crate::ast::BlockHistOther as O;
+                    use antikythera_core::card::{BlockWhen, CombatWith};
+                    let (side, n) = if self.at_words(&["that", "blocked", "or"]) {
+                        (CombatWith::BlockingOrBlockedBy, 6)
+                    } else if self.at_words(&["that", "was"]) {
+                        (CombatWith::BlockedBy, 4)
+                    } else if w == "it" {
+                        (CombatWith::BlockedBy, 0)
+                    } else {
+                        (CombatWith::Blocking, 2)
+                    };
+                    self.pos += n;
+                    let other = if w == "it" {
+                        self.pos += 2;
+                        O::It
+                    } else if self.eat_word("it") {
+                        O::It
+                    } else if self.eat_words(&["one", "of", "those", "creatures"]) {
+                        O::OneOfThose
+                    } else if self.at_words(&["target"]) || self.at_words(&["that", "target"]) {
+                        match self.recipient()? {
+                            Recipient::Target(n) => O::Target(n),
+                            Recipient::ThatTarget(n) => O::ThatTarget(n),
+                            _ => return self.fail("expected a target"),
+                        }
+                    } else {
+                        // A kind: supertypes, card types and one subtype.
+                        let mut k = Filter::default();
+                        while let Some(x) = self.word_at(0) {
+                            if x == "this" {
+                                break;
+                            }
+                            let raw = match self.peek() {
+                                Some(Tok::Word(r)) => r.clone(),
+                                _ => break,
+                            };
+                            if let Some(s) = supertype(&x) {
+                                k.supertypes.push(s);
+                            } else if let Some(t) = card_type(&x) {
+                                k.types.push(t);
+                            } else if raw.chars().next().is_some_and(char::is_uppercase)
+                                && k.subtypes.is_empty()
+                            {
+                                k.subtypes.push(raw);
+                            } else {
+                                return self.fail(
+                                    "a blocked-by kind is supertypes, card types and one subtype",
+                                );
+                            }
+                            self.pos += 1;
+                        }
+                        if k == Filter::default() {
+                            return self.fail("expected the other creature of the block");
+                        }
+                        O::Kind(Box::new(k))
+                    };
+                    let when = if self.eat_words(&["this", "turn"]) {
+                        BlockWhen::ThisTurn
+                    } else if self.eat_words(&["this", "combat"]) {
+                        BlockWhen::ThisCombat
+                    } else {
+                        return self.fail("expected `this turn` or `this combat`");
+                    };
+                    f.blocked_with = Some(crate::ast::BlockHist { side, other, when });
+                }
                 // "blocking this creature", "this creature is blocking",
                 // "it's blocking", "blocking or blocked by this creature".
                 "blocking" | "blocked"

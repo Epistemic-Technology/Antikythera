@@ -1,0 +1,6 @@
+card "You Cannot Pass!" {
+  oracle_id 8e94ccdb-5978-440b-b7cd-11c7ca6b2c98
+  cost {W}
+  type Instant
+  spell: destroy target creature that blocked or was blocked by legendary creature this turn
+}

@@ -3959,7 +3959,31 @@ impl<'a> Ctx<'a> {
                 format!("{phrase} attached to that {}", self.target_noun[n])
             }
             Some(AttachedRef::TriggeringObject) => format!("{phrase} attached to that creature"),
-            _ => phrase,
+            _ => match f.blocked_with.as_ref() {
+                // "creatures blocking or blocked by target creature",
+                // "creatures that were blocked by that creature this
+                // combat".
+                Some(
+                    b @ crate::ast::BlockHist {
+                        other: crate::ast::BlockHistOther::Target(n),
+                        ..
+                    },
+                ) => {
+                    let what = self.obj(Recipient::Target(*n));
+                    format!("{phrase} {}", block_hist_text(b, &what, true))
+                }
+                Some(
+                    b @ crate::ast::BlockHist {
+                        other: crate::ast::BlockHistOther::ThatTarget(n),
+                        ..
+                    },
+                ) => {
+                    self.target_mentioned[*n] = true;
+                    let what = format!("that {}", self.target_noun[*n]);
+                    format!("{phrase} {}", block_hist_text(b, &what, true))
+                }
+                _ => phrase,
+            },
         }
     }
 
@@ -6389,6 +6413,21 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             crate::ast::CombatRef::CrewedByThis => write!(s, " crewed by {this} this turn"),
         };
     }
+    // "that blocked or was blocked by a Zombie this turn" (Time to
+    // Reflect), "that blocked or were blocked by it this turn" (Gaze of
+    // the Gorgon), "it blocked this turn" (Defiant Vanguard); one naming a
+    // target is printed with the group (`attached_phrase`).
+    if let Some(b) = &f.blocked_with {
+        let other = match &b.other {
+            crate::ast::BlockHistOther::Kind(k) => Some(filter_a(k, card)),
+            crate::ast::BlockHistOther::It => Some("it".to_string()),
+            crate::ast::BlockHistOther::OneOfThose => Some("one of those creatures".to_string()),
+            _ => None,
+        };
+        if let Some(other) = other {
+            let _ = write!(s, " {}", block_hist_text(b, &other, plural_form));
+        }
+    }
     // "creatures that don't have a name" (CR 708.2a).
     if f.status.nameless {
         that(
@@ -7640,6 +7679,28 @@ fn hand_exile_text(cost: &crate::ast::Cost, card: &Card) -> String {
         format!("{} {kind}cards", count_words(n, "a"))
     };
     format!("exile {what} from your hand")
+}
+
+/// A filter's `blocked_with` with the other creature printed `other`.
+fn block_hist_text(b: &crate::ast::BlockHist, other: &str, plural: bool) -> String {
+    use antikythera_core::card::{BlockWhen, CombatWith};
+    let when = match b.when {
+        BlockWhen::Now => "",
+        BlockWhen::ThisCombat => " this combat",
+        BlockWhen::ThisTurn => " this turn",
+    };
+    let was = if plural { "were" } else { "was" };
+    match (b.when, b.side, &b.other) {
+        (BlockWhen::Now, _, _) => format!("blocking or blocked by {other}"),
+        (_, CombatWith::BlockedBy, crate::ast::BlockHistOther::It) => {
+            format!("it blocked{when}")
+        }
+        (_, CombatWith::BlockingOrBlockedBy, _) => {
+            format!("that blocked or {was} blocked by {other}{when}")
+        }
+        (_, CombatWith::BlockedBy, _) => format!("that {was} blocked by {other}{when}"),
+        _ => format!("that blocked {other}{when}"),
+    }
 }
 
 fn filter_a(f: &Filter, card: &Card) -> String {
@@ -28860,7 +28921,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 body
             };
-            let t = if *dies_word == crate::ast::DiesWord::Source {
+            let t = if *this_turn
+                && matches!(
+                    trigger,
+                    Trigger::BeginningOfStep {
+                        step: Step::EndOfCombat,
+                        whose: Who::Any,
+                    }
+                ) {
+                // `at end of combat this turn`: "At this turn's next end
+                // of combat" (Gaze of the Gorgon, CR 603.7c: once, and
+                // only this turn).
+                "at this turn's next end of combat".to_string()
+            } else if *dies_word == crate::ast::DiesWord::Source {
                 // "When this artifact leaves the battlefield this turn"
                 // (War Barge).
                 format!(

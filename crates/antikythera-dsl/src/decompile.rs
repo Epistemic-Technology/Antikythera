@@ -589,6 +589,29 @@ impl Decompiler<'_> {
                     CombatWith::CrewedBy => CombatRef::CrewedByThis,
                 }
             }),
+            blocked_with: f.blocked_with.map(|b| {
+                use crate::ast::{BlockHist, BlockHistOther};
+                use antikythera_core::card::{AttachedTo, BlockOther};
+                let other = match b.other {
+                    BlockOther::Kind {
+                        supertypes,
+                        types,
+                        subtype,
+                    } => BlockHistOther::Kind(Box::new(self.filter(&ObjFilter {
+                        supertypes,
+                        types,
+                        subtypes: subtype.into_iter().collect(),
+                        ..ObjFilter::default()
+                    }))),
+                    BlockOther::Of(AttachedTo::Target(n)) => BlockHistOther::Target(usize::from(n)),
+                    BlockOther::Of(_) => BlockHistOther::It,
+                };
+                BlockHist {
+                    side: b.side,
+                    other,
+                    when: b.when,
+                }
+            }),
             that_player: f.that_player,
             attached_sub: f
                 .status

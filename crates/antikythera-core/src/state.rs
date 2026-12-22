@@ -1383,6 +1383,17 @@ pub struct Attacker {
     pub blocked: bool,
 }
 
+/// A block declared this turn (`GameState::blocks_this_turn`).
+#[derive(Copy, Clone, Debug)]
+pub struct BlockRecord {
+    pub blocker: ObjId,
+    pub attacker: ObjId,
+    /// `GameState::combats_this_turn` as it was declared.
+    pub combat: u8,
+    pub blocker_c: Characteristics,
+    pub attacker_c: Characteristics,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct CombatState {
     pub attackers: Vec<Attacker>,
@@ -2793,6 +2804,12 @@ pub struct GameState {
     /// Creatures declared as blockers this turn ("that blocked this
     /// turn").
     pub blockers_this_turn: Vec<ObjId>,
+    /// Each block declared this turn (CR 509.1), with the combat it was
+    /// declared in and both creatures' characteristics then ("that blocked
+    /// or was blocked by a Zombie this turn", "creatures it blocked this
+    /// turn"; `ObjFilter::blocked_with`). A creature put onto the
+    /// battlefield blocking was never declared (Ride Down's ruling).
+    pub blocks_this_turn: Vec<BlockRecord>,
     /// Sources that dealt damage this turn ("that dealt damage this
     /// turn"), each once.
     pub dealt_damage_this_turn: Vec<ObjId>,
@@ -7383,6 +7400,15 @@ impl GameState {
         {
             return false;
         }
+        // "that blocked or was blocked by a Zombie this turn" (Time to
+        // Reflect); a particular other creature is judged with the
+        // effect's context (`blocked_with_ok`).
+        if let Some(bw) = f.blocked_with
+            && matches!(bw.other, crate::card::BlockOther::Kind { .. })
+            && !self.blocked_with_ok(bw, id, None)
+        {
+            return false;
+        }
         // "with power greater than its base power" (Kutzil, Malamet
         // Exemplar).
         if f.status.power_over_base
@@ -10511,6 +10537,59 @@ impl GameState {
             CombatWith::BlockingOrBlockedBy => blocking() || blocked_by(),
             CombatWith::Crewed | CombatWith::Saddled | CombatWith::CrewedBy => false,
         }
+    }
+
+    /// `ObjFilter::blocked_with` for `id`: a block of the kind or with
+    /// `other` (a particular creature, `BlockOther::Of`, resolved by the
+    /// caller; `None` there matches nothing). Declared blocks come from
+    /// the turn's record (CR 509.1); `BlockWhen::Now` asks the combat as
+    /// it is, so a creature put onto the battlefield blocking counts.
+    pub fn blocked_with_ok(
+        &self,
+        bw: crate::card::BlockedWith,
+        id: ObjId,
+        other: Option<ObjId>,
+    ) -> bool {
+        use crate::card::{BlockOther, BlockWhen, CombatWith};
+        let kind_ok = |c: &Characteristics| match bw.other {
+            BlockOther::Kind {
+                supertypes,
+                types,
+                subtype,
+            } => {
+                c.supertypes.contains_all(supertypes)
+                    && c.types.contains_all(types)
+                    && subtype.is_none_or(|s| c.has_subtype(s))
+            }
+            BlockOther::Of(_) => false,
+        };
+        let is_other = |x: ObjId, c: &Characteristics| match bw.other {
+            BlockOther::Kind { .. } => kind_ok(c),
+            BlockOther::Of(_) => other == Some(x),
+        };
+        let blocking = matches!(
+            bw.side,
+            CombatWith::Blocking | CombatWith::BlockingOrBlockedBy
+        );
+        let blocked = matches!(
+            bw.side,
+            CombatWith::BlockedBy | CombatWith::BlockingOrBlockedBy
+        );
+        if bw.when == BlockWhen::Now {
+            let Some(cb) = self.combat.as_ref() else {
+                return false;
+            };
+            let now = |x: ObjId| self.characteristics(x).is_some_and(|c| is_other(x, &c));
+            return cb.attackers.iter().any(|a| {
+                (blocking && a.blockers.contains(&id) && now(a.id))
+                    || (blocked && a.id == id && a.blockers.iter().any(|b| now(*b)))
+            });
+        }
+        self.blocks_this_turn.iter().any(|r| {
+            (bw.when == BlockWhen::ThisTurn || r.combat == self.combats_this_turn)
+                && ((blocking && r.blocker == id && is_other(r.attacker, &r.attacker_c))
+                    || (blocked && r.attacker == id && is_other(r.blocker, &r.blocker_c)))
+        })
     }
 
     /// X of a spell on the stack if it was chosen (CR 107.3, 601.2b).

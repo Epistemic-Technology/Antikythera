@@ -3604,7 +3604,40 @@ and an effect's groups; once the source has left the battlefield (a
 sacrifice cost), as it last was, so the relation no longer restricts (CR
 113.7a). A group with a combat relation is a subject one at a time: `each
 creature without flanking blocking this gets -1/-1` prints "Each creature
-without flanking blocking this creature gets -1/-1". `if target 1 was
+without flanking blocking this creature gets -1/-1". In a static ability's
+subject, `blocking this`, `blocked by this` and `blocking or blocked by
+this` are judged by the layers with the combat as it is (`static plural
+creature blocking or blocked by this: has lifelink`, "Creatures blocking or
+blocked by this creature have lifelink.", Alms Beast); the other relations
+are refused there.
+
+Blocks this turn or this combat (`ObjFilter::blocked_with`, CR 509.1),
+read from the turn's record of declared blocks (a creature put onto the
+battlefield blocking was never declared, so it isn't there; Ride Down's
+ruling), each with both creatures' characteristics as the block was
+declared:
+`that blocked or was blocked by Zombie this turn` ("target creature that
+blocked or was blocked by a Zombie this turn", Time to Reflect; `legendary
+creature`, You Cannot Pass!): the other creature's kind (supertypes, card
+types and at most one subtype) as it blocked or became blocked, even if it
+has changed or left the battlefield since; judged wherever the filter is.
+`that blocked or was blocked by it this turn` ("destroy all creatures that
+blocked or were blocked by it this turn", Gaze of the Gorgon, in `delayed
+target 1:`), `it blocked this turn` ("all creatures it blocked this turn",
+Defiant Vanguard in `delayed this:`), `that was blocked by one of those
+creatures this turn` (Triton Tactics, in `delayed targets 1 to 2:`, one
+trigger about each target), `that was blocked by that target 1 this
+combat` ("Creatures that were blocked by that creature this combat", Ride
+Down: after the target is destroyed), `that blocked <other> this turn`
+(it blocked the other): a particular creature, `it` the object a delayed
+trigger is about (else the source), even one that has left the
+battlefield; judged only for an effect's group (elsewhere it doesn't
+restrict). `blocking or blocked by target creature` ("Return all
+creatures blocking or blocked by target creature to their owner's hand",
+Trial // Error) declares the target and reads the combat as it is.
+`delayed target 1: at end of combat this turn, ...` prints "At this
+turn's next end of combat, ..." (once, and only this turn, CR 603.7c).
+`if target 1 was
 damaged, ...` prints "If it was dealt damage this turn, ..." (the damage on
 it as it last existed).
 

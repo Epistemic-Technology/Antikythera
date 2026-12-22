@@ -2435,6 +2435,10 @@ pub struct Filter {
     /// `blocking this`, `blocked by this`, `blocked by it`, `blocking or
     /// blocked by this` (`ObjFilter::combat_with`).
     pub combat_with: Option<CombatRef>,
+    /// `that blocked or was blocked by Zombie this turn`, `it blocked this
+    /// turn`, `that was blocked by that target 1 this combat`, `blocking
+    /// or blocked by target creature` (`ObjFilter::blocked_with`).
+    pub blocked_with: Option<BlockHist>,
     /// `that player controls` / `from that player's graveyard` (the
     /// triggering player), `that target 1 player controls` (the 1st
     /// target's controller), all printed "that player" (`ObjFilter::that_player`).
@@ -2860,6 +2864,35 @@ pub enum CombatRef {
     /// `crewed by this`: "crewed by this creature this turn" (CR 702.122;
     /// a Vehicle the source crewed, Balthier and Fran).
     CrewedByThis,
+}
+
+/// A filter's block with another creature (`Filter::blocked_with`).
+#[derive(Clone, Eq, PartialEq, Debug)]
+pub struct BlockHist {
+    /// `Blocking`: the object blocked the other; `BlockedBy`: the other
+    /// blocked it; `BlockingOrBlockedBy`: either.
+    pub side: antikythera_core::card::CombatWith,
+    pub other: BlockHistOther,
+    pub when: antikythera_core::card::BlockWhen,
+}
+
+/// The other creature of a `BlockHist`.
+#[derive(Clone, Eq, PartialEq, Debug)]
+pub enum BlockHistOther {
+    /// Any creature of this kind as the block began (`Zombie`,
+    /// `legendary creature`): types, supertypes and one subtype only.
+    Kind(Box<Filter>),
+    /// `it`: the object a delayed trigger is about, else the source.
+    It,
+    /// `one of those creatures`: in a delayed trigger about each of
+    /// several targets, the one it is about ("each creature that was
+    /// blocked by one of those creatures this turn", Triton Tactics: the
+    /// triggers together cover them all). Otherwise as `It`.
+    OneOfThose,
+    /// `target 1` (declared here on first mention, "target creature").
+    Target(usize),
+    /// `that target 1`: "that creature".
+    ThatTarget(usize),
 }
 
 /// What a filter's objects must be attached to.
