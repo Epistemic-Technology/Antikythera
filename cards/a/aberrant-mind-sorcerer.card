@@ -1,0 +1,11 @@
+card "Aberrant Mind Sorcerer" {
+  oracle_id 753ead8c-f3f8-42fe-931d-79f5ee3ece54
+  cost {4}{U}
+  type Creature — Human Elf Shaman Sorcerer
+  pt 3/4
+  label "Psionic Spells" triggered when this enters {
+    choose target instant or sorcery card in your graveyard then roll d20
+    result 1 to 9: you may put that target 1 on top of library
+    result 10 to 20: return that target 1 to hand
+  }
+}

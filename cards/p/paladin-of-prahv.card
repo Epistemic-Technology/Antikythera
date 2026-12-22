@@ -1,0 +1,8 @@
+card "Paladin of Prahv" {
+  oracle_id cd30de8a-87ad-4870-a89f-5745d57ada0a
+  cost {4}{W}{W}
+  type Creature — Human Knight
+  pt 3/4
+  triggered whenever this deals damage: you gain that much life
+  label "Forecast" activated {1}{W}, reveal this card: choose target creature; delayed target 1: whenever it deals damage this turn, you gain that much life
+}

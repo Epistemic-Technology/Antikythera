@@ -1,0 +1,13 @@
+card "Kogla and Yidaro" {
+  oracle_id fe8c2b7e-f80d-4acb-a976-edcf436a78a9
+  cost {2}{R}{R}{G}{G}
+  type Legendary Creature — Ape Dinosaur Turtle
+  pt 7/7
+  triggered when this enters {
+    choose one {
+      mode: it gains trample and haste
+      mode: it fights target creature you don't control
+    }
+  }
+  activated {2}{R}{G}, discard this: destroy up to 1 target artifact or enchantment; shuffle this into library then draw 1 card
+}

@@ -1,0 +1,10 @@
+card "Gideon, the Oathsworn" {
+  oracle_id 19a81aa7-823b-43fa-abc2-b2700a122bc1
+  cost {4}{W}{W}
+  type Legendary Planeswalker — Gideon
+  loyalty 4
+  pronoun he
+  triggered whenever you attack with 2 or more non-Gideon creature: put 1 +1/+1 counter on those creatures
+  loyalty +2: until end of turn, this becomes 5/5 white Soldier creature; prevent all damage to this this turn
+  loyalty -9: exile this and each single creature your opponents control
+}

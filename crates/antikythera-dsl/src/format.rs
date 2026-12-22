@@ -3783,6 +3783,9 @@ impl Fmt {
                 self.recipient(*who, t)
             ),
             Effect::RestartGame => "restart the game".to_string(),
+            Effect::CantAttackYouUntilYourNextTurn => {
+                "creatures can't attack you until your next turn".to_string()
+            }
             Effect::OpponentsCastFromHandOnly => {
                 "opponents cast only from hand until your next turn".to_string()
             }
@@ -7353,6 +7356,8 @@ impl Fmt {
                 pay_amount(mana, *life),
                 if *max_times == antikythera_core::card::PAY_X_AT_MOST_THAT_MUCH {
                     " at most that much".to_string()
+                } else if *max_times == antikythera_core::card::PAY_X_AT_MOST_LIFE_GAINED {
+                    " at most life gained this turn".to_string()
                 } else if *max_times > 0 {
                     format!(" up to {max_times} times")
                 } else if *any_times {
@@ -11384,6 +11389,16 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::OnNextTurn(inner) => format!("{} on your next turn", trigger_text(inner, next)),
         Trigger::YourTurn(inner) => format!("{} during your turn", trigger_text(inner, next)),
         Trigger::Each(inner) => match &**inner {
+            Trigger::LeavesGraveyard(f) if f.status.not_own => {
+                let mut g = f.clone();
+                g.status.not_own = false;
+                let what = if g == Filter::default() {
+                    String::new()
+                } else {
+                    format!("{} ", filter(&g))
+                };
+                format!("whenever a {what}card leaves an opponent's graveyard")
+            }
             Trigger::LeavesGraveyard(f) => format!(
                 "whenever a {}card leaves your graveyard",
                 if *f == Filter::default() {

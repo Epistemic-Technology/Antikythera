@@ -1,0 +1,8 @@
+card "Lightning Runner" {
+  oracle_id 2f82b232-21ff-44cc-bc35-0999a1d1c52f
+  cost {3}{R}{R}
+  type Creature — Human Warrior
+  pt 2/2
+  keywords double strike, haste
+  triggered whenever this attacks: you get 2 energy, then you may pay 8 energy; if you do, untap all creature you control and after this phase, additional combat phase
+}

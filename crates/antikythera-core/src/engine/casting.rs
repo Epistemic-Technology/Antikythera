@@ -28896,6 +28896,8 @@ impl GameState {
                     // you gained" (Well of Lost Dreams).
                     let most = if *max_times == crate::card::PAY_X_AT_MOST_THAT_MUCH {
                         ctx.trigger_amount.min(99)
+                    } else if *max_times == crate::card::PAY_X_AT_MOST_LIFE_GAINED {
+                        self.tallied(crate::card::TurnEvent::LifeGained, p).min(99)
                     } else {
                         99
                     };
@@ -31545,6 +31547,11 @@ impl GameState {
                             self.attack_bans.push(pair);
                         }
                     }
+                }
+            }
+            Effect::CantAttackYouUntilYourNextTurn => {
+                if !self.attack_you_bans.contains(&ctx.controller) {
+                    self.attack_you_bans.push(ctx.controller);
                 }
             }
             Effect::OpponentsCastFromHandOnly => {

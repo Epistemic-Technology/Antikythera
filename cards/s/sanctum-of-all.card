@@ -1,0 +1,7 @@
+card "Sanctum of All" {
+  oracle_id 63f60dfc-2bc4-411f-ae53-504156fe0102
+  cost {W}{U}{B}{R}{G}
+  type Legendary Enchantment — Shrine
+  triggered at beginning of your upkeep: you may search library or graveyard Shrine card to battlefield
+  trigger again other Shrine you control as long as you control 6 Shrine
+}

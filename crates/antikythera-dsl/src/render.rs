@@ -6563,7 +6563,13 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     // "a creature dealt damage by enchanted creature this turn" (Kumano's
     // Blessing).
     if f.status.damaged_by_attached {
-        s.push_str(" dealt damage by enchanted creature this turn");
+        // "dealt damage by equipped creature this turn" (Scythe of the
+        // Wretched).
+        if card.subtypes.iter().any(|t| t == "Equipment") {
+            s.push_str(" dealt damage by equipped creature this turn");
+        } else {
+            s.push_str(" dealt damage by enchanted creature this turn");
+        }
     }
     // "whose controller was dealt combat damage by this creature this turn".
     if f.status.controller_combat_damaged {
@@ -13899,6 +13905,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
              Then put those cards onto the battlefield under your control",
             this_ref(ctx.card)
         )),
+        Effect::CantAttackYouUntilYourNextTurn => Clause::imperative(
+            "until your next turn, creatures can't attack you".to_string(),
+        ),
         Effect::OpponentsCastFromHandOnly => Clause::imperative(
             "until your next turn, your opponents can't cast spells from anywhere other than \
              their hands"
@@ -18591,7 +18600,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let yours = what.iter().all(|w| {
                 matches!(
                     w,
-                    Recipient::Target(i) if matches!(ctx.targets[*i].base(),
+                    // "Return that card to your hand." (Aberrant Mind
+                    // Sorcerer): the target named again.
+                    Recipient::Target(i) | Recipient::ThatTarget(i) if *i < ctx.targets.len() && matches!(ctx.targets[*i].base(),
                         Target::Spec(TargetSpec::CreatureCardInYourGraveyard)
                         | Target::GraveyardCard { who: Who::You, .. }
                         | Target::ExileCard { who: Who::You, .. }
@@ -21860,7 +21871,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // A card from your own graveyard goes to "your library"; one
             // from an opponent's, to "their library".
             let graveyard_of = match *what {
-                Recipient::Target(i) | Recipient::Targets(i, _) => {
+                // "You may put that card on top of your library." (Aberrant
+                // Mind Sorcerer): the target named again.
+                Recipient::Target(i) | Recipient::Targets(i, _) | Recipient::ThatTarget(i) => {
                     match ctx.targets.get(i).map(Target::base) {
                         Some(
                             Target::GraveyardCard { who: Who::You, .. }
@@ -26574,6 +26587,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 format!("pay any amount of {mana}")
             }
+        } else if *max_times == antikythera_core::card::PAY_X_AT_MOST_LIFE_GAINED {
+            // "you may pay {X}. ... X can't be greater than the amount of
+            // life you gained this turn." (Shanna, Purifying Blade): the
+            // bound printed last, after the ability (`wording_fixups`).
+            format!("pay {mana}{X_CAP_LIFE_GAINED}")
         } else if *max_times == antikythera_core::card::PAY_X_AT_MOST_THAT_MUCH {
             // "you may pay {X}, where X is less than or equal to the
             // amount of life you gained" (Well of Lost Dreams).
@@ -32737,6 +32755,16 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             t => unreachable!("no next-turn form of {t:?}"),
         },
         Trigger::Each(inner) => match &**inner {
+            // "Whenever a creature card leaves an opponent's graveyard"
+            // (Erebos's Titan).
+            Trigger::LeavesGraveyard(f) if f.status.not_own => {
+                let mut g = f.clone();
+                g.status.not_own = false;
+                format!(
+                    "whenever {} leaves an opponent's graveyard",
+                    with_article(&format!("{} card", card_filter_phrase(&g, ctx.card)))
+                )
+            }
             Trigger::LeavesGraveyard(f) => format!(
                 "whenever {} leaves your graveyard",
                 with_article(&if *f == Filter::default() {
@@ -42488,10 +42516,131 @@ fn conditional_static(
 
 // ---- abilities and cards ----
 
+/// Marks a `pay {X} at most life gained this turn` in an ability's text
+/// until `wording_fixups` prints its bound last.
+const X_CAP_LIFE_GAINED: &str = "\u{1}";
+
 /// The text of one ability, as Oracle prints it.
 /// Whole-ability wordings Oracle uses for one card's phrasing, applied
 /// after the ability is rendered (wave 27, wording-13).
 fn wording_fixups(card: &Card, mut text: String) -> String {
+    // "X can't be greater than the amount of life you gained this turn."
+    // (Shanna, Purifying Blade): a `pay {X} at most life gained this turn`
+    // bound, after the rest of the ability.
+    if text.contains(X_CAP_LIFE_GAINED) {
+        text = text.replace(X_CAP_LIFE_GAINED, "");
+        text.push_str(" X can't be greater than the amount of life you gained this turn.");
+    }
+    // "return that card to the battlefield under your control. Attach this
+    // Equipment to that creature." (Scythe of the Wretched).
+    text = text.replace(
+        "return that card to the battlefield under your control. Attach this Equipment to it.",
+        "return that card to the battlefield under your control. Attach this Equipment to that creature.",
+    );
+    // "instead you draw two cards and you lose 1 life." (Blood Scrivener).
+    text = text.replace(
+        ", instead you draw two cards and lose 1 life.",
+        ", instead you draw two cards and you lose 1 life.",
+    );
+    // "All Forests and all Saprolings are 1/1 green Saproling creatures and
+    // Forest lands in addition to their other types." (Life and Limb): two
+    // subtypes, each made the other's card type, with one P/T and color.
+    if let Some(rest) = text.strip_prefix("Each ")
+        && let Some((a, rest)) = rest.split_once(" or ")
+        && let Some((b, rest)) = rest.split_once(" has base power and toughness ")
+        && let Some((pt, rest)) = rest.split_once(", is ")
+        && let Some((color, rest)) = rest.split_once(", is a ")
+        && rest
+            == format!(
+                "{b} creature in addition to its other types, and is a {a} land in addition to its other types."
+            )
+    {
+        text = format!(
+            "All {a}s and all {b}s are {pt} {color} {b} creatures and {a} lands in addition to their other types."
+        );
+    }
+    // "If that spell has mana value 5 or greater, put a +1/+1 counter on
+    // this creature." (Prismari Apprentice): a cast trigger's spell judged
+    // by mana value alone (`is with mana value ...`, no card type).
+    text = text.replace(
+        ". If that spell is a permanent with mana value ",
+        ". If that spell has mana value ",
+    );
+    // "Forecast — {1}{W}, Reveal this card from your hand: Whenever target
+    // creature deals damage this turn, you gain that much life." (Paladin
+    // of Prahv): a delayed trigger about a target, its target named in the
+    // trigger.
+    if let Some((head, rest)) = text.split_once(": Choose target ")
+        && let Some((noun, tail)) = rest.split_once(". Whenever it deals damage this turn, ")
+        && !noun.contains(' ')
+    {
+        text = format!("{head}: Whenever target {noun} deals damage this turn, {tail}");
+    }
+    // "If a triggered ability of another Shrine you control triggers
+    // while you control six or more Shrines, that ability triggers an
+    // additional time." (Sanctum of All): a count condition on the
+    // controller's permanents after the event.
+    if let Some(rest) = text.strip_prefix("As long as you control ")
+        && let Some((cond, rest)) = rest.split_once(", if a triggered ability of ")
+        && let Some(whose) = rest.strip_suffix(" triggers, it triggers an additional time.")
+        && cond.contains(" or more ")
+    {
+        text = format!(
+            "If a triggered ability of {whose} triggers while you control {cond}, that ability triggers an additional time."
+        );
+    }
+    // "{3}{G}: Roll a d20. Activate only if this card is in your
+    // graveyard.\n1—9 | Put this card on top of your library. ..."
+    // (Loathsome Troll): a die roll activated from the graveyard says so
+    // once, after the roll, rather than in each result.
+    if let Some((cost, rows)) = text.split_once(": Roll a d20.\n")
+        && !cost.contains(". ")
+        && rows
+            .lines()
+            .all(|l| l.contains(" this card from your graveyard "))
+    {
+        text = format!(
+            "{cost}: Roll a d20. Activate only if this card is in your graveyard.\n{}",
+            rows.replace(" this card from your graveyard ", " this card ")
+        );
+    }
+    // "{2}{R}{G}, Discard this card: ... Shuffle this card into your
+    // library from your graveyard, then draw a card." (Kogla and Yidaro):
+    // the discarded card is shuffled in from the graveyard it went to.
+    if text.contains(", Discard this card: ") || text.starts_with("Discard this card: ") {
+        let from = format!("Shuffle {} into its owner's library", card.name);
+        if text.contains(&from) {
+            text = text.replacen(
+                &from,
+                "Shuffle this card into your library from your graveyard",
+                1,
+            );
+        }
+    }
+    // "then you may pay eight {E}. If you pay, untap all creatures you
+    // control, and after this phase, there is an additional combat phase."
+    // (Lightning Runner).
+    text = text.replacen(
+        " {E}. If you do, untap all creatures you control and after this phase, there is an additional combat phase.",
+        " {E}. If you pay, untap all creatures you control, and after this phase, there is an additional combat phase.",
+        1,
+    );
+    // "Until your next turn, it gains trample if you control a Dwarf and
+    // hexproof if you control an Elf." (Doors of Durin): two conditional
+    // grants with one duration.
+    if let Some((head, rest)) = text.split_once(" It gains ")
+        && let Some((first, rest)) = rest.split_once(" until your next turn if you control ")
+        && let Some((a, rest)) = rest.split_once(". It gains ")
+        && let Some((second, rest)) = rest.split_once(" until your next turn if you control ")
+        && let Some((b, tail)) = rest.split_once('.')
+        && !first.contains(' ')
+        && !second.contains(' ')
+        && !a.contains('.')
+    {
+        text = format!(
+            "{head} Until your next turn, it gains {first} if you control {a} and {second} if you control {b}.{tail}"
+        );
+    }
     // "Then you may pay an amount of {E} equal to that card's mana value.
     // If you do, return it from your graveyard to the battlefield."
     // (Jolted Awake): the target card named by its zone again.

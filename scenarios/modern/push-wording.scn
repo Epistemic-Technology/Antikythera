@@ -1,0 +1,488 @@
+# Modern cards from the wording backlog (push-wording).
+
+scenario "Devouring Rage gets +3/+0 plus +3/+0 for each Spirit sacrificed" {
+  battlefield A: 5 "Mountain", "Kami of Ancient Law", "Kami of Old Stone", "Grizzly Bears"
+  hand A: "Devouring Rage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Devouring Rage" x 2 sacrificing "Kami of Ancient Law" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Kami of Ancient Law"
+  assert graveyard A contains "Kami of Old Stone"
+  assert power "Grizzly Bears" 11
+  assert toughness "Grizzly Bears" 2
+}
+
+scenario "Devouring Rage with no Spirit sacrificed gets +3/+0" {
+  battlefield A: 5 "Mountain", "Kami of Ancient Law", "Grizzly Bears"
+  hand A: "Devouring Rage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Devouring Rage" x 0 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Kami of Ancient Law"
+  assert power "Grizzly Bears" 5
+}
+
+scenario "Aberrant Mind Sorcerer on 10-20 returns the targeted card to hand" {
+  seed 0
+  battlefield A: 5 "Island"
+  hand A: "Aberrant Mind Sorcerer"
+  graveyard A: "Divination"
+  library A: "Island", "Island"
+  turn 1 A: cast "Aberrant Mind Sorcerer"
+  turn 1 A: trigger "Aberrant Mind Sorcerer" targeting "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Divination"
+  assert graveyard A count 0
+}
+
+scenario "Aberrant Mind Sorcerer on 1-9 may put the card on top of the library" {
+  seed 2
+  battlefield A: 5 "Island"
+  hand A: "Aberrant Mind Sorcerer"
+  graveyard A: "Divination"
+  library A: "Island", "Island"
+  turn 1 A: cast "Aberrant Mind Sorcerer"
+  turn 1 A: trigger "Aberrant Mind Sorcerer" targeting "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Divination"
+  assert library A count 3
+  assert graveyard A count 0
+}
+
+scenario "Aberrant Mind Sorcerer on 1-9 can leave the card in the graveyard" {
+  seed 2
+  battlefield A: 5 "Island"
+  hand A: "Aberrant Mind Sorcerer"
+  graveyard A: "Divination"
+  library A: "Island", "Island"
+  turn 1 A: cast "Aberrant Mind Sorcerer"
+  turn 1 A: trigger "Aberrant Mind Sorcerer" targeting "Divination"
+  turn 1 A: decline "Aberrant Mind Sorcerer"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Divination"
+  assert library A count 2
+}
+
+scenario "Gideon, the Oathsworn puts a counter on each attacker when two or more attack" {
+  battlefield A: "Gideon, the Oathsworn", "Grizzly Bears", "Hill Giant", "Wind Drake"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 3 declare_blockers
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Wind Drake" +1/+1 0
+}
+
+scenario "Gideon, the Oathsworn doesn't trigger for one attacker" {
+  battlefield A: "Gideon, the Oathsworn", "Grizzly Bears", "Hill Giant"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 declare_blockers
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Gideon, the Oathsworn +2 becomes a 5/5 that takes no damage" {
+  battlefield A: "Gideon, the Oathsworn"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  start turn 3 A
+  turn 3 A: activate "Gideon, the Oathsworn" ability 1
+  turn 3 begin_combat B: cast "Lightning Bolt" targeting "Gideon, the Oathsworn"
+  run_to turn 3 declare_attackers
+  assert graveyard B contains "Lightning Bolt"
+  assert pt "Gideon, the Oathsworn" 5 5
+  assert counters "Gideon, the Oathsworn" loyalty 6
+  assert battlefield A contains "Gideon, the Oathsworn"
+}
+
+scenario "Gideon, the Oathsworn -9 exiles himself and each creature opponents control" {
+  battlefield A: "Gideon, the Oathsworn" with 10 loyalty, "Grizzly Bears"
+  battlefield B: "Hill Giant", "Wind Drake"
+  start turn 3 A
+  turn 3 A: activate "Gideon, the Oathsworn" ability 2
+  run_to turn 3 postcombat_main
+  assert exile A contains "Gideon, the Oathsworn"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Wind Drake"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Lightning Runner pays eight energy to untap and attack again" {
+  energy A: 6
+  battlefield A: "Lightning Runner", "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Lightning Runner", "Grizzly Bears"
+  turn 3 declare_attackers combat 2 A: attack "Lightning Runner", "Grizzly Bears"
+  run_to turn 3 end
+  assert energy A 2
+  assert life B 8
+}
+
+scenario "Lightning Runner without eight energy only gets two" {
+  energy A: 5
+  battlefield A: "Lightning Runner"
+  start turn 3 A
+  turn 3 A: attack "Lightning Runner"
+  run_to turn 3 end
+  assert energy A 7
+  assert life B 16
+  assert tapped "Lightning Runner"
+}
+
+scenario "Lightning Runner may decline to pay" {
+  energy A: 6
+  battlefield A: "Lightning Runner"
+  start turn 3 A
+  turn 3 A: attack "Lightning Runner"
+  turn 3 declare_attackers A: decline "Lightning Runner"
+  run_to turn 3 end
+  assert energy A 8
+  assert tapped "Lightning Runner"
+}
+
+scenario "Doors of Durin puts a revealed creature onto the battlefield attacking, with trample for a Dwarf" {
+  battlefield A: "Doors of Durin", "Grizzly Bears", "Dwarven Grunt"
+  library A: "Forest", "Hill Giant", "Island", "Island"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 declare_blockers
+  assert battlefield A contains "Hill Giant"
+  assert tapped "Hill Giant"
+  assert has "Hill Giant" trample
+  assert has not "Hill Giant" hexproof
+  run_to turn 3 end
+  assert life B 15
+}
+
+scenario "Doors of Durin leaves a revealed noncreature card on top" {
+  battlefield A: "Doors of Durin", "Grizzly Bears"
+  library A: "Forest", "Island", "Hill Giant", "Island"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 declare_blockers
+  assert battlefield A lacks "Hill Giant"
+  assert library A count 3
+}
+
+scenario "Kogla and Yidaro's discard ability destroys and shuffles the card in, then draws" {
+  battlefield A: 4 "Forest", "Mountain"
+  battlefield B: "Ornithopter"
+  hand A: "Kogla and Yidaro"
+  library A: "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Kogla and Yidaro" targeting "Ornithopter"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Ornithopter"
+  assert graveyard A lacks "Kogla and Yidaro"
+  assert library A count 1
+  assert hand A count 1
+}
+
+scenario "Kogla and Yidaro's enters mode gives trample and haste" {
+  battlefield A: 3 "Forest", 3 "Mountain"
+  hand A: "Kogla and Yidaro"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Kogla and Yidaro"
+  turn 3 A: trigger "Kogla and Yidaro" mode 1
+  turn 3 A: attack "Kogla and Yidaro"
+  run_to turn 3 end
+  assert life B 13
+}
+
+scenario "Kogla and Yidaro fights a creature you don't control" {
+  battlefield A: 3 "Forest", 3 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Kogla and Yidaro"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Kogla and Yidaro"
+  turn 3 A: trigger "Kogla and Yidaro" mode 2 targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert damage "Kogla and Yidaro" 3
+}
+
+scenario "Loathsome Troll on 20 returns from the graveyard to the battlefield tapped" {
+  seed 4
+  battlefield A: 4 "Forest"
+  graveyard A: "Loathsome Troll"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Loathsome Troll"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Loathsome Troll"
+  assert tapped "Loathsome Troll"
+}
+
+scenario "Loathsome Troll on 10-19 returns to hand" {
+  seed 0
+  battlefield A: 4 "Forest"
+  graveyard A: "Loathsome Troll"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Loathsome Troll"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Loathsome Troll"
+}
+
+scenario "Loathsome Troll on 1-9 goes on top of the library" {
+  seed 2
+  battlefield A: 4 "Forest"
+  graveyard A: "Loathsome Troll"
+  library A: "Island"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Loathsome Troll"
+  run_to turn 3 postcombat_main
+  assert library A count 2
+  assert graveyard A lacks "Loathsome Troll"
+}
+
+scenario "Loathsome Troll's ability works only from the graveyard" {
+  battlefield A: 4 "Forest", "Loathsome Troll"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Loathsome Troll"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Loathsome Troll"
+}
+
+scenario "Doors of Durin gives hexproof, not trample, with only an Elf" {
+  battlefield A: "Doors of Durin", "Grizzly Bears", "Llanowar Elves"
+  library A: "Forest", "Hill Giant", "Island", "Island"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 declare_blockers
+  assert battlefield A contains "Hill Giant"
+  assert has "Hill Giant" hexproof
+  assert has not "Hill Giant" trample
+}
+
+scenario "Prismari Apprentice can't be blocked, and grows for a spell with mana value 5 or more" {
+  battlefield A: "Prismari Apprentice", 5 "Mountain"
+  hand A: "Lightning Bolt", "Flame Slash"
+  battlefield B: "Wall of Stone"
+  library A: "Island", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 begin_combat
+  assert counters "Prismari Apprentice" +1/+1 0
+  turn 3 declare_attackers A: attack "Prismari Apprentice"
+  illegal turn 3 declare_blockers B: block "Prismari Apprentice" with "Wall of Stone"
+  run_to turn 3 end
+  assert life B 15
+}
+
+scenario "Prismari Apprentice gets a counter for a mana value 5 sorcery" {
+  battlefield A: "Prismari Apprentice", 5 "Island"
+  hand A: "Tidings"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Tidings"
+  run_to turn 3 begin_combat
+  assert counters "Prismari Apprentice" +1/+1 1
+}
+
+scenario "Sanctum of All searches for a Shrine at upkeep" {
+  battlefield A: "Sanctum of All"
+  library A: "Island", "Sanctum of Tranquil Light", "Island"
+  start turn 3 A
+  run_to turn 3 draw
+  assert battlefield A contains "Sanctum of Tranquil Light"
+}
+
+scenario "Sanctum of All doubles another Shrine's trigger with six Shrines" {
+  battlefield A: "Sanctum of All", "Sanctum of Fruitful Harvest", "Sanctum of Calm Waters", "Sanctum of Stone Fangs", "Sanctum of Shattered Heights", "Sanctum of Tranquil Light"
+  battlefield B: "Grizzly Bears"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 3 A
+  run_to turn 3 postcombat_main
+  assert life B 8
+}
+
+scenario "Sanctum of All doesn't double with five Shrines" {
+  battlefield A: "Sanctum of All", "Sanctum of Fruitful Harvest", "Sanctum of Calm Waters", "Sanctum of Stone Fangs", "Sanctum of Shattered Heights"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 3 A
+  run_to turn 3 postcombat_main
+  assert life B 15
+}
+
+scenario "Paladin of Prahv gains life equal to the damage it deals" {
+  battlefield A: "Paladin of Prahv"
+  start turn 3 A
+  turn 3 A: attack "Paladin of Prahv"
+  run_to turn 3 end
+  assert life B 17
+  assert life A 23
+}
+
+scenario "Paladin of Prahv's forecast: the target creature's damage this turn gains life" {
+  battlefield A: 2 "Plains", "Hill Giant"
+  hand A: "Paladin of Prahv"
+  start turn 3 A
+  turn 3 upkeep A: activate "Paladin of Prahv" targeting "Hill Giant"
+  turn 3 A: attack "Hill Giant"
+  run_to turn 3 end
+  assert life B 17
+  assert life A 23
+  assert hand A contains "Paladin of Prahv"
+}
+
+scenario "Paladin of Prahv's forecast is only during the upkeep" {
+  battlefield A: 2 "Plains", "Hill Giant"
+  hand A: "Paladin of Prahv"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Paladin of Prahv" targeting "Hill Giant"
+  run_to turn 3 end
+}
+
+scenario "Erebos's Titan returns to hand when a creature card leaves an opponent's graveyard" {
+  battlefield B: 2 "Swamp"
+  hand B: "Disentomb"
+  graveyard B: "Grizzly Bears"
+  graveyard A: "Erebos's Titan"
+  hand A: "Island"
+  start turn 3 B precombat_main
+  turn 3 B: cast "Disentomb" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Erebos's Titan"
+  assert graveyard A contains "Island"
+}
+
+scenario "Erebos's Titan ignores a creature card leaving its controller's graveyard" {
+  battlefield A: 2 "Swamp"
+  hand A: "Disentomb", "Island"
+  graveyard A: "Grizzly Bears", "Erebos's Titan"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Disentomb" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Erebos's Titan"
+  assert hand A contains "Island"
+}
+
+scenario "Erebos's Titan is indestructible while opponents control no creatures" {
+  battlefield A: "Erebos's Titan"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 3 B precombat_main
+  turn 3 B: cast "Murder" targeting "Erebos's Titan"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Erebos's Titan"
+}
+
+scenario "Erebos's Titan isn't indestructible while an opponent controls a creature" {
+  battlefield A: "Erebos's Titan"
+  battlefield B: 3 "Swamp", "Grizzly Bears"
+  hand B: "Murder"
+  start turn 3 B precombat_main
+  turn 3 B: cast "Murder" targeting "Erebos's Titan"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Erebos's Titan"
+}
+
+scenario "Blood Scrivener draws two and loses 1 life for a draw with an empty hand" {
+  battlefield A: "Blood Scrivener"
+  library A: "Island", "Forest", "Mountain", "Plains"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A count 2
+  assert life A 19
+  assert library A count 2
+}
+
+scenario "Blood Scrivener doesn't replace a draw with cards in hand" {
+  battlefield A: "Blood Scrivener"
+  hand A: "Swamp"
+  library A: "Island", "Forest", "Mountain", "Plains"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A count 2
+  assert life A 20
+}
+
+scenario "Two Blood Scriveners draw three and lose 2 life" {
+  battlefield A: "Blood Scrivener", "Blood Scrivener"
+  library A: "Island", "Forest", "Mountain", "Plains"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert hand A count 3
+  assert life A 18
+}
+
+scenario "Life and Limb makes Forests 1/1 Saproling creatures and Saprolings Forests" {
+  battlefield A: "Life and Limb", "Forest", "Saproling"
+  start turn 3 A precombat_main
+  assert pt "Forest" 1 1
+  assert is "Forest" creature
+  assert is "Saproling" land
+}
+
+scenario "Chronomantic Escape stops creatures attacking you until your next turn, then suspends" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Chronomantic Escape"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Chronomantic Escape"
+  illegal turn 4 B: attack "Grizzly Bears"
+  run_to turn 4 end
+  assert life A 20
+  assert exile A contains "Chronomantic Escape"
+  assert counters "Chronomantic Escape" time 3
+}
+
+scenario "Chronomantic Escape's attack ban ends at your next turn" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Chronomantic Escape"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Chronomantic Escape"
+  turn 6 B: attack "Grizzly Bears"
+  run_to turn 6 end
+  assert life A 18
+}
+
+scenario "Shanna, Purifying Blade draws up to the life gained this turn" {
+  battlefield A: "Shanna, Purifying Blade", 5 "Island"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 3 A
+  turn 3 A: attack "Shanna, Purifying Blade"
+  turn 3 A: choose "3"
+  run_to turn 4 upkeep
+  assert life A 23
+  assert hand A count 4
+}
+
+scenario "Shanna, Purifying Blade can't pay more than the life gained" {
+  battlefield A: "Shanna, Purifying Blade", 5 "Island"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 3 A
+  turn 3 A: attack "Shanna, Purifying Blade"
+  illegal turn 3 A: choose "4"
+  run_to turn 4 upkeep
+}
+
+scenario "Shanna, Purifying Blade with no life gained draws nothing" {
+  battlefield A: "Shanna, Purifying Blade", 5 "Island"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 3 A precombat_main
+  run_to turn 4 upkeep
+  assert hand A count 0
+}
+
+scenario "Scythe of the Wretched returns a creature its equipped creature damaged and moves onto it" {
+  battlefield A: "Hill Giant", "Scythe of the Wretched" on "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A
+  turn 3 A: attack "Hill Giant"
+  turn 3 declare_blockers B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert attached "Scythe of the Wretched" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 4 4
+}
+
+scenario "Scythe of the Wretched ignores a creature the equipped creature didn't damage" {
+  battlefield A: "Hill Giant", "Scythe of the Wretched" on "Hill Giant", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}

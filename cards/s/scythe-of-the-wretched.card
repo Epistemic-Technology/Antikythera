@@ -1,0 +1,8 @@
+card "Scythe of the Wretched" {
+  oracle_id 9dc26b9f-3b02-46f2-88f8-eb6dffa04ee5
+  cost {2}
+  type Artifact — Equipment
+  static equipped: +2/+2
+  triggered whenever creature dealt damage by enchanted this turn dies: return triggering card to battlefield under your control; attach this to it
+  equip {4}
+}

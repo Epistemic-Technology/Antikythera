@@ -1,0 +1,6 @@
+card "Life and Limb" {
+  oracle_id d0d7250b-70d2-43f9-ae15-837227061ccb
+  cost {3}{G}
+  type Enchantment
+  static all Forest or Saproling: base 1/1, set color green, add subtype Saproling, add type creature, add subtype Forest, add type land
+}

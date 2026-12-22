@@ -1373,12 +1373,9 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Replacement and prevention
 
-- **`replace you draw ...: effects { draw 2 ... }` applies to its own draws
-  and overflows the stack.** A replacement must not apply again to the event
-  it produced (CR 614.5). Blood Scrivener, not written.
 - **`dealt damage by enchanted this turn` is read only by replacement
-  effects.** Kumano's Blessing uses it there; anywhere else the condition is
-  not judged.
+  effects and dies triggers.** Kumano's Blessing and Scythe of the Wretched
+  use it there; anywhere else the condition is not judged.
 
 ### Continuous effects and characteristics
 
@@ -1481,6 +1478,10 @@ same wording. The fix is usually for the compiler to refuse the form.
   should exile the discarded card; `exile it from graveyard` is the form to
   write (Leonardo da Vinci, written that way). Accepted cards have not been
   swept for the bare form.
+- **`it gains ...` after `if revealed creature card, put it onto battlefield`
+  does not reach the card put.** Doors of Durin: `it gains trample until your
+  next turn if you control Dwarf` after the put gates and grants nothing.
+  Write `that card gains ...`, which prints "it" and works.
 - **`delayed it: sacrifice it` after a put does not sacrifice the card that
   was put.** Write `delayed that card` (Incandescent Soulstoke).
 - **`it` after an untargeted graveyard put in a spell (`it gains haste`) names

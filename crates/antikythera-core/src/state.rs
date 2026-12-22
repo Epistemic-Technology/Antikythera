@@ -3285,6 +3285,9 @@ pub struct GameState {
     /// "They can't attack you or planeswalkers you control this turn.":
     /// (attacking player, protected player) pairs until end of turn.
     pub attack_bans: Vec<(PlayerId, PlayerId)>,
+    /// "Until your next turn, creatures can't attack you.": the protected
+    /// players, each until their next turn begins.
+    pub attack_you_bans: Vec<PlayerId>,
     /// "Any player may pay {2} for that player to ignore this effect until
     /// end of turn." (Leonin Arbiter, `PlayerStaticKind::NoSearch`): the
     /// (player, source) pairs paid for this turn.
@@ -4939,6 +4942,13 @@ impl GameState {
     /// "Creatures with flying can't attack you [or planeswalkers you
     /// control]." (CR 508.1c).
     pub fn attack_banned(&self, attacker: ObjId, at: Target) -> bool {
+        // "Until your next turn, creatures can't attack you."
+        if !self.attack_you_bans.is_empty()
+            && let Target::Player(p) = at
+            && self.attack_you_bans.contains(&p)
+        {
+            return true;
+        }
         if !self.attack_bans.is_empty()
             && let Some(a) = self.objects.get(attacker)
         {

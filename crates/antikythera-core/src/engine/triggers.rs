@@ -1762,6 +1762,17 @@ impl GameState {
                         ) && (!f.enchanted || enchants(*old))
                             && (!f.status.damaged_by_source
                                 || self.damaged_by_this_turn.contains(&(w.source, *old)))
+                            // "Whenever a creature dealt damage by equipped
+                            // creature this turn dies" (Scythe of the
+                            // Wretched): the creature the source is attached
+                            // to as it dies, whenever it dealt the damage
+                            // (its rulings).
+                            && (!f.status.damaged_by_attached
+                                || self
+                                    .objects
+                                    .get(w.source)
+                                    .and_then(|s| s.attached_to)
+                                    .is_some_and(|a| self.damaged_by_this_turn.contains(&(a, *old))))
                             && (!f.needs_state() || self.lki_status_ok(f, *old, l))
                             // "Whenever another creature you own dies"
                             // (Athreos, God of Passage): owned by the
@@ -3370,7 +3381,9 @@ impl GameState {
                 let mut c = self.pool.get(*def).printed?;
                 // The types it had there (Leyline of Transformation).
                 self.add_zone_types_for(owner, &mut c);
-                (owner == w.controller
+                // "leaves an opponent's graveyard" (`not_own`, Erebos's
+                // Titan): a card another player owns.
+                ((owner == w.controller) != filter.status.not_own
                     && filter.matches(*new, owner, &c, Some(w.source), Some(w.controller)))
                 .then_some((None, Some(owner)))
             }

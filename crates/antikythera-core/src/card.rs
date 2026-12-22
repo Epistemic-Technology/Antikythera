@@ -1876,7 +1876,9 @@ pub struct StatusQuals {
     pub damaged_by_yours: bool,
     /// "dealt damage by enchanted creature this turn" (Kumano's
     /// Blessing): the permanent the source is attached to dealt damage to
-    /// it this turn. Judged only by replacement effects.
+    /// it this turn. Judged by replacement effects and dies triggers
+    /// ("Whenever a creature dealt damage by equipped creature this turn
+    /// dies", Scythe of the Wretched).
     #[serde(default)]
     pub damaged_by_attached: bool,
     /// "with mana value X": `ObjFilter::mana_value`'s number is the X of
@@ -9082,6 +9084,10 @@ pub enum Effect {
     /// anywhere other than their hands." (Avatar's Wrath; CR 601.3): until
     /// the controller's next turn begins.
     OpponentsCastFromHandOnly,
+    /// "Until your next turn, creatures can't attack you." (Chronomantic
+    /// Escape; CR 508.1c): no creature may attack the controller (not
+    /// their planeswalkers) until the controller's next turn begins.
+    CantAttackYouUntilYourNextTurn,
     /// "You control target opponent during their next turn." (CR 723): the
     /// effect's controller makes every decision the first player `who`
     /// names makes during that player's next turn (only its combat phase
@@ -13442,6 +13448,11 @@ pub const PAY_ANY_AMOUNT: u8 = u8::MAX;
 /// is less than or equal to the amount of life you gained" (Well of Lost
 /// Dreams): X at most the trigger's amount.
 pub const PAY_X_AT_MOST_THAT_MUCH: u8 = u8::MAX - 1;
+/// `Effect::Pay::max_times` on a `{X}` payment: "you may pay {X}. ... X
+/// can't be greater than the amount of life you gained this turn."
+/// (Shanna, Purifying Blade): X at most the life the controller gained
+/// this turn.
+pub const PAY_X_AT_MOST_LIFE_GAINED: u8 = u8::MAX - 2;
 impl Affects {
     fn fill_chosen(&mut self, chosen: crate::state::Chosen, pool: &CardPool) {
         match self {
@@ -14408,7 +14419,9 @@ pub enum TriggerSpec {
     /// "Whenever one or more cards leave your graveyard", "... creature
     /// cards ..." (CR 603.2c, 603.10a): once for the matching cards that
     /// leave the controller's graveyard together, however they leave;
-    /// their number is the trigger's amount.
+    /// their number is the trigger's amount. With `status.not_own`, an
+    /// opponent's graveyard instead ("Whenever a creature card leaves an
+    /// opponent's graveyard", Erebos's Titan).
     LeavesGraveyard(ObjFilter),
     /// "Whenever a land card is put into your graveyard from anywhere":
     /// once per matching card its controller owns going to a graveyard,

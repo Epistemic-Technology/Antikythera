@@ -61,6 +61,7 @@ pub fn parse(text: &str) -> R<Vec<Card>> {
         no_trigger_obj: false,
         self_trigger: false,
         cast_trigger: false,
+        attackers_trigger: false,
         no_trigger_player: false,
         created_at: None,
         no_trigger_amount: false,
@@ -1153,6 +1154,10 @@ struct P {
     /// the source's ("put a +1/+1 counter on Hallar, then Hallar deals
     /// damage equal to the number of +1/+1 counters on it").
     cast_trigger: bool,
+    /// Inside a trigger on the controller's attack with matching
+    /// creatures (`whenever you attack with 2 or more ...`): `those
+    /// creatures` with no group named are those attackers (CR 508.1m).
+    attackers_trigger: bool,
     /// Inside "When this enters", "When this dies", "When this leaves the
     /// battlefield", "When you cast this spell": the event names no player,
     /// so `that player controls` would match nothing.
@@ -3676,6 +3681,7 @@ impl P {
         self.no_trigger_obj = false;
         self.self_trigger = false;
         self.cast_trigger = false;
+        self.attackers_trigger = false;
         self.no_trigger_player = false;
         self.created_at = None;
         self.no_trigger_amount = false;
@@ -7363,6 +7369,7 @@ impl P {
                         | Trigger::CastsFiltered { .. }
                         | Trigger::CastsNth { .. }
                 );
+                self.attackers_trigger = matches!(trigger, Trigger::AttacksWithFilter { .. });
                 // Also a cast trigger: the triggering object is a spell,
                 // which "that creature" doesn't name.
                 self.self_trigger = matches!(
@@ -22768,6 +22775,13 @@ impl P {
             // "Restart the game, leaving in exile all non-Aura permanent
             // cards exiled with Karn. ..." (Karn Liberated; CR 727).
             "restart" if self.eat_words(&["the", "game"]) => Ok(Effect::RestartGame),
+            // "Until your next turn, creatures can't attack you."
+            // (Chronomantic Escape).
+            "creatures"
+                if self.eat_words(&["can't", "attack", "you", "until", "your", "next", "turn"]) =>
+            {
+                Ok(Effect::CantAttackYouUntilYourNextTurn)
+            }
             // "Until your next turn, your opponents can't cast spells from
             // anywhere other than their hands." (Avatar's Wrath).
             "opponents"
@@ -23843,6 +23857,14 @@ impl P {
                 // to the trigger's amount.
                 if life == 0 && mana.has_x() && self.eat_words(&["at", "most", "that", "much"]) {
                     max_times = antikythera_core::card::PAY_X_AT_MOST_THAT_MUCH;
+                }
+                // `pay {X} at most life gained this turn` (Shanna, Purifying
+                // Blade): X up to the life the controller gained this turn.
+                if life == 0
+                    && mana.has_x()
+                    && self.eat_words(&["at", "most", "life", "gained", "this", "turn"])
+                {
+                    max_times = antikythera_core::card::PAY_X_AT_MOST_LIFE_GAINED;
                 }
                 // `pay {1} up to 3 times`: "up to three times".
                 if life == 0
@@ -29247,6 +29269,7 @@ impl P {
             no_trigger_obj: self.no_trigger_obj,
             self_trigger: self.self_trigger,
             cast_trigger: self.cast_trigger,
+            attackers_trigger: self.attackers_trigger,
             no_trigger_player: self.no_trigger_player,
             created_at: self.created_at,
             no_trigger_amount: self.no_trigger_amount,
@@ -29696,6 +29719,14 @@ impl P {
                 };
                 self.group_named = true;
                 return Ok(Recipient::Group(u16::try_from(i).unwrap_or(0)));
+            }
+            // "Whenever you attack with two or more non-Gideon creatures,
+            // put a +1/+1 counter on each of those creatures." (Gideon,
+            // the Oathsworn): the matching attackers, noted as the ability
+            // resolves (`note_own_attackers`).
+            if t == crate::ast::Those::Creatures && self.attackers_trigger && !self.in_delayed {
+                self.pos += n;
+                return Ok(Recipient::Those(t));
             }
             if n == 2 {
                 return self.fail(
@@ -31222,6 +31253,7 @@ impl P {
                         no_trigger_obj: false,
                         self_trigger: false,
                         cast_trigger: false,
+                        attackers_trigger: false,
                         no_trigger_player: false,
                         created_at: None,
                         no_trigger_amount: false,
@@ -36093,10 +36125,16 @@ impl P {
         if (self.at_word("a") || self.at_word("an")) && self.word_at(1).as_deref() != Some("card") {
             let before = self.pos;
             self.pos += 1;
-            if let Ok(f) = self.filter()
-                && self.eat_words(&["card", "leaves", "your", "graveyard"])
-            {
-                return Ok(Trigger::Each(Box::new(Trigger::LeavesGraveyard(f))));
+            if let Ok(mut f) = self.filter() {
+                if self.eat_words(&["card", "leaves", "your", "graveyard"]) {
+                    return Ok(Trigger::Each(Box::new(Trigger::LeavesGraveyard(f))));
+                }
+                // "Whenever a creature card leaves an opponent's
+                // graveyard" (Erebos's Titan): a card another player owns.
+                if self.eat_words(&["card", "leaves", "an", "opponent's", "graveyard"]) {
+                    f.status.not_own = true;
+                    return Ok(Trigger::Each(Box::new(Trigger::LeavesGraveyard(f))));
+                }
             }
             self.pos = before;
         }

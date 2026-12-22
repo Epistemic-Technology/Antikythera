@@ -1,0 +1,8 @@
+card "Shanna, Purifying Blade" {
+  oracle_id 7677c7ce-1db3-41f5-8f86-e68718ea2d11
+  cost {G}{W}{U}
+  type Legendary Creature — Human Warrior
+  pt 3/3
+  keywords lifelink
+  triggered at beginning of your end step: you may pay {X} at most life gained this turn; if you do, draw X cards
+}
