@@ -1896,6 +1896,7 @@ impl Fmt {
                 }
                 match form {
                     PileForm::OneToHandRestBottom => s.push_str(" one to hand rest bottom"),
+                    PileForm::HandBottom => s.push_str(" rest bottom"),
                     PileForm::ExiledToBattlefield => s.push_str(" onto battlefield"),
                     PileForm::PlayFree => s.push_str(" play free"),
                     PileForm::HandGraveyard | PileForm::TwoFaceDown => {}
@@ -2179,6 +2180,7 @@ impl Fmt {
                     }
                     AmongWords::Them
                     | AmongWords::ThemAll
+                    | AmongWords::ThoseAll
                     | AmongWords::Those
                     | AmongWords::TheExiled
                     | AmongWords::ThisWay => {
@@ -2186,7 +2188,9 @@ impl Fmt {
                             Some(n) => {
                                 let _ = write!(s, "up to {n} ");
                             }
-                            None if *words == AmongWords::ThemAll => s.push_str("all "),
+                            None if matches!(words, AmongWords::ThemAll | AmongWords::ThoseAll) => {
+                                s.push_str("all ");
+                            }
                             None => s.push_str("any number "),
                         }
                         if let Some(f) = f {
@@ -2196,7 +2200,7 @@ impl Fmt {
                         s.push_str("spell from among ");
                         s.push_str(match words {
                             AmongWords::Them | AmongWords::ThemAll => "them",
-                            AmongWords::Those => "those cards",
+                            AmongWords::Those | AmongWords::ThoseAll => "those cards",
                             AmongWords::ThisWay => "cards exiled this way",
                             _ => "exiled cards",
                         });
@@ -5822,6 +5826,12 @@ impl Fmt {
                         if let Some(n) = n {
                             let _ = write!(t, " named \"{n}\"");
                         }
+                    }
+                    if m.different_powers {
+                        t.push_str(" with different powers");
+                    }
+                    if let Some(n) = m.total_mv {
+                        let _ = write!(t, " with total mana value {n} or less");
                     }
                     if m.different_names {
                         t.push_str(match m.names {
@@ -10328,6 +10338,12 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::ItsColors => "its colors".to_string(),
         SameRef::LesserManaValue => "with lesser mana value".to_string(),
         SameRef::LesserManaValueThanDied => "with lesser mana value than died".to_string(),
+        SameRef::LesserManaValueThanSacrificed => {
+            "with lesser mana value than sacrificed".to_string()
+        }
+        SameRef::GreaterManaValueThan(n) => {
+            format!("with greater mana value than target {}", n + 1)
+        }
         SameRef::NotTriggering => "other than that creature".to_string(),
         SameRef::ManaValueAtMostPower => "with mana value at most this power".to_string(),
         SameRef::ExiledName(a) => format!("with same name as {}", exiled_card(a)),
@@ -17350,6 +17366,7 @@ fn search_to(to: antikythera_core::card::SearchTo) -> &'static str {
         SearchTo::Battlefield { tapped: true } => "battlefield tapped",
         SearchTo::Battlefield { tapped: false } => "battlefield",
         SearchTo::TopOfLibrary => "top",
+        SearchTo::Library => "library",
         SearchTo::BattlefieldAndHand => "battlefield tapped and hand",
         SearchTo::Graveyard => "graveyard",
         SearchTo::Exile => "exile",

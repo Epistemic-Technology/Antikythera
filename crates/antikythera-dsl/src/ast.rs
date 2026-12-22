@@ -328,6 +328,10 @@ pub enum AmongWords {
     /// cast instant and sorcery spells ... from among them" (Epic
     /// Experiment): `Them` without "any number of". Wording only.
     ThemAll,
+    /// `cast free all spell from among those cards`: "You may cast those
+    /// cards without paying their mana costs." (Jace, Architect of
+    /// Thought, after a search that exiled them): `ThemAll` worded so.
+    ThoseAll,
     /// `from among those cards`: "from among those cards".
     Those,
     /// `from among exiled cards`: "from among the exiled cards".
@@ -351,6 +355,7 @@ impl AmongWords {
             self,
             Self::Them
                 | Self::ThemAll
+                | Self::ThoseAll
                 | Self::Those
                 | Self::TheExiled
                 | Self::ThisWay
@@ -2715,6 +2720,10 @@ pub struct SearchMore {
     pub zones: SearchZones,
     /// `with different names` (CR 201.2).
     pub different_names: bool,
+    /// `with different powers` (Threats Undetected).
+    pub different_powers: bool,
+    /// `with total mana value 6 or less` (Protean Hulk).
+    pub total_mv: Option<u8>,
     /// `to battlefield if land else hand`: "Put it onto the battlefield
     /// tapped if it's a land card. Otherwise, put it into your hand."
     pub split: Option<(Filter, antikythera_core::card::SearchTo)>,
@@ -2991,6 +3000,16 @@ pub enum SameRef {
     /// `with lesser mana value than died`: the same, printed "with lesser
     /// mana value than the creature that died" (Death's Oasis).
     LesserManaValueThanDied,
+    /// `with lesser mana value than sacrificed`: "with lesser mana value"
+    /// (than the permanent the resolution sacrificed, as it last existed:
+    /// Kethek, Crucible Goliath's "If you do, reveal cards ... until you
+    /// reveal a nonlegendary creature card with lesser mana value").
+    LesserManaValueThanSacrificed,
+    /// `with greater mana value than target N`: "with greater mana value"
+    /// (than the `N`th target, as it is or last existed: Lukka, Coppercoat
+    /// Outcast's "Exile target creature you control, then reveal cards ...
+    /// until you reveal a creature card with greater mana value").
+    GreaterManaValueThan(usize),
     /// `other than that creature`: "other than that creature" (the object
     /// that triggered the ability).
     NotTriggering,

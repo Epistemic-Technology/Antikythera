@@ -1,0 +1,7 @@
+card "Reweave" {
+  oracle_id 744d6daa-2f93-43e1-88c0-0d9d5f9d111b
+  cost {5}{U}
+  type Instant — Arcane
+  spell: choose target permanent; controller of that target 1 sacrifices that target 1; if they do, controller of that target 1 reveals until permanent card that shares card type with the sacrificed permanent, puts that card onto battlefield then that player shuffles
+  splice {2}{U}{U}
+}

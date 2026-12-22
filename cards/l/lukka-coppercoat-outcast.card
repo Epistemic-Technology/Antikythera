@@ -1,0 +1,9 @@
+card "Lukka, Coppercoat Outcast" {
+  oracle_id 1ca97394-4e8c-4698-bea1-554f9b10927b
+  cost {3}{R}{R}
+  type Legendary Planeswalker — Lukka
+  loyalty 5
+  loyalty +1: impulse 3 remains spells if card is creature and you control Lukka planeswalker
+  loyalty -2: exile target creature you control then reveal until creature card with greater mana value than target 1; put that card onto battlefield and the rest on bottom of library random
+  loyalty -7: each single creature you control bites each opponent
+}

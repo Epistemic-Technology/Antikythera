@@ -1,0 +1,8 @@
+card "Sin Prodder" {
+  oracle_id 745efa76-7063-4971-9d1b-b2b4cb336a57
+  cost {2}{R}
+  type Creature — Devil
+  pt 3/2
+  keywords menace
+  triggered at beginning of your upkeep: reveal top card; any opponent may have you put that card into graveyard; if a player does, this deals count equal mana value of that card damage to that player; otherwise, put that card into hand
+}

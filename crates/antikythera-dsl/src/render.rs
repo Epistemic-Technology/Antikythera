@@ -6887,7 +6887,10 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         Some(SameRef::LesserPower) => " with lesser power".to_string(),
         Some(SameRef::GreaterPower) => " with greater power".to_string(),
         Some(SameRef::ItsColors) => " of its colors".to_string(),
-        Some(SameRef::LesserManaValue) => " with lesser mana value".to_string(),
+        Some(SameRef::LesserManaValue | SameRef::LesserManaValueThanSacrificed) => {
+            " with lesser mana value".to_string()
+        }
+        Some(SameRef::GreaterManaValueThan(_)) => " with greater mana value".to_string(),
         Some(SameRef::LesserManaValueThanDied) => {
             " with lesser mana value than the creature that died".to_string()
         }
@@ -7422,6 +7425,18 @@ fn any_card_with_x(f: &Filter, p: &str) -> Option<String> {
 
 #[allow(clippy::too_many_lines)] // one branch per wording
 fn card_filter_a(f: &Filter, card: &Card) -> String {
+    // "a permanent card that shares a card type with the sacrificed
+    // permanent" (Reweave): the relation after the noun.
+    if f.same == Some(SameRef::SacrificedType) && f.or.is_none() {
+        let base = Filter {
+            same: None,
+            ..f.clone()
+        };
+        return format!(
+            "{} that shares a card type with the sacrificed permanent",
+            card_filter_a(&base, card)
+        );
+    }
     // "a card that's exactly two colors" (Guildpact Paragon): no type,
     // only the number of colors.
     if f.color_count == Some(antikythera_core::card::ColorCount::TwoColors)
@@ -7497,6 +7512,13 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
         && f.types.is_empty()
     {
         let p = card_filter_phrase(f, card);
+        // "a permanent card that shares a card type with the sacrificed
+        // permanent" (Reweave): the relation after the noun.
+        if let Some((kind, rel)) = p.split_once(" that ")
+            && kind.ends_with("permanent")
+        {
+            return with_article(&format!("{kind} card that {rel}"));
+        }
         // "a nonland permanent card with mana value X or less" (Genesis
         // Hydra): the quality after the noun.
         if let Some((kind, quality)) = p.split_once(" with ")
@@ -14525,6 +14547,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 };
                 format!("{you_cap} may {play} {what} {when}")
             };
+            // "Creature cards exiled this way gain \"You may cast this card
+            // from exile as long as you control a Lukka planeswalker.\""
+            // (Lukka, Coppercoat Outcast): the permission worded as an
+            // ability the cards gain.
+            if *until == PlayUntil::Forever
+                && *remains
+                && *spells
+                && rider.is_none()
+                && let Some(StaticCond::And(a, b)) = cond
+                && let StaticCond::CardIs(f) = a.as_ref()
+            {
+                return Clause::imperative(format!(
+                    "{head}. {} exiled this way gain \"You may cast this card from exile as long as {}.\"",
+                    capitalize(&cards_phrase(f, ctx.card, true)),
+                    static_cond_text(b, ctx.card)
+                ));
+            }
             // "you may play it if you control a Kavu".
             let body = match cond {
                 Some(c) => format!("{body} if {}", static_cond_text(c, ctx.card)),
@@ -15004,6 +15043,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     });
                     format!("{many} {kind}cards from your graveyard")
                 }
+                // "You may cast those cards without paying their mana
+                // costs." (Jace, Architect of Thought).
+                AmongWords::ThoseAll => "those cards".to_string(),
                 AmongWords::Them
                 | AmongWords::ThemAll
                 | AmongWords::Those
@@ -15513,6 +15555,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     body.trim_end_matches('.')
                 ));
             }
+            // "If it has mana value less than the sacrificed permanent's
+            // mana value, scry 2." (Anchor to Reality, after a search).
+            if !*negated
+                && !*after
+                && !*card
+                && *filter
+                    == (Filter {
+                        same: Some(SameRef::LesserManaValueThanSacrificed),
+                        ..Filter::default()
+                    })
+            {
+                let body = lowercase_first(&sentences(then, ctx));
+                return Clause::imperative(format!(
+                    "if it has mana value less than the sacrificed permanent's mana value, {}",
+                    body.trim_end_matches('.')
+                ));
+            }
             // "If a land card is revealed this way, return Cerebral
             // Eruption to its owner's hand.": a spell names itself again
             // after the condition.
@@ -15783,7 +15842,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 count_words(*count, "one")
             };
             match form {
-                PileForm::HandGraveyard => {}
+                PileForm::HandGraveyard | PileForm::HandBottom => {}
                 // Truth or Tale.
                 PileForm::OneToHandRestBottom => {
                     return Clause::imperative(format!(
@@ -15815,7 +15874,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 "two piles"
             };
-            let put = "Put one pile into your hand and the other into your graveyard";
+            let put = if *form == PileForm::HandBottom {
+                "Put one pile into your hand and the other on the bottom of your library in any order"
+            } else {
+                "Put one pile into your hand and the other into your graveyard"
+            };
             let text = match separator {
                 None => format!(
                     "{} the top {n} cards of your library and separate them into {into}. An opponent chooses one of {} piles. Put that pile into your hand and the other into your graveyard",
@@ -24435,6 +24498,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         capitalize(&put)
                     ));
                 }
+                // "For each player, search that player's library for a
+                // nonland card and exile it, then that player shuffles."
+                // (Jace, Architect of Thought).
+                if l == Recipient::EachPlayer && !*old {
+                    return Clause::imperative(format!(
+                        "for each player, search that player's library for {what} and {put}, then that player shuffles"
+                    ));
+                }
                 return Clause::imperative(if *old {
                     format!("search {whose} library for {what} and {put}. Then that player shuffles")
                 } else {
@@ -24592,7 +24663,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     let _ = write!(text, "{put} {pron} into {gy}, then {shuffle}");
                 }
                 antikythera_core::card::SearchTo::HandAndGraveyard
-                | antikythera_core::card::SearchTo::HandOrBattlefield => {
+                | antikythera_core::card::SearchTo::HandOrBattlefield
+                | antikythera_core::card::SearchTo::Library => {
                     text.push_str("(unsupported)");
                 }
                 antikythera_core::card::SearchTo::HandOrGraveyard => {
@@ -32030,6 +32102,17 @@ fn target_controller_sacrifices(out: &str) -> Option<String> {
     } else if let Some(r) = rest.strip_prefix(&format!(". That {noun}'s controller may ")) {
         // "That player may search their library ..." (Arcum Dagsson).
         format!(". That player may {r}")
+    } else if let Some(r) = rest.strip_prefix(&format!(
+        ". If you do, that {noun}'s controller reveals cards from the top of their library until they reveal "
+    )) && let Some(found) = r.strip_suffix(", puts that card onto the battlefield, then that player shuffles.")
+    {
+        // "If the player does, they reveal cards ... until they reveal a
+        // permanent card that shares a card type with the sacrificed
+        // permanent, put that card onto the battlefield, then shuffle."
+        // (Reweave): the sacrificing player is "they".
+        format!(
+            ". If the player does, they reveal cards from the top of their library until they reveal {found}, put that card onto the battlefield, then shuffle."
+        )
     } else {
         rest.to_string()
     };
@@ -49648,6 +49731,15 @@ fn search_more_text(e: &Effect, ctx: &mut Ctx) -> Clause {
         } else {
             ", then shuffle"
         };
+        // "An opponent chooses two of those cards. Shuffle the chosen cards
+        // into your library and put the rest into your hand." (Threats
+        // Undetected): the shuffle is the chosen cards'.
+        if *chosen == SearchTo::Library && !*may {
+            return Clause::imperative(format!(
+                "{head} and reveal them. {chooser} chooses {k} of those cards. Shuffle {chosen_cards} into your library and put {rest} {}",
+                place(*to)
+            ));
+        }
         if *may {
             format!(
                 "{head}. If you do, reveal those cards. {chooser} chooses {k} of them. Put {chosen_cards} {} and {rest} {}{then}",
@@ -50064,6 +50156,11 @@ fn search_what(e: &Effect, ctx: &mut Ctx) -> String {
         )
     };
     match more.as_deref() {
+        Some(m) if m.different_powers => format!("{what} with different powers"),
+        Some(m) if m.total_mv.is_some() => format!(
+            "{what} with total mana value {} or less",
+            m.total_mv.unwrap_or_default()
+        ),
         Some(m) if m.different_names => format!(
             "{what} {}",
             match m.names {

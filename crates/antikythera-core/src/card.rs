@@ -2559,8 +2559,13 @@ pub enum SameWhat {
     /// targets (`GameState::that_player_ok`).
     SameController,
     /// Has a lesser mana value (than the triggering object: Clement, the
-    /// Worrywort; Jackdaw Savior).
+    /// Worrywort; Jackdaw Savior; than the sacrificed creature, Kethek,
+    /// Crucible Goliath).
     LesserManaValue,
+    /// Has a greater mana value ("reveal cards ... until you reveal a
+    /// creature card with greater mana value", than the exiled target:
+    /// Lukka, Coppercoat Outcast). Filled in by `GameState::with_same_of`.
+    GreaterManaValue,
     /// Isn't that object ("other than that creature", Pawpatch Recruit):
     /// neither it nor the card it became.
     NotIt,
@@ -2831,6 +2836,7 @@ impl ObjFilter {
             | SameWhat::DifferentController
             | SameWhat::SameController
             | SameWhat::LesserManaValue
+            | SameWhat::GreaterManaValue
             | SameWhat::NotIt
             | SameWhat::TotalPowerToughness
             | SameWhat::SharesTypeOtherController => {}
@@ -4374,6 +4380,12 @@ pub enum CardSet {
     /// be cast as it finishes ("Then put the rest of the exiled cards into
     /// your hand.", Portent of Calamity).
     RestOfExiled,
+    /// The cards the resolution exiled still in exile, but the
+    /// resolution's card ("exile cards ... until you exile a legendary
+    /// nonland card ... You may cast that card ... Put the rest on the
+    /// bottom of your library in a random order.", Jodah, the Unifier):
+    /// the card stopped at stays in exile whether or not it is cast.
+    OtherExiled,
 }
 
 /// Where an `Effect::PutCard` moves cards.
@@ -4791,6 +4803,10 @@ pub enum SearchTo {
     /// into your hand" (Caravan Vigil): the searcher chooses, for each
     /// card.
     HandOrBattlefield,
+    /// "Shuffle the chosen cards into your library" (Threats Undetected,
+    /// as `SearchPick::chosen`): a found card stays in, or is put into,
+    /// its owner's library, which is then shuffled.
+    Library,
 }
 
 /// The rarer parts of a search (`Effect::Search::more`).
@@ -4816,6 +4832,16 @@ pub struct SearchMore {
     /// "with different names" (CR 201.2): no two found cards share a name.
     #[serde(default)]
     pub different_names: bool,
+    /// "with different powers" (Threats Undetected): no two found cards
+    /// have the same power (a card in a library has its printed power,
+    /// `*` counting as 0, CR 208.2a).
+    #[serde(default)]
+    pub different_powers: bool,
+    /// "any number of creature cards with total mana value 6 or less"
+    /// (Protean Hulk): the found cards' mana values add up to at most
+    /// this.
+    #[serde(default)]
+    pub total_mv: Option<u8>,
     /// "Put it onto the battlefield if its mana value is 2 or less.
     /// Otherwise, put it into your hand." (Guidelight Pathmaker): a found
     /// card matching this filter (its printed characteristics) goes here
@@ -12041,6 +12067,12 @@ pub enum PileForm {
     /// one of those piles. If you cast a spell this way, you cast it
     /// without paying its mana cost." (Brilliant Ultimatum).
     PlayFree,
+    /// "Reveal the top three cards of your library. An opponent separates
+    /// those cards into two piles. Put one pile into your hand and the
+    /// other on the bottom of your library in any order." (Jace,
+    /// Architect of Thought): the other pile on the bottom, its order the
+    /// controller's.
+    HandBottom,
 }
 
 /// What the searched player does for each card `Effect::ExileChosenName`

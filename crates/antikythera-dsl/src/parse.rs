@@ -12029,7 +12029,9 @@ impl P {
                 });
             }
             self.expect_words(&["spell", "from", "among"])?;
-            let words = if all {
+            let words = if all && self.eat_words(&["those", "cards"]) {
+                AmongWords::ThoseAll
+            } else if all {
                 self.expect_word("them")?;
                 AmongWords::ThemAll
             } else if self.eat_word("them") {
@@ -13478,6 +13480,8 @@ impl P {
         let the_piles = self.eat_words(&["the", "piles"]);
         let tail = if self.eat_words(&["one", "to", "hand", "rest", "bottom"]) {
             Some(PileForm::OneToHandRestBottom)
+        } else if self.eat_words(&["rest", "bottom"]) {
+            Some(PileForm::HandBottom)
         } else if self.eat_words(&["onto", "battlefield"]) {
             Some(PileForm::ExiledToBattlefield)
         } else if self.eat_words(&["play", "free"]) {
@@ -13490,7 +13494,7 @@ impl P {
             (form, tail),
             (
                 PileForm::HandGraveyard,
-                None | Some(PileForm::OneToHandRestBottom)
+                None | Some(PileForm::OneToHandRestBottom | PileForm::HandBottom)
             ) | (
                 PileForm::ExiledToBattlefield,
                 Some(PileForm::ExiledToBattlefield)
@@ -13501,6 +13505,9 @@ impl P {
             return self.fail(
                 "`piles`: `exiled ... onto battlefield`, `exile N ... play free`, `exile N twice`, or `look|reveal N [one to hand rest bottom]`",
             );
+        }
+        if tail == Some(PileForm::HandBottom) && separator.is_none() {
+            return self.fail("`piles ... rest bottom` needs `separated by`");
         }
         if let Some(t) = tail {
             form = t;
@@ -14495,6 +14502,8 @@ impl P {
             }
         } else if self.eat_word("top") {
             SearchTo::TopOfLibrary
+        } else if self.eat_word("library") {
+            SearchTo::Library
         } else if self.eat_word("graveyard") {
             SearchTo::Graveyard
         } else if self.eat_words(&["exile", "face", "down"]) {
@@ -15088,7 +15097,9 @@ impl P {
                     self.word_at(k).as_deref() == Some("spell")
                         && self.word_at(k + 1).as_deref() == Some("from")
                         && self.word_at(k + 2).as_deref() == Some("among")
-                        && self.word_at(k + 3).as_deref() == Some("them")
+                        && (self.word_at(k + 3).as_deref() == Some("them")
+                            || (self.word_at(k + 3).as_deref() == Some("those")
+                                && self.word_at(k + 4).as_deref() == Some("cards")))
                 }));
         // `cast free exiled card` after a dig's `exile` (The Key to the
         // Vault): the card the resolution exiled, not a linked one.
@@ -16032,8 +16043,19 @@ impl P {
             }
             return Ok(e);
         }
-        // `if it is land card, ...` after a card is revealed.
-        if self.revealed
+        // `if it is land card, ...` after a card is revealed; `if it is
+        // with lesser mana value than sacrificed, ...` after a search
+        // (Anchor to Reality; the formatter writes the found card's filter
+        // `permanent with ...`).
+        if (self.revealed
+            || [3, 4].into_iter().any(|k| {
+                self.at_words(&["if", "it", "is"])
+                    && (k == 3 || self.word_at(3).as_deref() == Some("permanent"))
+                    && self.word_at(k).as_deref() == Some("with")
+                    && self.word_at(k + 1).as_deref() == Some("lesser")
+                    && self.word_at(k + 4).as_deref() == Some("than")
+                    && self.word_at(k + 5).as_deref() == Some("sacrificed")
+            }))
             && (self.at_words(&["if", "it"]) || self.at_words(&["if", "that", "card"]))
             && matches!(
                 self.word_at(if self.word_at(1).as_deref() == Some("it") {
@@ -17479,8 +17501,9 @@ impl P {
                             ..Filter::default()
                         }
                     } else {
-                        let f = self.filter()?;
+                        let mut f = self.filter()?;
                         self.expect_word("card")?;
+                        self.until_relation(&mut f)?;
                         f
                     };
                 let passive = self.eat_words(&["is", "revealed"]);
@@ -23598,8 +23621,9 @@ impl P {
                 // `exile until nonland card`.
                 if self.eat_word("until") {
                     self.revealed = true;
-                    let filter = self.filter()?;
+                    let mut filter = self.filter()?;
                     self.expect_word("card")?;
+                    self.until_relation(&mut filter)?;
                     return Ok(Effect::ExileUntilCard { who: None, filter });
                 }
                 // `exile top 3 cards`: from the top of your library.
@@ -24064,7 +24088,20 @@ impl P {
                 // `if card is instant or sorcery`: "you may cast it if
                 // it's an instant or sorcery spell" (the exiled card).
                 let cond = if self.eat_words(&["if", "card", "is"]) {
-                    Some(StaticCond::CardIs(self.filter()?))
+                    let card = StaticCond::CardIs(self.filter()?);
+                    // `if card is creature and you control Lukka
+                    // planeswalker`: "Creature cards exiled this way gain
+                    // \"You may cast this card from exile as long as you
+                    // control a Lukka planeswalker.\"" (Lukka, Coppercoat
+                    // Outcast): both judged whenever it could be cast.
+                    if self.eat_word("and") {
+                        Some(StaticCond::And(
+                            Box::new(card),
+                            Box::new(self.static_cond()?),
+                        ))
+                    } else {
+                        Some(card)
+                    }
                 } else if self.eat_word("if") {
                     Some(self.static_cond()?)
                 } else {
@@ -24504,6 +24541,7 @@ impl P {
                     let g = self.filter()?;
                     filter.mana_value = g.mana_value;
                 }
+                self.until_relation(&mut filter)?;
                 // `reveal until artifact or creature card is revealed`:
                 // "... until an artifact or creature card is revealed"
                 // (Indomitable Creativity, for its controller; wording
@@ -25691,6 +25729,11 @@ impl P {
                 } else if self.eat_words(&["that", "each", "have", "different", "names"]) {
                     more.different_names = true;
                     more.names = crate::ast::NamesWording::ThatEachHave;
+                } else if self.eat_words(&["with", "different", "powers"]) {
+                    more.different_powers = true;
+                } else if self.eat_words(&["with", "total", "mana", "value"]) {
+                    more.total_mv = Some(u8::try_from(self.number()?).unwrap_or(u8::MAX));
+                    self.expect_words(&["or", "less"])?;
                 }
                 // `with different names that each have mana value X`
                 // (Uncage the Menagerie): the mana value after the names.
@@ -25707,6 +25750,13 @@ impl P {
                             Cmp::Exactly,
                             u8::try_from(self.number()?).unwrap_or(u8::MAX),
                         ));
+                    }
+                    // "that each have mana value X or less" (Ecological
+                    // Appreciation).
+                    if self.eat_words(&["or", "less"])
+                        && let Some((_, n)) = filter.mana_value
+                    {
+                        filter.mana_value = Some((Cmp::AtMost, n));
                     }
                     more.mana_value_last = true;
                 }
@@ -33714,9 +33764,20 @@ impl P {
                     self.pos += 4;
                     f.same = Some(if self.eat_words(&["than", "died"]) {
                         SameRef::LesserManaValueThanDied
+                    } else if self.eat_words(&["than", "sacrificed"]) {
+                        SameRef::LesserManaValueThanSacrificed
                     } else {
                         SameRef::LesserManaValue
                     });
+                }
+                // "with greater mana value" (than a target, Lukka).
+                "with"
+                    if self.at_words(&["with", "greater", "mana", "value", "than", "target"])
+                        && f.same.is_none() =>
+                {
+                    self.pos += 6;
+                    let n = self.declared_target()?;
+                    f.same = Some(SameRef::GreaterManaValueThan(n));
                 }
 
                 // "a creature with greater power also attacks" (Okk).
@@ -34121,6 +34182,23 @@ impl P {
     }
 
     /// `<n>` after `target`: a target declared before, 0-based.
+    /// After `reveal until <filter> card` / `exile until <filter> card`:
+    /// a relation to another object written after the noun, as printed
+    /// ("a nonlegendary creature card with lesser mana value", Kethek;
+    /// "a permanent card that shares a card type with the sacrificed
+    /// permanent", Reweave).
+    fn until_relation(&mut self, filter: &mut Filter) -> R<()> {
+        if filter.same.is_none()
+            && (self.at_words(&["with", "lesser", "mana", "value"])
+                || self.at_words(&["with", "greater", "mana", "value"])
+                || self.at_words(&["that", "shares", "card", "type"]))
+        {
+            let g = self.filter()?;
+            filter.same = g.same;
+        }
+        Ok(())
+    }
+
     fn declared_target(&mut self) -> R<usize> {
         let n = self.number()? as usize;
         if n == 0 || n > self.targets.len() {

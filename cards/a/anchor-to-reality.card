@@ -1,0 +1,7 @@
+card "Anchor to Reality" {
+  oracle_id 6783f559-33d7-4b13-9a91-02b821e97163
+  cost {2}{U}{U}
+  type Sorcery
+  additional cost sacrifice artifact or creature
+  spell: search Equipment or Vehicle card to battlefield that card; if it is with lesser mana value than sacrificed, scry 2
+}

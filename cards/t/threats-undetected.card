@@ -1,0 +1,6 @@
+card "Threats Undetected" {
+  oracle_id 24108160-e72b-4451-b1b1-b2b3ac3ede85
+  cost {2}{G}
+  type Sorcery
+  spell: search up to 4 creature card with different powers reveal to hand except 2 chosen by opponent to library
+}

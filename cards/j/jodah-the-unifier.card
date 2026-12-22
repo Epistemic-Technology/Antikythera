@@ -1,0 +1,8 @@
+card "Jodah, the Unifier" {
+  oracle_id 490a8045-e160-4ccf-a05e-658ad2b7ac2d
+  cost {W}{U}{B}{R}{G}
+  type Legendary Creature — Human Wizard
+  pt 5/5
+  static legendary creature you control: +1/+1 count where legendary creature you control
+  triggered whenever you cast legendary spell from your hand: exile until legendary nonland with lesser mana value card; cast free that card; put the rest on bottom of library random
+}

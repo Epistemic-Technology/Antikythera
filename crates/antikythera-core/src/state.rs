@@ -10294,6 +10294,43 @@ impl GameState {
         {
             return self.with_same_exiled(f, same.what, of);
         }
+        // "until you reveal a nonlegendary creature card with lesser mana
+        // value" (than the sacrificed creature, Kethek; "with greater mana
+        // value" than the exiled target, Lukka): the object's mana value
+        // as it is or last existed (CR 608.2h); no object, nothing.
+        if let Some(
+            same @ crate::card::Same {
+                what:
+                    crate::card::SameWhat::LesserManaValue | crate::card::SameWhat::GreaterManaValue,
+                ..
+            },
+        ) = f.same
+        {
+            let mut g = f.clone();
+            g.same = None;
+            let mv = of.and_then(|id| {
+                self.objects
+                    .get(id)
+                    .or_else(|| self.lki.get(&id).map(|l| &l.object))
+                    .map(|o| self.mana_value(o))
+            });
+            let bound = match (same.what, mv) {
+                (crate::card::SameWhat::LesserManaValue, Some(v)) if v > 0 => Some((
+                    crate::card::Cmp::AtMost,
+                    u8::try_from(v - 1).unwrap_or(u8::MAX),
+                )),
+                (crate::card::SameWhat::GreaterManaValue, Some(v)) => Some((
+                    crate::card::Cmp::AtLeast,
+                    u8::try_from(v.saturating_add(1)).unwrap_or(u8::MAX),
+                )),
+                _ => None,
+            };
+            match bound {
+                Some(b) => g.mana_value = Some(b),
+                None => g.named = Some((crate::card::NameId::NONE, true)),
+            }
+            return g;
+        }
         let c = of.and_then(|id| self.characteristics_or_lki(id));
         // "with the same total power and toughness": the sum, exactly; no
         // object, nothing matches.
