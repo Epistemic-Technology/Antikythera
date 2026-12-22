@@ -1,0 +1,9 @@
+card "Skrelv, Defector Mite" {
+  oracle_id 20053847-6623-493c-8cdb-a69cda3b1577
+  cost {W}
+  type Legendary Artifact Creature — Phyrexian Mite
+  pt 1/1
+  toxic 1
+  keywords can't block
+  activated {W/P}, {T}: choose color; another target creature you control gains toxic 1 until end of turn and target 1 gains hexproof from chosen color and can't be blocked by chosen color creature this turn
+}

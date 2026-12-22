@@ -567,6 +567,9 @@ pub struct Card {
     /// `kicker {R} and {W}`: "Kicker {R} and/or {W}" (CR 702.33f), the
     /// second.
     pub kicker2: Option<ManaCost>,
+    /// `kicker {X} nonzero`: "Kicker {X}. X can't be 0." (Thieving
+    /// Skydiver).
+    pub kicker_x_nonzero: bool,
     /// `kicker sacrifice 2 land`: "Kicker—Sacrifice two lands." (CR
     /// 702.33a), a kicker cost other than mana.
     pub kicker_cost: Option<Cost>,
@@ -657,6 +660,7 @@ impl Card {
             cast_only_cant: false,
             kicker: None,
             kicker2: None,
+            kicker_x_nonzero: false,
             kicker_cost: None,
             kicker_targets: None,
             flashback: None,
@@ -3267,6 +3271,9 @@ pub enum Granted {
     Warp(ManaCost),
     /// `retrace` ("have retrace", in a graveyard).
     Retrace,
+    /// `scavenge`, in a graveyard: "has scavenge. The scavenge cost is
+    /// equal to its mana cost." (Varolz, the Scar-Striped).
+    Scavenge,
     /// `jump start` ("has jump-start", in a graveyard).
     JumpStart,
     /// `beam me up`, in a graveyard: "has beam me up. The beam me up cost
@@ -5966,6 +5973,10 @@ pub enum StaticCond {
     Saddled,
     /// `not saddled`: "this creature isn't saddled" (Caustic Bronco).
     NotSaddled,
+    /// `exploited that creature`: "it exploited that creature" (Silumgar
+    /// Scavenger): the source sacrificed the triggering creature to its
+    /// exploit ability.
+    ExploitedThat,
     /// `land entered this turn` (landfall): "you had a land enter the
     /// battlefield under your control this turn".
     LandEnteredThisTurn,
@@ -6366,6 +6377,9 @@ pub enum StaticCond {
     Monarch,
     /// `completed dungeon`: "you've completed a dungeon" (CR 309.7).
     CompletedDungeon,
+    /// `ring tempted you 4`: "the Ring has tempted you four or more times
+    /// this game" (CR 701.54c).
+    RingTempted(u8),
     /// `city's blessing`: "you have the city's blessing" (CR 702.131c).
     CityBlessing,
     /// `not begun extra turn this game`: "you haven't begun an extra turn
@@ -8829,6 +8843,9 @@ pub enum Recipient {
     /// `host of target 1`: what the target is or was attached to, "that
     /// creature" (Unforge).
     TargetHost(usize),
+    /// `partner of target 1`: the creature the target is paired with,
+    /// "that creature" (Joint Assault).
+    TargetPartner(usize),
     /// `chosen player`: "the chosen player" (the source's choice as it
     /// entered).
     ChosenPlayer,

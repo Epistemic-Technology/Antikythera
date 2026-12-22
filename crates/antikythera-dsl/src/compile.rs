@@ -1087,13 +1087,18 @@ impl Compiler<'_> {
                     if !cost.mana.is_empty() || cost.life > 0 || cost.discard > 0 || cost.tap {
                         return self.err("a buyback cost other than mana sacrifices a permanent");
                     }
-                    // "Buyback—Sacrifice three Islands." (Walk the Aeons):
-                    // the engine sacrifices one permanent for buyback.
-                    if cost.count > 1 || cost.sacrifice_any > 0 {
-                        return self.err("a buyback cost sacrifices one permanent, not several");
+                    if cost.sacrifice_any > 0 {
+                        return self.err("a buyback cost sacrifices a fixed number of permanents");
                     }
                     let f = self.filter(f);
                     b = b.buyback_sacrifice(f);
+                    // "Buyback—Sacrifice three Islands." (Walk the Aeons).
+                    if cost.count > 1 {
+                        let Ok(n) = u8::try_from(cost.count) else {
+                            return self.err("a buyback cost sacrifices at most 255 permanents");
+                        };
+                        b = b.buyback_sacrifices(n);
+                    }
                 }
                 Ability::Mechanic(Mechanic::KeywordCost(k, cost)) => {
                     use crate::ast::CostKeyword as K;
@@ -1528,7 +1533,11 @@ impl Compiler<'_> {
                     counts.push(antikythera_core::card::CountExpr::SpentColors);
                     self.sunburst = u8::try_from(counts.len() - 1).ok();
                 }
-                Ability::Mechanic(Mechanic::Scavenge(_)) => {
+                Ability::Mechanic(Mechanic::Scavenge(_))
+                | Ability::CardGrant {
+                    grant: crate::ast::Granted::Scavenge,
+                    ..
+                } if self.scavenge.is_none() => {
                     // CR 702.97a: "equal to this card's power", as the card
                     // last existed in the graveyard.
                     counts.push(antikythera_core::card::CountExpr::SourcePower);
@@ -1845,6 +1854,16 @@ impl Compiler<'_> {
         }
         if let Some(k) = &card.kicker2 {
             b = b.kicker2(k.clone());
+        }
+        if card.kicker_x_nonzero {
+            if !card
+                .kicker
+                .as_ref()
+                .is_some_and(antikythera_core::mana::ManaCost::has_x)
+            {
+                return self.err("`nonzero` follows a kicker cost with {X}");
+            }
+            b = b.kicker_x_nonzero();
         }
         if let Some(c) = &card.kicker_cost {
             if card.additional.is_some() || card.kicker.is_some() || c.tap {
@@ -4056,6 +4075,7 @@ impl Compiler<'_> {
                 StaticCondition::OptionalCostPaid
             }
             StaticCond::Saddled => StaticCondition::Saddled,
+            StaticCond::ExploitedThat => StaticCondition::ExploitedThat,
             StaticCond::NotSaddled => StaticCondition::Not(Box::new(StaticCondition::Saddled)),
             StaticCond::LandEnteredThisTurn => {
                 StaticCondition::happened(TurnEvent::LandEntered, TurnWho::You)
@@ -4585,6 +4605,7 @@ impl Compiler<'_> {
             }
             StaticCond::Monarch => StaticCondition::Monarch,
             StaticCond::CompletedDungeon => StaticCondition::CompletedDungeon,
+            StaticCond::RingTempted(n) => StaticCondition::RingTempted(*n),
             StaticCond::CityBlessing => StaticCondition::CityBlessing,
             StaticCond::NoExtraTurnBegun => StaticCondition::NoExtraTurnBegun,
             StaticCond::ExtraTurn => StaticCondition::ExtraTurn,
@@ -5590,6 +5611,7 @@ impl Compiler<'_> {
             Recipient::AttachedOwner => CoreRecipient::AttachedOwner,
             Recipient::AttachedHost => CoreRecipient::AttachedHost,
             Recipient::TargetHost(i) => CoreRecipient::TargetHost(ti(i)),
+            Recipient::TargetPartner(i) => CoreRecipient::TargetPartner(ti(i)),
             Recipient::ChosenPlayer => CoreRecipient::ChosenPlayer,
             Recipient::ChosenLinked => CoreRecipient::ChosenLinked,
             Recipient::BlockingIt => CoreRecipient::BlockingIt,
@@ -15003,6 +15025,29 @@ impl Compiler<'_> {
                     crate::ast::Granted::Warp(c) if hand => GrantedWay::Warp(c.clone()),
                     crate::ast::Granted::Miracle(c) if hand => GrantedWay::Miracle(c.clone()),
                     crate::ast::Granted::Retrace if !hand => GrantedWay::Retrace,
+                    // CR 702.97a with the card's own mana cost as the
+                    // scavenge cost (Varolz, the Scar-Striped).
+                    crate::ast::Granted::Scavenge if !hand => {
+                        let Some(i) = self.scavenge else {
+                            return self.err("scavenge's count is missing");
+                        };
+                        let def = self.keyword_ability(
+                            a,
+                            CoreCost {
+                                own_mana: true,
+                                exile_self: true,
+                                ..CoreCost::default()
+                            },
+                            vec![TargetSpec::Creature],
+                            vec![CoreEffect::AddCounters {
+                                kind: antikythera_core::card::CounterKind::PlusOnePlusOne,
+                                count: Num::Count(i),
+                                to: CoreRecipient::Target(0),
+                            }],
+                            None,
+                        );
+                        GrantedWay::Ability(self.pool.register_ability(def))
+                    }
                     crate::ast::Granted::Foretell if hand => GrantedWay::Foretell,
                     crate::ast::Granted::Sneak(c) if !hand => GrantedWay::Sneak(c.clone()),
                     crate::ast::Granted::JumpStart if !hand => GrantedWay::JumpStart,

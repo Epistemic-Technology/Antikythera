@@ -3601,7 +3601,9 @@ impl<'a> Ctx<'a> {
             // that creature" (Artificer's Hex); "If that Equipment was
             // attached to a creature, Unforge deals 2 damage to that
             // creature."
-            Recipient::AttachedHost | Recipient::TargetHost(_) => "that creature".to_string(),
+            Recipient::AttachedHost | Recipient::TargetHost(_) | Recipient::TargetPartner(_) => {
+                "that creature".to_string()
+            }
             Recipient::AttachedOwner if self.attached_mentioned => "its owner".to_string(),
             Recipient::AttachedOwner => {
                 self.attached_mentioned = true;
@@ -18625,6 +18627,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && o.starts_with("all ")
                 && o.contains(" with toughness less than ")
             {
+                // "... all creatures your opponents control with toughness
+                // less than the exploited creature's toughness." (Profaner
+                // of the Dead): the controller before the bound, and the
+                // triggering creature of an exploit trigger is the
+                // exploited one.
+                let mut o = o;
+                for who in [" your opponents control", " an opponent controls"] {
+                    if let Some(head) = o.strip_suffix(who)
+                        && let Some((noun, bound)) = head.split_once(" with toughness less than ")
+                    {
+                        o = format!("{noun}{who} with toughness less than {bound}");
+                        break;
+                    }
+                }
+                if matches!(ctx.trigger, Some(Trigger::Exploits)) {
+                    o = o.replacen("that creature's toughness", "the exploited creature's toughness", 1);
+                }
                 return Clause::imperative(format!("return to {hand} {o}"));
             }
             // "Return all creatures to their owners' hands except for
@@ -19323,6 +19342,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let o = ctx.obj_all(*what);
                 Clause::imperative(format!(
                     "exile {o} and put {counters} on it. If it doesn't have suspend, it gains suspend"
+                ))
+            } else if *what == Recipient::Those(crate::ast::Those::Exiled)
+                && matches!(ctx.current, Some(Ability::Activated { cost, .. })
+                    if cost.discard_exile && cost.discard == 1)
+            {
+                // "{2}, Exile a nonland card from your hand: Put four time
+                // counters on the exiled card. If it doesn't have suspend,
+                // it gains suspend." (Jhoira of the Ghitu): the card the
+                // cost exiled, which stays in exile.
+                Clause::imperative(format!(
+                    "put {counters} on the exiled card. If it doesn't have suspend, it gains suspend"
                 ))
             } else {
                 let o = ctx.obj_all(*what);
@@ -30465,6 +30495,7 @@ fn card_grant_text(
         Granted::Warp(c) => format!("warp {c}"),
         Granted::Miracle(c) => format!("miracle {c}"),
         Granted::Retrace => "retrace".to_string(),
+        Granted::Scavenge => "scavenge. The scavenge cost is equal to its mana cost".to_string(),
         Granted::Foretell => {
             "foretell. Its foretell cost is equal to its mana cost reduced by {2}".to_string()
         }
@@ -30667,6 +30698,54 @@ fn push_suffix(out: &mut String, suffix: &str) {
 #[allow(clippy::too_many_lines)]
 fn sentence_text(s: &Sentence, ctx: &mut Ctx) -> String {
     let text = sentence_text_inner(s, ctx);
+    // "If it's paired with a creature, that creature also gets +2/+2
+    // until end of turn." (Joint Assault): nothing when it isn't paired.
+    if let [
+        Effect::Pump {
+            to: Recipient::TargetPartner(_),
+            ..
+        },
+    ] = s.effects.as_slice()
+        && let Some(rest) = text.strip_prefix("that creature gets ")
+    {
+        return format!("if it's paired with a creature, that creature also gets {rest}");
+    }
+    // "You may reveal up to two creature cards with mana value X or less
+    // from among them, where X is the number of creatures that convoked
+    // this creature. Put the revealed cards into your hand, then shuffle."
+    // (Knight-Errant of Eos): the X defined after "from among them".
+    if s.effects.len() == 1
+        && matches!(s.effects[0], Effect::Dig { .. })
+        && let Some((head, tail)) = text.split_once(
+            ", where X is the number of creatures that convoked it from among them and put the revealed cards into your hand",
+        )
+    {
+        let tail = tail.replacen(". Then shuffle", ", then shuffle", 1);
+        return format!(
+            "{head} from among them, where X is the number of creatures that convoked this creature. Put the revealed cards into your hand{tail}"
+        );
+    }
+    // "Another target creature you control gains toxic 1 and hexproof
+    // from that color until end of turn. It can't be blocked by creatures
+    // of that color this turn." (Skrelv, Defector Mite): a keyword grant
+    // joined to the chosen-color hexproof, the block ban its own sentence.
+    if s.effects.len() == 2
+        && matches!(
+            s.effects[1],
+            Effect::HexproofFromChosenColor {
+                unblockable: true,
+                ..
+            }
+        )
+        && let Some((head, tail)) = text.split_once(
+            " until end of turn and gains hexproof from that color until end of turn and can't be blocked by creatures of that color this turn",
+        )
+        && head.contains(" gains ")
+    {
+        return format!(
+            "{head} and hexproof from that color until end of turn. It can't be blocked by creatures of that color this turn{tail}"
+        );
+    }
     if s.effects.len() >= 2 && text.contains(" card from your graveyard to your hand") {
         return shared_returns(&text);
     }
@@ -40731,6 +40810,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             format!("{what} spent to activate this ability")
         }
         StaticCond::Saddled => "it's saddled".to_string(),
+        StaticCond::ExploitedThat => "it exploited that creature".to_string(),
         StaticCond::NotSaddled => "it isn't saddled".to_string(),
         StaticCond::LandEnteredThisTurn => {
             "you had a land enter the battlefield under your control this turn".to_string()
@@ -41623,6 +41703,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         }
         StaticCond::Monarch => "you're the monarch".to_string(),
         StaticCond::CompletedDungeon => "you've completed a dungeon".to_string(),
+        StaticCond::RingTempted(n) => format!(
+            "the Ring has tempted you {} or more times this game",
+            number_word(u32::from(*n))
+        ),
         StaticCond::CityBlessing => "you have the city's blessing".to_string(),
         StaticCond::NoExtraTurnBegun => "you haven't begun an extra turn this game".to_string(),
         StaticCond::ExtraTurn => "it's an extra turn".to_string(),
@@ -48039,6 +48123,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         match &card.kicker2 {
             // CR 702.33f.
             Some(k2) => lines.push(format!("Kicker {k} and/or {k2}")),
+            None if card.kicker_x_nonzero => lines.push(format!("Kicker {k}. X can't be 0.")),
             None => lines.push(format!("Kicker {k}")),
         }
     }

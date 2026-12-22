@@ -1,0 +1,8 @@
+card "Silumgar Scavenger" {
+  oracle_id ce068b46-9301-42fb-9db1-9c0da5275d89
+  cost {4}{B}
+  type Creature — Zombie Bird
+  pt 2/3
+  keywords flying, exploit
+  triggered whenever other creature you control dies: put 1 +1/+1 counters on this; this gains haste until end of turn if exploited that creature
+}

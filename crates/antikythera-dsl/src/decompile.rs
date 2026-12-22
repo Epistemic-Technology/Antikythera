@@ -279,6 +279,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
             .filter(|_| def.kicker_cost.is_none())
             .cloned(),
         kicker2: def.kicker2.as_deref().cloned(),
+        kicker_x_nonzero: def.kicker_x_nonzero,
         kicker_cost: def.kicker_cost.as_deref().map(|c| d.cost(c)),
         kicker_targets: def.kicker_targets,
         flashback: def
@@ -1218,6 +1219,7 @@ impl Decompiler<'_> {
             StaticCondition::OffspringPaid => unreachable!("only offspring's trigger"),
             StaticCondition::Chose(_) => unreachable!("only a named option's ability"),
             StaticCondition::Saddled => StaticCond::Saddled,
+            StaticCondition::ExploitedThat => StaticCond::ExploitedThat,
             StaticCondition::GraveyardCards { filter, at_least } => StaticCond::GraveyardCards {
                 filter: unowned(filter),
                 at_least: *at_least,
@@ -1435,6 +1437,7 @@ impl Decompiler<'_> {
             StaticCondition::ExiledWithShareType => StaticCond::ExiledWithShareType,
             StaticCondition::Monarch => StaticCond::Monarch,
             StaticCondition::CompletedDungeon => StaticCond::CompletedDungeon,
+            StaticCondition::RingTempted(n) => StaticCond::RingTempted(*n),
             StaticCondition::CityBlessing => StaticCond::CityBlessing,
             StaticCondition::NoExtraTurnBegun => StaticCond::NoExtraTurnBegun,
             StaticCondition::ExtraTurn => StaticCond::ExtraTurn,
@@ -1545,6 +1548,7 @@ impl Decompiler<'_> {
             CoreRecipient::AttachedOwner => Recipient::AttachedOwner,
             CoreRecipient::AttachedHost => Recipient::AttachedHost,
             CoreRecipient::TargetHost(i) => Recipient::TargetHost(i),
+            CoreRecipient::TargetPartner(i) => Recipient::TargetPartner(i),
             CoreRecipient::ChosenPlayer => Recipient::ChosenPlayer,
             CoreRecipient::ChosenLinked => Recipient::ChosenLinked,
             CoreRecipient::BlockingIt => Recipient::BlockingIt,

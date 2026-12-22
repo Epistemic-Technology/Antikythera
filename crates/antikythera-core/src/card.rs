@@ -5253,6 +5253,10 @@ impl TurnCount {
 /// delirium, "during your turn", "as long as you control an Island").
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum StaticCondition {
+    /// "if it exploited that creature" (Silumgar Scavenger, CR 702.110b):
+    /// the source sacrificed the triggering creature to its exploit
+    /// ability. Judged as an effect resolves only.
+    ExploitedThat,
     /// "seven or more cards are in your graveyard" (threshold).
     CardsInGraveyard(u32),
     /// "there are seven or more cards in exile": every player's exile
@@ -5715,6 +5719,9 @@ pub enum StaticCondition {
     Monarch,
     /// "you've completed a dungeon" (CR 309.7).
     CompletedDungeon,
+    /// "the Ring has tempted you four or more times this game" (Frodo,
+    /// Sauron's Bane; CR 701.54c).
+    RingTempted(u8),
     /// "you have the city's blessing" (CR 702.131c).
     CityBlessing,
     /// "you haven't begun an extra turn this game" (H.M.S. Bounty; CR
@@ -7290,6 +7297,10 @@ pub enum Recipient {
     /// (CR 608.2h): "Destroy target Equipment. If that Equipment was
     /// attached to a creature, Unforge deals 2 damage to that creature."
     TargetHost(usize),
+    /// The creature the `n`th target is paired with by soulbond (CR
+    /// 702.95b), as it resolves: "If it's paired with a creature, that
+    /// creature also gets +2/+2 until end of turn." (Joint Assault).
+    TargetPartner(usize),
     /// "the chosen player" (Stuffy Doll): the player the source chose as
     /// it entered (`Chosen::Player`), as it last existed once it has left.
     ChosenPlayer,
@@ -17780,6 +17791,10 @@ pub struct CardDef {
     /// 2 the second, 3 both (`CastInfo::times_kicked`).
     #[serde(default)]
     pub kicker2: Option<Box<ManaCost>>,
+    /// "Kicker {X}. X can't be 0." (Thieving Skydiver): kicked, X is at
+    /// least 1.
+    #[serde(default)]
+    pub kicker_x_nonzero: bool,
     /// A kicker cost that isn't mana ("Kicker—Sacrifice two lands.", CR
     /// 702.33a): paid with the other costs when the spell is kicked, a
     /// permanent it chooses settled after targets like an additional
@@ -17873,6 +17888,10 @@ pub struct CardDef {
     /// "Buyback—Sacrifice a land." (CR 702.27a): a buyback cost that
     /// sacrifices a matching permanent, chosen as buyback is decided.
     pub buyback_sacrifice: Option<Box<ObjFilter>>,
+    /// "Buyback—Sacrifice three Islands." (Walk the Aeons): how many
+    /// permanents `buyback_sacrifice` takes, 0 meaning one.
+    #[serde(default)]
+    pub buyback_sacrifices: u8,
     /// "Buyback—Discard two cards." (Demonic Collusion): a buyback cost
     /// of this many cards of the caster's choice, discarded as the costs
     /// are paid.
@@ -21767,12 +21786,14 @@ impl Builder {
             additional: Cost::default(),
             kicker: None,
             kicker2: None,
+            kicker_x_nonzero: false,
             kicker_cost: None,
             kicker_targets: None,
             self_cost: None,
             morph_less: None,
             buyback: None,
             buyback_sacrifice: None,
+            buyback_sacrifices: 0,
             buyback_discard: 0,
             morph: None,
             evoke: None,
@@ -22020,6 +22041,13 @@ impl Builder {
     #[must_use]
     pub fn kicker2(mut self, cost: ManaCost) -> Self {
         self.0.kicker2 = Some(Box::new(cost));
+        self
+    }
+
+    /// "Kicker {X}. X can't be 0." (`CardDef::kicker_x_nonzero`).
+    #[must_use]
+    pub fn kicker_x_nonzero(mut self) -> Self {
+        self.0.kicker_x_nonzero = true;
         self
     }
 
@@ -22855,6 +22883,13 @@ impl Builder {
     pub fn buyback_sacrifice(mut self, filter: ObjFilter) -> Self {
         self.0.buyback = Some(Box::default());
         self.0.buyback_sacrifice = Some(Box::new(filter));
+        self
+    }
+
+    /// "Buyback—Sacrifice three Islands." (`CardDef::buyback_sacrifices`).
+    #[must_use]
+    pub fn buyback_sacrifices(mut self, n: u8) -> Self {
+        self.0.buyback_sacrifices = n;
         self
     }
 

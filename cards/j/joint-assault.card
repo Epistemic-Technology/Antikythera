@@ -1,0 +1,6 @@
+card "Joint Assault" {
+  oracle_id 0f719e56-5203-4138-bbe9-6a37b8ac2512
+  cost {G}
+  type Instant
+  spell: target creature gets +2/+2 until end of turn; partner of target 1 gets +2/+2 until end of turn
+}

@@ -1788,6 +1788,7 @@ impl P {
             cast_only_cant: false,
             kicker: None,
             kicker2: None,
+            kicker_x_nonzero: false,
             kicker_cost: None,
             kicker_targets: None,
             flashback: None,
@@ -2119,6 +2120,8 @@ impl P {
                     if self.eat_word("and") {
                         card.kicker2 = Some(self.mana_cost()?);
                     }
+                    // "Kicker {X}. X can't be 0." (Thieving Skydiver).
+                    card.kicker_x_nonzero = self.eat_word("nonzero");
                 }
                 self.end_stmt()
             }
@@ -2620,6 +2623,12 @@ impl P {
             Some("retrace") => {
                 self.pos += 1;
                 crate::ast::Granted::Retrace
+            }
+            // "Each creature card in your graveyard has scavenge. The
+            // scavenge cost is equal to its mana cost." (Varolz).
+            Some("scavenge") if !matches!(self.peek_at(1), Some(Tok::Sym(_))) => {
+                self.pos += 1;
+                crate::ast::Granted::Scavenge
             }
             Some("foretell") => {
                 self.pos += 1;
@@ -8677,6 +8686,10 @@ impl P {
         if self.eat_word("mentor") {
             return Ok(Some(Ability::Mechanic(Mechanic::Mentor)));
         }
+        // "Other creatures you control have extort." (Pontiff of Blight).
+        if self.eat_word("extort") {
+            return Ok(Some(Ability::Mechanic(Mechanic::Extort)));
+        }
         if self.at_word("outlast") && matches!(self.peek_at(1), Some(Tok::Sym(_))) {
             self.pos += 1;
             return Ok(Some(Ability::Mechanic(Mechanic::Outlast(
@@ -8767,6 +8780,7 @@ impl P {
             }) && matches!(self.peek_at(1), Some(Tok::Num(_))))
             || self.at_word("provoke")
             || self.at_word("mentor")
+            || self.at_word("extort")
             || (self.at_word("outlast") && matches!(self.peek_at(1), Some(Tok::Sym(_))))
             || self.at_word("landwalk")
     }
@@ -10558,6 +10572,15 @@ impl P {
         if self.eat_words(&["completed", "dungeon"]) {
             return Ok(StaticCond::CompletedDungeon);
         }
+        // `ring tempted you 4`: "the Ring has tempted you four or more
+        // times this game" (Frodo, Sauron's Bane).
+        if self.eat_words(&["ring", "tempted", "you"]) {
+            let n = self.number()?;
+            let Ok(n) = u8::try_from(n) else {
+                return self.fail("the Ring tempts at most 255 times");
+            };
+            return Ok(StaticCond::RingTempted(n));
+        }
         if self.eat_words(&["city's", "blessing"]) {
             return Ok(StaticCond::CityBlessing);
         }
@@ -10912,6 +10935,9 @@ impl P {
         }
         if self.eat_word("saddled") {
             return Ok(StaticCond::Saddled);
+        }
+        if self.eat_words(&["exploited", "that", "creature"]) {
+            return Ok(StaticCond::ExploitedThat);
         }
         if self.eat_words(&["not", "saddled"]) {
             return Ok(StaticCond::NotSaddled);
@@ -13012,6 +13038,10 @@ impl P {
             return true;
         }
         if w == "up" && self.word_at(1).as_deref() == Some("to") {
+            return true;
+        }
+        // `partner of target 1 gets ...` (Joint Assault).
+        if self.at_words(&["partner", "of", "target"]) {
             return true;
         }
         if w == "attached"
@@ -29993,6 +30023,15 @@ impl P {
         // `host of enchanted`: "that creature" (Artificer's Hex).
         if self.eat_words(&["host", "of", "enchanted"]) {
             return Ok(Recipient::AttachedHost);
+        }
+        // `partner of target 1`: "that creature", the one it's paired
+        // with (Joint Assault).
+        if self.eat_words(&["partner", "of", "target"]) {
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            return Ok(Recipient::TargetPartner(n - 1));
         }
         // `host of target 1`: "that creature" (Unforge).
         if self.eat_words(&["host", "of", "target"]) {

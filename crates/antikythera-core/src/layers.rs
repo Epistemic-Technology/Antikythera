@@ -1338,7 +1338,8 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         | StaticCondition::HostCombatDamagedCreature
         | StaticCondition::NotBeingDeclaredAttacker
         | StaticCondition::SourceDamagedThatPlayer(_)
-        | StaticCondition::TriggerIs(_) => false,
+        | StaticCondition::TriggerIs(_)
+        | StaticCondition::ExploitedThat => false,
         StaticCondition::AttackedLastTurn => state.attacked_last_turn.contains(&(you, source)),
         // Fixed as the permanent enters (CR 702.33c), so no cache bump.
         StaticCondition::Kicked => state.objects.get(source).is_some_and(|o| o.cast.kicked()),

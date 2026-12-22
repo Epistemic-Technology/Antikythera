@@ -14,14 +14,13 @@ fn load_card(kind: &str, line: &str) -> Result<(), String> {
 }
 
 #[test]
-fn a_buyback_cost_sacrifices_one_permanent() {
-    // "Buyback—Sacrifice three Islands." (Walk the Aeons) sacrificed one.
-    let e = load_card(
+fn a_buyback_cost_sacrifices_a_fixed_number() {
+    // "Buyback—Sacrifice three Islands." (Walk the Aeons) is a count.
+    let r = load_card(
         "Sorcery",
         "buyback sacrifice 3 Island\n  spell: target player takes 1 extra turn",
-    )
-    .unwrap_err();
-    assert!(e.contains("buyback"), "{e}");
+    );
+    assert!(r.is_ok(), "{r:?}");
     let r = load_card(
         "Sorcery",
         "buyback sacrifice land\n  spell: target player takes 1 extra turn",

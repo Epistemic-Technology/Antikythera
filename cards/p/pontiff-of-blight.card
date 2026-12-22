@@ -1,0 +1,8 @@
+card "Pontiff of Blight" {
+  oracle_id f5a95092-fb71-4b55-bc54-782bd1c603e1
+  cost {4}{B}{B}
+  type Creature — Zombie Cleric
+  pt 2/7
+  extort
+  static other creature you control: has extort
+}

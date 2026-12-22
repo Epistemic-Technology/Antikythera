@@ -233,6 +233,9 @@ fn format_inner(card: &Card) -> String {
             Some(k2) => {
                 let _ = writeln!(out, "  kicker {k} and {k2}");
             }
+            None if card.kicker_x_nonzero => {
+                let _ = writeln!(out, "  kicker {k} nonzero");
+            }
             None => {
                 let _ = writeln!(out, "  kicker {k}");
             }
@@ -677,6 +680,7 @@ impl Fmt {
             Recipient::AttachedOwner => "owner of enchanted".to_string(),
             Recipient::AttachedHost => "host of enchanted".to_string(),
             Recipient::TargetHost(i) => format!("host of target {}", i + 1),
+            Recipient::TargetPartner(i) => format!("partner of target {}", i + 1),
             Recipient::ChosenPlayer => "chosen player".to_string(),
             Recipient::ChosenLinked => "the chosen creature".to_string(),
             Recipient::BlockingIt => "each creature blocking it".to_string(),
@@ -13544,6 +13548,7 @@ fn static_cond(c: &StaticCond) -> String {
             }
         }
         StaticCond::Saddled => "saddled".to_string(),
+        StaticCond::ExploitedThat => "exploited that creature".to_string(),
         StaticCond::NotSaddled => "not saddled".to_string(),
         StaticCond::NoManaSpent => "no mana spent".to_string(),
         StaticCond::XIs { n, at_least } => {
@@ -14038,6 +14043,7 @@ fn static_cond(c: &StaticCond) -> String {
         }
         StaticCond::Monarch => "you are monarch".to_string(),
         StaticCond::CompletedDungeon => "completed dungeon".to_string(),
+        StaticCond::RingTempted(n) => format!("ring tempted you {n}"),
         StaticCond::CityBlessing => "city's blessing".to_string(),
         StaticCond::NoExtraTurnBegun => "not begun extra turn this game".to_string(),
         StaticCond::ExtraTurn => "extra turn".to_string(),
@@ -15999,6 +16005,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Granted::Warp(c) => format!("warp {c}"),
                 crate::ast::Granted::Miracle(c) => format!("miracle {c}"),
                 crate::ast::Granted::Retrace => "retrace".to_string(),
+                crate::ast::Granted::Scavenge => "scavenge".to_string(),
                 crate::ast::Granted::Foretell => "foretell".to_string(),
                 crate::ast::Granted::Sneak(c) => format!("sneak {c}"),
                 crate::ast::Granted::Cast(r) => format!(
@@ -17129,6 +17136,7 @@ pub(crate) fn granted_mechanic(a: &Ability) -> Option<String> {
         Ability::Mechanic(crate::ast::Mechanic::Annihilator(n)) => Some(format!("annihilator {n}")),
         Ability::Mechanic(crate::ast::Mechanic::Provoke) => Some("provoke".to_string()),
         Ability::Mechanic(crate::ast::Mechanic::Mentor) => Some("mentor".to_string()),
+        Ability::Mechanic(crate::ast::Mechanic::Extort) => Some("extort".to_string()),
         Ability::Mechanic(crate::ast::Mechanic::Afterlife(n)) => Some(format!("afterlife {n}")),
         Ability::Mechanic(crate::ast::Mechanic::Outlast(c)) => Some(format!("outlast {c}")),
         Ability::Protection(f) if *f == Filter::default() => {

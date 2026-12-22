@@ -1,0 +1,7 @@
+card "Jhoira of the Ghitu" {
+  oracle_id ad3f4ec9-9905-421b-98ed-78bb6fc9b450
+  cost {1}{U}{R}
+  type Legendary Creature — Human Wizard
+  pt 2/2
+  activated {2}, exile 1 nonland card from hand: exile exiled them suspended 4
+}

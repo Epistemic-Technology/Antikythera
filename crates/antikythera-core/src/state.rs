@@ -2920,6 +2920,11 @@ pub struct GameState {
     /// Mounts saddled this turn (CR 702.171b: until end of turn, or until
     /// it leaves the battlefield, which makes it a new object).
     pub saddled: Vec<ObjId>,
+    /// (exploiter, exploited) for each creature sacrificed to an exploit
+    /// ability (CR 702.110b): "if it exploited that creature" (Silumgar
+    /// Scavenger). A permanent that leaves is a new object, so entries
+    /// are never wrong, only stale.
+    pub exploited: Vec<(ObjId, ObjId)>,
     /// (Vehicle or Mount, creature) for each creature tapped to pay a crew
     /// or saddle cost this turn (CR 702.122, 702.171): "creature that
     /// crewed it this turn", "creatures that saddled it this turn". The
@@ -9935,6 +9940,7 @@ impl GameState {
             C::ExiledWithShareType => self.exiled_with_share_type(source),
             C::Monarch => self.desig.monarch == Some(you),
             C::CompletedDungeon => self.desig.completed(you) > 0,
+            C::RingTempted(n) => self.desig.tempted(you) >= *n,
             C::CityBlessing => self.desig.blessed(you),
             C::NoExtraTurnBegun => !self.player(you).began_extra_turn,
             C::ExtraTurn => self.extra_turn_now,

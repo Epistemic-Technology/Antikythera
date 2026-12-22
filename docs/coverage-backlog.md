@@ -1736,44 +1736,43 @@ open faults are in `KNOWN-ISSUES.md`.
   the Painter; Hugh, First of Many; Henzie "Toolbox" Torre; Ashling, the
   Limitless; Shadow the Hedgehog; Rain of Riches; Ride the Avalanche; Ezio
   Auditore da Firenze (freerunning).
-- **Keywords granted to cards in a graveyard or hand.** [13] Escape; encore;
+- **Keywords granted to cards in a graveyard or hand.** [12] Escape; encore;
   jump-start to a target; flashback to all until end of turn; a reduced
-  miracle cost; madness; scavenge; with no card named, flashback or warp
+  miracle cost; madness; with no card named, flashback or warp
   granted to cards in a hand or graveyard. Cards: Underworld Breach; The Grim
   Captain's Locker; The Master of Keys; Desdemona, Freedom's Edge; Sliver
   Gravemother; Wire Surgeons; Graywater's Fixer; Filigree Racer; Backdraft
   Hellkite; Will of the Jeskai; Aminatou, Veil Piercer; Falkenrath Gorger
-  (madness); Varolz, the Scar-Striped (scavenge).
-- **Keywords that `has`, `gains` and a granting static don't take.** [13]
-  Myriad; dethrone; melee; riot; annihilator; "bands with other"; extort;
-  toxic, including "toxic 9" in a becomes effect. Cards: Legion Loyalty;
+  (madness, to cards in every zone but the battlefield).
+- **Keywords that `has`, `gains` and a granting static don't take.** [11]
+  Myriad; dethrone; melee; riot; annihilator; "bands with other"; "toxic 9"
+  in a becomes effect. (`has extort` is granted only by a card that has
+  extort itself.) Cards: Legion Loyalty;
   Cybermen Squadron; Corporeal Projection; Firbolg Flutist; Duke Ulder
   Ravengard; Marchesa, the Black Rose; Adriana, Captain of the Guard; Uncivil
-  Unrest; Hideous Taskmaster; Adventurers' Guildhouse; Pontiff of Blight
-  (extort to other creatures); Skrelv, Defector Mite (toxic); Monument to
+  Unrest; Hideous Taskmaster; Adventurers' Guildhouse; Monument to
   Perfection (toxic 9 in a becomes).
-- **Keyword costs that are variable or not mana.** [7] Echo, evoke, kicker,
+- **Keyword costs that are variable or not mana.** [5] Echo, evoke, kicker,
   recover, buyback and madness take only a fixed mana cost. With no card
   named: recover accepts only a mana cost or half your life. Cards: Volcano Hellion (echo {X}); Thick-Skinned Goblin (echo);
-  Endurance (evoke by exiling a card from the hand); Thieving Skydiver
-  ("Kicker {X}. X can't be 0."); Temporal Firestorm ("Kicker {A} and/or {B}");
-  Walk the Aeons (buyback sacrificing three permanents); Emrakul, the
+  Endurance (evoke by exiling a card from the hand); Temporal Firestorm ("Kicker {A} and/or {B}");
+  Emrakul, the
   World Anew (madness for a non-mana cost).
-- **Suspend and time counters given by an effect.** [9] An effect that exiles
-  a card with time counters and gives it suspend, including a card exiled as a
-  cost; granting exiled cards abilities; delay counters. Cards: Sibylline
+- **Suspend and time counters given by an effect.** [8] An effect that exiles
+  a card with time counters and gives it suspend; granting exiled cards abilities; delay counters. Cards: Sibylline
   Soothsayer; Kang Prime; Doom's Time Platform; Suspended Sentence; Alaundo
-  the Seer; Ertai's Meddling (delay counters); Jhoira of the Ghitu (a card a
-  cost exiled); Uvilda, Dean of Perfection // Nassari, Dean of Expression;
+  the Seer; Ertai's Meddling (delay counters); Uvilda, Dean of Perfection // Nassari, Dean of Expression;
   Cosima, God of the Voyage // The Omenkeel.
-- **Protection or hexproof from new qualities.** [7] "Protection from each
+- **Protection or hexproof from new qualities.** [6] "Protection from each
   color"; a chosen type; "this effect doesn't remove Auras" on a protection
-  grant; corruption counters; hexproof
-  from a chosen color granted by an ability; hexproof from colors granted to
+  grant; corruption counters; hexproof from colors granted to
   the player and their permanents; protection from spells and permanents cast
-  this turn. Cards: Spectra Ward ("from each color", "doesn't remove Auras");
+  this turn. Cards: Spectra Ward ("from each color", "doesn't remove Auras": the
+  rulings let protection from another source still remove Spectra Ward,
+  and protection is kept as keyword bits with no source, so `protection
+  doesn't remove this` can't be widened to every Aura without that);
   Favor of the Mighty ("from each color"); Riders of Gavony (a chosen type); Geyadrone Dihada
-  (corruption counters); Skrelv, Defector Mite ("hexproof from that color");
+  (corruption counters);
   Veil of Summer ("hexproof from blue and from black" for you); Emrakul, the
   World Anew (cast this turn).
 - **Keyword lists shared or inherited from other objects.** [7] "The same is
@@ -1790,9 +1789,8 @@ open faults are in `KNOWN-ISSUES.md`.
   Hornburg Hero; Flayer of Loyalties.
 - **Villainous choice.** [5] Cards: Genesis of the Daleks; Damocles Base;
   Sword of Kang; Sycorax Commander; Dr. Eggman.
-- **"For each time this spell was kicked".** [2] A multikicker count used for
-  the number of targets or the size of an effect. Cards: Voyager Drake;
-  Temporal Firestorm.
+- **"For each time this spell was kicked".** [1] A kicker count used for
+  the number of non-targeted choices. Cards: Temporal Firestorm.
 - **"Suspended card" in choices, costs and groups.** [4] Cards: Clockspinning;
   Jhoira's Timebug; Rift Elemental; Dust of Moments.
 - **Cumulative upkeep whose cost is an effect.** [3] A cumulative upkeep cost
@@ -1803,12 +1801,10 @@ open faults are in `KNOWN-ISSUES.md`.
   venture each turn for each opponent. Cards: Acererak the Archlich; Ellywick
   Tumblestrum; Hama Pashar, Ruin Seeker; Keen-Eared Sentry (one venture each
   turn for opponents).
-- **Keyword designations read as conditions or references.** [3] Whether a
-  creature exploited or was embalmed; an amount read from the creature that
-  was exploited. Cards: Silumgar Scavenger ("if it exploited"); Vizier of Many Faces (embalmed); Profaner of the Dead (the
-  exploited creature's toughness).
-- **The Ring.** [3] "The Ring tempts you" and Ring-bearers. Cards: Frodo,
-  Sauron's Bane; One Ring to Rule Them All; Aragorn, Company Leader.
+- **Keyword designations read as conditions or references.** [1] Whether a
+  creature was embalmed. Cards: Vizier of Many Faces (embalmed).
+- **The Ring.** [2] "The Ring tempts you" and Ring-bearers. Cards: One Ring
+  to Rule Them All; Aragorn, Company Leader.
 - **Tempting offer.** [3] Cards: Tempt with Immortality; Tempt with
   Reflections; Tempt with Mayhem.
 - **A full party condition.** [3] Cards: Nalia de'Arnise; The Destined Black
@@ -1822,13 +1818,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Meticulous Excavation ("with unearth"); Tallowisp ("Aura card with enchant
   creature").
 - **Contraptions.** [1] Cards: Steamflogger Boss.
-- **The creatures that convoked a spell.** [1] A count or reference over the
-  creatures tapped to convoke it, here as the bound on what a dig finds. The
-  count parses (`with mana value at most count where creature that convoked
-  it`); the dig's text does not: "where X is ..." must follow "from among
-  them", the count must print "convoked this creature", and the take must
-  end "Put the revealed cards into your hand, then shuffle." Cards:
-  Knight-Errant of Eos.
 - **A keyword with a variable amount per object.** [1] A keyword amount that
   comes from a count: "an additional creature for each Equipment" attached.
   Cards: Kemba's Legion.
@@ -1841,12 +1830,9 @@ open faults are in `KNOWN-ISSUES.md`.
   name have been cycled this game. Cards: Yidaro, Wandering Monster.
 - **Echo paid.** [1] A trigger or condition on the echo cost being paid.
   Cards: Shah of Naar Isle.
-- **The soulbond partner.** [1] An effect that reaches the creature the target
-  is paired with. Cards: Joint Assault.
 - **Foretold counts and "card with foretell".** [1] Cards: Niko Defies
   Destiny.
 - **Emerge from an artifact.** [1] Cards: Crabomination.
-- **Offering.** [1] Cards: Patron of the Orochi.
 - **Aura swap.** [1] Cards: Arcanum Wings.
 - **Join forces.** [1] Cards: Mana-Charged Dragon.
 - **Backup targeting.** [1] Cards: Mirror-Shield Hoplite.
@@ -2006,7 +1992,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Counts, conditions and one-off effects
 
-- **Counts and amounts the language lacks, one per card.** [16] Each card
+- **Counts and amounts the language lacks, one per card.** [15] Each card
   needs a count or variable amount of its own. Also named without a card: "the
   number of times you descended" and a spell's number of colors. Cards: Curse
   of Surveillance (Curses attached to a player); Vraska, Betrayal's Sting
@@ -2020,8 +2006,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Soul Separator (independent X and Y; a sized token holds one number);
   Borborygmos and Fblthp ("twice that much"); Locket of Yesterdays (cards in a
   graveyard with the same name as the spell); Lethal Exploit (a count taken as
-  the spell was cast); Knight-Errant of Eos (the creatures that convoked the
-  spell); Soul Foundry; Reckless Crew.
+  the spell was cast); Soul Foundry; Reckless Crew.
 - **A filter that reads an earlier card's characteristics.** [12] Effects and
   filters that read the name, types or colors of a card exiled with the
   source, or that "share a card type with" it or with a permanent sacrificed
@@ -2051,7 +2036,7 @@ open faults are in `KNOWN-ISSUES.md`.
   cards have been exiled with this artifact", and the rulings count every
   card exiled with it this game, not only those still in exile; also
   "sacrifice it" and "return those cards").
-- **Reflexive and "this way" references.** [7] *(wording)* The card is
+- **Reflexive and "this way" references.** [6] *(wording)* The card is
   expressible but the reference to what the effect just did is not printed as
   Oracle prints it. Cards: Cemetery Desecrator; Cerebral Eruption; Rally the
   Horde; Plumb the Forbidden (also the engine: a
@@ -2061,8 +2046,7 @@ open faults are in `KNOWN-ISSUES.md`.
   way, ... equal to its toughness" prints "If an Angel was sacrificed this
   way, ... the sacrificed creature's toughness"; a mass return can't put a
   finality counter "on it" for each card and has no following "Those
-  creatures are Vampires in addition"); Profaner of the Dead (the
-  exploited creature's toughness).
+  creatures are Vampires in addition").
 - **Aura and Equipment attachments.** [9] Attaching, moving and reattaching
   Auras and Equipment in shapes the language lacks, and filters on Auras by
   what they are attached to. Cards: Bronzehide Lion; Daybreak Coronet; Glamer Spinners (all Auras on a permanent
