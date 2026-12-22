@@ -1,0 +1,9 @@
+card "Urza, Lord Protector" {
+  oracle_id df2af646-3e5b-43a3-8f3e-50565889f456
+  cost {1}{W}{U}
+  type Legendary Creature — Human Artificer
+  pt 2/4
+  short_name "Urza, Lord Protector"
+  spells artifact or instant or sorcery you cast cost {1} less
+  activated {7}, sorcery: meld with artifact "The Mightstone and Weakstone" into "Urza, Planeswalker"
+}

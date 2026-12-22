@@ -1031,6 +1031,9 @@ impl Decompiler<'_> {
             StaticCondition::LifeAtMostHalfStarting => StaticCond::LifeAtMostHalfStarting,
             StaticCondition::OpponentPoisonAtLeast(n) => StaticCond::OpponentPoisonAtLeast(*n),
             StaticCondition::SourceCounterParity { even } => StaticCond::SourceCounterParity(*even),
+            StaticCondition::SourceCountersHad { kind, n } => {
+                StaticCond::SourceCountersHad { kind: *kind, n: *n }
+            }
             StaticCondition::SourceCounters { kind, n, at_least } => StaticCond::SourceCounters {
                 kind: *kind,
                 n: *n,
@@ -2700,6 +2703,7 @@ impl Decompiler<'_> {
             CoreEffect::Flip { what } => Effect::Flip { what: r(*what) },
             CoreEffect::Meld { partner, into } => Effect::Meld {
                 pay: None,
+                partner_type: None,
                 partner: partner.to_string(),
                 into: into.to_string(),
             },
@@ -5776,7 +5780,8 @@ impl Decompiler<'_> {
                     .condition
                     .filter(|c| *c != antikythera_core::card::Condition::MeldPair)
                     .map(|c| match c {
-                        antikythera_core::card::Condition::Static(i) => {
+                        antikythera_core::card::Condition::Static(i)
+                        | antikythera_core::card::Condition::StaticAndMeldPair(i) => {
                             crate::ast::TrigCond::Static(self.static_cond(self.pool.condition(i)))
                         }
                         antikythera_core::card::Condition::While(i)

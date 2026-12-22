@@ -1,0 +1,7 @@
+card "Ingenious Mastery" {
+  oracle_id dad43a2d-5b30-45f2-a34d-9e68d1fbb716
+  cost {X}{2}{U}
+  type Sorcery
+  alternative cost {2}{U}
+  spell: if alt cost paid, you draw 3 cards then an opponent creates 2 "Treasure" and scries 2; if not alt cost paid, you draw X cards
+}

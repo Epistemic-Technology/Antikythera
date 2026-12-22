@@ -109,7 +109,17 @@ too (CR 603.4). `paying {3}{B}{G}` after it prints "if you both own and
 control Vanille and a creature named Fang, Fearless l'Cie, you may pay
 {3}{B}{G}. If you do, exile them, then meld them into Ragnarok, Divine
 Deliverance." (the payment asked as it resolves, `accept`/`decline` in
-scenarios; unpaid, nothing happens). Both are exiled; if both are still the pair's cards in
+scenarios; unpaid, nothing happens). `meld with artifact "The Mightstone
+and Weakstone" into "Urza, Planeswalker"` and `meld with land "Argoth,
+Sanctum of Nature" into ...` print "an artifact named" and "a land named"
+(Urza, Lord Protector; Titania, Voice of Gaea): the pair is judged by its
+card's type, a creature, artifact or land (wording only in the syntax). A
+triggered meld after `if <condition>` joins it: `triggered at beginning
+of your upkeep if 4 land cards in your graveyard: meld with land ...`
+prints "if there are four or more land cards in your graveyard and you
+both own and control ..." (both checked as it triggers and resolves). A
+card naming itself in full ("Urza, Lord Protector") takes `short_name`
+with the whole name. Both are exiled; if both are still the pair's cards in
 exile (not tokens, CR 701.42b-c), the source's card enters as one
 permanent with the back face's characteristics (its "When this creature
 enters" triggers), and the other card waits in exile; when the permanent
@@ -1322,7 +1332,10 @@ and `this has no hope counters named` (the source named again after an
 effect named it, where the plain condition prints "it": "Then if this
 creature has five or more filibuster counters on it", Azor's Elocutors;
 "Then if this enchantment has no hope counters on it", Dawn of a New
-Age), `this has 4 or more oil counters` ("this creature
+Age), `this has 7 or more verse counters had` ("If it had seven or more
+verse counters on it", Lost Isle Calling: after the source was exiled as
+a cost; any source counter condition in an effect reads a source that
+has left as it last existed, CR 608.2h), `this has 4 or more oil counters` ("this creature
 has four or more oil counters on it"; first, "As long as ..., it gets
 ..."; `this has 3 or more counters`: "this creature has three or more
 counters on it", every kind together; `this has fewer than 3 +1/+1
@@ -3817,7 +3830,10 @@ ward {2}` and `has toxic 1` grant those keyword abilities bare
 ("Enchanted creature gets +4/+4 and has trample and ward {1}."; CR 702.21,
 702.164); `has ward pay 2 life` grants a ward whose cost isn't mana,
 quoted ('Artifacts you control have "Ward—Pay 2 life."'); as an effect, `<what> gains toxic 1` ("gains toxic 1 until end
-of turn"). Toxic values add up (CR 702.164c). `add color black, add
+of turn"; likewise `gains bushido 1`, a keyword named even when it is
+also the card's own other ability). `becomes Samurai in addition creature
+types` prints "becomes a Samurai in addition to its other creature types"
+(wording only). Toxic values add up (CR 702.164c). `add color black, add
 subtype Zombie` together print "is a black Zombie in addition to its other
 colors and types". Lure among other modifications prints "all creatures
 able to block it do so" ("As long as enchanted creature is green, it gets
@@ -3954,7 +3970,11 @@ double-faced card with its back face up (CR 712.14a): "Exile this Saga,
 then return it to the battlefield transformed under your control" is
 `exile this then return this to battlefield transformed under your
 control`; "When this creature dies, return it to the battlefield tapped and
-transformed under its owner's control". Any other card stays where it is.
+transformed under its owner's control". `flipped` in its place
+(`triggered when this dies: return this to battlefield flipped`, "When
+Homura dies, return it to the battlefield flipped.", CR 710) returns a
+flip card with its flipped half up (it enters as that half: no "enters"
+trigger of the unflipped half). Any other card stays where it is.
 The source is found as the card it became by being exiled or dying, but
 not once that card has left the graveyard or exile again (CR 400.7: the
 delayed `delayed this: return this to battlefield transformed ... at
@@ -8905,6 +8925,7 @@ Forms that change only how Oracle words what an existing form does:
 | `return 1 creature with lesser mana value than died card from your graveyard to hand chosen` | "with lesser mana value than the creature that died" (Death's Oasis); an untargeted choice is compared with the triggering object too. |
 | `whenever enchanted creature becomes targeted by any: that player gains control of that creature indefinitely` | "Whenever enchanted creature becomes the target of a spell or ability, that spell or ability's controller gains control of that creature." (Fractured Loyalty): `that player` is the controller of the spell or ability. |
 | `if alt cost paid, an opponent does discard any number cards chosen then draw ...` | "an opponent discards any number of cards, then draws that many cards" (Fervent Mastery; as `an opponent draws`, each opponent in a two-player game). |
+| `if alt cost paid, you draw 3 cards then an opponent creates 2 "Treasure" and scries 2; if not alt cost paid, you draw X cards` | "If the {2}{U} cost was paid, you draw three cards, then an opponent creates two Treasure tokens and they scry 2. If that cost wasn't paid, you draw X cards." (Ingenious Mastery): `an opponent creates` and `an opponent scries` (printed "they scry" after the opponent is named) as `an opponent draws`; `not alt cost paid` is "that cost wasn't paid". |
 | `target opponent exiles top 1 card; if it is land card, ...` | "Target opponent exiles the top card of their library. If it's a land card, ..." (Dimensional Infiltrator). |
 | `each opponent returns 1 nonland permanent with greatest mana value` | "Each opponent returns a nonland permanent they control with the greatest mana value among permanents they control to its owner's hand" (Dispersal). |
 | `if that target 1 is creature with equipment, ... instead` | "If that creature is equipped, ... instead" (Éowyn, Lady of Rohan). |
@@ -9216,6 +9237,7 @@ player) pairs.
 |---|---|
 | `triggered whenever you scry: tap up to that much target nonland permanent` | "Whenever you scry, tap up to X target nonland permanents, where X is the number of cards looked at while scrying this way." (Elvish Mariner, Elrond, Master of Healing; CR 701.22a): the scry trigger's amount bounds the group, printed as X. |
 | `up to count where times kicked target creature card from your graveyard` | "up to X target creature cards from your graveyard, where X is the number of times this enchantment was kicked" (Marshal's Anthem): a "where X is" count as a group's maximum, known as the targets are chosen. |
+| `tap up to count where times mutated target creature` | "tap up to X target creatures, where X is the number of times this creature has mutated" (Archipelagore): the mutations so far, known as the targets are chosen. |
 | `deal 4 damage to another target battle or opponent`, `deal X damage to target opponent or battle` | "another target battle or opponent" (Invasion of Regatha: a battle other than the source, or an opponent), "target opponent or battle" (Ayara, Widow of the Realm). |
 | `deal 2 damage to each creature except for creature you control with flying` | "Flame Sweep deals 2 damage to each creature except for creatures you control with flying.": the creatures without the keyword, and those you don't control. |
 | `replace damage from noncreature permanent you control to opponent and creature or battle: plus 2` | "If a noncreature source you control would deal damage to a creature, battle, or opponent, it deals that much damage plus 2 instead." (Disciples of the Inferno). |

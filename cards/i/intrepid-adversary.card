@@ -1,0 +1,9 @@
+card "Intrepid Adversary" {
+  oracle_id b72fde5e-862a-45e8-9880-f2c16975a9ac
+  cost {1}{W}
+  type Creature — Human Scout
+  pt 3/1
+  keywords lifelink
+  triggered when this enters: you may pay {1}{W} any times; when you do, put that much valor counters on this creature
+  static creature you control: +1/+1 count each valor counters on this
+}

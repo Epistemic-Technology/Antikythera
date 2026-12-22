@@ -4801,6 +4801,16 @@ impl GameState {
                 .objects
                 .get(source)
                 .is_some_and(|o| self.meld_partner(source, o.controller).is_some()),
+            Condition::StaticAndMeldPair(i) => self.objects.get(source).is_some_and(|o| {
+                self.meld_partner(source, o.controller).is_some()
+                    && self.condition_about(
+                        self.pool.condition(i),
+                        o.controller,
+                        source,
+                        trigger_obj,
+                        trigger_player,
+                    )
+            }),
             Condition::TributeNotPaid => !self.tribute_paid(source),
             // Judged only as the ability triggered.
             // `FirstTime`: a fact about the triggering event, judged as it
@@ -4912,6 +4922,16 @@ impl GameState {
             Condition::Dethrones => self.dethrones(w.source),
             Condition::AttackedOpponent => self.attacked_opponent(w.controller),
             Condition::MeldPair => self.meld_partner(w.source, w.controller).is_some(),
+            Condition::StaticAndMeldPair(i) => {
+                self.meld_partner(w.source, w.controller).is_some()
+                    && self.condition_about(
+                        self.pool.condition(i),
+                        w.controller,
+                        w.source,
+                        trigger_obj,
+                        trigger_player,
+                    )
+            }
         }
     }
 

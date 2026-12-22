@@ -1,0 +1,7 @@
+card "Lost Isle Calling" {
+  oracle_id 0efbf29c-09a0-4472-83ad-8d692c0232a5
+  cost {1}{U}
+  type Enchantment
+  triggered whenever you scry: put 1 verse counter on this
+  activated {4}{U}{U}, exile this, sorcery: draw count each verse counters on this cards; if this has 7 or more verse counters had, you take extra turn
+}

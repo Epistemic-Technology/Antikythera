@@ -1,0 +1,11 @@
+card "Cemetery Desecrator" {
+  oracle_id 85e9a43e-5676-4d12-ac27-e8cf57307d5e
+  cost {4}{B}{B}
+  type Creature — Zombie
+  pt 4/4
+  keywords menace
+  triggered when this enters or dies: exile 1 another card from a graveyard chosen; when you do, choose one {
+    mode: remove count where mana value of exiled card counters from target permanent
+    mode: target creature an opponent controls gets -1/-1 count where mana value of exiled card until end of turn
+  }
+}

@@ -1,0 +1,244 @@
+# Modern cards from the players, counters, card-faces and turn-structure
+# backlog (push-misc).
+
+scenario "Intrepid Adversary: paid twice, two valor counters pump each creature you control" {
+  battlefield A: 6 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Intrepid Adversary"
+  turn 1 A: cast "Intrepid Adversary"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Intrepid Adversary" valor 2
+  assert pt "Intrepid Adversary" 5 3
+  assert pt "Grizzly Bears" 4 4
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "Intrepid Adversary: not paid, no counters" {
+  battlefield A: 2 "Plains"
+  hand A: "Intrepid Adversary"
+  turn 1 A: cast "Intrepid Adversary"
+  run_to turn 1 postcombat_main
+  assert counters "Intrepid Adversary" valor 0
+  assert pt "Intrepid Adversary" 3 1
+}
+
+scenario "Night Dealings: damage to an opponent becomes theft counters, removed to tutor mana value X" {
+  battlefield A: "Night Dealings", "Hill Giant", 4 "Swamp"
+  library A: "Grizzly Bears", "Serra Angel", "Swamp", "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Hill Giant"
+  turn 1 postcombat_main A: activate "Night Dealings" x 2
+  turn 1 postcombat_main A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 17
+  assert hand A contains "Grizzly Bears"
+  assert counters "Night Dealings" theft 1
+}
+
+scenario "Night Dealings: damage to you adds nothing" {
+  battlefield A: "Night Dealings"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert counters "Night Dealings" theft 0
+}
+
+scenario "Cemetery Desecrator: enters, exiles a card, removes that many counters" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Grizzly Bears" with 3 +1/+1
+  graveyard B: "Serra Angel", "Llanowar Elves"
+  hand A: "Cemetery Desecrator"
+  turn 1 A: cast "Cemetery Desecrator"
+  turn 1 A: choose "Llanowar Elves"
+  turn 1 A: trigger "Cemetery Desecrator" mode 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Llanowar Elves"
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "Cemetery Desecrator: dies, exiles a card, -X/-X by its mana value" {
+  battlefield A: "Cemetery Desecrator", 3 "Swamp"
+  battlefield B: "Serra Angel", "Hill Giant"
+  graveyard A: "Hill Giant"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Cemetery Desecrator"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: trigger "Cemetery Desecrator" mode 2 targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Urza, Lord Protector melds with The Mightstone and Weakstone, an artifact" {
+  battlefield A: "Urza, Lord Protector", "The Mightstone and Weakstone", 7 "Island"
+  turn 1 A: activate "Urza, Lord Protector"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Urza, Planeswalker"
+  assert battlefield A lacks "Urza, Lord Protector"
+  assert battlefield A lacks "The Mightstone and Weakstone"
+}
+
+scenario "Urza, Lord Protector: no meld when another player controls the artifact" {
+  battlefield A: "Urza, Lord Protector", 7 "Island"
+  battlefield B: "The Mightstone and Weakstone"
+  turn 1 A: activate "Urza, Lord Protector"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Urza, Lord Protector"
+  assert battlefield B contains "The Mightstone and Weakstone"
+}
+
+scenario "Urza, Lord Protector: instants cost {1} less" {
+  battlefield A: "Urza, Lord Protector", "Island"
+  hand A: "Think Twice"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Think Twice"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Think Twice"
+  assert hand A count 1
+}
+
+scenario "Titania, Voice of Gaea: upkeep meld with four land cards in the graveyard and Argoth" {
+  battlefield A: "Titania, Voice of Gaea", "Argoth, Sanctum of Nature", 2 "Forest"
+  graveyard A: "Forest", "Forest", "Island", "Mountain"
+  library A: "Plains", "Plains"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Titania, Gaea Incarnate"
+  assert pt "Titania, Gaea Incarnate" 6 6
+  assert battlefield A contains 4 "Forest"
+  assert battlefield A contains "Island"
+  assert graveyard A count 0
+}
+
+scenario "Titania, Voice of Gaea: three land cards, no meld" {
+  battlefield A: "Titania, Voice of Gaea", "Argoth, Sanctum of Nature"
+  graveyard A: "Forest", "Forest", "Island"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Titania, Voice of Gaea"
+  assert battlefield A contains "Argoth, Sanctum of Nature"
+}
+
+scenario "Titania, Voice of Gaea: no Argoth, no meld" {
+  battlefield A: "Titania, Voice of Gaea"
+  graveyard A: "Forest", "Forest", "Island", "Swamp"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Titania, Voice of Gaea"
+  assert stack count 0
+}
+
+scenario "Titania, Voice of Gaea: land cards put into your graveyard gain 2 life once" {
+  battlefield A: "Titania, Voice of Gaea", "Forest", "Island"
+  hand A: "Thought Scour"
+  library A: "Forest", "Mountain", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought Scour" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 22
+}
+
+scenario "Lost Isle Calling: scry adds a verse counter" {
+  battlefield A: "Lost Isle Calling", "Island"
+  hand A: "Opt"
+  library A: "Island", "Island", "Island"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert counters "Lost Isle Calling" verse 1
+}
+
+scenario "Lost Isle Calling: seven verse counters, draw seven and take an extra turn" {
+  battlefield A: "Lost Isle Calling" with 7 verse, 6 "Island"
+  library A: 12 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lost Isle Calling"
+  turn 2 precombat_main A: play "Island"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Lost Isle Calling"
+  assert battlefield A contains 7 "Island"
+  assert hand A count 7
+}
+
+scenario "Lost Isle Calling: six verse counters, draw six and no extra turn" {
+  battlefield A: "Lost Isle Calling" with 6 verse, 6 "Island"
+  library A: 12 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lost Isle Calling"
+  run_to turn 1 postcombat_main
+  assert hand A count 6
+  run_to turn 2 precombat_main
+  assert hand A count 6
+}
+
+scenario "Homura, Human Ascendant dies and returns flipped as Homura's Essence" {
+  battlefield A: "Homura, Human Ascendant", "Grizzly Bears", 3 "Swamp", "Mountain"
+  battlefield B: "Soul Warden"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Homura, Human Ascendant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Homura's Essence"
+  assert is not "Homura's Essence" creature
+  assert pt "Grizzly Bears" 4 4
+  assert has "Grizzly Bears" flying
+  assert life B 20
+}
+
+scenario "Homura's Essence: the granted {R} pump" {
+  battlefield A: "Homura, Human Ascendant", "Grizzly Bears", 3 "Swamp", "Mountain"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Homura, Human Ascendant"
+  turn 1 A: wait
+  turn 1 A: activate "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 4
+}
+
+scenario "Homura can't block" {
+  battlefield A: "Homura, Human Ascendant"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears"
+  illegal turn 2 A: block "Grizzly Bears" with "Homura, Human Ascendant"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Archipelagore: mutated once, taps one creature that doesn't untap" {
+  battlefield A: 6 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Archipelagore"
+  turn 1 A: cast "Archipelagore" mutated targeting "Grizzly Bears"
+  turn 1 A: trigger "Archipelagore" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+  assert untapped "Serra Angel"
+}
+
+scenario "Ingenious Mastery for {2}{U}: draw three, the opponent gets two Treasures and scries 2" {
+  battlefield A: 3 "Island"
+  hand A: "Ingenious Mastery"
+  library A: "Island", "Island", "Island", "Island"
+  library B: "Hill Giant", "Grizzly Bears", "Serra Angel"
+  turn 1 B: scry "Hill Giant", "Grizzly Bears"
+  turn 1 A: cast "Ingenious Mastery" alternative
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert battlefield B contains 2 "Treasure"
+  assert battlefield A lacks "Treasure"
+  run_to turn 2 draw
+  assert hand B contains "Serra Angel"
+}
+
+scenario "Ingenious Mastery for its mana cost: draw X, no Treasures" {
+  battlefield A: 5 "Island"
+  hand A: "Ingenious Mastery"
+  library A: "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Ingenious Mastery" x 2
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert battlefield B lacks "Treasure"
+}

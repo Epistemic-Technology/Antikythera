@@ -1,0 +1,8 @@
+card "Archipelagore" {
+  oracle_id ae1df2ad-f34c-4569-92f2-98be776c612d
+  cost {5}{U}{U}
+  type Creature — Leviathan
+  pt 7/7
+  mutate {5}{U}
+  triggered whenever this mutates: tap up to count where times mutated target creature; those targets doesn't untap next untap step
+}

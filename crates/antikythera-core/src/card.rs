@@ -5428,6 +5428,15 @@ pub enum StaticCondition {
         n: u32,
         at_least: bool,
     },
+    /// "Exile this enchantment: ... If it had seven or more verse counters
+    /// on it, ..." (Lost Isle Calling): `n` or more, read from the source
+    /// as it last existed once it has left (CR 608.2h). Unlike
+    /// `SourceCounters`, which a source that left fails (an intervening
+    /// "if" about counters still on it, The Ozolith).
+    SourceCountersHad {
+        kind: CounterKind,
+        n: u32,
+    },
     /// "it has an even number of counters on it" (`even`; zero is even),
     /// "an odd number": of every kind together (Sab-Sunen).
     SourceCounterParity {
@@ -6491,6 +6500,12 @@ pub enum CounterKind {
     Burden,
     /// Grolnok, the Omnivore.
     Croak,
+    /// Intrepid Adversary.
+    Valor,
+    /// Night Dealings.
+    Theft,
+    /// Geyadrone Dihada.
+    Corruption,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
     /// of every kind. `GameObject::counters` totals them; removing them
     /// takes -1/-1 counters first, then kinds that don't change power or
@@ -6553,7 +6568,7 @@ impl CounterKind {
     }
 
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 145] = [
+    pub const NAMED: [(&'static str, CounterKind); 148] = [
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
         ("oil", CounterKind::Oil),
@@ -6699,6 +6714,9 @@ impl CounterKind {
         ("suspect", CounterKind::Suspect),
         ("burden", CounterKind::Burden),
         ("croak", CounterKind::Croak),
+        ("valor", CounterKind::Valor),
+        ("theft", CounterKind::Theft),
+        ("corruption", CounterKind::Corruption),
     ];
 
     /// Power/toughness counters by their Oracle name, with what each adds
@@ -15475,6 +15493,10 @@ pub enum Condition {
     /// named by the ability's `Effect::Meld`. Set by the compiler on a
     /// triggered ability that melds; the effect prints the words.
     MeldPair,
+    /// `Static` and `MeldPair` both: "if there are four or more land cards
+    /// in your graveyard and you both own and control Titania, Voice of
+    /// Gaea and a land named Argoth, Sanctum of Nature" (CR 603.4).
+    StaticAndMeldPair(u16),
 }
 
 /// A triggered ability (CR 603).

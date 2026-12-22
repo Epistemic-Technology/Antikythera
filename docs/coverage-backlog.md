@@ -1440,8 +1440,8 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Counters and tokens
 
-- **Counter kinds the card language lacks.** [17] `CounterKind` is a closed,
-  fixed-length list. Kinds reported with no card named: impostor, bait,
+- **Counter kinds the card language lacks.** [13] `CounterKind` is a closed,
+  fixed-length list (corruption, valor, theft and training now exist). Kinds reported with no card named: impostor, bait,
   growth, fire, dread, invasion, devotion, eon, night, hope, acorn,
   palliation, hit, hatchling, harmony, isolation, gold, bribery, story, rope,
   slumber, everything, shadow, burden, feeding, saurian, reprieve, hourglass,
@@ -1449,9 +1449,8 @@ open faults are in `KNOWN-ISSUES.md`.
   descent, cage, vitality, rally, kick, wind, vow, contested, petal,
   bloodline, eyeball, pressure, hoofprint, plague, ritual, tower, filibuster,
   invitation, knowledge, study, pin, blessing, magnet, scream. Cards: Imminent
-  Doom (doom); Geyadrone Dihada (corruption); Kaya the Inexorable (ghostform);
-  Heliod's Punishment (task); Sensei Golden-Tail (training); Night Dealings
-  (theft); Xathrid Gorgon (gorgon); Intrepid Adversary (valor); Arbiter of the
+  Doom (doom); Kaya the Inexorable (ghostform);
+  Heliod's Punishment (task); Xathrid Gorgon (gorgon); Arbiter of the
   Ideal (manifestation, on a manifested permanent); Bounty Board; Mathas,
   Fiend Seeker; Bounty Hunter; Staff of the Storyteller; The One Ring;
   Armageddon Clock; Lotus Blossom; Voodoo Doll.
@@ -1475,11 +1474,11 @@ open faults are in `KNOWN-ISSUES.md`.
   Aang, Airbending Master; Katara, Waterbending Master; Zuko, Firebending
   Master; Toph, Earthbending Master; Azula, Ruthless Firebender; Azlask, the
   Swelling Scourge; Kelsien, the Plague.
-- **Counters on exiled cards and a target's counters as last known.** [7]
+- **Counters on exiled cards and a target's counters as last known.** [6]
   Counters put on a card in exile and counted or checked there later, and
   reading the counters a target had when it left. Cards: Kianne, Dean of
   Substance // Imbraham, Dean of Theory (study counters); Altaïr Ibn-La'Ahad
-  (memory counters); Etrata, the Silencer (hit counters); Draugr Necromancer; The Animus; Lost Isle Calling; Dismantle.
+  (memory counters); Etrata, the Silencer (hit counters); Draugr Necromancer; The Animus; Dismantle.
 - **Token descriptions the renderer prints differently from Oracle.** [8]
   *(wording)* A named token printed by its stats ("Vibranium token", "Walker
   tokens", "named Zeppelin"); "creature token named Minor Demon" word order; a
@@ -1502,9 +1501,8 @@ open faults are in `KNOWN-ISSUES.md`.
 - **"Counters among" a group in a count.** [4] *(wording)* Cards: Ferrafor,
   Young Yew; Chong and Lily, Nomads; Moira Brown, Guide Author; Ascendant
   Acolyte.
-- **An amount from the counters removed this way.** [2] Removing X counters of
-  any kind and scaling an effect "for each counter removed"; counters removed
-  from among creatures. Cards: Cemetery Desecrator (X counters of any kind);
+- **An amount from the counters removed this way.** [1] Scaling an effect
+  "for each counter removed"; counters removed from among creatures. Cards:
   Galloping Lizrog (removed from among creatures).
 - **Poison counters counted or given by an amount.** [2] A count of poison
   counters, and poison counters given in a computed number, including "that
@@ -1515,8 +1513,6 @@ open faults are in `KNOWN-ISSUES.md`.
   the Tangle.
 - **Aura tokens.** [2] *(wording)* Cards: Scriv, the Obligator; Smoke Spirits'
   Aid.
-- **A token an opponent creates, with a follow-up for that opponent.** [1] "An
-  opponent creates ... and they scry". Cards: Ingenious Mastery.
 - **An oil counter removed this turn.** [1] A record of a counter of a kind
   having been removed this turn. Cards: Churning Reservoir.
 - **An untargeted distribution by a count.** [1] Counters distributed among
@@ -1539,16 +1535,19 @@ open faults are in `KNOWN-ISSUES.md`.
   form a pile; Shared Fate's draw replacement. Cards: Apple of Eden, Isu
   Relic; Intet, the Dreamer; Vivien, Champion of the Wilds; The Dragon-Kami
   Reborn // Dragon-Kami's Egg; Shared Fate (draw replacement).
-- **Mutate: the remaining pieces.** [4] A "has mutate" quality that filters
-  spells; a target count from "times this creature has mutated"; and two
-  mutate cards thought writable now that were not tried, with no rule named as
-  missing. Cards: Pollywog Symbiote ("has mutate" spell quality);
-  Archipelagore (times mutated); Mysterious Egg
+- **Mutate: the remaining pieces.** [3] A "has mutate" quality that filters
+  spells (a `has_mutate` status quality on the card's `mutate`, like
+  `has_kicker`, plus the wording "costs {1} less to cast if it has mutate" and
+  "if it has mutate" after a cast trigger); and two mutate cards thought
+  writable now that were not tried, with no rule named as missing. Cards:
+  Pollywog Symbiote ("has mutate" spell quality); Mysterious Egg
   (not tried); Zagoth Mamba (not tried).
-- **Meld with a noncreature, an attacking or a land partner.** [3] A meld pair
-  whose other half is not a creature, and meld conditions where the partner is
-  attacking or is a land. Cards: Urza, Lord Protector (noncreature partner);
-  Mishra, Claimed by Gix; Titania, Voice of Gaea.
+- **Meld with an attacking partner.** [1] A meld condition where both are
+  attacking ("If Mishra and a creature named Phyrexian Dragon Engine are
+  attacking, and you both own and control them"), the result entering tapped
+  and attacking; the back face, Mishra, Lost to Phyrexia, has no card file.
+  Artifact and land partners (`meld with artifact "..."`) are done. Cards:
+  Mishra, Claimed by Gix.
 - **Choices "as this is turned face up".** [2] A choice or replacement made as
   the permanent is turned face up. Cards: Aquamorph Entity; Vesuvan
   Shapeshifter.
@@ -1562,9 +1561,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A link from one Saga chapter's exile to later chapters' "the exiled
   card".** [1] Chapters II and III need the card chapter I exiled; chapter I's
   own `it` works. Cards: The Aesir Escape Valhalla.
-- **A flip card returned flipped.** [1] A flip card returned to the
-  battlefield already flipped. Cards: Homura, Human Ascendant // Homura's
-  Essence.
 - **Transform as a lose-the-game replacement.** [1] Losing the game replaced
   by transforming the permanent. Cards: Enduring Angel // Angelic Enforcer.
 - **Its own damage this turn.** [1] A count of the damage the permanent itself
@@ -1766,7 +1762,11 @@ open faults are in `KNOWN-ISSUES.md`.
   and protection is kept as keyword bits with no source, so `protection
   doesn't remove this` can't be widened to every Aura without that);
   Favor of the Mighty ("from each color"); Riders of Gavony (a chosen type); Geyadrone Dihada
-  (corruption counters);
+  ("protection from permanents with corruption counters on them": the kind
+  exists, but `protection from permanent with corruption counter` is refused
+  as a game-state quality, since `Characteristics::protected_from` judges a
+  source's characteristics, which hold no counters; the rest of the card
+  gates);
   Veil of Summer ("hexproof from blue and from black" for you); Emrakul, the
   World Anew (cast this turn).
 - **Keyword lists shared or inherited from other objects.** [7] "The same is
@@ -2004,9 +2004,9 @@ open faults are in `KNOWN-ISSUES.md`.
   cards have been exiled with this artifact", and the rulings count every
   card exiled with it this game, not only those still in exile; also
   "sacrifice it" and "return those cards").
-- **Reflexive and "this way" references.** [6] *(wording)* The card is
+- **Reflexive and "this way" references.** [5] *(wording)* The card is
   expressible but the reference to what the effect just did is not printed as
-  Oracle prints it. Cards: Cemetery Desecrator; Cerebral Eruption; Rally the
+  Oracle prints it. Cards: Cerebral Eruption; Rally the
   Horde; Plumb the Forbidden (also the engine: a
   cast trigger doesn't see what its spell's any-number sacrifice cost
   sacrificed, and `if additional cost paid` is false for it);
@@ -2093,7 +2093,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Wording families and the rest
 
-- **One-off wordings.** [25] *(wording)* Each card needs its own renderer rule
+- **One-off wordings.** [24] *(wording)* Each card needs its own renderer rule
   or a form that prints the Oracle text. Cards: Aberrant Mind Sorcerer (d20
   rows); Aurelia's Fury; Banish into Fable; Blood on the Snow; Blood
   Scrivener; Curse of Leeches // Leeching Lurker; Defiant
@@ -2102,9 +2102,14 @@ open faults are in `KNOWN-ISSUES.md`.
   Kogla and Yidaro; Liege of the Tangle; Loathsome Troll; Mythos of Nethroi;
   Mythos of Snapdax; Mythos of Vadrok; Paladin of Prahv (forecast);
   Ratonhnhaké꞉ton; Roar of Jukai (a splice cost paid by an
-  opponent); Sanctum of All; Sensei Golden-Tail; Tamiyo, Field Researcher (a
-  delayed "whenever" over several targets); The Aesir Escape Valhalla; Urza,
-  Lord Protector (meld); Vraska, Betrayal's Sting.
+  opponent); Sanctum of All; Sensei Golden-Tail ("That creature gains bushido
+  1 and becomes a Samurai in addition to its other creature types": `gains
+  bushido 1` and `becomes Samurai in addition creature types indefinitely`
+  each print right, but the joined sentence gives the grant "until end of
+  turn", and `gains bushido 1 indefinitely and becomes ...` doesn't parse);
+  Tamiyo, Field Researcher (a
+  delayed "whenever" over several targets); The Aesir Escape Valhalla; Vraska,
+  Betrayal's Sting.
 - **Two statics, effects or durations in one sentence, or the reverse.** [17]
   *(wording)* Oracle joins two statics, effects or durations in one sentence
   where the renderer writes two, or splits what the renderer joins. Cards:
