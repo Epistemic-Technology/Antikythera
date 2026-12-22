@@ -276,6 +276,13 @@ impl GameState {
                     }
                     continue;
                 }
+                // "for the first time each turn": only the turn's first
+                // such event starts a batch (logged before it is emitted).
+                if let crate::card::TurnLimit::FirstTime(kind) = limit
+                    && self.tallied(kind, trigger_player.unwrap_or(w.controller)) > 1
+                {
+                    continue;
+                }
                 if !self.count_trigger(limit, w.source, ability) {
                     continue;
                 }
@@ -3014,6 +3021,7 @@ impl GameState {
                     whose,
                     or_spell,
                     spell: kind,
+                    by_obj,
                 },
                 Event::Targeted { target, by },
             ) => {
@@ -3054,7 +3062,7 @@ impl GameState {
                 // opponent controls, counter that spell ..." (Reality
                 // Smasher): the source names itself, so the triggering
                 // object is the spell or ability targeting it.
-                if *target == w.source && matches!(what, TriggerObj::This) {
+                if (*target == w.source && matches!(what, TriggerObj::This)) || *by_obj {
                     return Some((Some(*by), Some(by_ctl)));
                 }
                 Some((Some(*target), Some(by_ctl)))

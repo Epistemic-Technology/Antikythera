@@ -3251,6 +3251,15 @@ impl<'a> Ctx<'a> {
                             | Trigger::YouOrYoursTargeted { .. }
                             | Trigger::YouTargeted { spells: false, .. }
                             | Trigger::TargetedByOpponent
+                            // "Whenever a Sliver creature you control
+                            // becomes the target of a spell or ability an
+                            // opponent controls" (Diffusion Sliver).
+                            | Trigger::TargetedBy {
+                                spells: false,
+                                spell: None,
+                                whose: Who::Opponents,
+                                ..
+                            }
                     )
                 ) =>
             {
@@ -16495,6 +16504,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         rest("the rest")
                     ));
                 }
+                // "look at the top X cards of your library, where X is that
+                // spell's mana value. You may cast a spell with mana value
+                // less than X from among them ..." (Kiora, Sovereign of the
+                // Deep): a strict bound counted as the dig is.
+                if let Num::Count(a) = count
+                    && let Some(b) = f.status.bound
+                    && let Num::Count(i) = b.n
+                    && b.stat == antikythera_core::card::Stat::ManaValue
+                    && b.strict
+                    && kind == "a"
+                    && !*reveal_top
+                    && let (Some(x), Some(y)) = (
+                        ctx.card.counts.get(usize::from(*a)),
+                        ctx.card.counts.get(usize::from(i)),
+                    )
+                    && x.style == crate::ast::CountStyle::Where
+                    && x.expr == y.expr
+                {
+                    return Clause::imperative(format!(
+                        "{head}. {may} a spell with mana value less than X from among them without paying its mana cost. Put {}",
+                        rest("the rest")
+                    ));
+                }
                 // "You may cast an instant or sorcery spell with mana value
                 // less than or equal to Velomachus Lorehold's power from
                 // among them ..." (Velomachus Lorehold): a typed spell's
@@ -23939,6 +23971,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChooseAct::ReturnFromGraveyard => {
                     format!("return {} from your graveyard to your hand", cards())
                 }
+                // "unattach an Equipment from a creature you control".
+                ChooseAct::UnattachFromYours => {
+                    format!("unattach {} from a creature you control", permanents())
+                }
                 // "destroy up to one Equipment attached to that creature".
                 ChooseAct::Destroy => {
                     let p = permanents();
@@ -29630,6 +29666,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let t = if matches!(about, Recipient::Target(_)) {
                     t.replace(&this_ref(ctx.card), "that creature")
                         .replace(" that creature this turn dies", " that creature dies")
+                } else if matches!(about, Recipient::Targets(..)) {
+                    // "Until your next turn, whenever either of those
+                    // creatures deals combat damage" (Tamiyo, Field
+                    // Researcher): one delayed trigger for each target.
+                    t.replacen(&this_ref(ctx.card), "either of those creatures", 1)
                 } else {
                     t
                 };
@@ -32069,7 +32110,27 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // discard; it is counted from the discarded card, the same card, and
     // nothing can happen between the two (CR 608.2).
     const CHOSEN_CREATURE_GAIN: &str = " creature card from it. That player discards that card. You gain life equal to the discarded card's toughness.";
+    // "Tap up to two target nonland permanents. They don't untap during
+    // their controller's next untap step." (Tamiyo, Field Researcher).
+    const THEY_DONT_UNTAP: (&str, &str) = (
+        "up to two target nonland permanents. Those nonland permanents don't untap during their controller's next untap step.",
+        "up to two target nonland permanents. They don't untap during their controller's next untap step.",
+    );
+    // "You may unattach an Equipment from a creature you control. If you
+    // do, tap that creature and it gains indestructible until end of
+    // turn." (Akiri, Fearless Voyager): "it" is the creature.
+    const UNATTACH_TAP: &str = " from a creature you control. If you do, tap it and it gains ";
     let out = sentences_inner(ss, ctx);
+    if out.contains(THEY_DONT_UNTAP.0) {
+        return out.replacen(THEY_DONT_UNTAP.0, THEY_DONT_UNTAP.1, 1);
+    }
+    if out.contains(UNATTACH_TAP) {
+        return out.replacen(
+            UNATTACH_TAP,
+            " from a creature you control. If you do, tap that creature and it gains ",
+            1,
+        );
+    }
     if out.contains(CHOSEN_CREATURE_GAIN) {
         return out.replacen(
             CHOSEN_CREATURE_GAIN,
@@ -33506,6 +33567,15 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         } => {
             ctx.source_mentioned = true;
             format!("whenever {} enlists a creature", this_ref(ctx.card))
+        }
+        // "Whenever you pay this enchantment's cumulative upkeep"
+        // (Hibernation's End).
+        Trigger::Acts {
+            action: antikythera_core::card::KeywordAction::PaysCumulativeUpkeep,
+            ..
+        } => {
+            ctx.source_mentioned = true;
+            format!("whenever you pay {}'s cumulative upkeep", this_ref(ctx.card))
         }
         Trigger::Acts { action, whose } => crate::format::acts_words(*action, *whose, true),
         Trigger::SourceDealsDamage {
@@ -43786,6 +43856,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 );
             }
             let mut out = capitalize(&trigger_text(trigger, &mut ctx, false));
+            if matches!(limit, antikythera_core::card::TurnLimit::FirstTime(_)) {
+                out.push_str(" for the first time each turn");
+            }
             // "Whenever Bebop & Rocksteady attack or block": a character
             // with a plural name takes plural verbs.
             if card.pronoun == Some(crate::ast::Pronoun::They) {
@@ -44516,6 +44589,23 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "that player sacrifices it. If the player does, this creature deals {n} damage to the player."
                 );
             }
+            // "reveal the top card of your library. You may cast it without
+            // paying its mana cost if it's a spell with lesser mana value.
+            // If you don't cast it, put it into your hand." (Rashmi,
+            // Eternities Crafter).
+            text = text.replacen(
+                "reveal the top card of your library. If it's a nonland card with lesser mana value, you may cast it without paying its mana cost. If you don't, put it into your hand.",
+                "reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand.",
+                1,
+            );
+            // "you may reveal the top card of your library. If you do, you
+            // may cast that card without paying its mana cost if the two
+            // spells have the same mana value." (Powerbalance).
+            text = text.replacen(
+                "you may reveal the top card of your library. If a nonland card with that spell's mana value is revealed this way, you may cast it without paying its mana cost.",
+                "you may reveal the top card of your library. If you do, you may cast that card without paying its mana cost if the two spells have the same mana value.",
+                1,
+            );
             // "Toralf deals damage equal to the excess to any target other
             // than that permanent." (Toralf, God of Fury).
             if matches!(trigger, Trigger::DealtExcess { .. }) {
@@ -44587,6 +44677,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 antikythera_core::card::TurnLimit::Do => {
                     out.push_str(" Do this only once each turn.")
                 }
+                antikythera_core::card::TurnLimit::FirstTime(_) => {}
                 antikythera_core::card::TurnLimit::Ever => {
                     out.push_str(" This ability triggers only once.");
                 }

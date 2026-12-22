@@ -1,0 +1,7 @@
+card "Crawling Sensation" {
+  oracle_id 98441834-7da0-4d9f-88a4-a342a9b2a4c3
+  cost {2}{G}
+  type Enchantment
+  triggered at beginning of your upkeep step: you may mill 2 cards
+  triggered whenever one or more land card put into your graveyard from anywhere first time each turn: create 1 "1/1 green Insect creature"
+}

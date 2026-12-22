@@ -3380,6 +3380,25 @@ impl GameState {
                     })
                     .collect()
             }
+            // "unattach an Equipment from a creature you control".
+            ChooseAct::UnattachFromYours => self
+                .battlefield
+                .iter()
+                .copied()
+                .filter(|id| {
+                    self.objects[*id].attached_to.is_some_and(|h| {
+                        self.objects.get(h).is_some_and(|o| {
+                            o.zone == Zone::Battlefield && o.controller == ctx.controller
+                        }) && self.characteristics(h).is_some_and(|c| c.is_creature())
+                    })
+                })
+                .filter(|id| {
+                    let ctl = self.objects[*id].controller;
+                    self.characteristics(*id)
+                        .is_some_and(|c| filter.matches(*id, ctl, &c, Some(ctx.source), Some(p)))
+                        && self.status_ok(filter, *id)
+                })
+                .collect(),
             // "from your hand or graveyard": the hand's cards first.
             ChooseAct::HandToBattlefield { graveyard, .. } => {
                 let ps = self.player(p);
@@ -4324,6 +4343,13 @@ impl GameState {
                 ChooseAct::Sacrifice => self.sacrifice(id),
                 ChooseAct::Destroy => {
                     self.destroy(id);
+                }
+                ChooseAct::UnattachFromYours => {
+                    if let Some(from) = self.objects[id].attached_to.take() {
+                        self.cbump();
+                        self.emit(Event::Unattached { obj: id, from });
+                        ctx.created = Some(from);
+                    }
                 }
                 // "attach one of them to a Samurai you control": the host
                 // chosen now, among the group (nothing with none).
@@ -6945,7 +6971,9 @@ impl GameState {
     #[cold]
     #[inline(never)]
     pub(super) fn may_cast_free(&self, p: PlayerId) -> bool {
-        self.battlefield.iter().any(|src| {
+        // An emblem's too ("You may cast spells from your hand without
+        // paying their mana costs.", Tamiyo, Field Researcher; CR 114.4).
+        self.battlefield.iter().chain(self.emblems.iter()).any(|src| {
             let s = &self.objects[*src];
             self.flags_of(s).has_player_static()
                 && self.pool.get(s.def).ability_ids.iter().any(|a| {
@@ -6984,7 +7012,7 @@ impl GameState {
         if self.player_static_sources == 0 {
             return None;
         }
-        for src in &self.battlefield {
+        for src in self.battlefield.iter().chain(self.emblems.iter()) {
             let s = &self.objects[*src];
             if !self.flags_of(s).has_player_static() {
                 continue;
@@ -31403,6 +31431,12 @@ impl GameState {
                     ) == 0;
                 if paid {
                     self.pay(p, &req);
+                    self.emit(Event::Acted {
+                        player: p,
+                        obj: Some(id),
+                        action: crate::card::KeywordAction::PaysCumulativeUpkeep,
+                        n: 1,
+                    });
                 } else {
                     self.sacrifice(id);
                 }

@@ -253,3 +253,271 @@ scenario "Meandering Towershell returns attacking on its controller's next turn"
   # It entered attacking and wasn't declared as an attacker: no trigger.
   assert battlefield A contains "Meandering Towershell"
 }
+scenario "Akiri draws a card when an equipped creature attacks a player" {
+  battlefield A: "Akiri, Fearless Voyager", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Hill Giant", "Bonesplitter" on "Hill Giant"
+  library A: "Shock", "Forest", "Forest"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  # One card per player attacked, however many equipped creatures.
+  assert hand A count 1
+  assert hand A contains "Shock"
+}
+
+scenario "Akiri draws nothing when equipped creatures attack only a planeswalker" {
+  battlefield A: "Akiri, Fearless Voyager", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Hill Giant"
+  battlefield B: "Jace Beleren"
+  library A: "Shock", "Forest"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 A: attack "Hill Giant" at player B
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+
+scenario "Akiri unattaches an Equipment, taps the creature and makes it indestructible" {
+  battlefield A: "Akiri, Fearless Voyager", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Plains", "Mountain"
+  hand B: "Doom Blade"
+  battlefield B: "Swamp", "Swamp"
+  turn 1 A: activate "Akiri, Fearless Voyager"
+  turn 1 postcombat_main B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Grizzly Bears"
+  assert battlefield A contains "Bonesplitter"
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Akiri's ability does nothing without an Equipment on a creature you control" {
+  battlefield A: "Akiri, Fearless Voyager", "Grizzly Bears", "Bonesplitter", "Plains"
+  turn 1 A: activate "Akiri, Fearless Voyager"
+  run_to turn 1 postcombat_main
+  assert untapped "Grizzly Bears"
+  assert untapped "Akiri, Fearless Voyager"
+}
+
+scenario "Rielle draws as many cards as were discarded the first time in a turn" {
+  battlefield A: "Rielle, the Everwise", "Mountain", "Mountain", "Mountain"
+  hand A: "Faithless Looting", "Forest", "Island"
+  library A: "Plains", "Swamp", "Forest", "Island", "Mountain"
+  graveyard A: "Lightning Bolt", "Opt"
+  turn 1 A: cast "Faithless Looting"
+  run_to turn 1 postcombat_main
+  # Two drawn by Looting, two more by Rielle; +3/+0 for three instants and
+  # sorceries in the graveyard.
+  assert hand A count 4
+  assert power "Rielle, the Everwise" 3
+}
+
+scenario "Rielle doesn't trigger on a turn's second discard" {
+  battlefield A: "Rielle, the Everwise", 5 "Mountain"
+  hand A: "Tormenting Voice", "Forest", "Island", "Wild Guess"
+  library A: "Plains", "Swamp", "Forest", "Island", "Mountain", "Plains", "Plains"
+  turn 1 A: cast "Tormenting Voice" discarding "Forest"
+  turn 1 A: wait
+  # Two from Voice, one from Rielle: Island, Wild Guess + Plains, Swamp, Forest.
+  turn 1 A: check hand A count 5
+  turn 1 A: cast "Wild Guess" discarding "Island"
+  run_to turn 1 postcombat_main
+  # Wild Guess draws two; Rielle doesn't trigger again.
+  assert hand A count 5
+}
+
+scenario "Crawling Sensation makes one Insect for the first land cards milled" {
+  battlefield A: "Crawling Sensation"
+  library A: "Forest", "Island", "Plains", "Swamp", "Mountain"
+  start turn 2 A upkeep
+  turn 2 upkeep A: accept "Crawling Sensation"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Insect"
+  assert untapped_count "Insect" 1
+}
+
+scenario "Crawling Sensation makes no Insect when a land card already reached the graveyard this turn" {
+  battlefield A: 8 "Mountain", 3 "Forest"
+  hand A: "Crawling Sensation", "Tormenting Voice", "Faithless Looting", "Island", "Swamp"
+  library A: "Plains", "Swamp", "Forest", "Island"
+  turn 1 A: cast "Tormenting Voice" discarding "Island"
+  turn 1 A: wait
+  turn 1 A: cast "Crawling Sensation"
+  turn 1 A: wait
+  turn 1 A: cast "Faithless Looting"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Insect"
+}
+
+scenario "Rashmi casts a cheaper revealed spell free" {
+  battlefield A: "Rashmi, Eternities Crafter", 4 "Forest"
+  hand A: "Centaur Courser"
+  library A: "Grizzly Bears", "Forest"
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Centaur Courser"
+}
+
+scenario "Rashmi puts a revealed land into hand" {
+  battlefield A: "Rashmi, Eternities Crafter", 4 "Forest"
+  hand A: "Centaur Courser"
+  library A: "Island", "Forest"
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+}
+
+scenario "Rashmi puts a revealed spell of greater mana value into hand" {
+  battlefield A: "Rashmi, Eternities Crafter", 4 "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Centaur Courser", "Forest"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Centaur Courser"
+}
+
+scenario "Rashmi puts a declined spell into hand, and doesn't trigger on the second spell" {
+  battlefield A: "Rashmi, Eternities Crafter", 6 "Forest"
+  hand A: "Centaur Courser", "Llanowar Elves"
+  library A: "Grizzly Bears", "Elvish Mystic", "Forest"
+  turn 1 A: cast "Centaur Courser"
+  turn 1 A: decline "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert library A count 2
+}
+
+scenario "Powerbalance casts a revealed card with the same mana value as an opponent's spell" {
+  battlefield A: "Powerbalance"
+  library A: "Llanowar Elves", "Forest"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "Powerbalance doesn't cast a card of another mana value" {
+  battlefield A: "Powerbalance"
+  library A: "Grizzly Bears", "Forest"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert library A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Kiora casts a cheaper spell from the cards looked at" {
+  battlefield A: "Kiora, Sovereign of the Deep", 7 "Island"
+  hand A: "Sealock Monster"
+  library A: "Serra Angel", "Grizzly Bears", "Forest", "Island", "Island", "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Sealock Monster"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Sealock Monster"
+  # The rest on the bottom: the Angel wasn't castable (mana value 5).
+  assert hand A count 0
+}
+
+scenario "Diffusion Sliver counters an opponent's spell targeting a Sliver unless they pay {2}" {
+  battlefield A: "Diffusion Sliver", "Muscle Sliver"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Muscle Sliver"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Muscle Sliver"
+  assert graveyard B contains "Shock"
+}
+
+scenario "Diffusion Sliver's tax can be paid" {
+  battlefield A: "Diffusion Sliver"
+  battlefield B: "Mountain", "Mountain", "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Diffusion Sliver"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Diffusion Sliver"
+}
+
+scenario "Diffusion Sliver ignores its controller's own spells" {
+  battlefield A: "Diffusion Sliver", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Diffusion Sliver"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Diffusion Sliver"
+}
+
+scenario "Hibernation's End finds a creature with mana value equal to its age counters when its upkeep is paid" {
+  battlefield A: "Hibernation's End" with 1 age, "Forest", "Forest"
+  library A: "Llanowar Elves", "Grizzly Bears", "Forest"
+  start turn 2 A upkeep
+  turn 2 upkeep A: accept "Hibernation's End"
+  turn 2 upkeep A: accept "Hibernation's End"
+  turn 2 upkeep A: choose "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert counters "Hibernation's End" age 2
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hibernation's End"
+}
+
+scenario "Hibernation's End doesn't trigger when its upkeep isn't paid" {
+  battlefield A: "Hibernation's End", "Forest"
+  library A: "Llanowar Elves", "Forest"
+  start turn 2 A upkeep
+  turn 2 upkeep A: decline "Hibernation's End"
+  run_to turn 2 precombat_main
+  assert graveyard A contains "Hibernation's End"
+  assert battlefield A lacks "Llanowar Elves"
+}
+
+scenario "Tamiyo's +1 draws for each chosen creature dealing combat damage, through the opponent's turn" {
+  battlefield A: "Tamiyo, Field Researcher", "Grizzly Bears", "Centaur Courser"
+  battlefield B: "Hill Giant"
+  library A: "Island", "Forest", "Plains", "Swamp", "Mountain"
+  turn 1 A: activate "Tamiyo, Field Researcher" ability 1 targeting "Grizzly Bears", "Centaur Courser"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life B 18
+  # B's turn: the Courser blocking still draws a card.
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Centaur Courser"
+  run_to turn 2 end
+  assert hand A count 2
+  # A's next turn: it has ended (one card drawn for the turn).
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Tamiyo's -2 taps two permanents that don't untap next untap step" {
+  battlefield A: "Tamiyo, Field Researcher"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Mountain"
+  turn 1 A: activate "Tamiyo, Field Researcher" ability 2 targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+  assert tapped "Grizzly Bears"
+  run_to turn 4 precombat_main
+  assert untapped "Hill Giant"
+}
+
+scenario "Tamiyo's emblem lets its owner cast spells from hand free" {
+  battlefield A: "Tamiyo, Field Researcher" with 7 loyalty
+  hand A: "Serra Angel"
+  library A: "Island", "Forest", "Plains", "Swamp"
+  turn 1 A: activate "Tamiyo, Field Researcher" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Serra Angel" free
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert hand A count 3
+}
+
+scenario "Tamiyo's +1 triggers twice when both creatures deal combat damage at once" {
+  battlefield A: "Tamiyo, Field Researcher", "Grizzly Bears", "Centaur Courser"
+  library A: "Island", "Forest", "Plains"
+  turn 1 A: activate "Tamiyo, Field Researcher" ability 1 targeting "Grizzly Bears", "Centaur Courser"
+  turn 1 A: attack "Grizzly Bears", "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}

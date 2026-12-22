@@ -7211,6 +7211,9 @@ impl Fmt {
                         if *among_them { " it" } else { "" }
                     ),
                     ChooseAct::Destroy => format!("destroy {n} {f} chosen"),
+                    ChooseAct::UnattachFromYours => {
+                        format!("unattach {n} {f} from creature you control chosen")
+                    }
                     ChooseAct::AttachToCreated => format!("attach {n} {f} to it chosen"),
                     ChooseAct::AttachThisWayTo(g) => format!(
                         "attach {n} {f} put onto battlefield this way to {} chosen",
@@ -11178,6 +11181,7 @@ pub fn acts_words(
         A::Fights => "whenever a creature you control fights".to_string(),
         A::Mutates => "whenever a creature you control mutates".to_string(),
         A::MutatesThis => "whenever this mutates".to_string(),
+        A::PaysCumulativeUpkeep => "whenever you pay this cumulative upkeep".to_string(),
     }
 }
 
@@ -14787,8 +14791,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                         format!("{n} times each turn "),
                     antikythera_core::card::TurnLimit::Do => "do once each turn ".to_string(),
                     antikythera_core::card::TurnLimit::Ever => "once ever ".to_string(),
+                    antikythera_core::card::TurnLimit::FirstTime(_) => String::new(),
                 },
                 trigger_text(trigger, false)
+                    + if matches!(limit, antikythera_core::card::TurnLimit::FirstTime(_)) {
+                        " first time each turn"
+                    } else {
+                        ""
+                    }
             );
             SPELL_TRIGGER.with(|c| c.set(head.contains(" cast")));
             let condition = match condition {

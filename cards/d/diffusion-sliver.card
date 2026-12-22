@@ -1,0 +1,7 @@
+card "Diffusion Sliver" {
+  oracle_id 458ca9f4-4622-48e1-9ca1-6a8117188973
+  cost {1}{U}
+  type Creature — Sliver
+  pt 1/1
+  triggered whenever Sliver creature you control becomes targeted by opponent: counter that creature unless its controller pays {2}
+}

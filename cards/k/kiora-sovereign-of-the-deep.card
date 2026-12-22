@@ -1,0 +1,9 @@
+card "Kiora, Sovereign of the Deep" {
+  oracle_id 95df54e2-0196-4e54-8144-de5982ce07f5
+  cost {3}{G}{U}
+  type Legendary Creature — Merfolk Noble
+  pt 4/5
+  keywords vigilance
+  ward {3}
+  triggered whenever you cast Kraken or Leviathan or Octopus or Serpent spell from your hand: dig count where mana value of that spell take with mana value less than count equal mana value of that spell card may cast free rest bottom random
+}

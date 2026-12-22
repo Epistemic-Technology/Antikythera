@@ -1,0 +1,8 @@
+card "Rielle, the Everwise" {
+  oracle_id 6f981e70-5828-49ac-8a72-cf1cc09be991
+  cost {1}{U}{R}
+  type Legendary Creature — Human Wizard
+  pt 0/3
+  static this: +1/+0 count each graveyard instant or sorcery
+  triggered whenever you discard one or more cards first time each turn: draw that much cards
+}

@@ -7332,7 +7332,7 @@ impl P {
                 let from_exile = !from_graveyard && self.eat_words(&["from", "exile"]);
                 // "This ability triggers only once each turn.", "Do this
                 // only once each turn."
-                let limit = if self.eat_words(&["once", "each", "turn"]) {
+                let mut limit = if self.eat_words(&["once", "each", "turn"]) {
                     antikythera_core::card::TurnLimit::Triggers(1)
                 } else if self.eat_words(&["twice", "each", "turn"]) {
                     antikythera_core::card::TurnLimit::Triggers(2)
@@ -7345,6 +7345,16 @@ impl P {
                 };
                 let when = self.at_word("when");
                 let mut trigger = self.trigger()?;
+                // `whenever you discard one or more cards first time each
+                // turn`: "... for the first time each turn" (Rielle, the
+                // Everwise; Crawling Sensation), by the turn's record.
+                if limit == antikythera_core::card::TurnLimit::None
+                    && self.at_words(&["first", "time", "each", "turn"])
+                    && let Some(kind) = first_time_kind(&trigger)
+                {
+                    self.pos += 4;
+                    limit = antikythera_core::card::TurnLimit::FirstTime(kind);
+                }
                 // "Whenever this creature deals combat damage, untap it":
                 // with no recipient named, "it" is the creature dealing the
                 // damage, not the object dealt it.
@@ -19885,7 +19895,7 @@ impl P {
     /// before the clause ends or another verb starts. `return N <filter>
     /// chosen` alone is `ReturnChosen`.
     fn chosen_act_ahead(&self) -> bool {
-        const VERBS: [&str; 15] = [
+        const VERBS: [&str; 16] = [
             "choose",
             "tap",
             "untap",
@@ -19896,6 +19906,7 @@ impl P {
             "return",
             "put",
             "attach",
+            "unattach",
             "reveal",
             "shuffle",
             "create",
@@ -19925,7 +19936,7 @@ impl P {
         let destroy = verb == "destroy"
             && (self.word_at(1).as_deref() == Some("up")
                 || matches!(self.peek_at(1), Some(Tok::Num(_))));
-        if !VERBS[..12].contains(&verb.as_str()) && !destroy {
+        if !VERBS[..13].contains(&verb.as_str()) && !destroy {
             return false;
         }
         let mut hand = false;
@@ -20163,6 +20174,14 @@ impl P {
                     self.expect_words(&["in", "hand"])?;
                 }
                 (ChooseAct::RevealFromHand, f)
+            }
+            // `unattach 1 Equipment from creature you control chosen`
+            // (Akiri, Fearless Voyager): the creature is then "it".
+            "unattach" => {
+                let f = self.filter()?;
+                self.expect_words(&["from", "creature", "you", "control"])?;
+                self.created_at = Some(self.targets.len());
+                (ChooseAct::UnattachFromYours, f)
             }
             // `attach 1 Equipment you control to target 1 chosen`.
             "attach" => {
@@ -35354,6 +35373,11 @@ impl P {
                 ),
                 (&["you", "pay", "life"][..], A::PayLife, Who::You),
                 (
+                    &["you", "pay", "this", "cumulative", "upkeep"][..],
+                    A::PaysCumulativeUpkeep,
+                    Who::You,
+                ),
+                (
                     &["a", "creature", "you", "control", "fights"][..],
                     A::Fights,
                     Who::You,
@@ -40989,5 +41013,21 @@ pub(crate) fn was_enchanted_or_equipped() -> crate::ast::Filter {
             ..Default::default()
         },
         ..crate::ast::Filter::default()
+    }
+}
+
+/// The turn record a "for the first time each turn" batch trigger reads
+/// (`TurnLimit::FirstTime`).
+pub(crate) fn first_time_kind(trigger: &Trigger) -> Option<antikythera_core::card::TurnEvent> {
+    use antikythera_core::card::{CardType, TurnEvent};
+    match trigger {
+        Trigger::DiscardsBatch { whose: Who::You } => Some(TurnEvent::Discarded),
+        Trigger::Batch(t) => match &**t {
+            Trigger::PutIntoGraveyard(f) if f.types == [CardType::Land] => {
+                Some(TurnEvent::LandCardToGraveyard)
+            }
+            _ => None,
+        },
+        _ => None,
     }
 }

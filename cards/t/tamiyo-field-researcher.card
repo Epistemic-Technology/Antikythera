@@ -1,0 +1,9 @@
+card "Tamiyo, Field Researcher" {
+  oracle_id 9cf99129-f51a-4418-a8cc-8ca2992b17fa
+  cost {1}{G}{W}{U}
+  type Legendary Planeswalker — Tamiyo
+  loyalty 4
+  loyalty +1: choose up to 2 target creature; until your next turn, delayed targets 1 to 2: whenever that creature deals combat damage, you draw 1 card
+  loyalty -2: tap up to 2 target nonland permanent; targets 1 to 2 doesn't untap next untap step
+  loyalty -7: draw 3 cards; emblem "Tamiyo, Field Researcher emblem"
+}
