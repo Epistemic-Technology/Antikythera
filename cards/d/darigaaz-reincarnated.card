@@ -1,0 +1,10 @@
+card "Darigaaz Reincarnated" {
+  oracle_id c2f42c67-ff88-4248-bfa5-79a18c6473d5
+  cost {4}{B}{R}{G}
+  type Legendary Creature — Dragon
+  pt 7/7
+  short_name "Darigaaz"
+  keywords flying, trample, haste
+  replace this dies: exile with 3 egg counters
+  triggered from exile at beginning of your upkeep if exiled with egg counter: remove 1 egg counter from this; then if this has no egg counters, return this to battlefield
+}

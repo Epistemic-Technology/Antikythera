@@ -733,20 +733,21 @@ open faults are in `KNOWN-ISSUES.md`.
   opponent's draw); Reed Richards, Smartest Man; River Song; Unpredictable
   Cyclone; Abundance (a reveal-until, optional); Zur's Weirding (any player);
   Urabrask, Heretic Praetor; Uba Mask; Shared Fate.
-- **Prevention with a variable amount or a branch on the source.** [11] An
+- **Prevention with a variable amount or a branch on the source.** [10] An
   amount of damage prevented that comes from a count (age counters), "prevent
   half" or "all but 1" of the damage, a branch on what the source is, and
   damage redirected to the source's controller. Cards: Comeuppance;
-  Shadowbane; Swans of Bryn Argoll; Silhouette; Scars of the Veteran;
+  Shadowbane; Silhouette; Scars of the Veteran;
   Captain's Maneuver; Harsh Judgment (redirected to the source's controller);
   Reverberation (redirected to the source's controller); Cover of Winter (age
   counters); Hyperion, Supreme Hero (half or all but 1); Dark Sphere (half or
   all but 1).
-- **Replacements on events the engine does not replace yet.** [9] Each card
+- **Replacements on events the engine does not replace yet.** [8] Each card
   replaces one event of its own. About 30 further replacement cards, not
   named, also each need a replaced event or an outcome of their own. Cards:
-  Izzet Generatorium (getting energy, "that many plus one"); Enhanced
-  Surveillance ("surveil an additional two"); Melira, the Living Cure (getting
+  Izzet Generatorium (getting energy, "that many plus one", and a turn record
+  of energy paid or lost for its "four or more {E}" activation condition);
+  Melira, the Living Cure (getting
   poison counters); Retriever Phoenix (learn, from the graveyard); Aven
   Mindcensor (searches); Lich's Mirror (losing the game, replaced by shuffling
   hand, graveyard and permanents into the library); Bewitching Leechcraft
@@ -754,56 +755,62 @@ open faults are in `KNOWN-ISSUES.md`.
   Biomancer's Familiar ("the next time target creature adapts"); Plague Drone
   (life gained becomes life lost).
 - **A prevention with a follow-up that reads the prevented damage or its
-  source.** [7] "If damage is prevented this way, <source> deals that much
-  damage to ..." or to "that source's controller"; a follow-up that reads how
-  much was prevented, draws for it, or deals damage to a target. Cards:
-  Refraction Trap; Ria Ivor, Bane of Bladehold; Honorable Passage; Hostility;
-  Swans of Bryn Argoll; Cover of Winter; Acolyte's Reward (damage to a
-  target).
+  source.** [2] The follow-up block of a prevention now reads the damage's
+  source (`controller of the source`, `if source is red, ...`) and a
+  created shield's other targets. Left: "this combat" as a duration (Ria
+  Ivor); X of the combat damage one creature deals to you and/or several of
+  your creatures at once, one prevention over a combined event (Cover of
+  Winter, CR 615.7 with "and/or"). Cards: Ria Ivor, Bane of Bladehold; Cover
+  of Winter.
 - **Damage sources named as Oracle names them.** [7] *(wording)* "A white
   source" is printed "a white permanent"; spell sources and "creature sources"
   of damage do not print as Oracle has them. Cards: Sphere of Reason (colored
   source); Sphere of Truth (colored source); Sphere of Duty (colored source);
   Martyrs of Korlis (colored source); Energy Storm (spell sources); Chandra's
   Phoenix (spell sources); Absorbing Man and Titania ("creature sources").
-- **A conditional prevention or replacement.** [7] *(wording)* A prevention or
-  replacement that applies only under a condition, including a conditional
-  static that prevents 1 damage (Thunderstaff). Cards: Thunderstaff; Woolly
-  Razorback; Undead Alchemist; Aether Revolt; Winding Constrictor; Hostility;
-  Dralnu, Lich Lord.
-- **Token-creation replacements.** [6] Replacing or adding to the tokens an
-  effect would create: by token name, by subtype, for any player, with an
-  optional choice of what is created instead, or changing who controls the
-  token. Cards: Bilbo, Fellow Conspirator (a named token); Fisher's Talent (a
-  named token); Primal Vigor (any player's tokens); Academy Manufactor (by
-  subtype); Jinnie Fay, Jetmir's Second (optional, one of two other kinds);
-  Crafty Cutpurse ("is created under your control instead").
-- **A count of what was paid or sacrificed as the permanent entered.** [6] "As
+- **A conditional prevention or replacement.** [2] *(wording)* A prevention or
+  replacement that applies only under a condition. Cards: Aether Revolt;
+  Winding Constrictor.
+- **Token-creation replacements.** [5] Replacing or adding to the tokens an
+  effect would create: by token name, for any player, with an optional choice
+  of what is created instead, or changing who controls the token. Cards:
+  Bilbo, Fellow Conspirator (a named token); Fisher's Talent (a named token);
+  Primal Vigor (any player's tokens); Jinnie Fay, Jetmir's Second (optional,
+  one of two other kinds); Crafty Cutpurse ("is created under your control
+  instead").
+- **A count of what was paid or sacrificed as the permanent entered.** [5] "As
   this enters, sacrifice any number of" creatures or lands, or pay life as it
   enters, with the count used by the card. Cards: Wood Elemental; Dracoplasm;
   Gluttonous Hellkite; Phyrexian Processor (life paid); Nameless Race (life
-  paid); Devouring Hellion.
-- **Graveyard destination replacements with new filters or outcomes.** [6] An
-  owner-based "would die or be put into an opponent's graveyard" (Anafenza);
-  one replacement over permanents, spells and cards going to a graveyard from
+  paid).
+- **Graveyard destination replacements with new filters or outcomes.** [5]
+  One replacement over permanents, spells and cards going to a graveyard from
   anywhere, filtered to black or red (Sanctifier en-Vec); a void counter
-  (Dauthi Voidwalker); working from the graveyard (Dearly Departed). Cards:
-  Abandoned Sarcophagus; Anafenza, the Foremost; Sanctifier en-Vec; Dauthi
+  (Dauthi Voidwalker); working from the graveyard (Dearly Departed: `candidates` in
+  `engine/replace.rs` scans battlefield permanents and created effects only, not
+  graveyard cards). Cards:
+  Abandoned Sarcophagus; Sanctifier en-Vec; Dauthi
   Voidwalker; Kumano Faces Kakkazan // Etching of Kumano; Dearly Departed.
-- **Prevention shields on groups and new targets.** [6] "Each creature and
-  each player" (Kitsune Palliator), a radiance group sharing a color (Wojek
-  Apothecary), "player, planeswalker, or Sliver creature" (Cautery Sliver), a
-  source's color (Honorable Passage), one-shot shields for players (Ria Ivor,
-  Bane of Bladehold). Cards: Kitsune Palliator; Wojek Apothecary; Cautery
-  Sliver; Cover of Winter; Honorable Passage; Ria Ivor, Bane of Bladehold.
+- **Prevention shields on groups and new targets.** [4] A radiance group
+  sharing a color (Wojek Apothecary), "player, planeswalker, or Sliver
+  creature" (Cautery Sliver), one-shot shields for players (Ria Ivor, Bane of
+  Bladehold). Cards: Wojek Apothecary; Cautery Sliver; Cover of Winter; Ria
+  Ivor, Bane of Bladehold.
 - **"Instead" in new settings.** [4] Over divided targets or a revolt
-  (Shatterskull Smashing, Fatal Push), after a clash (Whirlpool Whelm), with
-  an attacked battle (Rampaging Geoderm). Cards: Shatterskull Smashing //
+  (Shatterskull Smashing, Fatal Push); after a clash (Whirlpool Whelm:
+  `if you win, ...` wraps only effects, so "you may put that creature on top
+  of its owner's library instead" needs a won-clash `EffectCond` for
+  `Effect::Instead`); with an attacked battle (Rampaging Geoderm: `attacking
+  battle` renders "an attacking battle"; it needs an "attacking a battle"
+  status of the creature itself). Cards: Shatterskull Smashing //
   Shatterskull, the Hammer Pass; Fatal Push; Whirlpool Whelm; Rampaging
   Geoderm.
 - **Damage replaced by effects or redirected.** [3] Includes a redirection
-  that lasts until your next turn (Ascent of the Worthy) and Flames of the
-  Blood Hand's life-gain lock. Cards: Ascent of the Worthy; Sokrates, Athenian
+  that lasts until your next turn to a creature chosen as the Saga chapter
+  resolves (Ascent of the Worthy), and Flames of the Blood Hand's created
+  "if that player or that planeswalker's controller would gain life this
+  turn, that player gains no life instead" (a created life-gain replacement
+  locked to the target or its controller). Cards: Ascent of the Worthy; Sokrates, Athenian
   Teacher; Flames of the Blood Hand.
 - **As-enters exiles from graveyards with links.** [3] Cards exiled from
   graveyards as the permanent enters, linked to its other abilities. Cards:
@@ -829,12 +836,10 @@ open faults are in `KNOWN-ISSUES.md`.
   both prevention and redirection. Cards: Lava Burst.
 - **A chosen planeswalker type and a loyalty-damage replacement.** [1] Cards:
   Deification.
-- **A dies replacement with egg counters and its trigger from exile.** [1]
-  Cards: Darigaaz Reincarnated.
-- **All damage as wither.** [1] Every source deals damage as though it had
-  wither. Cards: Everlasting Torment.
-- **A type granted by an entering replacement.** [1] Cards: Master Biomancer.
-- **An "otherwise" prevention.** [1] Cards: Armament of Nyx.
+- **A type granted by an entering replacement.** [1] "Each other creature
+  you control enters with ... and as a Mutant in addition to its other types"
+  needs an `Enter` type addition kept as a characteristic. Cards: Master
+  Biomancer.
 - **A granted leave replacement.** [1] Cards: Elemental Expressionist.
 
 ## Continuous effects and characteristics
@@ -1477,12 +1482,11 @@ open faults are in `KNOWN-ISSUES.md`.
   Aang, Airbending Master; Katara, Waterbending Master; Zuko, Firebending
   Master; Toph, Earthbending Master; Azula, Ruthless Firebender; Azlask, the
   Swelling Scourge; Kelsien, the Plague.
-- **Counters on exiled cards and a target's counters as last known.** [8]
+- **Counters on exiled cards and a target's counters as last known.** [7]
   Counters put on a card in exile and counted or checked there later, and
   reading the counters a target had when it left. Cards: Kianne, Dean of
   Substance // Imbraham, Dean of Theory (study counters); Altaïr Ibn-La'Ahad
-  (memory counters); Etrata, the Silencer (hit counters); Darigaaz
-  Reincarnated; Draugr Necromancer; The Animus; Lost Isle Calling; Dismantle.
+  (memory counters); Etrata, the Silencer (hit counters); Draugr Necromancer; The Animus; Lost Isle Calling; Dismantle.
 - **Token descriptions the renderer prints differently from Oracle.** [8]
   *(wording)* A named token printed by its stats ("Vibranium token", "Walker
   tokens", "named Zeppelin"); "creature token named Minor Demon" word order; a
@@ -1513,17 +1517,15 @@ open faults are in `KNOWN-ISSUES.md`.
   counters, and poison counters given in a computed number, including "that
   many" from a count just made. Cards: Vishgraz, the Doomhive; Etali, Primal
   Conqueror // Etali, Primal Sickness.
-- **Counter durations not yet done.** [2] An effect that lasts "for as long
-  as" the object has a counter, in the forms these two cards use. Cards: Liege
-  of the Tangle; Woolly Razorback.
+- **Counter durations not yet done.** [1] An effect that lasts "for as long
+  as" the object has a counter, in the form this card uses. Cards: Liege of
+  the Tangle.
 - **Aura tokens.** [2] *(wording)* Cards: Scriv, the Obligator; Smoke Spirits'
   Aid.
 - **A token an opponent creates, with a follow-up for that opponent.** [1] "An
   opponent creates ... and they scry". Cards: Ingenious Mastery.
 - **An oil counter removed this turn.** [1] A record of a counter of a kind
   having been removed this turn. Cards: Churning Reservoir.
-- **One of each token.** [1] A token creation replaced by one of each of
-  several tokens. Cards: Academy Manufactor.
 - **An untargeted distribution by a count.** [1] Counters distributed among
   non-targets, the number set by a count. Cards: Blessing of Frost.
 - **A single counter for a land from the graveyard.** [1] Cards: Nissa of
@@ -2086,9 +2088,9 @@ open faults are in `KNOWN-ISSUES.md`.
   creatures); Nahiri's Wrath (the total mana value of the cards discarded this
   way); Command the Dreadhorde (a count over the spell's targets); Builder's
   Bane (each player's own artifacts destroyed this way).
-- **"That spell's controller" and other recipients.** [7] *(wording)* The
+- **"That spell's controller" and other recipients.** [6] *(wording)* The
   recipient of an effect is not printed as Oracle names it. Cards: Bonecrusher
-  Giant // Stomp; Diffusion Sliver; Swans of Bryn Argoll; Righteous Authority;
+  Giant // Stomp; Diffusion Sliver; Righteous Authority;
   Biomantic Mastery ("another target player"); Nissa, Worldwaker (searched
   lands); Winds of Abandon (the overload batch).
 - **A later reference to the group an effect just handled.** [4] A follow-up
@@ -2147,7 +2149,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Wording families and the rest
 
-- **One-off wordings.** [26] *(wording)* Each card needs its own renderer rule
+- **One-off wordings.** [25] *(wording)* Each card needs its own renderer rule
   or a form that prints the Oracle text. Cards: Aberrant Mind Sorcerer (d20
   rows); Aurelia's Fury; Banish into Fable; Blood on the Snow; Blood
   Scrivener; Curse of Leeches // Leeching Lurker; Defiant
@@ -2155,7 +2157,7 @@ open faults are in `KNOWN-ISSUES.md`.
   as a sorcery"); Forsworn Paladin (mana spent to activate);
   Kogla and Yidaro; Liege of the Tangle; Loathsome Troll; Mythos of Nethroi;
   Mythos of Snapdax; Mythos of Vadrok; Paladin of Prahv (forecast);
-  Ratonhnhaké꞉ton; Refraction Trap; Roar of Jukai (a splice cost paid by an
+  Ratonhnhaké꞉ton; Roar of Jukai (a splice cost paid by an
   opponent); Sanctum of All; Sensei Golden-Tail; Tamiyo, Field Researcher (a
   delayed "whenever" over several targets); The Aesir Escape Valhalla; Urza,
   Lord Protector (meld); Vraska, Betrayal's Sting.

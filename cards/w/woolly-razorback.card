@@ -1,0 +1,10 @@
+card "Woolly Razorback" {
+  oracle_id c5d27469-96e1-44ec-a887-2fc26f9e10d3
+  cost {2}{W}{W}
+  type Creature — Boar Beast
+  pt 7/7
+  enters with 3 ice counters
+  replace combat damage bare this would deal aslongas this has 1 or more ice counters: prevent
+  static as long as this has 1 or more ice counters, this: has defender
+  triggered whenever this blocks: remove 1 ice counter from this
+}

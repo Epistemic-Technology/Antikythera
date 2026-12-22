@@ -1,0 +1,7 @@
+card "Enhanced Surveillance" {
+  oracle_id bfb5104b-01e3-4d37-ac93-1dc342121531
+  cost {1}{U}
+  type Enchantment
+  you surveil additional 2
+  activated exile this: shuffle graveyard into library
+}

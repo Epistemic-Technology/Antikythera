@@ -5251,6 +5251,9 @@ impl GameState {
             EffectCond::Target { n, filter } => self.nth_target_matches(ctx, *n, filter, false),
             EffectCond::ThisWay(c) => self.this_way_holds(ctx, c),
             EffectCond::Did => ctx.did,
+            EffectCond::DamageSource(f) => ctx
+                .trigger_other
+                .is_some_and(|src| self.source_matches(f, src, ctx.source, ctx.controller)),
         }
     }
 
@@ -17200,6 +17203,20 @@ impl GameState {
         if graveyard && n > 0 {
             self.log_event(crate::card::TurnEvent::Surveilled, p, 1);
         }
+        // "You may look at an additional two cards each time you surveil."
+        // (Enhanced Surveillance).
+        let n = if graveyard && n > 0 && self.player_static_sources > 0 {
+            let extra: u32 = self
+                .player_statics()
+                .filter_map(|(who, kind)| match kind {
+                    crate::card::PlayerStaticKind::SurveilExtra(k) if who == p => Some(k),
+                    _ => None,
+                })
+                .sum();
+            n.saturating_add(extra)
+        } else {
+            n
+        };
         // "If you've scried or surveilled this turn" (CR 701.22b: scry 0
         // is no scry).
         if !graveyard && n > 0 {
@@ -19520,6 +19537,23 @@ impl GameState {
                     .filter(|id| self.objects.contains_key(*id))
                 {
                     out.push(Target::Object(id));
+                }
+            }
+            // `EffectCtx::trigger_other` holds the damage's source in what a
+            // damage replacement does (CR 615.5).
+            Recipient::DamageSourceController => {
+                let p = ctx.trigger_other.and_then(|o| match self.objects.get(o) {
+                    Some(x) if x.zone == Zone::Battlefield || x.zone == Zone::Stack => {
+                        Some(x.controller)
+                    }
+                    x => self
+                        .lki
+                        .get(&o)
+                        .map(|l| l.object.controller)
+                        .or(x.map(|x| x.owner)),
+                });
+                if let Some(p) = p {
+                    out.push(Target::Player(p));
                 }
             }
             Recipient::TriggeringController => {
@@ -23134,7 +23168,18 @@ impl GameState {
                             .map_or(0, |o| o.counters(CounterKind::Any));
                         total += before.saturating_sub(after);
                         removed |= after < before;
-                    } else if let Some(id) = self.suspended_target(t) {
+                    } else if let Some(id) = self.suspended_target(t).or_else(|| {
+                        // "remove an egg counter from it" (Darigaaz
+                        // Reincarnated): an ability of a card in exile
+                        // removing counters from that card.
+                        (*to == Recipient::Source
+                            && t == Target::Object(ctx.source)
+                            && self
+                                .objects
+                                .get(ctx.source)
+                                .is_some_and(|o| o.zone == Zone::Exile))
+                        .then_some(ctx.source)
+                    }) {
                         // "Remove two time counters from target permanent
                         // or suspended card."
                         let n = self.eval_num(*count, ctx);
@@ -35204,6 +35249,38 @@ impl GameState {
             }
             return;
         }
+        // "Prevent the next 1 damage that would be dealt to each creature
+        // and each player this turn." (Kitsune Palliator): a shield for
+        // each player, locked to them.
+        if let Replaces::Damage {
+            from: None,
+            to: Affects::Players(who),
+            combat,
+        } = &r.replaces
+            && matches!(r.replacement, Replacement::PreventNext(_))
+            && r.then.is_empty()
+        {
+            let each = crate::card::ReplacementAbility {
+                replaces: Replaces::Damage {
+                    from: None,
+                    to: Affects::Target(0),
+                    combat: *combat,
+                },
+                ..r.clone()
+            };
+            let players: Vec<_> = self
+                .players_in_game()
+                .filter(|p| match who {
+                    crate::card::Who::Any => true,
+                    crate::card::Who::You => *p == ctx.controller,
+                    crate::card::Who::Opponents => *p != ctx.controller,
+                })
+                .collect();
+            for p in players {
+                self.store_replacement(ctx, &each, Some(Target::Player(p)), None);
+            }
+            return;
+        }
         // "If a creature dealt damage this way would die this turn" (CR
         // 608.2c): one effect locked to each permanent dealt damage so far.
         if let Replaces::Dies {
@@ -35349,7 +35426,18 @@ impl GameState {
         // "If damage is prevented this way, Divine Deflection deals that
         // much damage to any target." (CR 615.5): the targets chosen as
         // the spell was cast, for the effects that follow.
-        let then_targets = if target.is_none() && !r.then.is_empty() {
+        // "Prevent the next X damage that would be dealt to target creature
+        // this turn. If damage is prevented this way, Acolyte's Reward
+        // deals that much damage to any target.": a shield locked to its
+        // first target keeps the others too.
+        let single = matches!(
+            ability.replaces,
+            Replaces::Damage {
+                to: Affects::Target(_),
+                ..
+            }
+        );
+        let then_targets = if (target.is_none() || single) && !r.then.is_empty() {
             ctx.targets
                 .iter()
                 .enumerate()

@@ -1437,6 +1437,9 @@ impl Decompiler<'_> {
             CoreRecipient::TriggeringObject => Recipient::TriggeringObject,
             CoreRecipient::TriggeringCard => Recipient::TriggeringCard,
             CoreRecipient::TriggeringController => Recipient::TriggeringController { that: false },
+            CoreRecipient::DamageSourceController => {
+                Recipient::PreventedSourceController { the: false }
+            }
             CoreRecipient::TriggeringPlayer => Recipient::TriggeringPlayer,
             CoreRecipient::DefendingPlayer => Recipient::DefendingPlayer,
             CoreRecipient::AttackingPlayer => Recipient::AttackingPlayer,
@@ -1613,8 +1616,9 @@ impl Decompiler<'_> {
                     antikythera_core::card::EffectCond::ThisWay(c) => {
                         crate::ast::InsteadCond::ThisWay(self.this_way_cond(c))
                     }
-                    antikythera_core::card::EffectCond::Did => {
-                        unreachable!("`Did` is a check of `IfAny` only")
+                    antikythera_core::card::EffectCond::Did
+                    | antikythera_core::card::EffectCond::DamageSource(_) => {
+                        unreachable!("`Did` and `DamageSource` are checks of `IfAny` only")
                     }
                 };
                 // A dig changed by a later sentence (`instead ... if`).
@@ -4070,6 +4074,19 @@ impl Decompiler<'_> {
             // The amount a delayed ability adds, fixed as it is created
             // (Mana Sculpt): its count isn't kept, so `that much`.
             CoreEffect::FixAmount { then, .. } => self.effect(&then[0]),
+            // "If damage from a red source is prevented this way, ..."
+            // (Honorable Passage).
+            CoreEffect::IfAny { conds, then }
+                if matches!(
+                    conds.as_slice(),
+                    [antikythera_core::card::EffectCond::DamageSource(_)]
+                ) =>
+            {
+                let [antikythera_core::card::EffectCond::DamageSource(f)] = conds.as_slice() else {
+                    unreachable!()
+                };
+                Effect::IfPreventedFrom(self.filter(f), self.sentences(then))
+            }
             CoreEffect::IfAny { conds, then } => Effect::Either {
                 conds: conds
                     .iter()
@@ -4092,8 +4109,9 @@ impl Decompiler<'_> {
                             Effect::IfThisWay(self.this_way_cond(c), Vec::new())
                         }
                         antikythera_core::card::EffectCond::Did => Effect::IfYouDo(Vec::new()),
-                        antikythera_core::card::EffectCond::Kicked => {
-                            unreachable!("`either` compiles no kicker check")
+                        antikythera_core::card::EffectCond::Kicked
+                        | antikythera_core::card::EffectCond::DamageSource(_) => {
+                            unreachable!("`either` compiles no kicker or damage-source check")
                         }
                     })
                     .collect(),
@@ -4811,12 +4829,14 @@ impl Decompiler<'_> {
                     tokens,
                     not_yours,
                     enchanted,
+                    creature,
                 } => Replaces::ToGraveyard {
                     whose: *whose,
                     from_battlefield: *from_battlefield,
                     tokens: *tokens,
                     not_yours: *not_yours,
                     enchanted: *enchanted,
+                    creature: *creature,
                 },
                 CoreReplaces::ThisToGraveyard => Replaces::ThisToGraveyard,
                 CoreReplaces::FlipCoins => Replaces::FlipCoins,
@@ -4877,6 +4897,13 @@ impl Decompiler<'_> {
                 | antikythera_core::card::Replacement::TokensInstead { token } => {
                     Some(self.pool.get(token).name.clone())
                 }
+                antikythera_core::card::Replacement::OneOfEach { tokens } => Some(
+                    tokens
+                        .iter()
+                        .map(|t| self.pool.get(*t).name.to_string())
+                        .collect::<Vec<_>>()
+                        .join("\n"),
+                ),
                 _ => None,
             },
             wording: if r.joined {

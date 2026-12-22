@@ -1,0 +1,10 @@
+card "Swans of Bryn Argoll" {
+  oracle_id b187aeeb-5cf5-4b73-a3ef-f39188d2ba33
+  cost {2}{W/U}{W/U}
+  type Creature — Bird Spirit
+  pt 4/3
+  keywords flying
+  replace damage source would deal to this: prevent {
+    controller of the source draws that much cards
+  }
+}

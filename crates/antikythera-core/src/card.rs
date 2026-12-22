@@ -7021,6 +7021,12 @@ pub enum Recipient {
     /// battlefield if it has left ("When enchanted creature dies, its
     /// controller draws a card", "that creature's controller").
     TriggeringController,
+    /// In what a prevention or replacement of damage does as it applies
+    /// (CR 615.5): the controller of the damage's source ("The source's
+    /// controller draws cards equal to the damage prevented this way.",
+    /// Swans of Bryn Argoll): a permanent's controller, as it last existed
+    /// if it has left; a spell's controller; another card's owner.
+    DamageSourceController,
     /// The player whose action triggered the ability ("that player", or the
     /// active player for "at the beginning of each player's ..." triggers).
     TriggeringPlayer,
@@ -11277,6 +11283,11 @@ pub enum EffectCond {
     /// "If you do": the optional action before happened (the
     /// resolution's `did`, CR 608.2c); only in `Effect::IfAny`.
     Did,
+    /// "If damage from a red source is prevented this way" (Honorable
+    /// Passage; CR 615.5): in what a damage prevention does as it applies,
+    /// the damage's source (`EffectCtx::trigger_other`) matches, as it is
+    /// or last existed.
+    DamageSource(Box<ObjFilter>),
 }
 
 /// What a resolving spell or ability did to objects "this way" (CR
@@ -11895,6 +11906,11 @@ pub enum PlayerStaticKind {
     /// CR 122.1, 614.1a): each poison or energy counter instruction giving
     /// the controller counters gives one more.
     GetCountersPlusOne,
+    /// "You may look at an additional two cards each time you surveil."
+    /// (Enhanced Surveillance; CR 701.25a): each surveil of one or more
+    /// cards the controller does looks at `n` more (keeping them on top is
+    /// the same as not looking).
+    SurveilExtra(u32),
     /// "Foretelling cards from your hand costs {1} less and can be done on
     /// any player's turn." (Cosmos Charger; CR 702.143a): each such static
     /// takes {1} off the foretell action's {2}, which may then be taken
@@ -12781,6 +12797,9 @@ pub enum RuleKind {
     /// Human token; CR 702.26a, 101.2): phased-out permanents stay phased
     /// out during their controllers' untap steps.
     NoPhaseIn,
+    /// "All damage is dealt as though its source had wither." (Everlasting
+    /// Torment; CR 702.80a): damage to a creature becomes -1/-1 counters.
+    AllDamageWither,
 }
 
 /// How long an `Effect::CastBan` lasts (CR 611.2b).
@@ -13022,6 +13041,13 @@ pub enum Replaces {
         /// Aura enchants.
         #[serde(default)]
         enchanted: bool,
+        /// "If a nontoken creature an opponent owns would die or a creature
+        /// card not on the battlefield would be put into an opponent's
+        /// graveyard" (Anafenza, the Foremost): a creature card, a
+        /// permanent judged as it is on the battlefield (CR 613), and no
+        /// token.
+        #[serde(default)]
+        creature: bool,
     },
     /// A card matching the filter (judged as it is, in whatever zone)
     /// would be put into a graveyard from anywhere: "If an instant or
@@ -13278,6 +13304,10 @@ pub enum Replacement {
     /// instead" (Draconic Visitor): the tokens the event covers become as
     /// many of this token.
     TokensInstead { token: CardRef },
+    /// "If you would create a Clue, Food, or Treasure token, instead create
+    /// one of each." (Academy Manufactor): the tokens of these kinds (by
+    /// subtype) become that many of each of these tokens.
+    OneOfEach { tokens: [CardRef; 3] },
     /// "The first time you would create one or more tokens each turn, you
     /// may instead create that many tokens that are copies of enchanted
     /// permanent." (Moonlit Meditation): only the controller's first
@@ -13306,6 +13336,10 @@ pub enum Replacement {
     /// 614.1a, 122.1): the card goes to exile with one counter of this
     /// kind on it.
     ExileWithCounter(CounterKind),
+    /// "If Darigaaz would die, instead exile it with three egg counters on
+    /// it." (Darigaaz Reincarnated; CR 614.1a, 122.1): as
+    /// `ExileWithCounter`, with that many counters.
+    ExileWithCounters(CounterKind, u32),
     /// Reveal the card and shuffle it into its owner's library instead
     /// (Darksteel Colossus).
     ShuffleIntoLibrary,
@@ -13393,7 +13427,15 @@ pub enum Replacement {
     /// any number of [kind]s. This permanent enters with N times that many
     /// +1/+1 counters on it." (CR 702.82b: "devour artifact", "devour
     /// land"). What it devoured is noted (`GameState::enter_notes`).
-    EnterDevour { kind: CardType, n: u32 },
+    EnterDevour {
+        kind: CardType,
+        n: u32,
+        /// "you may sacrifice any number of creatures and/or
+        /// planeswalkers" (Devouring Hellion): a second type that may be
+        /// sacrificed.
+        #[serde(default)]
+        also: Option<CardType>,
+    },
     /// Amplify N (CR 702.38a): "As this object enters, reveal any number
     /// of cards from your hand that share a creature type with it. This
     /// permanent enters with N +1/+1 counters on it for each card revealed

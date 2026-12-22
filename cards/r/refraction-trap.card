@@ -1,0 +1,7 @@
+card "Refraction Trap" {
+  oracle_id 0fc0554d-da45-49d2-941b-3f6c6458e823
+  cost {3}{W}
+  type Instant — Trap
+  alternative cost {W}, if opponent cast red instant or sorcery spell this turn
+  spell: this turn, replace damage chosen source would deal to you andor permanent you control: prevent next 3 if { deal that much damage to any target }
+}

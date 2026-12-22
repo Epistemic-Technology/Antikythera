@@ -2200,7 +2200,11 @@ impl GameState {
                         (
                             s.has(crate::card::Keyword::Deathtouch),
                             s.has(crate::card::Keyword::Wither)
-                                || s.has(crate::card::Keyword::Infect),
+                                || s.has(crate::card::Keyword::Infect)
+                                || (self.player_static_sources > 0
+                                    && self.rule_in_force(
+                                        crate::card::RuleKind::AllDamageWither,
+                                    )),
                         )
                     },
                 );

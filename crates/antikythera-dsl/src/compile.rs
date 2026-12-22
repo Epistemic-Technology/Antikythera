@@ -5428,6 +5428,7 @@ impl Compiler<'_> {
             Recipient::TriggeringController { .. } | Recipient::TheTriggeringController => {
                 CoreRecipient::TriggeringController
             }
+            Recipient::PreventedSourceController { .. } => CoreRecipient::DamageSourceController,
             Recipient::TriggeringObject if tmap.put_creature => CoreRecipient::CreatedObject,
             Recipient::TriggeringObject
             | Recipient::TriggeringIt
@@ -7764,6 +7765,13 @@ impl Compiler<'_> {
             }
             Effect::Clash => out.push(CoreEffect::Clash { won: Vec::new() }),
             // What winning the clash just before does.
+            Effect::IfPreventedFrom(f, inner) => {
+                let then = self.sentences(inner)?;
+                out.push(CoreEffect::IfAny {
+                    conds: vec![EffectCond::DamageSource(Box::new(self.filter(f)))],
+                    then,
+                });
+            }
             Effect::IfWonClash(inner) => {
                 let then = self.sentences(inner)?;
                 match out.last_mut() {
@@ -9711,7 +9719,22 @@ impl Compiler<'_> {
                     out.push(CoreEffect::Choose(k));
                 }
                 let compiled = self.replacement(rep)?;
-                out.push(CoreEffect::CreateReplacement(compiled));
+                // "each creature and each player" (Kitsune Palliator): a
+                // shield for each creature and one for each player.
+                if let crate::ast::Replaces::Damage {
+                    to: Affects::EachAndPlayers(_),
+                    ..
+                } = &rep.event
+                {
+                    let mut players = compiled.clone();
+                    if let CoreReplaces::Damage { to, .. } = &mut players.replaces {
+                        *to = CoreAffects::Players(Who::Any);
+                    }
+                    out.push(CoreEffect::CreateReplacement(compiled));
+                    out.push(CoreEffect::CreateReplacement(players));
+                } else {
+                    out.push(CoreEffect::CreateReplacement(compiled));
+                }
             }
             Effect::CreateReplacementNext(rep) => {
                 if rep.cond.is_some() || !rep.then.is_empty() {
@@ -11773,6 +11796,8 @@ impl Compiler<'_> {
             }
             Affects::DamagedByThis => CoreAffects::PermanentsDamagedThisWay,
             Affects::ThatPlayerAnd => CoreAffects::TriggerPlayerAnd,
+            // Split by `Effect::CreateReplacement` into two shields.
+            Affects::EachAndPlayers(f) => CoreAffects::Objects(self.filter(f)),
             Affects::Except(f) => CoreAffects::Except(self.filter(f)),
         }
     }
@@ -11819,12 +11844,14 @@ impl Compiler<'_> {
                 tokens,
                 not_yours,
                 enchanted,
+                creature,
             } => CoreReplaces::ToGraveyard {
                 whose: *whose,
                 from_battlefield: *from_battlefield,
                 tokens: *tokens && *whose != Who::Any,
                 not_yours: *not_yours,
                 enchanted: *enchanted,
+                creature: *creature,
             },
             Replaces::ThisToGraveyard => CoreReplaces::ThisToGraveyard,
             Replaces::FlipCoins => CoreReplaces::FlipCoins,
@@ -11950,6 +11977,20 @@ impl Compiler<'_> {
             };
             if !ok {
                 return self.err("this replacement outcome doesn't apply to this event");
+            }
+        }
+        // `one of each "Clue" "Food" "Treasure"` (Academy Manufactor): the
+        // names one per line.
+        if let antikythera_core::card::Replacement::OneOfEach { tokens } = &mut replacement {
+            let names: Vec<&str> = r.token.as_deref().unwrap_or_default().split('\n').collect();
+            if names.len() != 3 {
+                return self.err("`one of each` names three tokens");
+            }
+            for (t, name) in tokens.iter_mut().zip(names) {
+                let Some(found) = self.pool.lookup(name) else {
+                    return self.err(format!("unknown token \"{name}\""));
+                };
+                *t = found;
             }
         }
         if let antikythera_core::card::Replacement::PlusToken { token, .. }
@@ -12830,6 +12871,19 @@ impl Compiler<'_> {
                             return self.err("`while exiled` needs `triggered from exile`");
                         }
                         None
+                    }
+                    Some(crate::ast::TrigCond::ExiledWithCounter(kind)) => {
+                        use antikythera_core::card::StaticCondition as S;
+                        Some(antikythera_core::card::Condition::Static(self.pool.intern_condition(
+                            S::And(
+                                Box::new(S::SourceExiled),
+                                Box::new(S::SourceCounters {
+                                    kind: *kind,
+                                    n: 1,
+                                    at_least: true,
+                                }),
+                            ),
+                        )))
                     }
                     Some(crate::ast::TrigCond::ExileIf { suspended, .. }) => {
                         Some(antikythera_core::card::Condition::Static(self.pool.intern_condition(
@@ -14050,6 +14104,7 @@ impl Compiler<'_> {
                 // gains haste."
                 // CR 702.82a, 702.38a, 702.104a: devour, amplify, tribute.
                 Mechanic::Devour(..)
+                | Mechanic::DevourOrPlaneswalker(_)
                 | Mechanic::Amplify(_)
                 | Mechanic::Tribute(_)
                 | Mechanic::ExileEnters(..) => {
@@ -14059,7 +14114,15 @@ impl Compiler<'_> {
                             Mechanic::Devour(k, n) => antikythera_core::card::Replacement::EnterDevour {
                                 kind: k.unwrap_or(antikythera_core::card::CardType::Creature),
                                 n: *n,
+                                also: None,
                             },
+                            Mechanic::DevourOrPlaneswalker(n) => {
+                                antikythera_core::card::Replacement::EnterDevour {
+                                    kind: antikythera_core::card::CardType::Creature,
+                                    n: *n,
+                                    also: Some(antikythera_core::card::CardType::Planeswalker),
+                                }
+                            }
                             Mechanic::Amplify(n) => antikythera_core::card::Replacement::EnterAmplify(*n),
                             Mechanic::ExileEnters(k, n) => {
                                 antikythera_core::card::Replacement::EnterExileGraveyard { kind: *k, n: *n }
@@ -16073,6 +16136,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Reconfigure(_)
         | Mechanic::Cleave(..)
         | Mechanic::Devour(..)
+        | Mechanic::DevourOrPlaneswalker(_)
         | Mechanic::ExileEnters(..)
         | Mechanic::Amplify(_)
         | Mechanic::Tribute(_)

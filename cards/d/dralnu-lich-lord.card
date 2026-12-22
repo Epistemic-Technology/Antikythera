@@ -1,0 +1,10 @@
+card "Dralnu, Lich Lord" {
+  oracle_id 35ab189a-adc8-48d6-82d2-53eb56a4d5e4
+  cost {3}{U}{B}
+  type Legendary Creature — Zombie Wizard
+  pt 3/3
+  replace damage to this: instead of damage {
+    you sacrifice that much permanent
+  }
+  activated {T}: target instant or sorcery card from your graveyard gains flashback until end of turn
+}

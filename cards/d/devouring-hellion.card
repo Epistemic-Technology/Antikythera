@@ -1,0 +1,7 @@
+card "Devouring Hellion" {
+  oracle_id 8f6620c3-2c15-467c-92ca-fdf9042a63f7
+  cost {2}{R}
+  type Creature — Hellion
+  pt 2/2
+  devour creature andor planeswalker 2
+}
