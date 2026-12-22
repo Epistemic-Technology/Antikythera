@@ -25540,7 +25540,24 @@ impl GameState {
                 hand,
                 ..
             } => {
-                for t in self.recipients(ctx, *what) {
+                let named = self.recipients(ctx, *what);
+                // "Exile that card. Delirium — If ..., search that
+                // player's graveyard, hand, and library for any number of
+                // cards with the same name as the exiled card ... Then
+                // that player shuffles." (Pick the Brain) with no card
+                // exiled: the target player's library is still searched,
+                // finding nothing, and shuffled (ruling).
+                if named.is_empty()
+                    && !*hand_graveyard
+                    && !*hand
+                    && let Some(p) = ctx.targets.iter().enumerate().find_map(|(i, t)| match t {
+                        Target::Player(p) if ctx.legal.get(i).copied().unwrap_or(true) => Some(*p),
+                        _ => None,
+                    })
+                {
+                    self.shuffle_library(p);
+                }
+                for t in named {
                     let Target::Object(id) = t else {
                         continue;
                     };

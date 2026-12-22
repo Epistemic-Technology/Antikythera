@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 187 |
+| 2. Wrong in a specific interaction | 186 |
 | 3. The engine chooses for the player | 49 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -538,10 +538,6 @@ touch the most played cards come first.
   creature returned earlier in it, which CR 303.4f forbids (they enter
   together). No card with a file reaches this; Eerie Ultimatum waits on
   it.
-- **Pick the Brain's delirium search doesn't shuffle when no card was
-  exiled.** With no nonland card in the revealed hand, `same name as that
-  exiled card ... from its controller zones` names no card, so the library is
-  neither searched nor shuffled; the ruling has it searched and shuffled.
 - **"An Aura card that could enchant that creature" ignores protection.**
   Sovereigns of Lost Alara's search (`SearchMore::could_enchant`) checks the
   Aura's enchant ability only, so a blue Aura can be found for a creature
