@@ -2315,6 +2315,10 @@ struct Ctx<'a> {
     /// then discard a card"): a reflexive trigger after it is "When you
     /// discard a card this way".
     discarded_one: bool,
+    /// "You may tap any number of untapped Vampire creatures you
+    /// control." was just printed: "each of them" after it is "each of
+    /// those Vampires" (Urge to Feed).
+    tapped_those: Option<String>,
     /// "you may pay {1}{G} any number of times" was just printed: a
     /// reflexive trigger after it is "When you pay this cost one or more
     /// times".
@@ -2495,6 +2499,7 @@ impl<'a> Ctx<'a> {
             last_token_tapped: false,
             copies_each: false,
             discarded_one: false,
+            tapped_those: None,
             paid_times: false,
             connived_it: false,
             removed_from_source: false,
@@ -3509,6 +3514,9 @@ impl<'a> Ctx<'a> {
             Recipient::TappedToPay => {
                 "the creature tapped to pay this spell's additional cost".to_string()
             }
+            Recipient::CreatedThem if let Some(noun) = &self.tapped_those => {
+                format!("those {noun}")
+            }
             Recipient::CreatedThem
             | Recipient::SameThem
             | Recipient::TriggeringThey
@@ -3542,6 +3550,11 @@ impl<'a> Ctx<'a> {
             Recipient::ChosenOne(i) => with_article(&self.group_phrase(i, false)),
             // "enchanted creature's controller sacrifices it".
             // "enchanted creature deals 1 damage to its owner" (Enslave).
+            // "if enchanted Equipment is attached to a creature, destroy
+            // that creature" (Artificer's Hex); "If that Equipment was
+            // attached to a creature, Unforge deals 2 damage to that
+            // creature."
+            Recipient::AttachedHost | Recipient::TargetHost(_) => "that creature".to_string(),
             Recipient::AttachedOwner if self.attached_mentioned => "its owner".to_string(),
             Recipient::AttachedOwner => {
                 self.attached_mentioned = true;
@@ -4815,6 +4828,12 @@ fn enchanted_noun(card: &Card) -> &'static str {
             | TargetSpec::CreatureOrPlaneswalker,
         )) => "permanent",
         Some(Target::Filter(f)) if f.types == [CardType::Land] => "land",
+        // "Enchant Equipment" (Artificer's Hex): "enchanted Equipment".
+        Some(Target::Filter(f))
+            if f.types.is_empty() && f.subtypes == ["Equipment"] && f.or.is_none() =>
+        {
+            "Equipment"
+        }
         // "Enchant artifact you control" (Mechanized Production).
         Some(Target::Filter(f))
             if f.types == [CardType::Artifact] && f.subtypes.is_empty() && f.or.is_none() =>
@@ -6676,6 +6695,11 @@ fn bound_words(b: antikythera_core::card::StatBound, card: &Card, verb: &str) ->
             if phrase == "the amount of damage dealt" && verb.is_empty() =>
         {
             format!("{stat} less than or equal to that damage")
+        }
+        // "with mana value less than or equal to that amount of excess
+        // damage" (Unleash the Inferno).
+        (crate::ast::CountStyle::Where, false) if phrase == "that amount of excess damage" => {
+            format!("{stat} less than or equal to {phrase}")
         }
         (crate::ast::CountStyle::Where, false) => {
             format!("{stat} X or less, where X is {phrase}")
@@ -10219,6 +10243,14 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         } if card.additional.is_some() => {
             return format!("the total {} of the sacrificed creatures", stat_word(*stat));
         }
+        // "the total mana value of the discarded cards" (Nahiri's Wrath:
+        // discarded as the spell's additional cost).
+        CountExpr::TotalThisWay {
+            verb: antikythera_core::card::ThisWay::Discarded,
+            stat,
+        } if card.additional.is_some() => {
+            return format!("the total {} of the discarded cards", stat_word(*stat));
+        }
         // "the total mana value of those cards" (Combustible Gearhulk:
         // after "you mill three cards").
         CountExpr::TotalThisWay {
@@ -10680,6 +10712,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             "opponent who has more cards in their hand than you".to_string(),
             "opponents who have more cards in their hand than you".to_string(),
         ),
+        CountExpr::HostHand => (
+            "card in its controller's hand".to_string(),
+            "cards in its controller's hand".to_string(),
+        ),
         CountExpr::ChosenHand { their: false } => (
             "card in the chosen player's hand".to_string(),
             "cards in the chosen player's hand".to_string(),
@@ -10797,6 +10833,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             return "the amount of damage dealt to it this turn".to_string();
         }
         CountExpr::TriggerAmount => return "the amount of damage dealt".to_string(),
+        CountExpr::ThatExcess => return "that amount of excess damage".to_string(),
         // "where X is the amount of damage this creature dealt to that
         // player" (Venerable Warsinger) but "it dealt" after a name
         // (Desmond Miles).
@@ -11672,10 +11709,25 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ","
                 };
                 ctx.in_where = true;
-                let mut where_x = format!(
-                    "{comma} where X is {}",
-                    count_phrase_in(&count.expr, ctx, false)
-                );
+                // `count where plus 2 after <expr>` on damage: "deals X plus
+                // 2 damage ..., where X is <expr>" (Invasion of Tarkir).
+                let expr = if matches!(e, Effect::DealDamage { .. })
+                    && let crate::ast::CountExpr::Plus {
+                        n,
+                        word: false,
+                        after: true,
+                        inner,
+                    } = &count.expr
+                {
+                    c.text = c
+                        .text
+                        .replacen("X damage", &format!("X plus {n} damage"), 1);
+                    &**inner
+                } else {
+                    &count.expr
+                };
+                let mut where_x =
+                    format!("{comma} where X is {}", count_phrase_in(expr, ctx, false));
                 ctx.in_where = false;
                 // "attach up to one target Equipment to it. Then amass Orcs
                 // X, where X is the number of Equipment attached to
@@ -17695,12 +17747,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             )
         }
         Effect::DrawCards { count, who } => {
+            // "At the beginning of the draw step of enchanted creature's
+            // controller, that player draws an additional card." (Righteous
+            // Authority).
             let additional = matches!(
                 ctx.trigger,
-                Some(Trigger::BeginningOfStep {
-                    step: Step::Draw,
-                    ..
-                })
+                Some(
+                    Trigger::BeginningOfStep {
+                        step: Step::Draw,
+                        ..
+                    } | Trigger::AttachedStep(Step::Draw)
+                )
             ) && matches!(count, Num::N(_))
                 && (*who == Some(Recipient::TriggeringPlayer)
                     // "you lose 1 life and you draw an additional card" in
@@ -22993,6 +23050,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let text = format!("return {} from your graveyard to your hand", cards());
                 return Clause::with_subject(*w, s, text);
             }
+            ctx.tapped_those = (*act == ChooseAct::Tap
+                && *count == Num::N(crate::ast::ANY_NUMBER)
+                && *up_to
+                && filter.subtypes.len() == 1)
+                .then(|| pluralize(&filter.subtypes[0]));
             Clause::imperative(match act {
                 ChooseAct::Tap | ChooseAct::Enlist => format!("tap {}", permanents()),
                 ChooseAct::Choose if *this_way => format!("choose exactly {}", permanents()),
@@ -25766,7 +25828,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let mut inner = Ctx::new(ctx.card, ctx.lookup, targets);
             inner.current = ctx.current;
             inner.trigger = ctx.trigger;
-            inner.source_mentioned = ctx.source_mentioned;
+            // "Then you may discard a nonland card. When you discard a card
+            // this way, this creature deals 3 damage ..." (Serum-Core
+            // Chimera): after the discard's sentence the source is named.
+            // "When you do, this Siege deals X plus 2 damage" (Invasion of
+            // Tarkir): a battle is named again too.
+            inner.source_mentioned = ctx.source_mentioned
+                && discarded.is_none()
+                && !ctx.card.types.contains(&CardType::Battle);
             let body = sentences(effects, &mut inner);
             ctx.source_mentioned |= inner.source_mentioned;
             // "When you do, General Traag deals 4 damage".
@@ -25795,6 +25864,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     t
                 };
                 format!("when {t}")
+            } else if discarded.as_ref() == Some(&Filter::default()) && !*many {
+                "when you discard a card this way".to_string()
             } else if let Some(f) = discarded
                 && *many
             {
@@ -26957,6 +27028,39 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     spent_at_most(ctx.card)
                 ),
                 _ if damaged_only => "it was dealt damage this turn".to_string(),
+                // "If that Equipment was attached to a creature" (Unforge).
+                (TargetTense::Was | TargetTense::ThatWas | TargetTense::Is | TargetTense::ThatIs, _)
+                    if (Filter {
+                        status: antikythera_core::card::StatusQuals::default(),
+                        ..f.clone()
+                    }) == Filter::default()
+                        && f.status
+                            == antikythera_core::card::StatusQuals {
+                                on: Some(antikythera_core::card::OnHost::Creature),
+                                ..antikythera_core::card::StatusQuals::default()
+                            } =>
+                {
+                    let verb = if matches!(check.tense, TargetTense::Was | TargetTense::ThatWas) {
+                        "was"
+                    } else {
+                        "is"
+                    };
+                    format!("that {noun} {verb} attached to a creature")
+                }
+                // "you may exile target creature if it attacked or blocked
+                // this turn" (Vizier of Deferment).
+                _ if (Filter {
+                    status: antikythera_core::card::StatusQuals::default(),
+                    ..f.clone()
+                }) == Filter::default()
+                    && f.status
+                        == antikythera_core::card::StatusQuals {
+                            attacked_or_blocked_this_turn: true,
+                            ..antikythera_core::card::StatusQuals::default()
+                        } =>
+                {
+                    "it attacked or blocked this turn".to_string()
+                }
                 // "If it was a Soldier, put a +1/+1 counter on this
                 // creature." (Zephyr Sentinel).
                 // "If it was a Jace planeswalker spell, scry 2." (Jace's
@@ -29504,6 +29608,9 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
     // this way" (Rhino's Rampage): the fought target, by its filter.
     // "If the creature the opponent controls is dealt excess damage this
     // way" (The Last Agni Kai): the fought target, by its filter.
+    if c.wording == ThisWayWording::ItDealsExcess {
+        return "it deals excess damage this way".to_string();
+    }
     if c.wording == ThisWayWording::IsDealtExcess {
         let what = c.filter.as_ref().map_or_else(
             || "a permanent".to_string(),
@@ -29566,7 +29673,10 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
             what.replace(" you controlled", " you control")
                 .replace(" you control", " you controlled")
         ),
-        ThisWayWording::Is | ThisWayWording::IsLate | ThisWayWording::IsDealtExcess => {
+        ThisWayWording::Is
+        | ThisWayWording::IsLate
+        | ThisWayWording::IsDealtExcess
+        | ThisWayWording::ItDealsExcess => {
             format!("{what} is {verb} this way")
         }
         ThisWayWording::IsPutIntoExile => format!("{what} is put into exile this way"),
@@ -39176,6 +39286,12 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             };
             format!("you control {}", with_article(&s))
         }
+        // "another creature died this turn" (Chain Assassination): other
+        // than the target.
+        StaticCond::DiedOtherThanTarget { filter, .. } => format!(
+            "another {} died this turn",
+            filter_phrase(filter, card, false)
+        ),
         StaticCond::MostLife => "you have the most life or are tied for most life".to_string(),
         StaticCond::TargetMoreHand { .. } => {
             "target opponent has more cards in hand than you".to_string()
@@ -40377,6 +40493,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 or_more(*at_least)
             )
         }
+        StaticCond::Not(a) if **a == StaticCond::ExertedThisTurn => {
+            format!("{} hasn't been exerted this turn", this_ref(card))
+        }
         StaticCond::Not(a) if **a == StaticCond::AttackedThisTurn => {
             "you didn't attack with a creature this turn".to_string()
         }
@@ -40588,6 +40707,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         ),
         StaticCond::Modified => "it's modified".to_string(),
         StaticCond::AttackingAlone => "it's attacking alone".to_string(),
+        StaticCond::ExertedThisTurn => format!("{} has been exerted this turn", this_ref(card)),
         StaticCond::AttackedOrBlocked => {
             format!("{} attacked or blocked this combat", this_ref(card))
         }
@@ -40613,6 +40733,23 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 format!("enchanted {}", enchanted_noun(card))
             };
             format!("{noun}'s power is {n}{}", cmp_words(cmp))
+        }
+        // "if enchanted Equipment is attached to a creature" (Artificer's
+        // Hex): `attached is attached to creature`.
+        StaticCond::AttachedIs(f)
+            if *f
+                == (Filter {
+                    status: antikythera_core::card::StatusQuals {
+                        on: Some(antikythera_core::card::OnHost::Creature),
+                        ..Default::default()
+                    },
+                    ..Filter::default()
+                }) =>
+        {
+            format!(
+                "enchanted {} is attached to a creature",
+                enchanted_noun(card)
+            )
         }
         // "As long as another Aura is attached to enchanted creature" (Face
         // of Divinity): `attached is with other aura`.
@@ -41945,6 +42082,19 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             format!(
                 "You may exert {} as it attacks. When you do, {}",
                 this_ref(card),
+                lowercase_first(&sentences(effects, &mut ctx))
+            )
+        }
+        // "If this creature hasn't been exerted this turn, you may exert
+        // it as it attacks. When you do, ..." (Combat Celebrant).
+        Ability::ExertIf(cond, effects) => {
+            let (targets, effects) = crate::ast::exert_parts(effects);
+            let mut ctx = Ctx::new(card, lookup, targets);
+            ctx.current = Some(a);
+            ctx.source_mentioned = true;
+            format!(
+                "If {}, you may exert it as it attacks. When you do, {}",
+                static_cond_text(cond, card),
                 lowercase_first(&sentences(effects, &mut ctx))
             )
         }
@@ -47656,6 +47806,24 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         // is part of its paragraph.
         let joined = match &card.abilities[i] {
             Ability::AsEntersChoose { joined, .. } => *joined,
+            // "This creature escapes with two +1/+1 counters on it. When it
+            // enters this way, ..." (Pharika's Spawn): an enters trigger
+            // under `if escaped` after the escapes-with line.
+            Ability::Triggered { .. }
+                if i > 0
+                    && matches!(
+                        card.abilities[i - 1],
+                        Ability::Mechanic(crate::ast::Mechanic::EscapesWith(_))
+                    )
+                    && text.starts_with(&format!(
+                        "When {} enters, if it escaped, ",
+                        this_ref(card)
+                    )) =>
+            {
+                let head = format!("When {} enters, if it escaped, ", this_ref(card));
+                text = format!("When it enters this way, {}", &text[head.len()..]);
+                true
+            }
             Ability::AuraStays => true,
             // "As this artifact enters, choose a creature type. This
             // artifact enters with a fellowship counter on it for each

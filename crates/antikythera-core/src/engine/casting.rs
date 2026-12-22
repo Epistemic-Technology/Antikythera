@@ -2156,6 +2156,16 @@ impl GameState {
             CountExpr::LifeLostThisWay => {
                 return self.this_way.as_ref().map_or(0, |log| log.life_lost);
             }
+            CountExpr::HostHand => {
+                return self
+                    .objects
+                    .get(ctx.source)
+                    .and_then(|o| o.attached_to)
+                    .and_then(|h| self.objects.get(h))
+                    .map_or(0, |h| {
+                        u32::try_from(self.player(h.controller).hand.len()).unwrap_or(0)
+                    });
+            }
             CountExpr::ChosenHand { .. } => {
                 let chosen = match self.objects.get(ctx.source) {
                     Some(o) => o.chosen,
@@ -4243,6 +4253,9 @@ impl GameState {
                     // "for each creature tapped this way" (Orphans of the
                     // Wheat, CR 608.2c).
                     self.note_tapped_for_cost(id);
+                    // "If you do, put a +1/+1 counter on each of those
+                    // Vampires." (Urge to Feed): the permanents tapped.
+                    picked.push((self.objects[id].controller, id));
                 }
                 ChooseAct::Enlist => {
                     self.tap(id);
@@ -4464,6 +4477,7 @@ impl GameState {
                 | ChooseAct::ThisWayHandToBattlefield
                 | ChooseAct::MilledToBattlefield
                 | ChooseAct::Choose
+                | ChooseAct::Tap
         ) && let Some(log) = self.this_way.as_mut()
         {
             log.group = picked.iter().map(|(_, id)| *id).collect();
@@ -5031,6 +5045,24 @@ impl GameState {
         })
     }
 
+    /// "If another creature died this turn": a creature matching `filter`
+    /// died this turn that isn't the `target`th target (Chain
+    /// Assassination: the destroyed target doesn't count, CR 700.4).
+    fn died_other_than_target(
+        &self,
+        ctx: &EffectCtx,
+        filter: &crate::card::ObjFilter,
+        target: u8,
+    ) -> bool {
+        let t = match ctx.targets.get(usize::from(target)) {
+            Some(Target::Object(t)) => Some(*t),
+            _ => None,
+        };
+        self.died_this_turn.iter().any(|(id, controller, ch, _)| {
+            Some(*id) != t && filter.matches(*id, *controller, ch, None, Some(ctx.controller))
+        })
+    }
+
     /// "if its controller has three or more poison counters": the
     /// controller of the `n`th target, as it is or last existed.
     fn target_controller_poison(&self, ctx: &EffectCtx, n: u8, at_least: u32) -> bool {
@@ -5070,6 +5102,9 @@ impl GameState {
             }
             crate::card::StaticCondition::YouControlOtherThanTarget { filter, target } => {
                 self.you_control_other_than_target(ctx, &filter, target)
+            }
+            crate::card::StaticCondition::DiedOtherThanTarget { filter, target } => {
+                self.died_other_than_target(ctx, &filter, target)
             }
             crate::card::StaticCondition::TargetControllerPoison { n, at_least } => {
                 self.target_controller_poison(ctx, n, at_least)
@@ -5204,6 +5239,19 @@ impl GameState {
                 });
                 self.condition_about(&c, ctx.controller, ctx.source, ctx.trigger_obj, that)
             }
+            // "Exile target nonlegendary creature, then return it to the
+            // battlefield under its owner's control. If it entered under
+            // your control, ..." (Hallowed Respite): a spell's target, as
+            // the object it became (CR 400.7).
+            crate::card::StaticCondition::ItEnteredUnderYourControl
+                if ctx.trigger_obj.is_none() =>
+            {
+                let t = ctx.targets.iter().find_map(|t| match t {
+                    Target::Object(id) => Some(*id),
+                    Target::Player(_) => None,
+                });
+                self.condition_about(&c, ctx.controller, ctx.source, t, None)
+            }
             // "Then if that player has more cards in hand than
             // you": the player the ability triggered for, else the
             // spell's targeted player.
@@ -5230,6 +5278,9 @@ impl GameState {
                 }
                 crate::card::StaticCondition::YouControlOtherThanTarget { filter, target } => {
                     self.you_control_other_than_target(ctx, filter, *target)
+                }
+                crate::card::StaticCondition::DiedOtherThanTarget { filter, target } => {
+                    self.died_other_than_target(ctx, filter, *target)
                 }
                 // "if its controller has three or more poison counters":
                 // the target's controller, as it last existed once it has
@@ -20018,6 +20069,40 @@ impl GameState {
                     out.push(Target::Player(p));
                 }
             }
+            // "destroy that creature" (Artificer's Hex): what the
+            // enchanted Equipment is attached to now.
+            Recipient::AttachedHost => {
+                if let Some(h) = self
+                    .objects
+                    .get(ctx.source)
+                    .and_then(|o| o.attached_to)
+                    .and_then(|h| self.objects.get(h)?.attached_to)
+                    .filter(|t| {
+                        self.objects
+                            .get(*t)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                    })
+                {
+                    out.push(Target::Object(h));
+                }
+            }
+            // "that creature" (Unforge): what the target is attached to,
+            // or was as it last existed once it has left (CR 608.2h).
+            Recipient::TargetHost(n) => {
+                if let Some(Target::Object(t)) = ctx.targets.get(n).copied() {
+                    let host = match self.objects.get(t) {
+                        Some(o) if o.zone == Zone::Battlefield => o.attached_to,
+                        _ => self.lki.get(&t).and_then(|l| l.object.attached_to),
+                    };
+                    if let Some(h) = host.filter(|h| {
+                        self.objects
+                            .get(*h)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                    }) {
+                        out.push(Target::Object(h));
+                    }
+                }
+            }
             // "enchanted creature deals 1 damage to its owner" (Enslave):
             // as it last existed if it has left.
             Recipient::AttachedOwner => {
@@ -27965,7 +28050,13 @@ impl GameState {
             } => {
                 let n = self.eval_num(*count, ctx) as usize;
                 let did = self.choose_act(ctx, *act, filter, n, *up_to);
-                if did == 0 {
+                // "Reveal any number of Dragon cards from your hand. When
+                // you do, ..." (Invasion of Tarkir): revealing none is still
+                // revealing (X can be 0).
+                let any_reveal = *act == crate::card::ChooseAct::RevealFromHand
+                    && *up_to
+                    && n == u32::MAX as usize;
+                if did == 0 && !any_reveal {
                     ctx.did = false;
                 } else if matches!(
                     act,
@@ -28768,6 +28859,13 @@ impl GameState {
                     {
                         let moved = log.moved.clone();
                         self.reflexive_moved.push((timestamp, moved));
+                    }
+                    // "Reveal any number of Dragon cards from your hand.
+                    // When you do, ... the number of cards revealed this
+                    // way" (Invasion of Tarkir).
+                    if !ctx.revealed.is_empty() {
+                        self.reflexive_revealed
+                            .push((timestamp, ctx.revealed.clone()));
                     }
                     // "You may pay {1}. When you do, Hankyu deals ...": the
                     // reflexive ability names the same granter (CR 113.2c).

@@ -1,0 +1,6 @@
+token "5/5 black and red Elemental creature" {
+  name "Elemental"
+  type Creature — Elemental
+  pt 5/5
+  color black red
+}

@@ -1,0 +1,7 @@
+card "Nahiri's Wrath" {
+  oracle_id 420091b5-b966-4233-877d-e9143481e97e
+  cost {2}{R}
+  type Sorcery
+  additional cost discard X cards
+  spell: deal damage equal total mana value discarded this way to up to X target creature or planeswalker
+}

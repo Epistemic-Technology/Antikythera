@@ -1,0 +1,7 @@
+card "Chain Assassination" {
+  oracle_id 37addb87-234a-402f-b7fb-f88ef3f2a589
+  cost {2}{B}{B}
+  type Instant
+  freerunning {1}{B}
+  spell: destroy target creature; if other than that target 1 creature died this turn, draw 1 card
+}

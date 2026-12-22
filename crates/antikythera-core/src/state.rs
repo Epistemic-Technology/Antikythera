@@ -2934,6 +2934,15 @@ pub struct GameState {
     /// Those objects, by the stack object of the ability: the
     /// resolution's `ThisWayLog::batch`.
     pub stack_batches: Vec<(ObjId, Vec<ObjId>)>,
+    /// The cards the resolution that made a reflexive ability trigger
+    /// revealed ("Reveal any number of Dragon cards from your hand. When
+    /// you do, ... where X is the number of cards revealed this way",
+    /// Invasion of Tarkir), by the pending trigger's timestamp; moved to
+    /// `stack_revealed` as it goes on the stack.
+    pub reflexive_revealed: Vec<(Timestamp, Vec<ObjId>)>,
+    /// Those cards, by the stack object of the ability: its resolution's
+    /// revealed cards.
+    pub stack_revealed: Vec<(ObjId, Vec<ObjId>)>,
     /// The Aura or Equipment that granted a pending triggered ability
     /// naming it (`Recipient::Granter`), by the pending trigger's
     /// timestamp; moved to `granters` as it goes on the stack.
@@ -9353,6 +9362,7 @@ impl GameState {
             | C::WonClash
             | C::YouControlGreaterMv { .. }
             | C::YouControlOtherThanTarget { .. }
+            | C::DiedOtherThanTarget { .. }
             | C::TriggerAttachedTo(_)
             | C::DefenderMostLife
             | C::ItEnteredUnderYourControl
@@ -9761,6 +9771,10 @@ impl GameState {
                 }
                 seen.count_ones() >= *n
             }
+            C::SourceExertedThisTurn => self
+                .exerted
+                .iter()
+                .any(|(id, p)| *id == source && *p == self.active_player),
             C::SourceAttackingAlone => self
                 .combat
                 .as_ref()

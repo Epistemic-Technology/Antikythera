@@ -1,0 +1,7 @@
+card "Hallowed Respite" {
+  oracle_id 2d72454f-3d87-4acc-9f46-b8c579f44af8
+  cost {W}{U}
+  type Sorcery
+  spell: exile target nonlegendary creature then return it to battlefield under its owner's control; if it entered under your control, put 1 +1/+1 counter on it; otherwise, tap it
+  flashback {1}{W}{U}
+}

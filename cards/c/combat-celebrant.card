@@ -1,0 +1,7 @@
+card "Combat Celebrant" {
+  oracle_id 5e15ff93-99a0-4000-918e-4bd2c257188d
+  cost {2}{R}
+  type Creature — Human Warrior
+  pt 4/1
+  exert if not exerted this turn: untap all other creature you control and after this phase, additional combat phase
+}

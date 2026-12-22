@@ -1,0 +1,9 @@
+card "Pharika's Spawn" {
+  oracle_id a44955e7-f1ad-41b9-b93d-0a980ac341d8
+  cost {3}{B}
+  type Creature — Gorgon
+  pt 3/4
+  escape {5}{B} exile 3
+  escapes with 2 +1/+1 counters
+  triggered when this enters if escaped: each opponent sacrifices 1 non-Gorgon creature
+}

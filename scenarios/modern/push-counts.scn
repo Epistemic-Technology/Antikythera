@@ -1,0 +1,382 @@
+# Modern cards from the counts, conditions and one-off effects backlog
+# (push-counts).
+
+# Vizier of Deferment: any creature may be targeted; only one that was
+# declared as an attacker or blocker this turn is exiled (ruling).
+
+scenario "Vizier of Deferment exiles a creature that attacked; it returns at the next end step" {
+  battlefield A: "Grizzly Bears", 3 "Plains"
+  hand A: "Vizier of Deferment"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 combat_damage A: cast "Vizier of Deferment"
+  turn 1 combat_damage A: trigger "Vizier of Deferment" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert life B 18
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Vizier of Deferment: a creature that didn't attack or block stays" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Vizier of Deferment"
+  turn 1 A: cast "Vizier of Deferment"
+  turn 1 A: trigger "Vizier of Deferment" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert exile B lacks "Grizzly Bears"
+}
+
+# Pharika's Spawn: "When it enters this way" is only when it escaped.
+
+scenario "Pharika's Spawn escapes with two counters and each opponent sacrifices a non-Gorgon creature" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Pharika's Spawn", "Forest", "Island", "Plains"
+  turn 1 A: cast "Pharika's Spawn" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Pharika's Spawn"
+  assert counters "Pharika's Spawn" +1/+1 2
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Pharika's Spawn cast from hand makes no one sacrifice" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Pharika's Spawn"
+  turn 1 A: cast "Pharika's Spawn"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert counters "Pharika's Spawn" +1/+1 0
+}
+
+# Serum-Core Chimera: the reflexive damage only if a nonland card was
+# discarded.
+
+scenario "Serum-Core Chimera: draw, discard a nonland card, 3 damage" {
+  battlefield A: "Serum-Core Chimera" with 3 oil
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  library A: "Island"
+  turn 1 A: activate "Serum-Core Chimera"
+  answer A: yes
+  answer A: "Lightning Bolt"
+  target A: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Lightning Bolt"
+  assert graveyard B contains "Hill Giant"
+  assert counters "Serum-Core Chimera" oil 0
+}
+
+scenario "Serum-Core Chimera: declining the discard deals no damage" {
+  battlefield A: "Serum-Core Chimera" with 3 oil
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  library A: "Island"
+  turn 1 A: activate "Serum-Core Chimera"
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Serum-Core Chimera gets an oil counter for a noncreature spell" {
+  battlefield A: "Serum-Core Chimera", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Serum-Core Chimera" oil 1
+}
+
+# Din of the Fireherd: the counts include the token just created (ruling).
+
+scenario "Din of the Fireherd: the black and red token counts for both sacrifices" {
+  battlefield A: 8 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel", "Forest", "Mountain", "Island"
+  hand A: "Din of the Fireherd"
+  turn 1 A: cast "Din of the Fireherd" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elemental"
+  assert battlefield B count 4
+  assert graveyard B count 2
+}
+
+# Chain Assassination: another creature than the target.
+
+scenario "Chain Assassination draws when another creature died this turn" {
+  battlefield A: 5 "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Lightning Bolt", "Chain Assassination"
+  library A: "Island"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Chain Assassination" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand A count 1
+}
+
+scenario "Chain Assassination: the target dying alone draws nothing" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Chain Assassination"
+  library A: "Island"
+  turn 1 A: cast "Chain Assassination" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert hand A count 0
+}
+
+scenario "Chain Assassination: an indestructible target still draws if another creature died" {
+  battlefield A: 5 "Swamp", "Mountain"
+  battlefield B: "Grizzly Bears", "Darksteel Myr"
+  hand A: "Lightning Bolt", "Chain Assassination"
+  library A: "Island"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Chain Assassination" targeting "Darksteel Myr"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Myr"
+  assert hand A count 1
+}
+
+# Hallowed Respite: the creature returns under its owner's control.
+
+scenario "Hallowed Respite on your own creature: it returns with a +1/+1 counter" {
+  battlefield A: "Plains", "Island", "Grizzly Bears"
+  hand A: "Hallowed Respite"
+  turn 1 A: cast "Hallowed Respite" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Hallowed Respite on an opponent's creature: it returns tapped" {
+  battlefield A: "Plains", "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Hallowed Respite"
+  turn 1 A: cast "Hallowed Respite" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert tapped "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Hallowed Respite can't target a legendary creature" {
+  battlefield A: "Plains", "Island", "Isamaru, Hound of Konda"
+  hand A: "Hallowed Respite"
+  illegal turn 1 A: cast "Hallowed Respite" targeting "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+}
+
+# Nahiri's Wrath: the total mana value of the discarded cards.
+
+scenario "Nahiri's Wrath deals the discarded cards' total mana value to each target" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Serra Angel", "Hill Giant"
+  hand A: "Nahiri's Wrath", "Serra Angel", "Forest"
+  turn 1 A: cast "Nahiri's Wrath" x 2 discarding "Serra Angel" targeting "Serra Angel", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Nahiri's Wrath: discarded lands deal no damage" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Nahiri's Wrath", "Forest"
+  turn 1 A: cast "Nahiri's Wrath" x 1 discarding "Forest" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert damage "Grizzly Bears" 0
+}
+
+# Righteous Authority: the enchanted creature's controller's hand, and an
+# extra card in their draw step.
+
+scenario "Righteous Authority on an opponent's creature counts their hand and draws them a card" {
+  battlefield A: 3 "Plains", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Righteous Authority"
+  hand B: "Forest", "Island", "Swamp"
+  library B: 5 "Mountain"
+  turn 1 A: cast "Righteous Authority" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+  run_to turn 2 precombat_main
+  assert hand B count 5
+  assert pt "Grizzly Bears" 7 7
+}
+
+# Urge to Feed: the Vampires are chosen as it resolves, and only those
+# tapped get a counter.
+
+scenario "Urge to Feed: -3/-3, then each Vampire tapped this way gets a +1/+1 counter" {
+  battlefield A: 2 "Swamp", "Vampire Nighthawk", "Child of Night", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Urge to Feed"
+  turn 1 A: cast "Urge to Feed" targeting "Hill Giant"
+  answer A: yes
+  answer A: "Vampire Nighthawk"
+  answer A: "Child of Night"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Vampire Nighthawk" +1/+1 1
+  assert counters "Child of Night" +1/+1 1
+  assert tapped "Vampire Nighthawk"
+  assert untapped "Grizzly Bears"
+}
+
+scenario "Urge to Feed: declining taps nothing and puts no counters" {
+  battlefield A: 2 "Swamp", "Vampire Nighthawk"
+  battlefield B: "Hill Giant"
+  hand A: "Urge to Feed"
+  turn 1 A: cast "Urge to Feed" targeting "Hill Giant"
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert untapped "Vampire Nighthawk"
+  assert counters "Vampire Nighthawk" +1/+1 0
+}
+
+# Combat Celebrant: exerted once a turn, it untaps the others and adds a
+# combat phase; in that phase it can't be exerted again.
+
+scenario "Combat Celebrant exerted: the other creatures untap and there is a second combat" {
+  battlefield A: "Combat Celebrant", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Combat Celebrant", "Grizzly Bears"
+  turn 1 declare_attackers A: accept "Combat Celebrant"
+  turn 1 declare_attackers combat 2 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  run_to turn 2 untap
+  assert life B 12
+}
+
+scenario "Combat Celebrant isn't exerted twice in a turn" {
+  battlefield A: "Combat Celebrant", "Raging Goblin", "Ring of Thune" on "Combat Celebrant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Combat Celebrant", "Raging Goblin"
+  turn 1 declare_attackers combat 2 A: attack "Combat Celebrant", "Raging Goblin"
+  run_to turn 1 end
+  assert life B 10
+  assert tapped "Raging Goblin"
+}
+
+# Unforge: the creature the Equipment was attached to as it was destroyed
+# (ruling).
+
+scenario "Unforge destroys an Equipment and deals 2 damage to the creature it equipped" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  hand A: "Unforge"
+  turn 1 A: cast "Unforge" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Bonesplitter"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Unforge: an unattached Equipment deals no damage" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Hill Giant", "Bonesplitter"
+  hand A: "Unforge"
+  turn 1 A: cast "Unforge" targeting "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Bonesplitter"
+  assert damage "Hill Giant" 0
+}
+
+# Artificer's Hex: the creature the enchanted Equipment is attached to as
+# the ability resolves.
+
+scenario "Artificer's Hex destroys the creature the enchanted Equipment is attached to in your upkeep" {
+  battlefield A: "Swamp"
+  battlefield B: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears"
+  hand A: "Artificer's Hex"
+  turn 1 A: cast "Artificer's Hex" targeting "Bonesplitter"
+  run_to turn 3 precombat_main
+  assert attached "Artificer's Hex" to "Bonesplitter"
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Bonesplitter"
+}
+
+scenario "Artificer's Hex does nothing while the Equipment is unattached" {
+  battlefield A: "Swamp"
+  battlefield B: "Bonesplitter", "Grizzly Bears"
+  hand A: "Artificer's Hex"
+  turn 1 A: cast "Artificer's Hex" targeting "Bonesplitter"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# Invasion of Tarkir: X plus 2 damage, X the Dragon cards revealed; the
+# reflexive trigger happens even with none revealed (ruling).
+
+scenario "Invasion of Tarkir deals 2 plus the number of Dragons revealed" {
+  battlefield A: 2 "Mountain"
+  hand A: "Invasion of Tarkir", "Shivan Dragon", "Shivan Dragon", "Hill Giant"
+  turn 1 A: cast "Invasion of Tarkir"
+  turn 1 A: choose "Shivan Dragon"
+  turn 1 A: choose "Shivan Dragon"
+  turn 1 A: trigger "Invasion of Tarkir" targeting player B
+  run_to turn 1 end
+  assert life B 16
+  assert hand A count 3
+}
+
+scenario "Invasion of Tarkir: revealing no Dragons still deals 2" {
+  battlefield A: 2 "Mountain"
+  hand A: "Invasion of Tarkir", "Shivan Dragon"
+  turn 1 A: cast "Invasion of Tarkir"
+  turn 1 A: choose done
+  turn 1 A: trigger "Invasion of Tarkir" targeting player B
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "Defiant Thundermaw: an attacking Dragon deals 2 damage to any target" {
+  battlefield A: "Invasion of Tarkir" with 1 defense, "Portent Tracker", "Shivan Dragon"
+  start turn 3 A
+  turn 3 A: activate "Portent Tracker" ability 2 targeting "Invasion of Tarkir"
+  turn 3 A: attack "Shivan Dragon"
+  turn 3 A: trigger "Defiant Thundermaw" targeting player B
+  run_to turn 3 end
+  assert battlefield A contains "Defiant Thundermaw"
+  assert life B 13
+}
+
+# Unleash the Inferno: the excess bounds the mana value; damage already
+# marked counts toward lethal (ruling).
+
+scenario "Unleash the Inferno destroys an artifact with mana value up to the excess" {
+  battlefield A: 2 "Mountain", "Swamp", "Forest"
+  battlefield B: "Grizzly Bears", "Juggernaut", "Mind Stone"
+  hand A: "Unleash the Inferno"
+  turn 1 A: cast "Unleash the Inferno" targeting "Grizzly Bears"
+  turn 1 A: trigger "Unleash the Inferno" targeting "Juggernaut"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Juggernaut"
+}
+
+scenario "Unleash the Inferno: an artifact with mana value above the excess can't be targeted" {
+  battlefield A: 2 "Mountain", "Swamp", "Forest"
+  battlefield B: "Craw Wurm", "Juggernaut", "Mind Stone"
+  hand A: "Unleash the Inferno"
+  turn 1 A: cast "Unleash the Inferno" targeting "Craw Wurm"
+  illegal turn 1 A: trigger "Unleash the Inferno" targeting "Juggernaut"
+  turn 1 A: trigger "Unleash the Inferno" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mind Stone"
+  assert battlefield B contains "Juggernaut"
+}
+
+scenario "Unleash the Inferno: no excess, no trigger" {
+  battlefield A: 2 "Mountain", "Swamp", "Forest"
+  battlefield B: "Ancient Brontodon", "Mind Stone"
+  hand A: "Unleash the Inferno"
+  turn 1 A: cast "Unleash the Inferno" targeting "Ancient Brontodon"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Mind Stone"
+}

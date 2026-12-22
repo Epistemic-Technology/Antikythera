@@ -2481,6 +2481,12 @@ fn per_count(
         }
         CountExpr::GraveyardsWithAtLeast(n) => state.graveyards_with_at_least(*n) as usize,
         CountExpr::CardsInHand => state.player(you).hand.len(),
+        // "for each card in its controller's hand" (Righteous Authority):
+        // the controller of the host as the layers have it so far.
+        CountExpr::HostHand => source
+            .and_then(|s| state.objects.get(s)?.attached_to)
+            .filter(|h| state.objects.contains_key(*h))
+            .map_or(0, |h| state.player(work.controller_of(h)).hand.len()),
         // "for each card in the chosen player's hand" (Nyxathid).
         CountExpr::ChosenHand { .. } => source
             .and_then(|s| state.objects.get(s))

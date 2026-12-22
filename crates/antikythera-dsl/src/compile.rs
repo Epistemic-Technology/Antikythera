@@ -221,6 +221,7 @@ pub fn add_card(
             implied_used: std::rc::Rc::default(),
             chose_target: None,
             created_tokens: false,
+            after_tap_choice: false,
             choice_names: Vec::new(),
             scavenge: None,
             station: None,
@@ -322,6 +323,7 @@ pub fn add_card(
             reveal_who: None,
             reveal_creature: false,
             created_tokens: false,
+            after_tap_choice: false,
             choice_names: Vec::new(),
         };
         let from = c.pool.ability_count();
@@ -344,6 +346,7 @@ pub fn add_card(
                 implied_used: std::rc::Rc::default(),
                 chose_target: None,
                 created_tokens: false,
+                after_tap_choice: false,
                 choice_names: Vec::new(),
                 scavenge: None,
                 station: None,
@@ -388,6 +391,7 @@ pub fn add_card(
         implied_used: std::rc::Rc::default(),
         chose_target: None,
         created_tokens: false,
+        after_tap_choice: false,
         choice_names: Vec::new(),
         scavenge: None,
         station: None,
@@ -504,6 +508,7 @@ fn add_stages(
             implied_used: std::rc::Rc::default(),
             chose_target: None,
             created_tokens: false,
+            after_tap_choice: false,
             choice_names: Vec::new(),
             scavenge: None,
             station: None,
@@ -628,6 +633,9 @@ struct Compiler<'a> {
     /// of them ...", Recursive Recruitment: the conditional sentence is
     /// compiled on its own).
     created_tokens: bool,
+    /// Inside the "if you do" after "you may tap any number of ..."
+    /// (Urge to Feed): `each of them` is the permanents tapped.
+    after_tap_choice: bool,
     /// The words of the card's named choice (`CardDef::choice_names`).
     choice_names: Vec<String>,
     /// Scavenge's count (the card's power), once added to the counts.
@@ -3709,6 +3717,12 @@ impl Compiler<'_> {
                     target: u8::try_from(*target).unwrap_or(u8::MAX),
                 }
             }
+            StaticCond::DiedOtherThanTarget { filter, target } => {
+                StaticCondition::DiedOtherThanTarget {
+                    filter: self.filter(filter),
+                    target: u8::try_from(*target).unwrap_or(u8::MAX),
+                }
+            }
             // No opponent has more life: the most or tied for most.
             StaticCond::MostLife => StaticCondition::Not(Box::new(
                 StaticCondition::OpponentHasMore(antikythera_core::card::MoreWhat::Life),
@@ -4285,6 +4299,7 @@ impl Compiler<'_> {
             })),
             StaticCond::Modified => StaticCondition::SourceModified,
             StaticCond::AttackingAlone => StaticCondition::SourceAttackingAlone,
+            StaticCond::ExertedThisTurn => StaticCondition::SourceExertedThisTurn,
             StaticCond::AttackedOrBlocked => StaticCondition::SourceAttackedOrBlocked,
             StaticCond::AttackedTotalPower(n) => StaticCondition::AttackedTotalPower(*n),
             StaticCond::Blocked => StaticCondition::SourceBlocked,
@@ -4594,6 +4609,7 @@ impl Compiler<'_> {
             }
             A::Their(what) | A::ThatPlayers(what) => C::Their(*what),
             A::ChosenHand { their } => C::ChosenHand { their: *their },
+            A::HostHand => C::HostHand,
             A::TheyLostThisTurn => C::Their(antikythera_core::card::PlayerCount::LifeLostThisTurn),
             A::OpponentsControlledThisWay { verb, filter } => C::OpponentsControlledThisWay {
                 verb: *verb,
@@ -4960,6 +4976,7 @@ impl Compiler<'_> {
             A::ThatSpellColors => C::ThatSpellColors,
             A::SourceDamage => C::SourceDamage,
             A::TriggerAmount
+            | A::ThatExcess
             | A::ScryLooked
             | A::TriggerAmountTo { .. }
             | A::LifeYouGained
@@ -5530,6 +5547,8 @@ impl Compiler<'_> {
             Recipient::Attached => CoreRecipient::Attached,
             Recipient::AttachedController => CoreRecipient::AttachedController,
             Recipient::AttachedOwner => CoreRecipient::AttachedOwner,
+            Recipient::AttachedHost => CoreRecipient::AttachedHost,
+            Recipient::TargetHost(i) => CoreRecipient::TargetHost(ti(i)),
             Recipient::ChosenPlayer => CoreRecipient::ChosenPlayer,
             Recipient::ChosenLinked => CoreRecipient::ChosenLinked,
             Recipient::BlockingIt => CoreRecipient::BlockingIt,
@@ -6162,6 +6181,12 @@ impl Compiler<'_> {
                 }
                 if let Some(CoreEffect::IfYouDo(inner)) = out.last_mut() {
                     inner.extend(put);
+                }
+            } else if before.is_empty() && self.after_tap_choice && start == 0 {
+                for c in &mut out[start..] {
+                    if let CoreEffect::AddCounters { to, .. } = c {
+                        *to = CoreRecipient::ThoseObjects;
+                    }
                 }
             } else if before.is_empty() {
                 return self
@@ -9156,7 +9181,18 @@ impl Compiler<'_> {
                 out.push(CoreEffect::IfYouDoOr(i, effects));
             }
             Effect::IfYouDo(inner) => {
-                let mut effects = self.sentences(inner)?;
+                // "You may tap any number of untapped Vampire creatures you
+                // control. If you do, put a +1/+1 counter on each of those
+                // Vampires." (Urge to Feed).
+                let tap_choice = matches!(out.last(), Some(CoreEffect::YouMay(may))
+                if matches!(may.last(), Some(CoreEffect::ChooseAct {
+                    act: antikythera_core::card::ChooseAct::Tap,
+                    ..
+                })));
+                let saved = std::mem::replace(&mut self.after_tap_choice, tap_choice);
+                let effects = self.sentences(inner);
+                self.after_tap_choice = saved;
+                let mut effects = effects?;
                 // "you may draw cards equal to its power. If you do,
                 // discard that many cards." (Horrid Shadowspinner): "that
                 // many" is the number drawn, not the triggering event's
@@ -13074,7 +13110,11 @@ impl Compiler<'_> {
                     ])],
                 });
             }
-            Ability::Exert(effects) => {
+            Ability::Exert(effects) | Ability::ExertIf(_, effects) => {
+                let condition = match a {
+                    Ability::ExertIf(c, _) => Some(crate::ast::TrigCond::Static(c.clone())),
+                    _ => None,
+                };
                 let exert = Sentence::new(vec![crate::ast::Effect::SkipNextUntap {
                     to: Recipient::Source,
                     steps: false,
@@ -13088,7 +13128,7 @@ impl Compiler<'_> {
                         from_graveyard: false,
                         from_exile: false,
                         trigger: Trigger::Attacks(TriggerObj::This),
-                        condition: None,
+                        condition: condition.clone(),
                         targets: Vec::new(),
                         effects: vec![
                             Sentence::new(vec![crate::ast::Effect::YouMay(vec![exert])]),
@@ -13103,7 +13143,7 @@ impl Compiler<'_> {
                     from_graveyard: false,
                     from_exile: false,
                     trigger: Trigger::Attacks(TriggerObj::This),
-                    condition: None,
+                    condition: condition.clone(),
                     targets: Vec::new(),
                     effects: vec![Sentence::new(vec![crate::ast::Effect::YouMay(inner)])],
                 }));
@@ -15030,6 +15070,7 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         StaticCondition::WonClash => Some("a static ability has no clash"),
         StaticCondition::YouControlGreaterMv { .. }
         | StaticCondition::YouControlOtherThanTarget { .. }
+        | StaticCondition::DiedOtherThanTarget { .. }
         | StaticCondition::TargetControllerPoison { .. } => Some("a static ability has no targets"),
         StaticCondition::OpponentHasMoreBy { .. } | StaticCondition::MoreThanEach(_) => Some(
             "a comparison with each player's count is judged where it is read, not by a static ability",

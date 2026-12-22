@@ -1,0 +1,7 @@
+card "Artificer's Hex" {
+  oracle_id d14d9f44-9cff-4a11-be86-0cea5fe9b551
+  cost {B}
+  type Enchantment — Aura
+  enchant Equipment
+  triggered at beginning of your upkeep step if attached is attached to creature: destroy host of enchanted
+}

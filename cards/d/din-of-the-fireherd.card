@@ -1,0 +1,6 @@
+card "Din of the Fireherd" {
+  oracle_id 6480ab32-3a29-4449-8ff7-c8e43c320ed3
+  cost {5}{B/R}{B/R}{B/R}
+  type Sorcery
+  spell: create 1 "5/5 black and red Elemental creature"; target opponent sacrifices count each black creature you control creature then target 1 sacrifices count each red creature you control land
+}
