@@ -5930,6 +5930,10 @@ pub enum StaticCond {
     Saddled,
     /// `not saddled`: "this creature isn't saddled" (Caustic Bronco).
     NotSaddled,
+    /// `exploited that creature`: "it exploited that creature" (Silumgar
+    /// Scavenger): the source sacrificed the triggering creature to its
+    /// exploit ability.
+    ExploitedThat,
     /// `land entered this turn` (landfall): "you had a land enter the
     /// battlefield under your control this turn".
     LandEnteredThisTurn,

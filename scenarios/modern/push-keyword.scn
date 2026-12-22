@@ -188,3 +188,73 @@ scenario "Joint Assault on an unpaired creature pumps only it" {
   assert pt "Grizzly Bears" 4 4
   assert pt "Savannah Lions" 2 1
 }
+
+scenario "Silumgar Scavenger gets a counter and haste when it exploits a creature" {
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  hand A: "Silumgar Scavenger"
+  turn 1 A: cast "Silumgar Scavenger"
+  answer A: yes
+  answer A: "Grizzly Bears"
+  turn 1 A: attack "Silumgar Scavenger"
+  run_to turn 1 postcombat_main
+  assert counters "Silumgar Scavenger" +1/+1 1
+  assert life B 17
+}
+
+scenario "Silumgar Scavenger: another creature dying gives a counter but no haste" {
+  battlefield A: 5 "Swamp", "Grizzly Bears", "Savannah Lions"
+  battlefield B: "Mountain"
+  hand A: "Silumgar Scavenger"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Silumgar Scavenger"
+  answer A: yes
+  answer A: "Grizzly Bears"
+  turn 1 postcombat_main B: cast "Lightning Bolt" targeting "Savannah Lions"
+  run_to turn 1 end
+  assert counters "Silumgar Scavenger" +1/+1 2
+  assert graveyard A contains "Savannah Lions"
+}
+
+scenario "Silumgar Scavenger without exploiting has no haste" {
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Silumgar Scavenger"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Silumgar Scavenger"
+  answer A: no
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  illegal turn 1 A: attack "Silumgar Scavenger"
+  run_to turn 1 postcombat_main
+  assert counters "Silumgar Scavenger" +1/+1 1
+  assert life B 20
+}
+
+scenario "Walk the Aeons with buyback sacrifices three Islands, returns to hand, and gives an extra turn" {
+  battlefield A: 9 "Island", "Grizzly Bears"
+  hand A: "Walk the Aeons"
+  turn 1 A: cast "Walk the Aeons" kicked sacrificing "Island" targeting player A
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert hand A contains "Walk the Aeons"
+  assert graveyard A contains 3 "Island"
+  assert battlefield A contains 6 "Island"
+  assert life B 18
+}
+
+scenario "Walk the Aeons without buyback goes to the graveyard" {
+  battlefield A: 6 "Island"
+  hand A: "Walk the Aeons"
+  turn 1 A: cast "Walk the Aeons" targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Walk the Aeons"
+  assert battlefield A contains 6 "Island"
+}
+
+scenario "Walk the Aeons: no buyback with fewer than three Islands" {
+  battlefield A: 2 "Island", 4 "Swamp"
+  hand A: "Walk the Aeons"
+  turn 1 A: cast "Walk the Aeons" kicked targeting player A
+  run_to turn 1 end
+  assert battlefield A contains 2 "Island"
+  assert graveyard A contains "Walk the Aeons"
+}

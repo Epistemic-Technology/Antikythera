@@ -1087,13 +1087,18 @@ impl Compiler<'_> {
                     if !cost.mana.is_empty() || cost.life > 0 || cost.discard > 0 || cost.tap {
                         return self.err("a buyback cost other than mana sacrifices a permanent");
                     }
-                    // "Buyback—Sacrifice three Islands." (Walk the Aeons):
-                    // the engine sacrifices one permanent for buyback.
-                    if cost.count > 1 || cost.sacrifice_any > 0 {
-                        return self.err("a buyback cost sacrifices one permanent, not several");
+                    if cost.sacrifice_any > 0 {
+                        return self.err("a buyback cost sacrifices a fixed number of permanents");
                     }
                     let f = self.filter(f);
                     b = b.buyback_sacrifice(f);
+                    // "Buyback—Sacrifice three Islands." (Walk the Aeons).
+                    if cost.count > 1 {
+                        let Ok(n) = u8::try_from(cost.count) else {
+                            return self.err("a buyback cost sacrifices at most 255 permanents");
+                        };
+                        b = b.buyback_sacrifices(n);
+                    }
                 }
                 Ability::Mechanic(Mechanic::KeywordCost(k, cost)) => {
                     use crate::ast::CostKeyword as K;
@@ -4025,6 +4030,7 @@ impl Compiler<'_> {
                 StaticCondition::OptionalCostPaid
             }
             StaticCond::Saddled => StaticCondition::Saddled,
+            StaticCond::ExploitedThat => StaticCondition::ExploitedThat,
             StaticCond::NotSaddled => StaticCondition::Not(Box::new(StaticCondition::Saddled)),
             StaticCond::LandEnteredThisTurn => {
                 StaticCondition::happened(TurnEvent::LandEntered, TurnWho::You)

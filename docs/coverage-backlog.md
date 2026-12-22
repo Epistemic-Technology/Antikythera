@@ -1748,12 +1748,12 @@ open faults are in `KNOWN-ISSUES.md`.
   Ravengard; Marchesa, the Black Rose; Adriana, Captain of the Guard; Uncivil
   Unrest; Hideous Taskmaster; Adventurers' Guildhouse; Monument to
   Perfection (toxic 9 in a becomes).
-- **Keyword costs that are variable or not mana.** [7] Echo, evoke, kicker,
+- **Keyword costs that are variable or not mana.** [6] Echo, evoke, kicker,
   recover, buyback and madness take only a fixed mana cost. With no card
   named: recover accepts only a mana cost or half your life. Cards: Volcano Hellion (echo {X}); Thick-Skinned Goblin (echo);
   Endurance (evoke by exiling a card from the hand); Thieving Skydiver
   ("Kicker {X}. X can't be 0."); Temporal Firestorm ("Kicker {A} and/or {B}");
-  Walk the Aeons (buyback sacrificing three permanents); Emrakul, the
+  Emrakul, the
   World Anew (madness for a non-mana cost).
 - **Suspend and time counters given by an effect.** [9] An effect that exiles
   a card with time counters and gives it suspend, including a card exiled as a
@@ -1802,8 +1802,8 @@ open faults are in `KNOWN-ISSUES.md`.
   venture each turn for each opponent. Cards: Acererak the Archlich; Ellywick
   Tumblestrum; Hama Pashar, Ruin Seeker; Keen-Eared Sentry (one venture each
   turn for opponents).
-- **Keyword designations read as conditions or references.** [2] Whether a
-  creature exploited or was embalmed. Cards: Silumgar Scavenger ("if it exploited"); Vizier of Many Faces (embalmed).
+- **Keyword designations read as conditions or references.** [1] Whether a
+  creature was embalmed. Cards: Vizier of Many Faces (embalmed).
 - **The Ring.** [3] "The Ring tempts you" and Ring-bearers. Cards: Frodo,
   Sauron's Bane; One Ring to Rule Them All; Aragorn, Company Leader.
 - **Tempting offer.** [3] Cards: Tempt with Immortality; Tempt with

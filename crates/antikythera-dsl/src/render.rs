@@ -40661,6 +40661,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             format!("{what} spent to activate this ability")
         }
         StaticCond::Saddled => "it's saddled".to_string(),
+        StaticCond::ExploitedThat => "it exploited that creature".to_string(),
         StaticCond::NotSaddled => "it isn't saddled".to_string(),
         StaticCond::LandEnteredThisTurn => {
             "you had a land enter the battlefield under your control this turn".to_string()

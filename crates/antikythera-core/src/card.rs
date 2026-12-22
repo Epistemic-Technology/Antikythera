@@ -5168,6 +5168,10 @@ impl TurnCount {
 /// delirium, "during your turn", "as long as you control an Island").
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum StaticCondition {
+    /// "if it exploited that creature" (Silumgar Scavenger, CR 702.110b):
+    /// the source sacrificed the triggering creature to its exploit
+    /// ability. Judged as an effect resolves only.
+    ExploitedThat,
     /// "seven or more cards are in your graveyard" (threshold).
     CardsInGraveyard(u32),
     /// "there are seven or more cards in exile": every player's exile
@@ -17777,6 +17781,10 @@ pub struct CardDef {
     /// "Buyback—Sacrifice a land." (CR 702.27a): a buyback cost that
     /// sacrifices a matching permanent, chosen as buyback is decided.
     pub buyback_sacrifice: Option<Box<ObjFilter>>,
+    /// "Buyback—Sacrifice three Islands." (Walk the Aeons): how many
+    /// permanents `buyback_sacrifice` takes, 0 meaning one.
+    #[serde(default)]
+    pub buyback_sacrifices: u8,
     /// "Buyback—Discard two cards." (Demonic Collusion): a buyback cost
     /// of this many cards of the caster's choice, discarded as the costs
     /// are paid.
@@ -21676,6 +21684,7 @@ impl Builder {
             morph_less: None,
             buyback: None,
             buyback_sacrifice: None,
+            buyback_sacrifices: 0,
             buyback_discard: 0,
             morph: None,
             evoke: None,
@@ -22758,6 +22767,13 @@ impl Builder {
     pub fn buyback_sacrifice(mut self, filter: ObjFilter) -> Self {
         self.0.buyback = Some(Box::default());
         self.0.buyback_sacrifice = Some(Box::new(filter));
+        self
+    }
+
+    /// "Buyback—Sacrifice three Islands." (`CardDef::buyback_sacrifices`).
+    #[must_use]
+    pub fn buyback_sacrifices(mut self, n: u8) -> Self {
+        self.0.buyback_sacrifices = n;
         self
     }
 

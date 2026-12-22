@@ -10918,6 +10918,9 @@ impl P {
         if self.eat_word("saddled") {
             return Ok(StaticCond::Saddled);
         }
+        if self.eat_words(&["exploited", "that", "creature"]) {
+            return Ok(StaticCond::ExploitedThat);
+        }
         if self.eat_words(&["not", "saddled"]) {
             return Ok(StaticCond::NotSaddled);
         }

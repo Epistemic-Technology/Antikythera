@@ -5111,6 +5111,9 @@ impl GameState {
             }
             // "If they lost life this turn": the targeted player.
             crate::card::StaticCondition::WonClash => ctx.trigger_amount > 0,
+            crate::card::StaticCondition::ExploitedThat => ctx
+                .trigger_obj
+                .is_some_and(|t| self.exploited.contains(&(ctx.source, t))),
             crate::card::StaticCondition::ThatLostLife => ctx
                 .targets
                 .iter()
@@ -9161,7 +9164,8 @@ impl GameState {
             return false;
         }
         if let Some(f) = def.buyback_sacrifice.as_deref()
-            && self.sacrifice_candidates(o.controller, f, spell).is_empty()
+            && self.sacrifice_candidates(o.controller, f, spell).len()
+                < usize::from(def.buyback_sacrifices.max(1))
         {
             return false;
         }
@@ -10245,6 +10249,7 @@ impl GameState {
             creature: ctx.source,
             victim,
         });
+        self.exploited.push((ctx.source, victim));
         self.sacrifice(victim);
         let Some(def) = def else {
             return;
@@ -16897,7 +16902,7 @@ impl GameState {
         }
         // CR 702.166a: bargain's sacrifice (and buyback's, "Buyback—
         // Sacrifice a land.", kept in the same list).
-        if !self.bargains.is_empty()
+        while !self.bargains.is_empty()
             && let Some(i) = self.bargains.iter().position(|(s, _)| *s == spell)
         {
             let (_, s) = self.bargains.remove(i);

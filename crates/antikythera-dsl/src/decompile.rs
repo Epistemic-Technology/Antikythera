@@ -1195,6 +1195,7 @@ impl Decompiler<'_> {
             StaticCondition::OffspringPaid => unreachable!("only offspring's trigger"),
             StaticCondition::Chose(_) => unreachable!("only a named option's ability"),
             StaticCondition::Saddled => StaticCond::Saddled,
+            StaticCondition::ExploitedThat => StaticCond::ExploitedThat,
             StaticCondition::GraveyardCards { filter, at_least } => StaticCond::GraveyardCards {
                 filter: unowned(filter),
                 at_least: *at_least,

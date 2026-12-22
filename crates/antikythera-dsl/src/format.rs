@@ -13467,6 +13467,7 @@ fn static_cond(c: &StaticCond) -> String {
             }
         }
         StaticCond::Saddled => "saddled".to_string(),
+        StaticCond::ExploitedThat => "exploited that creature".to_string(),
         StaticCond::NotSaddled => "not saddled".to_string(),
         StaticCond::NoManaSpent => "no mana spent".to_string(),
         StaticCond::XIs { n, at_least } => {

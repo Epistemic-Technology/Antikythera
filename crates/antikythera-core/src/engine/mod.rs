@@ -660,6 +660,7 @@ impl GameState {
             combat_damaged_creature_this_turn: Vec::new(),
             damage_to_players_this_turn: Vec::new(),
             saddled: Vec::new(),
+            exploited: Vec::new(),
             crewed: Vec::new(),
             phased_out: Vec::new(),
             last_phased: Vec::new(),
@@ -1346,14 +1347,24 @@ impl GameState {
                     };
                     let player = obj.controller;
                     // "Buyback—Sacrifice a land.": the land, or declining.
+                    // "Buyback—Sacrifice three Islands.": one at a time,
+                    // declining only before the first.
                     let def = self.pool.get(obj.def);
                     let options = match def.buyback_sacrifice.as_deref() {
-                        Some(f) => self
-                            .sacrifice_candidates(player, f, spell)
-                            .into_iter()
-                            .map(Choice::Sacrifice)
-                            .chain(std::iter::once(Choice::Decline))
-                            .collect(),
+                        Some(f) => {
+                            let chosen: Vec<ObjId> = self
+                                .bargains
+                                .iter()
+                                .filter(|(s, _)| *s == spell)
+                                .map(|(_, p)| *p)
+                                .collect();
+                            self.sacrifice_candidates(player, f, spell)
+                                .into_iter()
+                                .filter(|c| !chosen.contains(c))
+                                .map(Choice::Sacrifice)
+                                .chain(chosen.is_empty().then_some(Choice::Decline))
+                                .collect()
+                        }
                         None => vec![Choice::Accept, Choice::Decline],
                     };
                     return StepResult::Decision(Decision {
@@ -3166,7 +3177,17 @@ impl GameState {
             (Flow::ChoosingBuyback { spell }, Choice::Sacrifice(s)) => {
                 self.objects[spell].cast.set_bought_back(true);
                 self.bargains.push((spell, s));
-                self.flow = self.after_buyback(spell);
+                let n = self
+                    .pool
+                    .get(self.objects[spell].def)
+                    .buyback_sacrifices
+                    .max(1);
+                let chosen = self.bargains.iter().filter(|(b, _)| *b == spell).count();
+                if chosen < usize::from(n) {
+                    self.flow = Flow::ChoosingBuyback { spell };
+                } else {
+                    self.flow = self.after_buyback(spell);
+                }
             }
             (Flow::ChoosingBuyback { spell }, Choice::Decline) => {
                 self.flow = self.after_buyback(spell);
