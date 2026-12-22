@@ -530,6 +530,12 @@ impl Decompiler<'_> {
                     (SameOf::Exiled(a), SameWhat::Name) => SameRef::ExiledName(a),
                     (SameOf::Exiled(a), SameWhat::Color) => SameRef::ExiledColor(a),
                     (SameOf::Exiled(a), _) => SameRef::ExiledType(a),
+                    (SameOf::Sacrificed, SameWhat::LesserManaValue) => {
+                        SameRef::LesserManaValueThanSacrificed
+                    }
+                    (SameOf::Target(n), SameWhat::GreaterManaValue) => {
+                        SameRef::GreaterManaValueThan(usize::from(n))
+                    }
                     (SameOf::Sacrificed, _) => SameRef::SacrificedType,
                     (SameOf::Triggering, SameWhat::LesserManaValue) => SameRef::LesserManaValue,
                     (SameOf::Triggering, SameWhat::Name) => SameRef::TriggeringName,
@@ -2745,6 +2751,8 @@ impl Decompiler<'_> {
                             (true, true) => crate::ast::SearchZones::HandAnd,
                         },
                         different_names: m.different_names,
+                        different_powers: m.different_powers,
+                        total_mv: m.total_mv,
                         split: m.split.as_ref().map(|(f, to)| (self.filter(f), *to)),
                         wording: if m.field_all_but_one {
                             crate::ast::SearchWording::OfThem
@@ -3869,6 +3877,7 @@ impl Decompiler<'_> {
                         crate::ast::CardWords::ExiledUnlessCast
                     }
                     antikythera_core::card::CardSet::RestOfExiled => crate::ast::CardWords::RestOfExiled,
+                    antikythera_core::card::CardSet::OtherExiled => crate::ast::CardWords::TheRest,
                 },
                 to: *to,
                 who: None,

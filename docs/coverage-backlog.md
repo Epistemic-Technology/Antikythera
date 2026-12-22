@@ -659,9 +659,9 @@ open faults are in `KNOWN-ISSUES.md`.
   trigger's effect acts on the targeting spell (counter it unless, deal damage
   to its controller). Cards: Diffusion Sliver; Bonecrusher Giant // Stomp
   ("attacks or becomes the target of a spell" as one trigger).
-- **A delayed trigger lasting "until your next turn".** [2] A triggered
+- **A delayed trigger lasting "until your next turn".** [1] A triggered
   ability created by an effect that stays until the controller's next turn.
-  Cards: Jace, Architect of Thought; Tamiyo, Field Researcher ("until your
+  Cards: Tamiyo, Field Researcher ("until your
   next turn, whenever either of those creatures deals combat damage").
 - **A delayed trigger on "when you next" do something this turn.** [2] Cards:
   Repeated Reverberation ("when you next cast an instant, cast a sorcery, or
@@ -1072,17 +1072,23 @@ open faults are in `KNOWN-ISSUES.md`.
 ## Zones, digs and searches
 
 - **Digs, searches and reveals over another player's library, or performed by
-  another player.** [30] A dig, library search, reveal sequence or cast from a
+  another player.** [27] A dig, library search, reveal sequence or cast from a
   library that isn't the controller's, or one where an opponent or a chosen
   player looks, reveals, searches or chooses. Variants are named with their
   cards. Cards: Guild Feud; Lonis, Cryptozoologist; Talent of the Telepath;
-  Dimir Machinations; Psychotic Episode; Allure of the Unknown (an opponent's
+  Dimir Machinations ("Exile any number of those cards" from target player's
+  top three: `split` takes one card, and `dig` reads only your library);
+  Psychotic Episode; Allure of the Unknown (an opponent's
   choice among the cards); Dubious Challenge (an opponent's choice among the
   cards); Covenant of Minds; Deliver Unto Evil; Wake to Slaughter; Dreams of
-  Steel and Oil; Rakdos Augermage; Sin Prodder; Pandemonium; Kozilek, the
+  Steel and Oil; Rakdos Augermage; Pandemonium (the creature's controller
+  chooses the target as the trigger is put on the stack: "any target of their
+  choice" has no chooser); Kozilek, the
   Broken Reality; Yavimaya Dryad (the found card enters under a target
-  player's control); Dichotomancy; Jace, Architect of Thought; Sphinx
-  Ambassador (a name the opponent chooses); Head Games; Karn, Scion of Urza;
+  player's control); Dichotomancy; Sphinx
+  Ambassador (a name the opponent chooses); Head Games; Karn, Scion of Urza (the other card
+  exiled "with a silver counter on it", and a −1 returning "a card you own
+  with a silver counter on it" from exile: no silver counter kind);
   Gollum, Scheming Guide; Timesifter; Nashi, Moon Sage's Scion (digging and
   using another player's library); Knowledge Exploitation; Denying Wind;
   Grinning Totem; Jester's Mask; Ransack; Ashnod's Cylix.
@@ -1093,17 +1099,15 @@ open faults are in `KNOWN-ISSUES.md`.
   Crafter; Kamahl's Druidic Vow; Kiora, Sovereign of the Deep; Elspeth
   Resplendent; Emergent Sequence; Goblin Charbelcher.
 - **A dig or search taking one card per kind, cards under several filters, or
-  sending the found cards to several destinations.** [17] One card of each
+  sending the found cards to several destinations.** [13] One card of each
   kind found, several differently-filtered cards (including cards "with
   different names"), a condition over the set found, or the found cards split
   between zones. Cards: Bounty of Skemfar; Wakanda Forever!; Harper Recruiter;
   Niv-Mizzet Reborn; Gaea's Balance; Verdant Mastery (a three-way split); The
   Five Doctors; Doomsday; Hurkyl, Master Wizard (a pick per card type cast);
-  Hew the Entwood (split dig destinations); Protean Hulk (total mana value);
-  Threats Undetected (different powers); Ecological Appreciation (different
-  names, library and graveyard); Emergent Ultimatum (different names,
-  monocolored); Chandra, Heart of Fire (two zones); Sword of Hearth and Home;
-  Anchor to Reality.
+  Hew the Entwood (split dig destinations); Emergent Ultimatum (different
+  names, monocolored); Chandra, Heart of Fire (two zones); Sword of Hearth
+  and Home.
 - **Graveyard returns of new shapes.** [9] Returns from a graveyard in shapes
   the language lacks: one of each kind, cast from the graveyard with
   conditions, and the variants named with their cards. Also "return all land
@@ -1131,14 +1135,11 @@ open faults are in `KNOWN-ISSUES.md`.
   card rest bottom`, but there is no count of foretold cards you own in
   exile).
 - **Reveal-until with a stopping condition taken from another object or a
-  choice.** [8] Reveal cards from a library until a card that matches a chosen
+  choice.** [4] Reveal cards from a library until a card that matches a chosen
   name or kind, or a bound taken from another object, is reached. Cards:
-  Jodah, the Unifier ("lesser mana value" than the cast spell); Lukka,
-  Coppercoat Outcast (greater mana value than the exiled creature); Reweave
-  (shares a card type with the sacrificed permanent); Chaotic Transformation
-  (shares a card type with each exiled permanent); Kethek, Crucible Goliath
-  (compared against the sacrificed creature); Tunnel Vision (the chosen name);
-  Invasion of Alara // Awaken the Maelstrom; Codie, Vociferous Codex.
+  Chaotic Transformation (shares a card type with each exiled permanent);
+  Tunnel Vision (the chosen name); Invasion of Alara // Awaken the Maelstrom;
+  Codie, Vociferous Codex.
 - **Returns from every graveyard, from another player's graveyard, or by each
   player.** [11] Each player returns cards from their graveyard, or cards
   return from all graveyards or from a graveyard that isn't yours. Cards:
@@ -1854,15 +1855,14 @@ open faults are in `KNOWN-ISSUES.md`.
   Infectious Rage; Tomb Tyrant; Storm of Memories; Mysterious Stranger;
   Capricious Hellraiser (a filtered pick among random exiles, then a copy);
   Ore-Rich Stalactite; Grip of Chaos; Tibalt's Trickery; Chef's Kiss (random target).
-- **Another player making the choice an effect needs.** [18] An opponent or
+- **Another player making the choice an effect needs.** [17] An opponent or
   the affected player chooses a target, a sacrifice, a mode, among revealed
   cards, a card in a graveyard, a number, or the permanent to tap, untap,
   return or put a counter on ("target opponent chooses a creature they
   control"); the choose-and-act form is always the controller's. Cards:
   Diaochan, Artful Beauty; Nova Pentacle; Erithizon; Demonic Hordes; Library
   of Lat-Nam; Fatal Lore; Deliver Unto Evil; Animal Magnetism; Covenant of
-  Minds; Infernal Denizen; Sin Prodder (an opponent decides what happens to
-  your revealed card); Scrounge (a card from a graveyard); Shrouded Lore (a
+  Minds; Infernal Denizen; Scrounge (a card from a graveyard); Shrouded Lore (a
   card from a graveyard); Drana, the Last Bloodchief (a card from a
   graveyard); The Kami War (a card from a graveyard); Devastating Mastery (a
   permanent); Teferi, Temporal Pilgrim (a permanent); Choice of Damnations (a number, then "all but that many").
@@ -1975,13 +1975,13 @@ open faults are in `KNOWN-ISSUES.md`.
   Borborygmos and Fblthp ("twice that much"); Locket of Yesterdays (cards in a
   graveyard with the same name as the spell); Lethal Exploit (a count taken as
   the spell was cast); Soul Foundry; Reckless Crew.
-- **A filter that reads an earlier card's characteristics.** [12] Effects and
+- **A filter that reads an earlier card's characteristics.** [11] Effects and
   filters that read the name, types or colors of a card exiled with the
   source, or that "share a card type with" it or with a permanent sacrificed
   earlier in the effect or as a cost. Cards: Thought Prison; Mirror Golem;
   Cemetery Illuminator; Cemetery Prowler; Resplendent Marshal; Cloudstone
   Curio; Mirror Box; Pyre of Heroes; Tajuru Paragon; Braids, Arisen Nightmare;
-  Reweave; Spirit-Sister's Call.
+  Spirit-Sister's Call.
 - **Counts of this turn's tallies.** [13] An amount counted over what has
   happened this turn that the engine does not track: damage dealt to
   opponents; opponents dealt damage; spells your opponents cast; tokens you

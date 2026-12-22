@@ -1,0 +1,9 @@
+card "Jace, Architect of Thought" {
+  oracle_id 2274c7ae-5a40-4fd4-a4ac-6f56b23034e4
+  cost {2}{U}{U}
+  type Legendary Planeswalker — Jace
+  loyalty 4
+  loyalty +1: until your next turn, delayed this: whenever creature an opponent controls attacks, it gets -1/-0 until end of turn
+  loyalty -2: piles reveal 3 separated by opponent rest bottom
+  loyalty -8: search library of each player, nonland card to exile; cast free all spell from among those cards
+}

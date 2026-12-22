@@ -240,6 +240,7 @@ pub fn add_card(
             counts_len: 0,
             reveal_who: None,
             reveal_creature: false,
+            exile_until: false,
         };
         let from = c.pool.ability_count();
         let mut def = c.card()?;
@@ -322,6 +323,7 @@ pub fn add_card(
             counts_len: 0,
             reveal_who: None,
             reveal_creature: false,
+            exile_until: false,
             created_tokens: false,
             after_tap_choice: false,
             choice_names: Vec::new(),
@@ -365,6 +367,7 @@ pub fn add_card(
                 counts_len: 0,
                 reveal_who: None,
                 reveal_creature: false,
+                exile_until: false,
             };
             let from = c.pool.ability_count();
             let def = c.card()?;
@@ -410,6 +413,7 @@ pub fn add_card(
         counts_len: 0,
         reveal_who: None,
         reveal_creature: false,
+        exile_until: false,
     };
     let from = c.pool.ability_count();
     let mut def = c.card()?;
@@ -526,6 +530,7 @@ fn add_stages(
             counts_len: 0,
             reveal_who: None,
             reveal_creature: false,
+            exile_until: false,
             sunburst: None,
         };
         let from = c.pool.ability_count();
@@ -686,6 +691,9 @@ struct Compiler<'a> {
     reveal_who: Option<Recipient>,
     /// The last `reveals until` was until a creature card.
     reveal_creature: bool,
+    /// The last dig was `exile until ... card`: "the rest" after it are
+    /// the other cards exiled this way (Jodah, the Unifier).
+    exile_until: bool,
 }
 
 impl Compiler<'_> {
@@ -3111,6 +3119,14 @@ impl Compiler<'_> {
                     SameRef::LesserManaValue | SameRef::LesserManaValueThanDied => Same {
                         of: SameOf::Triggering,
                         what: SameWhat::LesserManaValue,
+                    },
+                    SameRef::LesserManaValueThanSacrificed => Same {
+                        of: SameOf::Sacrificed,
+                        what: SameWhat::LesserManaValue,
+                    },
+                    SameRef::GreaterManaValueThan(n) => Same {
+                        of: target(n),
+                        what: SameWhat::GreaterManaValue,
                     },
                     SameRef::NotTriggering => Same {
                         of: SameOf::Triggering,
@@ -8407,6 +8423,8 @@ impl Compiler<'_> {
                             crate::ast::SearchZones::HandAnd | crate::ast::SearchZones::LibraryAnd
                         ),
                         different_names: m.different_names,
+                        different_powers: m.different_powers,
+                        total_mv: m.total_mv,
                         split: m.split.as_ref().map(|(f, to)| (self.filter(f), *to)),
                         pick: m
                             .pick
@@ -10454,10 +10472,13 @@ impl Compiler<'_> {
                     cost: *cost,
                 });
             }
-            Effect::ExileUntilCard { who, filter } => out.push(CoreEffect::ExileUntilCard {
-                who: who.map_or(CoreRecipient::You, r),
-                filter: self.filter(filter),
-            }),
+            Effect::ExileUntilCard { who, filter } => {
+                self.exile_until = true;
+                out.push(CoreEffect::ExileUntilCard {
+                    who: who.map_or(CoreRecipient::You, r),
+                    filter: self.filter(filter),
+                });
+            }
             Effect::MayCastThisFromExile => out.push(CoreEffect::MayCastThisFromExile),
             Effect::MayPlayCard {
                 until,
@@ -10532,6 +10553,7 @@ impl Compiler<'_> {
                 who, filter, count, ..
             } => {
                 self.reveal_who = *who;
+                self.exile_until = false;
                 self.reveal_creature = *filter
                     == Filter {
                         types: vec![antikythera_core::card::CardType::Creature],
@@ -10677,6 +10699,11 @@ impl Compiler<'_> {
                         | CardWords::TheNonland
                         | CardWords::TheCreature
                         | CardWords::TheRevealedCard => CardSet::It,
+                        // "Put the rest on the bottom of your library in a
+                        // random order." after "exile cards ... until you
+                        // exile ..." (Jodah, the Unifier): the other cards
+                        // exiled this way, but one chosen to be cast.
+                        CardWords::TheRest if self.exile_until => CardSet::OtherExiled,
                         CardWords::AllRevealed
                         | CardWords::RevealedNotCast
                         | CardWords::Those

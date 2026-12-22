@@ -21070,10 +21070,16 @@ impl GameState {
                 // "all cards with the same name as that spell" (Bloodbond
                 // March): the triggering object as it is or last existed
                 // (CR 608.2h).
+                // "exile cards ... until you exile a legendary nonland card
+                // with lesser mana value" (Jodah, the Unifier): than the
+                // triggering spell, as it is or last existed.
                 crate::card::SameOf::Triggering
                     if matches!(
                         same.what,
-                        crate::card::SameWhat::Name | crate::card::SameWhat::TotalPowerToughness
+                        crate::card::SameWhat::Name
+                            | crate::card::SameWhat::TotalPowerToughness
+                            | crate::card::SameWhat::LesserManaValue
+                            | crate::card::SameWhat::GreaterManaValue
                     ) =>
                 {
                     ctx.trigger_obj
@@ -22042,11 +22048,52 @@ impl GameState {
     /// declining before anything is found is not searching at all, and
     /// the library isn't shuffled. With `reveal`, a card put into a hand
     /// is known to every player (CR 701.20) until it moves.
-    #[allow(clippy::too_many_arguments, clippy::too_many_lines)] // one arm per destination
+    #[allow(clippy::too_many_arguments)] // the search's parts
     fn search_library(
         &mut self,
         ctx: &mut EffectCtx,
         p: PlayerId,
+        filter: &crate::card::ObjFilter,
+        count: crate::card::Num,
+        to: SearchTo,
+        may: bool,
+        reveal: bool,
+        parts: (bool, Option<&str>, Option<&crate::card::SearchMore>),
+    ) {
+        // "Search target opponent's library" (Bribery): whose library;
+        // the searcher still chooses, and controls what they put onto the
+        // battlefield. With no such player left, nothing is searched.
+        // "For each player, search that player's library for a nonland
+        // card and exile it, then that player shuffles." (Jace, Architect
+        // of Thought): each library in turn.
+        let libraries: SmallVec<[PlayerId; 2]> = match parts.2.and_then(|m| m.library) {
+            None => smallvec::smallvec![p],
+            Some(r) => self
+                .recipients(ctx, r)
+                .into_iter()
+                .filter_map(|t| match t {
+                    Target::Player(q) => Some(q),
+                    Target::Object(_) => None,
+                })
+                .take(if r == Recipient::EachPlayer {
+                    usize::MAX
+                } else {
+                    1
+                })
+                .collect(),
+        };
+        for lp in libraries {
+            self.search_library_of(ctx, p, lp, filter, count, to, may, reveal, parts);
+        }
+    }
+
+    /// `search_library` through `lp`'s library.
+    #[allow(clippy::too_many_arguments, clippy::too_many_lines)] // one arm per destination
+    fn search_library_of(
+        &mut self,
+        ctx: &mut EffectCtx,
+        p: PlayerId,
+        lp: PlayerId,
         filter: &crate::card::ObjFilter,
         count: crate::card::Num,
         to: SearchTo,
@@ -22070,19 +22117,6 @@ impl GameState {
         for (f, n) in &more.slots {
             slots.push((self.chosen_filter(f, ctx).into_owned(), n.as_deref(), 1));
         }
-        // "Search target opponent's library" (Bribery): whose library;
-        // the searcher still chooses, and controls what they put onto the
-        // battlefield. With no such player left, nothing is searched.
-        let lp = match more.library {
-            None => p,
-            Some(r) => match self.recipients(ctx, r).into_iter().find_map(|t| match t {
-                Target::Player(q) => Some(q),
-                Target::Object(_) => None,
-            }) {
-                Some(q) => q,
-                None => return,
-            },
-        };
         // "that player searches the top four cards of that library
         // instead" (Aven Mindcensor).
         let top_limit = self.search_limit(p);
@@ -22149,6 +22183,19 @@ impl GameState {
                             && found
                                 .iter()
                                 .any(|f| &self.pool.get(self.objects[*f].def).name == card_name))
+                        // "with total mana value 6 or less" (Protean Hulk).
+                        && more.total_mv.is_none_or(|t| {
+                            let sum: u32 = found
+                                .iter()
+                                .map(|f| self.mana_value(&self.objects[*f]))
+                                .sum();
+                            sum + self.mana_value(o) <= u32::from(t)
+                        })
+                        // "with different powers" (Threats Undetected).
+                        && !(more.different_powers
+                            && found.iter().any(|f| {
+                                self.base_characteristics(&self.objects[*f]).power == c.power
+                            }))
                         && !seen.contains(&(o.def, o.zone))
                         && enchant_host.is_none_or(|h| {
                             h.zip(self.pool.get(o.def).enchant())
@@ -22439,6 +22486,17 @@ impl GameState {
                     ctx.created = Some(new);
                 }
                 SearchTo::TopOfLibrary => top.push(id),
+                // "Shuffle the chosen cards into your library": a card from
+                // the graveyard is put there; the shuffle follows.
+                SearchTo::Library => {
+                    if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone != Zone::Library)
+                    {
+                        self.move_object(id, Zone::Library, true);
+                    }
+                }
                 SearchTo::Graveyard => {
                     let new = self.move_object(id, Zone::Graveyard, true);
                     ctx.created = Some(new);
@@ -28797,6 +28855,10 @@ impl GameState {
                         for e in effects {
                             self.apply_effect(ctx, e);
                         }
+                        // "If a player does, this creature deals damage to
+                        // that player ..." (Sin Prodder): the player who
+                        // did is "that player" for the rest of it.
+                        ctx.trigger_player = Some(p);
                         any = true;
                         break;
                     }
@@ -30840,6 +30902,10 @@ impl GameState {
                 }
             }
             Effect::ExileUntilCard { who, filter } => {
+                // "until you exile a legendary nonland card with lesser mana
+                // value" (Jodah, the Unifier): a relation filled in from the
+                // resolution.
+                let filter = &*self.chosen_filter(filter, ctx);
                 for t in self.recipients(ctx, *who) {
                     let Target::Player(p) = t else {
                         continue;
@@ -34836,6 +34902,12 @@ impl GameState {
                 }
                 self.put_on_bottom_in_order(me, others);
             }
+            PileForm::HandBottom => {
+                for id in chosen {
+                    self.move_object(id, Zone::Hand, false);
+                }
+                self.put_on_bottom_in_order(me, rest);
+            }
             // "onto the battlefield under your control and the rest into
             // their owners' graveyards".
             PileForm::ExiledToBattlefield => {
@@ -34961,6 +35033,17 @@ impl GameState {
             // (Portent of Calamity): those still in exile and not chosen
             // to be cast as the resolution finishes (CR 608.2g).
             CardSet::RestOfExiled => self.rest_of_exiled(),
+            CardSet::OtherExiled => self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                log.moved
+                    .iter()
+                    .filter(|m| m.is(crate::card::ThisWay::Exiled))
+                    .map(|m| m.new)
+                    .filter(|id| {
+                        Some(*id) != ctx.created
+                            && self.objects.get(*id).is_some_and(|o| o.zone == Zone::Exile)
+                    })
+                    .collect()
+            }),
         };
         let mut cards = cards;
         if random {
@@ -34976,7 +35059,7 @@ impl GameState {
             // their library.
             if !matches!(
                 what,
-                CardSet::It | CardSet::ItUnlessCast | CardSet::RestOfExiled
+                CardSet::It | CardSet::ItUnlessCast | CardSet::RestOfExiled | CardSet::OtherExiled
             ) && o.zone != Zone::Library
             {
                 continue;
@@ -35041,7 +35124,9 @@ impl GameState {
                 }
                 // "Put the exiled cards not cast this way on the bottom of
                 // your library in a random order." (Collected Conjuring).
-                CardDest::LibraryBottom if what == CardSet::RestOfExiled => {
+                CardDest::LibraryBottom
+                    if matches!(what, CardSet::RestOfExiled | CardSet::OtherExiled) =>
+                {
                     if from == Zone::Library {
                         continue;
                     }

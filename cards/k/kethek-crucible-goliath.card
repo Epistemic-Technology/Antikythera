@@ -1,0 +1,7 @@
+card "Kethek, Crucible Goliath" {
+  oracle_id 26747bdc-6bd4-4218-ae83-bd46c7668880
+  cost {2}{B}{R}
+  type Legendary Creature — Phyrexian Beast
+  pt 4/4
+  triggered at beginning of your end step: you may sacrifice 1 other creature chosen; if you do, reveal until nonlegendary creature card with lesser mana value than sacrificed, put it onto battlefield then put the rest on bottom of library random
+}
