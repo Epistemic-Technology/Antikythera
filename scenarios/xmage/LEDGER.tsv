@@ -2056,7 +2056,7 @@ multiplayer	cards/continuous/PlayerLeavesGameTest.java	PlayerLeavesGameTest.test
 pass	cards/continuous/PraetorsGraspTest.java	PraetorsGraspTest.test_SimpleCast	
 pass	cards/continuous/PsychicIntrusionTest.java	PsychicIntrusionTest.testCastFromExile	
 multiplayer	cards/continuous/SerraAscendantTest.java	SerraAscendantTest.testSilence	multiplayer
-known-issue	cards/continuous/SetBasePTSourceTest.java	SetBasePTSourceTest.testCDAsetPT	A search by power or toughness ignores a characteristic-defining ability (ran: copies of "Enigma Drake" in A's Hand is 0, expected 1)
+pass	cards/continuous/SetBasePTSourceTest.java	SetBasePTSourceTest.testCDAsetPT	
 pass	cards/continuous/SetBasePTSourceTest.java	SetBasePTSourceTest.testLayer7b	
 pass	cards/continuous/SetBasePTSourceTest.java	SetBasePTSourceTest.testSvogthos	
 uncovered	cards/continuous/SetBasePTSourceTest.java	SetBasePTSourceTest.testSuturedGhoul	uncovered card: Sutured Ghoul
@@ -6101,7 +6101,7 @@ internals	cards/single/plc/ChronozoaTest.java	ChronozoaTest.testDuplicationEffec
 internals	cards/single/plc/ChronozoaTest.java	ChronozoaTest.testChronozoaDestroyedWithTimeCounters	internals: raw Java
 pass	cards/single/plc/WildPairTest.java	WildPairTest.testSerpentShimmerer	
 pass	cards/single/plc/WildPairTest.java	WildPairTest.testShimmererCourser	
-known-issue	cards/single/plc/WildPairTest.java	WildPairTest.testMemniteMaro	A search by power or toughness ignores a characteristic-defining ability (ran: copies of "Maro" in A's Battlefield is 0, expected 1)
+pass	cards/single/plc/WildPairTest.java	WildPairTest.testMemniteMaro	
 uncovered	cards/single/pls/PlaneswalkersMischiefTest.java	PlaneswalkersMischiefTest.testReturnsExiledCardToHand	uncovered card: Planeswalker's Mischief; activateAbility source: 0 match(es) for "{3}{U}: Target opponent reveals"
 uncovered	cards/single/rav/FlickerformTest.java	FlickerformTest.test_ReturnWithAuras	uncovered card: Flickerform; activateAbility source: 0 match(es) for "{2}{W}{W}: Exile"
 uncovered	cards/single/rav/FlickerformTest.java	FlickerformTest.test_ReturnWithAuras_ModalDoubleFacedAura	uncovered card: Flickerform; activateAbility source: 0 match(es) for "{2}{W}{W}: Exile"

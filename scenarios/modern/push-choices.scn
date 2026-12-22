@@ -268,7 +268,6 @@ scenario "Talara's Bane: a red creature card can't be chosen" {
 
 # Ruling: the toughness is read while the card is in the hand.
 scenario "Talara's Bane: Maro's toughness counts the hand it is in" {
-  skip "a characteristic-defining ability isn't read outside the battlefield (KNOWN-ISSUES)"
   battlefield A: 2 "Swamp"
   hand A: "Talara's Bane"
   hand B: "Maro", "Island", "Island"

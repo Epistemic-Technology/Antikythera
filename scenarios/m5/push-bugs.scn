@@ -1,0 +1,199 @@
+# Faults found by the Modern push in cards that already had files.
+
+# --- Lifelink: one source's simultaneous damage is one life gain (CR
+# 120.3f, 510.2, 702.15b).
+
+scenario "a lifelink trampler's damage to a blocker and the player is one life gain" {
+  battlefield A: "Ajani's Pridemate", "Spark Trooper"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spark Trooper"
+  turn 1 B: block "Spark Trooper" with "Grizzly Bears"
+  turn 1 A: assign "Spark Trooper" to "Grizzly Bears" 2, player B 4
+  run_to turn 1 postcombat_main
+  assert life A 26
+  assert life B 16
+  assert counters "Ajani's Pridemate" +1/+1 1
+}
+
+scenario "a lifelink attacker blocked by two creatures gains life once" {
+  battlefield A: "Ajani's Pridemate", "Spark Trooper"
+  battlefield B: 2 "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spark Trooper"
+  turn 1 B: block "Spark Trooper" with "Grizzly Bears"
+  turn 1 B: block "Spark Trooper" with "Grizzly Bears"
+  turn 1 A: assign "Spark Trooper" to "Grizzly Bears" 3, "Grizzly Bears" 3
+  run_to turn 1 postcombat_main
+  assert life A 26
+  assert life B 20
+  assert graveyard B contains 2 "Grizzly Bears"
+  assert counters "Ajani's Pridemate" +1/+1 1
+}
+
+scenario "a gain-plus-one replacement applies once to a lifelink trampler's damage" {
+  battlefield A: "Angel of Vitality", "Spark Trooper"
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Spark Trooper"
+  turn 1 B: block "Spark Trooper" with "Grizzly Bears"
+  turn 1 A: assign "Spark Trooper" to "Grizzly Bears" 2, player B 4
+  run_to turn 1 postcombat_main
+  assert life A 27
+}
+
+scenario "two lifelink attackers are two life gains" {
+  battlefield A: "Ajani's Pridemate", "Vampire Nighthawk", "Spark Trooper"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Vampire Nighthawk", "Spark Trooper"
+  run_to turn 1 postcombat_main
+  assert life A 28
+  assert counters "Ajani's Pridemate" +1/+1 2
+}
+
+# Firesong and Sunspeaker gives Arc Trail lifelink: its damage to two
+# targets at once is one gain.
+scenario "a lifelink spell's damage to two targets is one life gain" {
+  battlefield A: "Ajani's Pridemate", "Firesong and Sunspeaker", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Arc Trail"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Arc Trail" targeting "Grizzly Bears", player B
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert life B 19
+  assert counters "Ajani's Pridemate" +1/+1 1
+}
+
+# --- Scry and surveil of more than four cards (CR 701.18a, 701.42a).
+
+scenario "scry 5 can put the fifth card on the bottom" {
+  battlefield A: 7 "Forest"
+  hand A: "Nissa's Revelation"
+  library A: "Forest", "Island", "Plains", "Swamp", "Mountain", "Grizzly Bears", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa's Revelation"
+  turn 1 A: scry "Forest", "Island", "Plains", "Swamp", "Mountain"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Wastes"
+}
+
+scenario "scry 5 keeping every card orders them" {
+  battlefield A: 7 "Forest"
+  hand A: "Nissa's Revelation"
+  library A: "Forest", "Island", "Plains", "Swamp", "Grizzly Bears", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa's Revelation"
+  turn 1 A: scry none
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life A 22
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Forest"
+}
+
+scenario "scry 5 unscripted keeps the order" {
+  battlefield A: 7 "Forest"
+  hand A: "Nissa's Revelation"
+  library A: "Forest", "Island", "Plains", "Swamp", "Grizzly Bears", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa's Revelation"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert hand A count 0
+  assert library A count 6
+}
+
+scenario "surveil 3 with Enhanced Surveillance looks at five cards" {
+  battlefield A: "Enhanced Surveillance", 3 "Island", 2 "Swamp"
+  hand A: "Connive // Concoct"
+  library A: "Forest", "Island", "Plains", "Swamp", "Grizzly Bears", "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Concoct"
+  turn 1 A: surveil "Forest", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Forest"
+  assert library A count 4
+}
+
+# --- Pick the Brain: with delirium and no card exiled, the library is
+# still searched and shuffled (ruling).
+
+scenario "Pick the Brain with delirium and only lands revealed still shuffles" {
+  battlefield A: 3 "Swamp", "Cosi's Trickster"
+  hand A: "Pick the Brain"
+  graveyard A: "Ornithopter", "Island", "Opt", "Grizzly Bears"
+  hand B: "Island", "Forest"
+  library B: "Lightning Bolt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pick the Brain" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B count 0
+  assert hand B count 2
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+scenario "Pick the Brain without delirium and only lands revealed doesn't shuffle" {
+  battlefield A: 3 "Swamp", "Cosi's Trickster"
+  hand A: "Pick the Brain"
+  hand B: "Island", "Forest"
+  library B: "Lightning Bolt", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Pick the Brain" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Cosi's Trickster" +1/+1 0
+}
+
+# --- A once-each-turn granted trigger from a new granter is a new ability
+# (Cursed Wombat ruling).
+
+scenario "Cursed Wombat that leaves and returns grants a trigger that may trigger again" {
+  battlefield A: "Cursed Wombat", "Grizzly Bears", "Plains", 2 "Forest"
+  hand A: 2 "Battlegrowth", "Ephemerate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Ephemerate" targeting "Cursed Wombat"
+  turn 1 A: wait
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 4
+}
+
+scenario "Cursed Wombat's granted trigger still triggers once a turn" {
+  battlefield A: "Cursed Wombat", "Grizzly Bears", 2 "Forest"
+  hand A: 2 "Battlegrowth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 3
+}
+
+# --- A granted ability's count is the granting card's, not one of the
+# receiving card's own (Krenko's own count is the Goblins it controls).
+
+scenario "Varolz's granted scavenge counts the scavenged card's power" {
+  battlefield A: "Varolz, the Scar-Striped", 4 "Mountain"
+  graveyard A: "Krenko, Mob Boss"
+  turn 1 A: activate "Krenko, Mob Boss" targeting "Varolz, the Scar-Striped"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Krenko, Mob Boss"
+  assert counters "Varolz, the Scar-Striped" +1/+1 3
+}
+
+scenario "Pontiff of Blight's granted extort gains the life lost" {
+  battlefield A: "Pontiff of Blight", "Krenko, Mob Boss", "Raging Goblin", 3 "Plains"
+  hand A: "Savannah Lions"
+  turn 1 A: cast "Savannah Lions"
+  turn 1 A: decline "Pontiff of Blight"
+  turn 1 A: decline "Raging Goblin"
+  turn 1 A: accept "Krenko, Mob Boss"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert life A 21
+}

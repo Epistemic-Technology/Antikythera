@@ -16,8 +16,8 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 188 |
-| 3. The engine chooses for the player | 48 |
+| 2. Wrong in a specific interaction | 185 |
+| 3. The engine chooses for the player | 49 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 131 |
@@ -338,12 +338,6 @@ touch the most played cards come first.
 - **Thousand-Year Storm miscounts in an edge case.** The "cast before it this
   turn" count has an edge case with spells cast while its trigger is on the
   stack.
-- **A once-each-turn granted trigger from a new source shares the old
-  one's count.** "This ability triggers only once each turn." is counted per
-  object and ability (`count_trigger`), scaled by how many instances the
-  object has now. A Cursed Wombat that leaves and returns, or one replaced
-  by another, in the same turn grants a new ability (ruling) that may
-  trigger again, but the engine finds the old one's trigger already counted.
 
 ### Replacement and prevention
 
@@ -422,13 +416,14 @@ touch the most played cards come first.
   removes it.
 - **"Until end of combat" made outside combat lasts to the end of the turn's
   next combat.**
-- **A search by power or toughness ignores a characteristic-defining
-  ability.** Rootless Yew does not find Enigma Drake, nor Wild Pair Maro:
-  their power in the library is read as printed (CR 604.3).
-  `SetBasePTSourceTest`, `WildPairTest`. Likewise a count of a card's
-  toughness in a hand or graveyard: Talara's Bane gains 0 life for Maro
-  rather than the cards in that hand (its ruling: read while the card is
-  in the hand; `scenarios/modern/push-choices.scn`, skipped).
+- **A card off the battlefield gets its characteristic-defining power and
+  toughness as if entering.** `layers::off_battlefield_pt` runs a layer
+  pass to layer 7a with the card judged as it would enter (CR 604.3 has the
+  ability work in every zone, and only it), so a battlefield effect that
+  would apply to the card on the battlefield applies to it first: under
+  Humility a Tarmogoyf in a graveyard or library has lost the ability and
+  has its printed power. Inside a layer pass such a card has its printed
+  values.
 - **Nighthawk Scavenger's power outside the battlefield is 1, not 1 plus the
   count.** The printed "1+*" is read as 1 by the gate, and its `cda power plus
   1 ...` counts the 1 too (CR 604.3). No card or scenario depends on it.
@@ -533,19 +528,11 @@ touch the most played cards come first.
 
 ### Zones and hidden information
 
-- **Scry and surveil look at no more than four cards.**
-  `scry_or_surveil` cuts the count to four (`.min(4)`), so "scry 5", a
-  "scry X" with X of five or more, and a surveil 3 under Enhanced
-  Surveillance (five cards) show the player only the top four.
 - **A multi-card return from a graveyard to the battlefield moves the cards
   one at a time.** An Aura chosen later in the same effect could attach to a
   creature returned earlier in it, which CR 303.4f forbids (they enter
   together). No card with a file reaches this; Eerie Ultimatum waits on
   it.
-- **Pick the Brain's delirium search doesn't shuffle when no card was
-  exiled.** With no nonland card in the revealed hand, `same name as that
-  exiled card ... from its controller zones` names no card, so the library is
-  neither searched nor shuffled; the ruling has it searched and shuffled.
 - **"An Aura card that could enchant that creature" ignores protection.**
   Sovereigns of Lost Alara's search (`SearchMore::could_enchant`) checks the
   Aura's enchant ability only, so a blue Aura can be found for a creature
@@ -747,12 +734,13 @@ touch the most played cards come first.
 
 ### Players and life
 
-- **Lifelink damage to several recipients at once is several life gains.**
-  `deal_damage` gains life per recipient, so a lifelink creature dealing
-  combat damage to two blockers puts two counters on Ajani's Pridemate, and a
-  red and white spell dealing damage to two targets with one "deals" triggers
-  Firesong and Sunspeaker twice; the rulings make one source's simultaneous
-  damage one life-gain event (CR 120.3f).
+- **A lifelink source's damage in two instructions in a row is one life
+  gain.** Damage instructions next to each other in a resolution are taken
+  as one ("deals 2 damage to any target and 1 damage to another target",
+  `apply_effects`), so two sentences that each deal damage ("~ deals 2
+  damage to target creature. ~ deals 2 damage to you.") gain life once for
+  a lifelink source; dealt one after the other, they are two gains (CR
+  120.3f, 608.2c). No card with a file is known to reach it.
 - **A long-ago draw from an empty library still loses the game.**
   `drew_from_empty_library` is cleared only by `lose_instead` (Exquisite
   Archangel), so once Platinum Angel is gone an old empty draw loses; CR
@@ -991,6 +979,11 @@ hand first.
   of target opponent` (Unmoored Ego, The Rise of Sozin) exiles the first four
   found, hand, then library, then graveyard; the player should choose which,
   and may choose fewer.
+- **A scry or surveil of up to four cards keeps the order of the cards.**
+  Its one decision lists the subsets that go down (`scry_down`): those kept
+  stay on top, and a scry's go to the bottom, in the order they were; CR
+  701.18a and 701.42a let the player order both. Of five or more the
+  player orders them.
 - **Rowan's Grim Search puts the two cards back on top in the order they
   were.** The player should choose the order, as in the other "any order"
   digs.

@@ -430,18 +430,72 @@ impl GameState {
         let crate::card::TurnLimit::Triggers(n) = limit else {
             return true;
         };
-        let times = self.limited_this_turn.iter().filter(|k| **k == key).count();
         // Each instance of the ability counts its own (two Cursed Wombats
         // give each permanent two abilities, each triggering once a turn).
         let instances = self
             .characteristics(source)
             .map_or(1, |c| c.abilities.iter().filter(|a| **a == ability).count())
             .max(1);
+        // A granted one is counted by its granter: a new granter's is a
+        // new ability.
+        let granters = self.limit_granters(source, ability);
+        if !granters.is_empty() {
+            for g in granters.into_iter().take(instances) {
+                let times = self
+                    .limited_granted_this_turn
+                    .iter()
+                    .filter(|k| **k == (source, ability, g))
+                    .count();
+                if times < usize::from(n) {
+                    self.limited_granted_this_turn.push((source, ability, g));
+                    return true;
+                }
+            }
+            return false;
+        }
+        let times = self.limited_this_turn.iter().filter(|k| **k == key).count();
         if times >= usize::from(n) * instances {
             return false;
         }
         self.limited_this_turn.push(key);
         true
+    }
+
+    /// The permanents whose static abilities grant `source` the limited
+    /// triggered ability `ability` ("Permanents you control have '...
+    /// This ability triggers only once each turn.'", Cursed Wombat), oldest
+    /// first; none when `source` has it of its own. Only for an ability
+    /// limited each turn, as it triggers.
+    #[cold]
+    #[inline(never)]
+    fn limit_granters(&self, source: ObjId, ability: AbilityId) -> SmallVec<[ObjId; 2]> {
+        let Some(o) = self.objects.get(source) else {
+            return SmallVec::new();
+        };
+        if self.pool.get(o.def).ability_ids.contains(&ability)
+            || self.pool.get(o.card).ability_ids.contains(&ability)
+        {
+            return SmallVec::new();
+        }
+        let Some(c) = self.characteristics(source) else {
+            return SmallVec::new();
+        };
+        let ctl = o.controller;
+        self.battlefield
+            .iter()
+            .copied()
+            .filter(|g| {
+                let gc = self.objects[*g].controller;
+                self.characteristics(*g).is_some_and(|gch| {
+                    gch.abilities.iter().any(|s| {
+                        matches!(self.pool.ability(*s), AbilityDef::Static(st)
+                            if st.parts.contains(&crate::card::Modification::AddAbility(ability))
+                                && st.affected.matches(source, ctl, &c, Some(*g), Some(gc))
+                                && self.status_ok(&st.affected, source))
+                    })
+                })
+            })
+            .collect()
     }
 
     /// Delayed triggered abilities waiting for the beginning of `step`

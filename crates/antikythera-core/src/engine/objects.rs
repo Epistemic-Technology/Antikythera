@@ -1548,7 +1548,7 @@ impl GameState {
                 // a name is the source's.
                 f.is_none_or(|f| {
                     let o = &self.objects[**id];
-                    let c = self.base_characteristics(o);
+                    let c = self.zone_characteristics(**id, o);
                     f.matches(**id, o.owner, &c, source, Some(you))
                 })
             })
@@ -1573,7 +1573,7 @@ impl GameState {
             .filter(|id| self.objects[**id].kind != crate::state::ObjKind::Token)
             .map(|id| {
                 let o = &self.objects[*id];
-                let c = self.base_characteristics(o);
+                let c = self.zone_characteristics(*id, o);
                 if f.is_some_and(|f| !f.matches(*id, o.owner, &c, source, Some(you)))
                     || o.marks & crate::state::OBJ_FACE_DOWN_EXILE != 0
                 {
@@ -1590,7 +1590,7 @@ impl GameState {
     fn card_matches(&self, id: ObjId, f: Option<&crate::card::ObjFilter>, you: PlayerId) -> bool {
         f.is_none_or(|f| {
             let o = &self.objects[id];
-            let c = self.base_characteristics(o);
+            let c = self.zone_characteristics(id, o);
             f.matches(id, o.owner, &c, None, Some(you))
         })
     }
@@ -1608,7 +1608,7 @@ impl GameState {
             if o.exiled_face_down() {
                 continue;
             }
-            let c = self.base_characteristics(o);
+            let c = self.zone_characteristics(id, o);
             match count {
                 CountExpr::ExiledStat(Stat::Power) => sum += i64::from(c.power()),
                 CountExpr::ExiledStat(Stat::Toughness) => sum += i64::from(c.toughness()),
@@ -3114,9 +3114,49 @@ impl GameState {
             }
         }
         if lifelink && let Some(c) = controller {
-            let was = self.life_source.replace(source);
-            self.gain_life(c, amount);
-            self.life_source = was;
+            // Damage dealt at the same time by one source is one life
+            // gain for its total (CR 120.3f): two blockers, or a blocker
+            // and the player trampled over, gain once.
+            if let Some(batch) = &mut self.lifelink_batch {
+                if let Some(e) = batch.iter_mut().find(|e| e.0 == source && e.1 == c) {
+                    e.2 = e.2.saturating_add(amount);
+                } else {
+                    batch.push((source, c, amount));
+                }
+            } else {
+                self.lifelink_gain(source, c, amount);
+            }
+        }
+    }
+
+    /// The life a lifelink source's damage gains its controller (CR
+    /// 702.15b), with the source known to "whenever a ... spell causes you
+    /// to gain life".
+    fn lifelink_gain(&mut self, source: ObjId, c: PlayerId, amount: u32) {
+        let was = self.life_source.replace(source);
+        self.gain_life(c, amount);
+        self.life_source = was;
+    }
+
+    /// Begin damage dealt at the same time (`GameState::lifelink_batch`):
+    /// whether this call began it, for `end_simultaneous_damage`.
+    pub(super) fn begin_simultaneous_damage(&mut self) -> bool {
+        if self.lifelink_batch.is_some() {
+            return false;
+        }
+        self.lifelink_batch = Some(Vec::new());
+        true
+    }
+
+    /// The damage begun by `begin_simultaneous_damage` is done: each
+    /// lifelink source's controller gains its total, one event a source.
+    pub(super) fn end_simultaneous_damage(&mut self, began: bool) {
+        if !began {
+            return;
+        }
+        let batch = self.lifelink_batch.take().unwrap_or_default();
+        for (source, c, amount) in batch {
+            self.lifelink_gain(source, c, amount);
         }
     }
 
