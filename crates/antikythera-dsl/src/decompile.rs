@@ -4900,7 +4900,7 @@ impl Decompiler<'_> {
                 antikythera_core::card::Replacement::OneOfEach { tokens } => Some(
                     tokens
                         .iter()
-                        .map(|t| self.pool.get(*t).name.to_string())
+                        .map(|t| self.pool.get(*t).name.clone())
                         .collect::<Vec<_>>()
                         .join("\n"),
                 ),

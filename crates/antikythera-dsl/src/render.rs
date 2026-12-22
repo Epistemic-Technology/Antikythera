@@ -35634,8 +35634,12 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 [a, b, c] => format!("{a}, {b}, or {c}"),
                 _ => names.join(" or "),
             };
-            let a = if list.starts_with(['A', 'E', 'I', 'O', 'U']) { "an" } else { "a" };
-            format!("If you would create {a} {list} token, instead create one of each.")
+            let article = if list.starts_with(['A', 'E', 'I', 'O', 'U']) {
+                "an"
+            } else {
+                "a"
+            };
+            format!("If you would create {article} {list} token, instead create one of each.")
         }
         // "The first time you would create one or more tokens each turn,
         // you may instead create that many tokens that are copies of
@@ -36169,11 +36173,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         }
         // "If Darigaaz would die, instead exile it with three egg counters
         // on it." (Darigaaz Reincarnated).
-        (Replaces::Dies { to }, Outcome::ExileWithCounters(kind, n)) => {
+        (Replaces::Dies { to }, Outcome::ExileWithCounters(kind, count)) => {
             let who = affects_to(to, ctx);
             format!(
                 "If {who} would die, instead exile it with {} on it.",
-                counters(Num::N(*n), *kind)
+                counters(Num::N(*count), *kind)
             )
         }
         (Replaces::Dies { to }, Outcome::Instead(zone)) => {

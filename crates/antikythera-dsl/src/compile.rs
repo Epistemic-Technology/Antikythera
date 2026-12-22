@@ -11770,7 +11770,11 @@ impl Compiler<'_> {
             Affects::This => CoreAffects::This,
             Affects::You => CoreAffects::You,
             Affects::Players(w) => CoreAffects::Players(*w),
-            Affects::Objects(f) => CoreAffects::Objects(self.filter(f)),
+            // "each creature and each player": the creatures here, the
+            // players' shields made beside them (`Effect::CreateReplacement`).
+            Affects::Objects(f) | Affects::EachAndPlayers(f) => {
+                CoreAffects::Objects(self.filter(f))
+            }
             Affects::YouAnd(f) | Affects::YouAndOr(f) | Affects::YouOr(f) => {
                 CoreAffects::YouAnd(self.filter(f))
             }
@@ -11797,7 +11801,6 @@ impl Compiler<'_> {
             Affects::DamagedByThis => CoreAffects::PermanentsDamagedThisWay,
             Affects::ThatPlayerAnd => CoreAffects::TriggerPlayerAnd,
             // Split by `Effect::CreateReplacement` into two shields.
-            Affects::EachAndPlayers(f) => CoreAffects::Objects(self.filter(f)),
             Affects::Except(f) => CoreAffects::Except(self.filter(f)),
         }
     }

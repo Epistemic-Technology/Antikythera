@@ -33509,6 +33509,26 @@ impl P {
         Ok(n - 1)
     }
 
+    /// `each creature and each player` (Kitsune Palliator); the position
+    /// is restored when it isn't that.
+    fn each_and_players(&mut self) -> Option<Affects> {
+        if !self.at_word("each")
+            || self.at_words(&["each", "opponent"])
+            || self.at_words(&["each", "player"])
+        {
+            return None;
+        }
+        let at = self.pos;
+        self.pos += 1;
+        if let Ok(f) = self.filter()
+            && self.eat_words(&["and", "each", "player"])
+        {
+            return Some(Affects::EachAndPlayers(f));
+        }
+        self.pos = at;
+        None
+    }
+
     fn affects(&mut self) -> R<Affects> {
         if self.at_words(&["any", "target"]) {
             return match self.recipient()? {
@@ -33564,19 +33584,8 @@ impl P {
         if self.eat_word("you") {
             return Ok(Affects::You);
         }
-        // `each creature and each player` (Kitsune Palliator).
-        if self.at_word("each")
-            && !self.at_words(&["each", "opponent"])
-            && !self.at_words(&["each", "player"])
-        {
-            let at = self.pos;
-            self.pos += 1;
-            if let Ok(f) = self.filter()
-                && self.eat_words(&["and", "each", "player"])
-            {
-                return Ok(Affects::EachAndPlayers(f));
-            }
-            self.pos = at;
+        if let Some(a) = self.each_and_players() {
+            return Ok(a);
         }
         if self.eat_words(&["each", "opponent"]) || self.eat_words(&["an", "opponent"]) {
             return Ok(Affects::Players(Who::Opponents));
