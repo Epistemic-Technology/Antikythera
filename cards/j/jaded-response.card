@@ -1,0 +1,6 @@
+card "Jaded Response" {
+  oracle_id 23917517-7561-45b3-b156-77cd2f340466
+  cost {1}{U}
+  type Instant
+  spell: counter target spell if target 1 is that shares color with creature you control
+}

@@ -3766,6 +3766,17 @@ impl<'a> Ctx<'a> {
                 );
                 format!("{first} and {rest} that share a creature type with it")
             }
+            // "that creature and each other creature you control that
+            // shares a creature type with it" (Holy Frazzle-Cannon).
+            Recipient::TriggeringAnd(i) => self.card.groups.get(usize::from(i)).map_or_else(
+                || "that creature".to_string(),
+                |f| {
+                    format!(
+                        "that creature and each {}",
+                        filter_phrase(f, self.card, false)
+                    )
+                },
+            ),
             Recipient::YouAndTarget(a) => format!("you and {}", self.obj(Recipient::Target(a))),
             Recipient::YouAnd(i) => match self.card.groups.get(usize::from(i)) {
                 // "you and each permanent you control" (Faith's Shield).
@@ -3987,6 +3998,7 @@ impl<'a> Ctx<'a> {
                 format!("{phrase} attached to that {}", self.target_noun[n])
             }
             Some(AttachedRef::TriggeringObject) => format!("{phrase} attached to that creature"),
+            Some(AttachedRef::Targets) => format!("{phrase} attached to them"),
             _ => match f.blocked_with.as_ref() {
                 // "creatures blocking or blocked by target creature",
                 // "creatures that were blocked by that creature this
@@ -4652,6 +4664,7 @@ impl<'a> Ctx<'a> {
                 | Recipient::EachChosenTargets(..)
                 | Recipient::TargetAnd(..)
                 | Recipient::AttachedAnd(_)
+                | Recipient::TriggeringAnd(_)
                 | Recipient::YouAnd(_)
                 | Recipient::YouAndTarget(_)
                 | Recipient::SourceAndTarget(_)
@@ -5250,9 +5263,10 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             AttachedRef::Source => format!("{p} attached to {}", it_obj(card)),
             AttachedRef::Host => format!("{p} attached to it"),
             AttachedRef::You => format!("{p} attached to you"),
-            AttachedRef::Target(_) | AttachedRef::ThatTarget(_) | AttachedRef::TriggeringObject => {
-                p
-            }
+            AttachedRef::Target(_)
+            | AttachedRef::ThatTarget(_)
+            | AttachedRef::TriggeringObject
+            | AttachedRef::Targets => p,
         };
     }
     let Some(alt) = &f.or else {
@@ -6878,6 +6892,7 @@ fn stat_name(s: antikythera_core::card::Stat) -> &'static str {
 /// " named ~", " not named ~" (CR 201.4b: the card's own name), and the
 /// relations to a target outside a recipient that names it (" with the
 /// same name as it").
+#[allow(clippy::too_many_lines)]
 fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     // "a creature named Keimi" (a token's name).
     if let Some(n) = &f.named_card {
@@ -6903,6 +6918,10 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             if plural_form { "share" } else { "shares" }
         ),
         Some(SameRef::LesserPower) => " with lesser power".to_string(),
+        Some(SameRef::PowerAtMostTarget(_)) => {
+            " with power less than or equal to that creature's power".to_string()
+        }
+        Some(SameRef::ManaValueAtMostTarget(_)) => " with equal or lesser mana value".to_string(),
         Some(SameRef::GreaterPower) => " with greater power".to_string(),
         Some(SameRef::ItsColors) => " of its colors".to_string(),
         Some(SameRef::LesserManaValue | SameRef::LesserManaValueThanSacrificed) => {
@@ -6930,6 +6949,33 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             " that {} a card type with the sacrificed permanent",
             if plural_form { "share" } else { "shares" }
         ),
+        Some(SameRef::Shares(what, obj, neg)) => {
+            use crate::ast::{ShareObj, ShareWhat};
+            let what = match what {
+                ShareWhat::Color => "a color",
+                ShareWhat::CardType => "a card type",
+                ShareWhat::PermanentType => "a permanent type",
+                ShareWhat::CreatureType => "a creature type",
+            };
+            let obj = match obj {
+                ShareObj::Equipped => "equipped creature".to_string(),
+                ShareObj::Enchanted => "enchanted creature".to_string(),
+                ShareObj::SacrificedCreature => "the sacrificed creature".to_string(),
+                ShareObj::This => this_ref(card),
+                ShareObj::It => "it".to_string(),
+                ShareObj::ThatCreature => "that creature".to_string(),
+                ShareObj::YouControl(false) => "a creature you control".to_string(),
+                ShareObj::YouControl(true) => "a legendary creature you control".to_string(),
+                ShareObj::TopCard => "that card".to_string(),
+            };
+            let verb = match (neg, plural_form) {
+                (true, true) => "don't share",
+                (true, false) => "doesn't share",
+                (false, true) => "share",
+                (false, false) => "shares",
+            };
+            format!(" that {verb} {what} with {obj}")
+        }
         Some(SameRef::SharePermanentType) => format!(
             " that {} a permanent type",
             if plural_form { "share" } else { "shares" }
@@ -6967,6 +7013,35 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
 /// (in a library or graveyard) as a noun phrase, the name after the noun.
 #[allow(clippy::too_many_lines)] // one clause per quality after the noun
 fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
+    // "a creature card that shares a creature type with the sacrificed
+    // creature and has mana value equal to 1 plus that creature's mana
+    // value" (Pyre of Heroes).
+    if matches!(f.same, Some(SameRef::Shares(..))) {
+        let base = Filter {
+            same: None,
+            ..f.clone()
+        };
+        let head = cards_phrase(&base, card, plural_form);
+        let rel = same_phrase(f, card, plural_form);
+        if let Some(i) = head.find(" with mana value ") {
+            let rest = &head[i + " with ".len()..];
+            let rest = if matches!(
+                f.same,
+                Some(SameRef::Shares(
+                    _,
+                    crate::ast::ShareObj::SacrificedCreature,
+                    _
+                ))
+            ) {
+                rest.replacen("the sacrificed creature's", "that creature's", 1)
+            } else {
+                rest.to_string()
+            };
+            let has = if plural_form { "have" } else { "has" };
+            return format!("{}{rel} and {has} {rest}", &head[..i]);
+        }
+        return format!("{head}{rel}");
+    }
     // `land card or Elf card`: "land card or Elf card".
     if let Some(alt) = &f.or
         && f.alt_card
@@ -7474,6 +7549,36 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
         }) == Filter::default()
     {
         return format!("a card{}", of_chosen(c));
+    }
+    // "a card that shares a creature type with it" (Tajuru Paragon): the
+    // noun first.
+    if matches!(f.same, Some(SameRef::Shares(..))) {
+        let base = Filter {
+            same: None,
+            ..f.clone()
+        };
+        let head = card_filter_a(&base, card);
+        let rel = same_phrase(f, card, false);
+        // "a creature card that shares a creature type with the
+        // sacrificed creature and has mana value equal to 1 plus that
+        // creature's mana value" (Pyre of Heroes).
+        if let Some(i) = head.find(" with mana value ") {
+            let rest = &head[i + " with ".len()..];
+            let rest = if matches!(
+                f.same,
+                Some(SameRef::Shares(
+                    _,
+                    crate::ast::ShareObj::SacrificedCreature,
+                    _
+                ))
+            ) {
+                rest.replacen("the sacrificed creature's", "that creature's", 1)
+            } else {
+                rest.to_string()
+            };
+            return format!("{}{rel} and has {rest}", &head[..i]);
+        }
+        return format!("{head}{rel}");
     }
     // "a legendary card with the same name as a legendary permanent you
     // control": the noun first.
@@ -15465,6 +15570,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 crate::ast::DontWords::Plain if *cant => "can't",
                 crate::ast::DontWords::Plain => "don't",
                 crate::ast::DontWords::Draw => "don't draw a card this way",
+                crate::ast::DontWords::CastIt => "don't cast it",
                 crate::ast::DontWords::PutHand => "don't put a card into your hand this way",
                 crate::ast::DontWords::DidntPutHand => "didn't put a card into your hand this way",
                 crate::ast::DontWords::CantSacrificeCreature => "can't sacrifice a creature",
@@ -16891,8 +16997,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 // `reword`: "... into your hand. Then put the rest on the
                 // bottom of your library in any order." (Ancient Stirrings).
+                // `among`: "... from among those cards and put it into your
+                // hand." (Radagast the Brown).
                 (Some(w), false, true) if *revealing => format!(
-                    "You may reveal {w} from among them and put {it} into your hand. {} {}",
+                    "You may reveal {w} from among {} and put {it} into your hand. {} {}",
+                    if *among { "those cards" } else { "them" },
                     if *reword { "Then put" } else { "Put" },
                     rest("the rest")
                 ),
@@ -27649,6 +27758,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 (TargetTense::Had, _) if let Some((cmp, n)) = mana_value_only => {
                     format!("it had mana value {n}{}", cmp_words(cmp))
+                }
+                // "Counter target spell if it shares a color with a
+                // creature you control." (Jaded Response).
+                (TargetTense::Is, _)
+                    if matches!(f.same, Some(SameRef::Shares(..)))
+                        && (Filter {
+                            same: None,
+                            ..f.clone()
+                        }) == Filter::default() =>
+                {
+                    let rel = same_phrase(f, ctx.card, false);
+                    format!("it {}", rel.trim_start().trim_start_matches("that "))
                 }
                 // "Exile target creature if it has mana value 3 or less."
                 // (Anoint with Affliction).
@@ -41659,6 +41780,18 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 _ => unreachable!("one keyword"),
             }
         }
+        // "Counter target spell if it shares a color with a creature you
+        // control." (Jaded Response).
+        StaticCond::Is(f)
+            if matches!(f.same, Some(SameRef::Shares(..)))
+                && (Filter {
+                    same: None,
+                    ..f.clone()
+                }) == Filter::default() =>
+        {
+            let rel = same_phrase(f, card, false);
+            format!("it {}", rel.trim_start().trim_start_matches("that "))
+        }
         StaticCond::Is(f) => format!("it's {}", is_predicate(f, card)),
         // "If this permanent is an Aura" (Erebos's Emissary).
         // "Then if Jor Kadeen's power is 4 or greater".
@@ -48616,6 +48749,13 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             || gift(a)
             || after_additional(a)
     };
+    // "Tajuru Paragon is also a Cleric, Rogue, Warrior, and Wizard." comes
+    // before its kicker.
+    let also_first = |a: &Ability| {
+        card.kicker.is_some()
+            && matches!(a, Ability::Static { filter, mods, condition: None, .. }
+                if also_subtypes(filter, mods).is_some())
+    };
     // "This spell costs {2} less to cast if evidence was collected." ends
     // the optional additional cost's paragraph.
     let after_optional = |a: &Ability| {
@@ -48730,6 +48870,9 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     if flash_then_cast_only {
         lines.push(keyword_line(card, Keyword::Flash));
         lines.extend(cast_only_text(card));
+    }
+    for a in card.abilities.iter().filter(|a| also_first(a)) {
+        lines.push(ability_text(card, a, lookup));
     }
     if let Some(k) = &card.kicker {
         match &card.kicker2 {
@@ -48921,6 +49064,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             continue;
         }
         if cost_line(&card.abilities[i])
+            || also_first(&card.abilities[i])
             || (i == 0 && tapped_and_doesnt_untap(card, i))
             || graveyard_cast_rider(card, &card.abilities[i])
         {

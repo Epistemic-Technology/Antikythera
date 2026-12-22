@@ -1,0 +1,6 @@
+card "Descendants' Path" {
+  oracle_id ba13cbdb-8043-4c1b-8a85-084c86886ac8
+  cost {2}{G}
+  type Enchantment
+  triggered at beginning of your upkeep: reveal top card; if it is creature that shares creature type with creature you control card, cast free it; if you dont cast it, put it on bottom of library
+}

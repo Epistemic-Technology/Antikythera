@@ -2712,14 +2712,42 @@ fn same_filled<'f>(
     {
         return std::borrow::Cow::Owned(work.state.with_same_of(f, source));
     }
-    let c = source.and_then(|s| work.index.get(&s).map(|wi| work.chars[*wi]));
+    // "Creatures that share a color with equipped creature get +1/+1"
+    // (Konda's Banner): what the source is attached to, as the layers
+    // have it so far.
+    let of = match f.same.map(|s| s.of) {
+        Some(crate::card::SameOf::Host) => source
+            .and_then(|s| work.state.objects.get(s))
+            .and_then(|o| o.attached_to),
+        _ => source,
+    };
+    let c = if f
+        .same
+        .is_some_and(|s| s.of == crate::card::SameOf::TopOfLibrary)
+    {
+        source
+            .and_then(|s| work.state.objects.get(s))
+            .and_then(|o| work.state.player(o.controller).library.last())
+            .map(|t| work.state.base_characteristics(&work.state.objects[*t]))
+    } else {
+        of.and_then(|s| work.index.get(&s).map(|wi| work.chars[*wi]))
+    };
     let name = c.and_then(|c| work.state.name_key(&c));
-    std::borrow::Cow::Owned(f.with_same(
+    let share = f
+        .same
+        .filter(|s| !matches!(s.of, crate::card::SameOf::Target(_)))
+        .and_then(|s| crate::state::creature_share_negate(s.what))
+        .map(|neg| Box::new(crate::card::CreatureShare::of(c.as_ref(), neg)));
+    let mut g = f.with_same(
         name,
         c.map(|c| c.colors).unwrap_or_default(),
         c.map(|c| c.power),
         c.map(|c| c.types).unwrap_or_default(),
-    ))
+    );
+    if share.is_some() {
+        g.creature_share = share;
+    }
+    std::borrow::Cow::Owned(g)
 }
 
 /// The activated abilities `from` names for "has all activated abilities

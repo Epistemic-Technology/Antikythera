@@ -1,0 +1,388 @@
+# Modern cards from the targets-and-filters backlog, second pass
+# (push-2-targets): relations to an object that isn't a target.
+
+scenario "Konda's Banner pumps creatures sharing a color or a creature type with the equipped creature" {
+  battlefield A: "Konda's Banner", 2 "Plains", "Thalia, Guardian of Thraben", "Savannah Lions", "Lightning Mauler", "Grizzly Bears"
+  battlefield B: "Elite Vanguard"
+  turn 1 A: activate "Konda's Banner" targeting "Thalia, Guardian of Thraben"
+  run_to turn 1 postcombat_main
+  # Thalia shares a color and a creature type with itself: +2/+2.
+  assert pt "Thalia, Guardian of Thraben" 4 3
+  assert pt "Savannah Lions" 3 2
+  assert pt "Lightning Mauler" 3 2
+  assert pt "Grizzly Bears" 2 2
+  # A white Human Soldier: still +1/+1 from each, +2/+2 in all.
+  assert pt "Elite Vanguard" 4 3
+}
+
+scenario "Konda's Banner's equip can target a nonlegendary creature but doesn't attach" {
+  battlefield A: "Konda's Banner", 2 "Plains", "Savannah Lions"
+  turn 1 A: activate "Konda's Banner" targeting "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert pt "Savannah Lions" 2 1
+}
+
+scenario "Konda's Banner unattached pumps nothing" {
+  battlefield A: "Konda's Banner", "Thalia, Guardian of Thraben", "Savannah Lions"
+  run_to turn 1 precombat_main
+  assert pt "Thalia, Guardian of Thraben" 2 1
+  assert pt "Savannah Lions" 2 1
+}
+
+scenario "Tajuru Paragon kicked puts a card sharing one of its creature types into the hand" {
+  battlefield A: 5 "Forest"
+  hand A: "Tajuru Paragon"
+  library A: "Hill Giant", "Prodigal Sorcerer", "Grizzly Bears", "Forest", "Forest", "Forest", "Coral Merfolk"
+  turn 1 A: cast "Tajuru Paragon" kicked
+  turn 1 A: choose "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  # A Wizard: one of the types it is also.
+  assert hand A contains "Prodigal Sorcerer"
+  assert library A contains "Hill Giant"
+  assert library A contains "Coral Merfolk"
+}
+
+scenario "Tajuru Paragon kicked finds nothing without a card sharing a creature type" {
+  battlefield A: 5 "Forest"
+  hand A: "Tajuru Paragon"
+  library A: "Hill Giant", "Grizzly Bears", "Forest", "Forest", "Forest", "Coral Merfolk"
+  turn 1 A: cast "Tajuru Paragon" kicked
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A contains "Hill Giant"
+}
+
+scenario "Tajuru Paragon unkicked reveals nothing" {
+  battlefield A: 5 "Forest"
+  hand A: "Tajuru Paragon"
+  library A: "Prodigal Sorcerer", "Forest"
+  turn 1 A: cast "Tajuru Paragon"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Cloudstone Curio returns another permanent sharing a permanent type with the one that entered" {
+  battlefield A: "Cloudstone Curio", "Grizzly Bears", "Forest"
+  hand A: "Llanowar Elves"
+  turn 1 A: cast "Llanowar Elves"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A contains "Forest"
+}
+
+scenario "Cloudstone Curio can't return the permanent that entered" {
+  battlefield A: "Cloudstone Curio", "Forest"
+  hand A: "Llanowar Elves"
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A contains "Forest"
+  assert hand A count 0
+}
+
+scenario "Cloudstone Curio doesn't trigger on an artifact" {
+  battlefield A: "Cloudstone Curio", "Ornithopter"
+  hand A: "Memnite"
+  turn 1 A: cast "Memnite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A contains "Memnite"
+}
+
+scenario "Cloudstone Curio returns a land when a land enters" {
+  battlefield A: "Cloudstone Curio", "Plains", "Grizzly Bears"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: choose "Plains"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Plains"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Ringsight finds a card sharing a color with a legendary creature you control" {
+  battlefield A: "Isamaru, Hound of Konda", "Island", "Island", "Swamp"
+  hand A: "Ringsight"
+  library A: "Grizzly Bears", "Savannah Lions", "Coral Merfolk"
+  turn 1 A: cast "Ringsight"
+  turn 1 A: choose "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Savannah Lions"
+}
+
+scenario "Ringsight finds nothing that shares no color with a legendary creature" {
+  battlefield A: "Isamaru, Hound of Konda", "Island", "Island", "Swamp"
+  hand A: "Ringsight"
+  library A: "Grizzly Bears", "Coral Merfolk"
+  turn 1 A: cast "Ringsight"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Ringsight's Ring-bearer is legendary, so its color counts" {
+  battlefield A: "Savannah Lions", "Island", "Island", "Swamp"
+  hand A: "Ringsight"
+  library A: "Grizzly Bears", "Elite Vanguard"
+  turn 1 A: cast "Ringsight"
+  turn 1 A: choose "Elite Vanguard"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Elite Vanguard"
+}
+
+scenario "Radagast the Brown finds a creature card sharing no creature type with your creatures" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  hand A: "Radagast the Brown"
+  library A: "Prodigal Sorcerer", "Grizzly Bears", "Hill Giant", "Coral Merfolk", "Forest"
+  turn 1 A: cast "Radagast the Brown"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  # The fifth card wasn't looked at: X is Radagast's mana value, 4.
+  assert library A contains "Coral Merfolk"
+}
+
+scenario "Radagast the Brown can't take a creature card sharing a type with a creature you control" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  hand A: "Radagast the Brown"
+  library A: "Prodigal Sorcerer", "Grizzly Bears", "Forest", "Forest", "Hill Giant"
+  turn 1 A: cast "Radagast the Brown"
+  run_to turn 1 postcombat_main
+  # A Wizard like Radagast, a Bear like the Bears; the Giant is fifth.
+  assert hand A count 0
+}
+
+scenario "Pyre of Heroes fetches a creature sharing a creature type with one more mana value" {
+  battlefield A: "Pyre of Heroes", 2 "Forest", "Llanowar Elves"
+  library A: "Elvish Mystic", "Grizzly Bears", "Elvish Warrior"
+  turn 1 A: activate "Pyre of Heroes" sacrificing "Llanowar Elves"
+  turn 1 A: choose "Elvish Warrior"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elvish Warrior"
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "Pyre of Heroes finds nothing without a shared type at the right mana value" {
+  battlefield A: "Pyre of Heroes", 2 "Forest", "Llanowar Elves"
+  library A: "Elvish Mystic", "Grizzly Bears", "Hill Giant"
+  turn 1 A: activate "Pyre of Heroes" sacrificing "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Elvish Mystic"
+  assert battlefield A lacks "Grizzly Bears"
+  assert library A contains "Elvish Mystic"
+}
+
+scenario "Spreading Plague destroys the other creatures sharing a color with the one that entered" {
+  battlefield A: "Spreading Plague", "Plains", "Elite Vanguard", "Grizzly Bears"
+  battlefield B: "Isamaru, Hound of Konda"
+  hand A: "Savannah Lions"
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+  assert graveyard A contains "Elite Vanguard"
+  assert graveyard B contains "Isamaru, Hound of Konda"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Spreading Plague destroys nothing for a colorless creature" {
+  battlefield A: "Spreading Plague", "Ornithopter", "Grizzly Bears"
+  hand A: "Memnite"
+  turn 1 A: cast "Memnite"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Memnite"
+}
+
+scenario "Endemic Plague destroys all creatures sharing a creature type with the sacrificed one" {
+  battlefield A: 4 "Swamp", "Llanowar Elves", "Elvish Mystic", "Grizzly Bears"
+  battlefield B: "Elvish Warrior", "Hill Giant"
+  hand A: "Endemic Plague"
+  turn 1 A: cast "Endemic Plague" sacrificing "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Elvish Mystic"
+  assert graveyard B contains "Elvish Warrior"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Heirloom Blade reveals until a creature card sharing a creature type with the creature that died" {
+  battlefield A: "Llanowar Elves", "Heirloom Blade" on "Llanowar Elves", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Grizzly Bears", "Forest", "Elvish Warrior", "Forest"
+  turn 1 A: cast "Lightning Bolt" targeting "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+  assert hand A contains "Elvish Warrior"
+  assert hand A lacks "Grizzly Bears"
+  assert library A contains "Grizzly Bears"
+}
+
+scenario "Jaded Response counters a spell sharing a color with a creature you control" {
+  battlefield A: 2 "Island", "Raging Goblin"
+  battlefield B: "Mountain"
+  hand A: "Jaded Response"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Jaded Response" targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "Jaded Response doesn't counter a spell sharing no color with your creatures" {
+  battlefield A: 2 "Island", "Savannah Lions"
+  battlefield B: "Mountain"
+  hand A: "Jaded Response"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Jaded Response" targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Conjurer's Mantle reveals a card sharing a creature type with the attacker" {
+  battlefield A: "Llanowar Elves", "Conjurer's Mantle" on "Llanowar Elves"
+  library A: "Grizzly Bears", "Elvish Warrior", "Forest", "Forest", "Forest", "Forest", "Hill Giant"
+  turn 1 A: attack "Llanowar Elves"
+  turn 1 A: choose "Elvish Warrior"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Elvish Warrior"
+  assert life B 18
+  assert has "Llanowar Elves" vigilance
+}
+
+scenario "Descendants' Path casts a revealed creature sharing a creature type with a creature you control" {
+  battlefield A: "Descendants' Path", "Llanowar Elves"
+  library A: "Elvish Warrior", "Forest"
+  start turn 2 A untap
+  turn 2 upkeep A: cast "Elvish Warrior"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Elvish Warrior"
+}
+
+scenario "Descendants' Path puts a creature card sharing no creature type on the bottom" {
+  battlefield A: "Descendants' Path", "Llanowar Elves"
+  library A: "Hill Giant", "Forest", "Island"
+  start turn 2 A untap
+  run_to turn 2 precombat_main
+  # Drawn for the turn: the Forest, the Giant gone to the bottom.
+  assert hand A contains "Forest"
+  assert battlefield A lacks "Hill Giant"
+  assert library A contains "Hill Giant"
+}
+
+scenario "Descendants' Path puts a declined creature on the bottom" {
+  battlefield A: "Descendants' Path", "Llanowar Elves"
+  library A: "Elvish Warrior", "Forest", "Island"
+  start turn 2 A untap
+  turn 2 upkeep A: decline "Elvish Warrior"
+  run_to turn 2 precombat_main
+  assert hand A contains "Forest"
+  assert battlefield A lacks "Elvish Warrior"
+  assert library A contains "Elvish Warrior"
+}
+
+scenario "Holy Frazzle-Cannon: the attacker and each other creature sharing a creature type with it get a counter" {
+  battlefield A: "Invasion of New Capenna // Holy Frazzle-Cannon" with 1 defense, "Hill Giant", "Llanowar Elves", "Elvish Mystic", "Grizzly Bears", 2 "Plains"
+  start turn 3 A
+  turn 3 A: attack "Hill Giant" at "Invasion of New Capenna"
+  turn 3 postcombat_main A: activate "Holy Frazzle-Cannon" targeting "Llanowar Elves"
+  turn 5 A: attack "Llanowar Elves"
+  run_to turn 5 postcombat_main
+  assert counters "Llanowar Elves" +1/+1 1
+  assert counters "Elvish Mystic" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "Spawnbroker exchanges your creature for one with power no greater" {
+  battlefield A: "Hill Giant", 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Spawnbroker"
+  turn 1 A: cast "Spawnbroker"
+  turn 1 A: trigger "Spawnbroker" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Spawnbroker can't take a creature with greater power than yours" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Spawnbroker"
+  turn 1 A: cast "Spawnbroker"
+  # Spawnbroker (power 1) is the only creature you control; Hill Giant has 3.
+  run_to turn 1 end
+  assert battlefield A contains "Spawnbroker"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Spawnbroker: the exchange doesn't happen once the other creature's power exceeds yours" {
+  battlefield A: "Hill Giant", 3 "Island"
+  battlefield B: "Grizzly Bears", "Forest"
+  hand A: "Spawnbroker"
+  hand B: "Giant Growth"
+  turn 1 A: cast "Spawnbroker"
+  turn 1 A: trigger "Spawnbroker" targeting "Hill Giant", "Grizzly Bears"
+  turn 1 B: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Puca's Mischief exchanges for a permanent of equal or lesser mana value" {
+  battlefield A: "Puca's Mischief", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A untap
+  turn 3 upkeep A: trigger "Puca's Mischief" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Puca's Mischief can't take a permanent of greater mana value" {
+  battlefield A: "Puca's Mischief", "Llanowar Elves"
+  battlefield B: "Serra Angel"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A contains "Puca's Mischief"
+  assert battlefield B contains "Serra Angel"
+}
+
+scenario "Daring Thief exchanges for a permanent sharing a card type when it untaps" {
+  battlefield A: "Daring Thief" tapped, "Bonesplitter"
+  battlefield B: "Hill Giant", "Ornithopter"
+  start turn 3 A untap
+  turn 3 upkeep A: trigger "Daring Thief" targeting "Bonesplitter", "Ornithopter"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Ornithopter"
+  assert battlefield B contains "Bonesplitter"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Daring Thief can't take a permanent sharing no card type" {
+  battlefield A: "Daring Thief" tapped, "Bonesplitter"
+  battlefield B: "Forest"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Bonesplitter"
+  assert battlefield A contains "Daring Thief"
+  assert battlefield B contains "Forest"
+}
+
+scenario "Fulgent Distraction taps both targets and unattaches Equipment from them only" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Hill Giant", "Leonin Scimitar" on "Hill Giant", "Llanowar Elves", "Short Sword" on "Llanowar Elves"
+  hand A: "Fulgent Distraction"
+  turn 1 A: cast "Fulgent Distraction" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 end
+  assert tapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert power "Grizzly Bears" 2
+  assert power "Hill Giant" 3
+  assert power "Llanowar Elves" 2
+}

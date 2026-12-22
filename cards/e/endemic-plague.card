@@ -1,0 +1,7 @@
+card "Endemic Plague" {
+  oracle_id db982577-1c75-4bc9-ab15-1888ea0be16d
+  cost {3}{B}
+  type Sorcery
+  additional cost sacrifice creature
+  spell: destroy all creature that shares creature type with the sacrificed creature without regeneration
+}

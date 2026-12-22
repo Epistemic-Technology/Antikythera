@@ -1,0 +1,7 @@
+card "Daring Thief" {
+  oracle_id e01289ea-634b-4be5-8b8e-5e1179761a9b
+  cost {2}{U}
+  type Creature — Human Rogue
+  pt 2/3
+  label "Inspired" triggered whenever this becomes untapped: you may exchange control of target nonland permanent you control and target permanent an opponent controls that shares card type with target 1
+}

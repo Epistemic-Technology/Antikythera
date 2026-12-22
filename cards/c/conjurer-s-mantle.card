@@ -1,0 +1,8 @@
+card "Conjurer's Mantle" {
+  oracle_id 21b520c6-c94a-475a-a824-dd96394ea55b
+  cost {1}{W}
+  type Artifact — Equipment
+  static equipped: +1/+1, has vigilance
+  triggered whenever equipped creature attacks: dig 6 take that shares creature type with that creature card may revealing rest bottom random
+  equip {1}
+}

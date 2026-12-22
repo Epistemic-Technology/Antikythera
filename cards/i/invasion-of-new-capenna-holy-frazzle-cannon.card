@@ -1,0 +1,14 @@
+card "Invasion of New Capenna // Holy Frazzle-Cannon" {
+  oracle_id 530dc119-e266-4525-abe9-7fab599e9de2
+  layout transform
+  cost {W}{B}
+  type Battle — Siege
+  defense 4
+  triggered when this enters: you may sacrifice 1 artifact or creature chosen; when you do, exile target artifact or creature an opponent controls
+  face "Holy Frazzle-Cannon" {
+    type Artifact — Equipment
+    color black white
+    triggered whenever equipped creature attacks: put 1 +1/+1 counter on that creature and each other creature you control that shares creature type with it
+    equip {1}
+  }
+}

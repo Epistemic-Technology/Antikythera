@@ -1,0 +1,6 @@
+card "Spreading Plague" {
+  oracle_id 6c134ef7-5c2f-4e4c-ae40-ef338fbf41e6
+  cost {4}{B}
+  type Enchantment
+  triggered whenever creature enters: destroy all other creature that shares color with it without regeneration
+}

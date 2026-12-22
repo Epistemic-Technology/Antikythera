@@ -3149,7 +3149,18 @@ impl GameState {
         // type from your graveyard to the battlefield." (Haunting Voyage):
         // the type the resolution chose.
         let chosen_filled;
-        let filter = if filter.chosen {
+        // "a permanent you control that shares a creature type with
+        // equipped creature": the relation filled in as it resolves.
+        let filter = if filter.chosen
+            || filter.same.is_some_and(|s| {
+                matches!(
+                    s.of,
+                    crate::card::SameOf::Host
+                        | crate::card::SameOf::YouControl(_)
+                        | crate::card::SameOf::TopOfLibrary
+                        | crate::card::SameOf::TriggeringOther
+                )
+            }) {
             chosen_filled = self.chosen_filter_chain(filter, ctx);
             &chosen_filled
         } else {
@@ -20533,6 +20544,19 @@ impl GameState {
                 out.extend(self.recipients(ctx, Recipient::Source));
                 out.extend(self.recipients(ctx, Recipient::Target(i)));
             }
+            // "that creature and each other creature you control that shares
+            // a creature type with it" (Holy Frazzle-Cannon).
+            Recipient::TriggeringAndGroup(f) => {
+                out.extend(self.recipients(ctx, Recipient::TriggeringObject));
+                let mut group = SmallVec::new();
+                self.group_into(ctx, f, &mut group);
+                for t in group {
+                    if !out.contains(&t) {
+                        out.push(t);
+                    }
+                }
+                self.note_group(&out);
+            }
             // "Enchanted creature and other creatures that share a creature
             // type with it" (CR 205.3m).
             Recipient::AttachedAndSharing(f) => {
@@ -20705,7 +20729,7 @@ impl GameState {
                 _ => None,
             },
             AttachedTo::TriggeringObject => ctx.trigger_obj.or(Some(ctx.source)),
-            AttachedTo::Controller => None,
+            AttachedTo::Controller | AttachedTo::Targets => None,
         };
         other.is_some_and(|o| self.blocked_with_ok(bw, id, Some(o)))
     }
@@ -20740,8 +20764,9 @@ impl GameState {
                     .get(*id)
                     .is_some_and(|o| o.zone == Zone::Battlefield)
             }),
-            // A player, not an object (`group_into` judges it).
-            AttachedTo::Controller => None,
+            // A player, not an object, or several objects (`group_into`
+            // judges them).
+            AttachedTo::Controller | AttachedTo::Targets => None,
         }
     }
 
@@ -20769,9 +20794,25 @@ impl GameState {
         // "all Auras attached to it": nothing if what it names is gone.
         // "all Curses attached to you" (Witchbane Orb): a player host.
         let to_you = filter.attached_to == Some(crate::card::AttachedTo::Controller);
+        // "unattach all Equipment from them" (Fulgent Distraction): the
+        // targets still legal.
+        let to_targets = filter.attached_to == Some(crate::card::AttachedTo::Targets);
+        let hosts: SmallVec<[ObjId; 2]> = if to_targets {
+            ctx.targets
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| ctx.legal.get(*i).copied().unwrap_or(false))
+                .filter_map(|(_, t)| match t {
+                    Target::Object(id) => Some(*id),
+                    Target::Player(_) => None,
+                })
+                .collect()
+        } else {
+            SmallVec::new()
+        };
         let host = filter
             .attached_to
-            .filter(|_| !to_you)
+            .filter(|_| !to_you && !to_targets)
             .map(|a| self.attached_host(ctx, a));
         let was = filter.attached_to.and_then(|a| self.attached_was(ctx, a));
         if host == Some(None) && was.is_none() {
@@ -20829,6 +20870,12 @@ impl GameState {
                     None => host.is_none_or(|h| self.objects[*id].attached_to == h),
                 })
                 .filter(|id| !to_you || self.objects[*id].attached_player() == Some(ctx.controller))
+                .filter(|id| {
+                    !to_targets
+                        || self.objects[*id]
+                            .attached_to
+                            .is_some_and(|h| hosts.contains(&h))
+                })
                 .filter(|id| {
                     let o = &self.objects[*id];
                     // "all artifacts target player owns" (Hurkyl's Recall).
@@ -21056,9 +21103,28 @@ impl GameState {
                     crate::card::TypeSet::default(),
                 ));
             }
+            // "that shares a color with a legendary creature you control"
+            // (Ringsight): every such creature, as it is now.
+            if let crate::card::SameOf::YouControl(legendary) = same.of {
+                return std::borrow::Cow::Owned(self.with_same_you_control(
+                    &g,
+                    ctx.controller,
+                    legendary,
+                ));
+            }
             let of = match same.of {
                 // The cards exiled with the source (`with_same_exiled`).
                 crate::card::SameOf::Source | crate::card::SameOf::Exiled(_) => Some(ctx.source),
+                // "that shares a creature type with equipped creature": what
+                // the source is attached to, or was as it left.
+                crate::card::SameOf::Host => self.host_or_lki(ctx.source),
+                crate::card::SameOf::TopOfLibrary => {
+                    self.player(ctx.controller).library.last().copied()
+                }
+                crate::card::SameOf::TriggeringOther => {
+                    g.not_obj = ctx.trigger_obj;
+                    ctx.trigger_obj
+                }
                 crate::card::SameOf::Sacrificed => self
                     .this_way
                     .as_ref()
@@ -21081,12 +21147,18 @@ impl GameState {
                             | crate::card::SameWhat::TotalPowerToughness
                             | crate::card::SameWhat::LesserManaValue
                             | crate::card::SameWhat::GreaterManaValue
+                            | crate::card::SameWhat::Color
+                            | crate::card::SameWhat::SharesType
+                            | crate::card::SameWhat::SharesPermanentType
+                            | crate::card::SameWhat::SharesCreatureType
+                            | crate::card::SameWhat::SharesNoCreatureType
                     ) =>
                 {
                     ctx.trigger_obj
                 }
                 // Judged for targets only (`trigger_rel_ok`).
-                crate::card::SameOf::Triggering => None,
+                // `YouControl`: filled in above.
+                crate::card::SameOf::YouControl(_) | crate::card::SameOf::Triggering => None,
             };
             // "deals X damage to target creature and 1 damage to each other
             // creature with the same controller" (Fear, Fire, Foes!): a
@@ -32909,7 +32981,7 @@ impl GameState {
                 // the choice filled in (CR 607.2a).
                 let chosen_filled = filter
                     .as_ref()
-                    .filter(|f| f.chosen)
+                    .filter(|f| f.chosen || f.same.is_some())
                     .map(|f| Some(self.chosen_filter(f, ctx).into_owned()));
                 let filter = chosen_filled.as_ref().unwrap_or(filter);
                 let matches = |s: &Self, f: Option<&crate::card::ObjFilter>, id: ObjId| {
@@ -35211,7 +35283,18 @@ impl GameState {
         // "If target attacking creature token is the chosen type" (A Killer
         // Among Us): the source's choice, as it last existed.
         let chosen_filled;
-        let filter = if filter.chosen {
+        // "Counter target spell if it shares a color with a creature you
+        // control" (Jaded Response): the relation filled in as it resolves.
+        let filter = if filter.chosen
+            || filter.same.is_some_and(|s| {
+                matches!(
+                    s.of,
+                    crate::card::SameOf::Host
+                        | crate::card::SameOf::YouControl(_)
+                        | crate::card::SameOf::TopOfLibrary
+                        | crate::card::SameOf::TriggeringOther
+                )
+            }) {
             chosen_filled = self.chosen_filter_chain(filter, ctx);
             &chosen_filled
         } else {

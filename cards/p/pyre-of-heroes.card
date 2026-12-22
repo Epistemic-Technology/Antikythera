@@ -1,0 +1,6 @@
+card "Pyre of Heroes" {
+  oracle_id 691ba449-40e1-4976-8dab-9b1741ea37b8
+  cost {2}
+  type Artifact
+  activated {2}, {T}, sorcery, sacrifice creature: search creature that shares creature type with the sacrificed creature card with mana value equal to count equal plus 1 mana value of the sacrificed creature to battlefield that card sentence
+}

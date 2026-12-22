@@ -219,6 +219,9 @@ pub enum DontWords {
     /// `if you dont draw this way, ...`: "If you don't draw a card this
     /// way, ..." (Trade Route Envoy).
     Draw,
+    /// `if you dont cast it, ...`: "If you don't cast it, ..." (Descendants'
+    /// Path), `if you dont, ...` in meaning.
+    CastIt,
     /// `if you dont put into hand this way, ...`: "If you don't put a card
     /// into your hand this way, ..." (Courier of Comestibles).
     PutHand,
@@ -2939,6 +2942,46 @@ pub enum AttachedRef {
     /// `attached to you`: the controller, a player ("all Curses attached
     /// to you", Witchbane Orb).
     You,
+    /// `attached to them`: any of the targets ("unattach all Equipment
+    /// from them", Fulgent Distraction).
+    Targets,
+}
+
+/// What a `SameRef::Shares` relation compares.
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum ShareWhat {
+    /// `color`: "a color".
+    Color,
+    /// `card type`: "a card type".
+    CardType,
+    /// `permanent type`: "a permanent type" (CR 110.4a).
+    PermanentType,
+    /// `creature type`: "a creature type" (CR 205.3m).
+    CreatureType,
+}
+
+/// The object a `SameRef::Shares` relation is about.
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum ShareObj {
+    /// `equipped`: "equipped creature" (what the source is attached to).
+    Equipped,
+    /// `enchanted`: "enchanted creature" (the same object).
+    Enchanted,
+    /// `the sacrificed creature`: the permanent the cost sacrificed.
+    SacrificedCreature,
+    /// `this`: the source, "this creature" ("this planeswalker").
+    This,
+    /// `it`: the object the ability triggered on ("it"; for a creature's
+    /// own enters trigger, the creature).
+    It,
+    /// `that creature`: the same object, printed "that creature".
+    ThatCreature,
+    /// `creature you control`: "a creature you control" (any of them);
+    /// with `true`, `legendary creature you control`.
+    YouControl(bool),
+    /// `top card`: "that card", the top card of your library (after "As
+    /// long as the top card of your library is ...").
+    TopCard,
 }
 
 /// A filter's relation to the source or a target.
@@ -2955,6 +2998,13 @@ pub enum SameRef {
     /// `that shares card type with target 1`: "that shares a card type
     /// with it" (Counterlash: a spell in hand and the countered spell).
     SharesTypeWith(usize),
+    /// `with power at most power of target 1`: "with power less than or
+    /// equal to that creature's power" (Spawnbroker), judged against that
+    /// target as targets are chosen and as the effect resolves.
+    PowerAtMostTarget(usize),
+    /// `with equal or lesser mana value than target 1`: "with equal or
+    /// lesser mana value" (Puca's Mischief), against that target.
+    ManaValueAtMostTarget(usize),
     /// `that share card type`, in the spec of a spell's first targets:
     /// "two target nonland permanents that share a card type" (each
     /// shares one with the first).
@@ -3033,6 +3083,11 @@ pub enum SameRef {
     /// a card type with the sacrificed permanent" (Fatal Grudge: the
     /// permanent the cost sacrificed).
     SacrificedType,
+    /// `that shares <what> with <object>`, `that doesn't share creature
+    /// type with <object>` (`true`): a relation to an object that isn't a
+    /// target ("that shares a color with equipped creature", "that
+    /// doesn't share a creature type with a creature you control").
+    Shares(ShareWhat, ShareObj, bool),
     /// `with same name as that spell`: "with the same name as that spell"
     /// (the object that triggered the ability, as it is or last existed).
     TriggeringName,
@@ -8950,6 +9005,11 @@ pub enum Recipient {
     /// that share a creature type with it, "Enchanted creature and other
     /// creatures that share a creature type with it" (Crown of Vigor).
     AttachedAnd(u16),
+    /// `that creature and each other creature you control that shares
+    /// creature type with it`: the triggering object and the `g`th group,
+    /// "that creature and each other creature you control that shares a
+    /// creature type with it" (Holy Frazzle-Cannon).
+    TriggeringAnd(u16),
     /// `you and all permanent you control gain hexproof`: the controller
     /// and the `g`th group as one subject, "You and permanents you control
     /// gain hexproof until end of turn." (Dawn's Truce).

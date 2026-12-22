@@ -1,0 +1,8 @@
+card "Radagast the Brown" {
+  oracle_id dfa47d0d-17f0-4a12-89d3-0d3c7f3db8c6
+  cost {2}{G}{G}
+  type Legendary Creature — Avatar Wizard
+  pt 2/5
+  short_name "Radagast"
+  triggered whenever this or nontoken creature you control enters: dig count where mana value of that creature take creature that doesn't share creature type with creature you control card may revealing rest bottom random among
+}

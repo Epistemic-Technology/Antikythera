@@ -759,6 +759,10 @@ impl Fmt {
                 let group = self.recipient(Recipient::Group(i), targets);
                 format!("you and {group}")
             }
+            Recipient::TriggeringAnd(i) => {
+                let group = self.recipient(Recipient::Group(i), targets);
+                format!("that creature and {group}")
+            }
             Recipient::TargetAnd(t, i) => {
                 let first = self.recipient(Recipient::Target(t), targets);
                 let group = self.recipient(Recipient::Group(i), targets);
@@ -2391,6 +2395,7 @@ impl Fmt {
                     crate::ast::DontWords::Plain if *cant => "cant",
                     crate::ast::DontWords::Plain => "dont",
                     crate::ast::DontWords::Draw => "dont draw this way",
+                    crate::ast::DontWords::CastIt => "dont cast it",
                     crate::ast::DontWords::PutHand => "dont put into hand this way",
                     crate::ast::DontWords::DidntPutHand => "didnt put into hand this way",
                     crate::ast::DontWords::CantSacrificeCreature => "cant sacrifice creature",
@@ -5781,14 +5786,26 @@ impl Fmt {
                 // `Room card that doesn't have same name as Room you
                 // control`: after the noun.
                 let unlike = g.name_unlike.take();
+                // `that shares creature type with the sacrificed creature
+                // card with mana value equal to ...` (Pyre of Heroes): the
+                // relation before `card`, an amount's bound after it.
+                let shares = matches!(f.same, Some(crate::ast::SameRef::Shares(..)));
+                let mut after_bound = None;
+                if shares {
+                    g.same = f.same;
+                    after_bound = g.status.bound.take();
+                }
                 if g != Filter::default() {
                     let _ = write!(t, "{} ", filter(&g));
                 }
                 t.push_str("card");
+                if let Some(b) = after_bound {
+                    let _ = write!(t, " {}", stat_bound_words(b));
+                }
                 if let Some(u) = &unlike {
                     let _ = write!(t, " that doesn't have same name as {}", filter(u));
                 }
-                if let Some(r) = f.same {
+                if let Some(r) = f.same.filter(|_| !shares) {
                     let _ = write!(t, " {}", same_ref(r));
                 }
                 if let Some(n) = name {
@@ -9272,6 +9289,7 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
                 | crate::ast::SameRef::ExiledType(_)
                 | crate::ast::SameRef::ExiledColor(_)
                 | crate::ast::SameRef::SacrificedType
+                | crate::ast::SameRef::Shares(..)
                 | crate::ast::SameRef::TriggeringName
                 | crate::ast::SameRef::TriggeringTotalPt
                 | crate::ast::SameRef::OtherPlayerSharesType
@@ -10250,6 +10268,7 @@ fn filter_one(f: &Filter) -> String {
         Some(crate::ast::AttachedRef::Source) => words.push("attached to this".to_string()),
         Some(crate::ast::AttachedRef::Host) => words.push("attached to attached".to_string()),
         Some(crate::ast::AttachedRef::You) => words.push("attached to you".to_string()),
+        Some(crate::ast::AttachedRef::Targets) => words.push("attached to them".to_string()),
         Some(crate::ast::AttachedRef::TriggeringObject) => {
             words.push("attached to that creature".to_string());
         }
@@ -10357,6 +10376,10 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::SameOpponent => "controlled by the same opponent".to_string(),
         SameRef::WithSameController => "with same controller".to_string(),
         SameRef::LesserPower => "with lesser power".to_string(),
+        SameRef::PowerAtMostTarget(n) => format!("with power at most power of target {}", n + 1),
+        SameRef::ManaValueAtMostTarget(n) => {
+            format!("with equal or lesser mana value than target {}", n + 1)
+        }
         SameRef::GreaterPower => "with greater power".to_string(),
         SameRef::ItsColors => "its colors".to_string(),
         SameRef::LesserManaValue => "with lesser mana value".to_string(),
@@ -10374,6 +10397,30 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
         SameRef::ExiledColor(a) => format!("that shares color with {}", exiled_card(a)),
         SameRef::SacrificedType => {
             "that shares card type with the sacrificed permanent".to_string()
+        }
+        SameRef::Shares(what, obj, neg) => {
+            use crate::ast::{ShareObj, ShareWhat};
+            let what = match what {
+                ShareWhat::Color => "color",
+                ShareWhat::CardType => "card type",
+                ShareWhat::PermanentType => "permanent type",
+                ShareWhat::CreatureType => "creature type",
+            };
+            let obj = match obj {
+                ShareObj::Equipped => "equipped",
+                ShareObj::Enchanted => "enchanted",
+                ShareObj::SacrificedCreature => "the sacrificed creature",
+                ShareObj::This => "this",
+                ShareObj::It => "it",
+                ShareObj::ThatCreature => "that creature",
+                ShareObj::YouControl(false) => "creature you control",
+                ShareObj::YouControl(true) => "legendary creature you control",
+                ShareObj::TopCard => "top card",
+            };
+            format!(
+                "that {} {what} with {obj}",
+                if neg { "doesn't share" } else { "shares" }
+            )
         }
         SameRef::TriggeringName => "with same name as that spell".to_string(),
         SameRef::TriggeringTotalPt => "with same total power and toughness".to_string(),

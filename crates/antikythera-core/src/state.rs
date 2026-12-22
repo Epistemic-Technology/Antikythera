@@ -10358,6 +10358,28 @@ impl GameState {
             return g;
         }
         let c = of.and_then(|id| self.characteristics_or_lki(id));
+        // "with equal or lesser mana value" (Puca's Mischief): the other
+        // object's, as it is or last existed; no object, nothing.
+        if f.same
+            .is_some_and(|s| s.what == crate::card::SameWhat::ManaValueAtMost)
+        {
+            let mut g = f.clone();
+            g.same = None;
+            match of.and_then(|id| {
+                self.objects
+                    .get(id)
+                    .or_else(|| self.lki.get(&id).map(|l| &l.object))
+            }) {
+                Some(o) => {
+                    g.mana_value = Some((
+                        crate::card::Cmp::AtMost,
+                        u8::try_from(self.mana_value(o)).unwrap_or(u8::MAX),
+                    ));
+                }
+                None => g.named = Some((crate::card::NameId::NONE, true)),
+            }
+            return g;
+        }
         // "with the same total power and toughness": the sum, exactly; no
         // object, nothing matches.
         if f.same
@@ -10379,7 +10401,69 @@ impl GameState {
         let name = c.as_ref().and_then(|c| self.name_key(c));
         let power = c.as_ref().map(|c| c.power);
         let types = c.as_ref().map(|c| c.types).unwrap_or_default();
-        f.with_same(name, c.map(|c| c.colors).unwrap_or_default(), power, types)
+        let share = f
+            .same
+            // A relation to a target is judged with the targets
+            // (`that_player_ok`, `Recipient::AttachedAndSharing`).
+            .filter(|s| !matches!(s.of, crate::card::SameOf::Target(_)))
+            .and_then(|s| creature_share_negate(s.what))
+            .map(|neg| Box::new(crate::card::CreatureShare::of(c.as_ref(), neg)));
+        let mut g = f.with_same(name, c.map(|c| c.colors).unwrap_or_default(), power, types);
+        if share.is_some() {
+            g.creature_share = share;
+        }
+        g
+    }
+
+    /// What `source` is attached to, or was as it last existed (CR
+    /// 608.2h): "equipped creature" in a relation (`SameOf::Host`).
+    pub fn host_or_lki(&self, source: ObjId) -> Option<ObjId> {
+        self.objects
+            .get(source)
+            .map(|o| o.attached_to)
+            .or_else(|| self.lki.get(&source).map(|l| l.object.attached_to))
+            .flatten()
+    }
+
+    /// `f` with a `SameOf::YouControl` relation filled in from the
+    /// creatures `you` control (legendary ones with `legendary`), as they
+    /// are now: a color or card type any of them has, a creature type any
+    /// of them has ("that shares a creature type with a creature you
+    /// control"). With none, nothing shares one.
+    pub fn with_same_you_control(
+        &self,
+        f: &crate::card::ObjFilter,
+        you: PlayerId,
+        legendary: bool,
+    ) -> crate::card::ObjFilter {
+        let cs: Vec<Characteristics> = self
+            .battlefield
+            .iter()
+            .filter(|id| self.objects.get(**id).is_some_and(|o| o.controller == you))
+            .filter_map(|id| self.characteristics(*id))
+            .filter(|c| {
+                c.is_creature()
+                    && (!legendary || c.supertypes.contains(crate::card::Supertype::Legendary))
+            })
+            .collect();
+        let mut colors = crate::mana::ColorSet::default();
+        let mut types = crate::card::TypeSet::default();
+        for c in &cs {
+            colors = colors.union(c.colors);
+            types = types.union(c.types);
+        }
+        let share = f
+            .same
+            // A relation to a target is judged with the targets
+            // (`that_player_ok`, `Recipient::AttachedAndSharing`).
+            .filter(|s| !matches!(s.of, crate::card::SameOf::Target(_)))
+            .and_then(|s| creature_share_negate(s.what))
+            .map(|neg| Box::new(crate::card::CreatureShare::of(cs.iter(), neg)));
+        let mut g = f.with_same(None, colors, None, types);
+        if share.is_some() {
+            g.creature_share = share;
+        }
+        g
     }
 
     /// A filter with "named ~" filled in from the source ("target
@@ -10417,7 +10501,9 @@ impl GameState {
                         | crate::card::SameWhat::SharesCreatureType
                         | crate::card::SameWhat::SharesNoCreatureType
                         | crate::card::SameWhat::DifferentController
-                        | crate::card::SameWhat::SameController,
+                        | crate::card::SameWhat::SameController
+                        | crate::card::SameWhat::PowerAtMost
+                        | crate::card::SameWhat::ManaValueAtMost,
                 },
             ) => {
                 let mut g = f.clone();
@@ -11046,12 +11132,39 @@ impl GameState {
                 return false;
             }
         }
+        // "target nonland permanent an opponent controls with equal or
+        // lesser mana value" (Puca's Mischief): against the earlier
+        // target, as it is or last existed.
+        if let Some(crate::card::Same {
+            of: crate::card::SameOf::Target(n),
+            what: crate::card::SameWhat::ManaValueAtMost,
+        }) = filter.same
+            && let Some(Target::Object(other)) = targets.get(usize::from(n))
+            && let Target::Object(id) = t
+            && *other != id
+        {
+            let mv = |id: ObjId| {
+                self.objects
+                    .get(id)
+                    .or_else(|| self.lki.get(&id).map(|l| &l.object))
+                    .map(|o| self.mana_value(o))
+            };
+            match (mv(id), mv(*other)) {
+                (Some(a), Some(b)) if a <= b => {}
+                _ => return false,
+            }
+        }
         // "two target permanents that share a card type": against the
         // earlier target, as it is or last existed.
         if let Some(
             same @ crate::card::Same {
                 of: crate::card::SameOf::Target(n),
-                what: crate::card::SameWhat::SharesType | crate::card::SameWhat::SharesPermanentType,
+                what:
+                    crate::card::SameWhat::SharesType
+                    | crate::card::SameWhat::SharesPermanentType
+                    // "target creature with power less than or equal to
+                    // that creature's power" (Spawnbroker).
+                    | crate::card::SameWhat::PowerAtMost,
             },
         ) = filter.same
             && let Some(Target::Object(other)) = targets.get(usize::from(n))
@@ -11736,5 +11849,15 @@ mod tests {
         // 80 since the keyword set outgrew 64 bits (banding and "can't
         // crew Vehicles" took the last two; 2026-11-19).
         assert!(c <= 80, "Characteristics is {c} bytes");
+    }
+}
+
+/// For a creature-type relation, whether it is "doesn't share"
+/// (`SameWhat::SharesNoCreatureType`); `None` for other relations.
+pub(crate) const fn creature_share_negate(w: crate::card::SameWhat) -> Option<bool> {
+    match w {
+        crate::card::SameWhat::SharesCreatureType => Some(false),
+        crate::card::SameWhat::SharesNoCreatureType => Some(true),
+        _ => None,
     }
 }
