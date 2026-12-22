@@ -371,10 +371,15 @@ open faults are in `KNOWN-ISSUES.md`.
   activated ability with {T} in its cost"); Path of Mettle // Metzali, Tower
   of Triumph ("doesn't have" each of several keywords).
 - **One-off targets, subjects and choices.** [10] Each card needs its own
-  target, subject or choice shape; which one is not recorded. Cards: Curse of
-  the Pierced Heart; Linessa, Zephyr Mage; Ral and the Implicit Maze; Sengir
-  Nosferatu; Xathrid Gorgon; Deification; Liar's Pendulum; Mindblaze;
-  Painter's Servant; The Three Seasons.
+  target, subject or choice shape. Cards: Curse of the Pierced Heart;
+  Linessa, Zephyr Mage; Ral and the Implicit Maze (chapters I and II write;
+  III's "Create a Spellgorger Weird token" with its reminder needs a token
+  made from a named card's definition); Sengir Nosferatu; Xathrid Gorgon
+  ("It gains defender and becomes a colorless artifact in addition to its
+  other types. Its activated abilities can't be activated.": colors set
+  while a type is added, joined with a keyword grant, has no form;
+  `becomes colorless` takes no type after it); Deification; Liar's
+  Pendulum; Mindblaze; Painter's Servant; The Three Seasons.
 - **A target or card "of an opponent's choice".** [4] The opponent, not the
   controller, picks the object. Targets an opponent or the triggering player
   chooses are in (`of opponent choice`, `of their choice`); left: a target
