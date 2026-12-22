@@ -533,6 +533,9 @@ impl Decompiler<'_> {
                     (SameOf::Triggering, SameWhat::TotalPowerToughness) => {
                         SameRef::TriggeringTotalPt
                     }
+                    (SameOf::Triggering, SameWhat::SharesTypeOtherController) => {
+                        SameRef::OtherPlayerSharesType
+                    }
                     (SameOf::Triggering, _) => SameRef::NotTriggering,
                     (SameOf::Source, SameWhat::ManaValueAtMostPower) => {
                         SameRef::ManaValueAtMostPower
@@ -4969,6 +4972,7 @@ impl Decompiler<'_> {
             Modification::ChosenColor => Mod::ChosenColor,
             Modification::ProtectionFromChosen => Mod::ProtectionFromChosen,
             Modification::ProtectionFromChosenParity(_) => Mod::ProtectionFromChosenQuality,
+            Modification::ProtectionFromOtherNumbers(_) => Mod::ProtectionFromOtherNumbers,
             Modification::ProtectionFromChosenType(_) => Mod::ProtectionFromChosenType,
             Modification::ProtectionFromColorsYouControl => Mod::ProtectionFromColorsYouControl,
             Modification::AddKeywords(k) | Modification::ExiledKeywords(k) => {
@@ -5850,6 +5854,7 @@ impl Decompiler<'_> {
                     .collect(),
             ),
             CoreChoiceKind::Number { min, max } => ChoiceKind::Number { min, max },
+            CoreChoiceKind::RandomNumber { min, max } => ChoiceKind::RandomNumber { min, max },
             CoreChoiceKind::CardType { except, look, only } => ChoiceKind::CardType {
                 except,
                 look,

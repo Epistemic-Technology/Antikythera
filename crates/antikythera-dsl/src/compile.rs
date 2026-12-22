@@ -2999,6 +2999,7 @@ impl Compiler<'_> {
                     | SameRef::ExiledName(_)
                     | SameRef::TriggeringName
                     | SameRef::TriggeringTotalPt
+                    | SameRef::OtherPlayerSharesType
                     | SameRef::ExiledType(_)
                     | SameRef::ExiledColor(_)
                     | SameRef::SacrificedType
@@ -3089,6 +3090,10 @@ impl Compiler<'_> {
                     SameRef::TriggeringTotalPt => Same {
                         of: SameOf::Triggering,
                         what: SameWhat::TotalPowerToughness,
+                    },
+                    SameRef::OtherPlayerSharesType => Same {
+                        of: SameOf::Triggering,
+                        what: SameWhat::SharesTypeOtherController,
                     },
                     SameRef::ExiledName(a) => Same {
                         of: SameOf::Exiled(a),
@@ -6007,6 +6012,10 @@ impl Compiler<'_> {
                 min: *min,
                 max: *max,
             },
+            ChoiceKind::RandomNumber { min, max } => CoreChoiceKind::RandomNumber {
+                min: *min,
+                max: *max,
+            },
             ChoiceKind::CardType { except, look, only } => CoreChoiceKind::CardType {
                 except: *except,
                 look: *look,
@@ -7919,7 +7928,7 @@ impl Compiler<'_> {
             // What losing the flip just before does.
             Effect::IfLostFlip(inner) => {
                 let then = self.sentences(inner)?;
-                match out.last_mut() {
+                match last_flip(out) {
                     Some(CoreEffect::FlipCoin {
                         lost,
                         no_call: false,
@@ -7930,7 +7939,7 @@ impl Compiler<'_> {
             }
             Effect::IfWonFlip(inner) => {
                 let then = self.sentences(inner)?;
-                match out.last_mut() {
+                match last_flip(out) {
                     Some(CoreEffect::FlipCoin {
                         won,
                         no_call: false,
@@ -10475,7 +10484,7 @@ impl Compiler<'_> {
                 count: Num::N(1),
                 who: CoreRecipient::You,
             }),
-            Effect::DiscardIt => out.push(CoreEffect::PutCard {
+            Effect::DiscardIt | Effect::ThatPlayerDiscardsIt => out.push(CoreEffect::PutCard {
                 what: antikythera_core::card::CardSet::It,
                 to: antikythera_core::card::CardDest::Graveyard,
                 random: false,
@@ -12378,6 +12387,28 @@ impl Compiler<'_> {
                             ..antikythera_core::card::ObjFilter::default()
                         },
                     ))
+                }))
+            }
+            // Protection from every mana value but the chosen number: at
+            // most N-1 or at least N+1 (CR 702.16; Haktos the Unscarred).
+            Mod::ProtectionFromOtherNumbers => {
+                use antikythera_core::card::{Cmp, ObjFilter};
+                Modification::ProtectionFromOtherNumbers(std::array::from_fn(|n| {
+                    let n = u8::try_from(n).unwrap_or(0);
+                    let above = ObjFilter {
+                        mana_value: Some((Cmp::AtLeast, n + 1)),
+                        ..ObjFilter::default()
+                    };
+                    let f = if n == 0 {
+                        above
+                    } else {
+                        ObjFilter {
+                            mana_value: Some((Cmp::AtMost, n - 1)),
+                            or: Some(Box::new(above)),
+                            ..ObjFilter::default()
+                        }
+                    };
+                    self.pool.register_ability(AbilityDef::Protection(f))
                 }))
             }
             // Protection from each card type, the source's choice picking
@@ -17429,4 +17460,22 @@ fn exert_marked(def: Result<AbilityDef, CompileError>) -> Result<AbilityDef, Com
         *first = CoreEffect::Exert;
     }
     Ok(def)
+}
+
+/// The effect a following `if you win the flip` / `if you lose the flip`
+/// reads: the last one, or the last inside a condition just before ("If
+/// this permanent is on the battlefield, flip a coin. If you win the flip,
+/// ...", Frenetic Sliver: nothing is flipped, so nothing is won or lost,
+/// unless the condition held).
+fn last_flip(out: &mut [CoreEffect]) -> Option<&mut CoreEffect> {
+    let nested = matches!(out.last(), Some(CoreEffect::IfCondition(_, inner))
+        if matches!(inner.last(), Some(CoreEffect::FlipCoin { .. })));
+    let last = out.last_mut()?;
+    if !nested {
+        return Some(last);
+    }
+    match last {
+        CoreEffect::IfCondition(_, inner) => inner.last_mut(),
+        _ => None,
+    }
 }

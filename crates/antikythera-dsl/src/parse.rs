@@ -1622,6 +1622,17 @@ impl P {
                 max: u8::MAX,
             });
         }
+        // "choose 2, 3, or 4 at random" (Haktos the Unscarred).
+        if self.eat_words(&["random", "number", "between"]) {
+            let min = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+            self.expect_word("and")?;
+            let max = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+            if min >= max || max - min > 8 {
+                return self
+                    .fail("`choose random number between`: the least first, at most nine numbers");
+            }
+            return Ok(ChoiceKind::RandomNumber { min, max });
+        }
         if self.eat_words(&["number", "between"]) {
             let min = u8::try_from(self.number()?).unwrap_or(u8::MAX);
             self.expect_word("and")?;
@@ -15653,9 +15664,17 @@ impl P {
                 self.pos += 1;
             }
             let saved = self.subject.take();
-            let s = self.sentence()?;
+            let mut then = vec![self.sentence()?];
+            // "If you win the flip, exile this permanent and return it to
+            // the battlefield ... at the beginning of the next end step."
+            // (Frenetic Sliver): a delayed return right after is part of
+            // what winning does.
+            while self.peek() == Some(&Tok::Semi) && self.word_at(1).as_deref() == Some("delayed") {
+                self.pos += 1;
+                then.push(self.sentence()?);
+            }
             self.subject = saved;
-            return Ok(Effect::IfWonFlip(vec![s]));
+            return Ok(Effect::IfWonFlip(then));
         }
         // `if source is red, ...` in what a prevention does: "If damage
         // from a red source is prevented this way, ..." (Honorable Passage).
@@ -17926,6 +17945,17 @@ impl P {
                     count,
                     who: (explicit || subject != Recipient::You).then_some(subject),
                 })
+            }
+            // "that player discards it" (Dementia Sliver): the card just
+            // revealed from their hand, which its owner discards.
+            "discards"
+                if self.revealed
+                    && subject != Recipient::You
+                    && self.at_word("it")
+                    && !matches!(self.peek_at(1), Some(Tok::Word(_))) =>
+            {
+                self.pos += 1;
+                Ok(Effect::ThatPlayerDiscardsIt)
             }
             "discard" | "discards" => {
                 if let Some(e) = self.discard_all(Some(subject))? {
@@ -30935,7 +30965,10 @@ impl P {
                         | (Some("of"), Some("chosen" | "that"))
                         // `target creature of opponent choice card from your
                         // graveyard` (Mausoleum Turnkey).
-                        | (Some("of"), Some("opponent"))
+                        | (Some("of"), Some("opponent" | "its"))
+                        // `target permanent another player controls that
+                        // shares card type with it` (Confusion in the Ranks).
+                        | (Some("another"), Some("player"))
                 ) || comma_type
                     || (next.as_deref() == Some("or")
                         && !matches!(
@@ -31559,17 +31592,21 @@ impl P {
                 "of" if f.chooser.is_none()
                     && consumed > 0
                     && (self.at_words(&["of", "opponent", "choice"])
+                        || self.at_words(&["of", "its", "controller", "choice"])
                         // "... that player controls of their choice"; an
                         // edict's "of their choice" is the sacrifice's.
                         || (f.that_player.is_some()
                             && self.at_words(&["of", "their", "choice"]))) =>
                 {
+                    let its = self.word_at(1).as_deref() == Some("its");
                     f.chooser = Some(if self.word_at(1).as_deref() == Some("opponent") {
                         antikythera_core::card::TargetChooser::Opponent
+                    } else if its {
+                        antikythera_core::card::TargetChooser::TriggeringController
                     } else {
                         antikythera_core::card::TargetChooser::ThatPlayer
                     });
-                    self.pos += 3;
+                    self.pos += if its { 4 } else { 3 };
                 }
                 "every" => {
                     f.all = true;
@@ -31678,6 +31715,18 @@ impl P {
                 // Werewolf or Wolf`, Moonmist).
                 "other" if self.at_except_list(&f, "other", "than") => {
                     self.except_list(&mut f, true)?;
+                }
+                // "another player controls that shares a card type with
+                // it" (Confusion in the Ranks): against the triggering
+                // object.
+                "another"
+                    if self.at_words(&[
+                        "another", "player", "controls", "that", "shares", "card", "type", "with",
+                        "it",
+                    ]) && f.same.is_none() =>
+                {
+                    self.pos += 9;
+                    f.same = Some(SameRef::OtherPlayerSharesType);
                 }
                 "other" | "another" => {
                     f.relation = Relation::Other;
@@ -39222,6 +39271,11 @@ impl P {
                 ]) =>
             {
                 Ok(Mod::ProtectionFromColorsYouControl)
+            }
+            "has" | "have"
+                if self.eat_words(&["protection", "from", "other", "than", "chosen", "number"]) =>
+            {
+                Ok(Mod::ProtectionFromOtherNumbers)
             }
             "has" | "have" if self.granted_mechanic_ahead() => Ok(Mod::AddAbility(Box::new(
                 self.granted_mechanic()?.expect("checked"),

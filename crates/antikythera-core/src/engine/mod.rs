@@ -2267,6 +2267,16 @@ impl GameState {
                                 .ability
                                 .and_then(|a| a.trigger_player)
                                 .unwrap_or(caster),
+                            crate::card::TargetChooser::TriggeringController => self.objects[spell]
+                                .ability
+                                .and_then(|a| a.trigger_obj)
+                                .and_then(|t| {
+                                    self.objects
+                                        .get(t)
+                                        .or_else(|| self.lki.get(&t).map(|l| &l.object))
+                                        .map(|o| o.controller)
+                                })
+                                .unwrap_or(caster),
                         };
                         // "... they control": that opponent's (CR 601.2c).
                         if by == crate::card::TargetChooser::Opponent

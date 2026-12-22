@@ -1807,7 +1807,10 @@ After a reveal or a look at the top card, `if it is ...` is about that
 card instead; so after `you reveals 1 card at random from hand` (printed
 "reveal a card at random from your hand"). `if that card is with chosen
 name card, ...` prints "If that card has the chosen name, ..." (Diviner's
-Lockbox, Magus of the Scroll: the name chosen earlier in the ability).
+Lockbox, Magus of the Scroll: the name chosen earlier in the ability);
+after `target opponent reveals 1 card at random from hand`, `that player
+discards it` prints "that player discards it" (Dementia Sliver: its owner
+discards the revealed card, a discard for madness and the like).
 After `that player reveals hand`, `if with chosen name card is revealed
 this way, ...` ("If a card with the chosen name is revealed this way",
 Isperia the Inscrutable) reads the cards revealed in that hand.
@@ -6544,7 +6547,18 @@ chooses that target as the spell or ability is put on the stack, among
 their own permanents with `an opponent controls`; `of their choice` after
 `that player controls` ("destroy target nonartifact creature that player
 controls of their choice", Magus of the Abyss) is the triggering player's
-choice. The controller still controls the spell or ability, so hexproof
+choice; `of its controller choice` is the choice of the triggering
+object's controller (as it is or last existed): `triggered whenever
+artifact or creature or enchantment enters: exchange control of it and
+target permanent another player controls that shares card type with it of
+its controller choice` prints "Whenever an artifact, creature, or
+enchantment enters, its controller chooses target permanent another
+player controls that shares a card type with it. Exchange control of
+those permanents." (Confusion in the Ranks; `another player controls that
+shares card type with it`: controlled by someone other than the
+triggering object's controller and sharing a card type with it, each as
+it is or last existed, as chosen and as the ability resolves). The
+controller still controls the spell or ability, so hexproof
 and the like are judged for them; scenarios script the choice on the
 chooser's target queue (`cast "Evangelize" targeting auto` with `target B:
 "Grizzly Bears"`).
@@ -6703,7 +6717,12 @@ do` then sees:
   +1/+1 count each creature tapped this way` ("tap any number of untapped
   creatures you control. This creature gets +1/+1 until end of turn for
   each creature tapped this way.", Orphans of the Wheat): what it taps is
-  "tapped this way"
+  "tapped this way"; `you may tap any number untapped Myr you control
+  chosen; if you do, this gets +1/+0 count each Myr tapped this way until
+  end of turn and deals count each Myr tapped this way damage to defending
+  player` prints "you may tap X untapped Myr you control. If you do, this
+  creature gets +X/+0 until end of turn and deals X damage to the player or
+  planeswalker it's attacking." (Myr Battlesphere)
 - `sacrifice 1 creature chosen` ("sacrifice a creature")
 - `put 1 flying counter on this or put 1 lifelink counter on this or put
   1 +1/+1 counter on this` ("put a flying, lifelink, or +1/+1 counter on
@@ -7537,6 +7556,16 @@ before the roll; it is the ability's target, chosen as usual.
 the flip, <sentence>`, happens only if the controller wins it (half the
 time: "Create two 1/1 red Elemental creature tokens, then flip a coin. If
 you win the flip, return Molten Birth to its owner's hand.").
+After a conditional flip, `if this on battlefield, flip coin; if you win
+the flip, ...; if you lose the flip, ...` prints "If this permanent is on
+the battlefield, flip a coin. If you win the flip, ... If you lose the
+flip, ..." (Frenetic Sliver): with the condition false nothing is
+flipped, won or lost. A `delayed` sentence right after `if you win the
+flip, <sentence>` is part of what winning does: `if you win the flip,
+exile this; delayed this: return it to battlefield under its owner's
+control at beginning of the next end step` prints "If you win the flip,
+exile this permanent and return it to the battlefield under its owner's
+control at the beginning of the next end step."
 `when you win the flip, <sentences>` and `when you lose the flip,
 <sentences>` after it are reflexive abilities on the result (CR 603.12,
 705.2), each with targets of its own, chosen as it triggers; the first
@@ -7614,6 +7643,16 @@ return this to hand` is "When you roll a natural 20, return this card from
 your graveyard to your hand." (Critical Hit; the die's own result, CR
 706.2).
 
+`choose 4 nonenchantment permanent you don't control chosen; put 1 aim
+counter on each of them` prints "choose four nonenchantment permanents
+you don't control and put an aim counter on each of them." and `triggered
+at beginning of your end step if on battlefield 2 permanent you don't
+control with aim counter: destroy random permanent you don't control
+with aim counter without indestructible` "At the beginning of your end
+step, if two or more permanents you don't control have an aim counter on
+them, destroy one of those permanents at random." (Haphazard Bombardment;
+`without indestructible` is wording only, the ruling's pick among those
+it can destroy).
 At random, too: `choose 3 target nonenchantment permanent; destroy one of
 them at random` ("Choose three target nonenchantment permanents. Destroy
 one of them at random.", Wild Swing) and `choose target nonland permanent
@@ -8969,6 +9008,7 @@ player) pairs.
 | `static you and creature you control: has protection from chosen card type`, `you have protection from chosen name` | "You and creatures you control have protection from the chosen card type." (Serra's Emissary, after `as this enters choose card type`), "You have protection from the chosen card name." (Runed Halo, after `as this enters choose card name`; CR 702.16b-e): `has protection from chosen card type` grants the permanents protection from that card type (layer 6), and the player (with `you and`, or alone) can't be the target of, enchanted by, or dealt damage by anything of the chosen card type or with the chosen name (unless the damage can't be prevented), judged by the source's characteristics or as it last existed. Nothing is protected while nothing is chosen. |
 | `static permanent you control: has ability { triggered once each turn whenever one or more +1/+1 counters put on this: put 1 +1/+1 counter on this }`; `count each Aura you controlled attached to it`; `keywords flying, reach among creature you control` | "Permanents you control have \"Whenever one or more +1/+1 counters are put on this permanent, put an additional +1/+1 counter on it. ...\"" (Cursed Wombat): a counter put on the trigger's own object of the kind it watches prints "an additional"; a grant to plain permanents names "this permanent". "for each Aura you controlled that was attached to it" (Hateful Eidolon): Auras on the triggering object, as they last existed, that you controlled. "the number of abilities from among flying and reach found among creatures you control" (Odric, Blood-Cursed): each listed keyword some matching permanent has, counted once; hexproof from a quality counts as hexproof. |
 | `static this: has protection from chosen quality` | "This creature has protection from each mana value of the chosen quality." (Lavabrink Venturer, after `as this enters choose odd or even`): protection from odd or from even mana values, judged by the source's printed mana value (X as 0; zero is even). |
+| `as this enters choose random number between 2 and 4`; `static this: has protection from other than chosen number` | "As Haktos enters, choose 2, 3, or 4 at random." (the game picks, a `Chosen::Number`; `seed N` in scenarios) and "Haktos has protection from each mana value other than the chosen number.": protection from every mana value below or above it, judged by the source's printed mana value (X as 0); chosen numbers 0 to 7 (none chosen, no protection). |
 | `keywords trample over planeswalkers` | Trample over planeswalkers (CR 702.19c): attacking a planeswalker, blocked or not, its controller divides the damage (`assign "Thrasta, Tempest's Roar" to "Grizzly Bears" 2, "Jace Beleren" 3, player B 2` in scenarios); the planeswalker's controller may be assigned damage only once each blocker has lethal damage and the planeswalker damage equal to its loyalty. |
 | `choose color; this gains hexproof from chosen color until end of turn and can't be blocked by chosen color creature this turn` | "Choose a color. This creature gains hexproof from that color until end of turn and can't be blocked by creatures of that color this turn." (Sungold Sentinel): the color chosen as the ability resolves; each part one of five abilities granted until end of turn (`Effect::HexproofFromChosen`, its abilities hexproof from a color or "can't be blocked by" creatures of it). The second part is optional. |
 | `keywords flying, protection from spells that are one or more colors` | "protection from spells that are one or more colors" (Emrakul, the Aeons Torn; CR 702.16): colored spells can't target it and their damage to it is prevented; abilities and permanents of any color are unaffected (`Keyword::ProtectionFromColoredSpells`). |

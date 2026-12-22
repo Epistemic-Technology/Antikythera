@@ -1,0 +1,7 @@
+card "Kheru Lich Lord" {
+  oracle_id 7e4cbfd1-2393-4643-bc05-022d06b30210
+  cost {3}{B}{G}{U}
+  type Creature — Zombie Wizard
+  pt 4/4
+  triggered at beginning of your upkeep step: you may pay {2}{B}; if you do, return 1 creature card from your graveyard to battlefield at random; that card gains flying, trample and haste indefinitely; delayed that card: exile that card at beginning of your next end step; leaving exiles that card
+}

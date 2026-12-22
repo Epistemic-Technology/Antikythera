@@ -18782,6 +18782,10 @@ impl GameState {
                 let heads = self.first_flips_won(p) || self.flip_one_coin(p);
                 return Chosen::Option(u8::from(!heads));
             }
+            // "choose 2, 3, or 4 at random" (Haktos the Unscarred).
+            ChoiceKind::RandomNumber { min, max } => {
+                return Chosen::Number(rand::Rng::random_range(&mut self.rng, min..=max.max(min)));
+            }
             ChoiceKind::Named(n) => (
                 DecisionKind::ChooseOption { def },
                 (0..usize::from(n)).map(Choice::Mode).collect(),

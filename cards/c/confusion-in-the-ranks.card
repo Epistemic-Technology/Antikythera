@@ -1,0 +1,6 @@
+card "Confusion in the Ranks" {
+  oracle_id e477abb9-9b99-48a8-8c09-07b120b72540
+  cost {3}{R}{R}
+  type Enchantment
+  triggered whenever artifact or creature or enchantment enters: exchange control of it and target permanent another player controls that shares card type with it of its controller choice
+}

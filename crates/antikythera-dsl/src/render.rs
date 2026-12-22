@@ -2895,6 +2895,9 @@ impl<'a> Ctx<'a> {
             Some(antikythera_core::card::TargetChooser::ThatPlayer) => {
                 format!("{p} of their choice")
             }
+            // "its controller chooses target ..." heads the sentence
+            // (Confusion in the Ranks; `Effect::ExchangeControl`).
+            Some(antikythera_core::card::TargetChooser::TriggeringController) => p,
         }
     }
 
@@ -6753,6 +6756,9 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         Some(SameRef::NotTriggering) => " other than that creature".to_string(),
         Some(SameRef::TriggeringName) => " with the same name as that spell".to_string(),
         Some(SameRef::TriggeringTotalPt) => " with the same total power and toughness".to_string(),
+        Some(SameRef::OtherPlayerSharesType) => {
+            " another player controls that shares a card type with it".to_string()
+        }
         Some(SameRef::ManaValueAtMostPower) => format!(
             " with mana value less than or equal to {}'s power",
             this_ref(card)
@@ -7162,6 +7168,11 @@ fn choice_noun(k: &ChoiceKind) -> String {
             max: u8::MAX,
         } => "a number".to_string(),
         ChoiceKind::Number { min, max } => format!("a number between {min} and {max}"),
+        // "choose 2, 3, or 4 at random" (Haktos the Unscarred).
+        ChoiceKind::RandomNumber { min, max } => {
+            let ns: Vec<String> = (*min..=*max).map(|n| n.to_string()).collect();
+            format!("{} at random", or_list(&ns))
+        }
         ChoiceKind::CreatureTypeIn(types) => or_list(types),
         ChoiceKind::CardType { only, .. } if only[..] == crate::ast::PERMANENT_TYPES[..] => {
             "a permanent type".to_string()
@@ -13774,6 +13785,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let other = ctx.obj_all(what[1]);
             Clause::imperative(format!("exchange control of {me} and {other}"))
         }
+        // "its controller chooses target permanent another player
+        // controls that shares a card type with it. Exchange control of
+        // those permanents." (Confusion in the Ranks).
+        Effect::ExchangeControl { what }
+            if matches!(what.as_slice(), [_, Recipient::Target(i)]
+                if matches!(ctx.targets.get(*i).map(Target::base),
+                    Some(Target::Filter(f)) if f.chooser
+                        == Some(antikythera_core::card::TargetChooser::TriggeringController))) =>
+        {
+            let t = ctx.obj_all(what[1]);
+            Clause::imperative(format!(
+                "its controller chooses {t}. Exchange control of those permanents"
+            ))
+        }
         Effect::ExchangeControl { what } => {
             let o = if what.len() == 1 {
                 ctx.obj_all(what[0])
@@ -15220,6 +15245,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::DrawReveal => Clause::imperative("draw a card and reveal it".to_string()),
         Effect::DrawAnother => Clause::imperative("draw another card".to_string()),
         Effect::DiscardIt => Clause::imperative("discard it".to_string()),
+        Effect::ThatPlayerDiscardsIt => Clause::with_subject(
+            Recipient::TriggeringPlayer,
+            "that player".to_string(),
+            "discards it".to_string(),
+        ),
         Effect::IfCard {
             filter,
             negated,
@@ -20657,7 +20687,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if is_spell(ctx.card) {
                 ctx.source_mentioned = false;
             }
-            let body = sentences(inner, ctx);
+            let mut body = sentences(inner, ctx);
+            // "If you win the flip, exile this permanent and return it to
+            // the battlefield under its owner's control at the beginning
+            // of the next end step." (Frenetic Sliver): the exile and its
+            // delayed return are one sentence.
+            if let Some(rest) = body.strip_prefix("Exile it. Return it to the battlefield ")
+                && matches!(inner.as_slice(), [_, _])
+            {
+                body = format!(
+                    "Exile {} and return it to the battlefield {rest}",
+                    ctx.source_name()
+                );
+            }
             let body = if starts_with_name(&body, ctx.card) {
                 body
             } else {
@@ -25705,6 +25747,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChoiceKind::Parity => "odd or even".to_string(),
         ChoiceKind::LandOrNonland => "land or nonland".to_string(),
                 ChoiceKind::Number { .. } => "the number of your choice".to_string(),
+                ChoiceKind::RandomNumber { .. } => "the chosen number".to_string(),
                 ChoiceKind::CreatureTypeIn(types) => or_list(types),
                 ChoiceKind::CardType { .. } => "the card type of your choice".to_string(),
                 ChoiceKind::Player { .. }
@@ -31328,6 +31371,22 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
             CHOSEN_CREATURE_GAIN,
             " creature card from it. You gain life equal to that creature card's toughness, then that player discards that card.",
             1,
+        );
+    }
+    // "you may tap X untapped Myr you control. If you do, this creature
+    // gets +X/+0 until end of turn and deals X damage to the player or
+    // planeswalker it's attacking." (Myr Battlesphere): X is the number
+    // tapped, the same count both times.
+    if let Some((head, rest)) = out.split_once("ou may tap any number of untapped ")
+        && let Some((noun, tail)) = rest.split_once(" you control. If you do, it gets +1/+0 until end of turn for each ")
+        && let Some(after) = tail.strip_prefix(noun)
+        && let Some(after) = after.strip_prefix(" tapped this way and deals 1 damage to the player or planeswalker it's attacking for each ")
+        && let Some(end) = after.strip_prefix(noun)
+        && let Some(end) = end.strip_prefix(" tapped this way.")
+    {
+        return format!(
+            "{head}ou may tap X untapped {noun} you control. If you do, {} gets +X/+0 until end of turn and deals X damage to the player or planeswalker it's attacking.{end}",
+            this_ref(ctx.card)
         );
     }
     // "You may put a creature card from among them onto the battlefield.
@@ -37050,6 +37109,10 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
         Mod::ProtectionFromChosenType => {
             format!("{} protection from the chosen card type", v("has", "have"))
         }
+        Mod::ProtectionFromOtherNumbers => format!(
+            "{} protection from each mana value other than the chosen number",
+            v("has", "have")
+        ),
         Mod::ProtectionFromColorsYouControl => format!(
             "{} protection from each color among permanents you control",
             v("has", "have")
@@ -48405,11 +48468,71 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         lines.push("Fuse".to_string());
     }
     merge_color_grants(&mut lines);
+    for l in &mut lines {
+        aim_counters(l);
+    }
     lines
         .iter()
         .map(|l| nest_quotes(l))
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// "choose four nonenchantment permanents you don't control and put an
+/// aim counter on each of them." and "if two or more permanents you don't
+/// control have an aim counter on them, destroy one of those permanents at
+/// random." (Haphazard Bombardment): the chosen group marked with counters
+/// in one sentence, and the count and the random pick read from them.
+fn aim_counters(line: &mut String) {
+    const MARK: &str = " counter on each of them.";
+    if let Some((head, _)) = line.split_once(MARK)
+        && let Some((choose, put)) = head.rsplit_once(". Put ")
+        && let Some((_, chosen)) = choose.rsplit_once(", choose ")
+        && !chosen.contains(". ")
+        && chosen
+            .split(' ')
+            .next()
+            .is_some_and(|w| matches!(w, "two" | "three" | "four" | "five" | "six" | "seven"))
+        && (put.starts_with("a ") || put.starts_with("an "))
+    {
+        *line = line.replacen(
+            &format!(". Put {put}{MARK}"),
+            &format!(" and put {put}{MARK}"),
+            1,
+        );
+    }
+    let Some((head, rest)) = line.split_once(", if there are ") else {
+        return;
+    };
+    let Some((count, rest)) = rest.split_once(" or more ") else {
+        return;
+    };
+    let Some((group, rest)) = rest.split_once(" with ") else {
+        return;
+    };
+    let Some((kind, rest)) = rest.split_once(" counters on them on the battlefield, destroy ")
+    else {
+        return;
+    };
+    let Some(picked) = rest.strip_suffix(" counter on it chosen at random.") else {
+        return;
+    };
+    let Some(noun) = group.split(' ').next() else {
+        return;
+    };
+    let singular = noun.strip_suffix('s').unwrap_or(noun);
+    let group_one = group.replacen(noun, singular, 1);
+    // Ruling: an indestructible one isn't picked (`without
+    // indestructible`, wording only).
+    let picked = picked.replacen(" without indestructible", "", 1);
+    if picked == format!("a {group_one} with an {kind}")
+        || picked == format!("a {group_one} with a {kind}")
+    {
+        *line = format!(
+            "{head}, if {count} or more {group} have {} {kind} counter on them, destroy one of those {noun} at random.",
+            article(kind)
+        );
+    }
 }
 
 /// A quotation inside a quotation takes single quotes ("create a 3/3

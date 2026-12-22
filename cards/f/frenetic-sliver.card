@@ -1,0 +1,7 @@
+card "Frenetic Sliver" {
+  oracle_id b1af4207-e546-4bde-950b-3234dfffe278
+  cost {1}{U}{R}
+  type Creature — Sliver
+  pt 2/2
+  static all Sliver: has ability { activated {0}: if this on battlefield, flip coin; if you win the flip, exile this; delayed this: return it to battlefield under its owner's control at beginning of the next end step; if you lose the flip, sacrifice this }
+}

@@ -1,0 +1,7 @@
+card "Haphazard Bombardment" {
+  oracle_id fc1eb1c9-b22b-41a1-8b13-94a0e758db0f
+  cost {5}{R}
+  type Enchantment
+  triggered when this enters: choose 4 nonenchantment permanent you don't control chosen; put 1 aim counter on each of them
+  triggered at beginning of your end step if on battlefield 2 permanent you don't control with aim counter: destroy random permanent you don't control with aim counter without indestructible
+}

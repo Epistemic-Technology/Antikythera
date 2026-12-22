@@ -1863,7 +1863,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Choices and randomness
 
-- **Random choices.** [18] A mode, an opponent, a target, a creature or a card
+- **Random choices.** [16] A mode, an opponent, a target, a creature or a card
   chosen at random, including a random card returned from a graveyard and a
   random pick among cards an effect exiled or chose (a random mode is
   `Mode::random`, so far only under `choose one at random tokens`). Cards: Umaro, Raging Yeti
@@ -1872,9 +1872,7 @@ open faults are in `KNOWN-ISSUES.md`.
   opponent); Explosion of Riches (random opponent); The Nipton Lottery;
   Infectious Rage; Tomb Tyrant; Storm of Memories; Mysterious Stranger;
   Capricious Hellraiser (a filtered pick among random exiles, then a copy);
-  Ore-Rich Stalactite; Grip of Chaos; Tibalt's Trickery; Chef's Kiss (random target); Kheru Lich Lord (a random
-  creature card returned to the battlefield); Haphazard Bombardment (an
-  untargeted choice of four, then a random destroy).
+  Ore-Rich Stalactite; Grip of Chaos; Tibalt's Trickery; Chef's Kiss (random target).
 - **Another player making the choice an effect needs.** [18] An opponent or
   the affected player chooses a target, a sacrifice, a mode, among revealed
   cards, a card in a graveyard, a number, or the permanent to tap, untap,
@@ -1912,12 +1910,11 @@ open faults are in `KNOWN-ISSUES.md`.
   its `u32` is taken, so `choose 4 repeat` stops at thirty-two); Shadrix
   Silverquill ("you may choose two", zero or two modes, with "each mode must
   target a different player").
-- **A chosen card name, number, or odd or even, and what reads it.** [2]
+- **A chosen card name, number, or odd or even, and what reads it.** [1]
   Choosing a card name, a number, or odd or even, including as a spell effect,
   with checks against it: "if a card with the chosen name is revealed", a
   count of cards with the chosen name, and prevention, protection or another
-  static keyed to the chosen name. Cards: Dementia Sliver (a card revealed at
-  random, "that player discards it" if it has the chosen name); Mindblaze (a
+  static keyed to the chosen name. Cards: Mindblaze (a
   count of cards with the chosen name).
 - **"Unless" paid with something other than mana.** [3] "Discards two cards or
   sacrifices" with a repeat, "has it deal N damage to them", and "unless that
@@ -1942,9 +1939,8 @@ open faults are in `KNOWN-ISSUES.md`.
 - **"You may roll again" and a modified roll.** [2] A die roll that can be
   repeated, and a roll with a modifier subtracted or added. Cards: Delina,
   Wild Mage; The Deck of Many Things.
-- **X chosen on resolution.** [2] A number the controller picks as the effect
-  resolves (tap X untapped Myr, reveal X cards), not an X in a cost. Cards:
-  Myr Battlesphere; Nightshade Assassin.
+- **X chosen on resolution.** [1] A number the controller picks as the effect
+  resolves (reveal X cards), not an X in a cost. Cards: Nightshade Assassin.
 - **An as-enters choice feeding a copy, an attachment or abilities.** [2] A
   creature or permanent chosen as the permanent enters, which it then copies,
   attaches to or takes abilities from. Cards: Metamorphic Alteration; Scheming
@@ -1966,21 +1962,8 @@ open faults are in `KNOWN-ISSUES.md`.
   Lich's Mastery.
 - **"Choose two colors".** [1] A choice of two colors that later text reads.
   Cards: Tablet of the Guilds.
-- **A permanent sharing a card type with the entering permanent, chosen by its
-  controller.** [1] The entering permanent's controller chooses the trigger's
-  target (a permanent another player controls that shares a card type with
-  the entering one), and the two are exchanged: the engine has no target
-  chosen by a player other than the trigger's controller. Cards: Confusion in
-  the Ranks.
-- **A number chosen at random, with protection from mana values.** [1] The
-  random number sets the mana value the protection reads; protection is from
-  each of the other mana values. Cards: Haktos the Unscarred.
 - **"Flip that many coins".** [1] A counted number of coin flips. Cards:
   Yusri, Fortune's Flame.
-- **"If you lose the flip" as a condition.** [1] A coin-flip outcome used as a
-  condition on a later effect, on an ability that also checks "if this
-  permanent is on the battlefield" (the source still being there). Cards:
-  Frenetic Sliver.
 - **You choosing the greatest-power creature a target opponent controls.** [1]
   The spell's controller, not the opponent, picks among the tied creatures.
   Cards: Fall of the Impostor.

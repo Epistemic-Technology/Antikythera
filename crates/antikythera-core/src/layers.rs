@@ -1829,6 +1829,12 @@ fn live_parts(
                 }
                 _ => None,
             },
+            Modification::ProtectionFromOtherNumbers(a) => match chosen {
+                crate::state::Chosen::Number(n) => a
+                    .get(usize::from(n))
+                    .map(|id| Modification::AddAbility(*id)),
+                _ => None,
+            },
             Modification::ProtectionFromChosenType(a) => match chosen {
                 crate::state::Chosen::CardType(t) => Some(Modification::AddAbility(a[t as usize])),
                 _ => None,
@@ -2931,6 +2937,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::ExiledKeywords(_)
         | Modification::ProtectionFromChosen
         | Modification::ProtectionFromChosenParity(_)
+        | Modification::ProtectionFromOtherNumbers(_)
         | Modification::ProtectionFromChosenType(_)
         | Modification::ProtectionFromColorsYouControl
         | Modification::ChosenLandType
