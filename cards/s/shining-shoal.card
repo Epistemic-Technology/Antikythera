@@ -1,0 +1,7 @@
+card "Shining Shoal" {
+  oracle_id 9937dae8-e639-46ad-849b-7e7be93bbbad
+  cost {X}{W}{W}
+  type Instant — Arcane
+  alternative cost exile white card with mana value X from hand
+  spell: this turn, replace damage chosen source would deal to you andor creature you control: redirect next X to any target
+}

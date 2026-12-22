@@ -5852,6 +5852,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.different_mana_values {
         s.push_str(" with different mana values");
     }
+    if f.status.same_name {
+        s.push_str(" with the same name");
+    }
     if f.status.has_kicker {
         s.push_str(" with a kicker ability");
     }
@@ -7780,6 +7783,11 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                 // control".
                 // "Exile one or more other artifacts you control with total
                 // mana value X" (Fabrication Foundry).
+                // "Sacrifice all lands you control" (Tomb of Urami).
+                Some(SacCost::Filter(f)) if cost.sacrifice_all => parts.push(format!(
+                    "Sacrifice all {}",
+                    filter_phrase(f, ctx.card, true)
+                )),
                 Some(SacCost::Filter(f)) if cost.sacrifice_any == 5 => parts.push(format!(
                     "Exile one or more {} with total mana value X",
                     filter_phrase(f, ctx.card, true)
@@ -8039,6 +8047,20 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                         .as_ref()
                         .map_or(String::new(), |f| card_filter_phrase(f, ctx.card) + " ");
                     parts.push(format!("Discard X {kind}cards"));
+                } else if let Some(f) = &cost.discard_filter
+                    && cost.discard > 1
+                {
+                    // "Discard two artifact cards" (Psychic Overload);
+                    // "Discard two nonland cards with the same name"
+                    // (Sphinx of the Chimes).
+                    let mut g = f.clone();
+                    let same = std::mem::take(&mut g.status.same_name);
+                    parts.push(format!(
+                        "Discard {} {} cards{}",
+                        count_words(Num::N(cost.discard), "a"),
+                        card_filter_phrase(&g, ctx.card),
+                        if same { " with the same name" } else { "" }
+                    ));
                 } else if let Some(f) = &cost.discard_filter {
                     parts.push(format!("Discard {}", card_filter_a(f, ctx.card)));
                 } else if cost.discard > 0 {
@@ -21787,6 +21809,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             #[allow(clippy::single_match_else)] // the hand's long phrase
             let what = match what {
+                // "you may cast it without paying its mana cost" of a
+                // card's own graveyard trigger (Thunderblade Charge).
+                Some(Recipient::Source) if ctx.trigger.is_some() => "it".to_string(),
                 // "a card exiled with Krang & Shredder" (CR 607.2a).
                 Some(Recipient::ExiledWith(i)) => {
                     let f = ctx
@@ -22425,6 +22450,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     },
                 ),
             };
+            // "Target opponent reveals that many cards from their hand. You
+            // choose one of them and exile it." (Vizkopa Confessor).
+            if *n == Num::ThatMuch && *take == 1 && exile.is_some() {
+                return Clause::with_subject(
+                    *who,
+                    s,
+                    format!("{verb} that many cards from their hand. You choose one of them and exile it"),
+                );
+            }
             let then = if exile.is_some() {
                 // "That player exiles it." (Taster of Wares).
                 "That player exiles it"
@@ -25866,6 +25900,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             if *up { "up" } else { "down" }
                         )
                     }
+                    // "you may pay X life, where X is its power. If you
+                    // do, draw X cards." (Mask of Griselbrand): a later X
+                    // of the ability is the same X.
+                    e if c.style == crate::ast::CountStyle::Where => {
+                        let phrase = count_phrase_in(e, ctx, false);
+                        ctx.x_pending.push(e.clone());
+                        format!("pay X life, where X is {phrase}")
+                    }
                     e => format!("pay life equal to {}", count_phrase_in(e, ctx, false)),
                 },
             ),
@@ -25876,7 +25918,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             any_times,
             max_times,
             ..
-        } => Clause::imperative(if *life > 0 && !mana.is_empty() {
+        } => Clause::imperative(if *max_times == antikythera_core::card::PAY_ANY_AMOUNT {
+            // "Pay any amount of mana." (Karn, Living Legacy), "you may pay
+            // any amount of {R}" (Leyline Tyrant).
+            if *mana == antikythera_core::mana::ManaCost::generic(1) {
+                "pay any amount of mana".to_string()
+            } else {
+                format!("pay any amount of {mana}")
+            }
+        } else if *max_times == antikythera_core::card::PAY_X_AT_MOST_THAT_MUCH {
+            // "you may pay {X}, where X is less than or equal to the
+            // amount of life you gained" (Well of Lost Dreams).
+            let amount = match ctx.trigger {
+                Some(Trigger::GainsLife { .. }) => "the amount of life you gained",
+                _ => "that amount",
+            };
+            format!("pay {mana}, where X is less than or equal to {amount}")
+        } else if *life > 0 && !mana.is_empty() {
             format!("pay {mana} and {life} life")
         } else if *life > 0 {
             format!("pay {life} life")
@@ -34496,9 +34554,13 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 // dealt to any target instead." (Harm's Way).
                 (Some(n), Some(f)) if *wording == DamageWording::WouldDeal => {
                     let by = damage_source(f, ctx);
+                    let n = redirect_amount(*n);
                     format!("The next {n} {kind} that {by} would deal to {to}{turn}")
                 }
-                (Some(n), _) => format!("The next {n} {kind} that would be dealt to {to}{turn}"),
+                (Some(n), _) => {
+                    let n = redirect_amount(*n);
+                    format!("The next {n} {kind} that would be dealt to {to}{turn}")
+                }
                 // "All damage that would be dealt this turn to you and
                 // permanents you control is dealt to ..." (Gideon's
                 // Sacrifice).
@@ -37449,7 +37511,14 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                 // "Other creatures are Food artifacts ... and have \"...
                 // Sacrifice this permanent: ...\"" (Ygra): a holder given
                 // another card type is a permanent.
-                if mods.iter().any(|m| matches!(m, Mod::AddTypes(_))) {
+                // "Enchanted permanent has \"Discard two artifact cards:
+                // Untap this permanent.\"" (Psychic Overload): an Aura on
+                // any permanent.
+                if mods.iter().any(|m| matches!(m, Mod::AddTypes(_)))
+                    || (filter.enchanted
+                        && enchanted_noun(card) == "permanent"
+                        && !matches!(a.as_ref(), Ability::Static { filter: g, .. } if g.enchanted))
+                {
                     let have = if plural_form { "have" } else { "has" };
                     return format!("{have} {}", quoted_as(a, card, &[], lookup));
                 }
@@ -44346,6 +44415,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Fading(n) => format!("Fading {n}"),
             crate::ast::Mechanic::LevelUp(c) => format!("Level up {c}"),
             crate::ast::Mechanic::Recover(c) => format!("Recover {c}"),
+            crate::ast::Mechanic::RecoverHalfLife => {
+                "Recover—Pay half your life, rounded up.".to_string()
+            }
             crate::ast::Mechanic::Escalate(c) => format!("Escalate {c}"),
             crate::ast::Mechanic::Prowl(c) => format!("Prowl {c}"),
             crate::ast::Mechanic::Miracle(c) => format!("Miracle {c}"),
@@ -45693,6 +45765,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 antikythera_core::card::TriggerCause::Attacks => "attacking",
                 antikythera_core::card::TriggerCause::EntersOrDies => "entering or dying",
                 antikythera_core::card::TriggerCause::YouGainLife => "gaining life",
+                antikythera_core::card::TriggerCause::EntersOrLeaves
+                | antikythera_core::card::TriggerCause::Leaves => "entering or leaving",
             },
         ),
         // CR 603.2d.
@@ -45704,13 +45778,30 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             ..
         } => format!(
             "If {} {}{} causes a triggered ability of {} to trigger, that ability triggers an additional time.",
-            with_article(&controller_first(e, filter_phrase(e, card, false))),
+            // "a legendary permanent or an artifact" (Gandalf the White):
+            // each alternative with its own article.
+            match &e.or {
+                Some(alt) if *cause == antikythera_core::card::TriggerCause::EntersOrLeaves => {
+                    let one = Filter {
+                        or: None,
+                        ..e.clone()
+                    };
+                    format!(
+                        "{} or {}",
+                        with_article(&filter_phrase(&one, card, false)),
+                        with_article(&filter_phrase(alt, card, false))
+                    )
+                }
+                _ => with_article(&controller_first(e, filter_phrase(e, card, false))),
+            },
             match cause {
                 antikythera_core::card::TriggerCause::Enters => "entering",
                 antikythera_core::card::TriggerCause::Dies => "dying",
                 antikythera_core::card::TriggerCause::Attacks => "attacking",
                 antikythera_core::card::TriggerCause::EntersOrDies => "entering or dying",
                 antikythera_core::card::TriggerCause::YouGainLife => "gaining life",
+                antikythera_core::card::TriggerCause::EntersOrLeaves
+                | antikythera_core::card::TriggerCause::Leaves => "entering or leaving",
             },
             if *battlefield { " the battlefield" } else { "" },
             with_article(&controller_first(f, filter_phrase(f, card, false)))
@@ -46857,6 +46948,9 @@ fn graveyard_cast_text(card: &Card, g: &crate::ast::GraveyardCast) -> String {
     } else {
         s.push_str("You may cast this card from your graveyard");
     }
+    if g.only {
+        s.push_str(", but not from anywhere else");
+    }
     if let Some(c) = g.cond.as_ref().filter(|_| !g.lead) {
         let _ = write!(
             s,
@@ -47339,6 +47433,11 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
                 .to_string(),
         );
     }
+    // "You may cast this card from your graveyard, but not from anywhere
+    // else." printed first (Haakon, Stromgald Scourge).
+    if let Some(g) = card.graveyard_cast.as_ref().filter(|g| g.only) {
+        lines.push(graveyard_cast_text(card, g));
+    }
     // "You may cast this card from exile." printed first (Eternal
     // Scourge).
     if card.exile_cast && card.exile_cast_first && card.graveyard_cast.is_none() {
@@ -47748,7 +47847,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         ));
     }
     // CR 601.3: "You may cast this card from your graveyard ...".
-    if let Some(g) = &card.graveyard_cast {
+    if let Some(g) = card.graveyard_cast.as_ref().filter(|g| !g.only) {
         let mut line = graveyard_cast_text(card, g);
         // "You may cast this card from your graveyard. If you do, it enters
         // with a finality counter on it." (Hundred-Battle Veteran): the
@@ -48969,4 +49068,14 @@ fn cost_target_text(
         if t.you { format!("you or {g}") } else { g }
     };
     format!("{subject}{whose} that target {what} cost {{{n}}} {more} to cast.")
+}
+
+/// The amount of a "redirect the next N damage" effect as printed: a number,
+/// or X (`REDIRECT_NEXT_X`, Shining Shoal).
+fn redirect_amount(n: u32) -> String {
+    if n == antikythera_core::card::REDIRECT_NEXT_X {
+        "X".to_string()
+    } else {
+        n.to_string()
+    }
 }

@@ -1,0 +1,7 @@
+card "Soulblast" {
+  oracle_id 18d4c57b-e2bf-47a0-8823-c4a79498a7ff
+  cost {3}{R}{R}{R}
+  type Instant
+  additional cost sacrifice all creature you control
+  spell: deal count equal total power sacrificed this way damage to any target
+}

@@ -834,6 +834,7 @@ impl GameState {
             || cost.energy > 0
             || cost.exert
             || cost.discard_hand
+            || cost.sacrifice_all.is_some()
             || cost.life_x
             || cost.discard > 0
             || cost.discard_x

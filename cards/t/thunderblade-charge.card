@@ -1,0 +1,7 @@
+card "Thunderblade Charge" {
+  oracle_id b4f31434-b7c4-489b-9385-70ee0cc3125e
+  cost {1}{R}{R}
+  type Sorcery
+  spell: deal 3 damage to any target
+  triggered from graveyard whenever one or more creature you control deal combat damage to a player if in graveyard: you may pay {2}{R}{R}{R}; if you do, cast free this
+}

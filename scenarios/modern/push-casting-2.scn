@@ -1,0 +1,487 @@
+# Modern cards from the casting-and-costs push (second half).
+
+# Shining Shoal: "You may exile a white card with mana value X from your
+# hand rather than pay this spell's mana cost. The next X damage that a
+# source of your choice would deal to you and/or creatures you control this
+# turn is dealt to any target instead."
+scenario "Shining Shoal: exiling a card with mana value 2 redirects the next 2 damage" {
+  battlefield B: 5 "Mountain"
+  hand B: "Lava Axe"
+  hand A: "Shining Shoal", "Pacifism"
+  battlefield A: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 precombat_main A: cast "Shining Shoal" alternative discarding "Pacifism" targeting "Grizzly Bears" in response to "Lava Axe"
+  answer A: "Lava Axe"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Pacifism"
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 17
+}
+
+scenario "Shining Shoal: cast for its mana, X sets the amount" {
+  battlefield A: 3 "Plains"
+  hand A: "Shining Shoal"
+  battlefield B: 5 "Mountain"
+  hand B: "Lava Axe"
+  start turn 2 B
+  turn 2 B: cast "Lava Axe" targeting player A
+  turn 2 precombat_main A: cast "Shining Shoal" x 1 targeting player B in response to "Lava Axe"
+  answer A: "Lava Axe"
+  run_to turn 2 postcombat_main
+  assert life A 16
+  assert life B 19
+}
+
+# Garza's Assassin: "Recover—Pay half your life, rounded up."
+scenario "Garza's Assassin: recover pays half the life, rounded up" {
+  life A 15
+  battlefield A: "Grizzly Bears"
+  graveyard A: "Garza's Assassin"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 precombat_main A: accept "Garza's Assassin"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Garza's Assassin"
+  assert life A 7
+}
+
+scenario "Garza's Assassin: declining recover exiles it" {
+  battlefield A: "Grizzly Bears"
+  graveyard A: "Garza's Assassin"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 precombat_main A: decline "Garza's Assassin"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Garza's Assassin"
+  assert life A 20
+}
+
+scenario "Garza's Assassin: sacrificed to destroy a nonblack creature" {
+  battlefield A: "Garza's Assassin"
+  battlefield B: "Grizzly Bears", "Vampire Nighthawk"
+  illegal turn 1 A: activate "Garza's Assassin" targeting "Vampire Nighthawk"
+  turn 1 postcombat_main A: activate "Garza's Assassin" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Garza's Assassin"
+}
+
+# Soulblast: "As an additional cost to cast this spell, sacrifice all
+# creatures you control. Soulblast deals damage to any target equal to the
+# total power of the sacrificed creatures."
+scenario "Soulblast: sacrifices every creature and deals their total power" {
+  battlefield A: 6 "Mountain", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  battlefield B: "Grizzly Bears"
+  hand A: "Soulblast"
+  turn 1 A: cast "Soulblast" targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Serra Angel"
+  assert battlefield B contains "Grizzly Bears"
+  assert life B 11
+}
+
+scenario "Soulblast: with no creatures it deals no damage" {
+  battlefield A: 6 "Mountain"
+  hand A: "Soulblast"
+  turn 1 A: cast "Soulblast" targeting player B
+  run_to turn 1 end
+  assert graveyard A contains "Soulblast"
+  assert life B 20
+}
+
+# Tomb of Urami: "{T}: Add {B}. Tomb of Urami deals 1 damage to you if you
+# don't control an Ogre. {2}{B}{B}, {T}, Sacrifice all lands you control:
+# Create Urami ..." Ruling: the cost sacrifices Tomb of Urami too.
+scenario "Tomb of Urami: sacrificing all lands creates Urami" {
+  battlefield A: "Tomb of Urami", 4 "Swamp", "Grizzly Bears"
+  turn 1 A: activate "Tomb of Urami" ability 2
+  run_to turn 1 end
+  assert battlefield A contains "Urami"
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Tomb of Urami"
+  assert graveyard A contains 4 "Swamp"
+}
+
+scenario "Tomb of Urami: its mana deals 1 damage without an Ogre" {
+  battlefield A: "Tomb of Urami"
+  hand A: "Dark Ritual"
+  turn 1 A: cast "Dark Ritual"
+  run_to turn 1 end
+  assert life A 19
+}
+
+scenario "Tomb of Urami: no damage with an Ogre" {
+  battlefield A: "Tomb of Urami", "Gray Ogre"
+  hand A: "Dark Ritual"
+  turn 1 A: cast "Dark Ritual"
+  run_to turn 1 end
+  assert life A 20
+}
+
+scenario "Shining Shoal: a nonwhite card can't pay its alternative cost" {
+  battlefield B: 5 "Mountain"
+  hand B: "Lava Axe"
+  hand A: "Shining Shoal", "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Lava Axe" targeting player A
+  illegal turn 2 precombat_main A: cast "Shining Shoal" alternative discarding "Grizzly Bears" targeting player B in response to "Lava Axe"
+  run_to turn 2 postcombat_main
+  assert life A 15
+}
+
+# Mask of Griselbrand: "Whenever equipped creature dies, you may pay X
+# life, where X is its power. If you do, draw X cards." Rulings: exactly X
+# or nothing; its power as it last existed.
+scenario "Mask of Griselbrand: pay life equal to the dead creature's power to draw that many" {
+  battlefield A: "Hill Giant", "Mask of Griselbrand" on "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: "Island", "Forest", "Swamp", "Plains"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 2 precombat_main A: accept "Mask of Griselbrand"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert hand A count 3
+}
+
+scenario "Mask of Griselbrand: power as it last existed" {
+  battlefield A: "Grizzly Bears", "Mask of Griselbrand" on "Grizzly Bears", "Forest", 2 "Mountain"
+  hand A: "Giant Growth", "Lightning Bolt", "Shock"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: accept "Mask of Griselbrand"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life A 15
+  assert hand A count 5
+}
+
+scenario "Mask of Griselbrand: declining pays nothing and draws nothing" {
+  battlefield A: "Hill Giant", "Mask of Griselbrand" on "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 2 precombat_main A: decline "Mask of Griselbrand"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert hand A count 0
+}
+
+# Vizkopa Confessor: "When this creature enters, pay any amount of life.
+# Target opponent reveals that many cards from their hand. You choose one
+# of them and exile it."
+scenario "Vizkopa Confessor: pay 2 life, the opponent reveals two, one is exiled" {
+  battlefield A: 3 "Plains", 2 "Swamp"
+  hand A: "Vizkopa Confessor"
+  hand B: "Lightning Bolt", "Grizzly Bears", "Hill Giant", "Shock"
+  turn 1 A: cast "Vizkopa Confessor"
+  turn 1 precombat_main A: choose "2"
+  turn 1 precombat_main B: choose "Grizzly Bears"
+  turn 1 precombat_main B: choose "Hill Giant"
+  turn 1 precombat_main A: discard "Hill Giant"
+  run_to turn 1 end
+  assert life A 18
+  assert exile B contains "Hill Giant"
+  assert hand B count 3
+}
+
+scenario "Vizkopa Confessor: paying 0 life reveals nothing" {
+  battlefield A: 3 "Plains", 2 "Swamp"
+  hand A: "Vizkopa Confessor"
+  hand B: "Lightning Bolt", "Grizzly Bears"
+  turn 1 A: cast "Vizkopa Confessor"
+  turn 1 precombat_main A: choose "0"
+  run_to turn 1 end
+  assert life A 20
+  assert hand B count 2
+}
+
+# Leyline Tyrant: "When this creature dies, you may pay any amount of {R}.
+# When you do, it deals that much damage to any target." The target is
+# chosen after the mana is paid (a reflexive trigger).
+scenario "Leyline Tyrant: pay three red mana as it dies to deal 3 damage" {
+  battlefield A: "Leyline Tyrant", 3 "Mountain", "Island"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  start turn 2 B
+  turn 2 B: cast "Doom Blade" targeting "Leyline Tyrant"
+  turn 2 precombat_main A: choose "3"
+  turn 2 precombat_main A: trigger "Leyline Tyrant" targeting player B
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Leyline Tyrant"
+  assert life B 17
+}
+
+scenario "Leyline Tyrant: only red mana pays" {
+  battlefield A: "Leyline Tyrant", "Mountain", 3 "Island"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  start turn 2 B
+  turn 2 B: cast "Doom Blade" targeting "Leyline Tyrant"
+  illegal turn 2 precombat_main A: choose "2"
+  run_to turn 2 postcombat_main
+  assert life B 20
+}
+
+scenario "Leyline Tyrant: paying nothing deals no damage" {
+  battlefield A: "Leyline Tyrant", 3 "Mountain"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  start turn 2 B
+  turn 2 B: cast "Doom Blade" targeting "Leyline Tyrant"
+  turn 2 precombat_main A: choose "0"
+  run_to turn 2 postcombat_main
+  assert life B 20
+  assert life A 20
+}
+
+# Gandalf the White: "You may cast legendary spells and artifact spells as
+# though they had flash. If a legendary permanent or an artifact entering
+# or leaving the battlefield causes a triggered ability of a permanent you
+# control to trigger, that ability triggers an additional time."
+scenario "Gandalf the White: an artifact spell in the opponent's turn" {
+  battlefield A: "Gandalf the White", "Plains"
+  hand A: "Isamaru, Hound of Konda", "Ornithopter", "Grizzly Bears"
+  start turn 2 B
+  turn 2 upkeep A: cast "Ornithopter"
+  turn 2 upkeep A: wait
+  turn 2 upkeep A: cast "Isamaru, Hound of Konda"
+  illegal turn 2 upkeep A: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Ornithopter"
+  assert battlefield A contains "Isamaru, Hound of Konda"
+}
+
+scenario "Gandalf the White: a legendary creature entering triggers Soul Warden twice" {
+  battlefield A: "Gandalf the White", "Soul Warden", 2 "Plains"
+  hand A: "Isamaru, Hound of Konda", "Savannah Lions"
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 end
+  assert life A 23
+}
+
+scenario "Gandalf the White: an artifact leaving doubles a dies trigger" {
+  battlefield A: "Gandalf the White", "Blood Artist", "Memnite", "Grizzly Bears"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock", "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "Memnite"
+  turn 2 B: wait
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  target A: player B
+  target A: player B
+  target A: player B
+  run_to turn 2 end
+  assert life B 17
+  assert life A 23
+}
+
+# Sheltering Ancient: "Cumulative upkeep—Put a +1/+1 counter on a creature
+# an opponent controls."
+scenario "Sheltering Ancient: the upkeep paid puts counters on an opponent's creature" {
+  battlefield A: "Sheltering Ancient" with 1 age
+  battlefield B: "Grizzly Bears"
+  start turn 3 A
+  turn 3 upkeep A: accept "Sheltering Ancient"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Sheltering Ancient"
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Sheltering Ancient" age 2
+}
+
+scenario "Sheltering Ancient: with no opponent's creature it is sacrificed" {
+  battlefield A: "Sheltering Ancient", "Grizzly Bears"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Sheltering Ancient"
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Sheltering Ancient: declined, it is sacrificed" {
+  battlefield A: "Sheltering Ancient"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A
+  turn 3 upkeep A: decline "Sheltering Ancient"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Sheltering Ancient"
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+# Psychic Overload: "When this Aura enters, tap enchanted permanent.
+# Enchanted permanent doesn't untap during its controller's untap step.
+# Enchanted permanent has 'Discard two artifact cards: Untap this
+# permanent.'"
+scenario "Psychic Overload: taps the permanent and keeps it tapped" {
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Psychic Overload"
+  turn 1 A: cast "Psychic Overload" targeting "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Psychic Overload: two artifact cards untap it" {
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Psychic Overload"
+  hand B: "Ornithopter", "Memnite", "Shock"
+  turn 1 A: cast "Psychic Overload" targeting "Grizzly Bears"
+  turn 2 precombat_main B: activate "Grizzly Bears"
+  run_to turn 2 end
+  assert untapped "Grizzly Bears"
+  assert hand B count 2
+  assert graveyard B contains "Memnite"
+}
+
+scenario "Psychic Overload: one artifact card can't pay" {
+  battlefield A: 4 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Psychic Overload"
+  hand B: "Ornithopter", "Shock"
+  turn 1 A: cast "Psychic Overload" targeting "Grizzly Bears"
+  illegal turn 2 precombat_main B: activate "Grizzly Bears"
+  run_to turn 2 end
+  assert tapped "Grizzly Bears"
+}
+
+# Sphinx of the Chimes: "Discard two nonland cards with the same name:
+# Draw four cards."
+scenario "Sphinx of the Chimes: two Shocks draw four" {
+  battlefield A: "Sphinx of the Chimes"
+  hand A: "Shock", "Shock", "Lightning Bolt"
+  library A: 6 "Island"
+  turn 1 A: activate "Sphinx of the Chimes" discarding "Shock"
+  run_to turn 1 end
+  assert hand A count 5
+  assert graveyard A contains 2 "Shock"
+  assert hand A contains "Lightning Bolt"
+}
+
+scenario "Sphinx of the Chimes: two different cards or two lands can't pay" {
+  battlefield A: "Sphinx of the Chimes"
+  hand A: "Shock", "Lightning Bolt", "Island", "Island"
+  illegal turn 1 A: activate "Sphinx of the Chimes"
+  run_to turn 1 end
+  assert hand A count 4
+}
+
+# Well of Lost Dreams: "Whenever you gain life, you may pay {X}, where X is
+# less than or equal to the amount of life you gained. If you do, draw X
+# cards."
+scenario "Well of Lost Dreams: gaining 3 life pays {2} for two cards" {
+  battlefield A: "Well of Lost Dreams", "Mountain", "Plains", 2 "Island"
+  hand A: "Lightning Helix"
+  library A: 6 "Island"
+  turn 1 A: cast "Lightning Helix" targeting player B
+  turn 1 A: choose "2"
+  run_to turn 1 end
+  assert life A 23
+  assert hand A count 2
+  assert tapped_count "Island" 2
+}
+
+scenario "Well of Lost Dreams: X can't exceed the life gained" {
+  battlefield A: "Well of Lost Dreams", 2 "Mountain", 2 "Plains", 2 "Island"
+  hand A: "Lightning Helix"
+  library A: 6 "Island"
+  turn 1 A: cast "Lightning Helix" targeting player B
+  illegal turn 1 A: choose "4"
+  run_to turn 1 end
+  assert hand A count 0
+}
+
+# Thunderblade Charge: "Whenever one or more creatures you control deal
+# combat damage to a player, if this card is in your graveyard, you may pay
+# {2}{R}{R}{R}. If you do, you may cast it without paying its mana cost."
+scenario "Thunderblade Charge: paid, it is cast from the graveyard" {
+  battlefield A: "Grizzly Bears", "Savannah Lions", 5 "Mountain"
+  graveyard A: "Thunderblade Charge"
+  start turn 3 A
+  turn 3 declare_attackers A: attack "Grizzly Bears", "Savannah Lions"
+  turn 3 combat_damage A: accept "Thunderblade Charge"
+  turn 3 combat_damage A: cast "Thunderblade Charge" targeting player B
+  run_to turn 3 end
+  assert life B 13
+  assert graveyard A contains "Thunderblade Charge"
+  assert tapped_count "Mountain" 5
+}
+
+scenario "Thunderblade Charge: declined, nothing is paid" {
+  battlefield A: "Grizzly Bears", 5 "Mountain"
+  graveyard A: "Thunderblade Charge"
+  start turn 3 A
+  turn 3 declare_attackers A: attack "Grizzly Bears"
+  turn 3 combat_damage A: decline "Thunderblade Charge"
+  run_to turn 3 end
+  assert life B 18
+  assert untapped_count "Mountain" 5
+}
+
+scenario "Thunderblade Charge: without the mana it can't be paid" {
+  battlefield A: "Grizzly Bears", 4 "Mountain"
+  graveyard A: "Thunderblade Charge"
+  start turn 3 A
+  turn 3 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 3 end
+  assert life B 18
+  assert graveyard A contains "Thunderblade Charge"
+}
+
+# Haakon, Stromgald Scourge: "You may cast this card from your graveyard,
+# but not from anywhere else. As long as Haakon is on the battlefield, you
+# may cast Knight spells from your graveyard. When Haakon dies, you lose 2
+# life."
+scenario "Haakon: cast from the graveyard, then a Knight from there" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Haakon, Stromgald Scourge", "Black Knight"
+  turn 1 A: cast "Haakon, Stromgald Scourge" from graveyard
+  turn 1 A: wait
+  turn 1 A: cast "Black Knight" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Haakon, Stromgald Scourge"
+  assert battlefield A contains "Black Knight"
+}
+
+scenario "Haakon: not from the hand" {
+  battlefield A: 3 "Swamp"
+  hand A: "Haakon, Stromgald Scourge"
+  illegal turn 1 A: cast "Haakon, Stromgald Scourge" any_cost
+  run_to turn 1 end
+  assert hand A contains "Haakon, Stromgald Scourge"
+}
+
+scenario "Haakon: not by cascade" {
+  battlefield A: 2 "Forest", 2 "Mountain"
+  hand A: "Bloodbraid Elf"
+  library A: "Haakon, Stromgald Scourge", 5 "Forest"
+  turn 1 A: cast "Bloodbraid Elf"
+  run_to turn 1 end
+  assert battlefield A lacks "Haakon, Stromgald Scourge"
+}
+
+scenario "Haakon: no Knight from the graveyard without it, and it costs 2 life when it dies" {
+  battlefield A: "Haakon, Stromgald Scourge", 2 "Swamp"
+  battlefield B: 2 "Mountain"
+  graveyard A: "Black Knight"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Haakon, Stromgald Scourge"
+  illegal turn 3 A: cast "Black Knight" from graveyard
+  run_to turn 3 end
+  assert life A 18
+  assert graveyard A contains "Black Knight"
+}

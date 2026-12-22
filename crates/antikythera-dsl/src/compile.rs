@@ -76,10 +76,11 @@ pub fn compile_errors(cards: &[Card]) -> Vec<CompileError> {
 /// filled in by `expand_mechanic`.
 /// Keyword abilities whose expansion is written in the DSL (CR 702): `N`
 /// stands for the keyword's number. No groups or counts: they would be
-/// another card's.
+/// another card's (recover's half-life count is patched to the card's).
 const KEYWORD_EXPANSIONS: &str = "card \"Keywords\" {
   triggered whenever this attacks: defending player sacrifices N permanent
   triggered from graveyard whenever creature is put into your graveyard from battlefield: you may pay COST; if you do, return this to hand; otherwise, exile this
+  triggered from graveyard whenever creature is put into your graveyard from battlefield: you may pay life count equal half up life; if you do, return this to hand; otherwise, exile this
 }";
 
 /// The `i`th ability of `KEYWORD_EXPANSIONS`, its `N` replaced by `n` and
@@ -227,6 +228,7 @@ pub fn add_card(
             own_targets: None,
             sunburst: None,
             extort: None,
+            recover_half: None,
             they_twins: Vec::new(),
             rampage: None,
             battle_cry: None,
@@ -308,6 +310,7 @@ pub fn add_card(
             own_targets: None,
             sunburst: None,
             extort: None,
+            recover_half: None,
             they_twins: Vec::new(),
             rampage: None,
             battle_cry: None,
@@ -348,6 +351,7 @@ pub fn add_card(
                 own_targets: None,
                 sunburst: None,
                 extort: None,
+                recover_half: None,
                 they_twins: Vec::new(),
                 rampage: None,
                 battle_cry: None,
@@ -391,6 +395,7 @@ pub fn add_card(
         own_targets: None,
         sunburst: None,
         extort: None,
+        recover_half: None,
         they_twins: Vec::new(),
         rampage: None,
         battle_cry: None,
@@ -505,6 +510,7 @@ fn add_stages(
             delayed_targets: Vec::new(),
             own_targets: None,
             extort: None,
+            recover_half: None,
             they_twins: Vec::new(),
             rampage: None,
             battle_cry: None,
@@ -639,6 +645,8 @@ struct Compiler<'a> {
     sunburst: Option<u8>,
     /// Extort's count (the life lost this way), once added to the counts.
     extort: Option<u8>,
+    /// "Recover—Pay half your life, rounded up."'s count, likewise.
+    recover_half: Option<u8>,
     /// `(i, twin)`: a count `i` over what "they control" (compiled as an
     /// opponent's) and its twin over what you control, for "Each player
     /// loses 1 life for each creature they control" (Stronghold
@@ -1603,6 +1611,15 @@ impl Compiler<'_> {
                     counts.push(antikythera_core::card::CountExpr::LifeLostThisWay);
                     self.extort = u8::try_from(counts.len() - 1).ok();
                 }
+                Ability::Mechanic(Mechanic::RecoverHalfLife) => {
+                    // "pay half your life, rounded up" (CR 107.1a).
+                    counts.push(antikythera_core::card::CountExpr::Divided {
+                        by: 2,
+                        up: true,
+                        inner: Box::new(antikythera_core::card::CountExpr::Life),
+                    });
+                    self.recover_half = u8::try_from(counts.len() - 1).ok();
+                }
                 Ability::Mechanic(Mechanic::Rampage(_)) if self.rampage.is_none() => {
                     // CR 702.23a: "for each creature blocking it beyond the
                     // first".
@@ -1906,6 +1923,7 @@ impl Compiler<'_> {
                     alt_mana: g.mana.is_some(),
                     counter: g.counter,
                     exile: g.exile,
+                    only: g.only,
                 },
             );
         }
@@ -5211,6 +5229,10 @@ impl Compiler<'_> {
             convoke: c.convoke,
             exert: c.exert,
             discard_hand: c.discard_hand,
+            sacrifice_all: match &c.sacrifice {
+                Some(SacCost::Filter(f)) if c.sacrifice_all => Some(Box::new(self.filter(f))),
+                _ => None,
+            },
             life_x: c.life_x,
             half_life: c.half_life,
             blight_put: c.blight_put,
@@ -5240,6 +5262,7 @@ impl Compiler<'_> {
             sacrifice: match &c.sacrifice {
                 None => None,
                 Some(SacCost::Filter(_)) if !c.sac_also.is_empty() && !c.sac_also_part => None,
+                Some(SacCost::Filter(_)) if c.sacrifice_all => None,
                 Some(SacCost::This) => Some(CoreSacCost::This),
                 Some(SacCost::Granter) => Some(CoreSacCost::Granter),
                 Some(SacCost::Filter(f)) => Some(CoreSacCost::Filter(self.filter(f))),
@@ -10021,15 +10044,43 @@ impl Compiler<'_> {
                 out.push(CoreEffect::CumulativeUpkeepCost(Box::new(c)));
             }
             Effect::CumulativeUpkeepDo(s) => {
-                let inner = self.sentences(s)?;
-                // Effects that can always be done (CR 118.3 aside): a
-                // choice inside ("a creature an opponent controls") isn't
-                // supported.
-                if !inner
-                    .iter()
-                    .all(|e| matches!(e, CoreEffect::GainLife { .. } | CoreEffect::AddMana(_)))
-                {
-                    return self.err("cumulative upkeep's effects gain life or add mana");
+                let mut inner = self.sentences(s)?;
+                // Effects that can always be done (CR 118.3 aside).
+                // A chosen permanent of any player's: chosen among all
+                // (`ChooseAct::Choose`), not the chooser's own.
+                for e in &mut inner {
+                    if let CoreEffect::PlayerChooses {
+                        who: CoreRecipient::You,
+                        filter,
+                    } = e
+                    {
+                        *e = CoreEffect::ChooseAct {
+                            act: antikythera_core::card::ChooseAct::Choose,
+                            filter: std::mem::take(filter),
+                            count: antikythera_core::card::Num::N(1),
+                            up_to: false,
+                        };
+                    }
+                }
+                // "Put a +1/+1 counter on a creature an opponent controls."
+                // (Sheltering Ancient): a choice made once for each age
+                // counter, payable only with something to choose
+                // (`GameState::can_do`).
+                if !inner.iter().all(|e| {
+                    matches!(
+                        e,
+                        CoreEffect::GainLife { .. }
+                            | CoreEffect::AddMana(_)
+                            | CoreEffect::ChooseAct { .. }
+                            | CoreEffect::AddCounters {
+                                to: CoreRecipient::CreatedObject,
+                                ..
+                            }
+                    )
+                }) {
+                    return self.err(
+                        "cumulative upkeep's effects gain life, add mana, or act on a chosen permanent",
+                    );
                 }
                 out.push(CoreEffect::CumulativeUpkeepDo(inner));
             }
@@ -14492,6 +14543,26 @@ impl Compiler<'_> {
                     targets: Vec::new(),
                     effects: self.gift_effects(*kind)?,
                 }),
+                // "Recover—Pay half your life, rounded up.": the expansion's
+                // count is the card's (`recover_half`).
+                Mechanic::RecoverHalfLife => {
+                    let Some(i) = self.recover_half else {
+                        return self.err("recover's count is missing");
+                    };
+                    let mut expanded = keyword_expansion(2, 0, None);
+                    if let Ability::Triggered { effects, .. } = &mut expanded {
+                        for e in effects.iter_mut().flat_map(|s| s.effects.iter_mut()) {
+                            if let crate::ast::Effect::YouMay(inner) = e {
+                                for e in inner.iter_mut().flat_map(|s| s.effects.iter_mut()) {
+                                    if let crate::ast::Effect::Pay { life_count, .. } = e {
+                                        *life_count = Some(Num::Count(i));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    return self.ability(&expanded);
+                }
                 Mechanic::Extort => {
                     let Some(i) = self.extort else {
                         return self.err("extort's count is missing");
@@ -15520,6 +15591,8 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         // battlefield, you may pay [cost]. If you do, return this card
         // from your graveyard to your hand. Otherwise, exile this card."
         Mechanic::Recover(c) => keyword_expansion(1, 0, Some(c)),
+        // Compiled with its count in `Compiler::ability`.
+        Mechanic::RecoverHalfLife => keyword_expansion(2, 0, None),
         // CR 702.149a: "Whenever this creature and at least one other
         // creature with power greater than this creature's power attack,
         // put a +1/+1 counter on this creature."

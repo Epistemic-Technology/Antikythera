@@ -1,0 +1,9 @@
+card "Gandalf the White" {
+  oracle_id 5b3b5f6a-375e-4479-9384-a942eda83f9b
+  cost {3}{W}{W}
+  type Legendary Creature — Avatar Wizard
+  pt 4/5
+  keywords flash
+  spells legendary or artifact you cast have flash
+  trigger again permanent you control when legendary permanent or artifact enters or leaves the battlefield
+}

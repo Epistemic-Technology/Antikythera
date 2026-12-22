@@ -1,0 +1,8 @@
+card "Vizkopa Confessor" {
+  oracle_id 9db7cb7f-1309-4f1d-9c9d-423c91c0896c
+  cost {3}{W}{B}
+  type Creature — Human Cleric
+  pt 1/3
+  extort
+  triggered when this enters: pay any life; target opponent reveals that much cards exiling card
+}
