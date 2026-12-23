@@ -1,0 +1,6 @@
+card "Reversal of Fortune" {
+  oracle_id 938ba053-35f6-4424-a978-bf915709572c
+  cost {4}{R}{R}
+  type Sorcery
+  spell: target opponent reveals hand; cast free copy of instant or sorcery spell from hand of that player
+}

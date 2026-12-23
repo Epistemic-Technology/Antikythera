@@ -1,0 +1,10 @@
+card "Temporal Firestorm" {
+  oracle_id a0f25ffa-0e53-4e38-8001-d595fd2c2045
+  cost {3}{R}{R}
+  type Sorcery
+  kicker {1}{W} and {1}{U}
+  spell {
+    choose up to count where times kicked andor creature or planeswalker you control chosen; those permanents phases out
+    deal 5 damage to each creature and each planeswalker
+  }
+}

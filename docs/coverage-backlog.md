@@ -119,13 +119,14 @@ open faults are in `KNOWN-ISSUES.md`.
   Mechanic; Satya, Aetherflux Genius; HELIOS One; Aurora Shifter; Sphinx of
   the Revelation; Electrosiphon; Vault 112: Sadistic Simulation; Wheel of
   Potential; Amped Raptor; Blaster Hulk; Chthonian Nightmare (any amount).
-- **Casting or playing other players' cards.** [14] Permissions over cards
+- **Casting or playing other players' cards.** [13] Permissions over cards
   owned by other players, from their library, hand, graveyard or exile. A
   free cast from a revealed hand is `cast free ... spell from hand of that
-  player` (Mindclaw Shaman). Cards:
+  player` (Mindclaw Shaman), a copy of one cast free `cast free copy of
+  ... spell from hand of that player` (Reversal of Fortune). Cards:
   Ian Malcolm, Chaotician; Share the Spoils; Whispersteel Dagger; Locke, Treasure Hunter; Cmdr. Troi, Outgoing
   Empath; Knowledge Exploitation (a free cast straight from a library);
-  Grinning Totem; Xanathar, Guild Kingpin; Reversal of Fortune; Diluvian
+  Grinning Totem; Xanathar, Guild Kingpin; Diluvian
   Primordial (one instant or sorcery card from each opponent's graveyard,
   without paying); Ashiok, Nightmare Muse; Spellshift; Plargg and Nassari;
   Urabrask // The Great Work (casting from any graveyard).
@@ -1629,13 +1630,12 @@ open faults are in `KNOWN-ISSUES.md`.
   Ravengard; Marchesa, the Black Rose; Adriana, Captain of the Guard; Uncivil
   Unrest; Hideous Taskmaster; Adventurers' Guildhouse; Monument to
   Perfection (toxic 9 in a becomes).
-- **Keyword costs that are variable or not mana.** [5] Echo, evoke, kicker,
+- **Keyword costs that are variable or not mana.** [4] Echo, evoke, kicker,
   recover, buyback and madness take only a fixed mana cost. With no card
   named: recover accepts only a mana cost or half your life. Cards: Volcano Hellion (echo {X}
   with X your life total, and "an amount of damage of your choice", both
   missing); Thick-Skinned Goblin (echo);
-  Endurance (evoke by exiling a card from the hand); Temporal Firestorm ("Kicker {A} and/or {B}");
-  Emrakul, the
+  Endurance (evoke by exiling a card from the hand); Emrakul, the
   World Anew (madness for a non-mana cost).
 - **Suspend and time counters given by an effect.** [8] An effect that exiles
   a card with time counters and gives it suspend; granting exiled cards abilities; delay counters. Cards: Sibylline
@@ -1672,11 +1672,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Hornburg Hero; Flayer of Loyalties.
 - **Villainous choice.** [5] Cards: Genesis of the Daleks; Damocles Base;
   Sword of Kang; Sycorax Commander; Dr. Eggman.
-- **"For each time this spell was kicked".** [1] A kicker count used for
-  the number of non-targeted choices. Cards: Temporal Firestorm (`kicker
-  {1}{W} and {1}{U}` and `times kicked` exist; "choose up to X creatures
-  and/or planeswalkers you control" with a count for X, then "Those
-  permanents phase out", has no form).
 - **"Suspended card" in choices, costs and groups.** [4] Cards: Clockspinning;
   Jhoira's Timebug; Rift Elemental; Dust of Moments.
 - **Cumulative upkeep whose cost is an effect.** [3] A cumulative upkeep cost

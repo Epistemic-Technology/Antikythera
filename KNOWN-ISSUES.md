@@ -20,7 +20,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
-| 6. Card-language traps | 131 |
+| 6. Card-language traps | 132 |
 | 7. Tools and performance | 56 |
 
 ## 1. Wrong in ordinary play
@@ -1653,6 +1653,13 @@ same wording. The fix is usually for the compiler to refuse the form.
   tokens, wrong for an X/X token defined 0/N. No card is affected: all sized
   tokens are defined 0/0, or 3/3 for Ghalta and Mavren.
 
+- **`each of them` after `choose ... chosen` names the tokens created
+  earlier, not the chosen objects, except in `put ... counters on each of
+  them`.** `choose up to 2 creature you control chosen; each of them phases
+  out` renders "Them phase out" and phases nothing out (`CreatedThem` is
+  `Recipient::CreatedTokens`; only `AddCounters` is rewritten to
+  `ThoseObjects`). `those permanents` (Temporal Firestorm) names the chosen
+  ones.
 ### Card faces, face-down and merged permanents
 
 - **`as this transforms: <effects>` takes no snapshot.** An effect there that

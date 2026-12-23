@@ -22452,7 +22452,20 @@ impl GameState {
                 .collect();
             options.push(Choice::Done);
             let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
-            if let Some(&card) = castable.get(k) {
+            if more.copy
+                && let Some(&card) = castable.get(k)
+            {
+                // CR 707.12: the copy is made in exile, then may be cast.
+                let def = self.objects[card].def;
+                let copy = self.new_object(def, p, Zone::Exile);
+                self.objects[copy].cast = self.objects[copy].cast.copied();
+                self.player_mut(p).exile.push(copy);
+                if self.offer_exile_cast_shown(copy, alt, p, card) {
+                    chosen.push(copy);
+                } else {
+                    self.remove_from_game(copy);
+                }
+            } else if let Some(&card) = castable.get(k) {
                 chosen.push(card);
                 let mut faces = self.effect_cast_faces(card);
                 faces.retain(|f| face_fits(self, card, *f));

@@ -5106,6 +5106,9 @@ impl Fmt {
                         Some((spells, _)) => Some(spells),
                         None => f.as_ref(),
                     };
+                    if more.copy {
+                        s.push_str("copy of ");
+                    }
                     if more.up_to > 0 {
                         let _ = write!(s, "up to {} ", more.up_to);
                     }

@@ -592,6 +592,12 @@ pub struct CastFreeMore {
     /// bounds the mana values of all the spells chosen together.
     #[serde(default)]
     pub total_mv: bool,
+    /// "You may copy an instant or sorcery card in it. If you do, you may
+    /// cast the copy without paying its mana cost." (Reversal of Fortune;
+    /// CR 707.12): the card chosen is copied in exile and the copy offered;
+    /// a copy not cast ceases to exist.
+    #[serde(default)]
+    pub copy: bool,
 }
 
 /// What `Effect::CastAmong` pays for the spell (CR 118.9).

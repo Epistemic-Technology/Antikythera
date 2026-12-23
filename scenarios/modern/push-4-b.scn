@@ -81,3 +81,87 @@ scenario "Thelon of Havenwood: with no Fungus card in any graveyard the ability 
   assert counters "Thallid" spore 1
   assert pt "Thallid" 2 2
 }
+
+# Reversal of Fortune: a copy of an instant or sorcery card in the
+# revealed hand, cast free; the card itself stays in its owner's hand
+# (CR 707.12).
+
+scenario "Reversal of Fortune copies a Lightning Bolt in the opponent's hand and casts the copy" {
+  battlefield A: 6 "Mountain"
+  hand A: "Reversal of Fortune"
+  hand B: "Lightning Bolt", "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Reversal of Fortune" targeting player B
+  turn 1 A: wait
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand B contains "Lightning Bolt"
+  assert hand B count 2
+  assert graveyard B count 0
+  assert exile A count 0
+}
+
+scenario "Reversal of Fortune: a copy not cast ceases to exist" {
+  battlefield A: 6 "Mountain"
+  hand A: "Reversal of Fortune"
+  hand B: "Lightning Bolt"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Reversal of Fortune" targeting player B
+  turn 1 A: wait
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: decline "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand B contains "Lightning Bolt"
+  assert exile A count 0
+}
+
+# Temporal Firestorm: X is the number of kickers paid (0 to 2); the chosen
+# permanents phase out before the damage and so are spared (CR 702.26b).
+
+scenario "Temporal Firestorm kicked twice phases out two creatures, then deals 5 to each" {
+  battlefield A: 3 "Mountain", 3 "Plains", 3 "Island", "Hill Giant", "Grizzly Bears", "Serra Angel"
+  battlefield B: "Grizzly Bears"
+  hand A: "Temporal Firestorm"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Temporal Firestorm" multikicked 3
+  turn 1 A: wait
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A lacks "Hill Giant"
+  assert graveyard A lacks "Serra Angel"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "Temporal Firestorm unkicked phases out nothing" {
+  battlefield A: 3 "Mountain", 2 "Plains", "Hill Giant"
+  hand A: "Temporal Firestorm"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Temporal Firestorm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Temporal Firestorm kicked once phases out only one" {
+  battlefield A: 3 "Mountain", 4 "Plains", "Hill Giant", "Serra Angel"
+  hand A: "Temporal Firestorm"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Temporal Firestorm" multikicked 1
+  turn 1 A: wait
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert graveyard A lacks "Hill Giant"
+}
