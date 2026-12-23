@@ -6107,6 +6107,11 @@ pub enum StaticCond {
     CountBelow(Box<CountExpr>, u32),
     /// `creature died this turn` (morbid).
     CreatureDiedThisTurn,
+    /// `oil counter lost this turn`: "an oil counter was removed from a
+    /// permanent you controlled this turn or a permanent with an oil
+    /// counter on it was put into a graveyard this turn" (Churning
+    /// Reservoir).
+    OilCounterLostThisTurn,
     /// `opponent damaged this turn`: "an opponent was dealt damage this
     /// turn".
     OpponentDamagedThisTurn,
@@ -8489,6 +8494,11 @@ pub enum Trigger {
     ThisAttachment {
         attached: bool,
     },
+    /// `whenever an opponent is dealt damage by <subject>`: `DealsDamage`
+    /// to an opponent, worded "Whenever an opponent is dealt damage by a
+    /// red instant or sorcery spell you control or by a red planeswalker
+    /// you control" (Chandra's Phoenix; wording only).
+    OpponentDealtDamageBy(TriggerObj),
     /// `whenever this evolves` (`TriggerSpec::Evolves`).
     Evolves,
     /// `whenever this enters attached to creature`

@@ -611,6 +611,9 @@ impl GameState {
                 if characteristics_is_artifact {
                     self.log_event(TurnEvent::ArtifactToGraveyard, old.controller, 1);
                 }
+                if old.zone == Zone::Battlefield && old.counters(CounterKind::Oil) > 0 {
+                    self.log_event(TurnEvent::OilToGraveyard, old.controller, 1);
+                }
             }
             // "if a permanent was returned to your hand from the
             // battlefield this turn": by its owner.
@@ -3792,6 +3795,10 @@ impl GameState {
         }
         o.remove_counters(kind, n);
         let defeated = kind == CounterKind::Defense && o.counters(kind) == 0;
+        if kind == CounterKind::Oil {
+            let p = o.controller;
+            self.log_event(TurnEvent::OilRemoved, p, 1);
+        }
         self.cbump();
         // CR 611.2b: "for as long as it has a blight counter on it" may end.
         if self.linked_durations > 0 {

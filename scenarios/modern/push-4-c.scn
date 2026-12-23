@@ -203,3 +203,81 @@ scenario "Sutured Ghoul exiling nothing dies as a 0/0" {
   assert graveyard A contains "Sutured Ghoul"
   assert graveyard A contains "Serra Angel"
 }
+
+# Churning Reservoir: "{2}, {T}: Create a 1/1 red Phyrexian Goblin creature
+# token. Activate only if an oil counter was removed from a permanent you
+# controlled this turn or a permanent with an oil counter on it was put
+# into a graveyard this turn." (Its upkeep trigger puts a second oil
+# counter on the Raptor first.)
+scenario "Churning Reservoir can be activated after an oil counter is removed from your permanent" {
+  battlefield A: "Churning Reservoir", "Gitaxian Raptor" with 1 oil, 2 "Mountain"
+  turn 1 A: check cannot_activate "Churning Reservoir"
+  turn 1 A: activate "Gitaxian Raptor"
+  turn 1 A: wait
+  turn 1 A: activate "Churning Reservoir"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Phyrexian Goblin"
+  assert counters "Gitaxian Raptor" oil 1
+}
+
+scenario "Churning Reservoir can be activated after an opponent's permanent with an oil counter dies" {
+  battlefield A: "Churning Reservoir", 2 "Mountain", 3 "Swamp"
+  battlefield B: "Grizzly Bears" with 1 oil
+  hand A: "Murder"
+  turn 1 A: check cannot_activate "Churning Reservoir"
+  turn 1 A: cast "Murder" targeting B "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Churning Reservoir"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Phyrexian Goblin"
+}
+
+# Its upkeep trigger puts an oil counter on another nontoken artifact or
+# creature you control; an oil counter removed from an opponent's
+# permanent doesn't count.
+scenario "Churning Reservoir's upkeep oil counter; an opponent's removed oil counter doesn't enable it" {
+  battlefield A: "Churning Reservoir", "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Gitaxian Raptor" with 1 oil
+  start turn 2 B precombat_main
+  turn 2 B: activate "Gitaxian Raptor"
+  turn 2 A: check cannot_activate "Churning Reservoir"
+  turn 3 A: trigger "Churning Reservoir" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert counters "Grizzly Bears" oil 1
+}
+
+# Chandra's Phoenix: "Whenever an opponent is dealt damage by a red instant
+# or sorcery spell you control or by a red planeswalker you control, return
+# this card from your graveyard to your hand."
+scenario "Chandra's Phoenix returns to hand when Lightning Bolt hits an opponent" {
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  graveyard A: "Chandra's Phoenix"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A contains "Chandra's Phoenix"
+  assert life B 17
+}
+
+scenario "Chandra's Phoenix returns when a red planeswalker deals damage to an opponent" {
+  battlefield A: "Chandra, Flame's Catalyst"
+  graveyard A: "Chandra's Phoenix"
+  turn 1 A: activate "Chandra, Flame's Catalyst" ability 1
+  run_to turn 1 postcombat_main
+  assert hand A contains "Chandra's Phoenix"
+  assert life B 17
+}
+
+# Damage to a creature, or by a creature, doesn't return it.
+scenario "Chandra's Phoenix stays in the graveyard for damage to a creature or by a creature" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  graveyard A: "Chandra's Phoenix"
+  start turn 3 A
+  turn 3 A: cast "Lightning Bolt" targeting B "Hill Giant"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Chandra's Phoenix"
+  assert life B 18
+}

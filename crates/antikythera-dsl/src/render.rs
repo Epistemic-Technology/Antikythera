@@ -35831,6 +35831,34 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             ctx.source_mentioned = false;
             s
         }
+        // "Whenever an opponent is dealt damage by a red instant or sorcery
+        // spell you control or by a red planeswalker you control"
+        // (Chandra's Phoenix): the spell kinds and the permanent kinds
+        // each named with the filter's qualities.
+        Trigger::OpponentDealtDamageBy(obj) => {
+            let spell = |t: &CardType| matches!(t, CardType::Instant | CardType::Sorcery);
+            let by = match obj {
+                TriggerObj::Filter(f)
+                    if f.any_types.iter().any(spell) && !f.any_types.iter().all(spell) =>
+                {
+                    let mut spells = f.clone();
+                    spells.any_types.retain(spell);
+                    let mut others = f.clone();
+                    others.any_types.retain(|t| !spell(t));
+                    if let [t] = others.any_types[..] {
+                        others.any_types.clear();
+                        others.types.push(t);
+                    }
+                    format!(
+                        "{} or by {}",
+                        trigger_subject(&TriggerObj::Filter(spells), ctx),
+                        trigger_subject(&TriggerObj::Filter(others), ctx)
+                    )
+                }
+                o => trigger_subject(o, ctx),
+            };
+            format!("whenever an opponent is dealt damage by {by}")
+        }
         Trigger::DealsDamage { obj, to, combat } => format!(
             "whenever {} deals {}damage{}",
             trigger_subject(obj, ctx),
@@ -42234,6 +42262,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::AttackedLastTurn => "it attacked during your last turn".to_string(),
         StaticCond::PairedWithSoulbond => "it's paired with a creature with soulbond".to_string(),
         StaticCond::CreatureDiedThisTurn => "a creature died this turn".to_string(),
+        StaticCond::OilCounterLostThisTurn => "an oil counter was removed from a permanent you controlled this turn or a permanent with an oil counter on it was put into a graveyard this turn".to_string(),
         StaticCond::OpponentDamagedThisTurn => "an opponent was dealt damage this turn".to_string(),
         StaticCond::PlayerCombatDamageThisTurn(n) => {
             format!("a player was dealt {n} or more combat damage this turn")

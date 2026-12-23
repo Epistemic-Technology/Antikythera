@@ -486,7 +486,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Avatar Roku, Firebender; Cunning Rhetoric; Combat
   Calligrapher; Shredder, Shadow Master.
 - **Damage triggers with a filter on the source, the recipient or the batch.**
-  [15] (`whenever this deals combat damage to one or more blocking creature`
+  [14] (`whenever this deals combat damage to one or more blocking creature`
   exists now: a batch to creatures matching a filter.) Noncombat damage; damage by a spell as the source, or by one of two
   listed kinds; a source of a chosen color; a red source, batched; the first
   time each turn; damage "to one or more creatures" as one event; to blocking
@@ -498,8 +498,7 @@ open faults are in `KNOWN-ISSUES.md`.
   with a battle filter); Zurgo and Ojutai ("one or more Dragons deal combat
   damage to a player or battle"); Circle of Affliction ("a source of the
   chosen color deals damage to you"); Vengeful Pharaoh ("combat damage is
-  dealt to you or a planeswalker you control", from the graveyard); Chandra's
-  Phoenix (passive "is dealt damage by ... or by ..."); Bloodfeather Phoenix
+  dealt to you or a planeswalker you control", from the graveyard); Bloodfeather Phoenix
   (an instant or sorcery spell as the source); Flame Channeler // Embodiment
   of Flame (a spell as the source).
 - **One-off trigger events and conditions.** [14] Each card needs its own
@@ -662,7 +661,14 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A spell gaining a quoted trigger.** [1] Cards: Cherished Hatchling.
 - **Trigger conditions on characteristics outside the battlefield.** [1]
   Cards: Grist, the Hunger Tide.
-- **A counter threshold and half the counters.** [1] Cards: Ochre Jelly.
+- **A counter threshold and half the counters.** [1] The threshold is in
+  (`triggered when this dies if this has 2 or more +1/+1 counters had`), and
+  so is the delayed copy (`delayed that creature: at beginning of the next
+  end step, create token copy of it`, Esoteric Duplicator, printed with the
+  time first). Left: "The token enters with half that many +1/+1 counters on
+  it, rounded down": the dead creature's counter count (last known) carried
+  into the delayed trigger, and the time phrase after "a copy of it".
+  Cards: Ochre Jelly.
 - **Next-event alternatives.** [1] A delayed effect on the next of two or more
   alternative events. Cards: Repeated Reverberation.
 - **"Whenever you give a gift".** A permanent's gift is given by its own
@@ -723,12 +729,12 @@ open faults are in `KNOWN-ISSUES.md`.
   your creatures at once, one prevention over a combined event (Cover of
   Winter, CR 615.7 with "and/or"). Cards: Ria Ivor, Bane of Bladehold; Cover
   of Winter.
-- **Damage sources named as Oracle names them.** [7] *(wording)* "A white
+- **Damage sources named as Oracle names them.** [6] *(wording)* "A white
   source" is printed "a white permanent"; spell sources and "creature sources"
   of damage do not print as Oracle has them. Cards: Sphere of Reason (colored
   source); Sphere of Truth (colored source); Sphere of Duty (colored source);
-  Martyrs of Korlis (colored source); Energy Storm (spell sources); Chandra's
-  Phoenix (spell sources); Absorbing Man and Titania ("creature sources").
+  Martyrs of Korlis (colored source); Energy Storm (spell sources); Absorbing
+  Man and Titania ("creature sources").
 - **A conditional prevention or replacement.** [1] *(wording)* A prevention or
   replacement that applies only under a condition. Cards: Winding
   Constrictor.
@@ -1194,8 +1200,6 @@ open faults are in `KNOWN-ISSUES.md`.
   battlefield. Cards: Gemstone Caverns.
 - **A condition on a targeted card's owner's empty graveyard.** [1] Cards:
   Nezumi Graverobber // Nighteyes the Desecrator.
-- **A source filter on a graveyard return trigger.** [1] Cards: Chandra's
-  Phoenix.
 - **Alternating exile.** [1] Players exile cards in turn. Cards: Struggle for
   Sanity.
 - **Not yet written: "exile target card from defending player's graveyard".**
@@ -1386,8 +1390,6 @@ open faults are in `KNOWN-ISSUES.md`.
   the Tangle.
 - **Aura tokens.** [2] *(wording)* Cards: Scriv, the Obligator; Smoke Spirits'
   Aid.
-- **An oil counter removed this turn.** [1] A record of a counter of a kind
-  having been removed this turn. Cards: Churning Reservoir.
 - **An untargeted distribution by a count.** [1] Counters distributed among
   non-targets, the number set by a count. Cards: Blessing of Frost.
 - **A single counter for a land from the graveyard.** [1] Cards: Nissa of

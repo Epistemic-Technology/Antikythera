@@ -132,6 +132,9 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
         (TurnEvent::ToGraveyard, ..) => {
             StaticCond::PutIntoGraveyardThisTurn(card_types(count.types))
         }
+        (TurnEvent::OilRemoved | TurnEvent::OilToGraveyard, ..) => {
+            unreachable!("only as an `Or` of both")
+        }
         // Only as void's (an `Or` of both).
         (TurnEvent::NonlandLeft | TurnEvent::Warped, ..) => StaticCond::Void,
         (TurnEvent::CreatureLeft, ..) => unreachable!("only counted"),
@@ -1346,6 +1349,16 @@ impl Decompiler<'_> {
                     && **b == StaticCondition::happened(TurnEvent::Surveilled, TurnWho::You) =>
             {
                 StaticCond::ScriedOrSurveilledThisTurn
+            }
+            StaticCondition::Or(a, b)
+                if **a == StaticCondition::happened(TurnEvent::OilRemoved, TurnWho::You)
+                    && **b
+                        == StaticCondition::happened(
+                            TurnEvent::OilToGraveyard,
+                            TurnWho::Anyone,
+                        ) =>
+            {
+                StaticCond::OilCounterLostThisTurn
             }
             StaticCondition::Or(a, b)
                 if **a == StaticCondition::happened(TurnEvent::NonlandLeft, TurnWho::Anyone)

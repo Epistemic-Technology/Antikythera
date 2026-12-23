@@ -12289,6 +12289,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 filter(f)
             )
         }
+        Trigger::OpponentDealtDamageBy(obj) => {
+            format!("whenever an opponent is dealt damage by {}", trigger_obj(obj))
+        }
         Trigger::DealsDamage { obj, to, combat } => format!(
             "whenever {} deals {}damage{}",
             trigger_obj(obj),
@@ -13928,6 +13931,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::AttackedLastTurn => "attacked last turn".to_string(),
         StaticCond::PairedWithSoulbond => "paired with soulbond creature".to_string(),
         StaticCond::CreatureDiedThisTurn => "creature died this turn".to_string(),
+        StaticCond::OilCounterLostThisTurn => "oil counter lost this turn".to_string(),
         StaticCond::OpponentDamagedThisTurn => "opponent damaged this turn".to_string(),
         StaticCond::OpponentDamageThisTurn(n) => format!("opponent was dealt {n} damage this turn"),
         StaticCond::YouDamageThisTurn(n) => format!("you were dealt {n} damage this turn"),

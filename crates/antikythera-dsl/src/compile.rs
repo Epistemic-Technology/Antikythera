@@ -4189,6 +4189,16 @@ impl Compiler<'_> {
             StaticCond::CreatureDiedThisTurn => {
                 StaticCondition::happened(TurnEvent::Died, TurnWho::Anyone)
             }
+            StaticCond::OilCounterLostThisTurn => StaticCondition::Or(
+                Box::new(StaticCondition::happened(
+                    TurnEvent::OilRemoved,
+                    TurnWho::You,
+                )),
+                Box::new(StaticCondition::happened(
+                    TurnEvent::OilToGraveyard,
+                    TurnWho::Anyone,
+                )),
+            ),
             StaticCond::OpponentDamagedThisTurn => {
                 StaticCondition::happened(TurnEvent::Damaged, TurnWho::Opponent)
             }
@@ -12156,6 +12166,11 @@ impl Compiler<'_> {
                 what: self.trigger_obj(obj),
                 to: *to,
                 combat: *combat,
+            },
+            Trigger::OpponentDealtDamageBy(obj) => TriggerSpec::DealsDamage {
+                what: self.trigger_obj(obj),
+                to: antikythera_core::card::DamageTo::Opponent,
+                combat: false,
             },
             Trigger::DealsDamageTo {
                 obj,

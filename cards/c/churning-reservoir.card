@@ -1,0 +1,7 @@
+card "Churning Reservoir" {
+  oracle_id 9d1c5987-3572-4bf9-b01c-eb6e98a7da77
+  cost {R}
+  type Artifact
+  triggered at beginning of your upkeep: put 1 oil counter on another target nontoken artifact or creature you control
+  activated {2}, {T}, if oil counter lost this turn: create 1 "1/1 red Phyrexian Goblin creature"
+}

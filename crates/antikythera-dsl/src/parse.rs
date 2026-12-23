@@ -11418,6 +11418,9 @@ impl P {
         if self.eat_words(&["creature", "died", "this", "turn"]) {
             return Ok(StaticCond::CreatureDiedThisTurn);
         }
+        if self.eat_words(&["oil", "counter", "lost", "this", "turn"]) {
+            return Ok(StaticCond::OilCounterLostThisTurn);
+        }
         if self.eat_words(&["opponent", "damaged", "this", "turn"]) {
             return Ok(StaticCond::OpponentDamagedThisTurn);
         }
@@ -37476,6 +37479,14 @@ impl P {
                 yours: false,
                 batch: false,
             });
+        }
+        // "Whenever an opponent is dealt damage by a red instant or sorcery
+        // spell you control or by a red planeswalker you control"
+        // (Chandra's Phoenix): `deals damage to opponent` worded the other
+        // way round.
+        if self.eat_words(&["an", "opponent", "is", "dealt", "damage", "by"]) {
+            let obj = self.trigger_obj()?;
+            return Ok(Trigger::OpponentDealtDamageBy(obj));
         }
         // "Whenever an opponent is dealt damage" (War Elemental).
         if self.eat_words(&["an", "opponent", "is", "dealt", "damage"]) {

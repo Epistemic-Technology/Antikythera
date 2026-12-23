@@ -5442,11 +5442,18 @@ pub enum TurnEvent {
     /// counters ("Activate only if you've paid or lost four or more {E}
     /// this turn.", Izzet Generatorium).
     EnergyPaid,
+    /// Times an oil counter was removed from a permanent the player
+    /// controlled (Churning Reservoir).
+    OilRemoved,
+    /// Permanents with an oil counter on them the player controlled that
+    /// were put into a graveyard from the battlefield (Churning
+    /// Reservoir), as they last existed.
+    OilToGraveyard,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 66;
+    pub const COUNT: usize = 68;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -5488,8 +5495,10 @@ impl TurnEvent {
             | TurnEvent::LibraryToGraveyard
             | TurnEvent::TurnedFaceUp
             | TurnEvent::EnergyPaid
+            | TurnEvent::OilRemoved
             | TurnEvent::Dilemmas => true,
             TurnEvent::TokenEvents
+            | TurnEvent::OilToGraveyard
             | TurnEvent::Cycled
             | TurnEvent::Waterbent
             | TurnEvent::Earthbent
