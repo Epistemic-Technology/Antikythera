@@ -63,3 +63,23 @@ scenario "choice of damnations: the opponent may choose a number past 20" {
   run_to turn 3 end
   assert life B 5
 }
+
+# CR 101.4 and the rulings (Dash Hopes, Shivan Wumpus, Temporal
+# Extortion): "any player may" asks the active player first, then the next
+# in turn order, though the spell's controller is another player: A, the
+# active player, is asked first and pays, and B is not asked. (The engine
+# already does this.)
+
+scenario "dash hopes: any player may asks the active player first (CR 101.4)" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Swamp"
+  hand A: "Lightning Bolt"
+  hand B: "Dash Hopes"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 B: cast "Dash Hopes" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  turn 3 A: accept "Dash Hopes"
+  run_to turn 3 end
+  assert life A 15
+  assert life B 17
+}

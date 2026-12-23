@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 150 |
+| 2. Wrong in a specific interaction | 149 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -714,8 +714,6 @@ touch the most played cards come first.
 
 ### Choices and prompts
 
-- **"Any player may" asks from the active player on.** Some rulings start with
-  the controller.
 - **`x where <count> N or more` counts again as the condition is checked.**
   The Destruction of Praxis: the count is taken a second time for the
   condition instead of once.
