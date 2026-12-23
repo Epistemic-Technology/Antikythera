@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 172 |
+| 2. Wrong in a specific interaction | 171 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -562,10 +562,6 @@ touch the most played cards come first.
   ninjutsu creature is marked attacking before its enters event, a sneaking
   one after, so enters triggers that look at attacking creatures see different
   things.
-- **"Those creatures" and `they` after an attack trigger are the attackers as
-  the ability resolves, not as declared.** Sabotage Strategist, Garruk, Curse
-  Breaker (`GameState::note_attackers`): a creature removed from combat in
-  response isn't pumped.
 - **"Damage dealt to it this turn" reads the damage still marked.** Damage
   that has been removed (or was never marked) is not counted.
 - **`DefenderControls` holds for a creature that stayed home.** It holds for a

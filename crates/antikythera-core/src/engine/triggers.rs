@@ -4832,8 +4832,8 @@ impl GameState {
 
     /// "Those creatures" in a `TriggerSpec::PlayersAttacked` ability (CR
     /// 508.1m): the creatures attacking the player attacked (with `each`)
-    /// or any matching player, as the ability resolves, are the group its
-    /// effects name (`Recipient::ThoseObjects`).
+    /// or any matching player, with those removed from combat since, are
+    /// the group its effects name (`Recipient::ThoseObjects`).
     #[cold]
     fn note_attackers(
         &mut self,
@@ -4846,9 +4846,12 @@ impl GameState {
             return;
         };
         log.group.clear();
+        // An attacker removed from combat since is still one of "those
+        // creatures" (CR 603.2, 506.4).
         log.group.extend(
             c.attackers
                 .iter()
+                .chain(&c.left_attackers)
                 .filter(|a| match a.attacking {
                     Target::Player(q) if each => Some(q) == attacked,
                     Target::Player(q) => match whose {
