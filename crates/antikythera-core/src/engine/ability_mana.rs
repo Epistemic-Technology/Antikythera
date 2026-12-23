@@ -345,19 +345,21 @@ impl GameState {
             return out;
         }
         let best = m.out.first().copied().unwrap_or(0);
-        for c in Color::ALL {
-            let bit: Kinds = 1 << (c as u8);
+        for color in Color::ALL {
+            let bit: Kinds = 1 << (color as u8);
             if best & bit != 0 {
                 continue;
             }
-            let d = self.devotion(p, ColorSet::default().with(c)).min(MAX_OUT);
-            if d == 0 {
+            let devotion = self
+                .devotion(p, ColorSet::default().with(color))
+                .min(MAX_OUT);
+            if devotion == 0 {
                 continue;
             }
-            let mut v = m.clone();
-            v.out = (0..d).map(|_| bit).collect();
-            v.tie = Tie::Free;
-            out.push(v);
+            let mut made = m.clone();
+            made.out = (0..devotion).map(|_| bit).collect();
+            made.tie = Tie::Free;
+            out.push(made);
         }
         out
     }

@@ -16310,15 +16310,15 @@ impl GameState {
             let Some(&(first, _)) = plan.first() else {
                 break;
             };
-            let plain = |id: ObjId| pool_unit_index(id).is_none() && act_unit(id).is_none();
-            if !plain(first) {
+            let unrestricted = |id: ObjId| pool_unit_index(id).is_none() && act_unit(id).is_none();
+            if !unrestricted(first) {
                 break;
             }
             let one = req_of(generic - 1);
             let mut cands: Vec<ObjId> = vec![first];
             for &(id, _) in &sources {
                 if !cands.contains(&id)
-                    && plain(id)
+                    && unrestricted(id)
                     && payment_plan_from(&without(&sources, &[id]), &pool, &one, life).is_some()
                 {
                     cands.push(id);
