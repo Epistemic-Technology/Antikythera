@@ -895,7 +895,10 @@ hand first.
   the cards castable now.** "From your graveyard" or "from each opponent's
   graveyard" (Bilbo, Thief in the Night; Flotsam // Jetsam).
 - **"Pay {0} for the first equip each turn" is always taken.** Kíli: the
-  player may choose to pay the normal cost.
+  player may choose to pay the normal cost. `static_activation_cost` zeroes
+  the cost before the activation is offered, so a fix offers both
+  activations (or asks as the cost is paid); paying the full cost matters
+  only for "if you paid" checks, so the entry is minor.
 - **Muldrotha's permission picks the permanent type for a spell of several
   types.** "A permanent spell of each permanent type" takes the first type
   still open in the order artifact, enchantment, planeswalker, battle,
