@@ -31434,16 +31434,17 @@ impl GameState {
                         };
                         self.objects[id].def = back;
                     }
-                    let Some(o) = self.objects.get(id) else {
+                    if !self.objects.contains_key(id) {
                         continue;
-                    };
-                    // "If it enters as a creature": its card's types.
-                    let with = !*if_creature
-                        || self
-                            .pool
-                            .get(o.def)
-                            .types
-                            .contains(crate::card::CardType::Creature);
+                    }
+                    // "If it enters as a creature" (Teferi's Time Twist):
+                    // judged as it would exist on the battlefield (CR
+                    // 614.12), an artifact under March of the Machines
+                    // too; likewise "if it's a planeswalker".
+                    let entering =
+                        if_creature.then(|| crate::layers::compute_entering(self, id, controller));
+                    let with = entering.as_ref().is_none_or(|c| c.is_creature());
+                    let walker = entering.as_ref().is_none_or(|c| c.is_planeswalker());
                     // "with one fewer revival counter on it": the source's
                     // as it last existed on the battlefield, less one.
                     let counters = match counters {
@@ -31469,14 +31470,7 @@ impl GameState {
                             // With `if_creature`, "and an additional
                             // loyalty counter on it if it's a planeswalker"
                             // (Semester's End): only on a planeswalker card.
-                            more: more.filter(|_| {
-                                !*if_creature
-                                    || self
-                                        .pool
-                                        .get(o.def)
-                                        .types
-                                        .contains(crate::card::CardType::Planeswalker)
-                            }),
+                            more: more.filter(|_| walker),
                             ..super::replace::Enter::default()
                         },
                     );

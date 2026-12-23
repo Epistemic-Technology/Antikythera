@@ -46,6 +46,18 @@ scenario "Blood Sun: Thriving Grove chooses no color" {
   run_to turn 2 end
 }
 
+# CR 614.12: "If it enters as a creature" is judged as it would exist on
+# the battlefield: under March of the Machines a Sol Ring does.
+scenario "Teferi's Time Twist: an artifact entering as a creature gets the counter" {
+  battlefield A: "March of the Machines", "Sol Ring", 2 "Island"
+  hand A: "Teferi's Time Twist"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Teferi's Time Twist" targeting "Sol Ring"
+  run_to turn 2 cleanup
+  assert counters "Sol Ring" +1/+1 1
+  assert pt "Sol Ring" 2 2
+}
+
 # ---- Zones and hidden information --------------------------------------------
 
 # CR 110.2a: "put all cards exiled with it onto the battlefield" puts them

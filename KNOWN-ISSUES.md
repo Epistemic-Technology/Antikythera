@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 184 |
+| 2. Wrong in a specific interaction | 183 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -365,9 +365,6 @@ touch the most played cards come first.
 - **"The next time ... enter this turn" is used up at the next priority.** Two
   enters events in one resolution both get the effect; only the first should
   (Storyweave, Mystic Reflection).
-- **"If it enters as a creature" is judged by the card's printed types.**
-  Teferi's Time Twist should judge the returned card as it would exist on the
-  battlefield (CR 614.12).
 - **Gather Specimens judges the printed card.** Whether the entering permanent
   is a creature is read from the card as printed, not as it would enter (for
   example as a copy).
