@@ -8263,6 +8263,15 @@ pub enum Effect {
         count: Num,
         to: Recipient,
     },
+    /// One counter of this kind for the object the last choice found
+    /// (`Recipient::CreatedObject`), held back until `DistributeFlush`:
+    /// "distribute three stun counters among any number of tapped
+    /// creatures your opponents control" (Crashing Wave), a counter
+    /// chosen at a time, then put as one division (CR 608.2d), one event
+    /// for each object.
+    DistributeOne(CounterKind),
+    /// Put the counters `DistributeOne` held back.
+    DistributeFlush,
     /// Return a card to its owner's hand (from the battlefield or a
     /// graveyard).
     ReturnToHand {

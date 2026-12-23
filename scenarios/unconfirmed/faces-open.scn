@@ -148,7 +148,6 @@ scenario "dream devourer: a foretold modal double-faced card's back face costs t
 # goes to hand it ceases to exist. The engine puts a second Dreamtail Heron card into the hand.
 
 scenario "a copy of a mutating spell: the merged permanent bounced, its token component ceases to exist" {
-  skip "Mutate leaves out a token component's kind. (KNOWN-ISSUES.md)"
   battlefield A: "Grizzly Bears", "Lithoform Engine", 9 "Island"
   hand A: "Dreamtail Heron", "Unsummon"
   start turn 1 A precombat_main

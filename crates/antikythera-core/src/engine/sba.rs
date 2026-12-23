@@ -354,7 +354,7 @@ impl GameState {
                 // graveyard.
                 if let Some(spec) = enchant
                     && !o.attached_to.is_some_and(|t| {
-                        self.is_legal_attachment(spec, t)
+                        self.is_legal_attachment_for(spec, t, o.controller)
                             && self.other_aura_ok(spec, id, t)
                             && (def.aura_stays
                                 || !self.protected_attachment(id, t))

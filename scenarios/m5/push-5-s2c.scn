@@ -1,0 +1,290 @@
+# Faults from KNOWN-ISSUES.md section 2 (counters and tokens, faces, turn
+# structure, players and life, keyword mechanics, choices), each shown
+# failing before its fix.
+
+# CR 303.4c, 704.5m: "Enchant creature you control" is judged against the
+# Aura's controller; Spirit Loop on a creature B takes with Act of Treason
+# is put into the graveyard (and returns to A's hand).
+
+scenario "spirit loop: falls off a creature another player gains control of (CR 704.5m)" {
+  battlefield A: "Grizzly Bears", "Spirit Loop" on "Grizzly Bears"
+  battlefield B: 3 "Mountain"
+  hand B: "Act of Treason"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert hand A contains "Spirit Loop"
+  assert battlefield A lacks "Spirit Loop"
+}
+
+# The same for a filtered enchant ability: "Enchant land you control".
+
+scenario "enchant land you control: falls off a land another player gains control of (CR 704.5m)" {
+  battlefield A: "Mountain", "Crackling Emergence" on "Mountain"
+  battlefield B: 4 "Island"
+  hand B: "Annex"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Annex" targeting "Mountain"
+  run_to turn 2 end
+  assert graveyard A contains "Crackling Emergence"
+}
+
+# CR 608.2c: the controller of an ability follows its instructions, so
+# Yarus's "then turn it face up" is turned face up by Yarus's controller,
+# though the creature returns under its owner's control: A turned a
+# permanent face up this turn, and Oblivious Bookworm's draw has no discard.
+# (The engine already does this.)
+
+scenario "yarus: its controller turned the permanent face up (CR 608.2c)" {
+  battlefield A: "Yarus, Roar of the Old Gods", "Oblivious Bookworm", 4 "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Act of Treason", "Shock"
+  hand B: "Snowhorn Rider"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Snowhorn Rider" face_down
+  turn 3 A: cast "Act of Treason" targeting "face-down creature"
+  turn 3 A: wait
+  turn 3 A: cast "Shock" targeting "face-down creature"
+  run_to turn 3 cleanup
+  assert battlefield B contains "Snowhorn Rider"
+  assert hand A count 2
+}
+
+# "Choose a number" is any number (Choice of Damnations): B at 30 life
+# chooses 25, and A has B lose 25 life.
+
+scenario "choice of damnations: the opponent may choose a number past 20" {
+  life B 30
+  battlefield A: 6 "Swamp"
+  hand A: "Choice of Damnations"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Choice of Damnations" targeting player B
+  turn 3 B: choose "25"
+  run_to turn 3 end
+  assert life B 5
+}
+
+# CR 101.4 and the rulings (Dash Hopes, Shivan Wumpus, Temporal
+# Extortion): "any player may" asks the active player first, then the next
+# in turn order, though the spell's controller is another player: A, the
+# active player, is asked first and pays, and B is not asked. (The engine
+# already does this.)
+
+scenario "dash hopes: any player may asks the active player first (CR 101.4)" {
+  battlefield A: 2 "Mountain"
+  battlefield B: 2 "Swamp"
+  hand A: "Lightning Bolt"
+  hand B: "Dash Hopes"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 B: cast "Dash Hopes" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  turn 3 A: accept "Dash Hopes"
+  run_to turn 3 end
+  assert life A 15
+  assert life B 17
+}
+
+# An entering permanent may carry counters of more than two kinds:
+# Dominion Saboteur copies a creature with three kinds of counters on it
+# and enters with all three.
+
+scenario "dominion saboteur: enters with three kinds of the copied creature's counters" {
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears" with 1 +1/+1 and 1 flying and 1 shield
+  hand A: "Dominion Saboteur"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Dominion Saboteur"
+  turn 3 A: copy B "Grizzly Bears"
+  run_to turn 3 end
+  assert counters A "Grizzly Bears" +1/+1 1
+  assert counters A "Grizzly Bears" flying 1
+  assert counters A "Grizzly Bears" shield 1
+}
+
+# CR 702.108b, 702.25b: each instance of a triggered keyword triggers
+# separately. Sanguinary Mage has prowess and is given prowess by Bria,
+# so a noncreature spell gives it +2/+2; Benalish Cavalry given flanking
+# by Cavalry Master gives its blocker -2/-2.
+
+scenario "bria: a creature with two instances of prowess gets +2/+2 (CR 702.108b)" {
+  battlefield A: "Bria, Riptide Rogue", "Sanguinary Mage", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: wait
+  turn 3 A: check pt "Sanguinary Mage" 3 5
+  run_to turn 3 end
+}
+
+scenario "cavalry master: a creature with two instances of flanking gives -2/-2 (CR 702.25b)" {
+  battlefield A: "Cavalry Master", "Benalish Cavalry"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Benalish Cavalry"
+  turn 3 B: block "Benalish Cavalry" with "Hill Giant"
+  turn 3 declare_blockers A: wait
+  turn 3 declare_blockers A: check pt "Hill Giant" 1 1
+  run_to turn 3 end
+}
+
+# CR 707.2, 730.2a, 702.140e: a token copy of a merged permanent has the
+# abilities of the cards under its top card, so Elvish Visionary's enters
+# trigger, under Dreamtail Heron, triggers for Cackling Counterpart's token.
+# (The engine already does this.)
+
+scenario "cackling counterpart: a token copy of a merged permanent gets the enters trigger from under its top card" {
+  battlefield A: "Elvish Visionary", 7 "Island"
+  hand A: "Dreamtail Heron", "Cackling Counterpart"
+  library A: 5 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Dreamtail Heron" mutated targeting "Elvish Visionary"
+  turn 3 A: wait
+  turn 3 A: cast "Cackling Counterpart" targeting "Dreamtail Heron"
+  turn 3 A: wait
+  turn 3 A: check battlefield A contains 2 "Dreamtail Heron"
+  turn 3 A: check hand A count 2
+  run_to turn 3 end
+}
+
+# CR 712.4a, 712.21c: a melded permanent's second card is part of the
+# permanent, not a card in exile, so Pull from Eternity can't target it;
+# and an effect that follows a melded permanent to exile finds both cards:
+# Vanish into Memory returns Brisela as Bruna and Gisela.
+
+scenario "hanweir: the melded permanent's other card is not a card in exile (CR 712.4a)" {
+  battlefield A: 6 "Mountain", "Plains", "Hanweir Battlements", "Hanweir Garrison"
+  hand A: "Pull from Eternity"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Hanweir Battlements" ability 2
+  turn 3 A: wait
+  turn 3 A: check battlefield A contains "Hanweir, the Writhing Township"
+  turn 3 A: check exile A lacks "Hanweir Garrison"
+  illegal turn 3 A: cast "Pull from Eternity" targeting "Hanweir Garrison"
+  run_to turn 3 end
+}
+
+scenario "vanish into memory: a melded permanent exiled and returned comes back as both cards (CR 712.21c)" {
+  battlefield A: "Bruna, the Fading Light", "Gisela, the Broken Blade"
+  battlefield B: 2 "Plains", 2 "Island"
+  hand B: "Vanish into Memory"
+  start turn 3 A end
+  run_to turn 4 precombat_main
+  turn 4 B: check battlefield A contains "Brisela, Voice of Nightmares"
+  turn 4 B: cast "Vanish into Memory" targeting "Brisela, Voice of Nightmares"
+  run_to turn 6 draw
+  assert battlefield A contains "Bruna, the Fading Light"
+  assert battlefield A contains "Gisela, the Broken Blade"
+  assert exile A count 0
+}
+
+# CR 701.40c: a manifested creature card with morph may be turned face up
+# for its morph cost or its mana cost. Icefeather Aven ({G}{U}, morph
+# {1}{G}{U}) manifested by Soul Summons: with two lands left, only its mana
+# cost can be paid; with three, the player chooses (`choose "2"`, the mana
+# cost; unscripted, the morph cost).
+
+scenario "soul summons: a manifested card with morph turns face up for its mana cost (CR 701.40c)" {
+  battlefield A: 2 "Plains", "Forest", "Island"
+  hand A: "Soul Summons"
+  library A: "Icefeather Aven", 4 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Soul Summons"
+  turn 3 A: wait
+  turn 3 A: unmorph "Icefeather Aven"
+  run_to turn 3 end
+  assert battlefield A contains "Icefeather Aven"
+}
+
+scenario "soul summons: the player chooses the mana cost over the morph cost (CR 701.40c)" {
+  battlefield A: 2 "Plains", "Forest", "Island", "Swamp"
+  hand A: "Soul Summons"
+  library A: "Icefeather Aven", 4 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Soul Summons"
+  turn 3 A: wait
+  turn 3 A: unmorph "Icefeather Aven"
+  turn 3 A: choose "2"
+  run_to turn 3 end
+  assert battlefield A contains "Icefeather Aven"
+  assert untapped "Swamp"
+}
+
+scenario "soul summons: unscripted, the morph cost is paid" {
+  battlefield A: 2 "Plains", "Forest", "Island", "Swamp"
+  hand A: "Soul Summons"
+  library A: "Icefeather Aven", 4 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Soul Summons"
+  turn 3 A: wait
+  turn 3 A: unmorph "Icefeather Aven"
+  run_to turn 3 end
+  assert battlefield A contains "Icefeather Aven"
+  assert tapped "Swamp"
+}
+
+# A card cast face down turns face up for its morph cost only.
+
+scenario "icefeather aven: cast face down, it can't be turned face up for its mana cost" {
+  battlefield A: 3 "Plains", "Forest", "Island"
+  hand A: "Icefeather Aven"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Icefeather Aven" face_down
+  turn 3 A: wait
+  turn 3 A: check untapped "Forest"
+  turn 3 A: check untapped "Island"
+  illegal turn 3 A: unmorph "Icefeather Aven"
+  run_to turn 3 end
+}
+
+# CR 702.62a, 712.12: "you may play it without paying its mana cost": a
+# suspended modal double-faced card may be played as its land face, a land
+# play (Akoum Warrior suspended by Delay comes back as Akoum Teeth);
+# unscripted it is cast as before.
+
+scenario "delay: a suspended modal double-faced card may be played as its land face (CR 712.12)" {
+  battlefield A: 6 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Akoum Warrior"
+  hand B: "Delay"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Akoum Warrior"
+  turn 1 B: cast "Delay" targeting "Akoum Warrior" in response to "Akoum Warrior"
+  turn 7 upkeep A: choose "2"
+  turn 7 A: check cannot_cast "Plains"
+  run_to turn 7 end
+  assert battlefield A contains "Akoum Teeth"
+  assert tapped "Akoum Teeth"
+}
+
+scenario "delay: unscripted, the suspended modal double-faced card is cast" {
+  battlefield A: 6 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Akoum Warrior"
+  hand B: "Delay"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Akoum Warrior"
+  turn 1 B: cast "Delay" targeting "Akoum Warrior" in response to "Akoum Warrior"
+  run_to turn 7 precombat_main
+  assert battlefield A contains "Akoum Warrior"
+}
+
+# CR 608.2d: an untargeted distribution of counters is one division, made
+# and then put: Invoke Justice putting all four +1/+1 counters on Scurry
+# Oak puts them at once, so "whenever one or more +1/+1 counters are put on
+# this" triggers once.
+
+scenario "invoke justice: counters distributed onto one creature are put at once (CR 608.2d)" {
+  battlefield A: "Scurry Oak", 5 "Plains"
+  graveyard A: "Grizzly Bears"
+  hand A: "Invoke Justice"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Invoke Justice" targeting "Grizzly Bears", player A
+  answer A: "Scurry Oak"
+  answer A: "Scurry Oak"
+  answer A: "Scurry Oak"
+  answer A: "Scurry Oak"
+  run_to turn 3 end
+  assert counters "Scurry Oak" +1/+1 4
+  assert battlefield A contains 1 "Squirrel"
+  assert counters "Grizzly Bears" +1/+1 0
+}

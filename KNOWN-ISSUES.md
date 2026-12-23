@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 125 |
+| 2. Wrong in a specific interaction | 113 |
 | 3. The engine chooses for the player | 21 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -484,13 +484,6 @@ touch the most played cards come first.
   exile until a second target leaves links the card to the enchantment, which
   CR 607.2a would not, so "exiled with" relations on that enchantment see it.
 
-- **An Aura with "enchant creature you control" stays on a creature another
-  player gains control of.** The state-based check of an Aura's attachment
-  (`is_legal_attachment`, sba.rs) reads the enchant ability's card type only,
-  not "you control" (CR 303.4c, 704.5m): Spirit Loop on a creature taken by
-  Act of Treason stays attached. Choosing a host for an Aura put onto the
-  battlefield does check it (`is_legal_attachment_for`).
-
 ### Combat
 
 - **Two attack costs that draw on the same permanents are judged one at a
@@ -535,62 +528,25 @@ touch the most played cards come first.
   `ChooseReplacement` question where both apply, which `player_counters`
   (a `&self` count with five callers) can't ask, and a mid-decision
   snapshot for it. `scenarios/unconfirmed/faces-open.scn`.
-- **An entering permanent carries counters of at most two kinds.**
-  `Enter::more` holds one second kind, so a third kind from "enters with an
-  additional counter" effects is dropped (Dragonstorm Globe, Gev, Giada).
-  Dominion Saboteur likewise enters with at most two kinds of the copied
-  permanent's counters.
-- **Distributed counters are put one at a time, not as one division.**
-  Crashing Wave's "distribute three stun counters among any number of tapped
-  creatures your opponents control" makes three counter events, chosen in
-  turn; a "whenever one or more counters are put" trigger would see separate
-  events.
 
 ### Card faces, face-down and merged permanents
 
-- **A cloaked or manifested card with morph or disguise can't be turned face
-  up for its mana cost.** It turns face up only for its morph or disguise cost
-  (`face_up_cost`, casting.rs); a creature card cloaked or manifested may also
-  be turned face up for its mana cost (CR 701.58b, 701.40b), and Expose the
-  Culprit cloaks disguise cards. Fix: offer both costs (two
-  `Choice::TurnFaceUp` variants or a cost choice). The engine doesn't record
-  whether a face-down permanent was manifested or cloaked rather than cast
-  face down (only `turned_face_down`, for Ixidron), and one cast face down
-  turns up only for its morph cost, so that needs a mark too.
-- **Suspend never plays a modal double-faced card's land face.** "You may play
-  it without paying its mana cost" offers the front face to cast (or a split
-  half, an Adventure or an Omen), not the back face as a land (CR 712.12).
-  `TaigamMasterOpportunistTest`.
-- **A melded permanent that is exiled and returned comes back as one card.**
-  An effect that follows a melded permanent to its new zone finds only one of
-  its two cards (CR 712.21c): Brisela flickered returns Gisela alone;
-  Salvation Swan returns one of Hanweir's cards. `MeldTest`,
-  `SalvationSwanTest`.
 - **Expose the Culprit's shuffled face-down pile is not hidden.** "in a
   face-down pile, shuffle that pile" doesn't hide the order: an agent can tell
-  which cloaked permanent was which card from the order.
-- **"You turned a permanent face up this turn" credits an effect's controller,
-  not the permanent's controller.** `TurnEvent::TurnedFaceUp` counts the
-  special action for its player and an effect for the effect's controller, so
-  Yarus, Roar of the Old Gods's "then turn it face up" counts for Yarus's
-  controller though the permanent is its owner's.
+  which cloaked permanent was which card from the order. A fix would
+  shuffle `exiled` in `cloak()` with `self.rng`; no scenario can observe the
+  order, so one needs a check of the face-down ids' order.
 - **A Clone that a mutating spell goes over loses its copy effect.** The
   merged permanent becomes the spell's card with the copy effect gone; CR
-  730.2c keeps the copy effect on the merged permanent.
-- **A token copy of a merged permanent does not get enters triggers from under
-  the top card.** The copy has the merged permanent's characteristics (CR
-  730.2-730.3) but abilities of the lower cards do not trigger on entering.
+  730.2c keeps the copy effect on the merged permanent. Unclear against CR
+  730.2a when the spell goes under; a fix needs the copy effect kept as a
+  layer-1 effect of the merged permanent, not of the component.
 - **Only some effects find every card of a merged permanent that left.** A
   return to the battlefield or hand, a put into a library, and an exile linked
   to its source find every card; any other effect that follows a merged
   permanent after it left does not (CR 730.3).
 - **Mutate leaves out face-down and flip components.** A merged permanent with
   a face-down or flip card among its components is not handled.
-- **Mutate leaves out a token component's kind.** A merged permanent with a
-  token among its components does not track correctly which component is the
-  token: Lithoform Engine's copy of Dreamtail Heron merged onto it, bounced,
-  puts two Dreamtail Herons in hand; the copy should cease to exist.
-  `scenarios/unconfirmed/faces-open.scn`.
 
 ### Turn structure
 
@@ -617,16 +573,12 @@ touch the most played cards come first.
 
 ### Keyword mechanics
 
-- **A triggered keyword granted to a creature that already has it triggers
-  once, not once per instance.** Keyword sets don't count instances. A
-  creature with prowess that is also given prowess triggers once (CR 702.108b;
-  Sanguinary Mage with Wizard's Staff, `WizardsStaffTest`); flanking granted
-  to a creature with flanking triggers once (CR 702.25b; Cavalry Master on
-  Benalish Cavalry).
 - **Convoke records leave out some creatures and spells.** "Creatures that
   convoked it" (Venerated Loxodon) leaves out creatures with mana abilities,
   and is recorded only for spells with convoke of their own, not a granted
-  one.
+  one. Every card that reads "convoked it" has convoke itself, so the granted
+  half is not reachable; the mana-ability half needs the payment plan to
+  tell a creature tapped for convoke from one tapped for its mana.
 - **Suspend's triggers watch counter removal narrowly.** The time-counter
   trigger of a suspended card sees removals through `remove_exiled_counters`
   only, and the last-counter trigger is judged when triggers are detected
@@ -637,16 +589,16 @@ touch the most played cards come first.
   (`finish_activation`, after `Event::Activated`). No scripted line shows a
   difference: a cast is offered only when payable, and a waterbend paid with
   X = 0 is still a waterbend cost paid (CR 701.67c).
-- **A granted embalm on a card with X in its mana cost pays X as 0.**
+- **A granted embalm on a card with X in its mana cost pays X as 0.** No
+  card makes X above 0 useful yet; a fix needs an X question when the embalm
+  cost is the card's own mana cost and it has X.
 
 ### Choices and prompts
 
-- **"Choose a number" offers 0 to 20 only.**
-- **"Any player may" asks from the active player on.** Some rulings start with
-  the controller.
 - **`x where <count> N or more` counts again as the condition is checked.**
   The Destruction of Praxis: the count is taken a second time for the
-  condition instead of once.
+  condition instead of once. Neither it nor Thassa's Oracle can make the two
+  counts differ, so no scenario observes it.
 - **"The rest" and "not chosen this way" read the resolution's last choice
   only** (`Recipient::Rest`, `StatusQuals::unchosen`, from `this_way`). One
   choice gathers every player's picks (`ChooseFor`, `PlayerChooses`), so no

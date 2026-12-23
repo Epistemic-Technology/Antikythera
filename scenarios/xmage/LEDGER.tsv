@@ -923,7 +923,7 @@ internals	cards/abilities/keywords/MayhemTest.java	MayhemTest.testCantCastDiscar
 internals	cards/abilities/keywords/MegamorphTest.java	MegamorphTest.testManifestMegamorph	activateAbility source: 0 match(es) for "{5}{G}: Turn"; internals: raw Java
 internals	cards/abilities/keywords/MeldTest.java	MeldTest.testMeldAndRestrict	internals: raw Java; unsupported: catch
 pass	cards/abilities/keywords/MeldTest.java	MeldTest.testMeldAndStopRestrictIfMeldCreatureLeftBattlefield	
-known-issue	cards/abilities/keywords/MeldTest.java	MeldTest.testMeld3	A melded permanent that is exiled and returned comes back as one card (ran: A's Exile contains "Bruna, the Fading Light" but should not)
+fail	cards/abilities/keywords/MeldTest.java	MeldTest.testMeld3	cards in B's Hand is 5, expected 1
 untranslated	cards/abilities/keywords/MeldTest.java	MeldTest.testReturnToHand	unknown name: {3}{R}{R}
 internals	cards/abilities/keywords/MeldTest.java	MeldTest.testUnmeldAfterRollback	internals: XMage rollback
 internals	cards/abilities/keywords/MeldTest.java	MeldTest.testMeldManaValue	number: getPermanent(brisela, playerA).getManaValue(); internals: raw Java
@@ -3919,7 +3919,7 @@ fail	cards/single/blb/JackdawSaviorTest.java	JackdawSaviorTest.test_Simultaneous
 untranslated	cards/single/blb/JackdawSaviorTest.java	JackdawSaviorTest.test_Clones	unknown name: Air Elemental[only copy]
 pass	cards/single/blb/PawpatchRecruitTest.java	PawpatchRecruitTest.testCopiedTriggerAbility	
 pass	cards/single/blb/SalvationSwanTest.java	SalvationSwanTest.test_Simple	
-known-issue	cards/single/blb/SalvationSwanTest.java	SalvationSwanTest.test_Meld	A melded permanent that is exiled and returned comes back as one card (ran: copies of "Hanweir Garrison" in A's Battlefield is 0, expected 1)
+pass	cards/single/blb/SalvationSwanTest.java	SalvationSwanTest.test_Meld	
 pass	cards/single/blb/SeasonOfLossTest.java	SeasonOfLossTest.test_Choose113	
 pass	cards/single/blb/SeasonOfLossTest.java	SeasonOfLossTest.test_Choose2111	
 pass	cards/single/blb/SplashPortalTest.java	SplashPortalTest.test_ExileOtterNonOtter	
@@ -4733,9 +4733,9 @@ fail	cards/single/hob/StingBilbosSwordTest.java	StingBilbosSwordTest.testEtbAdds
 pass	cards/single/hob/StingBilbosSwordTest.java	StingBilbosSwordTest.testEtbAddsHoneEvenIfNoAttachTarget	
 pass	cards/single/hob/TheEaglesAreComingTest.java	TheEaglesAreComingTest.testKicked	
 pass	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testNonWizard	
-known-issue	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testWizard	Printed and granted prowess trigger as one (ran: power/toughness of "Sanguinary Mage" is [(4, 6)], expected 6/8)
+pass	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testWizard	
 pass	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testOtherTrigger	
-known-issue	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testTwoWizards	Printed and granted prowess trigger as one (ran: power/toughness of "Sanguinary Mage" is [(3, 5), (2, 4)], expected 5/7)
+pass	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testTwoWizards	
 pass	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testDeathTrigger	
 pass	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testSimultateousDeathTrigger	
 untranslated	cards/single/hob/WoodlandWeavemasterTest.java	WoodlandWeavemasterTest.test_ManaByPower_AnotherElfEnters	unsupported: activateManaAbility
@@ -6395,8 +6395,8 @@ pass	cards/single/tdm/NewWayForwardTest.java	NewWayForwardTest.test_DamageOnYou_
 pass	cards/single/tdm/NewWayForwardTest.java	NewWayForwardTest.test_DoubleStrike_Prevent_ThenConsumedAndNoPrevent	
 uncovered	cards/single/tdm/StalwartSuccessorTest.java	StalwartSuccessorTest.testStalwartSuccessor	uncovered card: Purestrain Genestealer
 uncovered	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.testCardWithSpellOption	uncovered card: Yawgmoth's Bargain; unsupported: checkCardCounters
-known-issue	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.testMDFC	Suspend never plays a modal double-faced card's land face (ran: copies of "Akoum Teeth" in A's Battlefield is 0, expected 1)
-known-issue	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.testMDFC2	Suspend never plays a modal double-faced card's land face (ran: copies of "Akoum Teeth" in A's Battlefield is 0, expected 1)
+pass	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.testMDFC	
+pass	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.testMDFC2	
 pass	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.test	
 multiplayer	cards/single/thb/AshiokSculptorOfFearsTest.java	AshiokSculptorOfFearsTest.test_Minus11	multiplayer
 pass	cards/single/thb/AspectOfManticoreTest.java	AspectOfManticoreTest.test_GivesFirstStrikeTemporary	

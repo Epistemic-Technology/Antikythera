@@ -444,7 +444,7 @@ impl GameState {
         }
         // Dominion Saboteur: the copied permanent's counters
         // (`choose_copy_on_entering`); an entering permanent carries at
-        // most two kinds (`Enter::add_counters`).
+        // most four kinds (`Enter::add_counters`).
         if !self.copy_counters.is_empty() {
             for (_, k, n) in self.copy_counters.iter().filter(|c| c.0 == id) {
                 enter = enter.add_counters(*k, *n);
@@ -526,7 +526,7 @@ impl GameState {
         // "exile it with a void counter on it" (Dauthi Voidwalker): the
         // counters an exile event gives (CR 122.1).
         if to == Zone::Exile {
-            for (kind, n) in [enter.counters, enter.more].into_iter().flatten() {
+            for (kind, n) in enter.all_counters() {
                 if n > 0 {
                     counters.push((kind, n));
                 }
@@ -536,7 +536,7 @@ impl GameState {
         if to != Zone::Battlefield {
             return counters;
         }
-        for (kind, n) in [enter.counters, enter.more].into_iter().flatten() {
+        for (kind, n) in enter.all_counters() {
             if n > 0 {
                 counters.push((kind, n));
             }
@@ -1594,10 +1594,21 @@ impl GameState {
             if self
                 .objects
                 .get(other)
-                .is_some_and(|o| o.zone == Zone::Exile)
+                .is_some_and(|o| o.zone == Zone::PhasedOut)
             {
                 let owner = self.objects[other].owner;
-                self.move_object_now(other, to, to_top, owner, Enter::default());
+                let sibling = self.move_object_now(other, to, to_top, owner, Enter::default());
+                // CR 712.21c: an effect that finds the new object finds
+                // both cards (`merged_siblings`).
+                if to != Zone::Battlefield {
+                    let objects = &self.objects;
+                    self.merged_left.retain(|(top, _)| {
+                        objects
+                            .get(*top)
+                            .is_some_and(|o| o.zone != Zone::Battlefield)
+                    });
+                    self.merged_left.push((new, smallvec::smallvec![sibling]));
+                }
             }
         }
         new

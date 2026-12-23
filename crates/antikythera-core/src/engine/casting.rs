@@ -6565,16 +6565,10 @@ impl GameState {
         for id in self.permanents_of(p) {
             if let Some(cost) = self.face_up_cost(id)
                 && !self.face_up_banned(id)
-                && self.payable_for(
-                    p,
-                    sources,
-                    &cost.mana.requirements(0),
-                    Spend::Special(
-                        crate::card::SpendWays::of_cost(&cost.mana)
-                            .with(crate::card::SpendWays::FACE_UP),
-                    ),
-                )
-                && self.additional_payable(p, &cost, id)
+                && (self.face_up_payable(p, id, &cost, sources)
+                    || self
+                        .face_up_mana_cost(id)
+                        .is_some_and(|c| self.face_up_payable(p, id, &c, sources)))
             {
                 options.push(Choice::TurnFaceUp(id));
             }
@@ -6960,6 +6954,45 @@ impl GameState {
             }),
             None => None,
         }
+    }
+
+    /// CR 701.40c, 701.58c: a manifested or cloaked permanent whose card is
+    /// a creature card with morph or disguise may also be turned face up
+    /// for its mana cost: that cost, beside `face_up_cost`'s morph cost.
+    /// None for one cast face down (it remembers being cast) or turned face
+    /// down by an effect (Ixidron).
+    pub(super) fn face_up_mana_cost(&self, id: ObjId) -> Option<Cost> {
+        let o = self.objects.get(id)?;
+        if !self.pool.is_face_down(o.def)
+            || o.zone != Zone::Battlefield
+            || o.cast.cast_from().is_some()
+            || self.turned_face_down.contains(&id)
+        {
+            return None;
+        }
+        let card = self.pool.get(o.card);
+        (card.morph.is_some() && card.is_creature()).then(|| Cost {
+            mana: card.mana_cost.clone(),
+            ..Cost::default()
+        })
+    }
+
+    /// Whether `p` can pay `cost` to turn `id` face up (CR 116.2b).
+    pub(super) fn face_up_payable(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        cost: &Cost,
+        sources: &Sources,
+    ) -> bool {
+        self.payable_for(
+            p,
+            sources,
+            &cost.mana.requirements(0),
+            Spend::Special(
+                crate::card::SpendWays::of_cost(&cost.mana).with(crate::card::SpendWays::FACE_UP),
+            ),
+        ) && self.additional_payable(p, cost, id)
     }
 
     /// The values of X `p` can pay in the morph or disguise cost of a
@@ -10061,6 +10094,11 @@ impl GameState {
             .get(new)
             .is_some_and(|o| o.zone == Zone::Battlefield)
         {
+            // The other card is part of the permanent, in no zone (as a
+            // merged permanent's components are, `Zone::PhasedOut` with no
+            // `phased_out` entry): not a card in exile.
+            self.remove_from_zone_list(b);
+            self.objects[b].zone = Zone::PhasedOut;
             self.melded.push((new, b));
         }
     }
@@ -10722,6 +10760,62 @@ impl GameState {
             let ability = self.pool.builtin(crate::card::Builtin::SuspendCast);
             self.queue_builtin(owner, ability, card, def);
         }
+    }
+
+    /// CR 702.62a, 712.12: "you may play it": the land face of a modal
+    /// double-faced card whose last time counter was removed, if its owner
+    /// could play a land now (their turn, a land play left; CR 305.2-3).
+    fn suspend_land_face(&self, card: ObjId) -> Option<crate::card::CardRef> {
+        let o = self.objects.get(card)?;
+        let d = self.pool.get(o.def);
+        if d.layout != Layout::ModalDfc
+            || self.active_player != o.owner
+            || !self.may_play_another_land(o.owner)
+        {
+            return None;
+        }
+        (0..u8::try_from(d.faces.len()).unwrap_or(0)).find_map(|i| self.land_face(card, i))
+    }
+
+    /// The suspend trigger's "you may play it" for a card with a land face
+    /// it may be played as (`suspend_land_face`): its owner chooses whether
+    /// to, then (when the front can be cast too) which, casting first.
+    fn play_suspended(&mut self, card: ObjId) {
+        let Some(land) = self.suspend_land_face(card) else {
+            return;
+        };
+        self.objects[card].alt = AltCast::None;
+        let p = self.objects[card].owner;
+        let main = self.objects[card].def;
+        if self.choose_mid(
+            p,
+            DecisionKind::CastFromExile { card },
+            vec![Choice::Accept, Choice::Decline],
+        ) != 0
+        {
+            return;
+        }
+        let cast = self.exile_castable_as(p, card, AltCast::Suspend, main)
+            && self.choose_mid_labeled(
+                p,
+                DecisionKind::ChooseOption { def: main },
+                vec![Choice::Mode(0), Choice::Mode(1)],
+                vec![
+                    format!("cast {}", self.pool.get(main).name),
+                    format!("play {}", self.pool.get(land).name),
+                ],
+            ) == 0;
+        if cast {
+            self.exile_casts
+                .get_or_insert_with(Box::default)
+                .pending
+                .push((p, card, AltCast::Suspend));
+            return;
+        }
+        // CR 305.1, 712.12: played as its land face, a land play.
+        self.objects[card].def = land;
+        let new = self.move_object(card, Zone::Battlefield, true);
+        self.land_played(p, new, Zone::Exile);
     }
 
     /// "You may cast it": if `card` can be cast `alt`'s way, its owner
@@ -18869,7 +18963,6 @@ impl GameState {
                         with_extra(super::replace::Enter {
                             tapped: false,
                             counters: Some((CounterKind::Time, n)),
-                            more: None,
                             haste: false,
                             prepared: false,
                             ..Default::default()
@@ -19008,7 +19101,6 @@ impl GameState {
             super::replace::Enter {
                 tapped: true,
                 counters: None,
-                more: None,
                 haste: false,
                 prepared: false,
                 ..Default::default()
@@ -20032,8 +20124,17 @@ impl GameState {
             ChoiceKind::Number { min, max } => {
                 // "Choose a number." (`max` 255, any number): the numbers
                 // up to 20 are offered, past any card's mana value but
-                // Gleemax's (CR 202.3).
-                let max = if max == u8::MAX { 20 } else { max };
+                // Gleemax's (CR 202.3), and up to the chooser's life or
+                // the number of permanents if more (Choice of Damnations:
+                // "lose that much life", "all but that many permanents");
+                // a larger number does what the largest of those does.
+                let max = if max == u8::MAX {
+                    let life = u8::try_from(self.player(p).life.max(0)).unwrap_or(u8::MAX);
+                    let perms = u8::try_from(self.battlefield.len()).unwrap_or(u8::MAX);
+                    20.max(life).max(perms)
+                } else {
+                    max
+                };
                 let options: Vec<Choice> = (min..=max).map(|n| Choice::X(u32::from(n))).collect();
                 let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
                 return Chosen::Number(min.saturating_add(u8::try_from(k).unwrap_or(0)).min(max));
@@ -25063,6 +25164,37 @@ impl GameState {
                 for (t, n) in Self::divided(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
                         self.add_counters(id, *kind, n);
+                    }
+                }
+            }
+            Effect::DistributeOne(kind) => {
+                let found = ctx.created.filter(|id| {
+                    self.objects
+                        .get(*id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                });
+                ctx.did = found.is_some();
+                if let Some(id) = found {
+                    match self
+                        .distributing
+                        .iter_mut()
+                        .find(|(o, k, _)| *o == id && k == kind)
+                    {
+                        Some(d) => d.2 += 1,
+                        None => self.distributing.push((id, *kind, 1)),
+                    }
+                }
+            }
+            // CR 608.2d: the division is made, then the counters are put
+            // on each object at once.
+            Effect::DistributeFlush => {
+                for (id, kind, n) in std::mem::take(&mut self.distributing) {
+                    if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        self.add_counters(id, kind, n);
                     }
                 }
             }
@@ -32191,7 +32323,7 @@ impl GameState {
                             // With `if_creature`, "and an additional
                             // loyalty counter on it if it's a planeswalker"
                             // (Semester's End): only on a planeswalker card.
-                            more: more.filter(|_| walker),
+                            more: [more.filter(|_| walker), None, None],
                             ..super::replace::Enter::default()
                         },
                     );
@@ -33493,7 +33625,13 @@ impl GameState {
                     }
                     crate::card::ExileCast::Madness => AltCast::Madness,
                     crate::card::ExileCast::Free => AltCast::Free,
-                    crate::card::ExileCast::Suspend => AltCast::Suspend,
+                    crate::card::ExileCast::Suspend => {
+                        if self.suspend_land_face(card).is_some() {
+                            self.play_suspended(card);
+                            return;
+                        }
+                        AltCast::Suspend
+                    }
                     crate::card::ExileCast::Transformed => {
                         // CR 310.12b: "you" (the Siege's controller) may
                         // cast it transformed.

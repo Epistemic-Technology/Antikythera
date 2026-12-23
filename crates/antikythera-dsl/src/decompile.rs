@@ -1742,6 +1742,11 @@ impl Decompiler<'_> {
                 out.extend(self.sentences(effects));
                 continue;
             }
+            // The end of a distribution's held-back counters: nothing of
+            // its own to say.
+            if matches!(e, CoreEffect::DistributeFlush) {
+                continue;
+            }
             // "double target creature's power X times" (Exponential
             // Growth).
             if let CoreEffect::Repeat {
@@ -2086,6 +2091,12 @@ impl Decompiler<'_> {
                 amount: *amount,
                 to: r(*to),
             },
+            CoreEffect::DistributeOne(kind) => self.effect(&CoreEffect::AddCounters {
+                kind: *kind,
+                count: antikythera_core::card::Num::N(1),
+                to: antikythera_core::card::Recipient::CreatedObject,
+            }),
+            CoreEffect::DistributeFlush => unreachable!("dropped by `sentences`"),
             CoreEffect::DistributeCounters { kind, count, to } => Effect::DistributeCounters {
                 kind: *kind,
                 count: *count,

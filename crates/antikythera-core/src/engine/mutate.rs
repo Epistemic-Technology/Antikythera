@@ -48,6 +48,12 @@ impl GameState {
             return false;
         };
         self.emit(Event::Resolve { spell, def: card });
+        // CR 707.10f, 730.2: a copy of a mutating spell merges as a token
+        // component, which ceases to exist once the merged permanent
+        // leaves the battlefield (CR 704.5d).
+        if self.objects[spell].cast.copy() {
+            self.objects[spell].kind = crate::state::ObjKind::Token;
+        }
         let on_top = self.choose_mid(
             controller,
             DecisionKind::TopOrBottom { def: card },

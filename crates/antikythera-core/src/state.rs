@@ -2596,6 +2596,12 @@ pub enum Flow {
     TurningFaceUp {
         obj: ObjId,
     },
+    /// Turning a manifested or cloaked permanent with morph or disguise
+    /// face up (CR 701.40c, 701.58c): the player chooses its morph cost
+    /// (the first option) or its mana cost, when both can be paid.
+    ChoosingFaceUpCost {
+        obj: ObjId,
+    },
     /// Suspending a card with "Suspend X" (CR 702.62a): the player chooses
     /// X (1 or more) before paying.
     Suspending {
@@ -3757,7 +3763,8 @@ pub struct GameState {
     /// except during a delve payment.
     pub delve_exiled: Vec<ObjId>,
     /// Melded permanents (CR 712.4a) and the other card that represents
-    /// each, kept in exile while melded; it goes where the permanent goes
+    /// each, held out of every zone while melded (`Zone::PhasedOut`, as a
+    /// merged permanent's components are); it goes where the permanent goes
     /// as it leaves the battlefield (CR 712.21). Empty on most boards:
     /// zone changes check it only when it isn't.
     pub melded: Vec<(ObjId, ObjId)>,
@@ -3800,6 +3807,10 @@ pub struct GameState {
     /// it became ("each creature that convoked it", CR 702.51c); kept
     /// until the turn ends.
     pub convoked: Vec<(ObjId, SmallVec<[ObjId; 4]>)>,
+    /// The counters an untargeted distribution has chosen so far
+    /// (`Effect::DistributeOne`), put at once by `Effect::DistributeFlush`.
+    /// Empty outside one.
+    pub distributing: Vec<(ObjId, CounterKind, u32)>,
     /// Activated abilities on the stack whose source their own costs
     /// moved ("{T}, Sacrifice this: draw a card at the beginning of the
     /// next upkeep"): `Recipient::Source` still follows it, as before
@@ -8863,23 +8874,36 @@ impl GameState {
         })
     }
 
-    /// `is_legal_attachment` for an Aura that `controller` will control:
-    /// "Enchant creature you control" also wants the host to be theirs
-    /// (CR 303.4f, an Aura put onto the battlefield).
+    /// `is_legal_attachment` for an Aura that `controller` controls or will
+    /// control: "Enchant creature you control" and a filter's "you control"
+    /// or "an opponent controls" are judged against that player (CR 303.4c,
+    /// 303.4f an Aura put onto the battlefield, 704.5m the state-based
+    /// check).
     pub fn is_legal_attachment_for(
         &self,
         spec: TargetSpec,
         target: ObjId,
         controller: PlayerId,
     ) -> bool {
-        self.is_legal_attachment(spec, target)
+        self.legal_attachment(spec, target, Some(controller))
             && (!matches!(
                 spec,
                 TargetSpec::CreatureYouControl | TargetSpec::NonlegendaryCreatureYouControl
             ) || self.objects[target].controller == controller)
     }
 
+    /// Whether `target` is something `spec` may enchant or be attached to,
+    /// leaving out who controls it ("you control": `is_legal_attachment_for`).
     pub fn is_legal_attachment(&self, spec: TargetSpec, target: ObjId) -> bool {
+        self.legal_attachment(spec, target, None)
+    }
+
+    fn legal_attachment(
+        &self,
+        spec: TargetSpec,
+        target: ObjId,
+        controller: Option<PlayerId>,
+    ) -> bool {
         let Some(obj) = self.objects.get(target) else {
             return false;
         };
@@ -8923,7 +8947,7 @@ impl GameState {
             TargetSpec::Filtered(f) => {
                 self.pool
                     .filter(f)
-                    .matches(target, obj.controller, &c, None, None)
+                    .matches(target, obj.controller, &c, None, controller)
             }
             TargetSpec::Player
             | TargetSpec::OtherPlayer
