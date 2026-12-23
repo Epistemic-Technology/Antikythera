@@ -136,6 +136,21 @@ scenario "omniscience: staggershock cast free from the hand rebounds (CR 702.88a
   assert graveyard A contains "Staggershock"
 }
 
+# CR 702.73a: two changelings are two creatures of any type, so Celestial
+# Reunion's behold can name Elf with only changelings to behold.
+
+scenario "celestial reunion: two changelings behold for any chosen type (CR 702.73a)" {
+  battlefield A: 2 "Changeling Outcast", 3 "Forest"
+  hand A: "Celestial Reunion"
+  library A: "Llanowar Elves", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Celestial Reunion" kicked x 2
+  turn 1 A: choose Elf
+  turn 1 A: choose "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Llanowar Elves"
+}
+
 # CR 500.8, 500.11: a skipped additional combat phase is passed over; the
 # main phase added with it still comes, and no other. Relentless Assault
 # adds a combat and a main phase; Moment of Silence skips that combat, so

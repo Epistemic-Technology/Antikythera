@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 176 |
+| 2. Wrong in a specific interaction | 175 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -764,11 +764,6 @@ touch the most played cards come first.
   trigger of a suspended card sees removals through `remove_exiled_counters`
   only, and the last-counter trigger is judged when triggers are detected
   rather than as the counter is removed.
-- **A behold of a chosen type offers only the types its candidates list.**
-  `may behold 2 creature of chosen type` (Celestial Reunion) builds its
-  options from `behold_types`: two changelings alone, or a changeling and a
-  card of a type no other candidate has, pay for no offered type. The list
-  should hold every creature type when a changeling is a candidate.
 - **Waterbend from an activated ability is counted before its costs are
   paid.** It is counted as the ability is announced (`activate`, like the
   loyalty and exhaust tallies); a waterbend paid with X = 0 still counts.

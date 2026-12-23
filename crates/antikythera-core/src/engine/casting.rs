@@ -8941,6 +8941,25 @@ impl GameState {
                 }
             }
         }
+        // A changeling has every creature type (CR 702.73a): with enough
+        // of them, any type will do, listed or not.
+        let changelings = chars
+            .iter()
+            .filter(|c| {
+                c.has(Keyword::Changeling) || c.subtypes.contains(&Subtype::ALL_CREATURE_TYPES)
+            })
+            .count();
+        if changelings >= b.n as usize {
+            for t in (0..self.pool.subtype_count())
+                .filter_map(|i| u16::try_from(i).ok().map(Subtype))
+                .filter(|t| t.is_creature_type() && *t != Subtype::ALL_CREATURE_TYPES)
+            {
+                if !out.iter().any(|(s, _)| *s == t) {
+                    let n = chars.iter().filter(|d| d.has_subtype(t)).count();
+                    out.push((t, n));
+                }
+            }
+        }
         out.sort_by_key(|(t, n)| (std::cmp::Reverse(*n), t.0));
         out
     }
