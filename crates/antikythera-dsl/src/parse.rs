@@ -6611,6 +6611,32 @@ impl P {
                 }
                 Ok(Ability::AsEntersDo { cond, effects })
             }
+            // `as this enters exile instant or sorcery card from your
+            // graveyard` (Living Lore), `as this enters exile any number
+            // creature card from your graveyard` (Sutured Ghoul).
+            "as" if self.at_words(&["as", "this", "enters", "exile"])
+                && !self.at_words(&["as", "this", "enters", "exile", "up"]) =>
+            {
+                self.pos += 4;
+                let many = self.eat_words(&["any", "number"]);
+                let mut types = Vec::new();
+                loop {
+                    let Some(kind) = self.word_at(0).as_deref().and_then(card_type) else {
+                        return self.unexpected("a card type");
+                    };
+                    self.pos += 1;
+                    types.push(kind);
+                    if !self.eat_word("or") {
+                        break;
+                    }
+                }
+                self.expect_words(&["card", "from", "your", "graveyard"])?;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::ExileEntersCards {
+                    types,
+                    many,
+                }))
+            }
             // `as this enters exile up to x creature card from your
             // graveyard 3 counters each` (Mimeoplasm, Revered One).
             "as" if self.at_words(&["as", "this", "enters", "exile", "up", "to", "x"]) => {
@@ -11427,6 +11453,9 @@ impl P {
         if self.eat_words(&["creature", "died", "this", "turn"]) {
             return Ok(StaticCond::CreatureDiedThisTurn);
         }
+        if self.eat_words(&["oil", "counter", "lost", "this", "turn"]) {
+            return Ok(StaticCond::OilCounterLostThisTurn);
+        }
         if self.eat_words(&["opponent", "damaged", "this", "turn"]) {
             return Ok(StaticCond::OpponentDamagedThisTurn);
         }
@@ -14076,6 +14105,7 @@ impl P {
             "top" => SplitDest::Top,
             "bottom" => SplitDest::Bottom,
             "exile" => SplitDest::Exile,
+            "may" if self.eat_word("exile") => SplitDest::ExileMay,
             w => return self.fail(format!("`split`: unknown destination `{w}`")),
         })
     }
@@ -29427,6 +29457,36 @@ impl P {
             }
             return Ok(CountExpr::SourceAllCounters { it: true });
         }
+        // `exiled card's mana value` (Living Lore).
+        if self.at_words(&["exiled", "card's"]) {
+            use antikythera_core::card::Stat;
+            self.pos += 2;
+            let stat = if self.eat_word("power") {
+                Stat::Power
+            } else if self.eat_word("toughness") {
+                Stat::Toughness
+            } else {
+                self.expect_words(&["mana", "value"])?;
+                Stat::ManaValue
+            };
+            return Ok(CountExpr::ExiledCardsStat { stat, total: false });
+        }
+        // `total power of exiled cards` (Sutured Ghoul).
+        if self.at_word("total")
+            && self.word_at(2).as_deref() == Some("of")
+            && self.word_at(3).as_deref() == Some("exiled")
+            && self.word_at(5).as_deref() != Some("used")
+        {
+            use antikythera_core::card::Stat;
+            let stat = match self.word_at(1).as_deref() {
+                Some("power") => Stat::Power,
+                Some("toughness") => Stat::Toughness,
+                _ => return self.unexpected("`power` or `toughness`"),
+            };
+            self.pos += 2;
+            self.expect_words(&["of", "exiled", "cards"])?;
+            return Ok(CountExpr::ExiledCardsStat { stat, total: true });
+        }
         // `total power of exiled cards used to craft` (CR 702.167c).
         if self.at_word("total")
             && self.word_at(2).as_deref() == Some("of")
@@ -37568,6 +37628,14 @@ impl P {
                 batch: false,
             });
         }
+        // "Whenever an opponent is dealt damage by a red instant or sorcery
+        // spell you control or by a red planeswalker you control"
+        // (Chandra's Phoenix): `deals damage to opponent` worded the other
+        // way round.
+        if self.eat_words(&["an", "opponent", "is", "dealt", "damage", "by"]) {
+            let obj = self.trigger_obj()?;
+            return Ok(Trigger::OpponentDealtDamageBy(obj));
+        }
         // "Whenever an opponent is dealt damage" (War Elemental).
         if self.eat_words(&["an", "opponent", "is", "dealt", "damage"]) {
             return Ok(Trigger::OpponentDealtDamage);
@@ -38795,7 +38863,17 @@ impl P {
                 }
                 _ => self.fail("`enters transformed` takes a filter without `transformed`"),
             },
+            // "When this Aura enters attached to a creature" (Infinite
+            // Reflection).
+            "enters"
+                if obj == TriggerObj::This && self.at_words(&["attached", "to", "creature"]) =>
+            {
+                self.pos += 3;
+                Ok(Trigger::ThisEntersAttached)
+            }
             "enters" => Ok(Trigger::Enters(obj)),
+            // "Whenever this creature evolves" (Renegade Krasis).
+            "evolves" if obj == TriggerObj::This => Ok(Trigger::Evolves),
             "dies" if self.at_words(&["or", "is", "put", "into", "exile"]) => {
                 self.pos += 5;
                 let from_bf = self.eat_words(&["from", "battlefield"]);
@@ -39190,6 +39268,15 @@ impl P {
                         return Ok(Trigger::DealsDamage {
                             obj,
                             to: antikythera_core::card::DamageTo::PlayerOrPlaneswalker,
+                            combat,
+                        });
+                    }
+                    // "deals damage to an opponent or battle" (Bloodfeather
+                    // Phoenix).
+                    if self.eat_words(&["opponent", "or", "battle"]) {
+                        return Ok(Trigger::DealsDamage {
+                            obj,
+                            to: antikythera_core::card::DamageTo::OpponentOrBattle,
                             combat,
                         });
                     }
@@ -40690,7 +40777,20 @@ impl P {
                 token: antikythera_core::card::CardRef::default(),
             }
         } else {
-            let o = self.outcome()?;
+            let mut o = self.outcome()?;
+            // `with count equal power +1/+1 counters and as Mutant`: "...
+            // and as a Mutant in addition to its other types" (Master
+            // Biomancer).
+            if let Outcome::EnterWithCounters { kind, n } = o
+                && self.eat_words(&["and", "as"])
+            {
+                token = Some(self.word()?);
+                o = Outcome::EnterWithCountersAndType {
+                    kind,
+                    n,
+                    subtype: antikythera_core::card::Subtype::default(),
+                };
+            }
             // `double on it`, `plus one on that creature`: the other
             // wording of the +1/+1 counters' recipient (rendering only).
             if let Replaces::PlusCounters { named, .. } = &mut event {

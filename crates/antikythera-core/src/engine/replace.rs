@@ -74,6 +74,9 @@ pub(crate) struct Enter {
     pub own_kind_plus: u8,
     /// Then this many taken away ("prevent": all of them).
     pub own_kind_less: u32,
+    /// "... and as a Mutant in addition to its other types" (Master
+    /// Biomancer): a subtype it has from the moment it enters.
+    pub subtype: Option<crate::card::Subtype>,
 }
 
 impl Enter {
@@ -3126,7 +3129,8 @@ impl GameState {
                 })
             }
             (
-                Replacement::EnterWithCounters { kind, n },
+                Replacement::EnterWithCounters { kind, n }
+                | Replacement::EnterWithCountersAndType { kind, n, .. },
                 Proposed::ZoneChange {
                     obj,
                     to,
@@ -3188,12 +3192,19 @@ impl GameState {
                     }
                     n => n.eval(self.x_of(obj)),
                 };
+                let subtype = match c.ability.replacement {
+                    Replacement::EnterWithCountersAndType { subtype, .. } => Some(subtype),
+                    _ => enter.subtype,
+                };
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
                     to_top,
                     controller,
-                    enter: enter.add_counters(kind, n),
+                    enter: Enter {
+                        subtype,
+                        ..enter.add_counters(kind, n)
+                    },
                 })
             }
             // CR 702.98a: "You may have this permanent enter with an
@@ -3455,6 +3466,52 @@ impl GameState {
                         ..enter
                     },
                 })
+            }
+            // "As this creature enters, exile an instant or sorcery card
+            // from your graveyard." (Living Lore), "exile any number of
+            // creature cards" (Sutured Ghoul; CR 614.1c, 607.2a). The
+            // entering card itself can't be chosen (ruling).
+            (
+                Replacement::EnterExileGraveyardCards { types, many },
+                Proposed::ZoneChange {
+                    obj, controller, ..
+                },
+            ) => {
+                let mut cands: Vec<ObjId> = self
+                    .player(controller)
+                    .graveyard
+                    .iter()
+                    .copied()
+                    .filter(|id| {
+                        *id != obj
+                            && self
+                                .base_characteristics(&self.objects[*id])
+                                .types
+                                .intersects(types)
+                    })
+                    .collect();
+                while !cands.is_empty() {
+                    let mut options: Vec<Choice> = Vec::new();
+                    if many {
+                        options.push(Choice::Done);
+                    }
+                    options.extend(cands.iter().map(|id| Choice::Target(Target::Object(*id))));
+                    let k = if options.len() == 1 {
+                        0
+                    } else {
+                        self.choose_mid(controller, DecisionKind::ChooseCard, options.clone())
+                    };
+                    let Choice::Target(Target::Object(id)) = options[k] else {
+                        break;
+                    };
+                    cands.retain(|c| *c != id);
+                    let new = self.move_object(id, Zone::Exile, false);
+                    self.link_exile(obj, new, false);
+                    if !many {
+                        break;
+                    }
+                }
+                Outcome::Event(ev)
             }
             // "As this creature enters, mill four cards.", "As this
             // creature enters, you may return a nonland permanent you
@@ -3903,6 +3960,7 @@ impl GameState {
                         | crate::card::Replacement::EnterTappedUnless(_)
                         | crate::card::Replacement::EnterPrepared
                         | crate::card::Replacement::EnterWithCounters { .. }
+                        | crate::card::Replacement::EnterWithCountersAndType { .. }
                         | crate::card::Replacement::EnterWithCountersIf { .. }
                         | crate::card::Replacement::EnterWithCountersMay { .. }
                 )

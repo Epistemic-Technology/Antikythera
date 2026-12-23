@@ -1,0 +1,8 @@
+card "Bloodfeather Phoenix" {
+  oracle_id f4490b09-dc55-47ed-a573-4ae0b95725b1
+  cost {1}{R}
+  type Creature — Phoenix
+  pt 2/2
+  keywords flying, can't block
+  triggered from graveyard whenever instant or sorcery you control deals damage to opponent or battle: you may pay {R}; if you do, return this to battlefield; this gains haste until end of turn
+}

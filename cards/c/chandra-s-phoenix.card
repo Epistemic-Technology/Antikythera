@@ -1,0 +1,8 @@
+card "Chandra's Phoenix" {
+  oracle_id 65ddd04c-7207-4f6c-ae1b-c5e02a520a51
+  cost {1}{R}{R}
+  type Creature — Phoenix
+  pt 2/2
+  keywords flying, haste
+  triggered from graveyard whenever an opponent is dealt damage by red instant or sorcery or planeswalker you control: return this to hand
+}

@@ -954,6 +954,13 @@ pub enum CountExpr {
     /// `total power of exiled cards used to craft`: "the total power of
     /// the exiled cards used to craft it" (the core `ExiledStat`).
     CraftTotal(antikythera_core::card::Stat),
+    /// `exiled card's mana value`: "the exiled card's mana value" (Living
+    /// Lore); `total power of exiled cards`: "the total power of the
+    /// exiled cards" (Sutured Ghoul; `total`). The core `ExiledStat`.
+    ExiledCardsStat {
+        stat: antikythera_core::card::Stat,
+        total: bool,
+    },
     /// `colors among exiled cards used to craft`: "the number of colors
     /// among the exiled cards used to craft it" (the core `ExiledColors`).
     CraftColors,
@@ -5282,6 +5289,16 @@ pub enum Mechanic {
     /// exile up to X creature cards from your graveyard. It enters with
     /// three +1/+1 counters on it for each creature card exiled this way."
     ExileEnters(antikythera_core::card::CardType, u32),
+    /// `as this enters exile instant or sorcery card from your graveyard`,
+    /// `as this enters exile any number creature card from your
+    /// graveyard` (`Replacement::EnterExileGraveyardCards`): "As this
+    /// creature enters, exile an instant or sorcery card from your
+    /// graveyard." (Living Lore), "... exile any number of creature cards
+    /// ..." (Sutured Ghoul).
+    ExileEntersCards {
+        types: Vec<antikythera_core::card::CardType>,
+        many: bool,
+    },
     /// `tribute 2` (CR 702.104): as it enters, an opponent of your choice
     /// may put N +1/+1 counters on it; `if tribute not paid` after.
     Tribute(u32),
@@ -6115,6 +6132,11 @@ pub enum StaticCond {
     CountBelow(Box<CountExpr>, u32),
     /// `creature died this turn` (morbid).
     CreatureDiedThisTurn,
+    /// `oil counter lost this turn`: "an oil counter was removed from a
+    /// permanent you controlled this turn or a permanent with an oil
+    /// counter on it was put into a graveyard this turn" (Churning
+    /// Reservoir).
+    OilCounterLostThisTurn,
     /// `opponent damaged this turn`: "an opponent was dealt damage this
     /// turn".
     OpponentDamagedThisTurn,
@@ -8497,6 +8519,16 @@ pub enum Trigger {
     ThisAttachment {
         attached: bool,
     },
+    /// `whenever an opponent is dealt damage by <subject>`: `DealsDamage`
+    /// to an opponent, worded "Whenever an opponent is dealt damage by a
+    /// red instant or sorcery spell you control or by a red planeswalker
+    /// you control" (Chandra's Phoenix; wording only).
+    OpponentDealtDamageBy(TriggerObj),
+    /// `whenever this evolves` (`TriggerSpec::Evolves`).
+    Evolves,
+    /// `whenever this enters attached to creature`
+    /// (`TriggerSpec::ThisEntersAttached`).
+    ThisEntersAttached,
     /// `when this is put into your graveyard from your library [named]`
     /// (`TriggerSpec::ThisToGraveyardFrom`).
     ThisToGraveyardFrom {

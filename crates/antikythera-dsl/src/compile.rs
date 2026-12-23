@@ -4199,6 +4199,16 @@ impl Compiler<'_> {
             StaticCond::CreatureDiedThisTurn => {
                 StaticCondition::happened(TurnEvent::Died, TurnWho::Anyone)
             }
+            StaticCond::OilCounterLostThisTurn => StaticCondition::Or(
+                Box::new(StaticCondition::happened(
+                    TurnEvent::OilRemoved,
+                    TurnWho::You,
+                )),
+                Box::new(StaticCondition::happened(
+                    TurnEvent::OilToGraveyard,
+                    TurnWho::Anyone,
+                )),
+            ),
             StaticCond::OpponentDamagedThisTurn => {
                 StaticCondition::happened(TurnEvent::Damaged, TurnWho::Opponent)
             }
@@ -5020,9 +5030,10 @@ impl Compiler<'_> {
                 greatest: false,
                 total: false,
             },
-            A::CraftTotal(s) | A::ExiledCardStat(s) | A::ExiledCreatureCardStat(s) => {
-                C::ExiledStat(*s)
-            }
+            A::CraftTotal(s)
+            | A::ExiledCardStat(s)
+            | A::ExiledCreatureCardStat(s)
+            | A::ExiledCardsStat { stat: s, .. } => C::ExiledStat(*s),
             A::CraftColors => C::ExiledColors,
             A::ColorsAmongPermanents => C::ColorsAmongPermanents,
             A::SpentColors(crate::ast::SpentOf::That) => C::ThatSpellSpentColors,
@@ -12168,6 +12179,11 @@ impl Compiler<'_> {
                 to: *to,
                 combat: *combat,
             },
+            Trigger::OpponentDealtDamageBy(obj) => TriggerSpec::DealsDamage {
+                what: self.trigger_obj(obj),
+                to: antikythera_core::card::DamageTo::Opponent,
+                combat: false,
+            },
             Trigger::DealsDamageTo {
                 obj,
                 filter,
@@ -12438,6 +12454,8 @@ impl Compiler<'_> {
             Trigger::ThisAttachment { attached } => TriggerSpec::ThisAttachment {
                 attached: *attached,
             },
+            Trigger::ThisEntersAttached => TriggerSpec::ThisEntersAttached,
+            Trigger::Evolves => TriggerSpec::Evolves,
             Trigger::AttacksYou { obj, planeswalkers } => TriggerSpec::AttacksYou {
                 what: self.trigger_obj(obj),
                 planeswalkers: *planeswalkers,
@@ -12722,6 +12740,13 @@ impl Compiler<'_> {
                 };
                 *t = found;
             }
+        }
+        // `with count equal power +1/+1 counters and as Mutant` (Master
+        // Biomancer): the subtype's name.
+        if let antikythera_core::card::Replacement::EnterWithCountersAndType { subtype, .. } =
+            &mut replacement
+        {
+            *subtype = self.pool.subtype(r.token.as_deref().unwrap_or_default());
         }
         if let antikythera_core::card::Replacement::PlusToken { token, .. }
         | antikythera_core::card::Replacement::TokensInstead { token } = &mut replacement
@@ -14980,7 +15005,8 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 | Mechanic::DevourOrPlaneswalker(_)
                 | Mechanic::Amplify(_)
                 | Mechanic::Tribute(_)
-                | Mechanic::ExileEnters(..) => {
+                | Mechanic::ExileEnters(..)
+                | Mechanic::ExileEntersCards { .. } => {
                     AbilityDef::Replacement(ReplacementAbility {
                         replaces: antikythera_core::card::Replaces::Enters,
                         replacement: match m {
@@ -14999,6 +15025,12 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                             Mechanic::Amplify(n) => antikythera_core::card::Replacement::EnterAmplify(*n),
                             Mechanic::ExileEnters(k, n) => {
                                 antikythera_core::card::Replacement::EnterExileGraveyard { kind: *k, n: *n }
+                            }
+                            Mechanic::ExileEntersCards { types, many } => {
+                                antikythera_core::card::Replacement::EnterExileGraveyardCards {
+                                    types: antikythera_core::card::TypeSet::of(types.iter().copied()),
+                                    many: *many,
+                                }
                             }
                             Mechanic::Tribute(n) => antikythera_core::card::Replacement::EnterTribute(*n),
                             _ => unreachable!("matched above"),
@@ -17077,6 +17109,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Devour(..)
         | Mechanic::DevourOrPlaneswalker(_)
         | Mechanic::ExileEnters(..)
+        | Mechanic::ExileEntersCards { .. }
         | Mechanic::Amplify(_)
         | Mechanic::Tribute(_)
         | Mechanic::Station

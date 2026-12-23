@@ -132,6 +132,9 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
         (TurnEvent::ToGraveyard, ..) => {
             StaticCond::PutIntoGraveyardThisTurn(card_types(count.types))
         }
+        (TurnEvent::OilRemoved | TurnEvent::OilToGraveyard, ..) => {
+            unreachable!("only as an `Or` of both")
+        }
         // Only as void's (an `Or` of both).
         (TurnEvent::NonlandLeft | TurnEvent::Warped, ..) => StaticCond::Void,
         (TurnEvent::CreatureLeft, ..) => unreachable!("only counted"),
@@ -1352,6 +1355,16 @@ impl Decompiler<'_> {
                     && **b == StaticCondition::happened(TurnEvent::Surveilled, TurnWho::You) =>
             {
                 StaticCond::ScriedOrSurveilledThisTurn
+            }
+            StaticCondition::Or(a, b)
+                if **a == StaticCondition::happened(TurnEvent::OilRemoved, TurnWho::You)
+                    && **b
+                        == StaticCondition::happened(
+                            TurnEvent::OilToGraveyard,
+                            TurnWho::Anyone,
+                        ) =>
+            {
+                StaticCond::OilCounterLostThisTurn
             }
             StaticCondition::Or(a, b)
                 if **a == StaticCondition::happened(TurnEvent::NonlandLeft, TurnWho::Anyone)
@@ -4911,6 +4924,8 @@ impl Decompiler<'_> {
             TriggerSpec::ThisAttachment { attached } => Trigger::ThisAttachment {
                 attached: *attached,
             },
+            TriggerSpec::ThisEntersAttached => Trigger::ThisEntersAttached,
+            TriggerSpec::Evolves => Trigger::Evolves,
             TriggerSpec::AttacksYou {
                 what,
                 planeswalkers,
@@ -5184,6 +5199,9 @@ impl Decompiler<'_> {
                 | antikythera_core::card::Replacement::TokensInstead { token } => {
                     Some(self.pool.get(token).name.clone())
                 }
+                antikythera_core::card::Replacement::EnterWithCountersAndType {
+                    subtype, ..
+                } => Some(self.pool.subtype_name(subtype).to_string()),
                 antikythera_core::card::Replacement::OneOfEach { tokens } => Some(
                     tokens
                         .iter()

@@ -10419,6 +10419,12 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::CraftCardManaValue => {
             return "the mana value of the exiled card used to craft it".to_string();
         }
+        CountExpr::ExiledCardsStat { stat, total: false } => {
+            return format!("the exiled card's {}", stat_word(*stat));
+        }
+        CountExpr::ExiledCardsStat { stat, total: true } => {
+            return format!("the total {} of the exiled cards", stat_word(*stat));
+        }
         CountExpr::CraftTotal(stat) => {
             return format!(
                 "the total {} of the exiled cards used to craft it",
@@ -16568,7 +16574,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     SplitDest::Graveyard => "into your graveyard",
                     SplitDest::Top => "on top of your library",
                     SplitDest::Bottom => "on the bottom of your library",
-                    SplitDest::Exile => "into exile",
+                    SplitDest::Exile | SplitDest::ExileMay => "into exile",
                 };
                 let verb = if *reveal { "reveal" } else { "look at" };
                 let mut text = format!("{verb} the top {n} cards of your library");
@@ -16608,7 +16614,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 SplitDest::Graveyard => "into that player's graveyard".to_string(),
                 SplitDest::Top => format!("on top of {lib}"),
                 SplitDest::Bottom => format!("on the bottom of {lib}"),
-                SplitDest::Exile => "into exile".to_string(),
+                SplitDest::Exile | SplitDest::ExileMay => "into exile".to_string(),
             };
             // "exile one of them", "put one of them into your graveyard".
             let one = |d: SplitDest, them: &str| match d {
@@ -16616,6 +16622,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 d => format!("put one of {them} {}", dest(d)),
             };
             let text = match (piles.as_slice(), rest, *opponent) {
+                // "... look at the top two cards of that library. You may
+                // exile one of those cards. Then put the rest on top of
+                // that library in any order." (Psychic Surgery, after a
+                // shuffle).
+                ([SplitDest::ExileMay], Some(SplitDest::Top), false) => {
+                    let head = if own {
+                        head
+                    } else {
+                        format!("look at the top {n} cards of that library")
+                    };
+                    format!(
+                        "{head}. You may exile one of those cards. Then put the rest on top of {lib} in any order"
+                    )
+                }
                 // "An opponent chooses one of them. Put that card into your
                 // graveyard and the rest into your hand."
                 ([d], Some(r), true) => format!(
@@ -35004,6 +35024,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 card_filter_phrase(f, ctx.card)
             },
         ),
+        Trigger::Evolves => format!("whenever {} evolves", this_ref(ctx.card)),
+        Trigger::ThisEntersAttached => {
+            format!("whenever {} enters attached to a creature", this_ref(ctx.card))
+        }
         Trigger::ThisAttachment { attached } => format!(
             "whenever {} becomes {}",
             this_ref(ctx.card),
@@ -35950,6 +35974,34 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             ctx.source_mentioned = false;
             s
         }
+        // "Whenever an opponent is dealt damage by a red instant or sorcery
+        // spell you control or by a red planeswalker you control"
+        // (Chandra's Phoenix): the spell kinds and the permanent kinds
+        // each named with the filter's qualities.
+        Trigger::OpponentDealtDamageBy(obj) => {
+            let spell = |t: &CardType| matches!(t, CardType::Instant | CardType::Sorcery);
+            let by = match obj {
+                TriggerObj::Filter(f)
+                    if f.any_types.iter().any(spell) && !f.any_types.iter().all(spell) =>
+                {
+                    let mut spells = f.clone();
+                    spells.any_types.retain(spell);
+                    let mut others = f.clone();
+                    others.any_types.retain(|t| !spell(t));
+                    if let [t] = others.any_types[..] {
+                        others.any_types.clear();
+                        others.types.push(t);
+                    }
+                    format!(
+                        "{} or by {}",
+                        trigger_subject(&TriggerObj::Filter(spells), ctx),
+                        trigger_subject(&TriggerObj::Filter(others), ctx)
+                    )
+                }
+                o => trigger_subject(o, ctx),
+            };
+            format!("whenever an opponent is dealt damage by {by}")
+        }
         Trigger::DealsDamage { obj, to, combat } => format!(
             "whenever {} deals {}damage{}",
             trigger_subject(obj, ctx),
@@ -35963,6 +36015,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 antikythera_core::card::DamageTo::Planeswalker => " to a planeswalker",
                 antikythera_core::card::DamageTo::PlayerOrPlaneswalker =>
                     " to a player or planeswalker",
+                antikythera_core::card::DamageTo::OpponentOrBattle => " to an opponent or battle",
             }
         ),
         // "Whenever you cast your first Human creature spell each turn"
@@ -38725,6 +38778,32 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         // "Each Dragon you control enters with an additional +1/+1 counter
         // on it", "Other creatures you control enter with an additional
         // +1/+1 counter on them for each opponent who lost life this turn".
+        // "Each other creature you control enters with a number of
+        // additional +1/+1 counters on it equal to this creature's power
+        // and as a Mutant in addition to its other types." (Master
+        // Biomancer).
+        (
+            Replaces::OthersEnter { what, each: true },
+            Outcome::EnterWithCountersAndType {
+                kind,
+                n: Num::Count(i),
+                ..
+            },
+        ) if ctx.card.counts.get(usize::from(*i)).is_some() => {
+            let count = &ctx.card.counts[usize::from(*i)];
+            let sub = r.token.as_deref().unwrap_or_default();
+            let a = if sub.starts_with(['A', 'E', 'I', 'O', 'U']) { "an" } else { "a" };
+            format!(
+                "Each {} enters with a number of additional {} counters on it equal to {} and as {a} {sub} in addition to its other types.",
+                controller_first(what, filter_phrase(what, ctx.card, false)),
+                counter_name(*kind),
+                match count.expr {
+                    // Another creature's "its" would be that creature.
+                    crate::ast::CountExpr::SourcePower => format!("{}'s power", this_ref(ctx.card)),
+                    _ => count_phrase(&count.expr, ctx.card, false),
+                }
+            )
+        }
         (Replaces::OthersEnter { what, each }, Outcome::EnterWithCounters { kind, n }) => {
             let (n, per) = match n {
                 Num::Count(i) => match ctx.card.counts.get(usize::from(*i)) {
@@ -39730,6 +39809,29 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         // of lore counters on it." (Myth Realized): named once already.
         if *noun {
             n = n.replace(&format!("counters on {}", this_ref(card)), "counters on it");
+        }
+        // "Sutured Ghoul's power is equal to the total power of the exiled
+        // cards and its toughness is equal to their total toughness.": a
+        // toughness CDA in the same ability, joined.
+        let toughness = mods.iter().find_map(|m| match m {
+            Mod::CdaPt {
+                count,
+                sets: antikythera_core::card::CdaSets::Toughness,
+                ..
+            } => Some(cda_count_text(count, card)),
+            _ => None,
+        });
+        if *sets == antikythera_core::card::CdaSets::Power
+            && let Some(t) = toughness
+        {
+            let t = match (
+                n.strip_prefix("the total power of "),
+                t.strip_prefix("the total toughness of "),
+            ) {
+                (Some(a), Some(b)) if a == b => "their total toughness".to_string(),
+                _ => t,
+            };
+            return format!("{owner} power is equal to {n} and its toughness is equal to {t}.");
         }
         return if *sets == antikythera_core::card::CdaSets::Power {
             format!("{owner} power is equal to {n}.")
@@ -42332,6 +42434,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::AttackedLastTurn => "it attacked during your last turn".to_string(),
         StaticCond::PairedWithSoulbond => "it's paired with a creature with soulbond".to_string(),
         StaticCond::CreatureDiedThisTurn => "a creature died this turn".to_string(),
+        StaticCond::OilCounterLostThisTurn => "an oil counter was removed from a permanent you controlled this turn or a permanent with an oil counter on it was put into a graveyard this turn".to_string(),
         StaticCond::OpponentDamagedThisTurn => "an opponent was dealt damage this turn".to_string(),
         StaticCond::PlayerCombatDamageThisTurn(n) => {
             format!("a player was dealt {n} or more combat damage this turn")
@@ -48185,6 +48288,23 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     this_ref(card),
                     count_words(Num::N(*n), "one")
                 )
+            }
+            crate::ast::Mechanic::ExileEntersCards { types, many } => {
+                let names: Vec<String> =
+                    types.iter().map(|k| format!("{k:?}").to_lowercase()).collect();
+                let kinds = or_list(&names);
+                if *many {
+                    format!(
+                        "As {} enters, exile any number of {kinds} cards from your graveyard.",
+                        this_ref(card)
+                    )
+                } else {
+                    let a = if kinds.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
+                    format!(
+                        "As {} enters, exile {a} {kinds} card from your graveyard.",
+                        this_ref(card)
+                    )
+                }
             }
             crate::ast::Mechanic::Tribute(n) => format!("Tribute {n}"),
             crate::ast::Mechanic::LivingWeapon => "Living weapon".to_string(),

@@ -611,6 +611,9 @@ impl GameState {
                 if characteristics_is_artifact {
                     self.log_event(TurnEvent::ArtifactToGraveyard, old.controller, 1);
                 }
+                if old.zone == Zone::Battlefield && old.counters(CounterKind::Oil) > 0 {
+                    self.log_event(TurnEvent::OilToGraveyard, old.controller, 1);
+                }
             }
             // "if a permanent was returned to your hand from the
             // battlefield this turn": by its owner.
@@ -917,6 +920,22 @@ impl GameState {
         });
         if prepared {
             self.note_prepared(new);
+        }
+        // "enters ... as a Mutant in addition to its other types" (Master
+        // Biomancer, CR 614.1c): an effect from the moment it enters.
+        if to == Zone::Battlefield
+            && let Some(t) = enter.subtype
+        {
+            let timestamp = self.tick();
+            self.effects.push(crate::state::ContinuousEffect {
+                source: Some(new),
+                controller,
+                timestamp,
+                duration: crate::state::Duration::Permanent,
+                affected: Affected::Objects(smallvec::smallvec![new]),
+                parts: smallvec::smallvec![crate::card::Modification::AddSubtype(t)],
+            });
+            self.cbump();
         }
         if let Some(l) = self.lki.get_mut(&id) {
             l.moved_to = Some(new);
@@ -3795,6 +3814,10 @@ impl GameState {
         }
         o.remove_counters(kind, n);
         let defeated = kind == CounterKind::Defense && o.counters(kind) == 0;
+        if kind == CounterKind::Oil {
+            let p = o.controller;
+            self.log_event(TurnEvent::OilRemoved, p, 1);
+        }
         self.cbump();
         // CR 611.2b: "for as long as it has a blight counter on it" may end.
         if self.linked_durations > 0 {

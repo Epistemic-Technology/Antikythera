@@ -1999,6 +1999,7 @@ impl Fmt {
                         SplitDest::Top => "top",
                         SplitDest::Bottom => "bottom",
                         SplitDest::Exile => "exile",
+                        SplitDest::ExileMay => "may exile",
                     }
                 };
                 let mut s = format!("split top {}", num(*count));
@@ -8805,6 +8806,12 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             format!("{} of exiled creature card", stat_word(*s))
         }
         CountExpr::CardYouExiledStat(s) => format!("{} of the card you exiled", stat_word(*s)),
+        CountExpr::ExiledCardsStat { stat, total: false } => {
+            format!("exiled card's {}", stat_word(*stat))
+        }
+        CountExpr::ExiledCardsStat { stat, total: true } => {
+            format!("total {} of exiled cards", stat_word(*stat))
+        }
         CountExpr::CraftTotal(s) => format!(
             "total {} of exiled cards used to craft",
             match s {
@@ -9344,6 +9351,7 @@ fn outcome(o: &Outcome) -> String {
         | Outcome::EnterDevour { .. }
         | Outcome::EnterAmplify(_)
         | Outcome::EnterExileGraveyard { .. }
+        | Outcome::EnterExileGraveyardCards { .. }
         | Outcome::EnterDoing
         | Outcome::EnterUnderOpponent
         | Outcome::EnterTribute(_)
@@ -9358,7 +9366,8 @@ fn outcome(o: &Outcome) -> String {
         Outcome::EnterUnderYou => "under your control".to_string(),
         Outcome::EnterPrepared => "prepared".to_string(),
         Outcome::EnterTappedUnlessPay(n) => format!("tapped unless pay {n} life"),
-        Outcome::EnterWithCounters { kind, n } => {
+        Outcome::EnterWithCounters { kind, n }
+        | Outcome::EnterWithCountersAndType { kind, n, .. } => {
             format!("with {} {}", num(*n), counter(*kind, *n))
         }
         Outcome::Regenerate => "regenerate".to_string(),
@@ -12311,6 +12320,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 filter(f)
             )
         }
+        Trigger::OpponentDealtDamageBy(obj) => {
+            format!("whenever an opponent is dealt damage by {}", trigger_obj(obj))
+        }
         Trigger::DealsDamage { obj, to, combat } => format!(
             "whenever {} deals {}damage{}",
             trigger_obj(obj),
@@ -12325,6 +12337,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 antikythera_core::card::DamageTo::PlayerOrPlaneswalker => {
                     " to player or planeswalker"
                 }
+                antikythera_core::card::DamageTo::OpponentOrBattle => " to opponent or battle",
             }
         ),
         // `whenever you cast your first Human creature spell each turn`.
@@ -12786,6 +12799,8 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::ThisAttachment { attached: false } => {
             "whenever this becomes unattached from permanent".to_string()
         }
+        Trigger::ThisEntersAttached => "whenever this enters attached to creature".to_string(),
+        Trigger::Evolves => "whenever this evolves".to_string(),
         Trigger::AttacksYou { obj, planeswalkers } => format!(
             "whenever {} attacks you{}",
             trigger_obj(obj),
@@ -13953,6 +13968,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::AttackedLastTurn => "attacked last turn".to_string(),
         StaticCond::PairedWithSoulbond => "paired with soulbond creature".to_string(),
         StaticCond::CreatureDiedThisTurn => "creature died this turn".to_string(),
+        StaticCond::OilCounterLostThisTurn => "oil counter lost this turn".to_string(),
         StaticCond::OpponentDamagedThisTurn => "opponent damaged this turn".to_string(),
         StaticCond::OpponentDamageThisTurn(n) => format!("opponent was dealt {n} damage this turn"),
         StaticCond::YouDamageThisTurn(n) => format!("you were dealt {n} damage this turn"),
@@ -15454,6 +15470,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     if *that_many { "that many " } else { "" },
                     rep.token.as_deref().unwrap_or_default()
                 ),
+                (event, Outcome::EnterWithCountersAndType { kind, n, .. }) => format!(
+                    "replace {}: with {} {} and as {}",
+                    fmt.replaces(event, &[]),
+                    num(*n),
+                    counter(*kind, *n),
+                    rep.token.as_deref().unwrap_or_default()
+                ),
                 (event, Outcome::OneOfEach { .. }) => format!(
                     "replace {}: one of each {}",
                     fmt.replaces(event, &[]),
@@ -16360,6 +16383,15 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::ExileEnters(k, n) => format!(
                     "as this enters exile up to x {} card from your graveyard {n} counters each",
                     format!("{k:?}").to_lowercase()
+                ),
+                crate::ast::Mechanic::ExileEntersCards { types, many } => format!(
+                    "as this enters exile {}{} card from your graveyard",
+                    if *many { "any number " } else { "" },
+                    types
+                        .iter()
+                        .map(|k| format!("{k:?}").to_lowercase())
+                        .collect::<Vec<_>>()
+                        .join(" or ")
                 ),
                 crate::ast::Mechanic::Tribute(n) => format!("tribute {n}"),
                 crate::ast::Mechanic::LivingWeapon => "living weapon".to_string(),

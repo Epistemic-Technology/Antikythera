@@ -36500,7 +36500,7 @@ impl GameState {
             SplitDest::Bottom => {
                 s.move_object(id, Zone::Library, false);
             }
-            SplitDest::Exile => {
+            SplitDest::Exile | SplitDest::ExileMay => {
                 s.move_object(id, Zone::Exile, false);
             }
             SplitDest::Top => on_top.push(id),
@@ -36513,7 +36513,19 @@ impl GameState {
                 Some(q) if i % 2 == 1 => q,
                 _ => chooser,
             };
-            let k = if left.len() == 1 {
+            let k = if *d == SplitDest::ExileMay {
+                // "You may exile one of those cards." (Psychic Surgery).
+                let mut options: Vec<Choice> = left
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                options.push(Choice::Done);
+                let k = self.choose_mid(chooser, DecisionKind::ChooseCard, options);
+                if k >= left.len() {
+                    continue;
+                }
+                k
+            } else if left.len() == 1 {
                 0
             } else {
                 let options: Vec<Choice> = left
@@ -36536,9 +36548,29 @@ impl GameState {
                 put(self, id, d, &mut on_top);
             }
         }
+        self.dig_split_restack(ctx.controller, owner, on_top, rest == Some(SplitDest::Top));
+    }
+
+    /// The end of `dig_split`: the kept cards (`on_top`, top first) back on
+    /// top of `owner`'s library; with `in_any_order` ("Then put the rest on
+    /// top of that library in any order", Psychic Surgery) `looker` orders
+    /// them.
+    fn dig_split_restack(
+        &mut self,
+        looker: PlayerId,
+        owner: PlayerId,
+        mut on_top: Vec<ObjId>,
+        in_any_order: bool,
+    ) {
         // The kept cards are still in the library: back to the top, over
         // anything left in place (a card already there stays, still known
         // to the player who looked).
+        let kept = on_top.clone();
+        // Already the top cards in that order: left in place, still known.
+        let lib = &self.player(owner).library;
+        if lib.len() >= kept.len() && lib.iter().rev().take(kept.len()).eq(kept.iter()) {
+            on_top.clear();
+        }
         for id in on_top.into_iter().rev() {
             if self
                 .objects
@@ -36547,6 +36579,15 @@ impl GameState {
                 && self.player(owner).library.last() != Some(&id)
             {
                 self.move_object(id, Zone::Library, true);
+            }
+        }
+        // "Then put the rest on top of that library in any order."
+        // (Psychic Surgery): the looker orders them.
+        if in_any_order && kept.len() >= 2 {
+            let lib = &self.player(owner).library;
+            let m = kept.len();
+            if lib.len() >= m && lib[lib.len() - m..].iter().all(|id| kept.contains(id)) {
+                self.scry_order_top(looker, owner, &kept, &[]);
             }
         }
     }

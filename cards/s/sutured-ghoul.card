@@ -1,0 +1,8 @@
+card "Sutured Ghoul" {
+  oracle_id 8b4715b0-63d9-4ff8-a667-21a762518687
+  cost {4}{B}{B}{B}
+  type Creature — Zombie
+  keywords trample
+  as this enters exile any number creature card from your graveyard
+  static this: cda power total power of exiled cards, cda toughness total toughness of exiled cards
+}

@@ -4761,6 +4761,9 @@ pub enum SplitDest {
     Top,
     Bottom,
     Exile,
+    /// "You may exile one of those cards." (Psychic Surgery): the pick
+    /// may be declined.
+    ExileMay,
 }
 
 /// What `Effect::Cloak` cloaks.
@@ -5468,11 +5471,18 @@ pub enum TurnEvent {
     /// counters ("Activate only if you've paid or lost four or more {E}
     /// this turn.", Izzet Generatorium).
     EnergyPaid,
+    /// Times an oil counter was removed from a permanent the player
+    /// controlled (Churning Reservoir).
+    OilRemoved,
+    /// Permanents with an oil counter on them the player controlled that
+    /// were put into a graveyard from the battlefield (Churning
+    /// Reservoir), as they last existed.
+    OilToGraveyard,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 66;
+    pub const COUNT: usize = 68;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -5514,8 +5524,10 @@ impl TurnEvent {
             | TurnEvent::LibraryToGraveyard
             | TurnEvent::TurnedFaceUp
             | TurnEvent::EnergyPaid
+            | TurnEvent::OilRemoved
             | TurnEvent::Dilemmas => true,
             TurnEvent::TokenEvents
+            | TurnEvent::OilToGraveyard
             | TurnEvent::Cycled
             | TurnEvent::Waterbent
             | TurnEvent::Earthbent
@@ -14428,6 +14440,16 @@ pub enum Replacement {
     },
     /// Enters with counters.
     EnterWithCounters { kind: CounterKind, n: Num },
+    /// "Each other creature you control enters with a number of
+    /// additional +1/+1 counters on it equal to this creature's power and
+    /// as a Mutant in addition to its other types." (Master Biomancer; CR
+    /// 614.1c, 614.12): the counters, and the subtype added as it enters
+    /// for as long as it remains on the battlefield.
+    EnterWithCountersAndType {
+        kind: CounterKind,
+        n: Num,
+        subtype: Subtype,
+    },
     /// Its controller may have it enter with N more counters (unleash, CR
     /// 702.98a); with `haste`, if they don't, it has haste (riot, CR
     /// 702.136a).
@@ -14472,6 +14494,12 @@ pub enum Replacement {
     /// spell's; the cards, chosen one at a time, are linked to the
     /// permanent (CR 607.2a), `n` +1/+1 counters for each.
     EnterExileGraveyard { kind: CardType, n: u32 },
+    /// "As this creature enters, exile an instant or sorcery card from your
+    /// graveyard." (Living Lore), "... exile any number of creature cards
+    /// from your graveyard." (Sutured Ghoul; `many`): a card of any of
+    /// `types` (one if there is any; with `many`, any number, chosen one
+    /// at a time), linked to the permanent (CR 607.2a).
+    EnterExileGraveyardCards { types: TypeSet, many: bool },
     /// "As this creature enters, mill four cards." (CR 614.1c, 614.12):
     /// the ability's `then` effects happen as it enters, the entering
     /// object their source (X is its spell's); `Effect::EntersWith` among
@@ -15521,6 +15549,15 @@ pub enum TriggerSpec {
     /// permanent is the triggering object ("that creature", "that
     /// permanent").
     ThisAttachment { attached: bool },
+    /// "When this Aura enters attached to a creature" (Infinite
+    /// Reflection; CR 303.4f, 603.6a): the source enters the battlefield
+    /// attached to a creature, which is the triggering object ("that
+    /// creature").
+    ThisEntersAttached,
+    /// "Whenever this creature evolves" (Renegade Krasis; CR 702.100d):
+    /// its evolve ability resolves and puts a +1/+1 counter on it, once
+    /// however many counters a replacement makes that.
+    Evolves,
     /// "When this card is put into your graveyard from your library"
     /// (Narcomoeba; `named`: "When Creeping Chill is put ...", wording
     /// only): the card itself goes to its owner's graveyard from that zone
@@ -15944,6 +15981,10 @@ pub enum DamageTo {
     /// creature"), the player or the planeswalker's controller the
     /// triggering player.
     PlayerOrPlaneswalker,
+    /// "to an opponent or battle" (Bloodfeather Phoenix): an opponent, or
+    /// any battle; the damaged player or the battle's controller is the
+    /// triggering player.
+    OpponentOrBattle,
 }
 
 impl TriggerSpec {
@@ -15954,7 +15995,8 @@ impl TriggerSpec {
             TriggerSpec::Enters(_)
             | TriggerSpec::EntersBatch(_)
             | TriggerSpec::EntersFromGraveyard(_)
-            | TriggerSpec::EntersFrom { .. } => true,
+            | TriggerSpec::EntersFrom { .. }
+            | TriggerSpec::ThisEntersAttached => true,
             TriggerSpec::Either(pair) => pair.0.is_enters() || pair.1.is_enters(),
             _ => false,
         }
@@ -16020,6 +16062,7 @@ impl TriggerSpec {
     pub fn watch_mask(&self) -> u32 {
         match self {
             TriggerSpec::Enters(_)
+            | TriggerSpec::ThisEntersAttached
             | TriggerSpec::Dies(_)
             | TriggerSpec::DiesUnderYourControl
             | TriggerSpec::DiesToYourGraveyard
@@ -16175,6 +16218,7 @@ impl TriggerSpec {
             | TriggerSpec::SacrificesBatch(_)
             | TriggerSpec::CreatureExploits { .. } => WATCH_SACRIFICE,
             TriggerSpec::CountersPut { .. }
+            | TriggerSpec::Evolves
             | TriggerSpec::NthCounterPut { .. }
             | TriggerSpec::CountersRemoved { .. }
             | TriggerSpec::LastCounterRemoved { .. }
@@ -18527,6 +18571,7 @@ impl AbilityDef {
                     | Replacement::EnterDevour { .. }
                     | Replacement::EnterAmplify(_)
                     | Replacement::EnterExileGraveyard { .. }
+                    | Replacement::EnterExileGraveyardCards { .. }
                     | Replacement::EnterDoing
                     | Replacement::EnterUnderOpponent
                     | Replacement::EnterTribute(_)
@@ -20179,6 +20224,7 @@ impl DefFlags {
                         | Replacement::EnterTappedUnless(_)
                         | Replacement::EnterPrepared
                         | Replacement::EnterWithCounters { .. }
+                        | Replacement::EnterWithCountersAndType { .. }
                         | Replacement::EnterWithCountersIf { .. }
                         | Replacement::EnterWithCountersMay { .. }
                 )
