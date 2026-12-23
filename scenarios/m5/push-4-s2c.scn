@@ -89,6 +89,38 @@ scenario "absolute virtue: copy enchantment copying an opponent's curse can't be
   assert battlefield B contains 2 "Curse of Death's Hold"
 }
 
+# CR 303.4g: a token copy of an Aura with nothing its controller could
+# attach it to isn't created. A controls no creature for a copy of B's
+# Spirit Loop ("enchant creature you control"), so no token enters and
+# Caretaker's Talent doesn't draw.
+
+scenario "mythos of illuna: a token copy of an aura with nothing to enchant isn't created (CR 303.4g)" {
+  battlefield A: "Caretaker's Talent", 4 "Island"
+  battlefield B: "Grizzly Bears", "Spirit Loop" on "Grizzly Bears"
+  hand A: "Mythos of Illuna"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mythos of Illuna" targeting "Spirit Loop"
+  run_to turn 1 end
+  assert hand A count 0
+  assert battlefield A lacks "Spirit Loop"
+}
+
+# CR 303.4f: a token copy of an "enchant player" Aura enters attached to a
+# player its controller chooses.
+
+scenario "mythos of illuna: a token copy of a curse enters attached to a player (CR 303.4f)" {
+  battlefield A: 4 "Island"
+  battlefield B: 5 "Swamp"
+  hand A: "Mythos of Illuna"
+  hand B: "Curse of Death's Hold"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Curse of Death's Hold" targeting player A
+  turn 3 A: cast "Mythos of Illuna" targeting "Curse of Death's Hold"
+  run_to turn 3 end
+  assert battlefield A contains "Curse of Death's Hold"
+  assert battlefield B contains "Curse of Death's Hold"
+}
+
 # CR 500.8, 500.11: a skipped additional combat phase is passed over; the
 # main phase added with it still comes, and no other. Relentless Assault
 # adds a combat and a main phase; Moment of Silence skips that combat, so

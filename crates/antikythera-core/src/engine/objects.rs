@@ -1961,31 +1961,56 @@ impl GameState {
         tapped: bool,
     ) -> ObjId {
         // CR 303.4f: a token copy of an Aura enters attached to an object
-        // its controller chooses that it could enchant (Yenna, Redtooth
-        // Regent's ruling); with none, it is still created and then put
-        // into the graveyard as a state-based action (CR 704.5m).
-        let host = self.pool.get(def).enchant().and_then(|spec| {
-            let options: Vec<crate::decision::Choice> = self
-                .battlefield
-                .iter()
-                .copied()
-                .filter(|h| self.is_legal_attachment(spec, *h))
-                .map(|h| crate::decision::Choice::Target(crate::state::Target::Object(h)))
-                .collect();
+        // or player its controller chooses that it could enchant (Yenna,
+        // Redtooth Regent's ruling); with none, it isn't created (CR
+        // 303.4g).
+        let mut host = None;
+        let mut host_player = None;
+        let mut unhosted = false;
+        if let Some(spec) = self.pool.get(def).enchant() {
+            let options: Vec<crate::decision::Choice> = match spec {
+                crate::card::TargetSpec::Player | crate::card::TargetSpec::Opponent => {
+                    // (Protection from its color is left to the
+                    // state-based action, CR 704.5m.)
+                    let opponents = spec == crate::card::TargetSpec::Opponent;
+                    self.players_in_game()
+                        .filter(|p| !opponents || *p != controller)
+                        .filter(|p| !self.protected_from_player(*p, controller))
+                        .map(|p| crate::decision::Choice::Target(crate::state::Target::Player(p)))
+                        .collect()
+                }
+                _ => self
+                    .battlefield
+                    .iter()
+                    .copied()
+                    .filter(|h| self.is_legal_attachment_for(spec, *h, controller))
+                    .map(|h| crate::decision::Choice::Target(crate::state::Target::Object(h)))
+                    .collect(),
+            };
             if options.is_empty() {
-                return None;
+                unhosted = true;
+            } else {
+                let k = self.choose_mid(
+                    controller,
+                    crate::decision::DecisionKind::ChooseCard,
+                    options.clone(),
+                );
+                match options[k] {
+                    crate::decision::Choice::Target(crate::state::Target::Object(h)) => {
+                        host = Some(h);
+                    }
+                    crate::decision::Choice::Target(crate::state::Target::Player(p)) => {
+                        host_player = Some(p);
+                    }
+                    _ => {}
+                }
             }
-            let k = self.choose_mid(
-                controller,
-                crate::decision::DecisionKind::ChooseCard,
-                options.clone(),
-            );
-            match options[k] {
-                crate::decision::Choice::Target(crate::state::Target::Object(h)) => Some(h),
-                _ => None,
-            }
-        });
+        }
         let id = self.new_object(def, controller, Zone::Command);
+        if unhosted {
+            self.remove_from_game(id);
+            return id;
+        }
         let t = &mut self.objects[id];
         t.kind = ObjKind::Token;
         t.except = x;
@@ -2007,6 +2032,14 @@ impl GameState {
             && self.objects.contains_key(h)
         {
             self.objects[new].attached_to = Some(h);
+            self.cbump();
+        }
+        // "Enchant player": the player it enchants (`attached_player`).
+        if let Some(p) = host_player
+            && let Some(o) = self.objects.get_mut(new)
+            && o.zone == Zone::Battlefield
+        {
+            o.targets.push(crate::state::Target::Player(p));
             self.cbump();
         }
         self.emit(Event::TokenCreated {

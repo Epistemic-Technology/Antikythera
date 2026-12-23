@@ -35742,7 +35742,7 @@ impl GameState {
             .battlefield
             .iter()
             .copied()
-            .filter(|h| self.is_legal_attachment(spec, *h))
+            .filter(|h| self.is_legal_attachment_for(spec, *h, chooser))
             .filter(|h| !together || !self.entered_together(*h))
             .filter(|h| !creatures_only || self.is_creature_on_battlefield(*h))
             .map(|h| Choice::Target(Target::Object(h)))

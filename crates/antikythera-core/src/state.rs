@@ -8608,6 +8608,22 @@ impl GameState {
         })
     }
 
+    /// `is_legal_attachment` for an Aura that `controller` will control:
+    /// "Enchant creature you control" also wants the host to be theirs
+    /// (CR 303.4f, an Aura put onto the battlefield).
+    pub fn is_legal_attachment_for(
+        &self,
+        spec: TargetSpec,
+        target: ObjId,
+        controller: PlayerId,
+    ) -> bool {
+        self.is_legal_attachment(spec, target)
+            && (!matches!(
+                spec,
+                TargetSpec::CreatureYouControl | TargetSpec::NonlegendaryCreatureYouControl
+            ) || self.objects[target].controller == controller)
+    }
+
     pub fn is_legal_attachment(&self, spec: TargetSpec, target: ObjId) -> bool {
         let Some(obj) = self.objects.get(target) else {
             return false;

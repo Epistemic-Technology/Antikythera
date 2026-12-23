@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 182 |
+| 2. Wrong in a specific interaction | 181 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -657,11 +657,6 @@ touch the most played cards come first.
   loyalty.** The printed loyalty joins the event's loyalty counter entry in
   `entering_counters`, so the intrinsic doubling (`skip(given)`) skips it; a
   planeswalker entering under both should get twice (printed + 1).
-- **A token copy of an Aura with nothing to enchant is created and then
-  dies.** `create_token_copy_of` has its controller choose something it could
-  enchant as it enters (CR 303.4f; Yenna, Redtooth Regent); with nothing it
-  could enchant it is still created and then goes to the graveyard (SBA
-  704.5m), where the rule says it isn't put onto the battlefield.
 - **Distributed counters are put one at a time, not as one division.**
   Crashing Wave's "distribute three stun counters among any number of tapped
   creatures your opponents control" makes three counter events, chosen in
