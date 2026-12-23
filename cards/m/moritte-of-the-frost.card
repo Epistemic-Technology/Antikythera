@@ -1,0 +1,16 @@
+card "Moritte of the Frost" {
+  oracle_id 78699161-fc14-4a44-8a15-0f7c08be0343
+  cost {2}{G}{U}{U}
+  type Legendary Snow Creature — Shapeshifter
+  short_name "Moritte"
+  pt 0/0
+  keywords changeling
+  enters as copy of permanent you control
+  except {
+    legendary
+    snow
+    enters with 2 +1/+1 counter if this is creature
+    keywords changeling
+    if creature rider
+  }
+}

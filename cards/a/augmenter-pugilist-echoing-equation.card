@@ -1,0 +1,17 @@
+card "Augmenter Pugilist // Echoing Equation" {
+  oracle_id 9110339d-72ba-4132-801f-cd2fd738b71d
+  layout modal_dfc
+  cost {1}{G}{G}
+  type Creature — Troll Druid
+  pt 3/3
+  keywords trample
+  static as long as you control 8 land, this: +5/+5
+  face "Echoing Equation" {
+    cost {3}{U}{U}
+    type Sorcery
+    spell: choose target creature you control; each single other creature you control becomes a copy of target 1 with exceptions until end of turn
+    except {
+      those creatures not legendary
+    }
+  }
+}

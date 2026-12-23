@@ -1,0 +1,19 @@
+card "Invasion of Fiora // Marchesa, Resolute Monarch" {
+  oracle_id 7209f2b6-8851-42ab-bac6-5cf06e211e46
+  layout transform
+  cost {4}{B}{B}
+  type Battle — Siege
+  defense 4
+  triggered when this enters: choose one or both {
+    mode: destroy all legendary creature
+    mode: destroy all nonlegendary creature
+  }
+  face "Marchesa, Resolute Monarch" {
+    type Legendary Creature — Human Noble
+    pt 3/6
+    color black
+    keywords menace, deathtouch
+    triggered whenever this attacks: remove all counters from up to 1 target permanent
+    triggered at beginning of your upkeep if not dealt combat damage since your last turn: you draw 1 card, and you lose 1 life
+  }
+}

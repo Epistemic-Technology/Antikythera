@@ -1,0 +1,322 @@
+# Modern cards in copying and turn structure (push 3).
+
+scenario "Echoing Equation: each other creature you control becomes a nonlegendary copy until end of turn" {
+  battlefield A: 5 "Island", "Isamaru, Hound of Konda", "Grizzly Bears", "Llanowar Elves"
+  battlefield B: "Hill Giant"
+  hand A: "Augmenter Pugilist // Echoing Equation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Echoing Equation" targeting "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Isamaru, Hound of Konda"
+  assert battlefield B contains "Hill Giant"
+  assert is not newest A "Isamaru, Hound of Konda" legendary
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A contains 1 "Isamaru, Hound of Konda"
+}
+
+scenario "Augmenter Pugilist gets +5/+5 with eight lands" {
+  battlefield A: 7 "Forest", "Augmenter Pugilist // Echoing Equation"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  assert pt "Augmenter Pugilist" 3 3
+  turn 1 A: play "Forest"
+  run_to turn 1 begin_combat
+  assert pt "Augmenter Pugilist" 8 8
+}
+
+scenario "Absorb Identity: the creature returns and Shapeshifters copy it as it last existed" {
+  battlefield A: 2 "Island", "Changeling Outcast", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  hand A: "Absorb Identity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Absorb Identity" targeting "Serra Angel"
+  turn 1 A: accept "Absorb Identity"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Serra Angel"
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Changeling Outcast"
+}
+
+scenario "Absorb Identity: declining leaves the Shapeshifters as they are" {
+  battlefield A: 2 "Island", "Changeling Outcast"
+  battlefield B: "Serra Angel"
+  hand A: "Absorb Identity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Absorb Identity" targeting "Serra Angel"
+  turn 1 A: decline "Absorb Identity"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Serra Angel"
+  assert battlefield A contains "Changeling Outcast"
+}
+
+scenario "Mindstorm Crown: no cards in hand as the turn began draws a card" {
+  battlefield A: "Mindstorm Crown"
+  library A: "Island", "Forest"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert hand A contains "Island"
+  assert hand A contains "Forest"
+  assert life A 20
+}
+
+scenario "Mindstorm Crown: a card in hand as the turn began deals 1 damage" {
+  battlefield A: "Mindstorm Crown"
+  hand A: "Plains"
+  library A: "Island", "Forest"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert hand A contains "Island"
+  assert hand A lacks "Forest"
+  assert life A 19
+}
+
+scenario "Mindstorm Crown: a card drawn before the upkeep doesn't change what the turn began with" {
+  battlefield A: "Mindstorm Crown", "Island"
+  hand B: "Opt"
+  library A: "Island", "Forest", "Swamp"
+  start turn 3 A untap
+  run_to turn 3 upkeep
+  turn 3 upkeep B: wait
+  run_to turn 3 precombat_main
+  assert hand A contains "Island"
+  assert hand A contains "Forest"
+  assert life A 20
+}
+
+scenario "Hulking Metamorph: a copy of a creature you control that's an artifact creature with its own 7/7" {
+  battlefield A: 9 "Island", "Grizzly Bears"
+  hand A: "Hulking Metamorph"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hulking Metamorph"
+  turn 1 A: copy "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert pt newest A "Grizzly Bears" 7 7
+  assert is newest A "Grizzly Bears" artifact
+}
+
+scenario "Hulking Metamorph prototyped: the copy is 3/3" {
+  battlefield A: 4 "Island", "Serra Angel"
+  hand A: "Hulking Metamorph"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hulking Metamorph" prototyped
+  turn 1 A: copy "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Serra Angel"
+  assert pt newest A "Serra Angel" 3 3
+  assert has newest A "Serra Angel" flying
+}
+
+scenario "Hulking Metamorph can't copy an opponent's creature" {
+  battlefield A: 9 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Hulking Metamorph"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hulking Metamorph"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hulking Metamorph"
+  assert pt "Hulking Metamorph" 7 7
+}
+
+scenario "Moritte of the Frost: a legendary snow copy of a creature with two more +1/+1 counters" {
+  battlefield A: 2 "Forest", 3 "Island", "Grizzly Bears"
+  hand A: "Moritte of the Frost"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Moritte of the Frost"
+  turn 1 A: copy "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert counters newest A "Grizzly Bears" +1/+1 2
+  assert is newest A "Grizzly Bears" legendary
+  assert is newest A "Grizzly Bears" snow
+  assert is newest A "Grizzly Bears" Elf
+  assert is not oldest A "Grizzly Bears" legendary
+}
+
+scenario "Moritte of the Frost: a copy of a land gets no counters" {
+  battlefield A: 2 "Forest", 3 "Island"
+  hand A: "Moritte of the Frost"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Moritte of the Frost"
+  turn 1 A: copy "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Forest"
+  assert counters newest A "Forest" +1/+1 0
+  assert is newest A "Forest" snow
+  assert is newest A "Forest" legendary
+}
+
+scenario "Jace, Mirror Mage kicked: a nonlegendary token copy with 1 loyalty" {
+  battlefield A: 5 "Island"
+  hand A: "Jace, Mirror Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jace, Mirror Mage" kicked
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Jace, Mirror Mage"
+  assert counters newest A "Jace, Mirror Mage" loyalty 1
+  assert counters oldest A "Jace, Mirror Mage" loyalty 4
+}
+
+scenario "Jace, Mirror Mage unkicked: no token" {
+  battlefield A: 3 "Island"
+  hand A: "Jace, Mirror Mage"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jace, Mirror Mage"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Jace, Mirror Mage"
+}
+
+scenario "Jace, Mirror Mage 0: remove loyalty equal to the drawn card's mana value" {
+  battlefield A: "Jace, Mirror Mage" with 4 loyalty
+  library A: "Hill Giant", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Jace, Mirror Mage" ability 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert counters "Jace, Mirror Mage" loyalty 0
+  assert graveyard A contains "Jace, Mirror Mage"
+}
+
+scenario "Storage Matrix: choosing land untaps only lands" {
+  battlefield A: "Grizzly Bears" tapped, "Forest" tapped, "Mox Opal" tapped
+  battlefield B: "Storage Matrix"
+  start turn 3 A untap
+  turn 3 untap A: choose "land"
+  run_to turn 3 upkeep
+  assert untapped "Forest"
+  assert tapped "Grizzly Bears"
+  assert tapped "Mox Opal"
+}
+
+scenario "Storage Matrix: an artifact creature untaps with either type chosen" {
+  battlefield A: "Ornithopter" tapped, "Grizzly Bears" tapped, "Forest" tapped
+  battlefield B: "Storage Matrix"
+  start turn 3 A untap
+  turn 3 untap A: choose "artifact"
+  run_to turn 3 upkeep
+  assert untapped "Ornithopter"
+  assert tapped "Grizzly Bears"
+  assert tapped "Forest"
+}
+
+scenario "Storage Matrix: tapped, it does nothing" {
+  battlefield A: "Grizzly Bears" tapped, "Forest" tapped
+  battlefield B: "Storage Matrix" tapped
+  start turn 3 A untap
+  run_to turn 3 upkeep
+  assert untapped "Grizzly Bears"
+  assert untapped "Forest"
+}
+
+scenario "Storage Matrix applies to its controller too, with Stoic Angel's limit on the chosen type" {
+  battlefield A: "Storage Matrix", "Stoic Angel", "Grizzly Bears" tapped, "Hill Giant" tapped, "Forest" tapped
+  start turn 3 A untap
+  turn 3 untap A: choose "creature"
+  turn 3 untap A: decline "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert untapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+  assert tapped "Forest"
+}
+
+scenario "Fatespinner: the opponent chooses draw step and skips it" {
+  battlefield A: "Fatespinner"
+  library B: "Island", "Forest"
+  start turn 2 B untap
+  turn 2 upkeep B: choose "draw step"
+  run_to turn 2 end
+  assert hand B lacks "Island"
+}
+
+scenario "Fatespinner: the opponent chooses main phase and skips both, so a Saga gets no lore counter" {
+  battlefield A: "Fatespinner"
+  battlefield B: "Urza's Saga" with 1 lore
+  library B: "Island", "Forest"
+  start turn 2 B untap
+  turn 2 upkeep B: choose "main phase"
+  run_to turn 2 end
+  assert hand B contains "Island"
+  assert counters "Urza's Saga" lore 1
+}
+
+scenario "Fatespinner: the opponent chooses combat phase, so Goblin Rabblemaster makes no Goblin" {
+  battlefield A: "Fatespinner"
+  battlefield B: "Goblin Rabblemaster", "Urza's Saga" with 1 lore
+  library B: "Island", "Forest"
+  start turn 2 B untap
+  turn 2 upkeep B: choose "combat phase"
+  run_to turn 2 end
+  assert battlefield B lacks "Goblin"
+  assert counters "Urza's Saga" lore 2
+  assert hand B contains "Island"
+}
+
+scenario "Fatespinner doesn't trigger on its controller's upkeep" {
+  battlefield A: "Fatespinner", "Urza's Saga" with 1 lore
+  library A: "Island", "Forest"
+  start turn 1 A untap
+  run_to turn 1 end
+  assert counters "Urza's Saga" lore 2
+}
+
+scenario "Invasion of Fiora: destroy all legendary creatures" {
+  battlefield A: 7 "Swamp", "Isamaru, Hound of Konda"
+  battlefield B: "Grizzly Bears", "Thalia, Guardian of Thraben"
+  hand A: "Invasion of Fiora // Marchesa, Resolute Monarch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invasion of Fiora"
+  turn 1 A: trigger "Invasion of Fiora" mode 1
+  run_to turn 1 end
+  assert graveyard A contains "Isamaru, Hound of Konda"
+  assert graveyard B contains "Thalia, Guardian of Thraben"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Invasion of Fiora: both modes destroy every creature" {
+  battlefield A: 7 "Swamp", "Isamaru, Hound of Konda"
+  battlefield B: "Grizzly Bears", "Thalia, Guardian of Thraben"
+  hand A: "Invasion of Fiora // Marchesa, Resolute Monarch"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invasion of Fiora"
+  turn 1 A: trigger "Invasion of Fiora" mode 3
+  run_to turn 1 end
+  assert graveyard A contains "Isamaru, Hound of Konda"
+  assert graveyard B contains "Thalia, Guardian of Thraben"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Marchesa, Resolute Monarch: not dealt combat damage since your last turn, you draw and lose 1 life" {
+  battlefield A: "Marchesa, Resolute Monarch"
+  library A: "Island", "Forest", "Swamp"
+  start turn 1 A end
+  run_to turn 3 precombat_main
+  assert hand A contains "Island"
+  assert hand A contains "Forest"
+  assert life A 19
+}
+
+scenario "Marchesa, Resolute Monarch: dealt combat damage on the opponent's turn, no card" {
+  battlefield A: "Marchesa, Resolute Monarch"
+  battlefield B: "Grizzly Bears"
+  library A: "Island", "Forest", "Swamp"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert life A 18
+  assert hand A contains "Island"
+  assert hand A lacks "Forest"
+}
+
+scenario "Marchesa, Resolute Monarch: attacking removes all counters from up to one target permanent" {
+  battlefield A: "Marchesa, Resolute Monarch"
+  battlefield B: "Hill Giant" with 2 +1/+1
+  start turn 1 A precombat_main
+  turn 1 A: attack "Marchesa, Resolute Monarch"
+  turn 1 A: trigger "Marchesa, Resolute Monarch" targeting "Hill Giant"
+  run_to turn 1 end
+  assert counters "Hill Giant" +1/+1 0
+}

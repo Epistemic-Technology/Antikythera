@@ -341,7 +341,18 @@ fn format_inner(card: &Card) -> String {
         if let Some(n) = x.loyalty {
             let _ = writeln!(out, "    loyalty {n}");
         }
-        if x.not_legendary && x.its_not {
+        if x.snow {
+            out.push_str("    snow\n");
+        }
+        if x.own_pt {
+            out.push_str("    pt own\n");
+        }
+        if x.creature_rider {
+            out.push_str("    if creature rider\n");
+        }
+        if x.not_legendary && x.those_creatures {
+            out.push_str("    those creatures not legendary\n");
+        } else if x.not_legendary && x.its_not {
             out.push_str("    its not legendary\n");
         } else if x.not_legendary {
             out.push_str("    not legendary\n");
@@ -3244,6 +3255,10 @@ impl Fmt {
                 bare: true,
             } => format!(
                 "{} skips next controlled creature untap worded the player",
+                self.recipient(*who, t)
+            ),
+            Effect::ChooseSkipThisTurn { who } => format!(
+                "{} chooses skip draw or main or combat this turn",
                 self.recipient(*who, t)
             ),
             Effect::SkipNext { who, what, .. } => {
@@ -13916,6 +13931,7 @@ fn static_cond(c: &StaticCond) -> String {
         }
         StaticCond::Escaped => unreachable!("only in `escapes with`"),
         StaticCond::Kicked => "kicked".to_string(),
+        StaticCond::KickedNamed => "kicked named".to_string(),
         StaticCond::Bargained => "bargained".to_string(),
         StaticCond::Teamwork => "teamwork".to_string(),
         StaticCond::Beheld => "beheld".to_string(),
@@ -14338,6 +14354,15 @@ fn static_cond(c: &StaticCond) -> String {
             "opponent dealt noncombat damage last turn".to_string()
         }
         StaticCond::LostLifeLastTurn { opponent: false } => "lost life last turn".to_string(),
+        StaticCond::NoCombatDamageSinceLastTurn => {
+            "not dealt combat damage since your last turn".to_string()
+        }
+        StaticCond::HandAtTurnStart { empty: true } => {
+            "had no cards in hand at beginning of this turn".to_string()
+        }
+        StaticCond::HandAtTurnStart { empty: false } => {
+            "had a card in hand at beginning of this turn".to_string()
+        }
         StaticCond::CreatureEnteredLastTurn => "had another creature enter last turn".to_string(),
         StaticCond::LostLifeLastTurn { opponent: true } => {
             "opponent lost life last turn".to_string()
@@ -16884,6 +16909,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 from.as_ref().map_or_else(|| "this".to_string(), filter)
             );
         }
+        Ability::UntapChosenType { cond } => {
+            let _ = write!(out, "{indent}untap only chosen type");
+            if let Some(c) = cond {
+                let _ = write!(out, " as long as {}", static_cond(c));
+            }
+            out.push('\n');
+        }
         Ability::UntapLimit {
             players,
             n,
@@ -17370,6 +17402,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::NoLegendRuleFor { .. } => unreachable!("Ability::NoLegendRuleFor"),
                 K::ActivateRule { .. } => unreachable!("Ability::ActivateRule"),
                 K::UntapLimit { .. } => unreachable!("Ability::UntapLimit"),
+                K::UntapChosenType => unreachable!("Ability::UntapChosenType"),
                 K::Unpreventable { .. } => unreachable!("Ability::Unpreventable"),
                 K::Silence {
                     players,

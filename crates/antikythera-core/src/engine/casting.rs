@@ -19795,7 +19795,13 @@ impl GameState {
         }
         // The copying card's own exceptions (Phantasmal Image) replace
         // those of what it copies.
-        let except = if self.pool.get(card).copy_except.is_some() {
+        // A prototyped permanent's are its prototype face's (CR 718.3b:
+        // "its power and toughness are equal to this creature's power and
+        // toughness", Hulking Metamorph).
+        let own = self.objects[obj].def;
+        let except = if own != card && self.pool.get(own).copy_except.is_some() {
+            Some(own)
+        } else if self.pool.get(card).copy_except.is_some() {
             Some(card)
         } else {
             except
@@ -26916,6 +26922,34 @@ impl GameState {
                     self.extra_steps.splice(0..0, added);
                 }
             }
+            // Fatespinner: the player's choice, as it resolves.
+            Effect::ChooseSkipThisTurn { who } => {
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def));
+                for t in self.recipients(ctx, *who) {
+                    let (Target::Player(p), Some(def)) = (t, def) else {
+                        continue;
+                    };
+                    let k = self.choose_mid_labeled(
+                        p,
+                        DecisionKind::ChooseOption { def },
+                        vec![Choice::Mode(0), Choice::Mode(1), Choice::Mode(2)],
+                        vec![
+                            "draw step".to_string(),
+                            "main phase".to_string(),
+                            "combat phase".to_string(),
+                        ],
+                    );
+                    self.player_mut(p).fate_skip |= match k {
+                        0 => crate::state::FATE_SKIP_DRAW,
+                        1 => crate::state::FATE_SKIP_MAIN,
+                        _ => crate::state::FATE_SKIP_COMBAT,
+                    };
+                }
+            }
             Effect::SkipNextUntap { to } => {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
@@ -30973,15 +31007,32 @@ impl GameState {
                     }
                     return;
                 }
-                let of_obj = self
-                    .recipients(ctx, *of)
-                    .into_iter()
-                    .find_map(|t| on_battlefield(self, t).or_else(|| self.copiable_card(t)));
-                let Some(of_obj) = of_obj else {
-                    return;
+                let of_targets = self.recipients(ctx, *of);
+                let of_obj = of_targets
+                    .iter()
+                    .find_map(|t| on_battlefield(self, *t).or_else(|| self.copiable_card(*t)));
+                // "Return target creature to its owner's hand. You may have
+                // Shapeshifters you control become copies of that creature"
+                // (Absorb Identity): a permanent that has left for a zone
+                // whose cards aren't copied, as it last existed on the
+                // battlefield (CR 608.2h).
+                let left = if of_obj.is_none() {
+                    of_targets.iter().find_map(|t| match t {
+                        Target::Object(o) => self
+                            .lki
+                            .get(o)
+                            .filter(|l| l.object.zone == Zone::Battlefield)
+                            .map(|l| (l.object.def, l.object.except, l.object.sized)),
+                        Target::Player(_) => None,
+                    })
+                } else {
+                    None
                 };
+                if of_obj.is_none() && left.is_none() {
+                    return;
+                }
                 for id in copiers {
-                    if id == of_obj {
+                    if Some(id) == of_obj {
                         continue;
                     }
                     let (def, before, sized) = {
@@ -31005,7 +31056,14 @@ impl GameState {
                         CopyUntil::WhileAttached => Some((ctx.source, true)),
                         _ => None,
                     };
-                    self.become_copy(id, of_obj, x);
+                    match (of_obj, left) {
+                        (Some(of_obj), _) => self.become_copy(id, of_obj, x),
+                        (None, Some((d, ex, sz))) => {
+                            self.set_copy_def(id, d, x.or(ex), sz);
+                            self.emit(Event::BecameCopy { obj: id, of: d });
+                        }
+                        (None, None) => continue,
+                    }
                     let next_turn_of = match until {
                         CopyUntil::Permanent => continue,
                         CopyUntil::YourNextTurn => Some(ctx.controller),

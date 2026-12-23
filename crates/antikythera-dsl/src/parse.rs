@@ -2433,7 +2433,9 @@ impl P {
                             self.end_stmt()?;
                         }
                         // "it's a 1/1 ..." (CR 707.9b).
-                        Some("pt") if self.word_at(1).as_deref() != Some("apart") => {
+                        Some("pt")
+                            if !matches!(self.word_at(1).as_deref(), Some("apart" | "own")) =>
+                        {
                             self.pos += 1;
                             match self.next() {
                                 Some(Tok::Pt {
@@ -2498,6 +2500,28 @@ impl P {
                             except.loyalty = Some(self.number()?);
                             self.end_stmt()?;
                         }
+                        // "it's legendary and snow in addition to its
+                        // other types" (Moritte of the Frost).
+                        Some("snow") => {
+                            self.pos += 1;
+                            except.snow = true;
+                            self.end_stmt()?;
+                        }
+                        // "its power and toughness are equal to this
+                        // creature's power and toughness".
+                        Some("pt") if self.word_at(1).as_deref() == Some("own") => {
+                            self.pos += 2;
+                            except.own_pt = true;
+                            self.end_stmt()?;
+                        }
+                        Some("if")
+                            if self.word_at(1).as_deref() == Some("creature")
+                                && self.word_at(2).as_deref() == Some("rider") =>
+                        {
+                            self.pos += 3;
+                            except.creature_rider = true;
+                            self.end_stmt()?;
+                        }
                         // "except his name is Absorbing Man".
                         Some("named") if self.word_at(1).as_deref() == Some("this") => {
                             self.pos += 2;
@@ -2537,6 +2561,18 @@ impl P {
                         Some("the") if self.word_at(1).as_deref() == Some("token") => {
                             self.pos += 2;
                             except.the_token = true;
+                            self.end_stmt()?;
+                        }
+                        // "except those creatures aren't legendary"
+                        // (Echoing Equation).
+                        Some("those")
+                            if self.word_at(1).as_deref() == Some("creatures")
+                                && self.word_at(2).as_deref() == Some("not")
+                                && self.word_at(3).as_deref() == Some("legendary") =>
+                        {
+                            self.pos += 4;
+                            except.not_legendary = true;
+                            except.those_creatures = true;
                             self.end_stmt()?;
                         }
                         // "except it's not legendary" (Ran and Shaw).
@@ -5057,6 +5093,18 @@ impl P {
                     wording,
                     cond,
                 })
+            }
+            // "each player chooses artifact, creature, or land during their
+            // untap step" (Storage Matrix).
+            "untap" if self.at_words(&["untap", "only", "chosen", "type"]) => {
+                self.pos += 4;
+                let cond = if self.eat_words(&["as", "long", "as"]) {
+                    Some(self.static_cond()?)
+                } else {
+                    None
+                };
+                self.end_stmt()?;
+                Ok(Ability::UntapChosenType { cond })
             }
             // "Players can't untap more than one creature during their
             // untap steps." (CR 502.3).
@@ -9868,6 +9916,39 @@ impl P {
         if self.eat_words(&["opponent", "dealt", "noncombat", "damage", "last", "turn"]) {
             return Ok(StaticCond::OpponentNoncombatLastTurn);
         }
+        if self.eat_words(&[
+            "not", "dealt", "combat", "damage", "since", "your", "last", "turn",
+        ]) {
+            return Ok(StaticCond::NoCombatDamageSinceLastTurn);
+        }
+        if self.eat_words(&[
+            "had",
+            "no",
+            "cards",
+            "in",
+            "hand",
+            "at",
+            "beginning",
+            "of",
+            "this",
+            "turn",
+        ]) {
+            return Ok(StaticCond::HandAtTurnStart { empty: true });
+        }
+        if self.eat_words(&[
+            "had",
+            "a",
+            "card",
+            "in",
+            "hand",
+            "at",
+            "beginning",
+            "of",
+            "this",
+            "turn",
+        ]) {
+            return Ok(StaticCond::HandAtTurnStart { empty: false });
+        }
         if self.eat_words(&["lost", "life", "last", "turn"]) {
             return Ok(StaticCond::LostLifeLastTurn { opponent: false });
         }
@@ -11080,6 +11161,9 @@ impl P {
             if self.eat_words(&["kicked", w]) {
                 return Ok(StaticCond::KickedWith(u8::try_from(i).unwrap_or(0)));
             }
+        }
+        if self.eat_words(&["kicked", "named"]) {
+            return Ok(StaticCond::KickedNamed);
         }
         if self.at_word("kicked") && self.word_at(1).as_deref() != Some("with") {
             self.pos += 1;
@@ -17803,6 +17887,14 @@ impl P {
             "looks" if self.at_words(&["at", "top"]) => {
                 self.pos += 2;
                 self.look_at_top(Some(subject))
+            }
+            // Fatespinner.
+            "chooses" | "choose"
+                if self
+                    .at_words(&["skip", "draw", "or", "main", "or", "combat", "this", "turn"]) =>
+            {
+                self.pos += 8;
+                Ok(Effect::ChooseSkipThisTurn { who: subject })
             }
             // "Each opponent chooses a permanent they control that ... and
             // sacrifices it." (Fatal Grudge).
@@ -38721,7 +38813,7 @@ impl P {
         if self.at_word("kicked")
             && !matches!(
                 self.word_at(1).as_deref(),
-                Some("first" | "second" | "twice")
+                Some("first" | "second" | "twice" | "named")
             )
         {
             self.pos += 1;

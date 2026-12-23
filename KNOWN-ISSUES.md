@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 187 |
+| 2. Wrong in a specific interaction | 188 |
 | 3. The engine chooses for the player | 51 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -734,6 +734,11 @@ touch the most played cards come first.
 - **A "skips their next draw step" one-shot isn't used up by a step a static
   already skips.** The one-shot stays waiting when a skip static skips the
   same draw step (CR 614.10b).
+- **A skipped additional combat phase is followed by one main phase too
+  many.** Skipping a combat phase (Fatespinner's choice, "skips their next
+  combat phase") goes on to the postcombat main step; when the skipped combat
+  was an additional one queued with its own main phase, that main phase still
+  follows, so the turn has an extra main phase.
 - **Chance for Glory's "that turn" is whichever extra turn is taken first.**
   With another extra turn queued, the loss is tied to the first extra turn
   taken, not the one Chance for Glory gave.

@@ -191,6 +191,12 @@ impl Target {
 /// `GameObject::marks` bits.
 /// Does not untap during its controller's next untap step (bit 8).
 pub const OBJ_SKIP_UNTAP: u16 = 256;
+/// `PlayerState::fate_skip`: draw steps.
+pub const FATE_SKIP_DRAW: u8 = 1;
+/// `PlayerState::fate_skip`: main phases.
+pub const FATE_SKIP_MAIN: u8 = 2;
+/// `PlayerState::fate_skip`: combat phases.
+pub const FATE_SKIP_COMBAT: u8 = 4;
 pub const OBJ_RENOWNED: u16 = 1;
 pub const OBJ_MONSTROUS: u16 = 2;
 pub const OBJ_RIOT_HASTE: u16 = 4;
@@ -1313,6 +1319,10 @@ pub struct PlayerState {
     /// Combat phases this player skips this turn only ("... skips their
     /// next combat phase this turn"); cleared as the turn ends.
     pub skip_combat_this_turn: u8,
+    /// What this player skips each instance of this turn (Fatespinner):
+    /// `FATE_SKIP_DRAW`, `FATE_SKIP_MAIN`, `FATE_SKIP_COMBAT`; cleared as
+    /// the turn ends.
+    pub fate_skip: u8,
     /// Red mana in the pool that lasts until end of combat (firebending,
     /// CR 702.189a): at most this much red stays as each combat step
     /// ends (the player spends their other mana first).
@@ -2471,6 +2481,16 @@ pub enum Flow {
         asked: Vec<ObjId>,
         keep: Vec<ObjId>,
     },
+    /// The untap step under "each player chooses artifact, creature, or
+    /// land during their untap step. That player can untap only
+    /// permanents of the chosen type this step." (Storage Matrix, CR
+    /// 502.3): the active player chooses once for each such ability
+    /// (`PlayerStaticKind::UntapChosenType`); `chosen` are the types chosen
+    /// so far, then the untap goes on with what isn't of every one kept
+    /// tapped.
+    ChoosingUntapType {
+        chosen: Vec<crate::card::CardType>,
+    },
     /// Perform the turn-based actions of the current step.
     BeginStep,
     /// `priority` holds priority and must act.
@@ -2905,6 +2925,14 @@ pub struct GameState {
     /// Players who lost life during the previous turn, one bit each ("if
     /// you lost life last turn").
     pub lost_life_last_turn: u8,
+    /// Players whose hand was empty as this turn began, one bit each ("if
+    /// you had no cards in hand at the beginning of this turn", Mindstorm
+    /// Crown).
+    pub hand_empty_at_turn_start: u8,
+    /// Players dealt combat damage since their own last turn ended, one
+    /// bit each ("if you haven't been dealt combat damage since your last
+    /// turn").
+    pub combat_damaged_since_turn: u8,
     /// Players who had a creature enter the battlefield under their
     /// control during the previous turn (`TurnEvent::CreatureEntered`),
     /// one bit each ("if you had another creature enter the battlefield
@@ -7478,7 +7506,10 @@ impl GameState {
             for col in ce.colors.iter() {
                 c.colors = c.colors.with(col);
             }
-            if let Some((p, t)) = ce.pt {
+            let own_pt = ce
+                .own_pt
+                .then(|| (xd.power.unwrap_or(0), xd.toughness.unwrap_or(0)));
+            if let Some((p, t)) = ce.pt.or(own_pt) {
                 c.power = i16::try_from(p).unwrap_or(0);
                 c.toughness = i16::try_from(t).unwrap_or(0);
                 // CR 707.9d: an ability that defines the power and
@@ -7498,6 +7529,9 @@ impl GameState {
             }
             if ce.legendary {
                 c.supertypes = c.supertypes.with(crate::card::Supertype::Legendary);
+            }
+            if ce.snow {
+                c.supertypes = c.supertypes.with(crate::card::Supertype::Snow);
             }
         }
         for a in &xd.except_ability_ids {
@@ -10118,6 +10152,12 @@ impl GameState {
                 .players_in_game()
                 .any(|p| p != you && self.noncombat_last_turn & (1 << p.index().min(7)) != 0),
             C::SharedCreatureType(n) => self.shared_creature_type(you) >= *n as usize,
+            C::NoCombatDamageSinceLastTurn => {
+                self.combat_damaged_since_turn & (1 << you.index().min(7)) == 0
+            }
+            C::HandAtTurnStart { empty } => {
+                (self.hand_empty_at_turn_start & (1 << you.index().min(7)) != 0) == *empty
+            }
             C::LostLifeLastTurn(who) => self.players_in_game().any(|p| {
                 (if *who == crate::card::TurnWho::You {
                     p == you

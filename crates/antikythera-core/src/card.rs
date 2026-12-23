@@ -6320,6 +6320,17 @@ pub enum StaticCondition {
     /// life last turn" (`TurnWho::Opponent`): during the previous turn
     /// (`GameState::lost_life_last_turn`).
     LostLifeLastTurn(TurnWho),
+    /// "if you had no cards in hand at the beginning of this turn"
+    /// (`empty`), "if you had a card in hand" (Mindstorm Crown): the
+    /// controller's hand as the turn began
+    /// (`GameState::hand_empty_at_turn_start`).
+    HandAtTurnStart {
+        empty: bool,
+    },
+    /// "if you haven't been dealt combat damage since your last turn"
+    /// (Marchesa, Resolute Monarch): not since the controller's last turn
+    /// ended (`GameState::combat_damaged_since_turn`).
+    NoCombatDamageSinceLastTurn,
     /// "if you had another creature enter the battlefield under your
     /// control last turn" (Ephara, God of the Polis): one did during the
     /// previous turn (`GameState::creature_entered_last_turn`), other than
@@ -11416,6 +11427,13 @@ pub enum Effect {
     SkipNextUntap {
         to: Recipient,
     },
+    /// "that player chooses draw step, main phase, or combat phase. The
+    /// player skips each instance of the chosen step or phase this turn."
+    /// (Fatespinner, CR 500.11): each recipient player chooses as it
+    /// resolves (`PlayerState::fate_skip`).
+    ChooseSkipThisTurn {
+        who: Recipient,
+    },
     /// "Take an extra turn after this one", "Target player takes two extra
     /// turns after this one" (CR 500.7): each recipient player takes `n`
     /// extra turns directly after this one, the most recently created
@@ -11689,6 +11707,7 @@ impl Effect {
         matches!(
             self,
             Effect::YouMay(_)
+                | Effect::ChooseSkipThisTurn { .. }
                 | Effect::RevealFaceDown { .. }
                 // "If that creature would die this turn, exile it instead"
                 // (Obliterating Bolt) may meet another replacement effect
@@ -13034,6 +13053,12 @@ pub enum PlayerStaticKind {
         n: u8,
         filter: u16,
     },
+    /// "each player chooses artifact, creature, or land during their untap
+    /// step. That player can untap only permanents of the chosen type this
+    /// step." (Storage Matrix, CR 502.3): in each player's untap step the
+    /// player chooses one of those card types; their permanents without
+    /// it don't untap (`Flow::ChoosingUntapType`).
+    UntapChosenType,
     /// "Planeswalkers' loyalty abilities you activate cost an additional
     /// [+1] to activate." (Carth the Lion; CR 606.4, 118.8): `n` loyalty
     /// counters are put on the planeswalker as part of the cost of each
@@ -17692,6 +17717,16 @@ pub struct CopyExcept {
     /// of the copied loyalty.
     #[serde(default)]
     pub loyalty: Option<u32>,
+    /// "it's legendary and snow in addition to its other types" (Moritte
+    /// of the Frost): the copy has the snow supertype.
+    #[serde(default)]
+    pub snow: bool,
+    /// "its power and toughness are equal to this creature's power and
+    /// toughness" (Hulking Metamorph; CR 707.9b): the copy's base power
+    /// and toughness are those of the copying card's own definition (its
+    /// prototype face's when cast prototyped, CR 718.3b).
+    #[serde(default)]
+    pub own_pt: bool,
 }
 
 /// How an "enters as a copy" ability copies (`AbilityDef::EntersAsCopy`).

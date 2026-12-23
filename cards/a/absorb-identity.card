@@ -1,0 +1,6 @@
+card "Absorb Identity" {
+  oracle_id 4489f362-9b7e-4dc0-a459-a990a487454e
+  cost {1}{U}
+  type Instant
+  spell: return target creature to hand; you may all Shapeshifter you control becomes a copy of that target 1 until end of turn
+}

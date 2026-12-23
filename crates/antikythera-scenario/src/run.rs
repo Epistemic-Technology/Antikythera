@@ -1447,10 +1447,16 @@ impl Runner {
         let Action::Choose(want) = &a.action else {
             unreachable!()
         };
-        let found = d.options.iter().position(|c| {
-            self.describe_choice(c).eq_ignore_ascii_case(want)
-                || self.choice_name(c).is_some_and(|n| n == want.as_str())
-        });
+        let found = d
+            .options
+            .iter()
+            .position(|c| {
+                self.describe_choice(c).eq_ignore_ascii_case(want)
+                    || self.choice_name(c).is_some_and(|n| n == want.as_str())
+            })
+            // A labeled option by its label: `choose "land"` (Storage
+            // Matrix's artifact, creature, or land).
+            .or_else(|| (0..d.labels.len()).find(|i| d.labels[*i].eq_ignore_ascii_case(want)));
         // `illegal ... choose X`: X must not be offered; the engine's first
         // option is taken instead.
         if a.illegal {

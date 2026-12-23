@@ -1,0 +1,12 @@
+card "Hulking Metamorph" {
+  oracle_id b2b09dc3-8239-4f3b-91d2-e7cbbdc062f7
+  cost {9}
+  type Artifact Creature — Shapeshifter
+  pt 7/7
+  prototype {2}{U}{U} 3/3
+  enters as copy of artifact or creature you control
+  except {
+    types Artifact Creature
+    pt own
+  }
+}

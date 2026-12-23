@@ -1,0 +1,7 @@
+card "Fatespinner" {
+  oracle_id 676935c8-22e0-427f-9566-16778cea0873
+  cost {1}{U}{U}
+  type Creature — Human Wizard
+  pt 1/2
+  triggered at beginning of each opponent's upkeep: that player chooses skip draw or main or combat this turn
+}
