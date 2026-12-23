@@ -27,6 +27,18 @@ already hold.
 - Do not share the main checkout's `target/` with a scratch worktree.
   A build script left pointing at a deleted worktree embeds an empty
   card pool until `cargo clean -p antikythera-dsl`.
+- Seven build agents share two build slots (a two-lock wrapper that also
+  waits while free memory is under 9 GB). Even so, agents waited 20 to 25
+  minutes for a build, so the release build is the bottleneck: have
+  agents iterate on the `iter` profile (`cargo build --profile iter`,
+  10 s after a core change against 389 s) and build release once, at
+  the end.
+- Known-issue agents split by section work well in parallel with card
+  agents. Two of them still fixed the same fault under different
+  function names; give each a list of entries, not a section, when two
+  sections touch the same code.
+- Tell agents not to set a relative `MTG_CARDS_DIR` for `cargo test`:
+  it breaks crate tests and hung the MCP play test.
 - Grep for a flag bit before assigning it in a prompt. A free-bit list
   kept by hand went stale and a taken `DefFlags` bit was handed out as
   free.
@@ -122,6 +134,13 @@ already hold.
 - A sweep pair that does not finish in debug is not always a loop.
   Check for token doubling before hunting one; a release build of the
   same pair finishes.
+- Recount the `KNOWN-ISSUES.md` table from the entries after every
+  merge; hand-merged counts drifted by one. Recompute the backlog's
+  table the same way: after one push it listed 101 cards that had
+  files and 25 entries with no card left.
+- Gate each merge commit on the merged tree's build. Two branches that
+  each build can fail together (one added a parameter, the other a
+  call).
 
 ## Performance checks
 

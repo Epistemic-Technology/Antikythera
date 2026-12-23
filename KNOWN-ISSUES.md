@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 97 |
+| 2. Wrong in a specific interaction | 98 |
 | 3. The engine chooses for the player | 11 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -345,6 +345,11 @@ touch the most played cards come first.
   Humility a Tarmogoyf in a graveyard or library has lost the ability and
   has its printed power. Inside a layer pass such a card has its printed
   values.
+- **Vanish into Memory on a melded permanent discards for one card's
+  toughness.** Both cards return (CR 712.21c), and "its toughness" then names
+  two creatures; the rules don't say which. The engine uses one card's (3,
+  Gisela, for Brisela); XMage's `MeldTest.testMeld3` discards at least 7. Not
+  settled which is right: a sum or a choice are the other readings.
 - **Nighthawk Scavenger's power outside the battlefield is 1, not 1 plus the
   count.** The printed "1+*" is read as 1 by the gate, and its `cda power plus
   1 ...` counts the 1 too (CR 604.3). No card or scenario depends on it.
