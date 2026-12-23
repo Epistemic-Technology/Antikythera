@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 190 |
-| 3. The engine chooses for the player | 26 |
+| 3. The engine chooses for the player | 25 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -960,9 +960,6 @@ hand first.
   applied when the zone change is performed, so another effect that moves a
   dying permanent elsewhere always wins; CR 616.1 gives the affected player
   the choice.
-- **"Lands you control enter untapped" always wins over an enters-tapped
-  replacement.** The Wandering Minstrel, Warp Speed: the player can't order
-  the replacements (CR 616.1) to have a land enter tapped.
 - **Counter doubling and halving are applied in a fixed order.** Vorinclex,
   Monstrous Raider's doubling and an opponent's halving on the same event: CR
   616.1 lets the affected player choose the order.

@@ -41,6 +41,11 @@ use crate::state::{Chosen, GameState, LossReason, Target, Zone};
 #[allow(clippy::struct_excessive_bools)] // independent ways of entering
 pub(crate) struct Enter {
     pub tapped: bool,
+    /// A replacement effect made it enter tapped ("This land enters
+    /// tapped."), not only an instruction to put it onto the battlefield
+    /// tapped: "Lands you control enter untapped." is then ordered with
+    /// it (CR 616.1).
+    pub tapped_replaced: bool,
     pub counters: Option<(CounterKind, u32)>,
     /// Counters of a second kind ("two +1/+1 counters and a trample
     /// counter", Voidpouncer).
@@ -2962,14 +2967,17 @@ impl GameState {
                     enter,
                 },
             ) => {
-                let tapped =
-                    enter.tapped || !self.condition_now(self.pool.condition(cond), controller, obj);
+                let taps = !self.condition_now(self.pool.condition(cond), controller, obj);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
                     to_top,
                     controller,
-                    enter: Enter { tapped, ..enter },
+                    enter: Enter {
+                        tapped: enter.tapped || taps,
+                        tapped_replaced: enter.tapped_replaced || taps,
+                        ..enter
+                    },
                 })
             }
             (
@@ -3012,6 +3020,7 @@ impl GameState {
                     controller,
                     enter: Enter {
                         tapped: enter.tapped || !paid,
+                        tapped_replaced: enter.tapped_replaced || !paid,
                         ..enter
                     },
                 })
@@ -3088,6 +3097,7 @@ impl GameState {
                     controller,
                     enter: Enter {
                         tapped: enter.tapped || !untapped,
+                        tapped_replaced: enter.tapped_replaced || !untapped,
                         ..enter
                     },
                 })
@@ -3127,6 +3137,7 @@ impl GameState {
                 controller,
                 enter: Enter {
                     tapped: true,
+                    tapped_replaced: true,
                     ..enter
                 },
             }),
@@ -4291,29 +4302,29 @@ impl GameState {
         }
     }
 
-    /// Whether a land `controller` controls would enter untapped however
-    /// it would enter ("Lands you control enter untapped.", Spelunking).
-    pub(super) fn enters_untapped(&self, obj: ObjId, controller: PlayerId) -> bool {
+    /// The source of "Lands you control enter untapped." (Spelunking)
+    /// that applies to a land `controller` controls entering, if any.
+    pub(super) fn enters_untapped(&self, obj: ObjId, controller: PlayerId) -> Option<CardRef> {
         if !self.objects.contains_key(obj) {
-            return false;
+            return None;
         }
         // The land it would be (CR 614.12), worked out once, if asked.
         let chars = std::cell::OnceCell::new();
         let together = self.entering_together();
-        !self
-            .event_replacements(|_, r, src, ctl| {
-                r.replacement == Replacement::EnterUntapped
-                    && !(together && self.entered_together(src))
-                    && matches!(&r.replaces, Replaces::OthersEnter { what }
-                    if self.with_source_chosen(what, src).matches(
-                        obj,
-                        controller,
-                        chars.get_or_init(|| self.entering_characteristics(obj, controller)),
-                        Some(src),
-                        Some(ctl),
-                    ))
-            })
-            .is_empty()
+        self.event_replacements(|_, r, src, ctl| {
+            r.replacement == Replacement::EnterUntapped
+                && !(together && self.entered_together(src))
+                && matches!(&r.replaces, Replaces::OthersEnter { what }
+                if self.with_source_chosen(what, src).matches(
+                    obj,
+                    controller,
+                    chars.get_or_init(|| self.entering_characteristics(obj, controller)),
+                    Some(src),
+                    Some(ctl),
+                ))
+        })
+        .first()
+        .map(|(_, _, def, _)| *def)
     }
 
     /// CR 614.12: the characteristics `obj` would have on the battlefield

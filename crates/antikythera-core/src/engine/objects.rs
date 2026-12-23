@@ -69,11 +69,24 @@ impl GameState {
                 }) {
                     return None;
                 }
-                // "Lands you control enter untapped." (Spelunking).
+                // "Lands you control enter untapped." (Spelunking): over
+                // an instruction to put it onto the battlefield tapped;
+                // with a replacement that taps it (its own "enters
+                // tapped"), the player orders the two (CR 616.1; its
+                // ruling), untapped the first option.
                 if enter.tapped
                     && to == Zone::Battlefield
                     && self.replacement_sources > 0
-                    && self.enters_untapped(obj, controller)
+                    && let Some(def) = self.enters_untapped(obj, controller)
+                    && (!enter.tapped_replaced
+                        || self.choose_mid(
+                            controller,
+                            crate::decision::DecisionKind::YouMay { def },
+                            vec![
+                                crate::decision::Choice::Accept,
+                                crate::decision::Choice::Decline,
+                            ],
+                        ) == 0)
                 {
                     enter.tapped = false;
                 }

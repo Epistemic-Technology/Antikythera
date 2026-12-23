@@ -218,3 +218,24 @@ scenario "Divine Visitation then Chatterfang: unscripted, the Squirrels stay" {
   assert battlefield A contains 2 "Angel"
   assert battlefield A contains 2 "Squirrel"
 }
+
+# "Lands you control enter untapped." (Spelunking) and a land's own
+# "This land enters tapped.": the player orders the two (CR 616.1, its
+# ruling); `decline "Spelunking"` has the land enter tapped. Unscripted, it
+# enters untapped.
+scenario "Spelunking: a tapped land may still enter tapped" {
+  battlefield A: "Spelunking"
+  hand A: "Selesnya Guildgate"
+  turn 1 A: play "Selesnya Guildgate"
+  turn 1 A: decline "Spelunking"
+  run_to turn 1 postcombat_main
+  assert tapped "Selesnya Guildgate"
+}
+
+scenario "Spelunking: unscripted, a tapped land enters untapped" {
+  battlefield A: "Spelunking"
+  hand A: "Selesnya Guildgate"
+  turn 1 A: play "Selesnya Guildgate"
+  run_to turn 1 postcombat_main
+  assert untapped "Selesnya Guildgate"
+}
