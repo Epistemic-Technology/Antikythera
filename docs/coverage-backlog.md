@@ -279,8 +279,12 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Mana that grants an ability to the spell it is spent on.** [1] "If that
   mana is spent on a creature spell, it gains haste" with no duration, or "it
   gains riot". Cards: Domri, Chaos Bringer.
-- **An extra life cost on this land's mana abilities.** [1] Cards: Thran
-  Portal.
+- **An extra life cost on this land's mana abilities.** [1] "Mana abilities
+  of this land cost an additional 1 life to activate" applies to the
+  intrinsic ability of the chosen basic land type (`as this enters choose
+  land type` exists, Multiversal Passage); needs a cost addition on the
+  permanent's own mana abilities that payment (`ability_mana.rs`) also
+  pays. Cards: Thran Portal.
 - **A granted mana ability of the creature's own colors, with restrictions.**
   [1] Cards: Tazri, Stalwart Survivor.
 - **"That much mana of any one color".** [1] Cards: Photon, Mighty Marvel.
@@ -1564,7 +1568,11 @@ open faults are in `KNOWN-ISSUES.md`.
   (another "lose the game" form).
 - **"Each other opponent" relative to a damaged one.** [4] Cards: Human Torch;
   Grenzo's Ruffians; Super State; Parapet Thrasher.
-- **Bans keyed to what a player did this turn or to a count.** [4] Cards:
+- **Bans keyed to what a player did this turn or to a count.** [4] A static
+  ban on each opponent judged per player from the turn's record (Angelic
+  Arbiter: one who cast a spell this turn can't attack, one who attacked
+  with a creature can't cast spells); `PlayerRuleKind` bans are
+  until-end-of-turn effects, not statics with a per-player condition. Cards:
   Angelic Arbiter; Lavinia, Azorius Renegade; Inventive Iteration // Living
   Breakthrough; Sen Triplets.
 - **Life-total amounts in counts.** [4] *(wording)* "The amount of life you
@@ -1606,7 +1614,11 @@ open faults are in `KNOWN-ISSUES.md`.
   the players a creature attacked; each of them loses the game. Cards: Angel
   of Destiny.
 - **The starting player.** [1] Cards: Forsaken Crossroads.
-- **"Other than that player".** [1] Cards: Curse of Surveillance.
+- **"Other than that player".** [1] "any number of target players other
+  than that player" in an enchanted player's trigger: a player target spec
+  excluding the player the source enchants (`TargetSpec::OtherPlayer`
+  excludes only other targets), with `count equal attached to that player
+  Curse`. Cards: Curse of Surveillance.
 - **"Each of that player's opponents".** [1] *(wording)* Cards: Standstill.
 - **"That opponent" as a subject.** [1] *(wording)* Cards: Zhang Liao, Hero of
   Hefei.

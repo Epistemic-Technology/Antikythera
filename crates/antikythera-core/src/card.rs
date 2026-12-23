@@ -12097,6 +12097,7 @@ pub enum BalanceKind {
 }
 
 /// `Effect::ChooseFor`: what is chosen, for whom, and by whom.
+#[allow(clippy::struct_excessive_bools)] // one flag per wording
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub struct ChooseFor {
     /// The players whose permanents are chosen among ("each player", "each

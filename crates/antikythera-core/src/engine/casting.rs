@@ -17628,6 +17628,26 @@ impl GameState {
         })
     }
 
+    /// "They resolve even if that ability is countered." (Rings of
+    /// Brighthearth, CR 707.10): a trigger that copies a countered ability
+    /// reads it as it last existed on the stack (`copy_spell_object_with`).
+    fn remember_countered_ability(&mut self, id: ObjId) {
+        if let Some(characteristics) = self.characteristics(id) {
+            let object = self.objects[id].clone();
+            self.lki.insert(
+                id,
+                crate::state::LastKnown {
+                    object,
+                    characteristics,
+                    moved_to: None,
+                    attacking: false,
+                    blocking: false,
+                    attached: SmallVec::new(),
+                },
+            );
+        }
+    }
+
     pub(super) fn counter_spell(
         &mut self,
         id: ObjId,
@@ -17648,23 +17668,7 @@ impl GameState {
         // CR 701.5a: a countered ability is removed from the stack.
         if o.kind == ObjKind::Ability {
             let def = o.def;
-            // "They resolve even if that ability is countered." (Rings of
-            // Brighthearth, CR 707.10): a trigger that copies it reads it
-            // as it last existed on the stack (`copy_spell_object_with`).
-            if let Some(characteristics) = self.characteristics(id) {
-                let object = self.objects[id].clone();
-                self.lki.insert(
-                    id,
-                    crate::state::LastKnown {
-                        object,
-                        characteristics,
-                        moved_to: None,
-                        attacking: false,
-                        blocking: false,
-                        attached: SmallVec::new(),
-                    },
-                );
-            }
+            self.remember_countered_ability(id);
             self.emit(Event::Countered { spell: id, def });
             self.remove_from_game(id);
             return;
