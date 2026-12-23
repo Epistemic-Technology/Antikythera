@@ -727,22 +727,50 @@ impl GameState {
         {
             return out;
         }
-        // Tokens instead of others first, then added tokens, then doubling
-        // (the player's order, CR 616.1, is fixed here).
+        // CR 616.1: the creating player chooses which applies next, of
+        // those that apply to the event as it now is; each applies once.
+        // The first option (the default): tokens instead of others first,
+        // then added tokens, then doubling.
         found.sort_by_key(|(_, r, _, _, _)| match r {
             Replacement::TokensInstead { .. } | Replacement::CopiesOfAttached { .. } => 0,
             Replacement::Double | Replacement::Triple => 2,
             _ => 1,
         });
-        for (by, r, creature, artifact, source) in found {
+        loop {
+            let live: SmallVec<[usize; 2]> = found
+                .iter()
+                .enumerate()
+                .filter(|(_, (_, _, creature, artifact, _))| {
+                    out.iter()
+                        .any(|(d, k)| *k > 0 && covers(self, *d, *creature, *artifact))
+                })
+                .map(|(i, _)| i)
+                .collect();
+            let Some(&head) = live.first() else {
+                break;
+            };
+            // Two of one kind (two Doubling Seasons) give one result in
+            // either order: not asked.
+            let pick = if live.iter().any(|i| found[*i].1 != found[head].1) {
+                let options = live
+                    .iter()
+                    .enumerate()
+                    .map(|(index, i)| Choice::Replacement {
+                        index,
+                        def: found[*i].0,
+                    })
+                    .collect();
+                let k = self.choose_mid(p, DecisionKind::ChooseReplacement, options);
+                live.get(k).copied().unwrap_or(head)
+            } else {
+                head
+            };
+            let (by, r, creature, artifact, source) = found.remove(pick);
             let total: u32 = out
                 .iter()
                 .filter(|(d, _)| covers(self, *d, creature, artifact))
                 .map(|(_, k)| *k)
                 .sum();
-            if total == 0 {
-                continue;
-            }
             match r {
                 Replacement::Double | Replacement::Triple => {
                     let by = if r == Replacement::Triple { 3 } else { 2 };

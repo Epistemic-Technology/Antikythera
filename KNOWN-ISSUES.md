@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 190 |
-| 3. The engine chooses for the player | 27 |
+| 3. The engine chooses for the player | 26 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -960,9 +960,6 @@ hand first.
   applied when the zone change is performed, so another effect that moves a
   dying permanent elsewhere always wins; CR 616.1 gives the affected player
   the choice.
-- **Token-creation replacements apply in a fixed order.** Tokens instead of
-  others, then added tokens, then doubling, rather than the order the affected
-  player chooses (CR 616.1).
 - **"Lands you control enter untapped" always wins over an enters-tapped
   replacement.** The Wandering Minstrel, Warp Speed: the player can't order
   the replacements (CR 616.1) to have a land enter tapped.

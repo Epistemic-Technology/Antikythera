@@ -195,3 +195,26 @@ scenario "Muldrotha: unscripted, an artifact creature is the artifact spell" {
   assert battlefield A contains "Ornithopter"
   assert battlefield A contains "Grizzly Bears"
 }
+
+# Token-creation replacements apply in the order the creating player
+# chooses (CR 616.1; `apply`): Chatterfang's Squirrels first are then
+# made Angels by Divine Visitation. Unscripted, tokens instead of others
+# come first, then added tokens, then doubling.
+scenario "Chatterfang then Divine Visitation: every token is an Angel" {
+  battlefield A: "Chatterfang, Squirrel General", "Divine Visitation", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 A: apply "Chatterfang, Squirrel General"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Angel"
+  assert battlefield A lacks "Squirrel"
+}
+
+scenario "Divine Visitation then Chatterfang: unscripted, the Squirrels stay" {
+  battlefield A: "Chatterfang, Squirrel General", "Divine Visitation", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Angel"
+  assert battlefield A contains 2 "Squirrel"
+}
