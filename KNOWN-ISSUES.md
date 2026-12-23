@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 186 |
+| 2. Wrong in a specific interaction | 185 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -362,9 +362,6 @@ touch the most played cards come first.
   "as this enters, <effects>" asks as the permanent enters and does not
   commute with a second enters replacement of the same permanent, so the pair
   would hit the panic. No such pair is known in the corpus.
-- **Blood Sun doesn't stop a land's own entering replacements.** The entering
-  check ignores ability-removing statics, so a land still enters tapped or
-  with its "as this enters" choice under Blood Sun.
 - **"The next time ... enter this turn" is used up at the next priority.** Two
   enters events in one resolution both get the effect; only the first should
   (Storyweave, Mystic Reflection).

@@ -33,6 +33,19 @@ scenario "Worship: the floor holds against a doubled life loss" {
   assert life B 1
 }
 
+# CR 614.12: under Blood Sun a land entering has no "As this land enters,
+# choose a color", so nothing is chosen and its kept mana ability makes
+# only green.
+scenario "Blood Sun: Thriving Grove chooses no color" {
+  battlefield A: "Blood Sun"
+  hand A: "Thriving Grove", "Savannah Lions"
+  start turn 2 A precombat_main
+  turn 2 A: play "Thriving Grove"
+  turn 2 A: check untapped "Thriving Grove"
+  turn 2 A: check cannot_cast "Savannah Lions"
+  run_to turn 2 end
+}
+
 # ---- Combat ------------------------------------------------------------------
 
 # "They can't attack this turn": not a battle either (CR 508.1).

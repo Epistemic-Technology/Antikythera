@@ -548,6 +548,22 @@ impl GameState {
         counters
     }
 
+    /// Whether `id`, entering the battlefield under `controller`, would
+    /// lack its own "As this enters, choose ..." ability there (CR
+    /// 614.12: judged as it would exist on the battlefield), as under
+    /// Blood Sun's "All lands lose all abilities except mana abilities."
+    #[cold]
+    #[inline(never)]
+    pub(super) fn entering_choice_lost(&self, id: ObjId, controller: PlayerId) -> bool {
+        let c = crate::layers::compute_entering(self, id, controller);
+        !c.abilities.iter().any(|a| {
+            matches!(
+                self.pool.ability(*a),
+                crate::card::AbilityDef::AsEntersChoose(_)
+            )
+        })
+    }
+
     /// The zone change itself (stage 2). A copy effect set on the object
     /// before it enters the battlefield (Clone, a token copy) carries over;
     /// leaving the battlefield, the object is its printed card again (CR
@@ -594,6 +610,17 @@ impl GameState {
         let characteristics_is_artifact = characteristics
             .types
             .contains(crate::card::CardType::Artifact);
+        // CR 614.12: an "As this enters, choose ..." the permanent won't
+        // have (Blood Sun, Humility) asks nothing.
+        let choice_lost = to == Zone::Battlefield
+            && self.enters_choice_cards > 0
+            && self.objects[id].zone != Zone::Battlefield
+            && self
+                .pool
+                .get(self.objects[id].def)
+                .flags()
+                .has_enters_choice()
+            && self.entering_choice_lost(id, controller);
         self.remove_from_zone_list(id);
         let old = self.objects.remove(id).expect("object exists");
         if old.zone == Zone::Battlefield && self.pool.is_face_down(old.def) {
@@ -789,7 +816,7 @@ impl GameState {
             .entering_chosen
             .take_if(|(o, _)| *o == id)
             .map(|(_, c)| c);
-        let chosen = if to == Zone::Battlefield {
+        let chosen = if to == Zone::Battlefield && !choice_lost {
             match early {
                 Some(c) => c,
                 None => self
@@ -967,6 +994,7 @@ impl GameState {
         // creature".
         if to == Zone::Battlefield
             && self.enters_choice_cards > 0
+            && !choice_lost
             && self.pool.get(def).enters_choice()
                 == Some(crate::card::ChoiceKind::OtherCreatureYouControl)
         {
@@ -1001,6 +1029,7 @@ impl GameState {
         // (Grifter's Blade, CR 301.5c).
         if to == Zone::Battlefield
             && self.enters_choice_cards > 0
+            && !choice_lost
             && self.pool.get(def).enters_choice()
                 == Some(crate::card::ChoiceKind::CreatureYouControlAttach)
         {

@@ -450,6 +450,9 @@ impl GameState {
         else {
             return;
         };
+        if self.entering_choice_lost(obj, controller) {
+            return;
+        }
         let ch = self.choose_kind(controller, k, def);
         self.entering_chosen = Some((obj, ch));
         // The replacements read it from the entering object.
