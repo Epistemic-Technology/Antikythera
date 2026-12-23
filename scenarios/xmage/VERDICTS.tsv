@@ -31,7 +31,6 @@ MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature	engine	Mu
 MuldrothaTheGravetideTest.test_CastCardLosesType_MustNotBlockOtherType	engine	Muldrotha's type pick is the engine's
 ElrondMoonReaderTest.test_ManaAbilityOfCreature_Draw	engine	Elrond misses a creature's mana ability
 BarracksOfTheThousandTest.trigger_onceTwice_doublemana	engine	"using mana produced by this" ignores mana left in the pool
-TaskmasterMercenaryMimicTest.test_CopyArtifactCreatureCard_OnlyCreatureTypes	engine	`exactly` in a copy exception keeps the copied card types
 VenserFerventForgerTest.testCantCopyOwnSpell	rules	CR 700.2a: a mode that can't be given legal targets can't be chosen; the test picks one
 TokenLimitTest.testOnePlayerHitsLimit	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 CavernOfSoulsTest.testDrakeCanBeCountered	rules	CR 601.2g, 605.3a: the player chooses which of Cavern of Souls' mana abilities pays; the test asserts XMage's automatic payment using {C}, and ours uses the mana that makes the spell uncounterable

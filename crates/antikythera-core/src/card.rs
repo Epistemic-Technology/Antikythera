@@ -1139,6 +1139,36 @@ impl Subtype {
         self.0 >= 5 && (self.0 as usize) < 5 + 13
     }
 
+    /// The card type this subtype goes with (CR 205.3g-k), from its place
+    /// among the basic land types and `NONCREATURE_SUBTYPES`; `Creature`
+    /// for a creature type (planeswalker types among them). `None` for
+    /// one the list doesn't place.
+    pub const fn card_type(self) -> Option<CardType> {
+        let i = self.0 as usize;
+        if self.is_land_type() {
+            return Some(CardType::Land);
+        }
+        if self.is_creature_type() {
+            return Some(CardType::Creature);
+        }
+        // Attraction to Spacecraft; Infinity, Stone, Mutagen.
+        if (i >= 5 + 13 && i < 5 + 30) || (i >= 5 + 48 && i < 5 + 51) {
+            return Some(CardType::Artifact);
+        }
+        // Aura to Shrine.
+        if i >= 5 + 30 && i < 5 + 42 {
+            return Some(CardType::Enchantment);
+        }
+        // Adventure to Omen (instants and sorceries alike).
+        if i >= 5 + 42 && i < 5 + 47 {
+            return Some(CardType::Instant);
+        }
+        if i == 5 + 47 {
+            return Some(CardType::Battle);
+        }
+        None
+    }
+
     /// Whether this is a land type (CR 205.3i): the basic land types and
     /// the land types interned first among `NONCREATURE_SUBTYPES` (Cave to
     /// Planet).

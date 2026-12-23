@@ -64,6 +64,22 @@ scenario "Brilliance Unleashed: Bonesplitter as a Robot artifact creature is sti
   assert is "Bonesplitter" artifact
 }
 
+# CR 205.1a: Lizard Blades made only a Lizard creature is no longer an
+# artifact, so not an Equipment either.
+scenario "Lizard, Connors's Curse: Lizard Blades made a Lizard creature is no longer an Equipment" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Lizard Blades"
+  hand A: "Lizard, Connors's Curse"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lizard, Connors's Curse"
+  target A: "Lizard Blades"
+  run_to turn 2 postcombat_main
+  assert is "Lizard Blades" creature
+  assert is not "Lizard Blades" artifact
+  assert is not "Lizard Blades" equipment
+  assert is "Lizard Blades" lizard
+}
+
 # ---- Copying -----------------------------------------------------------------
 
 # CR 707.10: the copy of a countered ability keeps the X chosen for it.

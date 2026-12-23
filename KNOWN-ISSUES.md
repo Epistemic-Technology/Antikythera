@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 171 |
+| 2. Wrong in a specific interaction | 170 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -412,17 +412,15 @@ touch the most played cards come first.
 - **Nighthawk Scavenger's power outside the battlefield is 1, not 1 plus the
   count.** The printed "1+*" is read as 1 by the gate, and its `cda power plus
   1 ...` counts the 1 too (CR 604.3). No card or scenario depends on it.
-- **An effect that sets a permanent's card types keeps the subtypes of a
-  card type it took away.** `Modification::BecomeTypes` (`becomes ...
-  indefinitely` without `in addition`) and `SetTypes` (`... and loses other
-  card types`) drop only creature types (and `SetTypes` basic land types)
-  with their card type: an Equipment made only a creature is still an
-  Equipment, and Vraska, the Silencer's Treasure keeps an artifact subtype
-  the card had, where CR 205.1a removes both. A "[creature type] artifact
-  creature" rightly keeps its other subtypes (CR 205.1b: Bonesplitter
-  returned by Brilliance Unleashed is still an Equipment). The fix needs a
-  subtype's card type; planeswalker types are interned among the creature
-  types.
+- **An effect that sets an artifact subtype keeps the old artifact subtypes.**
+  CR 205.1a: a subtype an effect sets replaces the subtypes of its set.
+  Vraska, the Silencer's returned card is "a Treasure artifact" and should
+  have no other subtypes (its ruling), but `AddSubtype` keeps an Equipment's
+  type. Subtypes of a card type the object loses are dropped
+  (`Characteristics::retain_typed_subtypes`). The fix needs a
+  set-the-subtypes-of-one-set modification for `Animate` with `set_types`.
+  Planeswalker types are interned among the creature types, so a
+  planeswalker made only a creature keeps them.
 - **Teferi, Mage of Zhalfir's flash grant follows the controller, not the
   owner.** "Creature cards you own ... have flash" is the cost changer's spell
   grant: it covers spells its controller casts and owns, not a card its owner
@@ -493,11 +491,6 @@ touch the most played cards come first.
   707.2, 111.4). The batch is found by entry timestamps from the triggering
   object on, at most `trigger_amount` of the filter's permanents. Kambal,
   Profiteering Mayor.
-- **`exactly` in a copy exception keeps the copied permanent's card types.**
-  Taskmaster, Mercenary Mimic ("he's a legendary Human Mercenary Villain
-  creature") copying an artifact creature stays an artifact, where the Oracle
-  reading makes it only a creature (CR 707.9b, 205.1a).
-  `TaskmasterMercenaryMimicTest`.
 - **A prepared permanent's copy of its spell isn't an object.** The engine
   keeps a `prepared` mark and the spell it was prepared with, and makes the
   copy as it is cast, where CR 722.3c keeps a copy in exile while the

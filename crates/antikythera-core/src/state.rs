@@ -1988,6 +1988,24 @@ impl Characteristics {
                     }))
     }
 
+    /// CR 205.1a, 205.3d: drop the subtypes of card types it no longer
+    /// has (creature types without Creature or Kindred, land types without
+    /// Land, an Equipment's type without Artifact, ...).
+    pub fn retain_typed_subtypes(&mut self) {
+        use crate::card::CardType;
+        let types = self.types;
+        self.subtypes.retain(|s| match s.card_type() {
+            Some(CardType::Creature) => {
+                types.contains(CardType::Creature) || types.contains(CardType::Kindred)
+            }
+            Some(CardType::Instant) => {
+                types.contains(CardType::Instant) || types.contains(CardType::Sorcery)
+            }
+            Some(t) => types.contains(t),
+            None => true,
+        });
+    }
+
     /// No keyword or other abilities (Muraganda Petroglyphs). "Doesn't
     /// untap during its controller's untap step" given by an Aura
     /// (Dehydration) is the Aura's effect, not an ability of the creature;
@@ -7555,6 +7573,14 @@ impl GameState {
         // these instead (CR 707.9b).
         if let Some(ce) = xd.copy_except.as_ref().filter(|ce| ce.exactly) {
             c.subtypes.retain(|s| !s.is_creature_type());
+            // "he's a legendary Human Mercenary Villain creature" (Taskmaster,
+            // Mercenary Mimic): the card types named instead of its own,
+            // and none of the subtypes of the ones it loses (CR 707.9b,
+            // 205.1a).
+            if ce.types != crate::card::TypeSet::default() {
+                c.types = ce.types;
+                c.retain_typed_subtypes();
+            }
             // "he's a legendary Human Mercenary Villain creature": no
             // colors named, its colors stay.
             if ce.colors != crate::mana::ColorSet::default() {

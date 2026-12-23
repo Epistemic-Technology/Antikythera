@@ -5826,7 +5826,7 @@ untranslated	cards/single/msh/RobotDominationTest.java	RobotDominationTest.test_
 pass	cards/single/msh/TaskmasterMercenaryMimicTest.java	TaskmasterMercenaryMimicTest.test_CopyCreatureOnBattlefield	
 pass	cards/single/msh/TaskmasterMercenaryMimicTest.java	TaskmasterMercenaryMimicTest.test_CopyCreatureCardInGraveyard	
 pass	cards/single/msh/TaskmasterMercenaryMimicTest.java	TaskmasterMercenaryMimicTest.test_CopyEndsOnYourNextTurn	
-known-issue	cards/single/msh/TaskmasterMercenaryMimicTest.java	TaskmasterMercenaryMimicTest.test_CopyArtifactCreatureCard_OnlyCreatureTypes	`exactly` in a copy exception keeps the copied card types (ran: "Taskmaster, Mercenary Mimic" is artifact is true, expected false)
+pass	cards/single/msh/TaskmasterMercenaryMimicTest.java	TaskmasterMercenaryMimicTest.test_CopyArtifactCreatureCard_OnlyCreatureTypes	
 pass	cards/single/msh/TaskmasterMercenaryMimicTest.java	TaskmasterMercenaryMimicTest.test_CopyDoubleFacedCardInGraveyard_TDFC	
 pass	cards/single/msh/TaskmasterMercenaryMimicTest.java	TaskmasterMercenaryMimicTest.test_CopyDoubleFacedCardInGraveyard_MDFC	
 pass	cards/single/msh/TaskmasterMercenaryMimicTest.java	TaskmasterMercenaryMimicTest.test_UpToOne_CopyNothing	
