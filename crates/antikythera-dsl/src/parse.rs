@@ -1637,6 +1637,10 @@ impl P {
         if self.eat_words(&["odd", "or", "even"]) {
             return Ok(ChoiceKind::Parity);
         }
+        // "note your life total" (Sigarda's Splendor).
+        if self.eat_words(&["noted", "life"]) {
+            return Ok(ChoiceKind::NotedLife);
+        }
         // "Choose land or nonland." (Abundant Harvest).
         if self.eat_words(&["land", "or", "nonland"]) {
             return Ok(ChoiceKind::LandOrNonland);
@@ -11158,6 +11162,9 @@ impl P {
         }
         if self.eat_words(&["attacked", "a", "battle", "this", "turn"]) {
             return Ok(StaticCond::AttackedBattleThisTurn);
+        }
+        if self.eat_words(&["life", "at", "least", "noted"]) {
+            return Ok(StaticCond::LifeAtLeastNoted);
         }
         if self.eat_words(&["attacked", "this", "combat", "with"]) {
             let mut all = vec![self.filter()?];
@@ -22887,7 +22894,8 @@ impl P {
                     || self.at_words(&["artifact", "card", "name"])
                     || self.at_words(&["nonartifact", "nonland", "card", "name"])
                     || self.at_words(&["noncreature", "nonland", "card", "name"])
-                    || self.at_words(&["nonbasic", "land", "card", "name"]) =>
+                    || self.at_words(&["nonbasic", "land", "card", "name"])
+                    || self.at_words(&["noted", "life"]) =>
             {
                 let kind = self.choice_kind(false)?;
                 // `choose land card name for this`: the choice is the

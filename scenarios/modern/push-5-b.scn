@@ -105,3 +105,43 @@ scenario "Angel of Destiny: 14 more life isn't enough" {
   assert life A 34
   assert not game_over
 }
+
+# Sigarda's Splendor: the life total is noted as it enters and again as
+# each upkeep trigger resolves, whether or not a card was drawn (the
+# ruling).
+
+scenario "Sigarda's Splendor draws at upkeep when life hasn't dropped" {
+  battlefield A: 4 "Plains"
+  hand A: "Sigarda's Splendor"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  turn 1 A: cast "Sigarda's Splendor"
+  run_to turn 3 precombat_main
+  assert hand A count 2
+}
+
+scenario "Sigarda's Splendor: no card after life was lost, then the lower total is noted" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Sigarda's Splendor"
+  hand B: "Lightning Bolt"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  turn 1 A: cast "Sigarda's Splendor"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 3 precombat_main
+  assert life A 17
+  assert hand A count 1
+  run_to turn 5 precombat_main
+  assert hand A count 3
+}
+
+scenario "Sigarda's Splendor: casting a white spell gains 1 life" {
+  battlefield A: "Sigarda's Splendor", 5 "Plains"
+  hand A: "Serra Angel"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  turn 1 A: cast "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life A 21
+}

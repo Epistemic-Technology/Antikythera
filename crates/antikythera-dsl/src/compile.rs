@@ -4201,6 +4201,7 @@ impl Compiler<'_> {
                 listed(TurnEvent::Entered, self.filter(filter), *n, false)
             }
             StaticCond::AttackedBattleThisTurn => StaticCondition::SourceAttackedBattle,
+            StaticCond::LifeAtLeastNoted => StaticCondition::LifeAtLeastNoted,
             StaticCond::AttackedLastTurn => StaticCondition::AttackedLastTurn,
             StaticCond::PairedWithSoulbond => StaticCondition::PairedWithSoulbond,
             StaticCond::CreatureDiedThisTurn => {
@@ -6289,6 +6290,7 @@ impl Compiler<'_> {
             },
             ChoiceKind::CardNameOf(k) => CoreChoiceKind::CardNameOf(*k),
             ChoiceKind::Parity => CoreChoiceKind::Parity,
+            ChoiceKind::NotedLife => CoreChoiceKind::NotedLife,
             ChoiceKind::TwoColors => CoreChoiceKind::TwoColors,
             ChoiceKind::LandOrNonland => CoreChoiceKind::LandOrNonland,
             ChoiceKind::CreatureTypeIn(names) => {

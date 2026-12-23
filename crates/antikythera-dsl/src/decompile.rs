@@ -1164,6 +1164,7 @@ impl Decompiler<'_> {
             StaticCondition::UnlockedDoorNames(n) => StaticCond::UnlockedDoorNames(*n),
             StaticCondition::OwnNamedEverywhere => StaticCond::OwnNamedEverywhere,
             StaticCondition::SourceAttackedBattle => StaticCond::AttackedBattleThisTurn,
+            StaticCondition::LifeAtLeastNoted => StaticCond::LifeAtLeastNoted,
             StaticCondition::AttackedLastTurn => StaticCond::AttackedLastTurn,
             StaticCondition::PairedWithSoulbond => StaticCond::PairedWithSoulbond,
             StaticCondition::ProwlDamage(_) => unreachable!("only prowl's alternative cost"),
@@ -6134,6 +6135,7 @@ impl Decompiler<'_> {
             CoreChoiceKind::CardName { nonland, look } => ChoiceKind::CardName { nonland, look },
             CoreChoiceKind::CardNameOf(k) => ChoiceKind::CardNameOf(k),
             CoreChoiceKind::Parity => ChoiceKind::Parity,
+            CoreChoiceKind::NotedLife => ChoiceKind::NotedLife,
             CoreChoiceKind::TwoColors => ChoiceKind::TwoColors,
             CoreChoiceKind::LandOrNonland => ChoiceKind::LandOrNonland,
             CoreChoiceKind::CreatureTypeIn { types, len } => ChoiceKind::CreatureTypeIn(

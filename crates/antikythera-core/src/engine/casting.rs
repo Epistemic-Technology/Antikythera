@@ -19686,6 +19686,14 @@ impl GameState {
                 let heads = self.first_flips_won(p) || self.flip_one_coin(p);
                 return Chosen::Option(u8::from(!heads));
             }
+            // "note your life total" (Sigarda's Splendor): no decision.
+            ChoiceKind::NotedLife => {
+                let life = self
+                    .player(p)
+                    .life
+                    .clamp(i32::from(i16::MIN), i32::from(i16::MAX));
+                return Chosen::NotedLife(i16::try_from(life).unwrap_or(0).to_le_bytes());
+            }
             // "choose 2, 3, or 4 at random" (Haktos the Unscarred).
             ChoiceKind::RandomNumber { min, max } => {
                 return Chosen::Number(rand::Rng::random_range(&mut self.rng, min..=max.max(min)));
@@ -29566,6 +29574,7 @@ impl GameState {
                     | Chosen::Parity(_)
                     | Chosen::LandOrNonland(_)
                     | Chosen::Number(_)
+                    | Chosen::NotedLife(_)
                     | Chosen::CardType(_)
                     | Chosen::Player(_)
                     | Chosen::Colors(_) => return,
@@ -29711,6 +29720,7 @@ impl GameState {
                         | Chosen::Parity(_)
                         | Chosen::LandOrNonland(_)
                         | Chosen::Number(_)
+                        | Chosen::NotedLife(_)
                         | Chosen::CardType(_)
                         | Chosen::Player(_)
                         | Chosen::Colors(_),

@@ -3007,6 +3007,7 @@ impl ObjFilter {
             | crate::state::Chosen::Votes(_)
             | crate::state::Chosen::Option(_)
             | crate::state::Chosen::Number(_)
+            | crate::state::Chosen::NotedLife(_)
             | crate::state::Chosen::Player(_) => {
                 f.colors = Some(ColorSet::default());
             }
@@ -5768,6 +5769,10 @@ pub enum StaticCondition {
     /// "as long as it attacked a battle this turn" (the source, CR
     /// 310.5).
     SourceAttackedBattle,
+    /// "if your life total is greater than or equal to the last noted
+    /// life total for this enchantment" (Sigarda's Splendor): the source's
+    /// `Chosen::NotedLife`; false with none noted.
+    LifeAtLeastNoted,
     /// "as long as it's enchanted" / "as long as it's equipped".
     SourceEnchanted,
     SourceEquipped,
@@ -12683,6 +12688,9 @@ pub enum ChoiceKind {
     /// ... If it comes up tails, ..." (Molten Sentry; CR 705, no call
     /// made): `Chosen::Option` 0 for heads, 1 for tails, by the coin.
     Coin,
+    /// "note your life total" (Sigarda's Splendor): `Chosen::NotedLife`,
+    /// the chooser's life total now, without a decision.
+    NotedLife,
     /// "choose odd or even" (Zero is even.): `Chosen::Parity`, for
     /// "with mana value of the chosen quality".
     Parity,

@@ -1153,6 +1153,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
             per_count(work, Some(source), None, c) >= i32::try_from(*n).unwrap_or(i32::MAX)
         }
         StaticCondition::SourceAttackedBattle => state.battle_attackers_this_turn.contains(&source),
+        StaticCondition::LifeAtLeastNoted => state.condition_now(cond, you, source),
         StaticCondition::NotYourTurn => state.active_player != you,
         StaticCondition::YourMainPhase => state.active_player == you && state.step.is_main(),
         StaticCondition::YourCombatPhase => {

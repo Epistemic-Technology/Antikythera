@@ -13962,6 +13962,7 @@ fn static_cond(c: &StaticCond) -> String {
             format!("had {n} {} enter this turn", filter(f))
         }
         StaticCond::AttackedBattleThisTurn => "attacked a battle this turn".to_string(),
+        StaticCond::LifeAtLeastNoted => "life at least noted".to_string(),
         StaticCond::AttackedLastTurn => "attacked last turn".to_string(),
         StaticCond::PairedWithSoulbond => "paired with soulbond creature".to_string(),
         StaticCond::CreatureDiedThisTurn => "creature died this turn".to_string(),
@@ -17719,6 +17720,7 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
             "nonbasic land card name".to_string()
         }
         ChoiceKind::Parity => "odd or even".to_string(),
+        ChoiceKind::NotedLife => "noted life".to_string(),
         ChoiceKind::TwoColors => "two colors".to_string(),
         ChoiceKind::LandOrNonland => "land or nonland".to_string(),
         ChoiceKind::Number {

@@ -3446,6 +3446,9 @@ pub enum ChoiceKind {
     /// `odd or even`: "odd or even" (Zero is even.), for `of chosen
     /// quality`.
     Parity,
+    /// `noted life`: "note your life total" (Sigarda's Splendor), with
+    /// `choose`'s place taken by "note" (the core `NotedLife`).
+    NotedLife,
     /// `two colors`: "choose two colors" (Tablet of the Guilds).
     TwoColors,
     /// `land or nonland`: "Choose land or nonland." (Abundant Harvest).
@@ -6099,6 +6102,10 @@ pub enum StaticCond {
     /// `attacked a battle this turn`: "it attacked a battle this turn"
     /// (the source).
     AttackedBattleThisTurn,
+    /// `life at least noted`: "your life total is greater than or equal
+    /// to the last noted life total for this enchantment" (Sigarda's
+    /// Splendor).
+    LifeAtLeastNoted,
     /// `attacked last turn`: "it attacked during your last turn".
     AttackedLastTurn,
     /// `paired with soulbond creature`: "it's paired with a creature with

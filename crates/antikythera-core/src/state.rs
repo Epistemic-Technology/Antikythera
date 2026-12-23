@@ -378,6 +378,9 @@ pub enum Chosen {
     LandOrNonland(bool),
     /// A number ("Choose a number between 0 and 10.").
     Number(u8),
+    /// A noted life total ("note your life total", Sigarda's Splendor),
+    /// little-endian `i16` bytes so the choice stays byte-aligned.
+    NotedLife([u8; 2]),
     /// A card type ("choose a card type other than creature").
     CardType(crate::card::CardType),
     /// A player ("As this creature enters, choose an opponent.", "choose
@@ -9746,6 +9749,12 @@ impl GameState {
             }
             C::YourTurn => self.active_player == you,
             C::SourceAttackedBattle => self.battle_attackers_this_turn.contains(&source),
+            C::LifeAtLeastNoted => match self.objects.get(source).map(|o| o.chosen) {
+                Some(Chosen::NotedLife(b)) => {
+                    self.player(you).life >= i32::from(i16::from_le_bytes(b))
+                }
+                _ => false,
+            },
             C::NotYourTurn => self.active_player != you,
             // Judged by `condition_about`, which knows "they".
             C::Attacking {

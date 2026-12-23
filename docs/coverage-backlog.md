@@ -1574,9 +1574,9 @@ open faults are in `KNOWN-ISSUES.md`.
   life wins. Cards: Teferi's Protection ("can't change"); Perch Protection
   ("can't change"); Ali from Cairo (a floor of 1); Celestial Convergence
   (highest life wins).
-- **Win, loss and life one-offs.** [3] Each needs a rule of its own; which one
-  is recorded only for Lolth, Spider Queen. Cards: Sigarda's Splendor; Lolth,
-  Spider Queen ("the difference"); Pain's Reward.
+- **Win, loss and life one-offs.** [2] Each needs a rule of its own; which one
+  is recorded only for Lolth, Spider Queen. Cards: Lolth, Spider Queen ("the
+  difference"); Pain's Reward.
 - **Win and lose conditions the card language lacks.** [3] "You win the game"
   or "loses the game" tied to a condition of the card's own. Cards: Atemsis,
   All-Seeing (a revealed hand with six or more different mana values); Hedron
@@ -2087,8 +2087,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Apple of Eden, Isu Relic.
 - **Names not in the card data snapshot.** [2] *(fault)* The names are
   ambiguous and no blocking feature is recorded. Cards: Summon; Sidequest.
-- **Noted values.** [2] A value noted as the permanent enters or by an effect,
-  read back later. Cards: Long List of the Ents; Sigarda's Splendor.
+- **Noted values.** [1] A value noted as the permanent enters or by an effect,
+  read back later (a life total is in: `choose noted life`, Sigarda's
+  Splendor). Cards: Long List of the Ents.
 - **The card snapshot's Oracle text lacks an eternalize line.** [1] *(fault)*
   The stored Oracle text for the card is missing its eternalize ability.
   Cards: Sinuous Striker.

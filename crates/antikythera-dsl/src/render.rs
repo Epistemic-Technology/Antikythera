@@ -7564,6 +7564,7 @@ fn choice_noun(k: &ChoiceKind) -> String {
         ChoiceKind::LandType(lands) if lands.len() == 5 => "a basic land type".to_string(),
         ChoiceKind::Named(names) => or_list(names),
         ChoiceKind::Parity => "odd or even".to_string(),
+        ChoiceKind::NotedLife => "your life total".to_string(),
         ChoiceKind::TwoColors => "two colors".to_string(),
         ChoiceKind::LandOrNonland => "land or nonland".to_string(),
         // "As this creature enters, choose a number." (Sanctum Prelate).
@@ -27282,6 +27283,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 ChoiceKind::Named(names) => or_list(names),
                 ChoiceKind::Parity => "odd or even".to_string(),
+                ChoiceKind::NotedLife => "the noted life total".to_string(),
                 ChoiceKind::TwoColors => "two colors".to_string(),
         ChoiceKind::LandOrNonland => "land or nonland".to_string(),
                 ChoiceKind::Number { .. } => "the number of your choice".to_string(),
@@ -27406,7 +27408,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if matches!(kind, ChoiceKind::Player { .. }) {
                 ctx.player_chosen_now = true;
             }
-            Clause::imperative(format!("choose {}", choice_noun(kind)))
+            // "Then note your life total." (Sigarda's Splendor).
+            let verb = if *kind == ChoiceKind::NotedLife {
+                "note"
+            } else {
+                "choose"
+            };
+            Clause::imperative(format!("{verb} {}", choice_noun(kind)))
         }
         // "Target player chooses a card name" (Vexing Arcanix).
         // "For each Spirit, return it to its owner's hand unless that
@@ -43007,6 +43015,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::Attacking => "it's attacking".to_string(),
         StaticCond::NotInCombat => "it isn't attacking or blocking".to_string(),
         StaticCond::AttackedBattleThisTurn => "it attacked a battle this turn".to_string(),
+        StaticCond::LifeAtLeastNoted => format!(
+            "your life total is greater than or equal to the last noted life total for {}",
+            this_ref(card)
+        ),
         StaticCond::AttackedWith(f) => {
             format!("you attacked with {} this turn", filter_a(f, card))
         }
@@ -44909,6 +44921,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "As {} enters, each opponent reveals their hand. You choose {what}.",
                     this_ref(card)
                 );
+            }
+            // "As this enchantment enters, note your life total."
+            if *kind == ChoiceKind::NotedLife {
+                return format!("As {} enters, note {what}.", this_ref(card));
             }
             if *joined {
                 format!("As it enters, {look}choose {what}.{then}")
