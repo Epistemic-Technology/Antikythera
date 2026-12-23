@@ -2,6 +2,23 @@
 # continuous effects, copying, zones, combat), each shown failing before
 # its fix.
 
+# ---- Continuous effects and characteristics ---------------------------------
+
+# Gideon's ruling: the base power and toughness are set as the ability
+# resolves and don't follow his loyalty for the rest of the turn.
+scenario "Gideon, Champion of Justice: his size is fixed as the ability resolves" {
+  battlefield A: "Gideon, Champion of Justice", 3 "Island"
+  hand A: "Steady Progress"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Gideon, Champion of Justice" ability 2
+  turn 2 A: wait
+  turn 2 A: cast "Steady Progress"
+  turn 2 A: wait
+  turn 2 A: check counters "Gideon, Champion of Justice" loyalty 5
+  turn 2 A: check pt "Gideon, Champion of Justice" 4 4
+  run_to turn 2 end
+}
+
 # ---- Copying -----------------------------------------------------------------
 
 # CR 707.10: the copy of a countered ability keeps the X chosen for it.
@@ -56,6 +73,33 @@ scenario "Teferi's Time Twist: an artifact entering as a creature gets the count
   run_to turn 2 cleanup
   assert counters "Sol Ring" +1/+1 1
   assert pt "Sol Ring" 2 2
+}
+
+# Gather Specimens judges the entering permanent as it would exist (CR
+# 614.12): an artifact made a creature, or a copy of a creature.
+scenario "Gather Specimens: an artifact entering as a creature is taken" {
+  battlefield A: 6 "Island"
+  battlefield B: "March of the Machines", "Mountain"
+  hand A: "Gather Specimens"
+  hand B: "Sol Ring"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sol Ring"
+  turn 2 A: cast "Gather Specimens" in response to "Sol Ring"
+  run_to turn 2 end
+  assert battlefield A contains "Sol Ring"
+}
+
+scenario "Gather Specimens: Sculpting Steel copying a creature is taken" {
+  battlefield A: 6 "Island"
+  battlefield B: "Ornithopter", 3 "Island"
+  hand A: "Gather Specimens"
+  hand B: "Sculpting Steel"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sculpting Steel"
+  turn 2 A: cast "Gather Specimens" in response to "Sculpting Steel"
+  turn 2 B: copy "Ornithopter"
+  run_to turn 2 end
+  assert battlefield A contains "Ornithopter"
 }
 
 # ---- Zones and hidden information --------------------------------------------

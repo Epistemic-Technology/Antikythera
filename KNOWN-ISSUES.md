@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 183 |
+| 2. Wrong in a specific interaction | 181 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -365,9 +365,6 @@ touch the most played cards come first.
 - **"The next time ... enter this turn" is used up at the next priority.** Two
   enters events in one resolution both get the effect; only the first should
   (Storyweave, Mystic Reflection).
-- **Gather Specimens judges the printed card.** Whether the entering permanent
-  is a creature is read from the card as printed, not as it would enter (for
-  example as a copy).
 - **Essence of the Wild's "enter as a copy" applies after a Clone has
   chosen.** It is applied in the pipeline like any other entering replacement,
   so a Clone picks its copy first.
@@ -438,9 +435,6 @@ touch the most played cards come first.
   owner.** "Creature cards you own ... have flash" is the cost changer's spell
   grant: it covers spells its controller casts and owns, not a card its owner
   casts while another player controls Teferi.
-- **Gideon, Champion of Justice's base power and toughness are fixed as the
-  ability resolves.** They should follow his loyalty counters for the rest of
-  the turn.
 - **The Kingpin of Crime's affected group is fixed as the ability resolves.**
   The keyword is granted until end of turn to the creatures that qualify then;
   a creature that later has toughness greater than its power isn't covered (CR
