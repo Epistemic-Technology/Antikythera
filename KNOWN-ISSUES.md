@@ -308,12 +308,19 @@ touch the most played cards come first.
   applied last, as the permanent enters, so another replacement reading it
   as it enters (none known) sees none. Offering the order needs the choice
   modelled as a replacement candidate (`propose_with`).
-- **The order of a doubling and a "plus one" counter replacement is fixed.**
-  "Twice that many" (Innkeeper's Talent, Doubling Season) always applies
-  before "that many plus one" (Winding Constrictor, Hardened Scales);
-  CR 616.1 lets the affected player or controller choose. When the event
-  and a permanent's own entering counters are of one kind, the two parts are
-  doubled or increased separately.
+- **The order of a doubling and a "plus one" counter replacement is fixed
+  when other entering counters join them.** On one event, or a permanent's
+  own entering counters, the player orders Doubling Season and Hardened
+  Scales (`apply`; Walking Ballista for X=1 gets 4 or 3). With a third
+  replacement adding counters of the same kind as it enters (Grumgully,
+  the Generous), Walking Ballista for X=1 gets 5 whichever order is
+  scripted, where Grumgully, then Hardened Scales, then Doubling Season
+  gives 6 (CR 616.1): only two `Replaced` events are logged, so
+  Grumgully's counter seems to be added outside the order chosen, and the
+  parts (`Enter::counters`, `more`, `own_kind_plus`,
+  `own_kind_doubled`) are doubled or increased separately. Player
+  counters (Innkeeper's Talent on poison) are scaled in a fixed order
+  (`player_counters`).
 - **Choosing the order of two "enters" replacements of one permanent panics.**
   "choice Replacement ... does not fit flow Priority" as the permanent spell
   resolves. "Enters with counters" replacements commute and skip the choice;
@@ -322,7 +329,14 @@ touch the most played cards come first.
   would hit the panic. No such pair is known in the corpus.
 - **Vraska, the Silencer's returned card enters as a creature.** It becomes a
   Treasure after it has entered, so "whenever another creature enters"
-  triggers. `VraskaTheSilencerTest`.
+  triggers. `VraskaTheSilencerTest`. Same cause as Assimilate below: the
+  `Animate` (or `Assimilated`) after the `ReturnToBattlefield` is a
+  separate effect, applied once the card is on the battlefield and its
+  enters event has been seen. A fix needs the return to know the
+  characteristics it enters with: the compiler folding the following
+  "it's a ..." into the return (decompile splitting it back), and
+  `move_object_now` putting the effect on the new object before the
+  enters event, as `copy_eot_pending` does for Cursed Mirror.
 - **Back for Seconds's bargained card passes through the hand.** "put one of
   those cards ... onto the battlefield instead of putting it into your hand"
   is applied after the return (`ChooseAct::ThisWayHandToBattlefield`), not as
@@ -390,7 +404,8 @@ touch the most played cards come first.
   order.
 - **Assimilate makes the card a Borg artifact creature only once it is on the
   battlefield.** "Enters" abilities see the plain card (Borg Cube, Death Is
-  Irrelevant). It also acts on one card at a time.
+  Irrelevant). It also acts on one card at a time. Same cause and fix as
+  Vraska, the Silencer's Treasure above.
 - **"Card types among spells you've cast this turn" reads the cast cards'
   printed types.** April O'Neil, Hacktivist: it should read the spells as they
   were on the stack. Only an effect changing a spell's types would differ.
