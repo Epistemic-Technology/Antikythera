@@ -36211,6 +36211,9 @@ impl GameState {
             .iter()
             .copied()
             .filter(|h| self.is_legal_attachment_for(spec, *h, chooser))
+            // "Enchant creature with another Aura attached to it"
+            // (Daybreak Coronet) is a restriction too (CR 303.4f).
+            .filter(|h| self.other_aura_ok(spec, card, *h))
             .filter(|h| !together || !self.entered_together(*h))
             .filter(|h| !creatures_only || self.is_creature_on_battlefield(*h))
             .map(|h| Choice::Target(Target::Object(h)))

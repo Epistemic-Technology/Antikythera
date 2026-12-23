@@ -1,0 +1,42 @@
+# Faults from KNOWN-ISSUES.md section 2 (replacement and prevention,
+# continuous effects, copying, zones, combat), each shown failing before
+# its fix.
+
+# ---- Zones and hidden information ------------------------------------------
+
+# CR 303.4c, 704.5m: "enchant creature you control" is judged against the
+# Aura's controller, so Spirit Loop falls off a creature another player
+# takes (and returns to its owner's hand).
+scenario "Spirit Loop: it goes to the graveyard when its creature is taken" {
+  battlefield A: "Grizzly Bears", "Spirit Loop" on "Grizzly Bears"
+  battlefield B: 3 "Mountain"
+  hand B: "Act of Treason"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert hand A contains "Spirit Loop"
+}
+
+scenario "Spirit Loop: it stays on its controller's creature" {
+  battlefield A: "Grizzly Bears", "Spirit Loop" on "Grizzly Bears", 3 "Mountain"
+  hand A: "Act of Treason"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Act of Treason" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert attached "Spirit Loop" to "Grizzly Bears"
+}
+
+# CR 303.4f: an Aura put onto the battlefield goes only on something it
+# could enchant; Daybreak Coronet needs another Aura on the creature, so
+# with none it stays in the graveyard (and no enchantment enters).
+scenario "Daybreak Coronet: Retether can't put it on a creature with no other Aura" {
+  battlefield A: "Eidolon of Blossoms", 4 "Plains"
+  graveyard A: "Daybreak Coronet"
+  hand A: "Retether"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Retether"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Daybreak Coronet"
+  assert hand A count 0
+}

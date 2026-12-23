@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 134 |
+| 2. Wrong in a specific interaction | 132 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -351,12 +351,6 @@ touch the most played cards come first.
   (`GameState::dredge`), not a static ability the layers apply: under
   Humility or Dress Down the land cards still have dredge 2 (CR 613.1f
   should remove it).
-- **An Aura whose enchant restriction has a game-state condition can be put
-  onto the battlefield attached illegally.** `is_legal_attachment` checks
-  characteristics only, not `StatusQuals` ("enchant creature with another
-  Aura"): Daybreak Coronet put onto the battlefield without being cast may
-  attach to a creature with no other Aura; the state-based check then
-  removes it.
 - **"Until end of combat" made outside combat lasts to the end of the turn's
   next combat.**
 - **A card off the battlefield gets its characteristic-defining power and
@@ -510,13 +504,6 @@ touch the most played cards come first.
 - **Calix, Destiny's Hand links its exiled card to the enchantment.** The
   exile until a second target leaves links the card to the enchantment, which
   CR 607.2a would not, so "exiled with" relations on that enchantment see it.
-
-- **An Aura with "enchant creature you control" stays on a creature another
-  player gains control of.** The state-based check of an Aura's attachment
-  (`is_legal_attachment`, sba.rs) reads the enchant ability's card type only,
-  not "you control" (CR 303.4c, 704.5m): Spirit Loop on a creature taken by
-  Act of Treason stays attached. Choosing a host for an Aura put onto the
-  battlefield does check it (`is_legal_attachment_for`).
 
 ### Combat
 

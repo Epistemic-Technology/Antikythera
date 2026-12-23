@@ -8793,7 +8793,7 @@ impl GameState {
         target: ObjId,
         controller: PlayerId,
     ) -> bool {
-        self.is_legal_attachment(spec, target)
+        self.legal_attachment_by(spec, target, Some(controller))
             && (!matches!(
                 spec,
                 TargetSpec::CreatureYouControl | TargetSpec::NonlegendaryCreatureYouControl
@@ -8801,6 +8801,18 @@ impl GameState {
     }
 
     pub fn is_legal_attachment(&self, spec: TargetSpec, target: ObjId) -> bool {
+        self.legal_attachment_by(spec, target, None)
+    }
+
+    /// `is_legal_attachment`, with "you" in a filtered enchant ability
+    /// ("enchant land you control", "enchant creature you don't control")
+    /// read as `controller` when it is given.
+    fn legal_attachment_by(
+        &self,
+        spec: TargetSpec,
+        target: ObjId,
+        controller: Option<PlayerId>,
+    ) -> bool {
         let Some(obj) = self.objects.get(target) else {
             return false;
         };
@@ -8843,7 +8855,7 @@ impl GameState {
             TargetSpec::Filtered(f) => {
                 self.pool
                     .filter(f)
-                    .matches(target, obj.controller, &c, None, None)
+                    .matches(target, obj.controller, &c, None, controller)
             }
             TargetSpec::Player
             | TargetSpec::OtherPlayer
