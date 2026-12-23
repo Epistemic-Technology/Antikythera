@@ -346,16 +346,30 @@ impl GameState {
                 // foretell cost.
                 if o.alt == AltCast::Foretold {
                     let def = self.pool.get(o.def);
+                    let later = !self
+                        .exile_casts
+                        .as_ref()
+                        .is_some_and(|e| e.foretold_this_turn.contains(id));
                     let timing_ok =
                         sorcery_timing || def.is_instant() || self.has_flash(p, def, *id);
-                    if timing_ok
-                        && !self
-                            .exile_casts
-                            .as_ref()
-                            .is_some_and(|e| e.foretold_this_turn.contains(id))
-                        && self.exile_castable(p, *id, AltCast::Foretell)
-                    {
+                    if timing_ok && later && self.exile_castable(p, *id, AltCast::Foretell) {
                         options.push(Choice::Cast(*id));
+                    }
+                    // A foretold modal double-faced card may be cast as
+                    // either face, for that face's foretell cost (Dream
+                    // Devourer's rulings; CR 712.11b).
+                    if def.layout == Layout::ModalDfc
+                        && let Some(&back) = def.faces.first()
+                    {
+                        let bd = self.pool.get(back);
+                        let timing_ok =
+                            sorcery_timing || bd.is_instant() || self.has_flash(p, bd, *id);
+                        if timing_ok
+                            && later
+                            && self.exile_castable_as(p, *id, AltCast::Foretell, back)
+                        {
+                            options.push(Choice::CastFace { card: *id, face: 0 });
+                        }
                     }
                     continue;
                 }

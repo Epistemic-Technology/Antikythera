@@ -144,6 +144,12 @@ impl GameState {
                         AltCast::None
                     }
                 } else if self.objects[card].zone == Zone::Exile
+                    && self.objects[card].alt == AltCast::Foretold
+                {
+                    // A foretold modal double-faced card's other face, for
+                    // its foretell cost (CR 702.143a).
+                    AltCast::Foretell
+                } else if self.objects[card].zone == Zone::Exile
                     && self.exile_casts.as_ref().is_some_and(|e| {
                         e.playable.iter().any(|pe| {
                             pe.card == card

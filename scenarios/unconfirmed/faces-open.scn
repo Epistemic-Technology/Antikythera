@@ -123,7 +123,6 @@ scenario "howling galefang: an adventurer foretold face down is not a card that 
 # being that face's mana cost reduced by {2}. The engine offers only the front face.
 
 scenario "dream devourer: control, a foretold modal double-faced card's back face can be cast from exile with two lands" {
-  skip "A foretold modal double-faced card's back face can't be cast from exile. (KNOWN-ISSUES.md)"
   battlefield A: "Dream Devourer", 2 "Forest"
   hand A: "Kolvori, God of Kinship"
   start turn 1 A precombat_main
@@ -134,7 +133,6 @@ scenario "dream devourer: control, a foretold modal double-faced card's back fac
 }
 
 scenario "dream devourer: a foretold modal double-faced card's back face costs that face's mana cost less {2}" {
-  skip "A foretold modal double-faced card's back face can't be cast from exile. (KNOWN-ISSUES.md)"
   battlefield A: "Dream Devourer", 2 "Forest"
   hand A: "Kolvori, God of Kinship", "Giant Growth"
   start turn 1 A precombat_main
