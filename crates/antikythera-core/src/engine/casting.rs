@@ -17967,6 +17967,12 @@ impl GameState {
         if storm {
             several.push(u32::try_from(self.cast_this_turn.len().saturating_sub(1)).unwrap_or(0));
         }
+        // "When you do, copy this spell for each creature sacrificed this
+        // way." (Plumb the Forbidden): X is the number its additional
+        // cost sacrificed; with none, there is no trigger.
+        if def.copy_per_sacrificed {
+            several.push(self.x_of(spell));
+        }
         if def.gravestorm {
             several.push(
                 self.turn_log.tally[crate::card::TurnEvent::ToGraveyard as usize]

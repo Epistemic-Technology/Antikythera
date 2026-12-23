@@ -1740,6 +1740,9 @@ impl Compiler<'_> {
         if let Some(cost) = &card.additional {
             b = b.additional_cost(self.cost(cost));
         }
+        if card.additional_copies {
+            b = b.copy_per_sacrificed();
+        }
         if let Some(cost) = &card.additional_or {
             b = b.additional_or(self.cost(cost));
         } else if card

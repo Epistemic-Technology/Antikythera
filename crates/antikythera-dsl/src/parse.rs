@@ -1789,6 +1789,7 @@ impl P {
             additional: None,
             additional_or: None,
             optional_cost: None,
+            additional_copies: false,
             hand_exile_less: None,
             alt_cost: None,
             flash_if: None,
@@ -1991,6 +1992,22 @@ impl P {
             "additional" if !self.at_words(&["additional", "land"]) => {
                 self.pos += 1;
                 self.expect_word("cost")?;
+                // `additional cost copies`: "When you do, copy this spell
+                // for each creature sacrificed this way." (Plumb the
+                // Forbidden), after a sacrifice of any number.
+                if self.eat_word("copies") {
+                    if !card
+                        .additional
+                        .as_ref()
+                        .is_some_and(|c| c.sacrifice_any > 0)
+                    {
+                        return self.fail(
+                            "`additional cost copies` follows an additional cost that sacrifices any number",
+                        );
+                    }
+                    card.additional_copies = true;
+                    return self.end_stmt();
+                }
                 // `additional cost or {3}`: the other of two (CR 601.2b).
                 if self.eat_word("or") {
                     if card.additional.is_none() {
@@ -2015,6 +2032,7 @@ impl P {
                 } else if !self.at_words(&["may", "behold"])
                     && !self.at_words(&["may", "reveal"])
                     && !self.at_words(&["may", "sacrifice", "any"])
+                    && !self.at_words(&["may", "sacrifice", "one"])
                     && !self.at_words(&["may", "tap", "any"])
                     && self.eat_word("may")
                 {
@@ -39761,7 +39779,7 @@ impl P {
                                     self.word_at(1).as_deref(),
                                     Some("sacrifice" | "tap")
                                 )
-                                && self.word_at(2).as_deref() == Some("any")) =>
+                                && matches!(self.word_at(2).as_deref(), Some("any" | "one"))) =>
                     {
                         let may = self.eat_word("may");
                         if self.eat_word("tap") {
@@ -39774,8 +39792,12 @@ impl P {
                         } else if self.eat_words(&["one", "or", "more"]) {
                             // `sacrifice one or more artifact`: "Sacrifice
                             // one or more artifacts" (Radiant Lotus), X at
-                            // least 1.
-                            4
+                            // least 1; `may sacrifice one or more creature`
+                            // (6): "you may sacrifice one or more
+                            // creatures", none at all being the same as
+                            // `may sacrifice any number` (Plumb the
+                            // Forbidden).
+                            if may { 6 } else { 4 }
                         } else {
                             self.expect_words(&["any", "number"])?;
                             if may { 2 } else { 1 }

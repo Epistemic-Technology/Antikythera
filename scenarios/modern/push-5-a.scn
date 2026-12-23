@@ -168,3 +168,29 @@ scenario "Karn, Scion of Urza -2 makes a Construct that counts itself" {
   assert power "Construct" 2
   assert counters "Karn, Scion of Urza" loyalty 3
 }
+
+scenario "Plumb the Forbidden is copied once for each creature sacrificed" {
+  battlefield A: "Swamp", "Swamp", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Plumb the Forbidden"
+  library A: "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Plumb the Forbidden" x 2 sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert life A 17
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "Plumb the Forbidden without a sacrifice isn't copied" {
+  battlefield A: "Swamp", "Swamp", "Grizzly Bears"
+  hand A: "Plumb the Forbidden"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Plumb the Forbidden" x 0
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life A 19
+  assert battlefield A contains "Grizzly Bears"
+}

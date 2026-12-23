@@ -99,6 +99,9 @@ fn format_inner(card: &Card) -> String {
     if let Some(c) = &card.additional {
         let _ = writeln!(out, "  additional cost {}", cost_text(c));
     }
+    if card.additional_copies {
+        let _ = writeln!(out, "  additional cost copies");
+    }
     if let Some(c) = &card.additional_or {
         let _ = writeln!(out, "  additional cost or {}", cost_text(c));
     }
@@ -13041,7 +13044,11 @@ fn cost_text(c: &Cost) -> String {
                 )),
                 Some(SacCost::Filter(f)) if c.sacrifice_any > 0 => parts.push(format!(
                     "{}{} {} {}",
-                    if c.sacrifice_any == 2 { "may " } else { "" },
+                    if matches!(c.sacrifice_any, 2 | 6) {
+                        "may "
+                    } else {
+                        ""
+                    },
                     if c.chosen == antikythera_core::card::ChosenCost::Tap {
                         "tap"
                     } else {
@@ -13049,7 +13056,7 @@ fn cost_text(c: &Cost) -> String {
                     },
                     match c.sacrifice_any {
                         3 => "X",
-                        4 => "one or more",
+                        4 | 6 => "one or more",
                         _ => "any number",
                     },
                     filter(f)

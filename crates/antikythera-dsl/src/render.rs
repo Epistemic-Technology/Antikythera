@@ -8359,7 +8359,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                 )),
                 Some(SacCost::Filter(f)) if cost.sacrifice_any > 0 => {
                     let tap = cost.chosen == antikythera_core::card::ChosenCost::Tap;
-                    let lead = match (tap, cost.sacrifice_any == 2) {
+                    let lead = match (tap, matches!(cost.sacrifice_any, 2 | 6)) {
                         (false, false) => "Sacrifice",
                         (false, true) => "you may sacrifice",
                         (true, false) => "Tap",
@@ -8369,7 +8369,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                         "{lead} {} {}",
                         match cost.sacrifice_any {
                             3 => "X",
-                            4 => "one or more",
+                            4 | 6 => "one or more",
                             _ => "any number of",
                         },
                         filter_phrase(f, ctx.card, true)
@@ -51125,6 +51125,17 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             None => c,
         };
         let mut line = format!("As an additional cost to cast this spell, {c}.");
+        // "When you do, copy this spell for each creature sacrificed this
+        // way." (Plumb the Forbidden).
+        if card.additional_copies
+            && let Some(crate::ast::SacCost::Filter(f)) = &cost.sacrifice
+        {
+            let _ = write!(
+                line,
+                " When you do, copy this spell for each {} sacrificed this way.",
+                filter_phrase(f, card, false)
+            );
+        }
         for a in card.abilities.iter().filter(|a| after_additional(a)) {
             line.push(' ');
             line.push_str(&ability_text(card, a, lookup));

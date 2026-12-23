@@ -1867,11 +1867,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Calling (last-known verse counters); Invasion of Pyrulea // Gargantuan Slabhorn (a
   battle; `if top card of library is land or dfc card` may serve, `dfc`
   being the double-faced qualifier).
-- **Reflexive and "this way" references.** [2] *(wording)* The card is
+- **Reflexive and "this way" references.** [1] *(wording)* The card is
   expressible but the reference to what the effect just did is not printed as
-  Oracle prints it. Cards: Plumb the Forbidden (also the engine: a
-  cast trigger doesn't see what its spell's any-number sacrifice cost
-  sacrificed, and `if additional cost paid` is false for it); Shilgengar, Sire of Famine ("If you sacrificed an Angel this
+  Oracle prints it. Cards: Shilgengar, Sire of Famine ("If you sacrificed an Angel this
   way, ... equal to its toughness" prints "If an Angel was sacrificed this
   way, ... the sacrificed creature's toughness"; a mass return can't put a
   finality counter "on it" for each card and has no following "Those

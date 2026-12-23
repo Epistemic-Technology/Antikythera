@@ -19137,6 +19137,13 @@ pub struct CardDef {
     /// each permanent put into a graveyard this turn."
     #[serde(default)]
     pub gravestorm: bool,
+    /// "As an additional cost to cast this spell, you may sacrifice one or
+    /// more creatures. When you do, copy this spell for each creature
+    /// sacrificed this way." (Plumb the Forbidden): a reflexive trigger
+    /// as the spell becomes cast (CR 603.12), copying it once for each
+    /// permanent its additional cost sacrificed (the spell's X).
+    #[serde(default)]
+    pub copy_per_sacrificed: bool,
     /// Dredge N (CR 702.52): "If you would draw a card, you may mill N
     /// cards instead. If you do, return this card from your graveyard to
     /// your hand." 0: none.
@@ -23077,6 +23084,7 @@ impl Builder {
             hand_exile_less: None,
             ripple: 0,
             gravestorm: false,
+            copy_per_sacrificed: false,
             splice: None,
             splice_instant_sorcery: false,
             alt_cost: None,
@@ -23718,6 +23726,14 @@ impl Builder {
     #[must_use]
     pub fn gravestorm(mut self) -> Self {
         self.0.gravestorm = true;
+        self
+    }
+
+    /// "When you do, copy this spell for each creature sacrificed this
+    /// way." (`CardDef::copy_per_sacrificed`).
+    #[must_use]
+    pub fn copy_per_sacrificed(mut self) -> Self {
+        self.0.copy_per_sacrificed = true;
         self
     }
 
