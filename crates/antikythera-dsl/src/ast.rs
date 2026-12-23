@@ -1727,6 +1727,10 @@ pub struct Except {
     /// `its not legendary`: the same, worded "it's not legendary" (Ran
     /// and Shaw). Wording only.
     pub its_not: bool,
+    /// `those creatures not legendary`: the same, worded "those creatures
+    /// aren't legendary" (Echoing Equation: a group becoming copies).
+    /// Wording only.
+    pub those_creatures: bool,
     /// `types Artifact`: "it's an artifact in addition to its other types".
     pub types: Vec<antikythera_core::card::CardType>,
     /// `pt 1/1`: "it's a 1/1 ..." (its base power and toughness).
@@ -1777,6 +1781,19 @@ pub struct Except {
     /// `loyalty 1`: "its starting loyalty is 1" (Jace, Mirror Mage; CR
     /// 306.5b).
     pub loyalty: Option<u32>,
+    /// `snow`: "it's snow in addition to its other types" (with
+    /// `legendary`: "it's legendary and snow in addition to its other
+    /// types", Moritte of the Frost).
+    pub snow: bool,
+    /// `pt own`: "its power and toughness are equal to this creature's
+    /// power and toughness" (Hulking Metamorph).
+    pub own_pt: bool,
+    /// `if creature rider`: the creature-only enters-with counters and the
+    /// keywords printed last, together: "and, if it's a creature, it
+    /// enters with two additional +1/+1 counters on it and has changeling"
+    /// (Moritte of the Frost). Wording only: a keyword such as changeling
+    /// does nothing on a noncreature permanent (CR 205.3d).
+    pub creature_rider: bool,
 }
 
 /// What takes an activated ability's cost down (`reduced {1} each Town you
@@ -1894,6 +1911,9 @@ pub struct Cost {
     /// value of that card.", printed after the effects (Soul Foundry; core
     /// `Cost::x_exiled_mv`).
     pub x_exiled_mv: bool,
+    /// `x is exiled card mana value`: the same, worded "X is the mana
+    /// value of the exiled card." (Elite Arcanist). Wording only.
+    pub x_exiled_card: bool,
     /// `uncopyable` (with the restrictions): "This ability can't be
     /// copied." (joined with "X can't be 0": "This ability can't be copied
     /// and X can't be 0.", Gogo, Master of Mimicry).
@@ -3966,6 +3986,14 @@ pub enum Ability {
         players: antikythera_core::card::RulePlayers,
         n: u8,
         filter: Filter,
+    },
+    /// `untap only chosen type [as long as <cond>]`
+    /// (`PlayerStaticKind::UntapChosenType`): "[As long as this artifact is
+    /// untapped, ]each player chooses artifact, creature, or land during
+    /// their untap step. That player can untap only permanents of the
+    /// chosen type this step." (Storage Matrix).
+    UntapChosenType {
+        cond: Option<StaticCond>,
     },
     ActivateRule {
         class: antikythera_core::card::AbilityClass,
@@ -6181,6 +6209,9 @@ pub enum StaticCond {
     Escaped,
     /// Cast with kicker (internal: `kicked with`).
     Kicked,
+    /// `kicked named`: the same, worded by the card's name ("When Jace
+    /// enters, if Jace was kicked, ...", Jace, Mirror Mage). Wording only.
+    KickedNamed,
     /// `bargained`: "this spell was bargained" (an instant or sorcery),
     /// "it was bargained", "it's bargained" (a cost) (CR 702.166b).
     Bargained,
@@ -6433,6 +6464,16 @@ pub enum StaticCond {
     LostLifeLastTurn {
         opponent: bool,
     },
+    /// `had no cards in hand at beginning of this turn` ("you had no cards
+    /// in hand at the beginning of this turn"), `had a card in hand at
+    /// beginning of this turn` ("you had a card in hand", the second
+    /// sentence of Mindstorm Crown).
+    HandAtTurnStart {
+        empty: bool,
+    },
+    /// `not dealt combat damage since your last turn`: "you haven't been
+    /// dealt combat damage since your last turn".
+    NoCombatDamageSinceLastTurn,
     /// `had another creature enter last turn`: "you had another creature
     /// enter the battlefield under your control last turn" (Ephara, God
     /// of the Polis).
@@ -8913,6 +8954,11 @@ pub enum Recipient {
     /// cast a spell that targets one or more creatures" (Storm,
     /// Windrider): the triggering spell's creature targets.
     TriggerSpellCreatures,
+    /// `that targeted artifact or creature`: "that artifact or creature"
+    /// after "Whenever you cast a spell that targets only a single artifact
+    /// or creature you control" (Vesuvan Duplimancy): the triggering
+    /// spell's single target (core `Recipient::TriggerSpellTarget`).
+    TriggerSpellTarget,
     /// `the chosen creatures`: "the chosen creatures" after `choose ...
     /// chosen` (Spry and Mighty): what it chose, still on the battlefield
     /// (`ThoseObjects`).
@@ -12891,6 +12937,13 @@ pub enum Effect {
     /// `target player skips next draw step` ("Target player skips their
     /// next draw step"), `target opponent skips next combat phase`, `...
     /// combat phase this turn`.
+    /// `that player chooses skip draw or main or combat this turn`: "that
+    /// player chooses draw step, main phase, or combat phase. The player
+    /// skips each instance of the chosen step or phase this turn."
+    /// (Fatespinner).
+    ChooseSkipThisTurn {
+        who: Recipient,
+    },
     SkipNext {
         who: Recipient,
         what: antikythera_core::card::SkipWhat,

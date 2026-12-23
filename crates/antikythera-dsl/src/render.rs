@@ -3930,6 +3930,7 @@ impl<'a> Ctx<'a> {
             Recipient::SameCreatures
             | Recipient::CreatedCreatures
             | Recipient::TriggerSpellCreatures => "those creatures".to_string(),
+            Recipient::TriggerSpellTarget => "that artifact or creature".to_string(),
             Recipient::EachExiledThisWay(_, _, false) => "each card exiled this way".to_string(),
             Recipient::EachExiledThisWay(_, _, true) => {
                 "each creature card exiled this way".to_string()
@@ -9327,6 +9328,10 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
     // "he's a legendary 4/4 Human Villain creature in addition to his
     // other types": the supertype joins the added types.
     let legendary_joined = x.legendary && (!x.subtypes.is_empty() || !x.types.is_empty());
+    // "and, if it's a creature, it enters with two additional +1/+1
+    // counters on it and has changeling" (Moritte of the Frost): printed
+    // last.
+    let mut rider = None;
     // "except it enters with an additional +1/+1 counter on it if it's a
     // creature, it enters with an additional loyalty counter on it if
     // it's a planeswalker, and it isn't legendary" (Spark Double): the
@@ -9346,6 +9351,10 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
                 Some((k, rest)) => format!("{k} additional {rest}"),
                 None => c,
             };
+            if x.creature_rider {
+                rider = Some(c);
+                continue;
+            }
             parts.push(format!(
                 "it enters with {c} on it if {}",
                 static_cond_text(cond, card)
@@ -9356,6 +9365,8 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         parts.push(
             if x.the_token {
                 "the token isn't legendary"
+            } else if x.those_creatures {
+                "those creatures aren't legendary"
             } else if x.its_not {
                 "it's not legendary"
             } else if x.if_legendary {
@@ -9371,7 +9382,15 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
     if let Some(n) = x.loyalty {
         parts.push(format!("its starting loyalty is {n}"));
     }
-    if x.legendary && !legendary_joined {
+    // "it's legendary and snow in addition to its other types".
+    if x.snow {
+        parts.push(if x.legendary {
+            "it's legendary and snow in addition to its other types".to_string()
+        } else {
+            "it's snow in addition to its other types".to_string()
+        });
+    }
+    if x.legendary && !legendary_joined && !x.snow {
         parts.push(if x.legendary_addition {
             "it's legendary in addition to its other types".to_string()
         } else {
@@ -9475,6 +9494,17 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         card
     };
     let mut has = Vec::new();
+    if let Some(c) = rider {
+        let kws = if x.keywords.is_empty() {
+            String::new()
+        } else {
+            format!(" and has {}", keywords_list(&x.keywords))
+        };
+        return format!(
+            "{} and, if it's a creature, it enters with {c} on it{kws}",
+            list(&parts)
+        );
+    }
     if !x.keywords.is_empty() && !x.keywords_with {
         has.push(keywords_list(&x.keywords));
     }
@@ -9554,6 +9584,20 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         // "except it's 0/0 and has this ability" (Mimeoplasm, Revered
         // One).
         *second = format!("has {rest}");
+    }
+    // "except it's an artifact creature in addition to its other types,
+    // and its power and toughness are equal to this creature's power and
+    // toughness" (Hulking Metamorph).
+    if x.own_pt {
+        let this = this_ref(card);
+        return if parts.is_empty() {
+            format!("its power and toughness are equal to {this}'s power and toughness")
+        } else {
+            format!(
+                "{}, and its power and toughness are equal to {this}'s power and toughness",
+                list(&parts)
+            )
+        };
     }
     list(&parts)
 }
@@ -12041,6 +12085,23 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "deals damage equal to that creature's power to ...".
             // "put a number of +1/+1 counters equal to that creature's
             // power on this creature".
+            // "Remove a number of loyalty counters equal to that card's
+            // mana value from Jace." (Jace, Mirror Mage).
+            CountStyle::Equal
+                if matches!(e, Effect::RemoveCounters { .. })
+                    && c.text.contains("remove X ")
+                    && c.text.contains(" counters from ") =>
+            {
+                let phrase = count_phrase_in(&count.expr, ctx, false);
+                c.text = c
+                    .text
+                    .replacen("remove X ", "remove a number of ", 1)
+                    .replacen(
+                        " counters from ",
+                        &format!(" counters equal to {phrase} from "),
+                        1,
+                    );
+            }
             CountStyle::EqualBefore if matches!(e, Effect::AddCounters { .. }) => {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
                 c.text = c.text.replacen("put X ", "put a number of ", 1).replacen(
@@ -17738,6 +17799,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::CantBeRegenerated { to } => {
             let s = ctx.subj(*to);
             Clause::with_subject(*to, s, "can't be regenerated this turn".to_string())
+        }
+        // Fatespinner.
+        Effect::ChooseSkipThisTurn { who } => {
+            let s = ctx.subj(*who);
+            Clause::with_subject(
+                *who,
+                s,
+                "chooses draw step, main phase, or combat phase. The player skips each instance of the chosen step or phase this turn".to_string(),
+            )
         }
         // "Creatures don't untap during target player's next untap step."
         Effect::SkipNext {
@@ -29865,6 +29935,27 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     let _ = write!(text, ", except {}", except_text(ctx.card, ctx.current));
                 }
                 return Clause::imperative(text);
+            }
+            // "for as long as this Equipment remains attached to it, you
+            // may have that creature become a copy of another target
+            // creature you control" (Blade of Shared Souls): the duration
+            // first.
+            if let [one] = inner.as_slice()
+                && let [
+                    Effect::BecomeCopy {
+                        of,
+                        except: false,
+                        who,
+                        until: antikythera_core::card::CopyUntil::WhileAttached,
+                    },
+                ] = one.effects.as_slice()
+            {
+                let s = ctx.subj(*who);
+                let o = ctx.obj(*of);
+                return Clause::imperative(format!(
+                    "for as long as {} remains attached to it, you may have {s} become a copy of {o}",
+                    this_ref(ctx.card)
+                ));
             }
             // "you may search your library for an artifact card and reveal
             // it. ... If you search your library this way, shuffle."
@@ -42067,6 +42158,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::Escaped => "it escaped".to_string(),
         StaticCond::Kicked if has_gift(card) => "the gift was promised".to_string(),
         StaticCond::Kicked => "it was kicked".to_string(),
+        StaticCond::KickedNamed => format!("{} was kicked", this_ref(card)),
         StaticCond::NotKicked if has_gift(card) => "the gift wasn't promised".to_string(),
         StaticCond::NotKicked => format!("this {} wasn't kicked", kicked_noun(card)),
         StaticCond::ThatKicked => "that spell was kicked".to_string(),
@@ -43232,6 +43324,15 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             "an opponent was dealt noncombat damage last turn".to_string()
         }
         StaticCond::LostLifeLastTurn { opponent: false } => "you lost life last turn".to_string(),
+        StaticCond::NoCombatDamageSinceLastTurn => {
+            "you haven't been dealt combat damage since your last turn".to_string()
+        }
+        StaticCond::HandAtTurnStart { empty: true } => {
+            "you had no cards in hand at the beginning of this turn".to_string()
+        }
+        // "If you had a card in hand, this artifact deals 1 damage to
+        // you." (Mindstorm Crown): the turn's beginning said before.
+        StaticCond::HandAtTurnStart { empty: false } => "you had a card in hand".to_string(),
         StaticCond::CreatureEnteredLastTurn => {
             "you had another creature enter the battlefield under your control last turn"
                 .to_string()
@@ -43614,7 +43715,9 @@ fn restrictions_text(cost: &Cost, card: &Card) -> String {
         (false, true) => out.push_str(" X can't be 0."),
         (false, false) => {}
     }
-    if cost.x_exiled_mv {
+    if cost.x_exiled_mv && cost.x_exiled_card {
+        out.push_str(" X is the mana value of the exiled card.");
+    } else if cost.x_exiled_mv {
         out.push_str(" X is the mana value of that card.");
     }
     if cost.restrict.is_empty() {
@@ -48767,6 +48870,20 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             from.as_ref()
                 .map_or_else(|| this_ref(card), |filt| filter_phrase(filt, card, true))
         ),
+        Ability::UntapChosenType { cond } => format!(
+            "{}each player chooses artifact, creature, or land during their untap step. That player can untap only permanents of the chosen type this step.",
+            cond.as_ref().map_or_else(String::new, |c| {
+                // "As long as this artifact is untapped, ...": the source
+                // named, not "it".
+                let t = static_cond_text(c, card);
+                let t = match t.strip_prefix("it's ") {
+                    Some(rest) => format!("{} is {rest}", this_ref(card)),
+                    None => t,
+                };
+                format!("As long as {t}, ")
+            })
+        )
+        .replacen("each", if cond.is_some() { "each" } else { "Each" }, 1),
         Ability::UntapLimit {
             players,
             n: most,
@@ -49521,6 +49638,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 K::NoLegendRuleFor { .. } => unreachable!("Ability::NoLegendRuleFor"),
                 K::ActivateRule { .. } => unreachable!("Ability::ActivateRule"),
                 K::UntapLimit { .. } => unreachable!("Ability::UntapLimit"),
+                K::UntapChosenType => unreachable!("Ability::UntapChosenType"),
                 K::Unpreventable { .. } => unreachable!("Ability::Unpreventable"),
                 K::Silence {
                     players,

@@ -1,0 +1,6 @@
+card "Mindstorm Crown" {
+  oracle_id 0ad26c65-bc2c-4aa7-8c5d-e4c8f0629cb7
+  cost {3}
+  type Artifact
+  triggered at beginning of your upkeep: draw 1 card if had no cards in hand at beginning of this turn; if had a card in hand at beginning of this turn, this deals 1 damage to you
+}

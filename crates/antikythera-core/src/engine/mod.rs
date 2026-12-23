@@ -390,6 +390,7 @@ impl Engine {
         // Permanents set up count as controlled since the turn began, so
         // they did not enter this turn either (power-up, CR 702.193a).
         state.turn_started_at = state.next_timestamp;
+        state.record_turn_start_hands();
         state.emit(Event::GameStart {
             starting_player: setup.active_player,
         });
@@ -671,6 +672,8 @@ impl GameState {
             dealt_damage_ever: Vec::new(),
             noncombat_last_turn: 0,
             lost_life_last_turn: 0,
+            hand_empty_at_turn_start: 0,
+            combat_damaged_since_turn: 0,
             creature_entered_last_turn: 0,
             creatures_entered: Vec::new(),
             creatures_entered_last: Vec::new(),
@@ -804,6 +807,7 @@ impl GameState {
                     skip_untap: 0,
                     skip_turns: 0,
                     skip_combat_this_turn: 0,
+                    fate_skip: 0,
                     combat_mana: 0,
                     turn_mana: crate::mana::ManaPool::default(),
                     keep_red_turn: false,
@@ -1123,6 +1127,42 @@ impl GameState {
                         options,
                         labels: Vec::new(),
                     });
+                }
+                Flow::ChoosingUntapType { chosen } => {
+                    let active = self.active_player;
+                    if chosen.len() < self.untap_type_choices()
+                        && let Some(src) = self.untap_type_source()
+                    {
+                        let def = self.objects[src].def;
+                        return StepResult::Decision(Decision {
+                            player: active,
+                            kind: DecisionKind::ChooseOption { def },
+                            options: vec![Choice::Mode(0), Choice::Mode(1), Choice::Mode(2)],
+                            labels: vec![
+                                "artifact".to_string(),
+                                "creature".to_string(),
+                                "land".to_string(),
+                            ],
+                        });
+                    }
+                    // Those without every chosen type stay tapped.
+                    let keep: Vec<ObjId> = self
+                        .permanents_of(active)
+                        .filter(|id| {
+                            self.objects[*id].tapped
+                                && self
+                                    .characteristics(*id)
+                                    .is_some_and(|c| !chosen.iter().all(|t| c.types.contains(*t)))
+                        })
+                        .collect();
+                    if self.next_may_not_untap(active, &[], &keep).is_some() {
+                        self.flow = Flow::ChoosingUntap {
+                            asked: keep.clone(),
+                            keep,
+                        };
+                        continue;
+                    }
+                    self.finish_untap(active, &keep, &keep);
                 }
                 Flow::ChoosingUntap { asked, keep } => {
                     let active = self.active_player;
@@ -2887,6 +2927,16 @@ impl GameState {
                     };
                 }
             }
+            // Storage Matrix: artifact, creature, or land.
+            (Flow::ChoosingUntapType { mut chosen }, Choice::Mode(k)) => {
+                use crate::card::CardType;
+                chosen.push(match k {
+                    0 => CardType::Artifact,
+                    1 => CardType::Creature,
+                    _ => CardType::Land,
+                });
+                self.flow = Flow::ChoosingUntapType { chosen };
+            }
             // "You may choose not to untap this creature": `Accept` keeps it
             // tapped.
             (
@@ -4429,6 +4479,25 @@ impl GameState {
             .or_else(|| self.next_untap_limited(active, asked, keep))
     }
 
+    /// How many "each player chooses artifact, creature, or land during
+    /// their untap step" abilities apply to `active`'s untap step
+    /// (Storage Matrix; `PlayerStaticKind::UntapChosenType`).
+    fn untap_type_choices(&self) -> usize {
+        if self.player_static_sources == 0 {
+            return 0;
+        }
+        self.player_statics_of()
+            .filter(|(_, kind, _)| matches!(kind, crate::card::PlayerStaticKind::UntapChosenType))
+            .count()
+    }
+
+    /// The first source of such an ability, to name the choice.
+    fn untap_type_source(&self) -> Option<ObjId> {
+        self.player_statics_of()
+            .find(|(_, kind, _)| matches!(kind, crate::card::PlayerStaticKind::UntapChosenType))
+            .map(|(_, _, id)| id)
+    }
+
     /// The untap limits on `active`'s untap step (CR 502.3,
     /// `PlayerStaticKind::UntapLimit`): how many, the pooled filter, the
     /// source and its controller.
@@ -4649,6 +4718,12 @@ impl GameState {
                 // CR 502.2, 731.2: day may become night, or night day.
                 if self.desig.day_night != crate::state::DayNight::Neither {
                     self.day_night_check();
+                }
+                // "each player chooses artifact, creature, or land during
+                // their untap step" (Storage Matrix): chosen first.
+                if self.untap_type_choices() > 0 {
+                    self.flow = Flow::ChoosingUntapType { chosen: Vec::new() };
+                    return;
                 }
                 // CR 502.3: "You may choose not to untap this creature
                 // during your untap step": asked first.
@@ -5149,10 +5224,22 @@ impl GameState {
         }
     }
 
+    /// "If you had no cards in hand at the beginning of this turn"
+    /// (Mindstorm Crown): each player's hand as the turn begins.
+    pub(crate) fn record_turn_start_hands(&mut self) {
+        self.hand_empty_at_turn_start = self
+            .players
+            .iter()
+            .enumerate()
+            .filter(|(_, p)| p.hand.is_empty())
+            .fold(0, |a, (i, _)| a | (1 << i.min(7)));
+    }
+
     /// "If it attacked during your last turn": the turn ending is now the
     /// active player's last turn.
     fn record_attacked_last_turn(&mut self) {
         let ending = self.active_player;
+        self.combat_damaged_since_turn &= !(1 << ending.index().min(7));
         self.last_turn_ended_at.retain(|(p, _)| *p != ending);
         self.last_turn_ended_at.push((ending, self.next_timestamp));
         self.attacked_last_turn.retain(|(p, _)| *p != ending);
@@ -5486,6 +5573,25 @@ impl GameState {
                 }
                 next = Step::PostcombatMain;
             }
+            // "The player skips each instance of the chosen step or phase
+            // this turn." (Fatespinner, CR 500.11).
+            let fate = self.players[ap].fate_skip;
+            if fate != 0 {
+                use crate::state::{FATE_SKIP_COMBAT, FATE_SKIP_DRAW, FATE_SKIP_MAIN};
+                loop {
+                    next = match next {
+                        Step::Draw if fate & FATE_SKIP_DRAW != 0 => Step::PrecombatMain,
+                        Step::PrecombatMain if fate & FATE_SKIP_MAIN != 0 => {
+                            Step::BeginningOfCombat
+                        }
+                        Step::BeginningOfCombat if fate & FATE_SKIP_COMBAT != 0 => {
+                            Step::PostcombatMain
+                        }
+                        Step::PostcombatMain if fate & FATE_SKIP_MAIN != 0 => Step::End,
+                        _ => break,
+                    };
+                }
+            }
             self.step = next;
             // "Unblocked attacking Ninjas you control have lifelink"
             // (Throatseeker): an attacker is blocked or unblocked only from
@@ -5578,6 +5684,7 @@ impl GameState {
             self.saddled.clear();
             self.crewed.clear();
             self.turn_started_at = self.next_timestamp;
+            self.record_turn_start_hands();
             self.turn_number += 1;
             self.attacked_this_turn.clear();
             self.attack_bans.clear();
@@ -5602,6 +5709,7 @@ impl GameState {
             self.upkeeps_this_turn = 0;
             for p in &mut self.players {
                 p.skip_combat_this_turn = 0;
+                p.fate_skip = 0;
                 p.keep_red_turn = false;
             }
             let cast = self.turn_log.tally[crate::card::TurnEvent::Cast as usize];

@@ -2901,6 +2901,8 @@ impl Compiler<'_> {
                 colors_exactly: false,
                 loyalty_x: false,
                 loyalty: x.loyalty,
+                snow: x.snow,
+                own_pt: x.own_pt,
             });
         }
         if haunted.is_some() || haunt_spell.is_some() {
@@ -4220,7 +4222,7 @@ impl Compiler<'_> {
                 StaticCondition::happened(TurnEvent::PermanentLeft, TurnWho::You)
             }
             StaticCond::Escaped => StaticCondition::Escaped,
-            StaticCond::Kicked => StaticCondition::Kicked,
+            StaticCond::Kicked | StaticCond::KickedNamed => StaticCondition::Kicked,
             StaticCond::Bargained => StaticCondition::Bargained,
             StaticCond::Teamwork => StaticCondition::Teamwork,
             StaticCond::Beheld => StaticCondition::Beheld,
@@ -4621,6 +4623,10 @@ impl Compiler<'_> {
             StaticCond::NotOwned => StaticCondition::SourceNotOwned,
             StaticCond::OpponentNoncombatLastTurn => StaticCondition::OpponentNoncombatLastTurn,
             StaticCond::CreatureEnteredLastTurn => StaticCondition::CreatureEnteredLastTurn,
+            StaticCond::HandAtTurnStart { empty } => {
+                StaticCondition::HandAtTurnStart { empty: *empty }
+            }
+            StaticCond::NoCombatDamageSinceLastTurn => StaticCondition::NoCombatDamageSinceLastTurn,
             StaticCond::LostLifeLastTurn { opponent } => {
                 StaticCondition::LostLifeLastTurn(if *opponent {
                     TurnWho::Opponent
@@ -5651,6 +5657,7 @@ impl Compiler<'_> {
             Recipient::PlayersDamagedThisWay => CoreRecipient::PlayersDamagedThisWay,
             Recipient::CounteredObjsThisWay => CoreRecipient::CounteredObjsThisWay,
             Recipient::TriggerSpellCreatures => CoreRecipient::TriggerSpellCreatures,
+            Recipient::TriggerSpellTarget => CoreRecipient::TriggerSpellTarget,
             Recipient::Rest => CoreRecipient::Rest,
             Recipient::Declined(d) if d.tense == crate::ast::DeclinedTense::Does => {
                 CoreRecipient::Accepted
@@ -11427,6 +11434,9 @@ impl Compiler<'_> {
                 to: r(*to),
                 all: *all,
             }),
+            Effect::ChooseSkipThisTurn { who } => {
+                out.push(CoreEffect::ChooseSkipThisTurn { who: r(*who) });
+            }
             Effect::SkipNext { who, what, .. } => out.push(CoreEffect::SkipNext {
                 who: r(*who),
                 what: *what,
@@ -14456,6 +14466,16 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                         combat: *combat,
                     },
                     condition: None,
+                }
+            }
+            Ability::UntapChosenType { cond } => {
+                let condition = cond.as_ref().map(|c| {
+                    let c = self.static_cond(c);
+                    self.pool.intern_condition(c)
+                });
+                AbilityDef::PlayerStatic {
+                    kind: antikythera_core::card::PlayerStaticKind::UntapChosenType,
+                    condition,
                 }
             }
             Ability::UntapLimit { players, n, filter } => {

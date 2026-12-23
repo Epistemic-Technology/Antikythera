@@ -3048,6 +3048,7 @@ impl GameState {
                 }
                 if combat {
                     self.log_event(TurnEvent::CombatDamageTaken, p, amount);
+                    self.combat_damaged_since_turn |= 1 << p.index().min(7);
                 }
                 if !combat {
                     self.log_event(TurnEvent::NoncombatDamaged, p, 1);

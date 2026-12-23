@@ -353,6 +353,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
             abilities: x.abilities.iter().map(|a| d.ability(a)).collect(),
             not_legendary: x.not_legendary,
             its_not: false,
+            those_creatures: false,
             types: x.types.iter().collect(),
             pt: x.pt,
             colors: x.colors.iter().collect(),
@@ -370,6 +371,9 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
             keywords_with: false,
             if_legendary: false,
             loyalty: x.loyalty,
+            snow: x.snow,
+            own_pt: x.own_pt,
+            creature_rider: false,
         }),
         except_alt: None,
         mismatch: None,
@@ -895,6 +899,7 @@ impl Decompiler<'_> {
             mana: c.mana.clone(),
             x_not_zero: c.x_not_zero,
             x_exiled_mv: c.x_exiled_mv,
+            x_exiled_card: false,
             uncopyable: c.uncopyable,
             discard_self: c.discard_self,
             per_turn: 0,
@@ -1483,6 +1488,10 @@ impl Decompiler<'_> {
             StaticCondition::ThisOnBattlefield => StaticCond::SourceOnBattlefield,
             StaticCondition::SourceNotOwned => StaticCond::NotOwned,
             StaticCondition::OpponentNoncombatLastTurn => StaticCond::OpponentNoncombatLastTurn,
+            StaticCondition::HandAtTurnStart { empty } => {
+                StaticCond::HandAtTurnStart { empty: *empty }
+            }
+            StaticCondition::NoCombatDamageSinceLastTurn => StaticCond::NoCombatDamageSinceLastTurn,
             StaticCondition::LostLifeLastTurn(who) => StaticCond::LostLifeLastTurn {
                 opponent: *who != TurnWho::You,
             },
@@ -1618,6 +1627,7 @@ impl Decompiler<'_> {
             CoreRecipient::PlayersDamagedThisWay => Recipient::PlayersDamagedThisWay,
             CoreRecipient::CounteredObjsThisWay => Recipient::CounteredObjsThisWay,
             CoreRecipient::TriggerSpellCreatures => Recipient::TriggerSpellCreatures,
+            CoreRecipient::TriggerSpellTarget => Recipient::TriggerSpellTarget,
             CoreRecipient::Rest => Recipient::Rest,
             CoreRecipient::Accepted => Recipient::Declined(crate::ast::Declined {
                 player: true,
@@ -4146,6 +4156,7 @@ impl Decompiler<'_> {
             CoreEffect::CantBeRegenerated { to } => Effect::CantBeRegenerated {
                 to: Self::recipient(*to),
             },
+            CoreEffect::ChooseSkipThisTurn { who } => Effect::ChooseSkipThisTurn { who: r(*who) },
             CoreEffect::SkipNext { who, what } => Effect::SkipNext {
                 who: r(*who),
                 what: *what,
@@ -5445,6 +5456,12 @@ impl Decompiler<'_> {
             } => Ability::CantCastBy {
                 players: *players,
                 filter: self.filter(self.pool.filter(*spells)),
+            },
+            AbilityDef::PlayerStatic {
+                kind: antikythera_core::card::PlayerStaticKind::UntapChosenType,
+                condition,
+            } => Ability::UntapChosenType {
+                cond: condition.map(|c| self.static_cond(self.pool.condition(c))),
             },
             AbilityDef::PlayerStatic {
                 kind: antikythera_core::card::PlayerStaticKind::UntapLimit { players, n, filter },

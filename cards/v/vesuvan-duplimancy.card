@@ -1,0 +1,9 @@
+card "Vesuvan Duplimancy" {
+  oracle_id 6058fab1-9878-42b7-93be-b0a5aa99bd6d
+  cost {3}{U}
+  type Enchantment
+  triggered whenever you cast spell that targets only a single artifact or creature you control: create token copy of that targeted artifact or creature with exceptions
+  except {
+    its not legendary
+  }
+}

@@ -1,0 +1,14 @@
+card "Jace, Mirror Mage" {
+  oracle_id 7ca99e2f-faf2-4301-a0ae-7cb880ba965b
+  cost {1}{U}{U}
+  type Legendary Planeswalker — Jace
+  loyalty 4
+  kicker {2}
+  triggered when this enters if kicked named: create token copy of this planeswalker with exceptions
+  except {
+    its not legendary
+    loyalty 1
+  }
+  loyalty +1: scry 2
+  loyalty 0: draw 1 card and reveal it; remove count equal mana value of that card loyalty counters from this
+}

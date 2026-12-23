@@ -1,0 +1,6 @@
+card "Storage Matrix" {
+  oracle_id 03136fe1-17e2-4b1c-860a-dc6373c8fdb5
+  cost {3}
+  type Artifact
+  untap only chosen type as long as this is untapped
+}
