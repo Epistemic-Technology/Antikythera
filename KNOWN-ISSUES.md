@@ -20,7 +20,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 3. The engine chooses for the player | 11 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
-| 6. Card-language traps | 132 |
+| 6. Card-language traps | 133 |
 | 7. Tools and performance | 55 |
 
 ## 1. Wrong in ordinary play
@@ -1107,6 +1107,10 @@ same wording. The fix is usually for the compiler to refuse the form.
   was put.** Write `delayed that card` (Incandescent Soulstoke).
 - **`it` after an untargeted graveyard put in a spell (`it gains haste`) names
   nothing.** Write `that token`. The compiler should refuse the first form.
+- **`it` after `return this to battlefield` in a graveyard trigger (`it gains
+  haste`) doesn't name the returned card.** Write `this gains haste`, which
+  prints "It" and works (Bloodfeather Phoenix). The gate accepts both forms.
+  Reported by a card agent; no card uses the first form.
 - **`that player may search` in an activated ability after a target that isn't
   "an opponent controls" makes no one search.** Write `controller of that
   target 1 may search` (Arcum Dagsson). The compiler should refuse the first
