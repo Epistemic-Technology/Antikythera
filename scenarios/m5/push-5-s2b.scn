@@ -40,3 +40,35 @@ scenario "Daybreak Coronet: Retether can't put it on a creature with no other Au
   assert graveyard A contains "Daybreak Coronet"
   assert hand A count 0
 }
+
+# ---- Combat ------------------------------------------------------------------
+
+# CR 508.1d: the attack costs of a declaration are paid together, so two
+# Leviathans with three Islands can't both attack (each alone can); the
+# lenient declaration leaves the second out.
+scenario "Leviathan: two can't attack with three Islands" {
+  lenient combat
+  battlefield A: 2 "Leviathan", 3 "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Leviathan", "Leviathan"
+  run_to turn 2 postcombat_main
+  assert life B 10
+  assert battlefield A contains 1 "Island"
+}
+
+scenario "Leviathan: one attacks with three Islands" {
+  battlefield A: 2 "Leviathan", 3 "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Leviathan"
+  run_to turn 2 postcombat_main
+  assert life B 10
+  assert battlefield A contains 1 "Island"
+}
+
+scenario "Leviathan: two attack with four Islands" {
+  battlefield A: 2 "Leviathan", 4 "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Leviathan", "Leviathan"
+  run_to turn 2 postcombat_main
+  assert life B 0
+}

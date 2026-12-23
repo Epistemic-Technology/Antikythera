@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 132 |
+| 2. Wrong in a specific interaction | 131 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -507,11 +507,6 @@ touch the most played cards come first.
 
 ### Combat
 
-- **Two attack costs that draw on the same permanents are judged one at a
-  time.** Two Leviathans with three Islands: each can pay alone, so both may
-  be declared; the second's cost then can't be paid in full and is skipped
-  (`GameState::finish_attackers_with`), where CR 508.1d makes that
-  declaration illegal. Mana attack taxes are summed correctly.
 - **Maximum Carnage's chapter I misses creatures that enter after it
   resolves.** Its ruling: it "affects all creatures until your next turn,
   regardless of whether or not they were on the battlefield at the time the
