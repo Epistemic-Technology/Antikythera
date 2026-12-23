@@ -22657,6 +22657,7 @@ impl P {
             } else {
                 self.play_until()?
             };
+            let free = cast && self.eat_word("free");
             let rider = self.cast_rider()?;
             return Ok(Effect::MayPlayTarget {
                 from_graveyard,
@@ -22666,6 +22667,7 @@ impl P {
                 adventure,
                 owner,
                 remains,
+                free,
                 rider,
             });
         }
@@ -22783,6 +22785,7 @@ impl P {
                 rider.exile_words = 2;
             }
         }
+        rider.bottom = !rider.exile && self.eat_words(&["bottom", "instead"]);
         rider.life = self.eat_words(&["pay", "life"]);
         rider.free_equipment = self.eat_words(&["free", "equipment"]);
         Ok((rider != crate::ast::Rider::default()).then_some(rider))
@@ -23095,7 +23098,10 @@ impl P {
                     return Ok(Effect::ChooseTarget(Recipient::Targets(i, 2)));
                 }
                 if let Recipient::Target(i) = first
-                    && matches!(self.targets.get(i), Some(Target::GraveyardCard { .. }))
+                    && matches!(
+                        self.targets.get(i),
+                        Some(Target::GraveyardCard { .. } | Target::ExileCard { .. })
+                    )
                 {
                     self.chose_card = Some(i);
                 }
@@ -38452,6 +38458,14 @@ impl P {
                     player: false,
                     min: u8::try_from(n).unwrap_or(u8::MAX).max(2),
                 });
+            }
+            // "you attack with exactly two creatures" (Alluring Suitor).
+            if self.eat_words(&["with", "exactly"]) {
+                let n = self.number()?;
+                self.expect_word("creatures")?;
+                return Ok(Trigger::AttacksWithExactly(
+                    u8::try_from(n).unwrap_or(u8::MAX),
+                ));
             }
             let min = if self.eat_word("with") {
                 let n = self.number()?;

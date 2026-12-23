@@ -2094,6 +2094,12 @@ impl GameState {
                 (ok && c.attackers.len() >= usize::from(*min))
                     .then_some((this.then_some(*attacker), Some(w.controller)))
             }
+            (TriggerSpec::AttacksWithExactly(n), Event::Attack { attacker, .. }) => {
+                let c = self.combat.as_ref()?;
+                let ok = c.attackers.first().is_some_and(|a| a.id == *attacker)
+                    && self.objects.get(*attacker)?.controller == w.controller;
+                (ok && c.attackers.len() == usize::from(*n)).then_some((None, Some(w.controller)))
+            }
             // On the source's own attack: the other attackers were
             // declared with it (CR 508.1).
             (TriggerSpec::AttacksWithOthers { filter, min, .. }, Event::Attack { attacker, .. }) => {

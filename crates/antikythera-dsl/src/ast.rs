@@ -60,6 +60,10 @@ pub struct Rider {
     /// `free equipment`: ". You may cast Equipment spells this way without
     /// paying their mana costs" (`CastRider::free_equipment`).
     pub free_equipment: bool,
+    /// `bottom instead`: ". If that spell would be put into a graveyard,
+    /// put it on the bottom of its owner's library instead" (Quintorius,
+    /// Loremaster; `CastRider::bottom`).
+    pub bottom: bool,
 }
 
 /// How a `Rider` words its spending.
@@ -7775,6 +7779,8 @@ pub enum Trigger {
         this: bool,
         min: u8,
     },
+    /// `when you attack with exactly 2 creatures` (Alluring Suitor).
+    AttacksWithExactly(u8),
     /// `whenever you attack with creatures with total power 12 or greater
     /// first time each turn` ("... for the first time each turn": only
     /// once each turn).
@@ -12789,6 +12795,9 @@ pub enum Effect {
         /// the graveyard). Wording only: the permission is for the card
         /// where it is.
         from_graveyard: bool,
+        /// `free`, after the duration: "without paying its mana cost"
+        /// (Quintorius, Loremaster).
+        free: bool,
         rider: Option<Rider>,
     },
     /// `reveal until nonland card` ("reveal cards from the top of your

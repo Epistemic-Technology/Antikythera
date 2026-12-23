@@ -635,12 +635,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A trigger on a creature exploiting.** [1] (`whenever creature you
   control exploits a nontoken creature` exists now.) Cards: Henry Wu, InGen
   Geneticist.
-- **Attack triggers that count attackers.** [1] A trigger or amount that
-  counts attackers or the players and planeswalkers attacked: an exact number,
-  or "whenever you attack with one or more creatures, ... that many". Cards:
-  Alluring Suitor // Deadly Dancer ("exactly two creatures" attack; also "when
-  this creature transforms into Deadly Dancer" and mana kept until end of
-  turn).
 - **"Becomes the target of a spell" with the spell as its object.** [1] The
   trigger's effect acts on the targeting spell (counter it unless, deal damage
   to its controller; a permanent filter's trigger countering "that spell or
@@ -796,10 +790,10 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Optional replacements on a static or a group.** [2] A "you may ...
   instead" on a static replacement or one that covers a group, including the
   choice between two tokens. Cards: Abundance; Jinnie Fay, Jetmir's Second.
-- **A replacement on where a spell goes after it is cast or resolves.** [3]
-  Cards: Quintorius, Loremaster (a spell cast from exile is put elsewhere
-  afterwards); Feather, the Redeemed (exile a spell as it resolves); Soulfire
-  Grand Master (the next time, the spell goes to hand).
+- **A replacement on where a spell goes after it is cast or resolves.** [2]
+  A permission's `bottom instead` is in (Quintorius, Loremaster). Cards:
+  Feather, the Redeemed (exile a spell as it resolves); Soulfire Grand Master
+  (the next time, the spell goes to hand).
 - **Damage replacements from a source filter that can't be named.** [1] "That
   much damage plus N" from "a red or artifact source" or "a Lizard, Mouse,
   Otter, or Raccoon you control" (`replace damage from a Lizard, ...` doesn't
@@ -1037,10 +1031,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Gollum, Scheming Guide; Timesifter; Nashi, Moon Sage's Scion (digging and
   using another player's library); Knowledge Exploitation; Denying Wind;
   Grinning Totem; Jester's Mask; Ransack; Ashnod's Cylix.
-- **Digs, reveals and impulses.** [7] *(wording)* Cards whose dig, reveal or
+- **Digs, reveals and impulses.** [6] *(wording)* Cards whose dig, reveal or
   impulse text renders differently from Oracle. Cards: Mirror-Mad Phantasm;
   Nashi, Moon Sage's Scion; Spell Queller (its owner casting
-  the exiled card); Quintorius, Loremaster; Kamahl's Druidic Vow; Elspeth
+  the exiled card); Kamahl's Druidic Vow; Elspeth
   Resplendent; Goblin Charbelcher.
 - **A dig or search taking one card per kind, cards under several filters, or
   sending the found cards to several destinations.** [13] One card of each

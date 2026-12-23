@@ -14752,6 +14752,11 @@ pub enum TriggerSpec {
     /// at least `min` creatures (with `this`, the source among them)
     /// attack.
     AttacksWith { this: bool, min: u8 },
+    /// "When you attack with exactly two creatures" (Alluring Suitor):
+    /// once per declaration of attackers by the controller, when exactly
+    /// that many creatures attack (CR 508.1m; a creature put onto the
+    /// battlefield attacking didn't attack).
+    AttacksWithExactly(u8),
     /// "Whenever you attack with creatures with total power 12 or
     /// greater" (Desert Were-Worm): once per declaration of attackers by
     /// the controller (CR 508.1m) whose attackers' total power, as
@@ -16125,6 +16130,7 @@ impl TriggerSpec {
             | TriggerSpec::AttacksAlone(_)
             | TriggerSpec::AttacksPlayerAlone(_)
             | TriggerSpec::AttacksWith { .. }
+            | TriggerSpec::AttacksWithExactly(_)
             | TriggerSpec::AttacksWithPower(_)
             | TriggerSpec::PlayerAttacksWith { .. }
             | TriggerSpec::AttacksWithFilter { .. }

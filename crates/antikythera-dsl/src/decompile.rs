@@ -3948,14 +3948,14 @@ impl Decompiler<'_> {
             CoreEffect::MayPlayCard {
                 until,
                 cast,
-                free: false,
+                free,
                 what: Some(w),
                 adventure,
                 rider,
                 owner,
                 more_opponents,
                 ..
-            } => Effect::MayPlayTarget {
+            } if !*free || matches!(w, CoreRecipient::Target(_)) => Effect::MayPlayTarget {
                 what: r(*w),
                 until: *until,
                 cast: *cast,
@@ -3963,6 +3963,7 @@ impl Decompiler<'_> {
                 owner: *owner,
                 remains: false,
                 from_graveyard: false,
+                free: *free,
                 rider: ast_rider(*rider, *more_opponents),
             },
             CoreEffect::MayPlayCard {
@@ -4523,6 +4524,7 @@ impl Decompiler<'_> {
                 this: *this,
                 min: *min,
             },
+            TriggerSpec::AttacksWithExactly(n) => Trigger::AttacksWithExactly(*n),
             TriggerSpec::AttacksUnblocked(o) => Trigger::AttacksUnblocked(self.trigger_obj(o)),
             TriggerSpec::AttacksPlayerUnblocked(o) => {
                 Trigger::AttacksPlayerUnblocked(self.trigger_obj(o))
@@ -6195,5 +6197,6 @@ fn ast_rider(
         waterbend: r.waterbend,
         your_turn: r.your_turn,
         free_equipment: r.free_equipment,
+        bottom: r.bottom,
     })
 }

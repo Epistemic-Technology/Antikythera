@@ -1943,6 +1943,11 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
             _ => ". If that spell would be put into a graveyard, exile it instead",
         });
     }
+    if r.bottom {
+        s.push_str(
+            ". If that spell would be put into a graveyard, put it on the bottom of its owner's library instead",
+        );
+    }
     if r.life {
         s.push_str(
             ". If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost",
@@ -15966,10 +15971,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             owner,
             remains,
             from_graveyard,
+            free,
             rider,
         } => {
             use antikythera_core::card::PlayUntil;
             let tail = rider_words(rider.as_ref(), *owner);
+            // "You may cast that card this turn without paying its mana
+            // cost." (Quintorius, Loremaster).
+            let tail = if *free {
+                format!(" without paying its mana cost{tail}")
+            } else {
+                tail
+            };
             // "For each of those cards, its owner may play it for as long
             // as it remains exiled." (CR 108.3).
             if *owner {
@@ -35534,6 +35547,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         Trigger::AttacksWith { this: false, min } => format!(
             "whenever you attack with {} or more creatures",
             count_words(Num::N(u32::from(*min)), "one")
+        ),
+        Trigger::AttacksWithExactly(n) => format!(
+            "whenever you attack with exactly {} creatures",
+            count_words(Num::N(u32::from(*n)), "one")
         ),
         Trigger::AttacksWithPower { power, first } => format!(
             "whenever you attack with creatures with total power {power} or greater{}",

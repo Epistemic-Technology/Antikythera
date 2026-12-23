@@ -162,3 +162,60 @@ scenario "Kitsune Mystic with one Aura doesn't flip" {
   assert battlefield A contains "Kitsune Mystic"
   assert battlefield A lacks "Autumn-Tail, Kitsune Sage"
 }
+
+# Quintorius, Loremaster: "At the beginning of your end step, exile target
+# noncreature, nonland card from your graveyard. Create a 3/2 red and white
+# Spirit creature token. {1}{R}{W}, {T}, Sacrifice a Spirit: Choose target
+# card exiled with Quintorius. You may cast that card this turn without
+# paying its mana cost. If that spell would be put into a graveyard, put it
+# on the bottom of its owner's library instead."
+scenario "Quintorius exiles a spell at end step, then casts it free and puts it on the bottom" {
+  battlefield A: "Quintorius, Loremaster", 2 "Mountain", "Plains"
+  graveyard A: "Lightning Bolt"
+  library A: "Island", "Island", "Island"
+  turn 1 end A: trigger "Quintorius, Loremaster" targeting "Lightning Bolt"
+  turn 3 A: activate "Quintorius, Loremaster" sacrificing "Spirit" targeting "Lightning Bolt"
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert graveyard A lacks "Lightning Bolt"
+  assert library A contains "Lightning Bolt"
+  assert battlefield A lacks "Spirit"
+}
+
+# Only a card its triggered ability exiled can be chosen.
+scenario "Quintorius can't choose a card exiled some other way" {
+  battlefield A: "Quintorius, Loremaster", 2 "Mountain", "Plains"
+  graveyard A: "Lightning Bolt"
+  exile A: "Shock"
+  library A: "Island", "Island", "Island"
+  turn 1 end A: trigger "Quintorius, Loremaster" targeting "Lightning Bolt"
+  illegal turn 3 A: activate "Quintorius, Loremaster" sacrificing "Spirit" targeting "Shock"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Spirit"
+}
+
+# Alluring Suitor: "When you attack with exactly two creatures, transform
+# this creature." Deadly Dancer: "When this creature transforms into Deadly
+# Dancer, add {R}{R}. Until end of turn, you don't lose this mana as steps
+# and phases end. {R}{R}: This creature and another target creature each
+# get +1/+0 until end of turn."
+scenario "Alluring Suitor transforms when two creatures attack, and the mana lasts the turn" {
+  battlefield A: "Alluring Suitor // Deadly Dancer", "Grizzly Bears"
+  turn 1 A: attack "Alluring Suitor", "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Deadly Dancer" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Deadly Dancer"
+  assert pt "Deadly Dancer" 4 3
+  assert pt "Grizzly Bears" 3 2
+  assert life B 15
+}
+
+scenario "Alluring Suitor doesn't transform when three creatures attack" {
+  battlefield A: "Alluring Suitor // Deadly Dancer", "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Alluring Suitor", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Alluring Suitor"
+  assert battlefield A lacks "Deadly Dancer"
+}

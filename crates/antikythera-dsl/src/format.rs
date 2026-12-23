@@ -2321,9 +2321,10 @@ impl Fmt {
                 owner,
                 remains,
                 from_graveyard,
+                free,
                 rider,
             } => format!(
-                "{}may {} {}{} {}{}",
+                "{}may {} {}{} {}{}{}",
                 if *owner { "owner " } else { "" },
                 if *cast { "cast" } else { "play" },
                 self.recipient(*what, t),
@@ -2348,6 +2349,7 @@ impl Fmt {
                     antikythera_core::card::PlayUntil::LoreCounterTurns => "lore turns",
                     antikythera_core::card::PlayUntil::DuringYourNextTurn => "during next turn",
                 },
+                if *free { " free" } else { "" },
                 rider_text(rider.as_ref()),
             ),
             Effect::MayPlayCard {
@@ -8239,6 +8241,9 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
             _ => " exile instead",
         });
     }
+    if r.bottom {
+        s.push_str(" bottom instead");
+    }
     if r.life {
         s.push_str(" pay life");
     }
@@ -12039,6 +12044,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::AttacksWith { this: false, min } => {
             format!("whenever you attack with {min} or more creatures")
         }
+        Trigger::AttacksWithExactly(n) => format!("whenever you attack with exactly {n} creatures"),
         Trigger::AttacksWithPower { power, first } => format!(
             "whenever you attack with creatures with total power {power} or greater{}",
             if *first { " first time each turn" } else { "" }

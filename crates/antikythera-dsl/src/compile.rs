@@ -10884,11 +10884,12 @@ impl Compiler<'_> {
                 adventure,
                 owner,
                 rider,
+                free,
                 ..
             } => out.push(CoreEffect::MayPlayCard {
                 until: *until,
                 cast: *cast,
-                free: false,
+                free: *free,
                 what: Some(r(*what)),
                 adventure: *adventure,
                 rider: core_rider(rider.as_ref()),
@@ -12037,6 +12038,7 @@ impl Compiler<'_> {
                 this: *this,
                 min: *min,
             },
+            Trigger::AttacksWithExactly(n) => TriggerSpec::AttacksWithExactly(*n),
             Trigger::AttacksWithPower { power, .. } => TriggerSpec::AttacksWithPower(*power),
             Trigger::AttacksUnblocked(o) => TriggerSpec::AttacksUnblocked(self.trigger_obj(o)),
             Trigger::AttacksPlayerUnblocked(o) => {
@@ -18058,7 +18060,7 @@ fn core_rider(rider: Option<&crate::ast::Rider>) -> antikythera_core::card::Cast
             more: r.more,
             exile: r.exile,
             life: r.life,
-            bottom: false,
+            bottom: r.bottom,
             land_tapped: r.land_tapped,
             waterbend: r.waterbend,
             your_turn: r.your_turn,
