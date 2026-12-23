@@ -48,15 +48,6 @@ scenario "portent of calamity: the type question answered by its number" {
   assert hand A contains "Grizzly Bears"
 }
 
-scenario "stoic angel: the player keeps a creature tapped through the may question" {
-  battlefield A: "Grizzly Bears" tapped, "Hill Giant" tapped
-  battlefield B: "Stoic Angel"
-  turn 1 untap A: accept "Grizzly Bears"
-  run_to turn 1 upkeep
-  assert tapped "Grizzly Bears"
-  assert untapped "Hill Giant"
-}
-
 scenario "multiversal passage: island chosen, life paid, untapped" {
   hand A: "Multiversal Passage"
   start turn 1 A precombat_main

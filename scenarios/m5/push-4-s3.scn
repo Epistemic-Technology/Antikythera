@@ -119,3 +119,22 @@ scenario "Pact of Negation: unasked, the player pays" {
   assert tapped all "Island"
   assert graveyard B contains "Grizzly Bears"
 }
+
+# Stoic Angel: "Players can't untap more than one creature during their
+# untap steps." The player chooses which (CR 502.3).
+scenario "Stoic Angel: the player chooses which creature untaps" {
+  battlefield A: "Grizzly Bears" tapped, "Hill Giant" tapped
+  battlefield B: "Stoic Angel"
+  turn 1 untap A: choose "Hill Giant"
+  run_to turn 1 upkeep
+  assert tapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+}
+
+scenario "Stoic Angel: unasked, the first creature untaps" {
+  battlefield A: "Grizzly Bears" tapped, "Hill Giant" tapped
+  battlefield B: "Stoic Angel"
+  run_to turn 1 upkeep
+  assert untapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+}

@@ -1,7 +1,7 @@
 # Untap limits (CR 502.3, `PlayerStaticKind::UntapLimit`): "Players can't
 # untap more than one creature during their untap steps." The active
-# player chooses which untap: `accept` keeps a permanent tapped, and once
-# no more may untap the rest stay tapped. Unscripted, the first untaps.
+# player chooses which untap (`choose "Hill Giant"`, one question for each
+# that may untap); the rest stay tapped. Unscripted, the first untaps.
 
 scenario "Stoic Angel: only one creature untaps" {
   battlefield A: "Grizzly Bears" tapped, "Hill Giant" tapped, "Forest" tapped
@@ -15,7 +15,7 @@ scenario "Stoic Angel: only one creature untaps" {
 scenario "Stoic Angel: the player picks the one that untaps" {
   battlefield A: "Grizzly Bears" tapped, "Hill Giant" tapped
   battlefield B: "Stoic Angel"
-  turn 1 untap A: accept "Grizzly Bears"
+  turn 1 untap A: choose "Hill Giant"
   run_to turn 1 upkeep
   assert tapped "Grizzly Bears"
   assert untapped "Hill Giant"

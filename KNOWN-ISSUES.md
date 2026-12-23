@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 189 |
-| 3. The engine chooses for the player | 46 |
+| 3. The engine chooses for the player | 45 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -1059,10 +1059,6 @@ hand first.
   mode 2" (`DecisionKind::ChooseOption`, `Mode(i)` indexing the card's types
   in `CardType` order); the options should name the types, as the color
   question does. `scenarios/unconfirmed/choices-open.scn`.
-- **Untap limits ask through the "you may" decision.** Stoic Angel and Dovin
-  Baan's emblem ask "You may choose not to untap" for each permanent where
-  the player is choosing which one untaps. Every outcome can be reached.
-  `scenarios/unconfirmed/choices-open.scn`.
 - **Multiversal Passage asks for the life payment before the land type.** Its
   text chooses the type first. The result is the same.
   `scenarios/unconfirmed/choices-open.scn`.

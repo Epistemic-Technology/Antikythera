@@ -68,19 +68,6 @@ scenario "portent of calamity asks which type an artifact creature counts as by 
   assert hand A contains "Grizzly Bears"
 }
 
-# CR 502.3: the player chooses which creature untaps. The engine asks
-# "you may choose not to untap" per permanent instead (accept keeps it
-# tapped), so naming the one to untap answers nothing.
-scenario "stoic angel: the player chooses which creature untaps" {
-  skip "Untap limits ask through the \"you may\" decision. (KNOWN-ISSUES.md)"
-  battlefield A: "Grizzly Bears" tapped, "Hill Giant" tapped
-  battlefield B: "Stoic Angel"
-  turn 1 untap A: choose "Hill Giant"
-  run_to turn 1 upkeep
-  assert tapped "Grizzly Bears"
-  assert untapped "Hill Giant"
-}
-
 # "As this land enters, choose a basic land type. Then you may pay 2
 # life." The queued answers are taken in decision order: the type first.
 # The engine asks the life payment first, so "Island" can't answer it, the
