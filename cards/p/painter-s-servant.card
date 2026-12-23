@@ -1,0 +1,8 @@
+card "Painter's Servant" {
+  oracle_id baf93873-35e6-4bf2-bdcc-78a5206422fb
+  cost {2}
+  type Artifact Creature — Scarecrow
+  pt 1/3
+  as this enters choose color
+  static all permanent: add color chosen, every zone
+}

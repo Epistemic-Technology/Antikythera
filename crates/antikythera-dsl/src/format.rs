@@ -645,6 +645,12 @@ impl Fmt {
             Recipient::SourceAndTarget(a) => {
                 format!("this and {}", self.recipient(Recipient::Target(a), targets))
             }
+            Recipient::SourceAndTargets(a, n) => {
+                format!(
+                    "this and {}",
+                    self.recipient(Recipient::Targets(a, n), targets)
+                )
+            }
             Recipient::SourceAnd(g) => {
                 format!("this and {}", self.recipient(Recipient::Group(g), targets))
             }
@@ -2318,9 +2324,10 @@ impl Fmt {
                 owner,
                 remains,
                 from_graveyard,
+                free,
                 rider,
             } => format!(
-                "{}may {} {}{} {}{}",
+                "{}may {} {}{} {}{}{}",
                 if *owner { "owner " } else { "" },
                 if *cast { "cast" } else { "play" },
                 self.recipient(*what, t),
@@ -2345,6 +2352,7 @@ impl Fmt {
                     antikythera_core::card::PlayUntil::LoreCounterTurns => "lore turns",
                     antikythera_core::card::PlayUntil::DuringYourNextTurn => "during next turn",
                 },
+                if *free { " free" } else { "" },
                 rider_text(rider.as_ref()),
             ),
             Effect::MayPlayCard {
@@ -4548,10 +4556,22 @@ impl Fmt {
                 self.recipient(*to, t)
             ),
             Effect::Unattach { what } => format!("unattach {}", self.recipient(*what, t)),
-            Effect::ReattachSameController { what, auras_on } => format!(
-                "attach {}{} to another permanent with same controller",
+            Effect::ReattachSameController {
+                what,
+                auras_on,
+                any_creature,
+                any_permanent,
+            } => format!(
+                "attach {}{} to another {}",
                 if *auras_on { "auras of " } else { "" },
-                self.recipient(*what, t)
+                self.recipient(*what, t),
+                if *any_creature {
+                    "creature"
+                } else if *any_permanent {
+                    "permanent"
+                } else {
+                    "permanent with same controller"
+                }
             ),
             Effect::CreateToken {
                 token,
@@ -8246,6 +8266,9 @@ fn rider_text(rider: Option<&crate::ast::Rider>) -> String {
             _ => " exile instead",
         });
     }
+    if r.bottom {
+        s.push_str(" bottom instead");
+    }
     if r.life {
         s.push_str(" pay life");
     }
@@ -8955,6 +8978,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ItsSymbols(c) => {
             format!("its {} mana symbols", crate::render::color_name(*c))
         }
+        CountExpr::NamedLikeIt(f) => format!("same name as it {}", filter(f)),
         CountExpr::SharesTypeWithIt {
             filter: f,
             at_least_one,
@@ -10683,7 +10707,19 @@ fn filter_one(f: &Filter) -> String {
     }
     // Likewise its own filter.
     if let Some(g) = &f.name_unlike {
-        words.push(format!("that doesn't have same name as {}", filter(g)));
+        // `... or creature card in your graveyard` (Guardian Project).
+        let mut h = (**g).clone();
+        match h.or.take() {
+            Some(mut alt) if alt.status.in_graveyard => {
+                alt.status.in_graveyard = false;
+                words.push(format!(
+                    "that doesn't have same name as {} or {} card in your graveyard",
+                    filter(&h),
+                    filter(&alt)
+                ));
+            }
+            _ => words.push(format!("that doesn't have same name as {}", filter(g))),
+        }
     }
     if let Some(g) = &f.name_like {
         let mut h = (**g).clone();
@@ -12049,6 +12085,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::AttacksWith { this: false, min } => {
             format!("whenever you attack with {min} or more creatures")
         }
+        Trigger::AttacksWithExactly(n) => format!("whenever you attack with exactly {n} creatures"),
         Trigger::AttacksWithPower { power, first } => format!(
             "whenever you attack with creatures with total power {power} or greater{}",
             if *first { " first time each turn" } else { "" }
@@ -13533,6 +13570,8 @@ fn modification(m: &Mod) -> String {
         } => format!("{power:+}/{toughness:+} {}", num(*count)),
         Mod::SwitchPt => "switch pt".to_string(),
         Mod::ChosenColor => "set color chosen".to_string(),
+        Mod::AddChosenColor => "add color chosen".to_string(),
+        Mod::EveryZoneToo => "every zone".to_string(),
         Mod::ProtectionFromChosen => "has protection from chosen color".to_string(),
         Mod::ProtectionFromChosenQuality => "has protection from chosen quality".to_string(),
         Mod::ProtectionFromOtherNumbers => {
@@ -15293,6 +15332,21 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                                 " if it {}",
                                 rel.strip_prefix("that ").unwrap_or(&rel)
                             );
+                        }
+                        crate::ast::ItIs::Filter(f)
+                            if f.name_unlike.is_some()
+                                && **f
+                                    == (crate::ast::Filter {
+                                        name_unlike: f.name_unlike.clone(),
+                                        ..crate::ast::Filter::default()
+                                    }) =>
+                        {
+                            // `filter` prints the relation after a noun.
+                            let text = filter(f);
+                            let rel = text
+                                .find("that doesn't have")
+                                .map_or(text.as_str(), |i| &text[i + "that ".len()..]);
+                            let _ = write!(head, " if it {rel}");
                         }
                         crate::ast::ItIs::Filter(f) => {
                             let _ = write!(head, " if it's {}", filter(f));

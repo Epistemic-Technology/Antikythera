@@ -1,0 +1,262 @@
+# Modern cards from the triggered, replacement, targets and counters
+# backlogs (push-5-c).
+
+# Mirror Box: "The 'legend rule' doesn't apply to permanents you control.
+# Each legendary creature you control gets +1/+1. Each nontoken creature you
+# control gets +1/+1 for each other creature you control with the same name
+# as that creature."
+scenario "Mirror Box keeps two legends and pumps creatures by their namesakes" {
+  battlefield A: "Mirror Box", 2 "Isamaru, Hound of Konda", 3 "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Isamaru, Hound of Konda"
+  assert pt all "Isamaru, Hound of Konda" 4 4
+  assert pt all "Grizzly Bears" 4 4
+  assert pt "Hill Giant" 3 3
+}
+
+# Ruling: a token gets no bonus from the last ability, but a token copy of
+# a nontoken creature counts for it. An opponent's creature of that name
+# doesn't count.
+scenario "Mirror Box: a token copy counts for the original but gets nothing itself" {
+  battlefield A: "Mirror Box", "Grizzly Bears", 3 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Cackling Counterpart"
+  turn 1 A: cast "Cackling Counterpart" targeting A "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert pt any A "Grizzly Bears" 3 3
+  assert pt any A "Grizzly Bears" 2 2
+  assert pt B "Grizzly Bears" 2 2
+}
+
+# Guardian Project: "Whenever a nontoken creature you control enters, if it
+# doesn't have the same name as another creature you control or a creature
+# card in your graveyard, draw a card."
+scenario "Guardian Project draws for a creature of a new name" {
+  battlefield A: "Guardian Project", "Grizzly Bears", 4 "Mountain"
+  library A: "Island", "Island"
+  hand A: "Hill Giant"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Guardian Project doesn't draw when a creature you control has the name" {
+  battlefield A: "Guardian Project", "Grizzly Bears", 2 "Forest"
+  library A: "Island", "Island"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "Guardian Project doesn't draw when a creature card in your graveyard has the name" {
+  battlefield A: "Guardian Project", 2 "Forest"
+  graveyard A: "Grizzly Bears"
+  library A: "Island", "Island"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+# An opponent's creature of that name doesn't stop it, nor does a token.
+scenario "Guardian Project: an opponent's namesake doesn't count, and a token draws nothing" {
+  battlefield A: "Guardian Project", 2 "Forest", 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  library A: "Island", "Island", "Island"
+  hand A: "Grizzly Bears", "Raise the Alarm"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
+
+# Painter's Servant: "As this creature enters, choose a color. All cards
+# that aren't on the battlefield, spells, and permanents are the chosen
+# color in addition to their other colors."
+scenario "Painter's Servant makes permanents the chosen color too" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Painter's Servant", "Red Elemental Blast"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose blue
+  turn 1 A: wait
+  turn 1 A: cast "Red Elemental Blast" mode 2 targeting B "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert is "Painter's Servant" blue
+}
+
+# An opponent's spell is the chosen color too.
+scenario "Painter's Servant makes an opponent's spell the chosen color" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Mountain"
+  library B: "Island", "Island"
+  hand B: "Lightning Bolt"
+  hand A: "Painter's Servant", "Red Elemental Blast"
+  turn 1 A: cast "Painter's Servant"
+  turn 1 A: choose blue
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: cast "Red Elemental Blast" mode 1 targeting "Lightning Bolt"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Lightning Bolt"
+}
+
+# Serene Remembrance: "Shuffle Serene Remembrance and up to three target
+# cards from a single graveyard into their owners' libraries."
+scenario "Serene Remembrance shuffles itself and three cards from a graveyard into libraries" {
+  battlefield A: "Forest"
+  graveyard B: "Grizzly Bears", "Hill Giant", "Lightning Bolt", "Shock"
+  hand A: "Serene Remembrance"
+  turn 1 A: cast "Serene Remembrance" targeting "Grizzly Bears", "Hill Giant", "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert graveyard B lacks "Grizzly Bears"
+  assert graveyard B lacks "Hill Giant"
+  assert graveyard B lacks "Lightning Bolt"
+  assert graveyard B contains "Shock"
+  assert library B contains "Hill Giant"
+  assert graveyard A lacks "Serene Remembrance"
+  assert library A contains "Serene Remembrance"
+}
+
+# Ruling: with no targets it shuffles only itself.
+scenario "Serene Remembrance with no targets shuffles itself into its owner's library" {
+  battlefield A: "Forest"
+  hand A: "Serene Remembrance"
+  turn 1 A: cast "Serene Remembrance"
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Serene Remembrance"
+  assert library A contains "Serene Remembrance"
+}
+
+# The targets must share a graveyard.
+scenario "Serene Remembrance can't target cards in two graveyards" {
+  battlefield A: "Forest"
+  graveyard A: "Hill Giant"
+  graveyard B: "Grizzly Bears"
+  hand A: "Serene Remembrance"
+  illegal turn 1 A: cast "Serene Remembrance" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+# Kitsune Mystic: "At the beginning of the end step, if this creature is
+# enchanted by two or more Auras, flip it." Autumn-Tail: "{1}: Attach target
+# Aura attached to a creature to another creature."
+scenario "Kitsune Mystic flips with two Auras and moves an Aura to another creature" {
+  battlefield A: "Kitsune Mystic // Autumn-Tail, Kitsune Sage", "Holy Strength" on "Kitsune Mystic", "Unholy Strength" on "Kitsune Mystic", 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  turn 2 A: activate "Autumn-Tail, Kitsune Sage" targeting "Unholy Strength"
+  run_to turn 2 end
+  assert battlefield A contains "Autumn-Tail, Kitsune Sage"
+  assert attached "Unholy Strength" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 4 3
+}
+
+scenario "Kitsune Mystic with one Aura doesn't flip" {
+  battlefield A: "Kitsune Mystic // Autumn-Tail, Kitsune Sage", "Holy Strength" on "Kitsune Mystic"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Kitsune Mystic"
+  assert battlefield A lacks "Autumn-Tail, Kitsune Sage"
+}
+
+# Quintorius, Loremaster: "At the beginning of your end step, exile target
+# noncreature, nonland card from your graveyard. Create a 3/2 red and white
+# Spirit creature token. {1}{R}{W}, {T}, Sacrifice a Spirit: Choose target
+# card exiled with Quintorius. You may cast that card this turn without
+# paying its mana cost. If that spell would be put into a graveyard, put it
+# on the bottom of its owner's library instead."
+scenario "Quintorius exiles a spell at end step, then casts it free and puts it on the bottom" {
+  battlefield A: "Quintorius, Loremaster", 2 "Mountain", "Plains"
+  graveyard A: "Lightning Bolt"
+  library A: "Island", "Island", "Island"
+  turn 1 end A: trigger "Quintorius, Loremaster" targeting "Lightning Bolt"
+  turn 3 A: activate "Quintorius, Loremaster" sacrificing "Spirit" targeting "Lightning Bolt"
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert graveyard A lacks "Lightning Bolt"
+  assert library A contains "Lightning Bolt"
+  assert battlefield A lacks "Spirit"
+}
+
+# Only a card its triggered ability exiled can be chosen.
+scenario "Quintorius can't choose a card exiled some other way" {
+  battlefield A: "Quintorius, Loremaster", 2 "Mountain", "Plains"
+  graveyard A: "Lightning Bolt"
+  exile A: "Shock"
+  library A: "Island", "Island", "Island"
+  turn 1 end A: trigger "Quintorius, Loremaster" targeting "Lightning Bolt"
+  illegal turn 3 A: activate "Quintorius, Loremaster" sacrificing "Spirit" targeting "Shock"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Spirit"
+}
+
+# Alluring Suitor: "When you attack with exactly two creatures, transform
+# this creature." Deadly Dancer: "When this creature transforms into Deadly
+# Dancer, add {R}{R}. Until end of turn, you don't lose this mana as steps
+# and phases end. {R}{R}: This creature and another target creature each
+# get +1/+0 until end of turn."
+scenario "Alluring Suitor transforms when two creatures attack, and the mana lasts the turn" {
+  battlefield A: "Alluring Suitor // Deadly Dancer", "Grizzly Bears"
+  turn 1 A: attack "Alluring Suitor", "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Deadly Dancer" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Deadly Dancer"
+  assert pt "Deadly Dancer" 4 3
+  assert pt "Grizzly Bears" 3 2
+  assert life B 15
+}
+
+scenario "Alluring Suitor doesn't transform when three creatures attack" {
+  battlefield A: "Alluring Suitor // Deadly Dancer", "Grizzly Bears", "Hill Giant"
+  turn 1 A: attack "Alluring Suitor", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains "Alluring Suitor"
+  assert battlefield A lacks "Deadly Dancer"
+}
+
+# Ashnod's Intervention: "Until end of turn, target creature gets +2/+0 and
+# gains 'When this creature dies or is put into exile from the battlefield,
+# return it to its owner's hand.'"
+scenario "Ashnod's Intervention returns the creature to hand when it dies" {
+  battlefield A: "Grizzly Bears", "Swamp", "Mountain"
+  hand A: "Ashnod's Intervention", "Lightning Bolt"
+  turn 1 A: cast "Ashnod's Intervention" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+}
+
+scenario "Ashnod's Intervention returns the creature to hand when it is exiled" {
+  battlefield A: "Grizzly Bears", "Swamp"
+  battlefield B: "Plains"
+  hand A: "Ashnod's Intervention"
+  hand B: "Swords to Plowshares"
+  turn 1 A: cast "Ashnod's Intervention" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Swords to Plowshares" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert exile A lacks "Grizzly Bears"
+}
+
+# Aura Graft: "Gain control of target Aura that's attached to a permanent.
+# Attach it to another permanent it can enchant."
+scenario "Aura Graft takes an Aura and moves it to a permanent it can enchant" {
+  battlefield A: "Grizzly Bears", 2 "Island"
+  battlefield B: "Hill Giant", "Rancor" on "Hill Giant"
+  hand A: "Aura Graft"
+  turn 1 A: cast "Aura Graft" targeting "Rancor"
+  run_to turn 1 postcombat_main
+  assert attached "Rancor" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 4 2
+  assert pt "Hill Giant" 3 3
+  assert battlefield A contains "Rancor"
+}

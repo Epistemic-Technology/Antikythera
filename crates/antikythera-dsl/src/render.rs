@@ -1943,6 +1943,11 @@ fn rider_words(rider: Option<&crate::ast::Rider>, plural: bool) -> String {
             _ => ". If that spell would be put into a graveyard, exile it instead",
         });
     }
+    if r.bottom {
+        s.push_str(
+            ". If that spell would be put into a graveyard, put it on the bottom of its owner's library instead",
+        );
+    }
     if r.life {
         s.push_str(
             ". If you cast a spell this way, pay life equal to its mana value rather than pay its mana cost",
@@ -3852,6 +3857,12 @@ impl<'a> Ctx<'a> {
             Recipient::SourceAndTarget(a) => {
                 let first = self.obj(Recipient::Source);
                 format!("{first} and {}", self.obj(Recipient::Target(a)))
+            }
+            // "Shuffle Serene Remembrance and up to three target cards
+            // from a single graveyard ..."
+            Recipient::SourceAndTargets(a, n) => {
+                let first = self.obj(Recipient::Source);
+                format!("{first} and {}", self.obj(Recipient::Targets(a, n)))
             }
             Recipient::SourceAnd(g) => {
                 let first = self.obj(Recipient::Source);
@@ -6388,6 +6399,10 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
                 " that's attached to a creature"
             });
         }
+        // "target Aura that's attached to a permanent" (Aura Graft).
+        Some(antikythera_core::card::OnHost::Permanent) if f.that_are && !plural_form => {
+            s.push_str(" that's attached to a permanent");
+        }
         Some(antikythera_core::card::OnHost::Creature) if plural_form => {
             s.push_str(" attached to creatures");
         }
@@ -6780,7 +6795,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             } else {
                 "doesn't have"
             },
-            with_article(&filter_phrase(g, card, false))
+            name_unlike_phrase(g, card)
         );
     }
     // "a legendary card with the same name as a legendary permanent you
@@ -6911,6 +6926,25 @@ fn bound_phrase(b: antikythera_core::card::StatBound, card: &Card) -> String {
 
 /// What a `with same name as` filter names: "a legendary permanent you
 /// control", "a card in your graveyard" (`StatusQuals::in_graveyard`).
+/// The object after "that doesn't have the same name as": "another
+/// creature you control", or "another creature you control or a creature
+/// card in your graveyard" (Guardian Project) when the last alternative
+/// is in the graveyard.
+fn name_unlike_phrase(g: &Filter, card: &Card) -> String {
+    if let Some(alt) = g.or.as_deref()
+        && alt.status.in_graveyard
+    {
+        let mut h = g.clone();
+        h.or = None;
+        return format!(
+            "{} or {}",
+            with_article(&filter_phrase(&h, card, false)),
+            name_like_phrase(alt, card)
+        );
+    }
+    with_article(&filter_phrase(g, card, false))
+}
+
 fn name_like_phrase(g: &Filter, card: &Card) -> String {
     if !g.status.in_graveyard {
         return with_article(&filter_phrase(g, card, false));
@@ -10619,6 +10653,12 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         ),
         // "for each other creature on the battlefield that shares at least
         // one creature type with it" (Coat of Arms).
+        // "for each other creature you control with the same name as that
+        // creature" (Mirror Box).
+        CountExpr::NamedLikeIt(f) => {
+            let inner = count_phrase(&CountExpr::Permanents(f.clone()), card, each);
+            return format!("{inner} with the same name as that creature");
+        }
         CountExpr::SharesTypeWithIt {
             filter: f,
             at_least_one,
@@ -15959,10 +15999,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             owner,
             remains,
             from_graveyard,
+            free,
             rider,
         } => {
             use antikythera_core::card::PlayUntil;
             let tail = rider_words(rider.as_ref(), *owner);
+            // "You may cast that card this turn without paying its mana
+            // cost." (Quintorius, Loremaster).
+            let tail = if *free {
+                format!(" without paying its mana cost{tail}")
+            } else {
+                tail
+            };
             // "For each of those cards, its owner may play it for as long
             // as it remains exiled." (CR 108.3).
             if *owner {
@@ -21593,14 +21641,26 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // names what they're attached to).
         // "attach all Auras enchanting target permanent to another
         // permanent with the same controller" (Glamer Spinners).
-        Effect::ReattachSameController { what, auras_on } => Clause::imperative(format!(
-            "attach {}{} to another permanent with the same controller",
+        Effect::ReattachSameController {
+            what,
+            auras_on,
+            any_creature,
+            any_permanent,
+        } => Clause::imperative(format!(
+            "attach {}{} to another {}",
             if *auras_on {
                 "all Auras enchanting "
             } else {
                 ""
             },
-            ctx.obj(*what)
+            ctx.obj(*what),
+            if *any_creature {
+                "creature"
+            } else if *any_permanent {
+                "permanent it can enchant"
+            } else {
+                "permanent with the same controller"
+            }
         )),
         Effect::Unattach { what } => {
             let w = ctx.obj(*what).replacen(" attached to ", " from ", 1);
@@ -23037,7 +23097,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // counter on it into their owners' libraries."
             if *wording == W::Put
                 && *place == P::Shuffle
-                && matches!(what, Recipient::SourceAndTarget(_))
+                && matches!(
+                    what,
+                    Recipient::SourceAndTarget(_) | Recipient::SourceAndTargets(..)
+                )
             {
                 let o = ctx.obj(*what);
                 return Clause::imperative(format!("shuffle {o} into their owners' libraries"));
@@ -35572,6 +35635,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "whenever you attack with {} or more creatures",
             count_words(Num::N(u32::from(*min)), "one")
         ),
+        Trigger::AttacksWithExactly(n) => format!(
+            "whenever you attack with exactly {} creatures",
+            count_words(Num::N(u32::from(*n)), "one")
+        ),
         Trigger::AttacksWithPower { power, first } => format!(
             "whenever you attack with creatures with total power {power} or greater{}",
             if *first {
@@ -39537,6 +39604,12 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
             String::new()
         }
         Mod::ChosenColor => format!("{} the chosen color", v("is", "are")),
+        Mod::AddChosenColor => format!(
+            "{} the chosen color in addition to {} other colors",
+            v("is", "are"),
+            v("its", "their")
+        ),
+        Mod::EveryZoneToo => String::new(),
         Mod::ProtectionFromChosen => {
             format!("{} protection from the chosen color", v("has", "have"))
         }
@@ -39688,6 +39761,16 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             .strip_prefix("the chosen type")
             .map_or(pred.clone(), |r| format!("the chosen creature type{r}"));
         return format!("Each {noun} card in your graveyard has {pred}.");
+    }
+    // "All cards that aren't on the battlefield, spells, and permanents
+    // are the chosen color in addition to their other colors." (Painter's
+    // Servant).
+    if let [rest @ .., Mod::EveryZoneToo] = mods
+        && !rest.is_empty()
+    {
+        let head = static_text(filter, rest, card, lookup);
+        let pred = head.strip_prefix("All permanents ").unwrap_or(&head);
+        return format!("All cards that aren't on the battlefield, spells, and permanents {pred}");
     }
     if let [rest @ .., Mod::OffBattlefieldToo] = mods
         && !rest.is_empty()
@@ -41702,6 +41785,21 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                         "it devoured {}",
                         with_article(&filter_phrase(f, card, false))
                     )
+                }
+                // "this creature is enchanted by two or more Auras"
+                // (Kitsune Mystic): `count 2 each Aura attached to this`.
+                CountExpr::Permanents(f)
+                    if *n >= 2
+                        && f.attached_to == Some(crate::ast::AttachedRef::Source)
+                        && f.subtypes == ["Aura"]
+                        && *f
+                            == (Filter {
+                                subtypes: f.subtypes.clone(),
+                                attached_to: f.attached_to,
+                                ..Filter::default()
+                            }) =>
+                {
+                    format!("{} is enchanted by {} Auras", this_ref(card), or_more(*n))
                 }
                 // "its controller has seven or more cards in their
                 // graveyard" (So Tiny): the enchanted creature's.
@@ -45755,6 +45853,23 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                             }) =>
                     {
                         out.push_str(", if it has mutate");
+                    }
+                    // "if it doesn't have the same name as another
+                    // creature you control or a creature card in your
+                    // graveyard" (Guardian Project).
+                    crate::ast::ItIs::Filter(f)
+                        if f.name_unlike.is_some()
+                            && **f
+                                == (Filter {
+                                    name_unlike: f.name_unlike.clone(),
+                                    ..Filter::default()
+                                }) =>
+                    {
+                        let _ = write!(
+                            out,
+                            ", if it doesn't have the same name as {}",
+                            name_unlike_phrase(f.name_unlike.as_deref().expect("matched"), card)
+                        );
                     }
                     crate::ast::ItIs::Filter(f) => {
                         let _ = write!(

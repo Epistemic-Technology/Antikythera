@@ -60,6 +60,10 @@ pub struct Rider {
     /// `free equipment`: ". You may cast Equipment spells this way without
     /// paying their mana costs" (`CastRider::free_equipment`).
     pub free_equipment: bool,
+    /// `bottom instead`: ". If that spell would be put into a graveyard,
+    /// put it on the bottom of its owner's library instead" (Quintorius,
+    /// Loremaster; `CastRider::bottom`).
+    pub bottom: bool,
 }
 
 /// How a `Rider` words its spending.
@@ -1087,6 +1091,10 @@ pub enum CountExpr {
         filter: Filter,
         at_least_one: bool,
     },
+    /// `same name as it <filter>`: "for each other creature you control
+    /// with the same name as that creature" (Mirror Box; each affected
+    /// creature's own, as `SharesTypeWithIt`).
+    NamedLikeIt(Filter),
     /// `total life opponents lost this turn` (`life opponents lost this
     /// turn` is `Tally::OpponentsLifeLost`): "the total life lost by your
     /// opponents this turn"; `life all players lost this turn`: "the
@@ -7791,6 +7799,8 @@ pub enum Trigger {
         this: bool,
         min: u8,
     },
+    /// `when you attack with exactly 2 creatures` (Alluring Suitor).
+    AttacksWithExactly(u8),
     /// `whenever you attack with creatures with total power 12 or greater
     /// first time each turn` ("... for the first time each turn": only
     /// once each turn).
@@ -8761,6 +8771,13 @@ pub enum Mod {
     AllCreatureTypes {
         every: bool,
     },
+    /// `every zone`, last: "All cards that aren't on the battlefield,
+    /// spells, and permanents are ..." (Painter's Servant;
+    /// `Modification::EveryZoneToo`), with `all permanent` as the filter.
+    EveryZoneToo,
+    /// `add color chosen`: "is the chosen color in addition to its other
+    /// colors" (`Modification::AddChosenColor`).
+    AddChosenColor,
     /// `same off battlefield`, last: "The same is true for creature spells
     /// you control and creature cards you own that aren't on the
     /// battlefield." (Leyline of Transformation): the static's creature
@@ -9351,6 +9368,12 @@ pub enum Recipient {
     /// to one other target creature each get +3/+3 until end of turn."
     /// (Razorgrass Invoker).
     SourceAndTarget(usize),
+    /// `shuffle this and up to 3 target card from a graveyard into
+    /// library`: the source and the targets from the `a`th, `n` of them
+    /// ("Shuffle Serene Remembrance and up to three target cards from a
+    /// single graveyard into their owners' libraries."). Only in a
+    /// library put.
+    SourceAndTargets(usize, usize),
     /// `this and each other creature named this`: the source and the
     /// `g`th group as one subject, "This creature and each other creature
     /// with the same name as it get +3/+3 until end of turn." (Cylian
@@ -10245,6 +10268,12 @@ pub enum Effect {
     ReattachSameController {
         what: Recipient,
         auras_on: bool,
+        /// `attach target Aura attached to creature to another creature`
+        /// (Autumn-Tail, Kitsune Sage): any other creature.
+        any_creature: bool,
+        /// `to another permanent` (Aura Graft): any other permanent it can
+        /// enchant.
+        any_permanent: bool,
     },
     /// `create 2 "Soldier"`; `create 1 tapped "Powerstone"`.
     CreateToken {
@@ -12801,6 +12830,9 @@ pub enum Effect {
         /// the graveyard). Wording only: the permission is for the card
         /// where it is.
         from_graveyard: bool,
+        /// `free`, after the duration: "without paying its mana cost"
+        /// (Quintorius, Loremaster).
+        free: bool,
         rider: Option<Rider>,
     },
     /// `reveal until nonland card` ("reveal cards from the top of your

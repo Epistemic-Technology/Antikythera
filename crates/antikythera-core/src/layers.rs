@@ -923,7 +923,8 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
                         | crate::card::CountExpr::ItsCounters(_)
                         | crate::card::CountExpr::ItsBushido
                         | crate::card::CountExpr::ItsSymbols(_)
-                        | crate::card::CountExpr::SharesTypeWithIt(_)),
+                        | crate::card::CountExpr::SharesTypeWithIt(_)
+                        | crate::card::CountExpr::NamedLikeIt(_)),
                 } = part
                 {
                     for t in &targets {
@@ -1971,6 +1972,9 @@ fn live_parts(
             Modification::ChosenColor => chosen
                 .color()
                 .map(|c| Modification::SetColors(crate::mana::ColorSet::of([c]))),
+            Modification::AddChosenColor => chosen
+                .color()
+                .map(|c| Modification::AddColors(crate::mana::ColorSet::of([c]))),
             Modification::ProtectionFromChosenParity(a) => match chosen {
                 crate::state::Chosen::Parity(odd) => {
                     Some(Modification::AddAbility(a[usize::from(odd)]))
@@ -2717,6 +2721,26 @@ fn per_count(
                 .filter(|id| **id != s && work.chars[work.index[*id]].shares_creature_type(&me))
                 .count()
         }
+        // CR 201.2: the names as layer 1 left them; a face-down
+        // permanent has none (CR 708.2).
+        CountExpr::NamedLikeIt(f) => {
+            let Some(s) = source else { return 0 };
+            let Some(&si) = work.index.get(&s) else {
+                return 0;
+            };
+            let me = work.chars[si];
+            if state.pool.is_face_down(me.def) {
+                return 0;
+            }
+            let f = same_filled(work, f, source);
+            work.matching(&f, source, Some(you))
+                .iter()
+                .filter(|id| {
+                    let c = work.chars[work.index[*id]];
+                    **id != s && c.name == me.name && !state.pool.is_face_down(c.def)
+                })
+                .count()
+        }
         CountExpr::Life => usize::try_from(state.player(you).life.max(0)).unwrap_or(0),
         CountExpr::LifeBelowStarting => {
             usize::try_from((state.starting_life - state.player(you).life).max(0)).unwrap_or(0)
@@ -3127,6 +3151,7 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::AddActivatedOf(_)
         | Modification::AddNonmanaActivatedOf(_)
         | Modification::ChosenColor
+        | Modification::AddChosenColor
         | Modification::ExiledKeywords(_)
         | Modification::ExiledCreatureKeywords(_)
         | Modification::GraveyardCreatureKeywords(_)
@@ -3141,7 +3166,8 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::SetChosenCreatureType
         // Off the battlefield only (`GameState::add_zone_types`).
         | Modification::OffBattlefieldToo
-        | Modification::GraveyardOnly => {}
+        | Modification::GraveyardOnly
+        | Modification::EveryZoneToo => {}
         Modification::AddColors(cs) => c.colors = c.colors.union(*cs),
         Modification::SetColors(cs) | Modification::CdaColors(cs) => c.colors = *cs,
         Modification::AddKeywords(k) => c.keywords = c.keywords.union(*k),

@@ -2394,12 +2394,17 @@ impl Decompiler<'_> {
                 to: r(*to),
             },
             CoreEffect::Unattach { what } => Effect::Unattach { what: r(*what) },
-            CoreEffect::ReattachSameController { what, auras_on } => {
-                Effect::ReattachSameController {
-                    what: r(*what),
-                    auras_on: *auras_on,
-                }
-            }
+            CoreEffect::ReattachSameController {
+                what,
+                auras_on,
+                any_creature,
+                any_permanent,
+            } => Effect::ReattachSameController {
+                what: r(*what),
+                auras_on: *auras_on,
+                any_creature: *any_creature,
+                any_permanent: *any_permanent,
+            },
             CoreEffect::CreateToken {
                 token,
                 count,
@@ -3958,14 +3963,14 @@ impl Decompiler<'_> {
             CoreEffect::MayPlayCard {
                 until,
                 cast,
-                free: false,
+                free,
                 what: Some(w),
                 adventure,
                 rider,
                 owner,
                 more_opponents,
                 ..
-            } => Effect::MayPlayTarget {
+            } if !*free || matches!(w, CoreRecipient::Target(_)) => Effect::MayPlayTarget {
                 what: r(*w),
                 until: *until,
                 cast: *cast,
@@ -3973,6 +3978,7 @@ impl Decompiler<'_> {
                 owner: *owner,
                 remains: false,
                 from_graveyard: false,
+                free: *free,
                 rider: ast_rider(*rider, *more_opponents),
             },
             CoreEffect::MayPlayCard {
@@ -4535,6 +4541,7 @@ impl Decompiler<'_> {
                 this: *this,
                 min: *min,
             },
+            TriggerSpec::AttacksWithExactly(n) => Trigger::AttacksWithExactly(*n),
             TriggerSpec::AttacksUnblocked(o) => Trigger::AttacksUnblocked(self.trigger_obj(o)),
             TriggerSpec::AttacksPlayerUnblocked(o) => {
                 Trigger::AttacksPlayerUnblocked(self.trigger_obj(o))
@@ -5259,6 +5266,8 @@ impl Decompiler<'_> {
             Modification::AddColors(c) => Mod::AddColors(colors(*c)),
             Modification::SetColors(c) => Mod::SetColors(colors(*c)),
             Modification::ChosenColor => Mod::ChosenColor,
+            Modification::AddChosenColor => Mod::AddChosenColor,
+            Modification::EveryZoneToo => Mod::EveryZoneToo,
             Modification::ProtectionFromChosen => Mod::ProtectionFromChosen,
             Modification::ProtectionFromChosenParity(_) => Mod::ProtectionFromChosenQuality,
             Modification::ProtectionFromOtherNumbers(_) => Mod::ProtectionFromOtherNumbers,
@@ -6205,5 +6214,6 @@ fn ast_rider(
         waterbend: r.waterbend,
         your_turn: r.your_turn,
         free_equipment: r.free_equipment,
+        bottom: r.bottom,
     })
 }

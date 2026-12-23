@@ -1,0 +1,13 @@
+card "Kitsune Mystic // Autumn-Tail, Kitsune Sage" {
+  oracle_id b269770d-2b48-4314-a1b8-0d79beb879a3
+  layout flip
+  cost {3}{W}
+  type Creature — Fox Wizard
+  pt 2/3
+  triggered at beginning of the end step if count 2 each Aura attached to this: flip it
+  face "Autumn-Tail, Kitsune Sage" {
+    type Legendary Creature — Fox Wizard
+    pt 4/5
+    activated {1}: attach target Aura attached to creature to another creature
+  }
+}

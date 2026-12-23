@@ -1,0 +1,6 @@
+card "Aura Graft" {
+  oracle_id 00317e4f-0228-469a-9789-fb6c39976860
+  cost {1}{U}
+  type Instant
+  spell: gain control of target thatare Aura attached to permanent indefinitely; attach target 1 to another permanent
+}

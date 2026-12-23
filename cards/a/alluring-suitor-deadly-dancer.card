@@ -1,0 +1,16 @@
+card "Alluring Suitor // Deadly Dancer" {
+  oracle_id e98e8129-3e0e-45cc-b00c-1387cc592023
+  layout transform
+  cost {2}{R}
+  type Creature — Vampire
+  pt 2/3
+  triggered when you attack with exactly 2 creatures: transform this
+  face "Deadly Dancer" {
+    type Creature — Vampire
+    pt 3/3
+    color red
+    keywords trample
+    triggered when this transforms: keep mana add {R}{R}
+    activated {R}{R}: this and another target creature each get +1/+0 until end of turn
+  }
+}

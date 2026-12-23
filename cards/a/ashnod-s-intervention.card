@@ -1,0 +1,6 @@
+card "Ashnod's Intervention" {
+  oracle_id c1a7d108-8073-42a5-ade0-a0643d078268
+  cost {B}
+  type Instant
+  spell: until end of turn, target creature gets +2/+0 and gains ability { triggered when this dies or is put into exile from battlefield: return this to hand }
+}

@@ -1,0 +1,9 @@
+card "Quintorius, Loremaster" {
+  oracle_id c3d38129-b955-4fb5-8486-095f918935b9
+  cost {3}{R}{W}
+  type Legendary Creature — Elephant Cleric
+  pt 3/5
+  keywords vigilance
+  triggered at beginning of your end step: exile target noncreature nonland card from your graveyard; create 1 "3/2 red and white Spirit creature"
+  activated {1}{R}{W}, {T}, sacrifice 1 Spirit: choose target card exiled with this; may cast that card this turn free bottom instead
+}

@@ -321,11 +321,15 @@ open faults are in `KNOWN-ISSUES.md`.
   player declared in the same phrase); Animation Module (player counters);
   The Animus (memory counters); Kozilek, the Great Distortion (a discard
   with mana value X).
-- **"The same name as" an object that isn't the source.** [12] Variants: in a
-  search, in a count, in a return, in a filter; three cards unplaced. Cards:
+- **"The same name as" an object that isn't the source.** [10] Variants: in a
+  search, in a count, in a return, in a filter; one card unplaced. A count
+  of each affected creature's namesakes in a static (`count each same name
+  as it <filter>`, Mirror Box) and an intervening `if it doesn't have same
+  name as <filter> or <filter> card in your graveyard` (Guardian Project)
+  are in. Cards:
   Pack Hunt (search); Verdant Succession (search); Captain Kirk, Boldly Going (search); Aven Shrine (count); Cephalid Shrine
-  (count); Mirror Box (count); Ozox, the Clattering King (return); Callidus
-  Assassin (filter); The Curse of Fenric (filter); Guardian Project; Tainted
+  (count); Ozox, the Clattering King (return); Callidus
+  Assassin (filter); The Curse of Fenric (filter); Tainted
   Pact.
 - **Stat bounds in filters.** [10] Variants: base power; even or odd mana
   value; a bound computed from a count; below 0; power only; another target's
@@ -344,7 +348,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Falkenrath; Rootwater Shaman; Tetzin, Gnome Champion; Serene Sleuth; Vizier
   of the Anointed (eternalize or embalm); Path of Mettle // Metzali, Tower of
   Triumph ("doesn't have" each of several keywords).
-- **One-off targets, subjects and choices.** [10] Each card needs its own
+- **One-off targets, subjects and choices.** [9] Each card needs its own
   target, subject or choice shape. Cards: Curse of the Pierced Heart;
   Linessa, Zephyr Mage; Ral and the Implicit Maze (chapters I and II write;
   III's "Create a Spellgorger Weird token" with its reminder needs a token
@@ -353,7 +357,7 @@ open faults are in `KNOWN-ISSUES.md`.
   other types. Its activated abilities can't be activated.": colors set
   while a type is added, joined with a keyword grant, has no form;
   `becomes colorless` takes no type after it); Deification; Liar's
-  Pendulum; Mindblaze; Painter's Servant; The Three Seasons.
+  Pendulum; Mindblaze; The Three Seasons.
 - **A target or card "of an opponent's choice".** [4] The opponent, not the
   controller, picks the object. Targets an opponent or the triggering player
   chooses are in (`of opponent choice`, `of their choice`); left: a target
@@ -428,19 +432,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Loch.
 - **"Enchant creature with another Aura attached".** [1] An enchant
   restriction on the creature's other attachments. Cards: Daybreak Coronet.
-- **An untargeted chosen permanent as the recipient of an attach.** [1] The
-  effect attaches to a permanent chosen on resolution rather than targeted.
-  Cards: Aura Graft.
 - **Targeting as though they lacked hexproof.** [1] Cards: Detection Tower.
 - **A condition that declares a target or reads a target's controller or
   owner.** [1] An "if" condition that itself names a target, or that tests the
   controller or owner of the target. Cards: Nezumi Graverobber.
-- **Targets all from a single graveyard.** [1] The single-graveyard group is
-  in (`up to 3 target card from a graveyard`); what's missing is the source
-  shuffled with several targets: `shuffle this and` takes one target
-  (`Recipient::SourceAndTarget`), so "Shuffle Serene Remembrance and up to
-  three target cards from a single graveyard into their owners' libraries"
-  doesn't parse. Cards: Serene Remembrance.
 - **A target bound like Skyfire Kirin's.** [1] The bound is reported fixed;
   the card only needs a retry. Cards: Krile Baldesion.
 - **"Up to X targets" in a reflexive trigger.** Cards: none named.
@@ -481,7 +476,7 @@ open faults are in `KNOWN-ISSUES.md`.
   paid"); Foul Emissary ("when you sacrifice this while casting a spell with
   emerge"); Vizier of the Anointed (an eternalize or
   embalm ability activated); Tom Bombadil (a final chapter ability resolves).
-- **Zone-move triggers with zones or filters the trigger can't name.** [12]
+- **Zone-move triggers with zones or filters the trigger can't name.** [11]
   "Put into an opponent's graveyard from the battlefield" or "from anywhere";
   "from anywhere other than the battlefield"; into any graveyard; "into a
   graveyard from a library"; "exiled from the battlefield" or from a graveyard
@@ -492,8 +487,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Knowledge Seeker; Lazav, Dimir Mastermind
   ("into an opponent's graveyard from anywhere"; the trigger exists now,
   `whenever creature card is put into an opponent's graveyard from
-  anywhere`, the copy with its exceptions does not); Ashnod's Intervention (granted by a spell: "into a
-  graveyard or exile from the battlefield", the exile half is missing).
+  anywhere`, the copy with its exceptions does not).
 - **A trigger on a player attacking, or on a creature attacking one of your
   opponents.** [18] "Whenever a player attacks you", "attacks one of your
   opponents", "attacks enchanted player", "attacks a player who has more life
@@ -519,12 +513,12 @@ open faults are in `KNOWN-ISSUES.md`.
   chosen color deals damage to you"); Vengeful Pharaoh ("combat damage is
   dealt to you or a planeswalker you control", from the graveyard); Flame Channeler // Embodiment
   of Flame (a spell as the source).
-- **One-off trigger events and conditions.** [14] Each card needs its own
+- **One-off trigger events and conditions.** [13] Each card needs its own
   trigger event or condition; the entry does not say which. Cards: Shuriken;
   Isildur's Fateful Strike; The Creation of Avacyn; Orvar, the
   All-Form ("if it targets one or more other permanents you control", then a
   token copy of one of those targets, chosen as it resolves); Borborygmos and Fblthp; Heliod's Punishment; Dog Umbra; Helm of
-  Kaldra; Kitsune Mystic // Autumn-Tail, Kitsune Sage; Dancing Sword;
+  Kaldra; Dancing Sword;
   Knowledge Pool; Inferno of the Star Mounts; Quicksilver Fountain; Multiple
   Choice.
 - **Filtered cast triggers.** [7] The first {X} spell each turn; a spell
@@ -637,12 +631,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A trigger on a creature exploiting.** [1] (`whenever creature you
   control exploits a nontoken creature` exists now.) Cards: Henry Wu, InGen
   Geneticist.
-- **Attack triggers that count attackers.** [1] A trigger or amount that
-  counts attackers or the players and planeswalkers attacked: an exact number,
-  or "whenever you attack with one or more creatures, ... that many". Cards:
-  Alluring Suitor // Deadly Dancer ("exactly two creatures" attack; also "when
-  this creature transforms into Deadly Dancer" and mana kept until end of
-  turn).
 - **"Becomes the target of a spell" with the spell as its object.** [1] The
   trigger's effect acts on the targeting spell (counter it unless, deal damage
   to its controller; a permanent filter's trigger countering "that spell or
@@ -798,10 +786,10 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Optional replacements on a static or a group.** [2] A "you may ...
   instead" on a static replacement or one that covers a group, including the
   choice between two tokens. Cards: Abundance; Jinnie Fay, Jetmir's Second.
-- **A replacement on where a spell goes after it is cast or resolves.** [3]
-  Cards: Quintorius, Loremaster (a spell cast from exile is put elsewhere
-  afterwards); Feather, the Redeemed (exile a spell as it resolves); Soulfire
-  Grand Master (the next time, the spell goes to hand).
+- **A replacement on where a spell goes after it is cast or resolves.** [2]
+  A permission's `bottom instead` is in (Quintorius, Loremaster). Cards:
+  Feather, the Redeemed (exile a spell as it resolves); Soulfire Grand Master
+  (the next time, the spell goes to hand).
 - **Damage replacements from a source filter that can't be named.** [1] "That
   much damage plus N" from "a red or artifact source" or "a Lizard, Mouse,
   Otter, or Raccoon you control" (`replace damage from a Lizard, ...` doesn't
@@ -846,9 +834,11 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Text-changing effects.** [8] Changing color words or basic land types in
   an object's text. Cards: Spectral Shift; Crystal Spray; Magical Hack; Alter
   Reality; Glamerdye; Mind Bend; Swirl the Mists; Trait Doctoring.
-- **Conditions on attachments.** [3] Conditions that read what is or was
+- **Conditions on attachments.** [2] Conditions that read what is or was
   attached to an object: Auras attached (`if it was enchanted or equipped`
-  exists now). Cards: Face of Divinity; Kitsune Mystic; Timber Paladin.
+  and `if count 2 each Aura attached to this`, "if this creature is
+  enchanted by two or more Auras", exist now). Cards: Face of Divinity;
+  Timber Paladin.
 - **Statics and grants for cards in graveyards.** [4] Abilities removed from
   or granted to cards in graveyards, characteristics read from them, and
   "enchant card in a graveyard" (a type added in your graveyard only exists:
@@ -878,9 +868,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Ideal (an enchantment in addition for as long as it has the counter); Giant
   Oyster (remains tapped); Jin-Gitaxias // The Great Synthesis (control this
   Saga, with free casts from hand).
-- **Same-name counts and conditions.** [2] Counting or testing for permanents
-  or cards with the same name as another object. Cards: Mirror Box; Guardian
-  Project.
 - **"This combat" durations and one duration per clause.** [1] An effect that
   lasts for this combat, and a sentence whose clauses each carry their own
   duration. Cards: Sizzling Soloist.
@@ -916,9 +903,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A dynamic cast ban by the triggering spell's mana value.** [1] Spells with
   the same mana value as the triggering spell can't be cast. Cards: Inventive
   Iteration.
-- **A chosen color added to objects in every zone.** [1] All cards that aren't
-  on the battlefield, spells and permanents are the chosen color in addition
-  to their other colors. Cards: Painter's Servant.
 - **A count of one object's base power.** [1] Cards: Curie, Emergent
   Intelligence.
 - **Per-artifact equip {X}.** [1] Each artifact gains equip with X taken from
@@ -1037,10 +1021,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Gollum, Scheming Guide; Timesifter; Nashi, Moon Sage's Scion (digging and
   using another player's library); Knowledge Exploitation; Denying Wind;
   Grinning Totem; Jester's Mask; Ransack; Ashnod's Cylix.
-- **Digs, reveals and impulses.** [5] *(wording)* Cards whose dig, reveal or
+- **Digs, reveals and impulses.** [4] *(wording)* Cards whose dig, reveal or
   impulse text renders differently from Oracle. Cards: Mirror-Mad Phantasm;
   Nashi, Moon Sage's Scion; Spell Queller (its owner casting
-  the exiled card); Quintorius, Loremaster; Goblin Charbelcher.
+  the exiled card); Goblin Charbelcher.
 - **A dig or search taking one card per kind, cards under several filters, or
   sending the found cards to several destinations.** [13] One card of each
   kind found, several differently-filtered cards (including cards "with
@@ -1202,8 +1186,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Returning "an exiled card named X" from a token's ability.** [1] The
   token's ability returns the exiled card with a given name. Cards: Sengir
   Nosferatu.
-- **This card and up to three targets shuffled into libraries.** [1] Cards:
-  Serene Remembrance.
 - **A search for each exiled creature's controller.** [1] Each controller
   searches once for each of their creatures exiled. Cards: Winds of Abandon.
 - **Per-player "they own" control.** [1] An effect whose result is controlled
@@ -1772,9 +1754,8 @@ open faults are in `KNOWN-ISSUES.md`.
   Cards: Wheel of Misfortune; Menacing Ogre; Stronghold Gambit; Patriarch's
   Bidding; Grave Sifter; Selective Obliteration; Archangel of Strife; Seize
   the Spotlight; Zndrsplt's Judgment; Master of Ceremonies.
-- **Choice and name one-offs.** [8] Each needs a choice or naming rule of its
-  own; the backlog names the cards without describing it. Cards: Aura Graft;
-  Calix, Guided by Fate; Deification; Eerie Ultimatum; Painter's Servant;
+- **Choice and name one-offs.** [6] Each needs a choice or naming rule of its
+  own; the backlog names the cards without describing it. Cards: Calix, Guided by Fate; Deification; Eerie Ultimatum;
   Realmbreaker, the Invasion Tree; Teferi, Who Slows the Sunset; The Three
   Seasons.
 - **Modal heads beyond "choose one" and "choose two".** [3] "Choose one
@@ -1835,9 +1816,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **You choosing the greatest-power creature a target opponent controls.** [1]
   The spell's controller, not the opponent, picks among the tied creatures.
   Cards: Fall of the Impostor.
-- **An untargeted creature chosen on resolution as a recipient.** [1] A
-  creature chosen as the effect resolves, then given an effect; here on the
-  back face. Cards: Kitsune Mystic.
 - **Bidding.** [1] Players bid against each other and the effect reads the
   high bid. Cards: Pain's Reward.
 - **The type chosen as the spell is cast.** [1] The existing form passes the
@@ -1857,14 +1835,14 @@ open faults are in `KNOWN-ISSUES.md`.
   greater of two counts); Soul Separator (independent X and Y; a sized token
   holds one number); Borborygmos and Fblthp ("twice that much"); Reckless
   Crew.
-- **A filter that reads an earlier card's characteristics.** [8]
+- **A filter that reads an earlier card's characteristics.** [7]
   Effects and
   filters that read the name, types or colors of a card exiled with the
   source, or that "share a card type with" it or with a permanent sacrificed
   earlier in the effect or as a cost. Cards: Thought Prison; Mirror Golem;
   Cemetery Illuminator; Resplendent
   Marshal (a creature
-  type shared with a card exiled this way, not linked); Mirror Box; Braids,
+  type shared with a card exiled this way, not linked); Braids,
   Arisen Nightmare (a permanent sharing a card type with the one sacrificed,
   and "For each opponent who doesn't, that player loses 2 life and you draw a
   card", a per-opponent follow-up the language lacks); Spirit-Sister's Call.

@@ -1,0 +1,8 @@
+card "Mirror Box" {
+  oracle_id 3bed1944-58dc-4679-9aee-7be4d94fb55c
+  cost {3}
+  type Artifact
+  legend rule doesn't apply to permanent you control
+  static each legendary creature you control: +1/+1
+  static each nontoken creature you control: +1/+1 count each same name as it other creature you control
+}
