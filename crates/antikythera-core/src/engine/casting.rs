@@ -19832,8 +19832,17 @@ impl GameState {
             ChoiceKind::Number { min, max } => {
                 // "Choose a number." (`max` 255, any number): the numbers
                 // up to 20 are offered, past any card's mana value but
-                // Gleemax's (CR 202.3).
-                let max = if max == u8::MAX { 20 } else { max };
+                // Gleemax's (CR 202.3), and up to the chooser's life or
+                // the number of permanents if more (Choice of Damnations:
+                // "lose that much life", "all but that many permanents");
+                // a larger number does what the largest of those does.
+                let max = if max == u8::MAX {
+                    let life = u8::try_from(self.player(p).life.max(0)).unwrap_or(u8::MAX);
+                    let perms = u8::try_from(self.battlefield.len()).unwrap_or(u8::MAX);
+                    20.max(life).max(perms)
+                } else {
+                    max
+                };
                 let options: Vec<Choice> = (min..=max).map(|n| Choice::X(u32::from(n))).collect();
                 let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
                 return Chosen::Number(min.saturating_add(u8::try_from(k).unwrap_or(0)).min(max));

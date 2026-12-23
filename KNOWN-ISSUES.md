@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 151 |
+| 2. Wrong in a specific interaction | 150 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -714,7 +714,6 @@ touch the most played cards come first.
 
 ### Choices and prompts
 
-- **"Choose a number" offers 0 to 20 only.**
 - **"Any player may" asks from the active player on.** Some rulings start with
   the controller.
 - **`x where <count> N or more` counts again as the condition is checked.**

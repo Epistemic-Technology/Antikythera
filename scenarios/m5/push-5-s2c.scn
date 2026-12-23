@@ -49,3 +49,17 @@ scenario "yarus: its controller turned the permanent face up (CR 608.2c)" {
   assert battlefield B contains "Snowhorn Rider"
   assert hand A count 2
 }
+
+# "Choose a number" is any number (Choice of Damnations): B at 30 life
+# chooses 25, and A has B lose 25 life.
+
+scenario "choice of damnations: the opponent may choose a number past 20" {
+  life B 30
+  battlefield A: 6 "Swamp"
+  hand A: "Choice of Damnations"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Choice of Damnations" targeting player B
+  turn 3 B: choose "25"
+  run_to turn 3 end
+  assert life B 5
+}
