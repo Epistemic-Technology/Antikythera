@@ -312,6 +312,8 @@ impl GameState {
                 let options: Vec<crate::decision::Choice> = self
                     .players_in_game()
                     .filter(|p| !opponents || *p != controller)
+                    // CR 303.4f, 702.16c: a player it could enchant.
+                    .filter(|p| !self.player_shielded_from_aura(*p, id, controller))
                     .map(|p| crate::decision::Choice::Target(Target::Player(p)))
                     .collect();
                 if !options.is_empty() {

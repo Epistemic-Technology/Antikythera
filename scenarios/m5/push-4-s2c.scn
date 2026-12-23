@@ -72,6 +72,23 @@ scenario "mistmeadow skulk: blaze with x 2 can't target it, with x 1 it can (CR 
   assert graveyard A contains "Mistmeadow Skulk"
 }
 
+# CR 303.4f, 702.16c: an Aura put onto the battlefield attaches only to a
+# player it could enchant; Absolute Virtue's protection from each opponent
+# keeps the copy of B's curse off A.
+
+scenario "absolute virtue: copy enchantment copying an opponent's curse can't be attached to its controller (CR 702.16c)" {
+  battlefield A: "Absolute Virtue"
+  battlefield B: 5 "Swamp", 3 "Island"
+  hand B: "Curse of Death's Hold", "Copy Enchantment"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Curse of Death's Hold" targeting player B
+  turn 2 B: wait
+  turn 2 B: cast "Copy Enchantment"
+  turn 2 B: copy "Curse of Death's Hold"
+  run_to turn 2 end
+  assert battlefield B contains 2 "Curse of Death's Hold"
+}
+
 # CR 500.8, 500.11: a skipped additional combat phase is passed over; the
 # main phase added with it still comes, and no other. Relentless Assault
 # adds a combat and a main phase; Moment of Silence skips that combat, so

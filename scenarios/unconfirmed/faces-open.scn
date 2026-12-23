@@ -40,7 +40,6 @@ scenario "emrakul, the world anew: damage from a dies trigger of a permanent cas
 # CR 702.16c, 704.5m.
 
 scenario "seht's tiger: a player who gains protection from black stops a black curse enchanting them" {
-  skip "A player's protection from a color does not stop an Aura of that color enchanting the player. (KNOWN-ISSUES.md)"
   battlefield A: "Grizzly Bears", 4 "Plains"
   battlefield B: 5 "Swamp"
   hand A: "Seht's Tiger"

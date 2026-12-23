@@ -301,11 +301,10 @@ impl GameState {
                             || (spec == TargetSpec::Opponent && p != o.controller))
                             && self.player(p).lost.is_none()
                             // CR 702.16c: not enchanted by anything a
-                            // player it has protection from controls.
-                            && !self.protected_from_player(p, o.controller)
-                            // "You have protection from the chosen card
-                            // name." (Runed Halo).
-                            && !self.chosen_protected(p, id)
+                            // player it has protection from controls, nor
+                            // of a color (Seht's Tiger), name (Runed Halo)
+                            // or card type it has protection from.
+                            && !self.player_shielded_from_aura(p, id, o.controller)
                     })
                 {
                     // CR 702.103f: a bestowed Aura not attached (or

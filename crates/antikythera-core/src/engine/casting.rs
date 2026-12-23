@@ -23384,7 +23384,11 @@ impl GameState {
                             }
                         }
                         let legal = match (spec, obj, host_player) {
-                            (Some(TargetSpec::Player), _, Some(_)) | (None, _, _) => true,
+                            // CR 303.4f, 702.16c: a player it could enchant.
+                            (Some(TargetSpec::Player), _, Some(q)) => {
+                                !self.player_shielded_from_aura(q, id, p)
+                            }
+                            (None, _, _) => true,
                             (Some(s), Some(h), _) => self.is_legal_attachment(s, h),
                             (Some(_), _, _) => false,
                         };
@@ -23979,6 +23983,11 @@ impl GameState {
             duration,
         });
         self.bump();
+        // Protection may leave an Aura on the player illegally attached
+        // (CR 702.16c, 704.5m).
+        if protection.is_some() || keywords.intersects(crate::card::KeywordSet::PROTECTION) {
+            self.sba_touch();
+        }
     }
 
     /// Store an effect on one object for `duration` (CR 611.2a, 611.2c):

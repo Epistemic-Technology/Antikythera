@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 184 |
+| 2. Wrong in a specific interaction | 182 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -748,11 +748,6 @@ touch the most played cards come first.
   damage to target creature. ~ deals 2 damage to you.") gain life once for
   a lifelink source; dealt one after the other, they are two gains (CR
   120.3f, 608.2c). No card with a file is known to reach it.
-- **An opponent's Aura can be put onto the battlefield attached to a player
-  with protection from that opponent.** Absolute Virtue ("You have protection
-  from each of your opponents"): the Aura falls off the player as a
-  state-based action but can still be put onto the battlefield attached to
-  them.
 
 ### Keyword mechanics
 
@@ -766,10 +761,6 @@ touch the most played cards come first.
   Bolted deals 3 to Emrakul through its dies trigger. The protection is
   checked in four places (targeting, blocking, damage, attachment), reading
   the source as it is now. `scenarios/unconfirmed/faces-open.scn`.
-- **A player's protection from a color does not stop an Aura of that color
-  enchanting the player.** CR 702.16c: Curse of Death's Hold stays on a player
-  who gains protection from black through Seht's Tiger.
-  `scenarios/unconfirmed/faces-open.scn`.
 - **`with level up` is judged by the ability's shape.** Venerated Teacher puts
   level counters on a Student of Warfare that has lost all abilities: the
   filter reads the printed abilities. `scenarios/unconfirmed/faces-open.scn`.

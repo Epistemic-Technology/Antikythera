@@ -5646,6 +5646,20 @@ impl GameState {
             })
     }
 
+    /// Whether player `p` can't be enchanted by `aura`, which `controller`
+    /// controls, for protection (CR 702.16c): from that player, from a
+    /// color of the Aura, or from its chosen name or card type.
+    pub fn player_shielded_from_aura(
+        &self,
+        p: PlayerId,
+        aura: ObjId,
+        controller: PlayerId,
+    ) -> bool {
+        self.protected_from_player(p, controller)
+            || self.player_protected_from(p, aura)
+            || self.chosen_protected(p, aura)
+    }
+
     /// Whether a static ability gives player `p` protection from `source`
     /// by its own source's choice ("You have protection from the chosen
     /// card name.", Runed Halo; "... the chosen card type.", Serra's
