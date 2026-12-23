@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 175 |
+| 2. Wrong in a specific interaction | 174 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -518,11 +518,6 @@ touch the most played cards come first.
   creature returned earlier in it, which CR 303.4f forbids (they enter
   together). No card with a file reaches this; Eerie Ultimatum waits on
   it.
-- **"An Aura card that could enchant that creature" ignores protection.**
-  Sovereigns of Lost Alara's search (`SearchMore::could_enchant`) checks the
-  Aura's enchant ability only, so a blue Aura can be found for a creature
-  with protection from blue; it should not be findable (CR 303.4a, 702.16c),
-  and the creature keeps the search's other legal choices.
 - **Dreams of Steel and Oil exiles the hand's card before the graveyard's is
   chosen.** Both cards should be chosen, then exiled together (CR 608.2c);
   the hand's card is already in exile when the graveyard choice is made, so

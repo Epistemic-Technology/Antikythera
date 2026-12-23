@@ -168,6 +168,19 @@ scenario "Underworld Sentinel: exiled cards enter under its controller's control
   assert battlefield B lacks "Grizzly Bears"
 }
 
+# CR 303.4a, 702.16c: a creature with protection from white can't be
+# enchanted by a white Aura, so Sovereigns of Lost Alara can't find one
+# for it.
+scenario "Sovereigns of Lost Alara: no Aura of a quality the attacker is protected from" {
+  battlefield A: "Sovereigns of Lost Alara", "Black Knight"
+  library A: 5 "Plains", "Pacifism"
+  start turn 2 A
+  turn 2 A: attack "Black Knight"
+  run_to turn 2 postcombat_main
+  assert library A contains "Pacifism"
+  assert life B 17
+}
+
 # Turtles Forever searches the library (CR 701.23): Archive Trap's "if an
 # opponent searched their library this turn" sees it.
 scenario "Archive Trap: Turtles Forever's library search counts" {

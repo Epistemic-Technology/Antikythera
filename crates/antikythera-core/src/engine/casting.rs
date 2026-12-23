@@ -23163,7 +23163,19 @@ impl GameState {
                         && enchant_host.is_none_or(|h| {
                             h.zip(self.pool.get(o.def).enchant())
                                 .is_some_and(|(h, s)| {
-                                    self.is_legal_attachment(s, h) && self.other_aura_ok(s, *id, h)
+                                    self.is_legal_attachment(s, h)
+                                        && self.other_aura_ok(s, *id, h)
+                                        // "can't be enchanted by" an Aura
+                                        // of a protected quality (CR
+                                        // 303.4a, 702.16c).
+                                        && !self.characteristics(h).is_some_and(|hc| {
+                                            hc.protected_from(
+                                                &c,
+                                                self.objects[h].controller != p,
+                                                &self.pool,
+                                                false,
+                                            )
+                                        })
                                 })
                         })
                     {
