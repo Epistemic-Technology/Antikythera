@@ -12768,7 +12768,7 @@ impl GameState {
             // 601.2e; Sanctum Prelate).
             .filter(|x| {
                 ability.is_some()
-                    || !(self.player_static_sources > 0 || !self.cast_bans.is_empty())
+                    || (self.player_static_sources == 0 && self.cast_bans.is_empty())
                     || !self.spell_cant_be_cast_x(self.objects[spell].def, caster, *x)
             })
             .filter(|x| x_specs.iter().all(|s| self.x_fits(caster, *s, spell, *x)))

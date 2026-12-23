@@ -5018,12 +5018,14 @@ impl GameState {
                     )
             }),
             Condition::TributeNotPaid => !self.tribute_paid(source),
-            // The `IfCondition` effect judges it again.
-            Condition::LeadingIf => true,
             // Judged only as the ability triggered.
             // `FirstTime`: a fact about the triggering event, judged as it
-            // triggered.
-            Condition::While(_)
+            // triggered. `LeadingIf`: the `IfCondition` effect judges it
+            // again. "This ability triggers only if ..." (Quakebringer,
+            // `AlsoOnBattlefield(Some(_))`) is no intervening "if".
+            Condition::LeadingIf
+            | Condition::AlsoOnBattlefield(Some(_))
+            | Condition::While(_)
             | Condition::WhileSecond(_)
             | Condition::Trains
             | Condition::Dethrones
@@ -5037,9 +5039,6 @@ impl GameState {
             // object, still in one of those zones (its ruling: returned
             // to the battlefield or put into the graveyard first, no
             // life). A new object is a new id (CR 400.7).
-            // "This ability triggers only if ..." (Quakebringer) is no
-            // intervening "if": judged only as it triggered.
-            Condition::AlsoOnBattlefield(Some(_)) => true,
             Condition::AlsoOnBattlefield(None) => self
                 .objects
                 .get(source)
