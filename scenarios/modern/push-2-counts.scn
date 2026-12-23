@@ -1,0 +1,345 @@
+# Modern cards from the counts, conditions and one-off effects backlog,
+# second pass (push-2-counts).
+
+# Dragon's Fire: an optional "reveal a Dragon card or choose a Dragon"
+# cost; with it paid, the damage is that card's or creature's power
+# instead of 3, even when lower (the ruling: the chosen Dragon's power as
+# the spell resolves).
+
+scenario "Dragon's Fire: a Dragon revealed from hand deals its power" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Craw Wurm"
+  hand A: "Dragon's Fire", "Shivan Dragon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dragon's Fire" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert hand A contains "Shivan Dragon"
+}
+
+scenario "Dragon's Fire: a chosen Dragon's power as the spell resolves" {
+  battlefield A: 2 "Mountain", "Dragon Whelp"
+  battlefield B: "Craw Wurm"
+  hand A: "Dragon's Fire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dragon's Fire" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Craw Wurm"
+  assert damage "Craw Wurm" 2
+}
+
+scenario "Dragon's Fire: declining the cost deals 3" {
+  battlefield A: 2 "Mountain", "Dragon Whelp"
+  battlefield B: "Craw Wurm"
+  hand A: "Dragon's Fire"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dragon's Fire" other_cost targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert damage "Craw Wurm" 3
+}
+
+scenario "Dragon's Fire: without a Dragon it deals 3" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  battlefield B: "Craw Wurm"
+  hand A: "Dragon's Fire", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dragon's Fire" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert damage "Craw Wurm" 3
+}
+
+# Cerebral Eruption: damage equal to the revealed card's mana value to the
+# opponent and each creature they control; a land revealed returns the
+# spell to its owner's hand.
+
+scenario "Cerebral Eruption: a nonland card's mana value to the player and their creatures" {
+  battlefield A: 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Grizzly Bears", "Craw Wurm"
+  hand A: "Cerebral Eruption"
+  library B: "Grizzly Bears", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cerebral Eruption" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 20
+  assert graveyard B contains "Grizzly Bears"
+  assert damage "Craw Wurm" 2
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Cerebral Eruption"
+  assert library B contains "Grizzly Bears"
+}
+
+scenario "Cerebral Eruption: a land revealed deals 0 and returns the spell to hand" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Cerebral Eruption"
+  library B: "Forest", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cerebral Eruption" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand A contains "Cerebral Eruption"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# Scalpelexis: the player exiles four cards, and again while two of the
+# exiled cards share a name.
+
+scenario "Scalpelexis: exiles four, then four more while names repeat" {
+  battlefield A: "Scalpelexis"
+  library B: "Forest", "Forest", "Island", "Swamp", "Hill Giant", "Grizzly Bears", "Shock", "Mountain", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Scalpelexis"
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Mountain"
+  assert library B contains "Plains"
+}
+
+scenario "Scalpelexis: four different names, one pass" {
+  battlefield A: "Scalpelexis"
+  library B: "Forest", "Island", "Swamp", "Mountain", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Scalpelexis"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Mountain"
+  assert library B contains "Plains"
+}
+
+# Rally the Horde: three cards a pass, repeated while the last is not a
+# land; a Warrior for each nonland card over every pass.
+
+scenario "Rally the Horde: repeats while the last card exiled is nonland, counting every pass" {
+  battlefield A: 6 "Mountain"
+  hand A: "Rally the Horde"
+  library A: "Shock", "Forest", "Hill Giant", "Grizzly Bears", "Shock", "Forest", "Hill Giant", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rally the Horde"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert library A contains "Hill Giant"
+  assert battlefield A contains 4 "Warrior"
+}
+
+# Demonlord Belzenlok: digs again while the card's mana value is 4 or
+# more, then 1 damage for each card put into the hand over every pass.
+
+scenario "Demonlord Belzenlok: repeats on mana value 4 or more and deals 1 per card" {
+  battlefield A: 6 "Swamp"
+  hand A: "Demonlord Belzenlok"
+  library A: "Forest", "Craw Wurm", "Island", "Grizzly Bears", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Demonlord Belzenlok"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Craw Wurm"
+  assert hand A contains "Grizzly Bears"
+  assert library A contains "Hill Giant"
+  assert exile A contains "Island"
+  assert life A 18
+}
+
+# Lethal Exploit: -1/-1 more for each modified creature its caster
+# controlled as it was cast; a modified creature that dies in response
+# still counts, and one that becomes modified in response doesn't.
+
+scenario "Lethal Exploit: two modified creatures make it -4/-4" {
+  battlefield A: 2 "Swamp", "Grizzly Bears" with 1 +1/+1, "Hill Giant" with 1 oil, "Llanowar Elves"
+  battlefield B: "Craw Wurm"
+  hand A: "Lethal Exploit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lethal Exploit" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "Lethal Exploit: the count is fixed as it is cast" {
+  battlefield A: 3 "Swamp", "Mountain", "Grizzly Bears" with 1 +1/+1, "Hill Giant" with 1 oil
+  battlefield B: "Craw Wurm"
+  hand A: "Lethal Exploit", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lethal Exploit" targeting "Craw Wurm"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears" in response to "Lethal Exploit"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "Lethal Exploit: one modified creature is -3/-3" {
+  battlefield A: 2 "Swamp", "Grizzly Bears" with 1 +1/+1
+  battlefield B: "Craw Wurm"
+  hand A: "Lethal Exploit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lethal Exploit" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert power "Craw Wurm" 3
+  assert battlefield B contains "Craw Wurm"
+}
+
+# Aurelia's Fury: divided damage; each creature dealt damage this way is
+# tapped (not a planeswalker), and each player dealt damage can't cast
+# noncreature spells this turn.
+
+scenario "Aurelia's Fury taps the creatures and bans the damaged player's noncreature spells" {
+  battlefield A: 2 "Mountain", 3 "Plains"
+  battlefield B: "Craw Wurm", "Hill Giant", "Jace Beleren", 2 "Mountain"
+  hand A: "Aurelia's Fury"
+  hand B: "Shock", "Grizzly Bears"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aurelia's Fury" x 3 targeting "Craw Wurm", player B, "Jace Beleren" dividing 1, 1, 1
+  turn 1 B: wait
+  illegal turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert tapped "Craw Wurm"
+  assert untapped "Hill Giant"
+  assert untapped "Jace Beleren"
+  assert life B 19
+  assert counters "Jace Beleren" loyalty 2
+}
+
+scenario "Aurelia's Fury: a player not dealt damage may cast noncreature spells" {
+  battlefield A: 2 "Mountain", 1 "Plains"
+  battlefield B: "Craw Wurm", 2 "Mountain"
+  hand A: "Aurelia's Fury"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aurelia's Fury" x 1 targeting "Craw Wurm" dividing 1
+  turn 1 B: wait
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert tapped "Craw Wurm"
+  assert life A 18
+}
+
+# Fangs of Kalonia: a counter, then that creature's +1/+1 counters doubled;
+# overloaded, each creature you control.
+
+scenario "Fangs of Kalonia: one counter then doubled" {
+  battlefield A: 2 "Forest", "Grizzly Bears" with 2 +1/+1
+  hand A: "Fangs of Kalonia"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fangs of Kalonia" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 6
+}
+
+scenario "Fangs of Kalonia overloaded: each creature you control" {
+  battlefield A: 6 "Forest", "Grizzly Bears" with 1 +1/+1, "Hill Giant"
+  battlefield B: "Craw Wurm"
+  hand A: "Fangs of Kalonia"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fangs of Kalonia" overloaded
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 4
+  assert counters "Hill Giant" +1/+1 2
+  assert counters "Craw Wurm" +1/+1 0
+}
+
+# Glamer Spinners: only the permanent losing its Auras is targeted; the
+# one receiving them is chosen as the ability resolves, controlled by the
+# same player and able to be enchanted by all of them, or none move.
+
+scenario "Glamer Spinners moves all Auras to another permanent of the same controller" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Craw Wurm", "Pacifism" on "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  hand A: "Glamer Spinners"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glamer Spinners"
+  turn 1 A: trigger "Glamer Spinners" targeting "Grizzly Bears"
+  turn 1 A: choose "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert attached "Pacifism" to "Craw Wurm"
+  assert attached "Holy Strength" to "Craw Wurm"
+}
+
+scenario "Glamer Spinners: no permanent can take every Aura, so none move" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Grizzly Bears", "Forest", "Wild Growth" on "Forest", "Hill Giant"
+  hand A: "Glamer Spinners"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glamer Spinners"
+  turn 1 A: trigger "Glamer Spinners" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert attached "Wild Growth" to "Forest"
+}
+
+# Simic Guildmage: a +1/+1 counter between two creatures of one
+# controller; an Aura to another permanent its host's controller
+# controls (the Aura's own controller doesn't matter).
+
+scenario "Simic Guildmage moves a counter and an opponent's Aura" {
+  battlefield A: "Simic Guildmage", 2 "Forest", 2 "Island", "Grizzly Bears" with 1 +1/+1, "Hill Giant"
+  battlefield B: "Pacifism" on "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Simic Guildmage" ability 1 targeting "Grizzly Bears", "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Simic Guildmage" ability 2 targeting "Pacifism"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+  assert attached "Pacifism" to "Hill Giant"
+}
+
+scenario "Simic Guildmage: a counter between different controllers' creatures can't be targeted" {
+  battlefield A: "Simic Guildmage", 2 "Forest", "Grizzly Bears" with 1 +1/+1
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Simic Guildmage" ability 1 targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+# Alpha Brawl: the target deals damage equal to its power to each other
+# creature its controller controls, then each of those creatures deals
+# damage equal to its power back; state-based actions wait until the end,
+# so a creature dealt lethal damage still hits back.
+
+scenario "Alpha Brawl: the target hits each other creature, then each hits back" {
+  battlefield A: 8 "Mountain", "Raging Goblin"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Craw Wurm", "Llanowar Elves"
+  hand A: "Alpha Brawl"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Alpha Brawl" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Llanowar Elves"
+  assert battlefield B contains "Craw Wurm"
+  assert damage "Craw Wurm" 3
+  assert battlefield A contains "Raging Goblin"
+}
+
+# Sword-Point Diplomacy: card by card from the top, the opponent may pay 3
+# life to keep it from your hand; the cards paid for are exiled.
+
+scenario "Sword-Point Diplomacy: the opponent pays for one card of three" {
+  battlefield A: 3 "Swamp"
+  hand A: "Sword-Point Diplomacy"
+  library A: "Grizzly Bears", "Hill Giant", "Craw Wurm", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sword-Point Diplomacy"
+  turn 1 B: accept "Sword-Point Diplomacy"
+  turn 1 B: decline "Sword-Point Diplomacy"
+  turn 1 B: decline "Sword-Point Diplomacy"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Craw Wurm"
+}
+
+scenario "Sword-Point Diplomacy: an opponent with too little life can't pay" {
+  battlefield A: 3 "Swamp"
+  hand A: "Sword-Point Diplomacy"
+  library A: "Grizzly Bears", "Hill Giant", "Craw Wurm", 3 "Island"
+  life B 2
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sword-Point Diplomacy"
+  run_to turn 1 postcombat_main
+  assert life B 2
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Craw Wurm"
+}

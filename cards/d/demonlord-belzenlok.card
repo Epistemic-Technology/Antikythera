@@ -1,0 +1,8 @@
+card "Demonlord Belzenlok" {
+  oracle_id 667ece0e-a474-4e11-8ac4-6c8fc354457c
+  cost {4}{B}{B}
+  type Legendary Creature — Elder Demon
+  pt 6/6
+  keywords flying, trample
+  triggered when this enters: exile until nonland card then put that card into hand; if the returned card is mana value 4 or greater, repeat this process; this deals count each card returned this way damage to you
+}

@@ -17,10 +17,10 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 187 |
-| 3. The engine chooses for the player | 50 |
+| 3. The engine chooses for the player | 51 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
-| 6. Card-language traps | 131 |
+| 6. Card-language traps | 130 |
 | 7. Tools and performance | 56 |
 
 ## 1. Wrong in ordinary play
@@ -1042,6 +1042,10 @@ hand first.
 
 ### Choices and prompts
 
+- **Sword-Point Diplomacy's cards are offered in library order.** The
+  opponents decide whether to pay 3 life card by card from the top
+  (`reveal_each_unless_life`); its ruling lets the caster choose the order
+  in which the revealed cards are offered.
 - **A dig by type asks which type a multi-type card counts as with numbers
   only.** Portent of Calamity and Sanar, Innovative First-Year offer "mode 1;
   mode 2" (`DecisionKind::ChooseOption`, `Mode(i)` indexing the card's types
@@ -1557,9 +1561,6 @@ same wording. The fix is usually for the compiler to refuse the form.
   other Klingon or Warrior creature card from your graveyard` gates Match, but
   a sacrificed Skilled Battlecarver itself returns to the battlefield.
   Unchecked report.
-- **"The revealed card" after `reveals top card` reads a reveal cost's card.**
-  It should name the card the effect just revealed, not one revealed as a cost
-  (Cerebral Eruption).
 - **A status quality on an `or` alternative of a library card isn't judged.**
   "Land or double-faced card" (Overgrown Pest) does not test the double-faced
   half when looking at library cards.

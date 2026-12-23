@@ -1666,6 +1666,20 @@ impl Compiler<'_> {
             }
         }
         self.counts_len = counts.len();
+        // "as you cast this spell" (Lethal Exploit): one such count, kept
+        // as the spell's X, so the card has none.
+        let as_cast: Vec<usize> = counts
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| matches!(c, antikythera_core::card::CountExpr::AsCast(_)))
+            .map(|(i, _)| i)
+            .collect();
+        if let Some(&i) = as_cast.first() {
+            if as_cast.len() > 1 || card.cost.to_string().contains("{X}") {
+                return self.err("`as cast`: one count, on a card without X");
+            }
+            b = b.cast_count(u8::try_from(i).expect("few counts"));
+        }
         if !counts.is_empty() {
             b = b.counts(counts);
         }
@@ -4858,6 +4872,7 @@ impl Compiler<'_> {
                 filter: filter.as_ref().map(|f| self.filter(f)),
             },
             A::Times(n, inner) => C::Times(*n, Box::new(self.count_expr(inner))),
+            A::AsCast(inner) => C::AsCast(Box::new(self.count_expr(inner))),
             A::Divided { by, up, inner } => C::Divided {
                 by: *by,
                 up: *up,
@@ -5123,6 +5138,9 @@ impl Compiler<'_> {
             A::CardTypesInGraveyards => C::CardTypesInAllGraveyards,
             A::DiscoveredMv => C::DiscoveredMv,
             A::CounteredThisWay | A::CounteredSpellsThisWay => C::CounteredThisWay,
+            A::CardsPutInHandThisWay => {
+                C::ThisWay(antikythera_core::card::ThisWay::PutInHand, None)
+            }
             A::SourceCounters { kind, .. } => C::SourceCounters(*kind),
             // CR 306.5b: its loyalty is its loyalty counters.
             A::SourceLoyalty => C::SourceCounters(antikythera_core::card::CounterKind::Loyalty),
@@ -5614,6 +5632,8 @@ impl Compiler<'_> {
             Recipient::DamagedThisWay
             | Recipient::DamagedThisWayEach
             | Recipient::DamagedThisWayPlural => CoreRecipient::DamagedThisWay,
+            Recipient::PlayersDamagedThisWay => CoreRecipient::PlayersDamagedThisWay,
+            Recipient::CounteredObjsThisWay => CoreRecipient::CounteredObjsThisWay,
             Recipient::TriggerSpellCreatures => CoreRecipient::TriggerSpellCreatures,
             Recipient::Rest => CoreRecipient::Rest,
             Recipient::Declined(d) if d.tense == crate::ast::DeclinedTense::Does => {
@@ -6194,6 +6214,8 @@ impl Compiler<'_> {
                     | crate::ast::ThisWayWording::TwoShareTypeAre
             ),
             shared_color: c.wording == crate::ast::ThisWayWording::TwoShareColor,
+            shared_name: c.wording == crate::ast::ThisWayWording::SameName,
+            last: matches!(c.wording, crate::ast::ThisWayWording::TheLast(_)),
         }
     }
 
@@ -7526,6 +7548,12 @@ impl Compiler<'_> {
                 to: r(*to),
             }),
             Effect::Unattach { what } => out.push(CoreEffect::Unattach { what: r(*what) }),
+            Effect::ReattachSameController { what, auras_on } => {
+                out.push(CoreEffect::ReattachSameController {
+                    what: r(*what),
+                    auras_on: *auras_on,
+                });
+            }
             Effect::CreateToken {
                 token,
                 count,
@@ -8104,6 +8132,12 @@ impl Compiler<'_> {
                 look: *look,
                 exile: *exile,
             }),
+            Effect::RevealEachUnlessLife { count, life } => {
+                out.push(CoreEffect::RevealEachUnlessLife {
+                    count: *count,
+                    life: *life,
+                });
+            }
             Effect::RevealRandomDiscardNonland { who, count } => {
                 out.push(CoreEffect::RevealRandomDiscardNonland {
                     who: r(*who),
@@ -9480,6 +9514,8 @@ impl Compiler<'_> {
                             at_least: 0,
                             shared_type: false,
                             shared_color: false,
+                            shared_name: false,
+                            last: false,
                         },
                         then: vec![CoreEffect::Reflexive(id)],
                     });
@@ -10779,6 +10815,8 @@ impl Compiler<'_> {
                         at_least: 0,
                         shared_type: false,
                         shared_color: false,
+                        shared_name: false,
+                        last: false,
                     },
                     then,
                 });

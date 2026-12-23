@@ -1,0 +1,8 @@
+card "Simic Guildmage" {
+  oracle_id 8b70d296-2756-4bda-b51e-f93be395fce7
+  cost {G/U}{G/U}
+  type Creature — Elf Wizard
+  pt 2/2
+  activated {1}{G}: move 1 +1/+1 counter from target creature onto another target creature with same controller
+  activated {1}{U}: attach target Aura attached to permanent to another permanent with same controller
+}

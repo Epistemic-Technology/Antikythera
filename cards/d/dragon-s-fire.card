@@ -1,0 +1,7 @@
+card "Dragon's Fire" {
+  oracle_id 7237d607-2613-4786-96d6-55792c2e02b9
+  cost {1}{R}
+  type Instant
+  additional cost may reveal or choose Dragon
+  spell: deal 3 damage to target creature or planeswalker; if beheld, deal damage equal power of the revealed either instead
+}

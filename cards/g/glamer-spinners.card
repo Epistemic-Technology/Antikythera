@@ -1,0 +1,8 @@
+card "Glamer Spinners" {
+  oracle_id b881abd7-1fe7-4404-b9ba-fb64869126fc
+  cost {4}{W/U}
+  type Creature — Faerie Wizard
+  pt 2/4
+  keywords flash, flying
+  triggered when this enters: attach auras of target permanent to another permanent with same controller
+}

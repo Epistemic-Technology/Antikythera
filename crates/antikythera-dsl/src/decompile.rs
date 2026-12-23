@@ -411,6 +411,7 @@ impl Decompiler<'_> {
                 inner: Box::new(self.cda_count(inner)),
             },
             C::Times(n, inner) => A::Times(*n, Box::new(self.cda_count(inner))),
+            C::AsCast(inner) => A::AsCast(Box::new(self.cda_count(inner))),
             C::Divided { by, up, inner } => A::Divided {
                 by: *by,
                 up: *up,
@@ -1603,6 +1604,8 @@ impl Decompiler<'_> {
             CoreRecipient::StackAbilities => Recipient::StackAbilities,
             CoreRecipient::CounteredSources(i) => Recipient::CounteredSources(i),
             CoreRecipient::DamagedThisWay => Recipient::DamagedThisWay,
+            CoreRecipient::PlayersDamagedThisWay => Recipient::PlayersDamagedThisWay,
+            CoreRecipient::CounteredObjsThisWay => Recipient::CounteredObjsThisWay,
             CoreRecipient::TriggerSpellCreatures => Recipient::TriggerSpellCreatures,
             CoreRecipient::Rest => Recipient::Rest,
             CoreRecipient::Accepted => Recipient::Declined(crate::ast::Declined {
@@ -2336,6 +2339,12 @@ impl Decompiler<'_> {
                 to: r(*to),
             },
             CoreEffect::Unattach { what } => Effect::Unattach { what: r(*what) },
+            CoreEffect::ReattachSameController { what, auras_on } => {
+                Effect::ReattachSameController {
+                    what: r(*what),
+                    auras_on: *auras_on,
+                }
+            }
             CoreEffect::CreateToken {
                 token,
                 count,
@@ -2606,6 +2615,10 @@ impl Decompiler<'_> {
             CoreEffect::LookExileRandom { look, exile } => Effect::LookExileRandom {
                 look: *look,
                 exile: *exile,
+            },
+            CoreEffect::RevealEachUnlessLife { count, life } => Effect::RevealEachUnlessLife {
+                count: *count,
+                life: *life,
             },
             CoreEffect::RevealRandomDiscardNonland { who, count } => {
                 Effect::RevealRandomDiscardNonland {
@@ -4363,6 +4376,10 @@ impl Decompiler<'_> {
                 crate::ast::ThisWayWording::TwoShareType
             } else if c.shared_color {
                 crate::ast::ThisWayWording::TwoShareColor
+            } else if c.shared_name {
+                crate::ast::ThisWayWording::SameName
+            } else if c.last {
+                crate::ast::ThisWayWording::TheLast("card".to_string())
             } else if c.by_you {
                 crate::ast::ThisWayWording::You
             } else {

@@ -1,0 +1,6 @@
+card "Alpha Brawl" {
+  oracle_id cfc023e0-9e9d-48ac-bfb5-74bfd5977dee
+  cost {6}{R}{R}
+  type Sorcery
+  spell: target creature an opponent controls bites each other creature that player 1 controls, then each other creature that player 1 controls bites that target 1
+}

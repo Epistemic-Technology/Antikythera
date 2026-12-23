@@ -297,6 +297,7 @@ impl Work<'_> {
             let ok = host.is_some_and(|h| match on {
                 crate::card::OnHost::Creature => h.is_creature(),
                 crate::card::OnHost::Land => h.is_land(),
+                crate::card::OnHost::Permanent => true,
                 crate::card::OnHost::CreatureYouControl => {
                     h.is_creature()
                         && host_id
@@ -1017,6 +1018,7 @@ fn condition_attach_ok(
             && match on {
                 crate::card::OnHost::Creature => hc.is_creature(),
                 crate::card::OnHost::Land => hc.is_land(),
+                crate::card::OnHost::Permanent => true,
                 crate::card::OnHost::CreatureYouControl => {
                     hc.is_creature() && work.controller_of(h) == you
                 }
@@ -2700,6 +2702,7 @@ fn per_count(
         | CountExpr::Votes(_)
         | CountExpr::BlockingIt { .. }
         | CountExpr::TargetManaValue(_)
+        | CountExpr::AsCast(_)
         | CountExpr::CardManaValue
         | CountExpr::CardStat(_)
         | CountExpr::ExiledCardManaValue

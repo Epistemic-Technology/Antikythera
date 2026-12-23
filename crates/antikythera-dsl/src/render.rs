@@ -3664,6 +3664,10 @@ impl<'a> Ctx<'a> {
             Recipient::DamagedThisWay => "a creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayEach => "each creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayPlural => "creatures dealt damage this way".to_string(),
+            Recipient::PlayersDamagedThisWay => "players dealt damage this way".to_string(),
+            Recipient::CounteredObjsThisWay => {
+                "each creature that had a +1/+1 counter put on it this way".to_string()
+            }
             Recipient::TheChosenCreatures => "the chosen creatures".to_string(),
             Recipient::Rest => "the rest".to_string(),
             Recipient::MostControl(i) => match self.card.groups.get(usize::from(i)) {
@@ -6331,6 +6335,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         }
         Some(antikythera_core::card::OnHost::Creature) => s.push_str(" attached to a creature"),
         Some(antikythera_core::card::OnHost::Land) => s.push_str(" attached to a land"),
+        Some(antikythera_core::card::OnHost::Permanent) => s.push_str(" attached to a permanent"),
         Some(antikythera_core::card::OnHost::CreatureYouControl) if plural_form => {
             s.push_str(" attached to creatures you control");
         }
@@ -8599,6 +8604,16 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                         ));
                         continue;
                     }
+                    if b.optional {
+                        // "you may reveal a Dragon card from your hand or
+                        // choose a Dragon you control" (Dragon's Fire).
+                        parts.push(format!(
+                            "you may reveal {} from your hand or choose {}",
+                            card_filter_a(&b.filter, ctx.card),
+                            filter_a(&mine, ctx.card)
+                        ));
+                        continue;
+                    }
                     parts.push(format!(
                         "Choose {} or reveal {} from your hand",
                         filter_a(&mine, ctx.card),
@@ -9690,6 +9705,12 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
     if let CountExpr::Times(_, inner) = c {
         return count_phrase(inner, card, each);
     }
+    // "for each modified creature you controlled as you cast this spell"
+    // (Lethal Exploit).
+    if let CountExpr::AsCast(inner) = c {
+        let p = count_phrase(inner, card, each).replacen(" you control", " you controlled", 1);
+        return format!("{p} as you cast this spell");
+    }
     // "the total number of creatures those players control" (Officious
     // Interrogation: over several players).
     if !each
@@ -10053,7 +10074,9 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 format!("creatures blocking it{rest}"),
             )
         }
-        CountExpr::Times(..) | CountExpr::Divided { .. } => unreachable!("unwrapped above"),
+        CountExpr::Times(..) | CountExpr::Divided { .. } | CountExpr::AsCast(_) => {
+            unreachable!("unwrapped above")
+        }
         // "for each enchantment destroyed this way".
         // Parley: "For each nonland card revealed this way".
         // "for each creature card milled this way" (Gorging Vulture).
@@ -10122,6 +10145,12 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         } => (
             "card you put into your hand this way".to_string(),
             "cards you put into your hand this way".to_string(),
+        ),
+        // "for each card put into your hand this way" (Demonlord
+        // Belzenlok): `card returned this way`.
+        CountExpr::CardsPutInHandThisWay => (
+            "card put into your hand this way".to_string(),
+            "cards put into your hand this way".to_string(),
         ),
         CountExpr::ThisWay {
             verb: antikythera_core::card::ThisWay::PutOnTop,
@@ -10671,6 +10700,11 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             // creature or card" (Close Encounter).
             if *verb == antikythera_core::card::ThisWay::Revealed && noun == "chosen" && !*that {
                 return format!("the {} of the chosen creature or card", stat_word(*stat));
+            }
+            // `power of the revealed either`: "the power of that card or
+            // creature" (Dragon's Fire).
+            if *verb == antikythera_core::card::ThisWay::Revealed && noun == "either" && !*that {
+                return format!("the {} of that card or creature", stat_word(*stat));
             }
             if *verb == antikythera_core::card::ThisWay::Revealed && noun == "choice" && !*that {
                 return format!(
@@ -20982,6 +21016,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         // "Unattach all Equipment from target creature" (the group's filter
         // names what they're attached to).
+        // "attach all Auras enchanting target permanent to another
+        // permanent with the same controller" (Glamer Spinners).
+        Effect::ReattachSameController { what, auras_on } => Clause::imperative(format!(
+            "attach {}{} to another permanent with the same controller",
+            if *auras_on {
+                "all Auras enchanting "
+            } else {
+                ""
+            },
+            ctx.obj(*what)
+        )),
         Effect::Unattach { what } => {
             let w = ctx.obj(*what).replacen(" attached to ", " from ", 1);
             let w = w
@@ -21365,6 +21410,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             count_words(Num::N(u32::from(*exile)), "one")
         )),
         // Fall.
+        Effect::RevealEachUnlessLife { count, life } => Clause::imperative(format!(
+            "reveal the top {} cards of your library. For each of those cards, put that card into your hand unless any opponent pays {life} life. Then exile the rest",
+            number_word(u32::from(*count))
+        )),
         Effect::RevealRandomDiscardNonland { who, count } => {
             let s = ctx.subj(*who);
             let v = ctx.verb(*who, "reveals", "reveal");
@@ -25779,7 +25828,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "Each of those creatures deals damage equal to its power to
             // Polukranos." (Polukranos, World Eater): the group named
             // again (on a permanent; a spell says "They each deal ...").
-            if group && s == "they" && twice.is_empty() && !is_spell(ctx.card) {
+            // "..., then each of those creatures deals damage equal to its
+            // power to that creature." (Alpha Brawl): the group the bite
+            // before dealt damage to, named again.
+            if s == "they" && twice.is_empty() && (!is_spell(ctx.card) || !group) {
                 return Clause::with_subject(
                     *source,
                     "each of those creatures".to_string(),
@@ -30801,6 +30853,15 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         ThisWayWording::TwoShareTypeAre => {
             format!("two cards that share a card type are {verb} this way")
         }
+        ThisWayWording::SameName => "two or more of those cards have the same name".to_string(),
+        // "If the last card exiled isn't a land card" (Rally the Horde).
+        ThisWayWording::TheLast(noun) => format!(
+            "the last {noun} {verb} {} {}",
+            if c.negated { "isn't" } else { "is" },
+            c.filter
+                .as_ref()
+                .map_or_else(|| "a card".to_string(), |f| card_filter_a(f, card))
+        ),
         ThisWayWording::BecomeAttached => unreachable!("returned above"),
         // "If the card's mana value is 1 or less" (Soul Search).
         ThisWayWording::TheMv(noun) => {
@@ -41870,6 +41931,15 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         // "If a Dragon was beheld": the card's behold cost's filter.
         StaticCond::Beheld => {
             let behold = card.additional.as_ref().and_then(|c| c.behold.as_ref());
+            // "If you revealed a Dragon card or chose a Dragon as you cast
+            // this spell" (Dragon's Fire).
+            if let Some(b) = behold.filter(|b| b.choose && b.optional) {
+                return format!(
+                    "you revealed {} or chose {} as you cast this spell",
+                    card_filter_a(&b.filter, card),
+                    filter_a(&b.filter, card)
+                );
+            }
             if let Some(b) = behold.filter(|b| b.reveal) {
                 // The older wording (CR 601.2b).
                 return format!(

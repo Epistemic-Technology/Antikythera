@@ -1,0 +1,6 @@
+card "Rally the Horde" {
+  oracle_id fd9aeda1-9e44-4bc6-aa0d-19d58918d1f4
+  cost {5}{R}
+  type Sorcery
+  spell: exile top 1 card; exile top 1 card; exile top 1 card; if the last exiled card isn't land card, repeat this process; create count each nonland card exiled this way "1/1 red Warrior creature"
+}

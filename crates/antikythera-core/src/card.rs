@@ -2476,6 +2476,9 @@ impl StatBound {
 pub enum OnHost {
     Creature,
     Land,
+    /// "target Aura attached to a permanent" (Simic Guildmage): attached
+    /// to anything on the battlefield.
+    Permanent,
     /// "an Equipment named Bride's Gown is attached to a creature you
     /// control" (Groom's Finery): a creature the condition's player
     /// controls (where no player is known, the attached object's
@@ -3616,6 +3619,12 @@ pub enum CountExpr {
     /// The `n`th target's mana value ("where X is its mana value"), last
     /// known information once it has left (CR 608.2h).
     TargetManaValue(usize),
+    /// The count judged as the spell was cast ("for each modified creature
+    /// you controlled as you cast this spell", Lethal Exploit): the engine
+    /// counts it as casting begins and keeps it as the spell's X
+    /// (`GameState::x_values`), so the card has no X of its own
+    /// (`CardDef::cast_count`).
+    AsCast(Box<CountExpr>),
     /// The mana value of the resolution's card ("that card's mana value":
     /// a card revealed this way, `Effect::RevealTop`), last known
     /// information once it has moved; 0 with none.
@@ -4465,6 +4474,7 @@ impl CountExpr {
             | CountExpr::Votes(_)
             | CountExpr::BlockingIt { .. }
             | CountExpr::TargetManaValue(_)
+            | CountExpr::AsCast(_)
             | CountExpr::CardManaValue
             | CountExpr::CardStat(_)
             | CountExpr::ExiledCardManaValue
@@ -7584,10 +7594,18 @@ pub enum Recipient {
     /// (`ThisWayLog::unchosen`), still on the battlefield ("Destroy the
     /// rest.", "then sacrifices the rest").
     Rest,
-    /// Each permanent the resolution has dealt damage to so far ("A
+    /// Each creature the resolution has dealt damage to so far ("A
     /// creature dealt damage this way can't be regenerated this turn", CR
-    /// 608.2c), still on the battlefield.
+    /// 608.2c), still on the battlefield and a creature.
     DamagedThisWay,
+    /// Each player the resolution has dealt damage to so far ("Players
+    /// dealt damage this way can't cast noncreature spells this turn.",
+    /// Aurelia's Fury).
+    PlayersDamagedThisWay,
+    /// Each permanent the resolution has put counters on so far ("each
+    /// creature that had a +1/+1 counter put on it this way", Fangs of
+    /// Kalonia), still on the battlefield.
+    CounteredObjsThisWay,
     /// The creatures the triggering spell targets, still on the
     /// battlefield: "Whenever you cast a spell that targets one or more
     /// creatures, those creatures gain flying until end of turn." (Storm,
@@ -8459,6 +8477,15 @@ pub enum Effect {
         who: Recipient,
         count: u8,
     },
+    /// "Reveal the top three cards of your library. For each of those
+    /// cards, put that card into your hand unless any opponent pays 3
+    /// life. Then exile the rest." (Sword-Point Diplomacy): all are
+    /// revealed first; then, card by card from the top, each opponent in
+    /// turn order may pay `life` life until one does.
+    RevealEachUnlessLife {
+        count: u8,
+        life: u8,
+    },
     /// "Clash with an opponent. If you win, ..." (CR 701.23): the
     /// controller and an opponent each reveal the top card of their
     /// library and put it on the top or bottom; the controller wins if
@@ -9190,6 +9217,18 @@ pub enum Effect {
     /// object stays on the battlefield, attached to nothing.
     Unattach {
         what: Recipient,
+    },
+    /// "attach all Auras enchanting target permanent to another permanent
+    /// with the same controller" (Glamer Spinners, `auras_on`), "Attach
+    /// target Aura attached to a permanent to another permanent with the
+    /// same controller" (Simic Guildmage): as it resolves, the controller
+    /// chooses a permanent other than the host (the first object of
+    /// `what`, or what that Aura is attached to) that the host's
+    /// controller controls and every one of those Auras could enchant
+    /// (CR 701.3, 303.4); with none, nothing moves.
+    ReattachSameController {
+        what: Recipient,
+        auras_on: bool,
     },
     /// "becomes a 2/2 Assembly-Worker artifact creature until end of turn.
     /// It's still a land" (layers 4, 5, 6 and 7b). The card types it
@@ -11591,6 +11630,8 @@ impl Effect {
                 | Effect::ForEachCouldnt(_)
                 | Effect::Repeat { .. }
                 | Effect::RepeatProcessWhile(_)
+                | Effect::RevealEachUnlessLife { .. }
+                | Effect::ReattachSameController { .. }
                 | Effect::RepeatEach { .. }
                 | Effect::EachPutsFromGraveyard { .. }
                 | Effect::IfKicked(_)
@@ -11941,6 +11982,15 @@ pub struct ThisWayCond {
     /// `filter`, share a color, judged as they are where they went.
     #[serde(default)]
     pub shared_color: bool,
+    /// "If two or more of those cards have the same name" (Scalpelexis):
+    /// two of the objects moved so have the same name (CR 201.2), judged
+    /// as they are where they went.
+    #[serde(default)]
+    pub shared_name: bool,
+    /// "If the last card exiled isn't a land card" (Rally the Horde): only
+    /// the last object moved so is judged.
+    #[serde(default)]
+    pub last: bool,
 }
 
 /// What `Effect::SkipNext` skips (CR 500.11).
@@ -18802,6 +18852,10 @@ pub struct CardDef {
     /// The pool condition an `AsCast` condition of the spell judges as it
     /// is cast.
     pub cast_snapshot: Option<u16>,
+    /// The index in `counts` of a `CountExpr::AsCast` count, judged as the
+    /// spell is cast.
+    #[serde(default)]
+    pub cast_count: Option<u8>,
     /// "Cast this spell only during combat." / "... only if you control a
     /// creature." (CR 601.3): the pool condition the caster must meet to
     /// cast the card.
@@ -22472,6 +22526,7 @@ impl Builder {
             unkicked_targets: None,
             kicked_drops: None,
             cast_snapshot: None,
+            cast_count: None,
             cast_only: None,
             offspring: None,
             bargain: false,
@@ -22764,6 +22819,13 @@ impl Builder {
     #[must_use]
     pub fn cast_snapshot(mut self, condition: u16) -> Self {
         self.0.cast_snapshot = Some(condition);
+        self
+    }
+
+    /// The count judged as the spell is cast (`CountExpr::AsCast`).
+    #[must_use]
+    pub fn cast_count(mut self, count: u8) -> Self {
+        self.0.cast_count = Some(count);
         self
     }
 
