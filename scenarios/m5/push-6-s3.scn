@@ -212,3 +212,20 @@ scenario "Bite Down on Crime: with mana for the reduced cost only, the evidence 
   assert graveyard B contains "Hill Giant"
   assert exile A count 2
 }
+
+# "you may cast an artifact, instant, or sorcery spell from your
+# graveyard" (Bilbo, Thief in the Night): the caster chooses among the
+# cards that can be cast now; one that can't be paid for isn't a cast
+# the player could make (CR 601.2h), so it isn't offered.
+scenario "Bilbo: the caster chooses which graveyard card to cast" {
+  battlefield A: "Bilbo, Thief in the Night", "Mountain"
+  graveyard A: "Lightning Bolt", "Searing Spear", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 declare_attackers A: attack "Bilbo, Thief in the Night"
+  turn 2 declare_attackers A: choose "Searing Spear"
+  turn 2 declare_attackers A: cast "Searing Spear" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 15
+  assert exile A contains "Searing Spear"
+  assert graveyard A contains "Lightning Bolt"
+}

@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 134 |
-| 3. The engine chooses for the player | 15 |
+| 3. The engine chooses for the player | 14 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
@@ -725,9 +725,6 @@ hand first.
   choice isn't kept on the spell (`granted_alt_rest`, `granted_emerge`
   look it up again), so a fix offers one `Choice::CastAlt` per grant and
   records the grant used on the spell.
-- **A card cast from a graveyard by an effect paying its costs is chosen from
-  the cards castable now.** "From your graveyard" or "from each opponent's
-  graveyard" (Bilbo, Thief in the Night; Flotsam // Jetsam).
 - **"Pay {0} for the first equip each turn" is always taken.** Kíli: the
   player may choose to pay the normal cost. `static_activation_cost` zeroes
   the cost before the activation is offered, so a fix offers both
