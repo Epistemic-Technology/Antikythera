@@ -1,0 +1,6 @@
+card "Moonlight Bargain" {
+  oracle_id 444dea65-9be7-4b64-afd1-eebe44b285be
+  cost {3}{B}{B}
+  type Instant
+  spell: look at top 5 each to graveyard unless pay 2 life rest hand
+}

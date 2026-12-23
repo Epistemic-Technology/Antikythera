@@ -2446,6 +2446,10 @@ struct Ctx<'a> {
     /// ", where X is ...": a later X is the same X ("Draw X cards, where X
     /// is .... If ..., Balin deals X damage to each opponent.").
     x_defined: Vec<crate::ast::CountExpr>,
+    /// "you may reveal X black cards in your hand. If you do, target
+    /// creature gets -X/-X" (Nightshade Assassin): the X the reveal chose
+    /// is the number of cards revealed this way, defined by the reveal.
+    revealed_x: bool,
     /// Those the current sentence defines (several clauses of one
     /// sentence share one ", where X is ..." at its end).
     x_pending: Vec<crate::ast::CountExpr>,
@@ -2562,6 +2566,7 @@ impl<'a> Ctx<'a> {
             before_otherwise: false,
             in_unless: false,
             x_defined: Vec::new(),
+            revealed_x: false,
             x_pending: Vec::new(),
             opponents_object: false,
             per_opponent: false,
@@ -11766,6 +11771,28 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
 }
 
 #[allow(clippy::too_many_lines)] // one arm per count style
+/// Whether the ability being rendered reveals "X black cards in your hand"
+/// (Nightshade Assassin): the X it chose is the number revealed.
+fn current_reveals_x(ctx: &Ctx) -> bool {
+    fn reveals_x(ss: &[Sentence]) -> bool {
+        ss.iter().any(|s| {
+            s.effects.iter().any(|e| match e {
+                Effect::ChooseAct {
+                    act: antikythera_core::card::ChooseAct::RevealFromHand,
+                    count: Num::X,
+                    ..
+                } => true,
+                Effect::YouMay(inner) => reveals_x(inner),
+                _ => false,
+            })
+        })
+    }
+    match ctx.current {
+        Some(Ability::Triggered { effects, .. }) => reveals_x(effects),
+        _ => false,
+    }
+}
+
 fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
     use crate::ast::CountStyle;
     // "for each creature you control with power greater than that
@@ -12109,6 +12136,9 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 c.text = c.text.replacen("X ", "2ˣ ", 1);
             }
             CountStyle::Where if ctx.x_defined.contains(&count.expr) => {}
+            CountStyle::Where
+                if (ctx.revealed_x || current_reveals_x(ctx))
+                    && count_phrase_in(&count.expr, ctx, false).ends_with("revealed this way") => {}
             CountStyle::Where => {
                 // "amass Goblins X, where X is this creature's power"
                 // (Rhovanion Rampager): "its" would read as the Army's.
@@ -13358,7 +13388,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         let phrase = count_phrase_in(&c.expr, ctx, false);
                         ctx.in_where = false;
                         ctx.source_mentioned = mention;
-                        format!(", where X is {phrase}")
+                        // "you may reveal X black cards in your hand. If
+                        // you do, target creature gets -X/-X" (Nightshade
+                        // Assassin): the reveal's X.
+                        if (ctx.revealed_x || current_reveals_x(ctx))
+                            && phrase.ends_with("revealed this way")
+                        {
+                            String::new()
+                        } else {
+                            format!(", where X is {phrase}")
+                        }
                     },
                 ),
                 None => (
@@ -18136,6 +18175,40 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "Separate all permanents target player controls into two piles.
         // That player sacrifices all permanents in the pile of their
         // choice." (Liliana of the Veil).
+        Effect::RollAgain => Clause::imperative("you may roll again".to_string()),
+        Effect::LookPayLifeEach { count, life } => Clause::imperative(format!(
+            "look at the top {} cards of your library. For each card, put that card into your graveyard unless you pay {life} life. Then put the rest into your hand",
+            count_words(Num::N(u32::from(*count)), "one")
+        )),
+        Effect::ThreePilesRandomSacrifice => Clause::imperative(
+            "starting with you, each player separates all permanents they control into three piles. Then each player chooses one of their piles at random and sacrifices those permanents"
+                .to_string(),
+        ),
+        // "that player sacrifices all but that many permanents of their
+        // choice" (Choice of Damnations).
+        Effect::SacrificeAllBut { who, keep } => {
+            let s = ctx.subj(*who);
+            let n = match keep {
+                Num::Count(i)
+                    if ctx
+                        .card
+                        .counts
+                        .get(usize::from(*i))
+                        .is_some_and(|c| c.style == crate::ast::CountStyle::ThatMany) =>
+                {
+                    "that many".to_string()
+                }
+                n => count_words(*n, "one"),
+            };
+            Clause::with_subject(
+                *who,
+                s,
+                format!(
+                    "{} all but {n} permanents of their choice",
+                    ctx.verb(*who, "sacrifices", "sacrifice")
+                ),
+            )
+        }
         Effect::PermanentPilesSacrifice { who } => Clause::imperative(format!(
             "separate all permanents {} controls into two piles. That player sacrifices all permanents in the pile of their choice",
             ctx.obj(*who)
@@ -18349,6 +18422,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // spells out the multiplier when life is lost.
             let amount = match amount {
                 Num::XTimes(2) => "two times X".to_string(),
+                // "You may have that player lose that much life." (Choice
+                // of Damnations: the number that player chose).
+                Num::Count(i)
+                    if ctx.card.counts.get(usize::from(*i)).is_some_and(|c| {
+                        c.style == crate::ast::CountStyle::ThatMany
+                            && c.expr == crate::ast::CountExpr::ChosenNumber
+                    }) =>
+                {
+                    "that much".to_string()
+                }
                 a => digits(*a),
             };
             Clause::with_subject(
@@ -21494,14 +21577,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ctx.last_token = None;
                 let body = sentences(&row.effects, ctx);
                 if i == 0 {
+                    // A token copy's key starts with a NUL (Delina, Wild
+                    // Mage: "Create one of those tokens.").
                     first_token = ctx.last_token.clone().filter(|t| {
-                        token_description(t, Num::N(1), false, false, ctx).contains('/')
+                        t.starts_with('\u{0}')
+                            || token_description(t, Num::N(1), false, false, ctx).contains('/')
                     });
                 }
                 let body = body.strip_suffix('.').unwrap_or(&body);
                 let _ = write!(text, ".\n{range} | {body}");
             }
             ctx.those_tokens = None;
+            // A row ending in a quoted ability ("exile this token.\"")
+            // takes no period after the quote (Delina, Wild Mage).
+            let text = text.replace(".\".\n", ".\"\n");
             Clause::imperative(text)
         }
         Effect::CreateTokenCopy {
@@ -23533,8 +23622,32 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             top,
             place,
             words,
+            second,
             ..
         } => {
+            // "Target opponent reveals their hand. You choose from it a
+            // nonland card with mana value 3 or less and a card with mana
+            // value 4 or greater. That player discards those cards."
+            // (Distended Mindbender).
+            if let (Some(a), Some(b)) = (filter, second) {
+                let one = |f: &Filter| {
+                    let (w, after) = chosen_mv_after(with_article(&format!(
+                        "{} card",
+                        card_filter_phrase(f, ctx.card).trim()
+                    )));
+                    format!("{w}{after}")
+                };
+                let (a, b) = (one(a), one(b));
+                let s = ctx.subj(*who);
+                return Clause::with_subject(
+                    *who,
+                    s,
+                    format!(
+                        "{} their hand. You choose from it {a} and {b}. That player discards those cards",
+                        ctx.verb(*who, "reveals", "reveal")
+                    ),
+                );
+            }
             let what = match filter {
                 None => "a card".to_string(),
                 Some(f) => {
@@ -24040,11 +24153,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     if one { "its" } else { "their" }
                 ),
                 ChooseAct::Discard => format!("discard {}", cards()),
-                ChooseAct::RevealFromHand => format!(
+                ChooseAct::RevealFromHand => {
+                    // "you may reveal X black cards in your hand"
+                    // (Nightshade Assassin): any number, the X read later.
+                    if *count == Num::X {
+                        ctx.revealed_x = true;
+                    }
+                    format!(
                     "reveal {} {} your hand",
                     cards(),
                     if *among_them { "from" } else { "in" }
-                ),
+                )
+                }
                 ChooseAct::HandToBottom => format!(
                     "put {} from your hand on the bottom of your library",
                     cards()
@@ -26772,6 +26892,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(format!("choose {}", choice_noun(kind)))
         }
         // "Target player chooses a card name" (Vexing Arcanix).
+        // "For each Spirit, return it to its owner's hand unless that
+        // player pays {3}." (Cut the Tethers).
+        Effect::BounceEachUnlessPays { what, mana } => {
+            let noun = match what {
+                Recipient::Group(g) => ctx
+                    .card
+                    .groups
+                    .get(usize::from(*g))
+                    .map_or_else(|| "permanent".to_string(), |f| filter_phrase(f, ctx.card, false)),
+                _ => "permanent".to_string(),
+            };
+            Clause::imperative(format!(
+                "for each {noun}, return it to its owner's hand unless that player pays {mana}"
+            ))
+        }
         Effect::ChooseBy { who, kind } => {
             let s = ctx.subj(*who);
             let verb = ctx.verb(*who, "chooses", "choose");
@@ -28550,8 +28685,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 },
                 _ => None,
             };
+            // "If {B}{R} was spent to cast this spell, you choose the
+            // permanents for each player instead." (Mythos of Snapdax):
+            // the choice each player made, made by you.
+            let chooser_swap = matches!(
+                effects.as_slice(),
+                [Sentence { effects: e, .. }] if matches!(
+                    e.first(),
+                    Some(Effect::ChooseFor { by: crate::ast::ChooseBy::You, .. })
+                ) && e.len() == 2
+            ) && *wording == InsteadWording::Trail;
             let body = if let Some(noun) = twice_bite {
                 format!("the {noun} deals twice that much damage")
+            } else if chooser_swap {
+                "you choose the permanents for each player".to_string()
             } else {
                 // The sentence before doesn't happen if this one does: a
                 // creature target it exiled is still a creature ("Exile
@@ -49572,6 +49719,56 @@ fn merge_color_grants(lines: &mut Vec<String>) {
 
 /// The card's full Oracle text.
 #[allow(clippy::too_many_lines)] // one block per kind of line, in Oracle order
+/// "As this artifact enters, choose white Citizen, blue Camarid, black
+/// Thrull, red Goblin, or green Saproling. / {3}, {T}: Create a 1/1
+/// creature token of the chosen color and type." (Sarpadian Empires, Vol.
+/// VII): one labeled ability per named option, each the same but for the
+/// token, its color and type the option's name, print as one.
+fn merge_chosen_tokens(lines: &mut Vec<String>) {
+    let Some(i) = lines.iter().position(|l| l.starts_with("• ")) else {
+        return;
+    };
+    // The "As ... enters, choose A, B, ..., or E." line comes before them.
+    let Some(choose) = i.checked_sub(1).map(|k| lines[k].clone()) else {
+        return;
+    };
+    let mut rest: Option<String> = None;
+    let mut names = Vec::new();
+    let mut j = i;
+    while let Some(l) = lines.get(j)
+        && let Some(body) = l.strip_prefix("• ")
+        && let Some((name, ability)) = body.split_once(" — ")
+    {
+        let words: Vec<&str> = name.split(' ').collect();
+        let [color, kind] = words.as_slice() else {
+            return;
+        };
+        if !matches!(*color, "white" | "blue" | "black" | "red" | "green") {
+            return;
+        }
+        let token = format!(" {color} {kind} creature token");
+        let Some(generic) = ability
+            .contains(&token)
+            .then(|| ability.replacen(&token, " creature token of the chosen color and type", 1))
+        else {
+            return;
+        };
+        if rest.as_ref().is_some_and(|r| *r != generic) {
+            return;
+        }
+        rest = Some(generic);
+        names.push(name.to_string());
+        j += 1;
+    }
+    if names.len() < 2 || !choose.contains(&format!("choose {}", or_list(&names))) {
+        return;
+    }
+    let Some(merged) = rest else {
+        return;
+    };
+    lines.splice(i..j, [merged]);
+}
+
 pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     let mut lines: Vec<String> = Vec::new();
     // "Bargain", then "This spell costs {3} less to cast if ..." come
@@ -50433,6 +50630,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         lines.push("Fuse".to_string());
     }
     merge_color_grants(&mut lines);
+    merge_chosen_tokens(&mut lines);
     for l in &mut lines {
         aim_counters(l);
     }

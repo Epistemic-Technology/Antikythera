@@ -8387,9 +8387,11 @@ impl Compiler<'_> {
                 place,
                 reveal,
                 words,
+                second,
                 ..
             } => {
                 let filter = filter.as_ref().map(|f| self.filter(f));
+                let second = second.as_ref().map(|f| self.filter(f));
                 out.push(CoreEffect::DiscardChosen {
                     who: r(*who),
                     filter,
@@ -8410,6 +8412,7 @@ impl Compiler<'_> {
                         0
                     },
                     reveal: *reveal,
+                    second,
                 });
             }
             Effect::Transform { what } => out.push(CoreEffect::Transform { what: r(*what) }),
@@ -11168,6 +11171,18 @@ impl Compiler<'_> {
             }
             Effect::SwitchPt { to } => out.push(CoreEffect::SwitchPt { to: r(*to) }),
             Effect::Balance(kinds) => out.push(CoreEffect::Balance(kinds.clone())),
+            Effect::ThreePilesRandomSacrifice => out.push(CoreEffect::ThreePilesRandomSacrifice),
+            Effect::RollAgain => out.push(CoreEffect::RollAgain),
+            Effect::LookPayLifeEach { count, life } => out.push(CoreEffect::LookPayLifeEach {
+                count: *count,
+                life: *life,
+            }),
+            Effect::SacrificeAllBut { who, keep } => {
+                out.push(CoreEffect::SacrificeAllBut {
+                    who: r(*who),
+                    keep: *keep,
+                });
+            }
             Effect::PermanentPilesSacrifice { who } => {
                 out.push(CoreEffect::PermanentPilesSacrifice { who: r(*who) });
             }
@@ -11613,12 +11628,20 @@ impl Compiler<'_> {
                     a => a,
                 },
                 filter: self.filter(filter),
-                count: if *count == Num::N(crate::ast::ONE_OR_MORE) {
+                // `reveal x black card in hand chosen`: "reveal X black
+                // cards in your hand" (Nightshade Assassin), X chosen as
+                // it resolves: any number, counted as revealed this way.
+                count: if *count == Num::N(crate::ast::ONE_OR_MORE)
+                    || (*count == Num::X
+                        && *act == antikythera_core::card::ChooseAct::RevealFromHand)
+                {
                     Num::N(crate::ast::ANY_NUMBER)
                 } else {
                     *count
                 },
-                up_to: *up_to,
+                up_to: *up_to
+                    || (*count == Num::X
+                        && *act == antikythera_core::card::ChooseAct::RevealFromHand),
             }),
             Effect::OneOf(options) => {
                 let mut list = Vec::new();
@@ -11689,6 +11712,12 @@ impl Compiler<'_> {
             Effect::PayEnergy(n) => out.push(CoreEffect::PayEnergy(*n)),
             Effect::PayEnergyCount(n) => out.push(CoreEffect::PayEnergyCount(*n)),
             Effect::PayAnyLife => out.push(CoreEffect::PayAnyLife),
+            Effect::BounceEachUnlessPays { what, mana } => {
+                out.push(CoreEffect::BounceEachUnlessPays {
+                    what: r(*what),
+                    mana: mana.clone(),
+                });
+            }
         }
         Ok(())
     }

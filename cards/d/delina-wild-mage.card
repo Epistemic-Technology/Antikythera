@@ -1,0 +1,16 @@
+card "Delina, Wild Mage" {
+  oracle_id 8d57dadb-c689-4691-b331-aba15daf46ff
+  cost {3}{R}
+  type Legendary Creature — Elf Shaman
+  pt 3/2
+  triggered whenever this attacks {
+    choose target creature you control then roll d20
+    result 1 to 14: create tapped and attacking token copy of that target 1 with exceptions
+    result 15 to 20: create tapped and attacking token copy of that target 1 with exceptions; roll again
+  }
+  except {
+    its not legendary
+    triggered at end of combat: exile this
+    noun token
+  }
+}

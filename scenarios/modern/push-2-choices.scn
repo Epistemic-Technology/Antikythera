@@ -1,0 +1,316 @@
+# Modern cards from the choices-and-randomness area, second pass
+# (push-2-choices).
+
+# Nightshade Assassin: "you may reveal X black cards in your hand. If you
+# do, target creature gets -X/-X until end of turn." X is chosen as the
+# trigger resolves (its ruling): any number of the black cards.
+scenario "Nightshade Assassin: reveal two black cards, the target gets -2/-2" {
+  battlefield A: 4 "Swamp"
+  hand A: "Nightshade Assassin", "Murder", "Duress", "Lightning Bolt"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Nightshade Assassin"
+  turn 1 A: wait
+  turn 1 A: trigger "Nightshade Assassin" targeting "Hill Giant"
+  turn 1 A: accept "Nightshade Assassin"
+  turn 1 A: choose "Murder"
+  turn 1 A: choose "Duress"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 1
+  assert toughness "Hill Giant" 1
+  assert hand A contains "Murder"
+  assert hand A contains "Duress"
+}
+
+scenario "Nightshade Assassin: a red card can't be revealed" {
+  battlefield A: 4 "Swamp"
+  hand A: "Nightshade Assassin", "Lightning Bolt"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Nightshade Assassin"
+  turn 1 A: wait
+  turn 1 A: trigger "Nightshade Assassin" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert power "Hill Giant" 3
+  assert toughness "Hill Giant" 3
+}
+
+# Distended Mindbender: "You choose from it a nonland card with mana value
+# 3 or less and a card with mana value 4 or greater. That player discards
+# those cards." Both if able; with no card of one kind, the other alone
+# (its rulings).
+scenario "Distended Mindbender: one cheap nonland card and one expensive card are discarded" {
+  battlefield A: 7 "Swamp", "Hill Giant"
+  hand A: "Distended Mindbender"
+  hand B: "Forest", "Grizzly Bears", "Lightning Bolt", "Serra Angel", "Craw Wurm"
+  turn 1 A: cast "Distended Mindbender" alternative sacrificing "Hill Giant"
+  turn 1 A: trigger "Distended Mindbender" targeting player B
+  turn 1 precombat_main A: discard "Lightning Bolt"
+  turn 1 precombat_main A: discard "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Distended Mindbender"
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard B contains "Craw Wurm"
+  assert hand B contains "Forest"
+  assert hand B contains "Grizzly Bears"
+  assert hand B contains "Serra Angel"
+}
+
+scenario "Distended Mindbender: a land is never chosen, the expensive card alone is discarded" {
+  battlefield A: 7 "Swamp", "Hill Giant"
+  hand A: "Distended Mindbender"
+  hand B: "Forest", "Serra Angel"
+  turn 1 A: cast "Distended Mindbender" alternative sacrificing "Hill Giant"
+  turn 1 A: trigger "Distended Mindbender" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert hand B contains "Forest"
+}
+
+# Sarpadian Empires, Vol. VII: "As this artifact enters, choose white
+# Citizen, blue Camarid, black Thrull, red Goblin, or green Saproling.
+# {3}, {T}: Create a 1/1 creature token of the chosen color and type."
+scenario "Sarpadian Empires, Vol. VII: the token has the chosen color and type" {
+  battlefield A: 6 "Wastes"
+  hand A: "Sarpadian Empires, Vol. VII"
+  turn 1 A: cast "Sarpadian Empires, Vol. VII"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Sarpadian Empires, Vol. VII"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Thrull"
+  assert battlefield A count 8
+  assert power "Thrull" 1
+  assert is "Thrull" black
+  assert is "Thrull" thrull
+}
+
+# Mythos of Snapdax: "Each player chooses an artifact, a creature, an
+# enchantment, and a planeswalker from among the nonland permanents they
+# control, then sacrifices the rest. If {B}{R} was spent to cast this
+# spell, you choose the permanents for each player instead."
+scenario "Mythos of Snapdax: each player keeps one of each type of their choice" {
+  battlefield A: 4 "Plains", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel", "Wind Drake", "Forest"
+  hand A: "Mythos of Snapdax"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Mythos of Snapdax"
+  turn 3 A: choose "Grizzly Bears"
+  turn 3 B: choose "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+  assert graveyard B contains "Wind Drake"
+  assert battlefield B contains "Forest"
+}
+
+scenario "Mythos of Snapdax: with {B}{R} spent, the caster chooses for every player" {
+  battlefield A: 2 "Plains", "Swamp", "Mountain", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel", "Wind Drake", "Forest"
+  hand A: "Mythos of Snapdax"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Mythos of Snapdax"
+  turn 3 A: choose "Hill Giant"
+  turn 3 A: choose "Wind Drake"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Wind Drake"
+  assert graveyard B contains "Serra Angel"
+  assert battlefield B contains "Forest"
+}
+
+# Cut the Tethers: "For each Spirit, return it to its owner's hand unless
+# that player pays {3}." Each Spirit's owner pays or not for that one; a
+# non-Spirit stays.
+scenario "Cut the Tethers: an unpaid Spirit returns, a paid one stays" {
+  battlefield A: 4 "Island"
+  hand A: "Cut the Tethers"
+  battlefield B: "Kami of Ancient Law", "Spectral Sailor", "Grizzly Bears", 6 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Cut the Tethers"
+  turn 3 B: accept "Cut the Tethers"
+  turn 3 B: decline "Cut the Tethers"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Kami of Ancient Law"
+  assert hand B contains "Spectral Sailor"
+  assert battlefield B contains "Grizzly Bears"
+  assert tapped_count "Plains" 3
+}
+
+scenario "Cut the Tethers: a Spirit whose owner can't pay returns, the caster's own too" {
+  battlefield A: 4 "Island", "Spectral Sailor"
+  hand A: "Cut the Tethers"
+  battlefield B: "Kami of Ancient Law", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Cut the Tethers"
+  run_to turn 3 postcombat_main
+  assert hand B contains "Kami of Ancient Law"
+  assert hand A contains "Spectral Sailor"
+}
+
+# Choice of Damnations: "Target opponent chooses a number. You may have
+# that player lose that much life. If you don't, that player sacrifices
+# all but that many permanents of their choice." (With more permanents
+# kept than they control, nothing is sacrificed: its ruling.)
+scenario "Choice of Damnations: the opponent loses the chosen number of life" {
+  battlefield A: 6 "Swamp"
+  hand A: "Choice of Damnations"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Choice of Damnations" targeting player B
+  turn 3 B: choose "7"
+  turn 3 A: accept "Choice of Damnations"
+  run_to turn 3 postcombat_main
+  assert life B 13
+  assert battlefield B count 2
+}
+
+scenario "Choice of Damnations: or the opponent keeps that many permanents of their choice" {
+  battlefield A: 6 "Swamp"
+  hand A: "Choice of Damnations"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Forest", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Choice of Damnations" targeting player B
+  turn 3 B: choose "1"
+  turn 3 A: decline "Choice of Damnations"
+  turn 3 B: choose "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B count 1
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Choice of Damnations: a number above the permanents controlled sacrifices nothing" {
+  battlefield A: 6 "Swamp"
+  hand A: "Choice of Damnations"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Choice of Damnations" targeting player B
+  turn 3 B: choose "5"
+  turn 3 A: decline "Choice of Damnations"
+  run_to turn 3 postcombat_main
+  assert life B 20
+  assert battlefield B count 2
+}
+
+# Whims of the Fates: "Starting with you, each player separates all
+# permanents they control into three piles. Then each player chooses one
+# of their piles at random and sacrifices those permanents." Two piles
+# are built with `choose`, the third is the rest; one pile in three is
+# sacrificed.
+scenario "Whims of the Fates: one of three piles of each player is sacrificed" {
+  battlefield A: 6 "Mountain"
+  hand A: "Whims of the Fates"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Whims of the Fates"
+  turn 3 A: choose "Mountain"
+  turn 3 A: choose "Mountain"
+  turn 3 A: choose done
+  turn 3 A: choose "Mountain"
+  turn 3 A: choose "Mountain"
+  turn 3 A: choose done
+  turn 3 B: choose "Grizzly Bears"
+  turn 3 B: choose done
+  turn 3 B: choose "Hill Giant"
+  turn 3 B: choose done
+  run_to turn 3 postcombat_main
+  assert battlefield A count 4
+  assert battlefield B count 2
+}
+
+scenario "Whims of the Fates: everything in one pile is kept two times in three" {
+  battlefield A: 6 "Mountain"
+  hand A: "Whims of the Fates"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Whims of the Fates"
+  turn 3 A: choose done
+  turn 3 A: choose done
+  turn 3 B: choose done
+  turn 3 B: choose done
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Whims of the Fates"
+}
+
+# Moonlight Bargain: "Look at the top five cards of your library. For each
+# card, put that card into your graveyard unless you pay 2 life. Then put
+# the rest into your hand." Each card is paid for or not, top down.
+scenario "Moonlight Bargain: two cards paid for go to hand, three to the graveyard" {
+  battlefield A: 5 "Swamp"
+  hand A: "Moonlight Bargain"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel", "Island", "Forest", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Moonlight Bargain"
+  turn 3 A: accept "Moonlight Bargain"
+  turn 3 A: decline "Moonlight Bargain"
+  turn 3 A: accept "Moonlight Bargain"
+  turn 3 A: decline "Moonlight Bargain"
+  turn 3 A: decline "Moonlight Bargain"
+  run_to turn 3 postcombat_main
+  assert life A 16
+  assert hand A count 2
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Serra Angel"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Island"
+  assert graveyard A contains "Forest"
+  assert library A count 1
+}
+
+scenario "Moonlight Bargain: at 3 life only one card can be paid for" {
+  life A 3
+  battlefield A: 5 "Swamp"
+  hand A: "Moonlight Bargain"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel", "Island", "Forest", "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Moonlight Bargain"
+  run_to turn 3 postcombat_main
+  assert life A 1
+  assert hand A count 1
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A count 5
+}
+
+# Delina, Wild Mage: "1—14 | Create a tapped and attacking token that's a
+# copy of that creature, except it's not legendary and it has \"At end of
+# combat, exile this token.\" 15—20 | Create one of those tokens. You may
+# roll again." Seed 14 rolls 15 or more, then less than 15.
+scenario "Delina, Wild Mage: a high roll makes a token and rolls again" {
+  seed 14
+  battlefield A: "Delina, Wild Mage", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Delina, Wild Mage"
+  turn 3 A: trigger "Delina, Wild Mage" targeting "Delina, Wild Mage"
+  turn 3 A: accept "Delina, Wild Mage"
+  run_to turn 3 combat_damage
+  assert battlefield A count 4
+  assert life B 11
+  run_to turn 3 postcombat_main
+  assert battlefield A count 2
+}
+
+scenario "Delina, Wild Mage: declining to roll again leaves one token" {
+  seed 14
+  battlefield A: "Delina, Wild Mage", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Delina, Wild Mage"
+  turn 3 A: trigger "Delina, Wild Mage" targeting "Grizzly Bears"
+  turn 3 A: decline "Delina, Wild Mage"
+  run_to turn 3 combat_damage
+  assert battlefield A count 3
+  run_to turn 3 postcombat_main
+  assert battlefield A count 2
+  assert life B 15
+}
+
+scenario "Delina, Wild Mage: a low roll makes one token and no roll again" {
+  seed 1
+  battlefield A: "Delina, Wild Mage", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Delina, Wild Mage"
+  turn 3 A: trigger "Delina, Wild Mage" targeting "Grizzly Bears"
+  run_to turn 3 combat_damage
+  assert battlefield A count 3
+}

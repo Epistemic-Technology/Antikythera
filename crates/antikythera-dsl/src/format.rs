@@ -3066,6 +3066,18 @@ impl Fmt {
                 s
             }
             Effect::SwitchPt { to } => format!("switch pt of {}", self.recipient(*to, t)),
+            Effect::RollAgain => "roll again".to_string(),
+            Effect::LookPayLifeEach { count, life } => {
+                format!("look at top {count} each to graveyard unless pay {life} life rest hand")
+            }
+            Effect::ThreePilesRandomSacrifice => {
+                "separate permanents into three piles sacrificing one at random".to_string()
+            }
+            Effect::SacrificeAllBut { who, keep } => format!(
+                "{} sacrifices all but {} permanent",
+                self.recipient(*who, t),
+                num(*keep)
+            ),
             Effect::PermanentPilesSacrifice { who } => format!(
                 "{} sacrifices chosen pile of permanents",
                 self.recipient(*who, t)
@@ -5539,8 +5551,17 @@ impl Fmt {
                 top,
                 place,
                 words,
+                second,
                 ..
             } => {
+                if let (Some(a), Some(b)) = (f, second) {
+                    return format!(
+                        "{} reveals hand discarding {} card and {} card",
+                        self.recipient(*who, t),
+                        filter(a),
+                        filter(b)
+                    );
+                }
                 if *words == crate::ast::HandWords::Battlefield {
                     let may = if *may { "may " } else { "" };
                     return match f {
@@ -5608,6 +5629,16 @@ impl Fmt {
                 }
             }
             Effect::Transform { what } => format!("transform {}", self.recipient(*what, t)),
+            Effect::BounceEachUnlessPays { what, mana } => {
+                let g = match what {
+                    Recipient::Group(g) => self.groups.get(usize::from(*g)).map(filter),
+                    _ => None,
+                };
+                format!(
+                    "for each {}, return it to owner's hand unless that player pays {mana}",
+                    g.unwrap_or_default()
+                )
+            }
             Effect::Flip { what } => format!("flip {}", self.recipient(*what, t)),
             Effect::Meld {
                 partner,

@@ -1,0 +1,8 @@
+card "Distended Mindbender" {
+  oracle_id 36d32194-d547-4e2d-894f-f4bf13cf7da6
+  cost {8}
+  type Creature — Eldrazi Insect
+  pt 5/5
+  emerge {5}{B}{B}
+  triggered when you cast this: target opponent reveals hand discarding nonland with mana value 3 or less card and with mana value 4 or greater card
+}

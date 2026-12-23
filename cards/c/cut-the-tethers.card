@@ -1,0 +1,6 @@
+card "Cut the Tethers" {
+  oracle_id 9af9b8de-eff6-48da-979b-4125e7965a11
+  cost {2}{U}{U}
+  type Sorcery
+  spell: for each Spirit, return it to owner's hand unless that player pays {3}
+}

@@ -3816,6 +3816,95 @@ impl GameState {
         self.end_together(together);
     }
 
+    /// `Effect::ThreePilesRandomSacrifice` (Whims of the Fates): each
+    /// player from `first` in turn order builds a first pile (`choose
+    /// "X"` each, `choose done`), then a second the same way; the rest are
+    /// the third. Then a pile of each player's is chosen at random, and
+    /// every permanent in those is sacrificed at once.
+    #[cold]
+    #[inline(never)]
+    fn three_piles_random_sacrifice(&mut self, first: PlayerId) {
+        let mut order: SmallVec<[PlayerId; 4]> = SmallVec::new();
+        let mut p = first;
+        for _ in 0..self.num_players() {
+            if self.player(p).lost.is_none() {
+                order.push(p);
+            }
+            p = self.next_player(p);
+        }
+        let mut doomed: Vec<ObjId> = Vec::new();
+        for p in order {
+            let mut rest: Vec<ObjId> = self.permanents_of(p).collect();
+            let mut piles: [Vec<ObjId>; 3] = [Vec::new(), Vec::new(), Vec::new()];
+            for pile in piles.iter_mut().take(2) {
+                while !rest.is_empty() {
+                    let mut options: Vec<Choice> = rest
+                        .iter()
+                        .map(|id| Choice::Target(Target::Object(*id)))
+                        .collect();
+                    options.push(Choice::Done);
+                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+                    if k >= rest.len() {
+                        break;
+                    }
+                    pile.push(rest.remove(k));
+                }
+            }
+            piles[2] = rest;
+            let k = rand::Rng::random_range(&mut self.rng, 0..3usize);
+            doomed.append(&mut piles[k]);
+        }
+        let together = self.begin_together(doomed.len());
+        for id in doomed {
+            if self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+            {
+                self.sacrifice(id);
+            }
+        }
+        self.end_together(together);
+    }
+
+    /// `Effect::SacrificeAllBut` (Choice of Damnations): `p` keeps `keep`
+    /// of their permanents, chosen one at a time, and sacrifices the rest
+    /// at once.
+    #[cold]
+    #[inline(never)]
+    fn sacrifice_all_but(&mut self, p: PlayerId, keep: usize) {
+        if self.player(p).lost.is_some() {
+            return;
+        }
+        let mut rest: Vec<ObjId> = self.permanents_of(p).collect();
+        let mut kept = 0;
+        while kept < keep && !rest.is_empty() {
+            if rest.len() <= keep - kept {
+                return;
+            }
+            let options: Vec<Choice> = rest
+                .iter()
+                .map(|id| Choice::Target(Target::Object(*id)))
+                .collect();
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+            if k < rest.len() {
+                rest.remove(k);
+            }
+            kept += 1;
+        }
+        let together = self.begin_together(rest.len());
+        for id in rest {
+            if self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p)
+            {
+                self.sacrifice(id);
+            }
+        }
+        self.end_together(together);
+    }
+
     /// `Effect::Balance` (Restore Balance): for each step, the fewest
     /// any player has; each player in turn order from the active player
     /// chooses that many of theirs to keep (CR 608.2d; the ruling: each
@@ -27091,6 +27180,59 @@ impl GameState {
                     self.permanent_piles_sacrifice(ctx.controller, p, def);
                 }
             }
+            Effect::ThreePilesRandomSacrifice => self.three_piles_random_sacrifice(ctx.controller),
+            Effect::LookPayLifeEach { count, life } => {
+                let p = ctx.controller;
+                let def = self.source_def(ctx);
+                let life_n = i32::try_from(*life).unwrap_or(i32::MAX);
+                let looked: SmallVec<[ObjId; 8]> = self
+                    .player(p)
+                    .library
+                    .iter()
+                    .rev()
+                    .take(usize::from(*count))
+                    .copied()
+                    .collect();
+                let bit = 1u8 << p.index().min(7);
+                for id in &looked {
+                    self.objects[*id].revealed |= bit;
+                }
+                let mut kept: SmallVec<[ObjId; 8]> = SmallVec::new();
+                for id in looked {
+                    let paid = self.payable_life(p) >= life_n
+                        && self.choose_mid_labeled(
+                            p,
+                            DecisionKind::PayOrCounter { def },
+                            vec![Choice::Accept, Choice::Decline],
+                            vec![format!("pay {life_n} life"), String::new()],
+                        ) == 0;
+                    if paid {
+                        self.pay_life(p, life_n);
+                        kept.push(id);
+                    } else if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Library)
+                    {
+                        self.move_object(id, Zone::Graveyard, false);
+                    }
+                }
+                for id in kept {
+                    if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Library)
+                    {
+                        self.move_object(id, Zone::Hand, false);
+                    }
+                }
+            }
+            Effect::SacrificeAllBut { who, keep } => {
+                let keep = self.eval_num(*keep, ctx) as usize;
+                if let Some(Target::Player(p)) = self.recipients(ctx, *who).first().copied() {
+                    self.sacrifice_all_but(p, keep);
+                }
+            }
             Effect::ReshufflePermanents => self.reshuffle_permanents(ctx.controller),
             Effect::Trickery(n) => {
                 if let Some(Target::Object(id)) = ctx.targets.get(usize::from(*n)).copied() {
@@ -27901,15 +28043,30 @@ impl GameState {
                     }
                 }
             }
-            Effect::RollDie { sides, rows } => {
+            Effect::RollDie { sides, rows } => loop {
                 let result = self.roll_die(ctx.controller, *sides);
                 // CR 706.3a: the row whose range holds the result.
-                if let Some(row) = rows.iter().find(|r| (r.lo..=r.hi).contains(&result)) {
-                    for e in &row.effects {
-                        self.apply_effect(ctx, e);
-                    }
+                let Some(row) = rows.iter().find(|r| (r.lo..=r.hi).contains(&result)) else {
+                    break;
+                };
+                for e in &row.effects {
+                    self.apply_effect(ctx, e);
                 }
-            }
+                // "You may roll again." (Delina, Wild Mage).
+                if !row.effects.contains(&Effect::RollAgain) {
+                    break;
+                }
+                let def = self.source_def(ctx);
+                if self.choose_mid(
+                    ctx.controller,
+                    DecisionKind::YouMay { def },
+                    vec![Choice::Accept, Choice::Decline],
+                ) != 0
+                {
+                    break;
+                }
+            },
+            Effect::RollAgain => {}
             Effect::DiscardRandom { count, who } => {
                 // "That player discards a card at random. If the player
                 // can't, you draw a card." (Urgoros): `ForEachCouldnt`
@@ -27955,6 +28112,7 @@ impl GameState {
                 battlefield,
                 picks,
                 reveal,
+                second,
             } => {
                 // "If you do" / "If you don't": whether a card was chosen.
                 ctx.did = false;
@@ -28020,7 +28178,26 @@ impl GameState {
                             def: self.objects[*id].def,
                         })
                         .collect();
-                    if options.is_empty() {
+                    // Distended Mindbender: the second filter's card is
+                    // chosen even with none for the first.
+                    let second_options = |st: &Self, chosen: &[ObjId]| -> Vec<Choice> {
+                        let Some(f) = second else {
+                            return Vec::new();
+                        };
+                        shown
+                            .iter()
+                            .filter(|id| !chosen.contains(id))
+                            .filter(|id| {
+                                let c = st.base_characteristics(&st.objects[**id]);
+                                f.matches(**id, p, &c, None, None) && st.status_ok(f, **id)
+                            })
+                            .map(|id| Choice::Discard {
+                                card: *id,
+                                def: st.objects[*id].def,
+                            })
+                            .collect()
+                    };
+                    if options.is_empty() && second_options(self, &[]).is_empty() {
                         continue;
                     }
                     if *optional {
@@ -28040,6 +28217,14 @@ impl GameState {
                         match options.remove(k) {
                             Choice::Discard { card, .. } => chosen.push(card),
                             _ => break,
+                        }
+                    }
+                    let more = second_options(self, &chosen);
+                    if !more.is_empty() {
+                        let k =
+                            self.choose_mid(ctx.controller, DecisionKind::Discard, more.clone());
+                        if let Some(Choice::Discard { card, .. }) = more.get(k) {
+                            chosen.push(*card);
                         }
                     }
                     for card in chosen {
@@ -29716,6 +29901,43 @@ impl GameState {
                 }
             }
             // An echo cost paid with {0} (`EffectCtx::echo_free`).
+            Effect::BounceEachUnlessPays { what, mana } => {
+                let def = self.source_def(ctx);
+                let req = mana.requirements(ctx.x);
+                let ids: SmallVec<[ObjId; 4]> = self
+                    .recipients(ctx, *what)
+                    .into_iter()
+                    .filter_map(|t| on_battlefield(self, t))
+                    .collect();
+                let mut back: SmallVec<[ObjId; 4]> = SmallVec::new();
+                for id in ids {
+                    let Some(owner) = self.objects.get(id).map(|o| o.owner) else {
+                        continue;
+                    };
+                    let paid = self.can_pay(owner, &req)
+                        && self.choose_mid(
+                            owner,
+                            DecisionKind::PayOrCounter { def },
+                            vec![Choice::Accept, Choice::Decline],
+                        ) == 0;
+                    if paid {
+                        self.pay(owner, &req);
+                    } else {
+                        back.push(id);
+                    }
+                }
+                let together = self.begin_together(back.len());
+                for id in back {
+                    if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        self.move_object(id, Zone::Hand, false);
+                    }
+                }
+                self.end_together(together);
+            }
             Effect::UnlessPays { .. } | Effect::UnlessPaysCost { .. } if ctx.echo_free => {
                 ctx.echo_free = false;
             }

@@ -8333,6 +8333,10 @@ pub enum Effect {
         sides: u8,
         rows: Vec<DieRow>,
     },
+    /// "You may roll again." in a row of an `Effect::RollDie` table
+    /// (Delina, Wild Mage): once the row's other effects are done, the
+    /// controller may roll the same die again and use the table again.
+    RollAgain,
     /// "Starting with you, each player votes for sprout or harvest." (CR
     /// 701.38a): each player in turn order from the controller votes for
     /// one of `options` choices, words with no rules meaning (CR
@@ -8513,6 +8517,13 @@ pub enum Effect {
         /// the controller chooses the second number of them from those.
         #[serde(default)]
         reveal: Option<(Num, u8)>,
+        /// "You choose from it a nonland card with mana value 3 or less
+        /// and a card with mana value 4 or greater. That player discards
+        /// those cards." (Distended Mindbender): after the pick by
+        /// `filter`, one more card matching this, chosen the same way
+        /// (each if able, its ruling).
+        #[serde(default)]
+        second: Option<ObjFilter>,
     },
     /// "Transform this creature" (CR 701.27): a double-faced permanent
     /// turns to its other face; it stays the same object.
@@ -9543,6 +9554,14 @@ pub enum Effect {
         #[serde(default)]
         both: bool,
         effects: Vec<Effect>,
+    },
+    /// "For each Spirit, return it to its owner's hand unless that player
+    /// pays {3}." (Cut the Tethers): for each permanent of `what` in turn,
+    /// its owner may pay `mana`; those not paid for return to their
+    /// owners' hands together (CR 608.2c).
+    BounceEachUnlessPays {
+        what: Recipient,
+        mana: ManaCost,
     },
     /// A ward cost of any kind (CR 702.21a: "counter it unless that player
     /// pays [cost]"): "Ward—Sacrifice three permanents.", "Ward—Pay life
@@ -11176,6 +11195,32 @@ pub enum Effect {
     PermanentPilesSacrifice {
         who: Recipient,
     },
+    /// "Starting with you, each player separates all permanents they
+    /// control into three piles. Then each player chooses one of their
+    /// piles at random and sacrifices those permanents." (Whims of the
+    /// Fates; CR 700.3: a pile may be empty): each player in turn order
+    /// from the controller separates theirs, then one pile of each is
+    /// chosen at random and all of them are sacrificed at once.
+    ThreePilesRandomSacrifice,
+    /// "Look at the top five cards of your library. For each card, put
+    /// that card into your graveyard unless you pay 2 life. Then put the
+    /// rest into your hand." (Moonlight Bargain): the controller looks at
+    /// the top `count` cards and, for each from the top down, may pay
+    /// `life` life (CR 119.4: only with at least that much); a card not
+    /// paid for goes to the graveyard at once, then the rest go to the
+    /// hand.
+    LookPayLifeEach {
+        count: u8,
+        life: u32,
+    },
+    /// "That player sacrifices all but that many permanents of their
+    /// choice." (Choice of Damnations): the player chooses `keep` of the
+    /// permanents they control (CR 608.2d), then sacrifices the rest at
+    /// once (CR 701.21a); with no more than that many, none.
+    SacrificeAllBut {
+        who: Recipient,
+        keep: Num,
+    },
     /// "Shuffle all permanents you own into your library, then reveal
     /// that many cards from the top of your library. Put all non-Aura
     /// permanent cards revealed this way onto the battlefield, then do the
@@ -11687,6 +11732,10 @@ impl Effect {
                 | Effect::ChooseFor(_)
                 | Effect::Balance(_)
                 | Effect::PermanentPilesSacrifice { .. }
+                | Effect::SacrificeAllBut { .. }
+                | Effect::ThreePilesRandomSacrifice
+                | Effect::LookPayLifeEach { .. }
+                | Effect::RollAgain
                 | Effect::ReshufflePermanents
                 | Effect::PickTarget { .. }
                 | Effect::AddCountersOneOf { .. }
@@ -11713,6 +11762,7 @@ impl Effect {
                 | Effect::DrawDiscardDrawn { .. }
                 | Effect::DiscardRandom { .. }
                 | Effect::DiscardChosen { .. }
+                | Effect::BounceEachUnlessPays { .. }
                 | Effect::Explore { .. }
                 | Effect::Endure { .. }
                 | Effect::PutFromHand { .. }

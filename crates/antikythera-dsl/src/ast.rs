@@ -10682,6 +10682,20 @@ pub enum Effect {
         /// choose a nonland card from it, then that player discards that
         /// card.", River's Grasp).
         words: HandWords,
+        /// `reveals hand discarding nonland with mana value 3 or less card
+        /// and with mana value 4 or greater card`: "You choose from it a
+        /// nonland card with mana value 3 or less and a card with mana
+        /// value 4 or greater. That player discards those cards."
+        /// (Distended Mindbender): a second card, by its own filter.
+        second: Option<Filter>,
+    },
+    /// `for each Spirit, return it to owner's hand unless that player
+    /// pays {3}`: "For each Spirit, return it to its owner's hand unless
+    /// that player pays {3}." (Cut the Tethers): a group, each one's owner
+    /// paying or not for that one.
+    BounceEachUnlessPays {
+        what: Recipient,
+        mana: antikythera_core::mana::ManaCost,
     },
     /// `target player chooses a card in hand and discards the rest`:
     /// "Target player chooses a card in their hand and discards the rest."
@@ -12907,6 +12921,25 @@ pub enum Effect {
     /// permanents target player controls into two piles. That player
     /// sacrifices all permanents in the pile of their choice." (Liliana of
     /// the Veil).
+    /// `separate permanents into three piles sacrificing one at
+    /// random`: Whims of the Fates.
+    ThreePilesRandomSacrifice,
+    /// `roll again`: "You may roll again." in a row of a results table
+    /// (Delina, Wild Mage).
+    RollAgain,
+    /// `look at top 5 each to graveyard unless pay 2 life rest hand`:
+    /// Moonlight Bargain.
+    LookPayLifeEach {
+        count: u8,
+        life: u32,
+    },
+    /// `that player sacrifices all but count that many chosen number
+    /// permanent`: "that player sacrifices all but that many permanents of
+    /// their choice" (Choice of Damnations).
+    SacrificeAllBut {
+        who: Recipient,
+        keep: Num,
+    },
     PermanentPilesSacrifice {
         who: Recipient,
     },
