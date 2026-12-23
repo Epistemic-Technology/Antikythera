@@ -9451,6 +9451,10 @@ pub enum Effect {
         /// Aura could enchant, whoever controls it.
         #[serde(default)]
         any_creature: bool,
+        /// "Attach it to another permanent it can enchant" (Aura Graft):
+        /// any other permanent the Aura can legally enchant.
+        #[serde(default)]
+        any_permanent: bool,
     },
     /// "becomes a 2/2 Assembly-Worker artifact creature until end of turn.
     /// It's still a land" (layers 4, 5, 6 and 7b). The card types it

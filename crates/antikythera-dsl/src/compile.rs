@@ -7627,11 +7627,13 @@ impl Compiler<'_> {
                 what,
                 auras_on,
                 any_creature,
+                any_permanent,
             } => {
                 out.push(CoreEffect::ReattachSameController {
                     what: r(*what),
                     auras_on: *auras_on,
                     any_creature: *any_creature,
+                    any_permanent: *any_permanent,
                 });
             }
             Effect::CreateToken {

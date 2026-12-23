@@ -4545,12 +4545,15 @@ impl Fmt {
                 what,
                 auras_on,
                 any_creature,
+                any_permanent,
             } => format!(
                 "attach {}{} to another {}",
                 if *auras_on { "auras of " } else { "" },
                 self.recipient(*what, t),
                 if *any_creature {
                     "creature"
+                } else if *any_permanent {
+                    "permanent"
                 } else {
                     "permanent with same controller"
                 }

@@ -21607,6 +21607,7 @@ impl GameState {
         what: Recipient,
         auras_on: bool,
         any_creature: bool,
+        any_permanent: bool,
     ) {
         let Some(first) = self
             .recipients(ctx, what)
@@ -21657,11 +21658,12 @@ impl GameState {
             .copied()
             .filter(|p| {
                 *p != host
-                    && if any_creature {
-                        self.characteristics(*p).is_some_and(|c| c.is_creature())
-                    } else {
-                        self.objects[*p].controller == owner
-                    }
+                    && (any_permanent
+                        || if any_creature {
+                            self.characteristics(*p).is_some_and(|c| c.is_creature())
+                        } else {
+                            self.objects[*p].controller == owner
+                        })
                     && !auras.contains(p)
                     && auras.iter().all(|a| {
                         let spec = self
@@ -24682,6 +24684,15 @@ impl GameState {
                                         // way into their owners' hands."
                                         | crate::card::Recipient::ExiledThisWay
                                 ))
+                            // "When this creature dies or is put into exile
+                            // from the battlefield, return it to its owner's
+                            // hand." (Ashnod's Intervention): the source,
+                            // followed into exile by its own trigger.
+                            || (o.zone == Zone::Exile
+                                && *what == crate::card::Recipient::Source
+                                && self.lki.get(&ctx.source).is_some_and(|l| {
+                                    l.object.zone == Zone::Battlefield && l.moved_to == Some(id)
+                                }))
                             // "Put a card exiled with this Saga into its
                             // owner's hand": the one chosen from them.
                             || (o.zone == Zone::Exile
@@ -29257,8 +29268,9 @@ impl GameState {
                 what,
                 auras_on,
                 any_creature,
+                any_permanent,
             } => {
-                self.reattach_same_controller(ctx, *what, *auras_on, *any_creature);
+                self.reattach_same_controller(ctx, *what, *auras_on, *any_creature, *any_permanent);
             }
             Effect::Unattach { what } => {
                 for t in self.recipients(ctx, *what) {

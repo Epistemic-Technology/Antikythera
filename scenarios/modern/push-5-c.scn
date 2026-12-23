@@ -219,3 +219,44 @@ scenario "Alluring Suitor doesn't transform when three creatures attack" {
   assert battlefield A contains "Alluring Suitor"
   assert battlefield A lacks "Deadly Dancer"
 }
+
+# Ashnod's Intervention: "Until end of turn, target creature gets +2/+0 and
+# gains 'When this creature dies or is put into exile from the battlefield,
+# return it to its owner's hand.'"
+scenario "Ashnod's Intervention returns the creature to hand when it dies" {
+  battlefield A: "Grizzly Bears", "Swamp", "Mountain"
+  hand A: "Ashnod's Intervention", "Lightning Bolt"
+  turn 1 A: cast "Ashnod's Intervention" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+}
+
+scenario "Ashnod's Intervention returns the creature to hand when it is exiled" {
+  battlefield A: "Grizzly Bears", "Swamp"
+  battlefield B: "Plains"
+  hand A: "Ashnod's Intervention"
+  hand B: "Swords to Plowshares"
+  turn 1 A: cast "Ashnod's Intervention" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Swords to Plowshares" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert exile A lacks "Grizzly Bears"
+}
+
+# Aura Graft: "Gain control of target Aura that's attached to a permanent.
+# Attach it to another permanent it can enchant."
+scenario "Aura Graft takes an Aura and moves it to a permanent it can enchant" {
+  battlefield A: "Grizzly Bears", 2 "Island"
+  battlefield B: "Hill Giant", "Rancor" on "Hill Giant"
+  hand A: "Aura Graft"
+  turn 1 A: cast "Aura Graft" targeting "Rancor"
+  run_to turn 1 postcombat_main
+  assert attached "Rancor" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 4 2
+  assert pt "Hill Giant" 3 3
+  assert battlefield A contains "Rancor"
+}

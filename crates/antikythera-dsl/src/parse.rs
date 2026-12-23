@@ -27703,7 +27703,8 @@ impl P {
             // `attach auras of target permanent to another permanent with
             // same controller` (Glamer Spinners); `attach target Aura
             // attached to permanent to another permanent with same
-            // controller` (Simic Guildmage).
+            // controller` (Simic Guildmage); `attach target 1 to another
+            // permanent` (Aura Graft).
             "attach"
                 if self.at_words(&["auras", "of"])
                     || (self.at_word("target") && {
@@ -27715,14 +27716,16 @@ impl P {
                                 )
                             })
                             .unwrap_or(16);
-                        end >= 6
+                        end >= 5
                             && (0..end).any(|k| {
                                 self.word_at(k).as_deref() == Some("another")
                                     && (self.word_at(k + 1).as_deref() == Some("permanent")
                                         && self.word_at(k + 3).as_deref() == Some("same")
                                         && self.word_at(k + 4).as_deref() == Some("controller")
-                                        || self.word_at(k + 1).as_deref() == Some("creature")
-                                            && k + 2 == end)
+                                        || matches!(
+                                            self.word_at(k + 1).as_deref(),
+                                            Some("creature" | "permanent")
+                                        ) && k + 2 == end)
                             })
                     }) =>
             {
@@ -27731,7 +27734,11 @@ impl P {
                 // `to another creature` (Autumn-Tail, Kitsune Sage): any
                 // controller's.
                 let any_creature = self.eat_words(&["to", "another", "creature"]);
-                if !any_creature {
+                // `to another permanent` (Aura Graft): any it can enchant.
+                let any_permanent = !any_creature
+                    && !self.at_words(&["to", "another", "permanent", "with"])
+                    && self.eat_words(&["to", "another", "permanent"]);
+                if !any_creature && !any_permanent {
                     self.expect_words(&[
                         "to",
                         "another",
@@ -27745,6 +27752,7 @@ impl P {
                     what,
                     auras_on,
                     any_creature,
+                    any_permanent,
                 })
             }
             "attach" => {

@@ -6392,6 +6392,10 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
                 " that's attached to a creature"
             });
         }
+        // "target Aura that's attached to a permanent" (Aura Graft).
+        Some(antikythera_core::card::OnHost::Permanent) if f.that_are && !plural_form => {
+            s.push_str(" that's attached to a permanent");
+        }
         Some(antikythera_core::card::OnHost::Creature) if plural_form => {
             s.push_str(" attached to creatures");
         }
@@ -21583,6 +21587,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             what,
             auras_on,
             any_creature,
+            any_permanent,
         } => Clause::imperative(format!(
             "attach {}{} to another {}",
             if *auras_on {
@@ -21593,6 +21598,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ctx.obj(*what),
             if *any_creature {
                 "creature"
+            } else if *any_permanent {
+                "permanent it can enchant"
             } else {
                 "permanent with the same controller"
             }

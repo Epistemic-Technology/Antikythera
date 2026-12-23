@@ -10242,6 +10242,9 @@ pub enum Effect {
         /// `attach target Aura attached to creature to another creature`
         /// (Autumn-Tail, Kitsune Sage): any other creature.
         any_creature: bool,
+        /// `to another permanent` (Aura Graft): any other permanent it can
+        /// enchant.
+        any_permanent: bool,
     },
     /// `create 2 "Soldier"`; `create 1 tapped "Powerstone"`.
     CreateToken {

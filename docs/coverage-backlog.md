@@ -432,9 +432,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Loch.
 - **"Enchant creature with another Aura attached".** [1] An enchant
   restriction on the creature's other attachments. Cards: Daybreak Coronet.
-- **An untargeted chosen permanent as the recipient of an attach.** [1] The
-  effect attaches to a permanent chosen on resolution rather than targeted.
-  Cards: Aura Graft.
 - **Targeting as though they lacked hexproof.** [1] Cards: Detection Tower.
 - **A condition that declares a target or reads a target's controller or
   owner.** [1] An "if" condition that itself names a target, or that tests the
@@ -479,7 +476,7 @@ open faults are in `KNOWN-ISSUES.md`.
   paid"); Foul Emissary ("when you sacrifice this while casting a spell with
   emerge"); Vizier of the Anointed (an eternalize or
   embalm ability activated); Tom Bombadil (a final chapter ability resolves).
-- **Zone-move triggers with zones or filters the trigger can't name.** [12]
+- **Zone-move triggers with zones or filters the trigger can't name.** [11]
   "Put into an opponent's graveyard from the battlefield" or "from anywhere";
   "from anywhere other than the battlefield"; into any graveyard; "into a
   graveyard from a library"; "exiled from the battlefield" or from a graveyard
@@ -490,8 +487,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Knowledge Seeker; Lazav, Dimir Mastermind
   ("into an opponent's graveyard from anywhere"; the trigger exists now,
   `whenever creature card is put into an opponent's graveyard from
-  anywhere`, the copy with its exceptions does not); Ashnod's Intervention (granted by a spell: "into a
-  graveyard or exile from the battlefield", the exile half is missing).
+  anywhere`, the copy with its exceptions does not).
 - **A trigger on a player attacking, or on a creature attacking one of your
   opponents.** [18] "Whenever a player attacks you", "attacks one of your
   opponents", "attacks enchanted player", "attacks a player who has more life
@@ -1780,9 +1776,8 @@ open faults are in `KNOWN-ISSUES.md`.
   Cards: Wheel of Misfortune; Menacing Ogre; Stronghold Gambit; Patriarch's
   Bidding; Grave Sifter; Selective Obliteration; Archangel of Strife; Seize
   the Spotlight; Zndrsplt's Judgment; Master of Ceremonies.
-- **Choice and name one-offs.** [7] Each needs a choice or naming rule of its
-  own; the backlog names the cards without describing it. Cards: Aura Graft;
-  Calix, Guided by Fate; Deification; Eerie Ultimatum;
+- **Choice and name one-offs.** [6] Each needs a choice or naming rule of its
+  own; the backlog names the cards without describing it. Cards: Calix, Guided by Fate; Deification; Eerie Ultimatum;
   Realmbreaker, the Invasion Tree; Teferi, Who Slows the Sunset; The Three
   Seasons.
 - **Modal heads beyond "choose one" and "choose two".** [3] "Choose one

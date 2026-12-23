@@ -2388,10 +2388,12 @@ impl Decompiler<'_> {
                 what,
                 auras_on,
                 any_creature,
+                any_permanent,
             } => Effect::ReattachSameController {
                 what: r(*what),
                 auras_on: *auras_on,
                 any_creature: *any_creature,
+                any_permanent: *any_permanent,
             },
             CoreEffect::CreateToken {
                 token,
