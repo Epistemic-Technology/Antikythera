@@ -2649,6 +2649,7 @@ impl GameState {
                 },
             ) => (r == result && whose_ok(*whose, *player)).then_some((None, Some(*player))),
             (TriggerSpec::WinsFlip { whose }, Event::FlippedCoin { player, won: true })
+            | (TriggerSpec::LosesFlip { whose }, Event::FlippedCoin { player, won: false })
             | (TriggerSpec::LosesGame { whose }, Event::PlayerLost { player, .. })
             | (TriggerSpec::RollsDice { whose }, Event::RolledDie { player, .. })
             | (TriggerSpec::CollectsEvidence { whose }, Event::CollectedEvidence { player })

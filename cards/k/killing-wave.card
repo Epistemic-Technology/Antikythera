@@ -1,0 +1,6 @@
+card "Killing Wave" {
+  oracle_id 69d6b906-5461-4eba-8667-dbb8c0ce3fcb
+  cost {X}{B}
+  type Sorcery
+  spell: each controller sacrifices creature unless pays X life
+}

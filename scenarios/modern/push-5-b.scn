@@ -1,0 +1,350 @@
+# Modern cards added by push-5-b.
+
+# Meticulous Excavation: an unearthed creature is exiled and then put
+# into its owner's hand (the replacement of unearth, CR 702.84a, exiles it
+# instead of returning it, so the card exiles it first); a permanent
+# without unearth just returns to its owner's hand.
+
+scenario "Meticulous Excavation returns an unearthed creature to hand by way of exile" {
+  battlefield A: "Meticulous Excavation", 3 "Plains", 2 "Badlands"
+  graveyard A: "Shambling Remains"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: activate "Shambling Remains"
+  turn 1 A: wait
+  turn 1 A: activate "Meticulous Excavation" targeting "Shambling Remains"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shambling Remains"
+  assert exile A lacks "Shambling Remains"
+}
+
+scenario "Meticulous Excavation returns a permanent without unearth to hand" {
+  battlefield A: "Meticulous Excavation", 3 "Plains", "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: activate "Meticulous Excavation" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Meticulous Excavation: activate only during your turn" {
+  battlefield A: "Meticulous Excavation", 3 "Plains", "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  illegal turn 2 A: activate "Meticulous Excavation" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+}
+
+# Curse of Surveillance: any number of players other than the enchanted
+# player draw a card for each Curse attached to the enchanted player; the
+# enchanted player can't be one of the targets.
+
+scenario "Curse of Surveillance draws its controller cards at the enchanted player's upkeep" {
+  battlefield A: 5 "Island", 5 "Swamp"
+  hand A: "Curse of Surveillance", "Curse of Thirst"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  turn 1 A: cast "Curse of Surveillance" targeting player B
+  turn 1 A: cast "Curse of Thirst" targeting player B
+  turn 2 upkeep A: trigger "Curse of Surveillance" targeting player A
+  run_to turn 2 draw
+  assert hand A count 2
+  assert life B 18
+}
+
+scenario "Curse of Surveillance: the enchanted player can't be a target" {
+  battlefield A: 5 "Island"
+  hand A: "Curse of Surveillance"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  turn 1 A: cast "Curse of Surveillance" targeting player B
+  illegal turn 2 upkeep A: trigger "Curse of Surveillance" targeting player B
+  run_to turn 2 draw
+}
+
+# Angel of Destiny: the controller and the damaged player each gain the
+# combat damage as life; at the controller's end step, with 15 more life
+# than the starting total, each player the Angel attacked this turn loses.
+
+scenario "Angel of Destiny: you and the damaged player each gain that much life" {
+  battlefield A: "Angel of Destiny"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 declare_attackers A: attack "Angel of Destiny"
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert life B 20
+}
+
+scenario "Angel of Destiny: the attacked player loses at your end step with 15 more life" {
+  life A 33
+  battlefield A: "Angel of Destiny"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 declare_attackers A: attack "Angel of Destiny"
+  run_to turn 2 upkeep
+  assert winner A
+}
+
+scenario "Angel of Destiny: a player it didn't attack doesn't lose" {
+  life A 40
+  battlefield A: "Angel of Destiny"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  run_to turn 2 upkeep
+  assert not game_over
+}
+
+scenario "Angel of Destiny: 14 more life isn't enough" {
+  life A 30
+  battlefield A: "Angel of Destiny"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 declare_attackers A: attack "Angel of Destiny"
+  run_to turn 2 upkeep
+  assert life A 34
+  assert not game_over
+}
+
+# Sigarda's Splendor: the life total is noted as it enters and again as
+# each upkeep trigger resolves, whether or not a card was drawn (the
+# ruling).
+
+scenario "Sigarda's Splendor draws at upkeep when life hasn't dropped" {
+  battlefield A: 4 "Plains"
+  hand A: "Sigarda's Splendor"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  turn 1 A: cast "Sigarda's Splendor"
+  run_to turn 3 precombat_main
+  assert hand A count 2
+}
+
+scenario "Sigarda's Splendor: no card after life was lost, then the lower total is noted" {
+  battlefield A: 4 "Plains"
+  battlefield B: "Mountain"
+  hand A: "Sigarda's Splendor"
+  hand B: "Lightning Bolt"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  turn 1 A: cast "Sigarda's Splendor"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 3 precombat_main
+  assert life A 17
+  assert hand A count 1
+  run_to turn 5 precombat_main
+  assert hand A count 3
+}
+
+scenario "Sigarda's Splendor: casting a white spell gains 1 life" {
+  battlefield A: "Sigarda's Splendor", 5 "Plains"
+  hand A: "Serra Angel"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  turn 1 A: cast "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life A 21
+}
+
+# Karplusan Minotaur: cumulative upkeep paid by flipping a coin for each
+# age counter; a won flip is the controller's 1 damage, a lost one 1
+# damage to a target the opponent chooses.
+
+scenario "Karplusan Minotaur: each lost flip deals 1 damage to a target the opponent chooses" {
+  seed 2
+  battlefield A: "Karplusan Minotaur" with 1 age
+  library A: 3 "Island"
+  library B: 3 "Island"
+  start turn 3 A upkeep
+  turn 3 A: accept "Karplusan Minotaur"
+  target B: player A
+  target B: player A
+  run_to turn 3 precombat_main
+  assert counters "Karplusan Minotaur" age 2
+  assert life A 18
+  assert life B 20
+}
+
+scenario "Karplusan Minotaur: each won flip deals 1 damage to a target you choose" {
+  seed 1
+  battlefield A: "Karplusan Minotaur" with 1 age
+  library A: 3 "Island"
+  library B: 3 "Island"
+  start turn 3 A upkeep
+  turn 3 A: accept "Karplusan Minotaur"
+  turn 3 upkeep A: trigger "Karplusan Minotaur" targeting player B
+  turn 3 upkeep A: trigger "Karplusan Minotaur" targeting player B
+  run_to turn 3 precombat_main
+  assert life A 20
+  assert life B 18
+}
+
+scenario "Karplusan Minotaur: unpaid cumulative upkeep sacrifices it" {
+  battlefield A: "Karplusan Minotaur"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  start turn 3 A upkeep
+  turn 3 A: decline "Karplusan Minotaur"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Karplusan Minotaur"
+}
+
+# Herald of Leshrac: a different land for each age counter (the ruling);
+# with fewer lands than age counters it can't be paid; leaving, each
+# player gets back the lands they own that its controller controls.
+
+scenario "Herald of Leshrac takes a land for each age counter and grows" {
+  battlefield A: "Herald of Leshrac" with 1 age
+  battlefield B: "Forest", "Island", "Mountain"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  start turn 3 A upkeep
+  turn 3 A: accept "Herald of Leshrac"
+  turn 3 A: choose "Forest"
+  turn 3 A: choose "Mountain"
+  run_to turn 3 precombat_main
+  assert counters "Herald of Leshrac" age 2
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Mountain"
+  assert battlefield B contains "Island"
+  assert pt "Herald of Leshrac" 4 6
+}
+
+scenario "Herald of Leshrac: fewer lands than age counters, so it is sacrificed" {
+  battlefield A: "Herald of Leshrac" with 1 age
+  battlefield B: "Forest"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Herald of Leshrac"
+  assert battlefield B contains "Forest"
+}
+
+scenario "Herald of Leshrac: as it leaves, the lands go back to their owners" {
+  battlefield A: "Herald of Leshrac" with 1 age, 3 "Swamp"
+  battlefield B: "Forest", "Island", "Mountain"
+  hand A: "Murder"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  start turn 3 A upkeep
+  turn 3 A: accept "Herald of Leshrac"
+  turn 3 A: choose "Forest"
+  turn 3 A: choose "Mountain"
+  turn 3 A: cast "Murder" targeting "Herald of Leshrac"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Herald of Leshrac"
+  assert battlefield B contains "Forest"
+  assert battlefield B contains "Mountain"
+}
+
+# Atemsis, All-Seeing: a revealed hand with six different mana values (a
+# land's 0 among them) makes the damaged opponent lose.
+
+scenario "Atemsis: six different mana values in the revealed hand, the opponent loses" {
+  battlefield A: "Atemsis, All-Seeing"
+  hand A: "Island", "Lightning Bolt", "Grizzly Bears", "Hill Giant", "Serra Angel", "Shivan Dragon"
+  turn 3 A: attack "Atemsis, All-Seeing"
+  run_to turn 3 end
+  assert winner A
+}
+
+scenario "Atemsis: five different mana values aren't enough" {
+  battlefield A: "Atemsis, All-Seeing"
+  hand A: "Island", "Forest", "Lightning Bolt", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  turn 3 A: attack "Atemsis, All-Seeing"
+  run_to turn 3 end
+  assert not game_over
+  assert life B 16
+}
+
+scenario "Atemsis: not revealing, the opponent doesn't lose" {
+  battlefield A: "Atemsis, All-Seeing"
+  hand A: "Island", "Lightning Bolt", "Grizzly Bears", "Hill Giant", "Serra Angel", "Shivan Dragon"
+  turn 3 A: attack "Atemsis, All-Seeing"
+  turn 3 A: decline "Atemsis, All-Seeing"
+  run_to turn 3 end
+  assert not game_over
+}
+
+# Joyful Stormsculptor: a spell with convoke deals 1 damage to each
+# opponent and each battle they protect (a Siege you control), not a
+# battle you protect (a Siege they control).
+
+scenario "Joyful Stormsculptor: a convoke spell damages the opponent and the battle they protect" {
+  battlefield A: "Joyful Stormsculptor", 3 "Forest", "Invasion of Eldraine" with 4 defense
+  battlefield B: "Ornithopter", "Invasion of Tolvada" with 5 defense
+  hand A: "Sundering Vitae"
+  turn 1 A: cast "Sundering Vitae" targeting "Ornithopter"
+  run_to turn 1 end
+  assert life B 19
+  assert counters "Invasion of Eldraine" defense 3
+  assert counters "Invasion of Tolvada" defense 5
+  assert graveyard B contains "Ornithopter"
+}
+
+scenario "Joyful Stormsculptor: a spell without convoke doesn't trigger it" {
+  battlefield A: "Joyful Stormsculptor", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "Joyful Stormsculptor enters with two Elementals" {
+  battlefield A: 4 "Island", "Mountain"
+  hand A: "Joyful Stormsculptor"
+  turn 1 A: cast "Joyful Stormsculptor"
+  run_to turn 1 end
+  assert battlefield A count 8
+}
+
+# Killing Wave: each player in turn order keeps the creatures they pay X
+# life for (no more than they can pay), then the rest are sacrificed.
+
+scenario "Killing Wave: each player keeps one creature for X life" {
+  battlefield A: 4 "Swamp", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  hand A: "Killing Wave"
+  turn 1 A: cast "Killing Wave" x 3
+  answer A: "Hill Giant"
+  answer A: done
+  answer B: "Serra Angel"
+  answer B: done
+  run_to turn 1 end
+  assert life A 17
+  assert life B 17
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Killing Wave: a player can't pay more life than they have" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  life B 4
+  hand A: "Killing Wave"
+  turn 1 A: cast "Killing Wave" x 3
+  answer B: "Serra Angel"
+  run_to turn 1 end
+  assert life B 1
+  assert battlefield B contains "Serra Angel"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Killing Wave: with X of 0 every creature may be kept for free" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  hand A: "Killing Wave"
+  turn 1 A: cast "Killing Wave" x 0
+  answer A: "Grizzly Bears"
+  answer B: "Serra Angel"
+  answer B: "Grizzly Bears"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield B contains "Grizzly Bears"
+}

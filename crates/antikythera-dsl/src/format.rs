@@ -576,6 +576,10 @@ impl Fmt {
                 self.mentioned[i] = true;
                 format!("that target {}", i + 1)
             }
+            Recipient::TargetThatCard(i) => {
+                self.mentioned[i] = true;
+                format!("that card target {}", i + 1)
+            }
             Recipient::TheTarget(i) => {
                 self.mentioned[i] = true;
                 format!("the target {}", i + 1)
@@ -748,6 +752,8 @@ impl Fmt {
             Recipient::ThoseTargetsWhere(..) => "those targets you don't control".to_string(),
             Recipient::Those(t) => those_word(t).to_string(),
             Recipient::EachPlayer => "each player".to_string(),
+            Recipient::PlayersSourceAttacked => "each player this attacked this turn".to_string(),
+            Recipient::YouAndThatPlayer => "you and that player".to_string(),
             Recipient::EachCreatureYouControl => "each creature you control".to_string(),
             Recipient::EachPermanentYouControl => "each permanent you control".to_string(),
             Recipient::SameObject | Recipient::SourceIt => "it".to_string(),
@@ -1638,12 +1644,19 @@ impl Fmt {
             Effect::GainLife { amount, who } => {
                 let v = if *who == Recipient::You {
                     "gain"
+                } else if *who == Recipient::YouAndThatPlayer {
+                    "each gain"
                 } else {
                     "gains"
                 };
                 format!("{} {v} {} life", self.recipient(*who, t), num(*amount))
             }
             Effect::TeammatesCopyThis => "each teammate creates token copy of this".to_string(),
+            Effect::SacrificeUnlessLifeEach { filter: f, amount } => format!(
+                "each controller sacrifices {} unless pays {} life",
+                filter(f),
+                num(*amount)
+            ),
             Effect::SacrificeOneEach(types) => format!(
                 "each player sacrifices one each {}",
                 types
@@ -8630,6 +8643,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         }
         CountExpr::OpponentMostCards => "opponent most cards".to_string(),
         CountExpr::AttachedToThem(f) => format!("attached to them {}", filter(f)),
+        CountExpr::AttachedToThatPlayer(f) => format!("attached to that player {}", filter(f)),
         CountExpr::HighestOpponentLife => "highest opponent life".to_string(),
         CountExpr::MostLifeOpponentLife => "life of opponent with most life".to_string(),
         CountExpr::MostControlled(f) => format!("most controlled {}", filter(f)),
@@ -10328,6 +10342,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.has_mutate {
         words.push("with mutate".to_string());
     }
+    if f.status.has_unearth {
+        words.push("with unearth".to_string());
+    }
     if f.status.same_name_cast_this_turn {
         words.push("with same name as cast this turn".to_string());
     }
@@ -10423,6 +10440,9 @@ fn filter_one(f: &Filter) -> String {
         Some(Who::Opponents) => words.push("an opponent controls".to_string()),
         None if f.they_control && f.that_player.is_none() => {
             words.push("they control".to_string());
+        }
+        None if f.status.protector == Some(Who::Opponents) && !f.types.is_empty() => {
+            words.push("they protect".to_string());
         }
         Some(Who::Any) | None => {}
     }
@@ -12181,6 +12201,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             )
         }
         Trigger::WinsFlip { .. } => "whenever you win a coin flip".to_string(),
+        Trigger::LosesFlip { .. } => "whenever you lose a coin flip".to_string(),
         Trigger::LosesGame { .. } => "whenever a player loses the game".to_string(),
         Trigger::DayNight => "whenever day becomes night or night becomes day".to_string(),
         Trigger::Sacrificed { obj, whose } => {
@@ -14047,6 +14068,7 @@ fn static_cond(c: &StaticCond) -> String {
             format!("had {n} {} enter this turn", filter(f))
         }
         StaticCond::AttackedBattleThisTurn => "attacked a battle this turn".to_string(),
+        StaticCond::LifeAtLeastNoted => "life at least noted".to_string(),
         StaticCond::AttackedLastTurn => "attacked last turn".to_string(),
         StaticCond::PairedWithSoulbond => "paired with soulbond creature".to_string(),
         StaticCond::CreatureDiedThisTurn => "creature died this turn".to_string(),
@@ -14257,6 +14279,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::FirstSpellThisGame => "first spell this game".to_string(),
         StaticCond::DifferentlyNamedAtLeast(f, n) => {
             format!("you control {n} differently named {}", filter(f))
+        }
+        StaticCond::RevealedManaValuesAtLeast(n) => {
+            format!("revealed {n} different mana values")
         }
         StaticCond::XWhereAtLeast(c, n) => {
             format!("x where {} {n} or more", count_expr_text(c))
@@ -17840,6 +17865,7 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
             "nonbasic land card name".to_string()
         }
         ChoiceKind::Parity => "odd or even".to_string(),
+        ChoiceKind::NotedLife => "noted life".to_string(),
         ChoiceKind::TwoColors => "two colors".to_string(),
         ChoiceKind::LandOrNonland => "land or nonland".to_string(),
         ChoiceKind::Number {

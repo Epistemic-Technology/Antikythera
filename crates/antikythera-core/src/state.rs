@@ -382,6 +382,9 @@ pub enum Chosen {
     LandOrNonland(bool),
     /// A number ("Choose a number between 0 and 10.").
     Number(u8),
+    /// A noted life total ("note your life total", Sigarda's Splendor),
+    /// little-endian `i16` bytes so the choice stays byte-aligned.
+    NotedLife([u8; 2]),
     /// A card type ("choose a card type other than creature").
     CardType(crate::card::CardType),
     /// A player ("As this creature enters, choose an opponent.", "choose
@@ -2940,6 +2943,10 @@ pub struct GameState {
     /// Creatures that attacked a battle this turn (CR 310.5: "as long as
     /// it attacked a battle this turn").
     pub battle_attackers_this_turn: Vec<ObjId>,
+    /// (creature, player) pairs: the creatures declared attacking a
+    /// player this turn ("each player this creature attacked this turn",
+    /// Angel of Destiny; `Recipient::PlayersSourceAttacked`).
+    pub player_attackers_this_turn: Vec<(ObjId, PlayerId)>,
     /// The creatures each player attacked with during their last turn
     /// ("if it attacked during your last turn").
     pub attacked_last_turn: Vec<(PlayerId, ObjId)>,
@@ -8238,6 +8245,7 @@ impl GameState {
                 || def.multikicker.is_some())
             && (!q.has_modular || def.modular > 0)
             && (!q.has_mutate || def.mutate.is_some())
+            && (!q.has_unearth || def.unearth)
             && (!q.has_awaken || def.awaken.is_some())
             // "an Aura card with enchant creature": "Enchant creature" as
             // printed, nothing narrower.
@@ -8400,6 +8408,7 @@ impl GameState {
             || q.has_kicker
             || q.has_modular
             || q.has_mutate
+            || q.has_unearth
             || q.has_disturb
             || q.has_awaken
             || q.enchant_creature
@@ -8886,6 +8895,7 @@ impl GameState {
             | TargetSpec::AnyOtherHost
             | TargetSpec::AnyDamaged
             | TargetSpec::AnyNotTriggering
+            | TargetSpec::AnyOpponentChooses
             | TargetSpec::Creature
             | TargetSpec::CreatureOrPlayer
             | TargetSpec::CreatureYouControl
@@ -8917,6 +8927,7 @@ impl GameState {
             }
             TargetSpec::Player
             | TargetSpec::OtherPlayer
+            | TargetSpec::PlayerNotEnchanted
             | TargetSpec::PlayerLostLife
             | TargetSpec::PlayerDamagedBySource
             | TargetSpec::PlayerCombatDamagedBySource
@@ -9978,6 +9989,12 @@ impl GameState {
             }
             C::YourTurn => self.active_player == you,
             C::SourceAttackedBattle => self.battle_attackers_this_turn.contains(&source),
+            C::LifeAtLeastNoted => match self.objects.get(source).map(|o| o.chosen) {
+                Some(Chosen::NotedLife(b)) => {
+                    self.player(you).life >= i32::from(i16::from_le_bytes(b))
+                }
+                _ => false,
+            },
             C::NotYourTurn => self.active_player != you,
             // Judged by `condition_about`, which knows "they".
             C::Attacking {
@@ -12107,6 +12124,7 @@ impl GameState {
                         | TargetSpec::AnyOther
                         | TargetSpec::AnyOtherHost
                         | TargetSpec::AnyNotTriggering
+                        | TargetSpec::AnyOpponentChooses
                         | TargetSpec::Player
                         | TargetSpec::OtherPlayer
                         | TargetSpec::PlayerOrPlaneswalker
@@ -12118,6 +12136,9 @@ impl GameState {
                         }
                         TargetSpec::PlayerLostLife => {
                             self.tallied(crate::card::TurnEvent::LifeLost, p) > 0
+                        }
+                        TargetSpec::PlayerNotEnchanted => {
+                            source.is_none_or(|s| self.attached_player_of(s) != Some(p))
                         }
                         TargetSpec::PlayerDamagedBySource => {
                             source.is_some_and(|s| self.damaged_players_this_turn.contains(&(s, p)))
@@ -12426,7 +12447,9 @@ impl GameState {
                 let type_ok = match spec {
                     // CR 115.4: "any target" is a creature, player,
                     // planeswalker, or battle.
-                    TargetSpec::Any | TargetSpec::AnyNotTriggering => {
+                    TargetSpec::Any
+                    | TargetSpec::AnyNotTriggering
+                    | TargetSpec::AnyOpponentChooses => {
                         c.is_creature() || c.is_planeswalker() || c.is_battle()
                     }
                     TargetSpec::AnyOther => {
@@ -12523,6 +12546,7 @@ impl GameState {
                     | TargetSpec::GraveyardOrExile { .. }
                     | TargetSpec::Player
                     | TargetSpec::OtherPlayer
+                    | TargetSpec::PlayerNotEnchanted
                     | TargetSpec::PlayerLostLife
                     | TargetSpec::PlayerDamagedBySource
                     | TargetSpec::PlayerCombatDamagedBySource

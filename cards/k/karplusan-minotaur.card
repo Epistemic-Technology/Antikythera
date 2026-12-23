@@ -1,0 +1,9 @@
+card "Karplusan Minotaur" {
+  oracle_id b3122a15-c7ab-40f1-9632-f5fbc4484c59
+  cost {2}{R}{R}
+  type Creature — Minotaur Warrior
+  pt 3/3
+  cumulative upkeep: flip coin
+  triggered whenever you win a coin flip: deal 1 damage to any target
+  triggered whenever you lose a coin flip: deal 1 damage to any target of an opponent's choice
+}

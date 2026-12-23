@@ -829,6 +829,11 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
     (&["opponent"], TargetSpec::Opponent),
     // "another target player" (Biomantic Mastery).
     (&["another", "player"], TargetSpec::OtherPlayer),
+    // "target player other than that player" (Curse of Surveillance).
+    (
+        &["player", "other", "than", "that", "player"],
+        TargetSpec::PlayerNotEnchanted,
+    ),
     // "target player who lost life this turn" (Rix Maadi Guildmage),
     // "target player dealt damage by this creature this turn" (Wicked
     // Akuba).
@@ -907,6 +912,10 @@ const RECIPIENTS: &[(&[&str], Recipient)] = &[
         Recipient::EachOfYourOpponents,
     ),
     (&["each", "other", "player"], Recipient::EachOtherPlayer),
+    (
+        &["each", "player", "this", "attacked", "this", "turn"],
+        Recipient::PlayersSourceAttacked,
+    ),
     (&["each", "player"], Recipient::EachPlayer),
     (&["each", "creature"], Recipient::EachCreature),
     (&["all", "creatures"], Recipient::EachCreature),
@@ -1627,6 +1636,10 @@ impl P {
         // "choose odd or even".
         if self.eat_words(&["odd", "or", "even"]) {
             return Ok(ChoiceKind::Parity);
+        }
+        // "note your life total" (Sigarda's Splendor).
+        if self.eat_words(&["noted", "life"]) {
+            return Ok(ChoiceKind::NotedLife);
         }
         // "Choose land or nonland." (Abundant Harvest).
         if self.eat_words(&["land", "or", "nonland"]) {
@@ -11237,6 +11250,9 @@ impl P {
         if self.eat_words(&["attacked", "a", "battle", "this", "turn"]) {
             return Ok(StaticCond::AttackedBattleThisTurn);
         }
+        if self.eat_words(&["life", "at", "least", "noted"]) {
+            return Ok(StaticCond::LifeAtLeastNoted);
+        }
         if self.eat_words(&["attacked", "this", "combat", "with"]) {
             let mut all = vec![self.filter()?];
             while self.eat_word("and") {
@@ -11947,6 +11963,16 @@ impl P {
         }
         if self.eat_words(&["team", "controls"]) {
             return Ok(StaticCond::TeamControls(self.filter()?));
+        }
+        // `revealed 6 different mana values` (Atemsis, All-Seeing).
+        if self.at_word("revealed")
+            && matches!(self.peek_at(1), Some(Tok::Num(_)))
+            && self.word_at(2).as_deref() == Some("different")
+        {
+            self.pos += 1;
+            let n = self.number()?;
+            self.expect_words(&["different", "mana", "values"])?;
+            return Ok(StaticCond::RevealedManaValuesAtLeast(n));
         }
         if self.eat_words(&["you", "control"]) {
             // `you control 5 differently named land`.
@@ -15659,6 +15685,15 @@ impl P {
         }
         // `each player sacrifices in chosen order artifact, creature, land`
         // (Rite of Ruin).
+        // `each controller sacrifices creature unless pays X life` (Killing
+        // Wave).
+        if self.eat_words(&["each", "controller", "sacrifices"]) {
+            let filter = self.filter()?;
+            self.expect_words(&["unless", "pays"])?;
+            let amount = self.num()?;
+            self.expect_word("life")?;
+            return Ok(Effect::SacrificeUnlessLifeEach { filter, amount });
+        }
         let one_each = self.eat_words(&["each", "player", "sacrifices", "one", "each"]);
         if one_each || self.eat_words(&["each", "player", "sacrifices", "in", "chosen", "order"]) {
             use antikythera_core::card::CardType;
@@ -17440,6 +17475,9 @@ impl P {
             // and up to one other target creature each get +3/+3".
             let pair = match subjects.as_slice() {
                 [Recipient::You, Recipient::Target(a)] => Some(Recipient::YouAndTarget(*a)),
+                // "you and that player each gain that much life" (Angel of
+                // Destiny).
+                [Recipient::You, Recipient::TriggeringPlayer] => Some(Recipient::YouAndThatPlayer),
                 [Recipient::You, Recipient::Group(g)] => Some(Recipient::YouAnd(*g)),
                 [Recipient::Source, Recipient::Target(a)] => Some(Recipient::SourceAndTarget(*a)),
                 // "This creature and each other creature with the same
@@ -22983,7 +23021,8 @@ impl P {
                     || self.at_words(&["artifact", "card", "name"])
                     || self.at_words(&["nonartifact", "nonland", "card", "name"])
                     || self.at_words(&["noncreature", "nonland", "card", "name"])
-                    || self.at_words(&["nonbasic", "land", "card", "name"]) =>
+                    || self.at_words(&["nonbasic", "land", "card", "name"])
+                    || self.at_words(&["noted", "life"]) =>
             {
                 let kind = self.choice_kind(false)?;
                 // `choose land card name for this`: the choice is the
@@ -26564,7 +26603,27 @@ impl P {
             "gain" => {
                 self.expect_word("control")?;
                 self.expect_word("of")?;
-                let of = self.recipient()?;
+                // `gain control of 1 chosen land you don't control`: one
+                // chosen as it resolves (Herald of Leshrac's cumulative
+                // upkeep).
+                let of = if matches!(self.peek(), Some(Tok::Num(1)))
+                    && self.word_at(1).as_deref() == Some("chosen")
+                {
+                    self.pos += 2;
+                    let f = self.filter()?;
+                    let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
+                        i
+                    } else {
+                        self.groups.push(f);
+                        self.groups.len() - 1
+                    };
+                    let Ok(i) = u16::try_from(i) else {
+                        return self.fail("too many groups");
+                    };
+                    Recipient::ChosenOne(i)
+                } else {
+                    self.recipient()?
+                };
                 let forever = self.eat_word("indefinitely");
                 if !forever {
                     self.until_end_of_turn();
@@ -29761,6 +29820,9 @@ impl P {
         if self.eat_words(&["attached", "to", "them"]) {
             return Ok(CountExpr::AttachedToThem(self.filter()?));
         }
+        if self.eat_words(&["attached", "to", "that", "player"]) {
+            return Ok(CountExpr::AttachedToThatPlayer(self.filter()?));
+        }
         if self.eat_words(&["opponent", "most", "cards"]) {
             return Ok(CountExpr::OpponentMostCards);
         }
@@ -31585,6 +31647,18 @@ impl P {
                 Recipient::ThatControllerOf(n - 1)
             });
         }
+        // `that card target 1`: the target again, printed "that card"
+        // (Meticulous Excavation).
+        if self.at_words(&["that", "card", "target"])
+            && matches!(self.peek_at(3), Some(Tok::Num(_)))
+        {
+            self.pos += 3;
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            return Ok(Recipient::TargetThatCard(n - 1));
+        }
         // `targets 1 to 2`: a declared group again.
         if self.at_word("targets") && matches!(self.peek_at(1), Some(Tok::Num(_))) {
             self.pos += 1;
@@ -31982,6 +32056,12 @@ impl P {
         }
         // "any target other than that permanent" (Toralf, God of Fury):
         // not the triggering object.
+        // "any target of an opponent's choice" (Karplusan Minotaur).
+        if self.eat_words(&["any", "target", "of", "an", "opponent's", "choice"]) {
+            self.targets
+                .push(Target::Spec(TargetSpec::AnyOpponentChooses));
+            return Ok(Recipient::Target(self.targets.len() - 1));
+        }
         if self.eat_words(&["any", "target", "other", "than", "that", "permanent"]) {
             self.targets
                 .push(Target::Spec(TargetSpec::AnyNotTriggering));
@@ -34049,6 +34129,13 @@ impl P {
                     f.they_control = true;
                     self.pos += 2;
                 }
+                // "each opponent and each battle they protect" (Joyful
+                // Stormsculptor): a battle an opponent protects (CR 310.8),
+                // whoever controls it.
+                "they" if self.at_words(&["they", "protect"]) => {
+                    f.status.protector = Some(Who::Opponents);
+                    self.pos += 2;
+                }
                 // "for each opponent, ... that player controls".
                 // `that named opponent controls`: printed "that opponent
                 // controls" (Omega, Heartless Evolution; wording only).
@@ -34769,6 +34856,11 @@ impl P {
                 // `creature with mutate spell` (Pollywog Symbiote).
                 "with" if self.at_words(&["with", "mutate"]) && !f.status.has_mutate => {
                     f.status.has_mutate = true;
+                    self.pos += 2;
+                }
+                // `if target 1 is with unearth` (Meticulous Excavation).
+                "with" if self.at_words(&["with", "unearth"]) && !f.status.has_unearth => {
+                    f.status.has_unearth = true;
                     self.pos += 2;
                 }
                 // "a card with {X} in its mana cost" (Paradox Surveyor).
@@ -37273,6 +37365,10 @@ impl P {
         if self.at_words(&["you", "win", "a", "coin", "flip"]) {
             self.pos += 5;
             return Ok(Trigger::WinsFlip { whose: Who::You });
+        }
+        if self.at_words(&["you", "lose", "a", "coin", "flip"]) {
+            self.pos += 5;
+            return Ok(Trigger::LosesFlip { whose: Who::You });
         }
         if self.at_words(&["you", "roll", "dice"]) {
             self.pos += 3;
@@ -42468,6 +42564,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::RollsDice { .. }
         | Trigger::RollsNatural { .. }
         | Trigger::WinsFlip { .. }
+        | Trigger::LosesFlip { .. }
         | Trigger::LosesGame { .. }
         | Trigger::DrawsNth { .. }
         | Trigger::CollectsEvidence

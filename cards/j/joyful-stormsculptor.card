@@ -1,0 +1,8 @@
+card "Joyful Stormsculptor" {
+  oracle_id 39867856-c1f3-442a-abe9-53f8f73777d0
+  cost {3}{U}{R}
+  type Creature — Human Shaman
+  pt 2/3
+  triggered when this enters: create 2 "1/1 blue and red Elemental creature"
+  triggered whenever you cast with convoke spell: deal 1 damage to each opponent and each battle they protect
+}

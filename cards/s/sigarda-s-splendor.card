@@ -1,0 +1,8 @@
+card "Sigarda's Splendor" {
+  oracle_id 71a3d0ce-052b-41eb-a70f-0c716149a55f
+  cost {2}{W}{W}
+  type Enchantment
+  as this enters choose noted life
+  triggered at beginning of your upkeep: draw 1 card if life at least noted; then choose noted life for this
+  triggered whenever you cast white spell: you gain 1 life
+}

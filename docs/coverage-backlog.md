@@ -73,7 +73,7 @@ open faults are in `KNOWN-ISSUES.md`.
   their hand, then discards each card with the same name as a card spliced
   onto that spell." needs the record of what was spliced onto a spell.
   Cards: Minamo's Meddling.
-- **One-off cost parts, each needing a cost form of its own.** [20] Cost
+- **One-off cost parts, each needing a cost form of its own.** [19] Cost
   components the language lacks; the variant is given after the card where the
   backlog names it. Cards: Nivmagus Elemental (exile a spell from the stack);
   Void Maw (put a card exiled with this into a graveyard); Heart of Kiran
@@ -85,11 +85,13 @@ open faults are in `KNOWN-ISSUES.md`.
   (the X-setting sacrifice works, as Sidisi, Regent of the Mire's; missing is
   "with mana value less than X": `Cmp` has no strict "less than", and the six
   places that fill X into a filter's mana value only add to it); Bloodthirsty
-  Adversary (a repeated payment); The Book of Vile Darkness; Rakdos Riteknife;
+  Adversary (a repeated payment); The Book of Vile Darkness; Rakdos Riteknife (the granted
+  "{T}, Sacrifice a creature: Put a blood counter on Rakdos Riteknife." is
+  refused: an ability naming its `granter` can't also have a chosen cost);
   Weight of Conscience; Back from the Brink; Emrakul's
   Evangel ("sacrifice this creature and any number of other" creatures: a cost
   sacrifices permanents of one filter only, so the source and the others can't
-  be one cost); Killing Wave; Emrakul, the World Anew.
+  be one cost); Emrakul, the World Anew.
 - **Cost changes by a count, a target or a property the cost modifier can't
   take.** [14] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on
@@ -133,15 +135,16 @@ open faults are in `KNOWN-ISSUES.md`.
   Primordial (one instant or sorcery card from each opponent's graveyard,
   without paying); Ashiok, Nightmare Muse; Spellshift; Plargg and Nassari;
   Urabrask // The Great Work (casting from any graveyard).
-- **Keyword costs that are not mana.** [13] Evoke, cumulative upkeep,
+- **Keyword costs that are not mana.** [11] Evoke, cumulative upkeep,
   replicate and buyback with a non-mana cost, and Heart of Bogardan's unpaid
   trigger. A kicker cost that isn't mana is also missing, with no card named.
-  Cards: Fury (evoke); Grief (evoke); Decomposition (cumulative upkeep);
-  Aboroth (cumulative upkeep); Glacial Chasm (cumulative upkeep); Psychic
-  Vortex (cumulative upkeep); Herald of Leshrac (cumulative upkeep); Morinfen
-  (cumulative upkeep); Polar Kraken (cumulative upkeep); Karplusan Minotaur
-  (cumulative upkeep, a coin flip); Psionic Ritual (replicate); Flowstone
-  Flood (buyback); Heart of Bogardan.
+  (`cumulative upkeep: <effect>` takes gaining life, adding mana, flipping a
+  coin, a counter on a chosen permanent and gaining control of one.) Cards:
+  Fury (evoke); Grief (evoke); Decomposition (cumulative upkeep); Aboroth
+  (cumulative upkeep); Glacial Chasm (cumulative upkeep); Psychic Vortex
+  (cumulative upkeep); Morinfen (cumulative upkeep); Polar Kraken (cumulative
+  upkeep); Psionic Ritual (replicate); Flowstone Flood (buyback); Heart of
+  Bogardan.
 - **Alternative costs with no form.** [7] Including the Shoal cycle's "you
   may exile a [color] card with mana value X from your hand rather than pay
   this spell's mana cost" (now `alternative cost exile green card with mana
@@ -164,7 +167,9 @@ open faults are in `KNOWN-ISSUES.md`.
   permanent's own mana cost: `unless you pay its mana cost` now parses (the
   source's mana cost, `Cost::own_mana` in `UnlessPaysCost`; Disruption Aura),
   so Essence Leak may need only its conditional grant. Cards: Tornado;
-  Hand of Vecna; Skeleton Scavengers; Extravagant Spirit; Phyrexian Purge;
+  Hand of Vecna (`equip pay count each card in your hand life` doesn't
+  parse; its trigger's "equipped creature or a creature you control named
+  Vecna" is also missing: one recipient of either kind); Skeleton Scavengers; Extravagant Spirit; Phyrexian Purge;
   Overencumbered; Magnetic Mountain; Essence Leak.
 - **Several or all permanents sacrificed in one cost.** [6] A cost that
   sacrifices named permanents together, or a bounded or computed number of
@@ -246,7 +251,13 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Exiling and copying graveyard cards to cast.** [1] The trigger exiles
   instant and sorcery cards from the graveyard, copies them and lets the
   copies be cast. Cards: Bloodthirsty Adversary.
-- **Riders on the next creature spell.** [1] Cards: Savage Summoning.
+- **Riders on the next creature spell.** [1] The flash part exists (`next
+  creature spell flash`); "That spell can't be countered" and "enters with an
+  additional +1/+1 counter" must ride on the same spell as it is cast and
+  stack with each copy (the ruling), but `next_uncounterable` is a per-player
+  bit for any next spell and nothing carries counters to the next creature
+  spell; a delayed cast trigger would let the spell be countered in response.
+  Cards: Savage Summoning.
 - **A conditional "this spell can't be countered".** Cards: none named.
 - **Phyrexian-hybrid activation costs.** Cards: none named.
 - **"Only you may activate this ability".** Cards: none named.
@@ -1315,8 +1326,6 @@ open faults are in `KNOWN-ISSUES.md`.
   replacement.** [1] The card also replaces a countered spell's fate. Cards:
   Guile.
 - **Attacking two or more opponents.** [1] Cards: Nemesis Phoenix.
-- **"Each battle they protect".** [1] A reference to the battles a player
-  protects. Cards: Joyful Stormsculptor.
 - **A conditional attack requirement on a whole declaration.** [1] A
   requirement that applies to the declaration of attackers as a whole, under a
   condition. Cards: War's Toll.
@@ -1451,7 +1460,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Chandra, Roaring Flame.
 - **Seven land cards in hand.** [1] A flip condition revealing seven land
   cards from hand. Cards: Sasaya, Orochi Ascendant // Sasaya's Essence.
-- **"Each battle they protect".** [1] Cards: Joyful Stormsculptor.
 - **A granted cast ability.** [1] Cards: Monk Class.
 - **"Transforms into" triggers.** Cards: none named.
 
@@ -1533,12 +1541,11 @@ open faults are in `KNOWN-ISSUES.md`.
   life wins. Cards: Teferi's Protection ("can't change"); Perch Protection
   ("can't change"); Ali from Cairo (a floor of 1); Celestial Convergence
   (highest life wins).
-- **Win, loss and life one-offs.** [3] Each needs a rule of its own; which one
-  is recorded only for Lolth, Spider Queen. Cards: Sigarda's Splendor; Lolth,
-  Spider Queen ("the difference"); Pain's Reward.
-- **Win and lose conditions the card language lacks.** [3] "You win the game"
-  or "loses the game" tied to a condition of the card's own. Cards: Atemsis,
-  All-Seeing (a revealed hand with six or more different mana values); Hedron
+- **Win, loss and life one-offs.** [2] Each needs a rule of its own; which one
+  is recorded only for Lolth, Spider Queen. Cards: Lolth, Spider Queen ("the
+  difference"); Pain's Reward.
+- **Win and lose conditions the card language lacks.** [2] "You win the game"
+  or "loses the game" tied to a condition of the card's own. Cards: Hedron
   Alignment (a card named this in your hand, graveyard, battlefield and
   exile); Lich's Mastery
   (another "lose the game" form).
@@ -1586,15 +1593,7 @@ open faults are in `KNOWN-ISSUES.md`.
   the Promised End.
 - **Setting a life total.** [1] "Your life total becomes N". Cards: Enduring
   Angel.
-- **Each player this creature attacked this turn.** [1] A per-turn record of
-  the players a creature attacked; each of them loses the game. Cards: Angel
-  of Destiny.
 - **The starting player.** [1] Cards: Forsaken Crossroads.
-- **"Other than that player".** [1] "any number of target players other
-  than that player" in an enchanted player's trigger: a player target spec
-  excluding the player the source enchants (`TargetSpec::OtherPlayer`
-  excludes only other targets), with `count equal attached to that player
-  Curse`. Cards: Curse of Surveillance.
 - **"Each of that player's opponents".** [1] *(wording)* Cards: Standstill.
 - **"That opponent" as a subject.** [1] *(wording)* Cards: Zhang Liao, Hero of
   Hefei.
@@ -1673,10 +1672,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Sword of Kang; Sycorax Commander; Dr. Eggman.
 - **"Suspended card" in choices, costs and groups.** [4] Cards: Clockspinning;
   Jhoira's Timebug; Rift Elemental; Dust of Moments.
-- **Cumulative upkeep whose cost is an effect.** [3] A cumulative upkeep cost
-  that flips a coin or gives away control instead of paying mana or a simple
-  cost (a counter on a chosen permanent exists). Cards: Jötun Grunt; Herald of
-  Leshrac; Karplusan Minotaur.
+- **Cumulative upkeep whose cost is an effect.** [1] A cumulative upkeep cost
+  of cards moved from a graveyard: "Put two cards from a single graveyard on
+  the bottom of their owner's library", a different graveyard allowed for
+  each age counter (the ruling). Cards: Jötun Grunt.
 - **Dungeons.** [1] Cards: Hama Pashar, Ruin Seeker.
 - **Keyword designations read as conditions or references.** [1] Whether a
   creature was embalmed. Cards: Vizier of Many Faces (embalmed).
@@ -1686,11 +1685,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Reflections; Tempt with Mayhem.
 - **A full party condition.** [3] Cards: Nalia de'Arnise; The Destined Black
   Mage; Multiclass Baldric.
-- **Filters "with unearth".** [1] Cards: Meticulous Excavation ("If it has
-  unearth, instead exile it, then return that card to its owner's hand": a
-  check that the target permanent has unearth and an "instead" that exiles
-  it and returns the card from exile to the hand; the filter quality
-  `StatusQuals::enchant_creature` beside it is the pattern to follow).
 - **Contraptions.** [1] Cards: Steamflogger Boss.
 - **Loyalty abilities shared between permanents.** [1] Each other planeswalker
   you control having this one's loyalty abilities. Cards: Kasmina, Enigma
@@ -1876,14 +1870,13 @@ open faults are in `KNOWN-ISSUES.md`.
   what they are attached to. Cards: Bronzehide Lion; Daybreak Coronet; Nettlevine
   Blight; Miracle Worker (an Aura attached to
   a creature you control).
-- **Conditions the language lacks, one per card.** [7] Also named without a
+- **Conditions the language lacks, one per card.** [6] Also named without a
   card: a condition on X ("if X is 10 or more"). Cards: Monument to Perfection
   ("nine or more lands with different names"); Acererak the Archlich ("if you
   haven't completed Tomb of Annihilation"); Isildur's Fateful Strike ("if its
   controller has more than four cards in hand"); Happily Ever After (six card
   types among permanents and graveyard); Creeping Dread (whether cards
-  discarded by different players share a type); Atemsis, All-Seeing (different
-  mana values among revealed cards); Equinox (an "if it ..." check on the
+  discarded by different players share a type); Equinox (an "if it ..." check on the
   spell to be countered).
 - **A total or count over the things an effect just handled.** [6] An amount
   read from the objects the effect exiled, tapped, sacrificed, discarded,
@@ -2048,8 +2041,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Apple of Eden, Isu Relic.
 - **Names not in the card data snapshot.** [2] *(fault)* The names are
   ambiguous and no blocking feature is recorded. Cards: Summon; Sidequest.
-- **Noted values.** [2] A value noted as the permanent enters or by an effect,
-  read back later. Cards: Long List of the Ents; Sigarda's Splendor.
+- **Noted values.** [1] A value noted as the permanent enters or by an effect,
+  read back later (a life total is in: `choose noted life`, Sigarda's
+  Splendor). Cards: Long List of the Ents.
 - **The card snapshot's Oracle text lacks an eternalize line.** [1] *(fault)*
   The stored Oracle text for the card is missing its eternalize ability.
   Cards: Sinuous Striker.

@@ -2169,6 +2169,17 @@ impl GameState {
                 v.dedup();
                 v.len()
             }
+            CountExpr::DifferentManaValuesInHand => {
+                let mut v: SmallVec<[u32; 16]> = self
+                    .player(you)
+                    .hand
+                    .iter()
+                    .map(|id| self.mana_value(&self.objects[*id]))
+                    .collect();
+                v.sort_unstable();
+                v.dedup();
+                v.len()
+            }
             CountExpr::CardsInGraveyard(f) => {
                 let f = f.as_ref().map(|f| self.chosen_filter(f, ctx));
                 // "for each other creature card in your graveyard" (Risen
@@ -4348,11 +4359,23 @@ impl GameState {
         let from_you = spec.starting_with_you;
         let mut chosen: Vec<(PlayerId, ObjId)> = Vec::new();
         let mut unchosen: Vec<ObjId> = Vec::new();
+        // "unless they pay X life" (`ChooseFor::life_each`): what each
+        // chooser owes, paid once every choice is made.
+        let mut owed: SmallVec<[(PlayerId, i32); 2]> = SmallVec::new();
+        let x = i32::try_from(ctx.x).unwrap_or(i32::MAX);
         for p in players {
             let chooser = match p {
                 Some(p) if !spec.by_you => p,
                 _ => ctx.controller,
             };
+            // CR 119.4: no more than the chooser can pay; X of 0 is free.
+            let afford: Option<usize> = (spec.life_each && x > 0).then(|| {
+                if self.life_cant_change(chooser) {
+                    0
+                } else {
+                    usize::try_from(self.player(chooser).life.max(0) / x).unwrap_or(0)
+                }
+            });
             // "from among permanents your opponents control": judged for
             // the controller, whoever chooses.
             let you = if from_you { ctx.controller } else { chooser };
@@ -4417,7 +4440,7 @@ impl GameState {
                             1 + max_matching(&units[u + 1..], &without) == best
                         });
                     }
-                    if cands.is_empty() {
+                    if cands.is_empty() || afford.is_some_and(|a| picked.len() >= a) {
                         break;
                     }
                     // A candidate may be chosen if the negative powers
@@ -4464,9 +4487,16 @@ impl GameState {
                 }
                 chosen.push((p.unwrap_or(self.objects[*id].controller), *id));
             }
+            if afford.is_some() && !picked.is_empty() {
+                let n = i32::try_from(picked.len()).unwrap_or(i32::MAX);
+                owed.push((chooser, n.saturating_mul(x)));
+            }
             if !from_you {
                 unchosen.extend(pool.into_iter().filter(|id| !picked.contains(id)));
             }
+        }
+        for (p, life) in owed {
+            self.pay_life(p, life);
         }
         ctx.did = !chosen.is_empty();
         ctx.created = chosen.last().map(|(_, id)| *id);
@@ -19981,6 +20011,14 @@ impl GameState {
                 let heads = self.first_flips_won(p) || self.flip_one_coin(p);
                 return Chosen::Option(u8::from(!heads));
             }
+            // "note your life total" (Sigarda's Splendor): no decision.
+            ChoiceKind::NotedLife => {
+                let life = self
+                    .player(p)
+                    .life
+                    .clamp(i32::from(i16::MIN), i32::from(i16::MAX));
+                return Chosen::NotedLife(i16::try_from(life).unwrap_or(0).to_le_bytes());
+            }
             // "choose 2, 3, or 4 at random" (Haktos the Unscarred).
             ChoiceKind::RandomNumber { min, max } => {
                 return Chosen::Number(rand::Rng::random_range(&mut self.rng, min..=max.max(min)));
@@ -20828,6 +20866,20 @@ impl GameState {
                 if let Some(p) = ctx.trigger_player {
                     out.push(Target::Player(p));
                 }
+            }
+            Recipient::YouAndTriggeringPlayer => {
+                out.push(Target::Player(ctx.controller));
+                if let Some(p) = ctx.trigger_player {
+                    out.push(Target::Player(p));
+                }
+            }
+            Recipient::PlayersSourceAttacked => {
+                let src = ctx.source;
+                out.extend(
+                    self.players_in_game()
+                        .filter(|p| self.player_attackers_this_turn.contains(&(src, *p)))
+                        .map(Target::Player),
+                );
             }
             // Hive Mind: everyone but the caster.
             Recipient::OthersThanTriggeringPlayer => {
@@ -22100,6 +22152,7 @@ impl GameState {
 
     /// Every battlefield object in the pool's `f`th filter, as `ctx`'s
     /// effects resolve.
+    #[allow(clippy::too_many_lines)] // one filter step per group quality
     fn group_into(&self, ctx: &EffectCtx, f: u16, out: &mut SmallVec<[Target; 2]>) {
         let filter = &*self.chosen_filter(self.pool.filter(f), ctx);
         // "all Auras attached to it": nothing if what it names is gone.
@@ -22200,6 +22253,17 @@ impl GameState {
                 // "all Auras you own".
                 .filter(|id| !filter.status.you_own || self.objects[*id].owner == ctx.controller)
                 .filter(|id| !filter.status.not_own || self.objects[*id].owner != ctx.controller)
+                // "each battle they protect" (Joyful Stormsculptor; CR
+                // 310.8): the protector judged from the effect's controller.
+                .filter(|id| {
+                    filter.status.protector.is_none_or(|w| {
+                        self.protector(*id).is_some_and(|p| match w {
+                            crate::card::Who::You => p == ctx.controller,
+                            crate::card::Who::Opponents => p != ctx.controller,
+                            crate::card::Who::Any => true,
+                        })
+                    })
+                })
                 .filter(|id| {
                     let o = &self.objects[*id];
                     self.characteristics(*id).is_some_and(|c| {
@@ -24757,10 +24821,24 @@ impl GameState {
                 self.end_together(together);
             }
             Effect::GainLife { amount, who } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        self.gain_life(p, self.eval_num(*amount, ctx));
+                let players: SmallVec<[PlayerId; 4]> = self
+                    .recipients(ctx, *who)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Player(p) => Some(p),
+                        Target::Object(_) => None,
+                    })
+                    .collect();
+                for (k, p) in players.iter().enumerate() {
+                    // A player named twice ("you and that player" when
+                    // that player is you, Angel of Destiny) gains once,
+                    // both amounts together, as one event (the ruling).
+                    if players[..k].contains(p) {
+                        continue;
                     }
+                    let times = players.iter().filter(|q| *q == p).count();
+                    let n = self.eval_num(*amount, ctx);
+                    self.gain_life(*p, n.saturating_mul(u32::try_from(times).unwrap_or(1)));
                 }
             }
             Effect::LoseLife { amount, who } => {
@@ -29966,6 +30044,7 @@ impl GameState {
                     | Chosen::Parity(_)
                     | Chosen::LandOrNonland(_)
                     | Chosen::Number(_)
+                    | Chosen::NotedLife(_)
                     | Chosen::CardType(_)
                     | Chosen::Player(_)
                     | Chosen::Colors(_) => return,
@@ -30111,6 +30190,7 @@ impl GameState {
                         | Chosen::Parity(_)
                         | Chosen::LandOrNonland(_)
                         | Chosen::Number(_)
+                        | Chosen::NotedLife(_)
                         | Chosen::CardType(_)
                         | Chosen::Player(_)
                         | Chosen::Colors(_),
@@ -33563,7 +33643,19 @@ impl GameState {
                 let n = self.objects[id].counters(CounterKind::Age);
                 // CR 118.3: "Put a +1/+1 counter on a creature an opponent
                 // controls" can't be paid with none there.
-                let payable = effects.iter().all(|e| self.can_do(ctx, e));
+                // "Gain control of a land you don't control" (Herald of
+                // Leshrac): a different land for each age counter, each
+                // one gained being one you then control (the ruling), so
+                // as many lands as age counters.
+                let distinct = effects
+                    .iter()
+                    .any(|e| matches!(e, Effect::GainControl { .. }));
+                let payable = effects.iter().all(|e| match e {
+                    Effect::ChooseAct { act, filter, .. } if distinct => {
+                        self.act_candidates(ctx, *act, filter).len() >= n as usize
+                    }
+                    _ => self.can_do(ctx, e),
+                });
                 let paid = payable
                     && self.choose_mid(
                         ctx.controller,

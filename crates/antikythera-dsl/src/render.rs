@@ -2970,7 +2970,8 @@ impl<'a> Ctx<'a> {
     }
 
     fn is_many(&self, r: Recipient) -> bool {
-        matches!(r, Recipient::Target(i) | Recipient::ThatTarget(i)
+        r == Recipient::YouAndThatPlayer
+            || matches!(r, Recipient::Target(i) | Recipient::ThatTarget(i)
             if matches!(self.targets.get(i), Some(Target::Many { .. })))
     }
 
@@ -3177,6 +3178,10 @@ impl<'a> Ctx<'a> {
             Recipient::ThatTarget(i) => {
                 self.target_mentioned[i] = true;
                 format!("that {}", self.target_noun[i])
+            }
+            Recipient::TargetThatCard(i) => {
+                self.target_mentioned[i] = true;
+                "that card".to_string()
             }
             Recipient::TheTarget(i) => {
                 self.target_mentioned[i] = true;
@@ -3589,6 +3594,10 @@ impl<'a> Ctx<'a> {
             Recipient::AttackingPlayer => "the attacking player".to_string(),
             Recipient::EachCreature => "each creature".to_string(),
             Recipient::EachPlayer => "each player".to_string(),
+            Recipient::PlayersSourceAttacked => {
+                format!("each player {} attacked this turn", this_ref(self.card))
+            }
+            Recipient::YouAndThatPlayer => "you and that player".to_string(),
             // "Creatures you control get +2/+1 until end of turn. Untap
             // those creatures."
             Recipient::EachCreatureYouControl => {
@@ -4607,6 +4616,11 @@ impl<'a> Ctx<'a> {
             }
             // "creatures you control".
             Target::Spec(TargetSpec::CreatureYouControl) => "creatures you control".to_string(),
+            // "any number of target players other than that player" (Curse
+            // of Surveillance).
+            Target::Spec(TargetSpec::PlayerNotEnchanted) => {
+                "players other than that player".to_string()
+            }
             // "two target artifacts and/or enchantments": Oracle's plural
             // of a target of either type (but "attacking or blocking
             // creatures", one type with either quality).
@@ -4766,6 +4780,7 @@ impl<'a> Ctx<'a> {
                 | Recipient::TriggeringAnd(_)
                 | Recipient::YouAnd(_)
                 | Recipient::YouAndTarget(_)
+                | Recipient::YouAndThatPlayer
                 | Recipient::SourceAndTarget(_)
                 | Recipient::SourceAnd(_)
                 | Recipient::CreatedTokens
@@ -4824,6 +4839,7 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::AnyOther
             | TargetSpec::AnyOtherHost
             | TargetSpec::AnyDamaged
+            | TargetSpec::AnyOpponentChooses
             | TargetSpec::AnyNotTriggering => {
                 "permanent or player".to_string()
             }
@@ -4842,6 +4858,7 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::OtherBattleOrOpponent
             | TargetSpec::Player
             | TargetSpec::OtherPlayer
+            | TargetSpec::PlayerNotEnchanted
             | TargetSpec::PlayerLostLife
             | TargetSpec::PlayerDamagedBySource
             | TargetSpec::PlayerCombatDamagedBySource
@@ -4973,6 +4990,7 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::Any => "any target",
         TargetSpec::AnyOther | TargetSpec::AnyOtherHost => "any other target",
         TargetSpec::AnyDamaged => "any target that was dealt damage this turn",
+        TargetSpec::AnyOpponentChooses => "any target of an opponent's choice",
         TargetSpec::AnyNotTriggering => "any target other than that permanent",
         TargetSpec::Creature | TargetSpec::CreatureWithSubtype(_) => "target creature",
         TargetSpec::PlayerOrPlaneswalker => "target player or planeswalker",
@@ -5002,6 +5020,7 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::Opponent => "target opponent",
         TargetSpec::PlayerLostLife => "target player who lost life this turn",
         TargetSpec::OtherPlayer => "another target player",
+        TargetSpec::PlayerNotEnchanted => "target player other than that player",
         TargetSpec::PlayerDamagedBySource => {
             "target player dealt damage by this creature this turn"
         }
@@ -6142,6 +6161,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.has_mutate {
         s.push_str(" with mutate");
     }
+    if f.status.has_unearth {
+        s.push_str(" with unearth");
+    }
     if f.status.same_name_cast_this_turn {
         s.push_str(" with the same name as a spell that was cast this turn");
     }
@@ -6307,6 +6329,10 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         // "each player sacrifices all other nonland permanents they
         // control": each their own.
         None if f.they_control && f.that_player.is_none() => s.push_str(" they control"),
+        // "each battle they protect" (Joyful Stormsculptor).
+        None if f.status.protector == Some(Who::Opponents) && !f.types.is_empty() => {
+            s.push_str(" they protect");
+        }
         Some(Who::You | Who::Any) | None => {}
     }
     if f.status.except_your_tokens {
@@ -7602,6 +7628,7 @@ fn choice_noun(k: &ChoiceKind) -> String {
         ChoiceKind::LandType(lands) if lands.len() == 5 => "a basic land type".to_string(),
         ChoiceKind::Named(names) => or_list(names),
         ChoiceKind::Parity => "odd or even".to_string(),
+        ChoiceKind::NotedLife => "your life total".to_string(),
         ChoiceKind::TwoColors => "two colors".to_string(),
         ChoiceKind::LandOrNonland => "land or nonland".to_string(),
         // "As this creature enters, choose a number." (Sanctum Prelate).
@@ -11186,6 +11213,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             format!("{} attached to them", filter_phrase(f, card, false)),
             format!("{} attached to them", filter_phrase(f, card, true)),
         ),
+        CountExpr::AttachedToThatPlayer(f) => (
+            format!("{} attached to that player", filter_phrase(f, card, false)),
+            format!("{} attached to that player", filter_phrase(f, card, true)),
+        ),
         CountExpr::OpponentMostCards => {
             return "the number of cards in the hand of the opponent with the most cards in hand"
                 .to_string();
@@ -13939,6 +13970,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "Proliferate twice." (Contagion Engine); "proliferate, then
         // proliferate again" (Roalesk, Apex Hybrid).
         // Release.
+        Effect::SacrificeUnlessLifeEach { filter, amount } => {
+            Clause::imperative(format!(
+                "for each {}, its controller sacrifices it unless they pay {} life",
+                filter_phrase(filter, ctx.card, false),
+                digits(*amount)
+            ))
+        }
         Effect::SacrificeOneEach(types) => {
             let names: Vec<String> = types
                 .iter()
@@ -14618,6 +14656,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let s = ctx.subj(*to);
             let v = ctx.verb(*to, "gains", "gain");
             if *they_own {
+                // "each player gains control of each land they own that
+                // you control" (Herald of Leshrac).
+                if let Recipient::Group(i) = *of
+                    && let Some(f) = ctx.card.groups.get(usize::from(i))
+                    && !f.all
+                    && f.who == Some(Who::You)
+                {
+                    let g = Filter {
+                        who: None,
+                        ..f.clone()
+                    };
+                    let p = filter_phrase(&g, ctx.card, false);
+                    return Clause::with_subject(
+                        *to,
+                        s,
+                        format!("{v} control of each {p} they own that you control"),
+                    );
+                }
                 let o = ctx.obj_flagged_all(*of);
                 return Clause::with_subject(*to, s, format!("{v} control of {o} they own"));
             }
@@ -27421,6 +27477,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 ChoiceKind::Named(names) => or_list(names),
                 ChoiceKind::Parity => "odd or even".to_string(),
+                ChoiceKind::NotedLife => "the noted life total".to_string(),
                 ChoiceKind::TwoColors => "two colors".to_string(),
         ChoiceKind::LandOrNonland => "land or nonland".to_string(),
                 ChoiceKind::Number { .. } => "the number of your choice".to_string(),
@@ -27545,7 +27602,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if matches!(kind, ChoiceKind::Player { .. }) {
                 ctx.player_chosen_now = true;
             }
-            Clause::imperative(format!("choose {}", choice_noun(kind)))
+            // "Then note your life total." (Sigarda's Splendor).
+            let verb = if *kind == ChoiceKind::NotedLife {
+                "note"
+            } else {
+                "choose"
+            };
+            Clause::imperative(format!("{verb} {}", choice_noun(kind)))
         }
         // "Target player chooses a card name" (Vexing Arcanix).
         // "For each Spirit, return it to its owner's hand unless that
@@ -27760,6 +27823,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ))
         }
         Effect::IfYouDo(inner) => {
+            // "You may reveal your hand. If cards with at least six
+            // different mana values are revealed this way, ..." (Atemsis,
+            // All-Seeing): the condition says "this way" itself.
+            if let [s] = inner.as_slice()
+                && let [Effect::IfCondition(StaticCond::RevealedManaValuesAtLeast(_), ..)] =
+                    s.effects.as_slice()
+            {
+                let body = lowercase_first(&sentences(inner, ctx));
+                return Clause::imperative(body.trim_end_matches('.').to_string());
+            }
             // "Counter target spell unless its controller pays {2}. If they
             // do, ...".
             // "Target opponent sacrifices a green or white creature of
@@ -35856,6 +35929,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             )
         }
         Trigger::WinsFlip { .. } => "whenever you win a coin flip".to_string(),
+        Trigger::LosesFlip { .. } => "whenever you lose a coin flip".to_string(),
         // "Whenever a player loses the game" (Blood Tyrant).
         Trigger::LosesGame { .. } => "whenever a player loses the game".to_string(),
         Trigger::DayNight => "whenever day becomes night or night becomes day".to_string(),
@@ -42969,6 +43043,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             or_more(*n),
             filter_phrase(f, card, true)
         ),
+        StaticCond::RevealedManaValuesAtLeast(n) => format!(
+            "cards with at least {} different mana values are revealed this way",
+            number_word(*n)
+        ),
         StaticCond::XWhereAtLeast(_, n) => format!("X is {n} or more"),
         StaticCond::XWhereAtLeastLibrary(_) => {
             "X is greater than or equal to the number of cards in your library".to_string()
@@ -43283,6 +43361,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::Attacking => "it's attacking".to_string(),
         StaticCond::NotInCombat => "it isn't attacking or blocking".to_string(),
         StaticCond::AttackedBattleThisTurn => "it attacked a battle this turn".to_string(),
+        StaticCond::LifeAtLeastNoted => format!(
+            "your life total is greater than or equal to the last noted life total for {}",
+            this_ref(card)
+        ),
         StaticCond::AttackedWith(f) => {
             format!("you attacked with {} this turn", filter_a(f, card))
         }
@@ -45216,6 +45298,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "As {} enters, each opponent reveals their hand. You choose {what}.",
                     this_ref(card)
                 );
+            }
+            // "As this enchantment enters, note your life total."
+            if *kind == ChoiceKind::NotedLife {
+                return format!("As {} enters, note {what}.", this_ref(card));
             }
             if *joined {
                 format!("As it enters, {look}choose {what}.{then}")

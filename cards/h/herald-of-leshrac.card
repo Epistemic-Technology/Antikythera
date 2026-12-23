@@ -1,0 +1,10 @@
+card "Herald of Leshrac" {
+  oracle_id ed9e39ad-996c-4a68-8d11-e1c7d35f556c
+  cost {6}{B}
+  type Creature — Avatar
+  pt 2/4
+  keywords flying
+  cumulative upkeep: gain control of 1 chosen land you don't control indefinitely
+  static this: +1/+1 count each unowned land you control
+  triggered when this leaves the battlefield: each player gains control of each land you control they own
+}

@@ -980,6 +980,13 @@ impl Compiler<'_> {
         if let Some(bits) = separate_target_words(card) {
             b = b.free_targets(bits);
         }
+        if card
+            .abilities
+            .iter()
+            .any(|a| matches!(unlabeled(a), Ability::Mechanic(Mechanic::Unearth(_))))
+        {
+            b = b.unearth();
+        }
         for a in &card.abilities {
             match unlabeled(a) {
                 Ability::SelfCost {
@@ -4203,6 +4210,7 @@ impl Compiler<'_> {
                 listed(TurnEvent::Entered, self.filter(filter), *n, false)
             }
             StaticCond::AttackedBattleThisTurn => StaticCondition::SourceAttackedBattle,
+            StaticCond::LifeAtLeastNoted => StaticCondition::LifeAtLeastNoted,
             StaticCond::AttackedLastTurn => StaticCondition::AttackedLastTurn,
             StaticCond::PairedWithSoulbond => StaticCondition::PairedWithSoulbond,
             StaticCond::CreatureDiedThisTurn => {
@@ -4523,6 +4531,10 @@ impl Compiler<'_> {
             )),
             StaticCond::WasCast | StaticCond::WasCastPassive => StaticCondition::WasCast,
             StaticCond::FirstSpellThisGame => StaticCondition::FirstSpellThisGame,
+            StaticCond::RevealedManaValuesAtLeast(n) => StaticCondition::CountAtLeast(
+                Box::new(antikythera_core::card::CountExpr::DifferentManaValuesInHand),
+                *n,
+            ),
             StaticCond::DifferentlyNamedAtLeast(f, n) => {
                 let mut f = self.filter(f);
                 f.who = Some(antikythera_core::card::Who::You);
@@ -4944,7 +4956,9 @@ impl Compiler<'_> {
                 toughness: false,
             },
             A::OpponentMostCards => C::OpponentMostCards,
-            A::AttachedToThem(f) => C::AttachedToEnchantedPlayer(self.filter(f)),
+            A::AttachedToThem(f) | A::AttachedToThatPlayer(f) => {
+                C::AttachedToEnchantedPlayer(self.filter(f))
+            }
             A::HighestOpponentLife | A::MostLifeOpponentLife => C::HighestOpponentLife,
             A::MostControlled(f) => C::MostControlled(self.filter(f)),
             A::MostThisWay(verb) => C::MostThisWay(*verb),
@@ -5740,6 +5754,7 @@ impl Compiler<'_> {
             | Recipient::YouAndTarget(i)
             | Recipient::SourceAndTarget(i)
             | Recipient::ThatTarget(i)
+            | Recipient::TargetThatCard(i)
             | Recipient::OtherTarget(i)
             | Recipient::TheTarget(i)
             | Recipient::BecameCreature(i)
@@ -5829,6 +5844,8 @@ impl Compiler<'_> {
             Recipient::SourceOwner => CoreRecipient::SourceOwner,
             Recipient::EachCreature => CoreRecipient::EachCreature,
             Recipient::EachPlayer => CoreRecipient::EachPlayer,
+            Recipient::PlayersSourceAttacked => CoreRecipient::PlayersSourceAttacked,
+            Recipient::YouAndThatPlayer => CoreRecipient::YouAndTriggeringPlayer,
             Recipient::EachCreatureYouControl => CoreRecipient::EachCreatureYouControl,
             Recipient::EachPermanentYouControl => CoreRecipient::EachPermanentYouControl,
             Recipient::SameObject
@@ -6300,6 +6317,7 @@ impl Compiler<'_> {
             },
             ChoiceKind::CardNameOf(k) => CoreChoiceKind::CardNameOf(*k),
             ChoiceKind::Parity => CoreChoiceKind::Parity,
+            ChoiceKind::NotedLife => CoreChoiceKind::NotedLife,
             ChoiceKind::TwoColors => CoreChoiceKind::TwoColors,
             ChoiceKind::LandOrNonland => CoreChoiceKind::LandOrNonland,
             ChoiceKind::CreatureTypeIn(names) => {
@@ -6871,6 +6889,7 @@ impl Compiler<'_> {
                             total_power: None,
                             starting_with_you: false,
                             distinct: false,
+                            life_each: false,
                         },
                     )));
                     out.push(CoreEffect::AddCounters {
@@ -7618,10 +7637,22 @@ impl Compiler<'_> {
                 keywords: KeywordSet::of(keywords.iter().copied()),
                 to: r(*to),
             }),
-            Effect::GainControl { of, forever, .. } => out.push(CoreEffect::GainControl {
-                of: r(*of),
-                forever: *forever,
-            }),
+            Effect::GainControl { of, forever, .. } => {
+                // "Gain control of a land you don't control.": chosen as
+                // it resolves (CR 608.2d).
+                if let Recipient::ChosenOne(i) = of {
+                    let f = self.card.groups[usize::from(*i)].clone();
+                    let filter = self.filter(&f);
+                    out.push(CoreEffect::PlayerChooses {
+                        who: CoreRecipient::You,
+                        filter,
+                    });
+                }
+                out.push(CoreEffect::GainControl {
+                    of: r(*of),
+                    forever: *forever,
+                });
+            }
             Effect::Attach {
                 what,
                 to: to @ Recipient::ChosenOf(i),
@@ -8410,6 +8441,7 @@ impl Compiler<'_> {
                         total_power: None,
                         starting_with_you: false,
                         distinct: false,
+                        life_each: false,
                     },
                 )));
             }
@@ -8473,6 +8505,7 @@ impl Compiler<'_> {
                         total_power: *total_power,
                         starting_with_you: *by == crate::ast::ChooseBy::StartingWithYou,
                         distinct: false,
+                        life_each: false,
                     },
                 )));
                 // "For each player, destroy up to one nonbasic land that
@@ -10413,6 +10446,35 @@ impl Compiler<'_> {
             Effect::TeammatesCopyThis => {}
             // "Each player sacrifices an artifact, a creature, ... of their
             // choice." (Release): one permanent for each type, then those.
+            // "For each creature, its controller sacrifices it unless they
+            // pay X life." (Killing Wave): each player chooses those they
+            // keep, paying X life for each, then the rest are sacrificed.
+            Effect::SacrificeUnlessLifeEach { filter, amount } => {
+                if *amount != Num::X {
+                    return self.err("`unless pays ... life` for each permanent takes X");
+                }
+                let mut f = self.filter(filter);
+                f.who = None;
+                out.push(CoreEffect::ChooseFor(Box::new(
+                    antikythera_core::card::ChooseFor {
+                        who: Some(CoreRecipient::EachPlayer),
+                        by_you: false,
+                        slots: vec![antikythera_core::card::ChooseSlot {
+                            filter: f,
+                            count: u8::MAX,
+                        }],
+                        among: None,
+                        up_to: true,
+                        total_power: None,
+                        starting_with_you: false,
+                        distinct: false,
+                        life_each: true,
+                    },
+                )));
+                out.push(CoreEffect::Sacrifice {
+                    what: CoreRecipient::Rest,
+                });
+            }
             Effect::SacrificeOneEach(types) => {
                 let slots = types
                     .iter()
@@ -10434,6 +10496,7 @@ impl Compiler<'_> {
                         total_power: None,
                         starting_with_you: false,
                         distinct: true,
+                        life_each: false,
                     },
                 )));
                 out.push(CoreEffect::Sacrifice {
@@ -10741,6 +10804,15 @@ impl Compiler<'_> {
                         CoreEffect::GainLife { .. }
                             | CoreEffect::AddMana(_)
                             | CoreEffect::ChooseAct { .. }
+                            // "Cumulative upkeep—Flip a coin." (Karplusan
+                            // Minotaur): always done.
+                            | CoreEffect::FlipCoin { .. }
+                            // "Gain control of a land you don't control."
+                            // (Herald of Leshrac).
+                            | CoreEffect::GainControl {
+                                of: CoreRecipient::CreatedObject,
+                                ..
+                            }
                             | CoreEffect::AddCounters {
                                 to: CoreRecipient::CreatedObject,
                                 ..
@@ -10748,7 +10820,7 @@ impl Compiler<'_> {
                     )
                 }) {
                     return self.err(
-                        "cumulative upkeep's effects gain life, add mana, or act on a chosen permanent",
+                        "cumulative upkeep's effects gain life, add mana, flip a coin, or act on (or gain control of) a chosen permanent",
                     );
                 }
                 out.push(CoreEffect::CumulativeUpkeepDo(inner));
@@ -12161,6 +12233,7 @@ impl Compiler<'_> {
                 whose: *whose,
             },
             Trigger::WinsFlip { whose } => TriggerSpec::WinsFlip { whose: *whose },
+            Trigger::LosesFlip { whose } => TriggerSpec::LosesFlip { whose: *whose },
             Trigger::LosesGame { whose } => TriggerSpec::LosesGame { whose: *whose },
             Trigger::CastsSpell {
                 whose,

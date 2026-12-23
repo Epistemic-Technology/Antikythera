@@ -1170,6 +1170,7 @@ impl Decompiler<'_> {
             StaticCondition::UnlockedDoorNames(n) => StaticCond::UnlockedDoorNames(*n),
             StaticCondition::OwnNamedEverywhere => StaticCond::OwnNamedEverywhere,
             StaticCondition::SourceAttackedBattle => StaticCond::AttackedBattleThisTurn,
+            StaticCondition::LifeAtLeastNoted => StaticCond::LifeAtLeastNoted,
             StaticCondition::AttackedLastTurn => StaticCond::AttackedLastTurn,
             StaticCondition::PairedWithSoulbond => StaticCond::PairedWithSoulbond,
             StaticCondition::ProwlDamage(_) => unreachable!("only prowl's alternative cost"),
@@ -1610,6 +1611,8 @@ impl Decompiler<'_> {
                 Recipient::PreventedSourceController { the: false }
             }
             CoreRecipient::TriggeringPlayer => Recipient::TriggeringPlayer,
+            CoreRecipient::YouAndTriggeringPlayer => Recipient::YouAndThatPlayer,
+            CoreRecipient::PlayersSourceAttacked => Recipient::PlayersSourceAttacked,
             CoreRecipient::DefendingPlayer => Recipient::DefendingPlayer,
             CoreRecipient::AttackingPlayer => Recipient::AttackingPlayer,
             CoreRecipient::ControllerOf(i) => Recipient::ControllerOf(i),
@@ -4594,6 +4597,7 @@ impl Decompiler<'_> {
                 whose: *whose,
             },
             TriggerSpec::WinsFlip { whose } => Trigger::WinsFlip { whose: *whose },
+            TriggerSpec::LosesFlip { whose } => Trigger::LosesFlip { whose: *whose },
             TriggerSpec::LosesGame { whose } => Trigger::LosesGame { whose: *whose },
             TriggerSpec::CastsSpell {
                 whose,
@@ -6174,6 +6178,7 @@ impl Decompiler<'_> {
             CoreChoiceKind::CardName { nonland, look } => ChoiceKind::CardName { nonland, look },
             CoreChoiceKind::CardNameOf(k) => ChoiceKind::CardNameOf(k),
             CoreChoiceKind::Parity => ChoiceKind::Parity,
+            CoreChoiceKind::NotedLife => ChoiceKind::NotedLife,
             CoreChoiceKind::TwoColors => ChoiceKind::TwoColors,
             CoreChoiceKind::LandOrNonland => ChoiceKind::LandOrNonland,
             CoreChoiceKind::CreatureTypeIn { types, len } => ChoiceKind::CreatureTypeIn(

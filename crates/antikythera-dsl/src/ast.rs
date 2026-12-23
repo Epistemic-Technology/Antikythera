@@ -1634,6 +1634,9 @@ pub enum CountExpr {
     /// `attached to them Curse`: "the number of Curses attached to them"
     /// (the player the source enchants).
     AttachedToThem(Filter),
+    /// `attached to that player Curse`: `AttachedToThem` printed "attached
+    /// to that player" (Curse of Surveillance).
+    AttachedToThatPlayer(Filter),
     /// `opponent most cards`: "the number of cards in the hand of the
     /// opponent with the most cards in hand".
     OpponentMostCards,
@@ -3474,6 +3477,9 @@ pub enum ChoiceKind {
     /// `odd or even`: "odd or even" (Zero is even.), for `of chosen
     /// quality`.
     Parity,
+    /// `noted life`: "note your life total" (Sigarda's Splendor), with
+    /// `choose`'s place taken by "note" (the core `NotedLife`).
+    NotedLife,
     /// `two colors`: "choose two colors" (Tablet of the Guilds).
     TwoColors,
     /// `land or nonland`: "Choose land or nonland." (Abundant Harvest).
@@ -6137,6 +6143,10 @@ pub enum StaticCond {
     /// `attacked a battle this turn`: "it attacked a battle this turn"
     /// (the source).
     AttackedBattleThisTurn,
+    /// `life at least noted`: "your life total is greater than or equal
+    /// to the last noted life total for this enchantment" (Sigarda's
+    /// Splendor).
+    LifeAtLeastNoted,
     /// `attacked last turn`: "it attacked during your last turn".
     AttackedLastTurn,
     /// `paired with soulbond creature`: "it's paired with a creature with
@@ -6969,6 +6979,11 @@ pub enum StaticCond {
     /// differently named lands" (Seven of Nine, Unassimilated; the filter
     /// without its controller).
     DifferentlyNamedAtLeast(Filter, u32),
+    /// `revealed 6 different mana values`: "cards with at least six
+    /// different mana values are revealed this way" (Atemsis, All-Seeing),
+    /// inside `if you do` after `you may you reveals hand`: the cards in
+    /// your hand.
+    RevealedManaValuesAtLeast(u32),
     /// `x where differently named land you control 6 or more`: "X is 6 or
     /// more", where an earlier sentence said "where X is the number of
     /// ..." (The Destruction of Praxis): the count again, as it resolves.
@@ -7957,6 +7972,10 @@ pub enum Trigger {
     },
     /// `whenever you win a coin flip`.
     WinsFlip {
+        whose: Who,
+    },
+    /// `whenever you lose a coin flip`.
+    LosesFlip {
         whose: Who,
     },
     /// `whenever a player loses the game`.
@@ -9001,6 +9020,18 @@ pub enum Recipient {
     /// The `n`th target again, printed as "that creature" (Act of
     /// Treason's "Untap that creature").
     ThatTarget(usize),
+    /// `you and that player` as a subject: "you and that player each gain
+    /// that much life" (Angel of Destiny; the core
+    /// `YouAndTriggeringPlayer`).
+    YouAndThatPlayer,
+    /// `each player this attacked this turn`: "each player this creature
+    /// attacked this turn" (Angel of Destiny; the core
+    /// `PlayersSourceAttacked`).
+    PlayersSourceAttacked,
+    /// `that card target 1`: the `n`th target again, printed "that card"
+    /// (Meticulous Excavation: "instead exile it, then return that card
+    /// to its owner's hand", the card it became, CR 400.7).
+    TargetThatCard(usize),
     /// `the other target 2`: the `n`th target, printed "the other" (after
     /// `Effect::PickTarget`: "put two +1/+1 counters on the other").
     OtherTarget(usize),
@@ -11864,6 +11895,13 @@ pub enum Effect {
     /// choice." (Release): a different permanent for each type, as many
     /// as can be.
     SacrificeOneEach(Vec<antikythera_core::card::CardType>),
+    /// `each controller sacrifices creature unless pays X life`: "For each
+    /// creature, its controller sacrifices it unless they pay X life."
+    /// (Killing Wave).
+    SacrificeUnlessLifeEach {
+        filter: Filter,
+        amount: Num,
+    },
     /// `proliferate` (CR 701.27); `proliferate X times`: "Proliferate X
     /// times." (`count where ...` for X).
     Proliferate {

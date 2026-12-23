@@ -659,6 +659,7 @@ impl GameState {
             modes_chosen: Vec::new(),
             attackers_this_turn: Vec::new(),
             battle_attackers_this_turn: Vec::new(),
+            player_attackers_this_turn: Vec::new(),
             attacked_last_turn: Vec::new(),
             blockers_this_turn: Vec::new(),
             blocks_this_turn: Vec::new(),
@@ -2376,6 +2377,11 @@ impl GameState {
                     // "target creature of an opponent's choice they
                     // control" (Evangelize): another player chooses.
                     let mut chooser = caster;
+                    // "any target of an opponent's choice" (Karplusan
+                    // Minotaur).
+                    if self.pool.base_spec(spec) == TargetSpec::AnyOpponentChooses {
+                        chooser = self.next_player_in_game(caster);
+                    }
                     if let TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. } =
                         self.pool.base_spec(spec)
                         && let Some(by) = self.pool.filter(f).chooser
@@ -5320,6 +5326,7 @@ impl GameState {
             self.battle_attackers_this_turn.clear();
             self.cbump();
         }
+        self.player_attackers_this_turn.clear();
     }
 
     /// The step after the current one: the next in the turn's order,

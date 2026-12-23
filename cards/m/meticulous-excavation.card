@@ -1,0 +1,6 @@
+card "Meticulous Excavation" {
+  oracle_id 6dff1d15-604f-4eea-9b7a-0c0ba6afbbac
+  cost {W}
+  type Enchantment
+  activated {2}{W}, during your turn: return target permanent you control to owner's hand; if target 1 is with unearth, instead exile target 1, then return that card target 1 to owner's hand
+}

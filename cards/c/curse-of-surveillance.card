@@ -1,0 +1,7 @@
+card "Curse of Surveillance" {
+  oracle_id 4fd061f2-7269-4eea-bc7c-95a123893efa
+  cost {4}{U}
+  type Enchantment — Aura Curse
+  enchant player
+  triggered at beginning of enchanted controller's upkeep: any number of target player other than that player each draws count equal attached to that player Curse cards
+}
