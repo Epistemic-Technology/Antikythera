@@ -428,7 +428,10 @@ touch the most played cards come first.
 - **The Kingpin of Crime's affected group is fixed as the ability resolves.**
   The keyword is granted until end of turn to the creatures that qualify then;
   a creature that later has toughness greater than its power isn't covered (CR
-  611.2c).
+  611.2c). CR 611.2c locks the set only for an effect that changes
+  characteristics; this one changes how combat damage is assigned, so the
+  fix needs a rule effect over a filter judged continuously (no such
+  `Affected` form is built today), not a keyword grant.
 - **The Masamune's granted ability survives the creature losing all
   abilities.** It is modelled as the Equipment's own `TriggerAgain` on the
   equipped creature (as Wizard's Staff is), so a creature that loses all
@@ -477,7 +480,9 @@ touch the most played cards come first.
   copiable definition (`GameObject::def`); an `except` exception or a `sized`
   size is not carried over (`tokens_to_create` returns definitions only).
 - **A copy of a token sized by `created pt` is 0/0.** The token (Ritual of the
-  Returned, Gemini Engine) has no copiable power and toughness.
+  Returned, Gemini Engine) has no copiable power and toughness. The fix
+  needs copiable power and toughness on the object apart from the one
+  `GameObject::sized` X/X value.
 - **"As this creature enters, it becomes your choice of ..." isn't a copiable
   value.** Primal Plasma, Corrupted Shapeshifter, Primal Clay: a copy doesn't
   get the chosen values (CR 707.2 says it should), and a copy entering doesn't
@@ -515,7 +520,10 @@ touch the most played cards come first.
 - **An `unshuffled` search still shuffles, so the library is shuffled twice.**
   `unshuffled` changes the wording only; the `shuffle` after it shuffles again
   (Peregrination, Stonehewer Giant, Verdant Crescendo), and shuffle triggers
-  fire on every `shuffle_library`.
+  fire on every `shuffle_library`. The fix needs a no-shuffle flag on core
+  `Effect::Search` set from `SearchWording::Unshuffled`; Increasing Ambition
+  and the Vehicle search whose `instead ... then` sentence carries the
+  shuffle for both branches need checking.
 - **A filter's mana value sees a face-down exiled card's printed value.** CR
   406.3a says 0. Beseech the Mirror and Discover the Impossible go through the
   same check and need the printed value (CR 406.3b); a fix has to tell those
@@ -538,7 +546,9 @@ touch the most played cards come first.
 - **"From among them" also takes cards the resolution milled.** `CastAmong`
   offers both the exiled and the milled cards when one resolution does both
   (Jace's Mindseeker).
-- **Salt Vampire's look at the hand is logged as a reveal.**
+- **Salt Vampire's look at the hand is logged as a reveal.** Every "look at
+  target player's hand" is modelled as `reveal_hand`, so the fix is a look
+  that only the looking player learns from, for all of them.
 - **Calix, Destiny's Hand links its exiled card to the enchantment.** The
   exile until a second target leaves links the card to the enchantment, which
   CR 607.2a would not, so "exiled with" relations on that enchantment see it.
@@ -554,7 +564,9 @@ touch the most played cards come first.
 - **Ninjutsu and sneak disagree on when the creature is attacking.** A
   ninjutsu creature is marked attacking before its enters event, a sneaking
   one after, so enters triggers that look at attacking creatures see different
-  things.
+  things. The fix: `enter_sneaking` should enter with `attacking_at` set in
+  its `Enter`, as `EnterAttacking` does, not call `enter_attacking` after.
+  No card is known to show it.
 - **"Damage dealt to it this turn" reads the damage still marked.** Damage
   that has been removed (or was never marked) is not counted.
 - **`DefenderControls` holds for a creature that stayed home.** It holds for a
