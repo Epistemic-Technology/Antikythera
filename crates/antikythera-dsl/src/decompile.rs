@@ -181,7 +181,8 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
             | TurnEvent::CreatureSpellCounteredByOpponent
             | TurnEvent::NoncreatureDestroyedByOpponent
             | TurnEvent::ReturnedToHand
-            | TurnEvent::Cycled,
+            | TurnEvent::Cycled
+            | TurnEvent::LandCardToGraveyard,
             ..,
         ) => unreachable!("worded as a tally"),
     }
@@ -1466,6 +1467,7 @@ impl Decompiler<'_> {
             StaticCondition::SourceSuspended => StaticCond::SourceSuspended,
             StaticCondition::SourceInGraveyard => StaticCond::SourceInGraveyard,
             StaticCondition::ThisOnBattlefield => StaticCond::SourceOnBattlefield,
+            StaticCondition::SourceNotOwned => StaticCond::NotOwned,
             StaticCondition::OpponentNoncombatLastTurn => StaticCond::OpponentNoncombatLastTurn,
             StaticCondition::LostLifeLastTurn(who) => StaticCond::LostLifeLastTurn {
                 opponent: *who != TurnWho::You,
@@ -4480,6 +4482,7 @@ impl Decompiler<'_> {
                 whose,
                 or_spell,
                 spell,
+                ..
             } => Trigger::TargetedBy {
                 obj: self.trigger_obj(what),
                 spells: *spells,

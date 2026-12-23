@@ -1,0 +1,7 @@
+card "Bronze Bombshell" {
+  oracle_id 45754ecb-1da7-4d03-b98f-7c13dc2d4119
+  cost {4}
+  type Artifact Creature — Construct
+  pt 4/1
+  triggered when a player other than this owner controls this: sacrifice this; if you do, this deals 7 damage to you
+}

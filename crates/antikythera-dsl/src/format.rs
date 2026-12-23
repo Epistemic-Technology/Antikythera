@@ -7252,6 +7252,9 @@ impl Fmt {
                         if *among_them { " it" } else { "" }
                     ),
                     ChooseAct::Destroy => format!("destroy {n} {f} chosen"),
+                    ChooseAct::UnattachFromYours => {
+                        format!("unattach {n} {f} from creature you control chosen")
+                    }
                     ChooseAct::AttachToCreated => format!("attach {n} {f} to it chosen"),
                     ChooseAct::AttachThisWayTo(g) => format!(
                         "attach {n} {f} put onto battlefield this way to {} chosen",
@@ -10834,6 +10837,7 @@ fn step_name(s: Step) -> &'static str {
         Step::BeginningOfCombat => "combat",
         Step::PrecombatMain => "first main",
         Step::PostcombatMain => "second main",
+        Step::DeclareAttackers => "declare attackers",
         _ => "end",
     }
 }
@@ -11229,6 +11233,7 @@ pub fn acts_words(
         A::Fights => "whenever a creature you control fights".to_string(),
         A::Mutates => "whenever a creature you control mutates".to_string(),
         A::MutatesThis => "whenever this mutates".to_string(),
+        A::PaysCumulativeUpkeep => "whenever you pay this cumulative upkeep".to_string(),
     }
 }
 
@@ -11549,6 +11554,18 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             }
             t => unreachable!("no per-object form of {t:?}"),
         },
+        Trigger::State(StaticCond::OnBattlefieldExactly { filter: f, n: 0 })
+            if *f
+                == (Filter {
+                    types: vec![antikythera_core::card::CardType::Creature],
+                    ..Filter::default()
+                }) =>
+        {
+            "when there are no creature on battlefield".to_string()
+        }
+        Trigger::State(StaticCond::Not(a)) if **a == StaticCond::CardsInGraveyard(1) => {
+            "when there are no cards in your graveyard".to_string()
+        }
         Trigger::State(c) => format!("when {}", static_cond(c)),
         Trigger::Enters(TriggerObj::Filter(f)) if f.enters_under => {
             let g = Filter {
@@ -14166,6 +14183,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::SourceSuspended => "suspended".to_string(),
         StaticCond::SourceInGraveyard => "this in graveyard".to_string(),
         StaticCond::SourceOnBattlefield => "this on battlefield".to_string(),
+        StaticCond::NotOwned => "a player other than this owner controls this".to_string(),
         StaticCond::OpponentNoncombatLastTurn => {
             "opponent dealt noncombat damage last turn".to_string()
         }
@@ -14819,7 +14837,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     ""
                 },
                 match limit {
-                    antikythera_core::card::TurnLimit::None => String::new(),
+                    antikythera_core::card::TurnLimit::None
+                    | antikythera_core::card::TurnLimit::FirstTime(_) => String::new(),
                     antikythera_core::card::TurnLimit::Triggers(1) => "once each turn ".to_string(),
                     antikythera_core::card::TurnLimit::Triggers(2) =>
                         "twice each turn ".to_string(),
@@ -14829,11 +14848,22 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     antikythera_core::card::TurnLimit::Ever => "once ever ".to_string(),
                 },
                 trigger_text(trigger, false)
+                    + if matches!(limit, antikythera_core::card::TurnLimit::FirstTime(_)) {
+                        " first time each turn"
+                    } else {
+                        ""
+                    }
             );
             SPELL_TRIGGER.with(|c| c.set(head.contains(" cast")));
             let condition = match condition {
                 Some(crate::ast::TrigCond::While(StaticCond::DuringYourTurn)) => {
                     head.push_str(" during your turn");
+                    None
+                }
+                Some(crate::ast::TrigCond::While(StaticCond::During(
+                    antikythera_core::card::TurnTime::Combat,
+                ))) => {
+                    head.push_str(" during combat");
                     None
                 }
                 Some(crate::ast::TrigCond::While(c)) => {
@@ -14863,6 +14893,11 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 Some(crate::ast::TrigCond::ItIs(i)) => {
                     match i {
+                        crate::ast::ItIs::Filter(f)
+                            if **f == crate::parse::was_enchanted_or_equipped() =>
+                        {
+                            head.push_str(" if it was enchanted or equipped");
+                        }
                         crate::ast::ItIs::Filter(f)
                             if matches!(
                                 f.same,

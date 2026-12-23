@@ -4556,6 +4556,7 @@ impl Compiler<'_> {
             StaticCond::SourceSuspended => StaticCondition::SourceSuspended,
             StaticCond::SourceInGraveyard => StaticCondition::SourceInGraveyard,
             StaticCond::SourceOnBattlefield => StaticCondition::ThisOnBattlefield,
+            StaticCond::NotOwned => StaticCondition::SourceNotOwned,
             StaticCond::OpponentNoncombatLastTurn => StaticCondition::OpponentNoncombatLastTurn,
             StaticCond::CreatureEnteredLastTurn => StaticCondition::CreatureEnteredLastTurn,
             StaticCond::LostLifeLastTurn { opponent } => {
@@ -11789,6 +11790,7 @@ impl Compiler<'_> {
                 whose: *whose,
                 or_spell: *or_spell,
                 spell: spell.as_ref().map(|f| Box::new(self.filter(f))),
+                by_obj: false,
             },
             Trigger::TargetedFirstTime => TriggerSpec::TargetedFirstTime,
             Trigger::TargetedByYouFirstTime => TriggerSpec::TargetedByYouFirstTime,
@@ -13251,7 +13253,33 @@ impl Compiler<'_> {
                 } else {
                     *limit
                 },
-                trigger: self.trigger(trigger),
+                trigger: {
+                    let mut t = self.trigger(trigger);
+                    // "..., counter that spell or ability" (Diffusion
+                    // Sliver): a permanent's filter, and the effect counters
+                    // the triggering object.
+                    if let TriggerSpec::TargetedBy {
+                        what: antikythera_core::card::TriggerObj::Filter(_),
+                        by_obj,
+                        ..
+                    } = &mut t
+                        && effects.iter().flat_map(|s| s.effects.iter()).any(|e| {
+                            matches!(
+                                e,
+                                crate::ast::Effect::Counter {
+                                    to: Recipient::TriggeringObject,
+                                    ..
+                                } | crate::ast::Effect::CounterUnlessPays {
+                                    to: Recipient::TriggeringObject,
+                                    ..
+                                }
+                            )
+                        })
+                    {
+                        *by_obj = true;
+                    }
+                    t
+                },
                 condition: match condition {
                     // Meld's intervening "if" (CR 603.4, 701.42a).
                     None if effects

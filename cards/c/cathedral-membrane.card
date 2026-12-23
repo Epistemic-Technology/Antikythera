@@ -1,0 +1,8 @@
+card "Cathedral Membrane" {
+  oracle_id 0297eeb2-47ec-4f9a-b1ad-4e7286994f00
+  cost {1}{W/P}
+  type Artifact Creature — Phyrexian Wall
+  pt 0/3
+  keywords defender
+  triggered when this dies during combat: this deals 6 damage to all creature it blocked this combat
+}

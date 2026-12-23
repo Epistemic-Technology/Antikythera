@@ -276,6 +276,13 @@ impl GameState {
                     }
                     continue;
                 }
+                // "for the first time each turn": only the turn's first
+                // such event starts a batch (logged before it is emitted).
+                if let crate::card::TurnLimit::FirstTime(kind) = limit
+                    && self.tallied(kind, trigger_player.unwrap_or(w.controller)) > 1
+                {
+                    continue;
+                }
                 if !self.count_trigger(limit, w.source, ability) {
                     continue;
                 }
@@ -3068,6 +3075,7 @@ impl GameState {
                     whose,
                     or_spell,
                     spell: kind,
+                    by_obj,
                 },
                 Event::Targeted { target, by },
             ) => {
@@ -3108,7 +3116,7 @@ impl GameState {
                 // opponent controls, counter that spell ..." (Reality
                 // Smasher): the source names itself, so the triggering
                 // object is the spell or ability targeting it.
-                if *target == w.source && matches!(what, TriggerObj::This) {
+                if (*target == w.source && matches!(what, TriggerObj::This)) || *by_obj {
                     return Some((Some(*by), Some(by_ctl)));
                 }
                 Some((Some(*target), Some(by_ctl)))
@@ -4576,8 +4584,9 @@ impl GameState {
     /// The excess damage (CR 120.4a) in `amount` damage `source` just dealt
     /// creature `obj`: the damage is marked as the event is emitted, so the
     /// excess is what went beyond lethal damage given the damage marked
-    /// before it (1 from a deathtouch source, CR 702.2c). 0 for a
-    /// noncreature.
+    /// before it (1 from a deathtouch source, CR 702.2c). For a
+    /// noncreature planeswalker, `GameState::damage_excess`; 0 for
+    /// anything else.
     pub(super) fn excess_damage(&self, source: ObjId, obj: ObjId, amount: u32) -> u32 {
         let Some(o) = self.objects.get(obj) else {
             return 0;
@@ -4586,7 +4595,13 @@ impl GameState {
             return 0;
         };
         if !c.is_creature() {
-            return 0;
+            // A planeswalker: beyond its loyalty before the damage (CR
+            // 120.4a), as the damage was dealt.
+            return if c.is_planeswalker() {
+                self.damage_excess
+            } else {
+                0
+            };
         }
         let (deathtouch, wither) =
             self.characteristics_or_lki(source)

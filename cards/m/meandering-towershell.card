@@ -1,0 +1,8 @@
+card "Meandering Towershell" {
+  oracle_id 45154dc6-ff0a-4e99-8528-689757d1778e
+  cost {3}{G}{G}
+  type Creature — Turtle
+  pt 5/9
+  keywords islandwalk
+  triggered whenever this attacks: exile this; delayed this: return it to battlefield under your control tapped and attacking at beginning of the declare attackers step on your next turn
+}

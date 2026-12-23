@@ -1,0 +1,6 @@
+card "Powerbalance" {
+  oracle_id 8be368dc-6212-4627-989e-077eea78f30d
+  cost {R}{R}
+  type Enchantment
+  triggered whenever an opponent casts a spell: you may reveal top card; if revealed nonland with mana value equal to count where mana value of that spell card, cast free it
+}

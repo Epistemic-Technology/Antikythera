@@ -913,6 +913,7 @@ impl GameState {
             rng,
             next_timestamp: 1,
             batch_from: 0,
+            damage_excess: 0,
             batch_kind: 0,
             held_enters: None,
             held_keep: false,

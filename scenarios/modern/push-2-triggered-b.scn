@@ -1,0 +1,523 @@
+# Modern cards from the triggered-abilities backlog, second pass
+# (push-2-triggered-b).
+
+scenario "Cathedral Membrane dying in combat deals 6 damage to each creature it blocked" {
+  battlefield A: "Hill Giant", "Serra Angel"
+  battlefield B: "Cathedral Membrane"
+  turn 1 A: attack "Hill Giant", "Serra Angel"
+  turn 1 B: block "Hill Giant" with "Cathedral Membrane"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Cathedral Membrane"
+  assert graveyard A contains "Hill Giant"
+  # Unblocked by it: not dealt damage.
+  assert battlefield A contains "Serra Angel"
+  assert damage "Serra Angel" 0
+}
+
+scenario "Cathedral Membrane destroyed after blocking, before damage, still deals the damage" {
+  # Ruling: it triggers whatever puts it into the graveyard during combat.
+  battlefield A: "Hill Giant"
+  battlefield B: "Cathedral Membrane", "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Cathedral Membrane"
+  turn 1 declare_blockers B: cast "Lightning Bolt" targeting "Cathedral Membrane"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Cathedral Membrane"
+  assert graveyard A contains "Hill Giant"
+  # Still blocked: the Giant dealt no damage to B.
+  assert life B 20
+}
+
+scenario "Cathedral Membrane dying outside combat deals no damage" {
+  battlefield A: "Hill Giant", "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Cathedral Membrane"
+  turn 1 A: cast "Lightning Bolt" targeting "Cathedral Membrane"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Cathedral Membrane"
+  assert battlefield A contains "Hill Giant"
+  assert damage "Hill Giant" 0
+}
+
+scenario "Koll returns an equipped creature that dies" {
+  battlefield A: "Koll, the Forgemaster", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Mountain"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "Koll returns an enchanted creature that dies" {
+  battlefield A: "Koll, the Forgemaster", "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  battlefield B: "Swamp", "Swamp"
+  hand B: "Doom Blade"
+  start turn 2 B
+  turn 2 B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Holy Strength"
+}
+
+scenario "Koll doesn't return a creature that was neither enchanted nor equipped" {
+  battlefield A: "Koll, the Forgemaster", "Grizzly Bears", "Bonesplitter"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Koll returns an enchanted creature destroyed together with its Aura" {
+  battlefield A: "Koll, the Forgemaster", "Grizzly Bears", "Holy Strength" on "Grizzly Bears", 4 "Plains"
+  hand A: "Wrath of God"
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 postcombat_main
+  # Koll dies at the same time and still sees the Bears die (CR 603.10a).
+  assert hand A contains "Grizzly Bears"
+  assert graveyard A contains "Koll, the Forgemaster"
+}
+
+scenario "Koll pumps an equipped creature token but not a nontoken creature" {
+  battlefield A: "Koll, the Forgemaster", "Soldier", "Bonesplitter" on "Soldier", "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  run_to turn 1 precombat_main
+  # Bonesplitter +2/+0 and Koll +1/+1.
+  assert pt "Soldier" 4 2
+  # Holy Strength only.
+  assert pt "Grizzly Bears" 3 4
+}
+
+scenario "Koll doesn't pump an unattached creature token" {
+  battlefield A: "Koll, the Forgemaster", "Soldier"
+  run_to turn 1 precombat_main
+  assert pt "Soldier" 1 1
+}
+
+scenario "Immortal Coil prevents damage to you and exiles a card for each 1 prevented" {
+  battlefield A: "Immortal Coil"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Serra Angel", "Shock", "Forest"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert graveyard A count 2
+  assert exile A count 3
+  assert not game_over
+}
+
+scenario "Immortal Coil prevents all the damage even with too few cards, then you lose" {
+  # Ruling: all of it is prevented; then the empty graveyard loses the game.
+  battlefield A: "Immortal Coil"
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to end
+  assert life A 20
+  assert winner B
+}
+
+scenario "Immortal Coil with an empty graveyard loses the game" {
+  battlefield A: "Immortal Coil"
+  run_to end
+  assert winner B
+}
+
+scenario "Immortal Coil exiles two cards from the graveyard to draw" {
+  battlefield A: "Immortal Coil"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  library A: "Shock", "Forest"
+  turn 1 A: activate "Immortal Coil"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+  assert graveyard A count 1
+  assert exile A count 2
+  assert not game_over
+}
+
+scenario "Toralf deals the excess noncombat damage to another target" {
+  battlefield A: "Toralf, God of Fury", "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: trigger "Toralf, God of Fury" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 19
+}
+
+scenario "Toralf can't target the permanent dealt the excess damage" {
+  battlefield A: "Toralf, God of Fury", "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield B: "Darksteel Myr"
+  turn 1 A: cast "Lightning Bolt" targeting "Darksteel Myr"
+  illegal turn 1 A: trigger "Toralf, God of Fury" targeting "Darksteel Myr"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Darksteel Myr"
+}
+
+scenario "Toralf sees excess damage to a planeswalker" {
+  battlefield A: "Toralf, God of Fury", 6 "Mountain"
+  hand A: "Fireball"
+  battlefield B: "Jace Beleren"
+  turn 1 A: cast "Fireball" x 5 targeting "Jace Beleren"
+  turn 1 A: trigger "Toralf, God of Fury" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 18
+}
+
+scenario "Toralf ignores excess combat damage" {
+  battlefield A: "Toralf, God of Fury"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Toralf, God of Fury"
+  turn 1 B: block "Toralf, God of Fury" with "Grizzly Bears"
+  turn 1 A: assign "Toralf, God of Fury" to "Grizzly Bears" 5
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "Toralf ignores excess damage to your own creature" {
+  battlefield A: "Toralf, God of Fury", "Grizzly Bears", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "Toralf's Hammer gives a legendary creature +3/+0 and deals 3 damage as it returns to hand" {
+  battlefield A: "Isamaru, Hound of Konda", "Grizzly Bears", 6 "Mountain"
+  hand A: "Toralf's Hammer"
+  turn 1 A: cast "Toralf's Hammer"
+  turn 1 A: activate "Toralf's Hammer" targeting "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: check pt "Isamaru, Hound of Konda" 5 2
+  turn 1 A: activate "Isamaru, Hound of Konda" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand A contains "Toralf's Hammer"
+  assert pt "Isamaru, Hound of Konda" 2 2
+}
+
+scenario "Toralf's Hammer gives a nonlegendary creature no bonus" {
+  battlefield A: "Grizzly Bears", 4 "Mountain"
+  hand A: "Toralf's Hammer"
+  turn 1 A: cast "Toralf's Hammer"
+  turn 1 A: activate "Toralf's Hammer" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Bronze Bombshell stolen: the new controller sacrifices it and is dealt 7 damage" {
+  battlefield A: "Bronze Bombshell"
+  battlefield B: 3 "Mountain"
+  hand B: "Act of Treason"
+  start turn 2 B
+  turn 2 B: cast "Act of Treason" targeting "Bronze Bombshell"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Bronze Bombshell"
+  assert life B 13
+  assert life A 20
+}
+
+scenario "Bronze Bombshell under its owner's control does nothing" {
+  battlefield A: "Bronze Bombshell"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Bronze Bombshell"
+  assert life A 20
+}
+
+scenario "Meandering Towershell returns attacking on its controller's next turn" {
+  battlefield A: "Meandering Towershell"
+  turn 1 A: attack "Meandering Towershell"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Meandering Towershell"
+  assert life B 20
+  run_to turn 2 postcombat_main
+  # Not on B's turn.
+  assert exile A contains "Meandering Towershell"
+  run_to turn 3 combat_damage
+  assert battlefield A contains "Meandering Towershell"
+  assert tapped "Meandering Towershell"
+  run_to turn 3 postcombat_main
+  assert life B 15
+  # It entered attacking and wasn't declared as an attacker: no trigger.
+  assert battlefield A contains "Meandering Towershell"
+}
+scenario "Akiri draws a card when an equipped creature attacks a player" {
+  battlefield A: "Akiri, Fearless Voyager", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Hill Giant", "Bonesplitter" on "Hill Giant"
+  library A: "Shock", "Forest", "Forest"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  # One card per player attacked, however many equipped creatures.
+  assert hand A count 1
+  assert hand A contains "Shock"
+}
+
+scenario "Akiri draws nothing when equipped creatures attack only a planeswalker" {
+  battlefield A: "Akiri, Fearless Voyager", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Hill Giant"
+  battlefield B: "Jace Beleren"
+  library A: "Shock", "Forest"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 A: attack "Hill Giant" at player B
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+
+scenario "Akiri unattaches an Equipment, taps the creature and makes it indestructible" {
+  battlefield A: "Akiri, Fearless Voyager", "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Plains", "Mountain"
+  hand B: "Doom Blade"
+  battlefield B: "Swamp", "Swamp"
+  turn 1 A: activate "Akiri, Fearless Voyager"
+  turn 1 postcombat_main B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Grizzly Bears"
+  assert battlefield A contains "Bonesplitter"
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Akiri's ability does nothing without an Equipment on a creature you control" {
+  battlefield A: "Akiri, Fearless Voyager", "Grizzly Bears", "Bonesplitter", "Plains"
+  turn 1 A: activate "Akiri, Fearless Voyager"
+  run_to turn 1 postcombat_main
+  assert untapped "Grizzly Bears"
+  assert untapped "Akiri, Fearless Voyager"
+}
+
+scenario "Rielle draws as many cards as were discarded the first time in a turn" {
+  battlefield A: "Rielle, the Everwise", "Mountain", "Mountain", "Mountain"
+  hand A: "Faithless Looting", "Forest", "Island"
+  library A: "Plains", "Swamp", "Forest", "Island", "Mountain"
+  graveyard A: "Lightning Bolt", "Opt"
+  turn 1 A: cast "Faithless Looting"
+  run_to turn 1 postcombat_main
+  # Two drawn by Looting, two more by Rielle; +3/+0 for three instants and
+  # sorceries in the graveyard.
+  assert hand A count 4
+  assert power "Rielle, the Everwise" 3
+}
+
+scenario "Rielle doesn't trigger on a turn's second discard" {
+  battlefield A: "Rielle, the Everwise", 5 "Mountain"
+  hand A: "Tormenting Voice", "Forest", "Island", "Wild Guess"
+  library A: "Plains", "Swamp", "Forest", "Island", "Mountain", "Plains", "Plains"
+  turn 1 A: cast "Tormenting Voice" discarding "Forest"
+  turn 1 A: wait
+  # Two from Voice, one from Rielle: Island, Wild Guess + Plains, Swamp, Forest.
+  turn 1 A: check hand A count 5
+  turn 1 A: cast "Wild Guess" discarding "Island"
+  run_to turn 1 postcombat_main
+  # Wild Guess draws two; Rielle doesn't trigger again.
+  assert hand A count 5
+}
+
+scenario "Crawling Sensation makes one Insect for the first land cards milled" {
+  battlefield A: "Crawling Sensation"
+  library A: "Forest", "Island", "Plains", "Swamp", "Mountain"
+  start turn 2 A upkeep
+  turn 2 upkeep A: accept "Crawling Sensation"
+  run_to turn 2 precombat_main
+  assert battlefield A contains "Insect"
+  assert untapped_count "Insect" 1
+}
+
+scenario "Crawling Sensation makes no Insect when a land card already reached the graveyard this turn" {
+  battlefield A: 8 "Mountain", 3 "Forest"
+  hand A: "Crawling Sensation", "Tormenting Voice", "Faithless Looting", "Island", "Swamp"
+  library A: "Plains", "Swamp", "Forest", "Island"
+  turn 1 A: cast "Tormenting Voice" discarding "Island"
+  turn 1 A: wait
+  turn 1 A: cast "Crawling Sensation"
+  turn 1 A: wait
+  turn 1 A: cast "Faithless Looting"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Insect"
+}
+
+scenario "Rashmi casts a cheaper revealed spell free" {
+  battlefield A: "Rashmi, Eternities Crafter", 4 "Forest"
+  hand A: "Centaur Courser"
+  library A: "Grizzly Bears", "Forest"
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Centaur Courser"
+}
+
+scenario "Rashmi puts a revealed land into hand" {
+  battlefield A: "Rashmi, Eternities Crafter", 4 "Forest"
+  hand A: "Centaur Courser"
+  library A: "Island", "Forest"
+  turn 1 A: cast "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+}
+
+scenario "Rashmi puts a revealed spell of greater mana value into hand" {
+  battlefield A: "Rashmi, Eternities Crafter", 4 "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Centaur Courser", "Forest"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Centaur Courser"
+}
+
+scenario "Rashmi puts a declined spell into hand, and doesn't trigger on the second spell" {
+  battlefield A: "Rashmi, Eternities Crafter", 6 "Forest"
+  hand A: "Centaur Courser", "Llanowar Elves"
+  library A: "Grizzly Bears", "Elvish Mystic", "Forest"
+  turn 1 A: cast "Centaur Courser"
+  turn 1 A: decline "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert library A count 2
+}
+
+scenario "Powerbalance casts a revealed card with the same mana value as an opponent's spell" {
+  battlefield A: "Powerbalance"
+  library A: "Llanowar Elves", "Forest"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+}
+
+scenario "Powerbalance doesn't cast a card of another mana value" {
+  battlefield A: "Powerbalance"
+  library A: "Grizzly Bears", "Forest"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert library A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Kiora casts a cheaper spell from the cards looked at" {
+  battlefield A: "Kiora, Sovereign of the Deep", 7 "Island"
+  hand A: "Sealock Monster"
+  library A: "Serra Angel", "Grizzly Bears", "Forest", "Island", "Island", "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Sealock Monster"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Sealock Monster"
+  # The rest on the bottom: the Angel wasn't castable (mana value 5).
+  assert hand A count 0
+}
+
+scenario "Diffusion Sliver counters an opponent's spell targeting a Sliver unless they pay {2}" {
+  battlefield A: "Diffusion Sliver", "Muscle Sliver"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Muscle Sliver"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Muscle Sliver"
+  assert graveyard B contains "Shock"
+}
+
+scenario "Diffusion Sliver's tax can be paid" {
+  battlefield A: "Diffusion Sliver"
+  battlefield B: "Mountain", "Mountain", "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Diffusion Sliver"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Diffusion Sliver"
+}
+
+scenario "Diffusion Sliver ignores its controller's own spells" {
+  battlefield A: "Diffusion Sliver", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Diffusion Sliver"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Diffusion Sliver"
+}
+
+scenario "Hibernation's End finds a creature with mana value equal to its age counters when its upkeep is paid" {
+  battlefield A: "Hibernation's End" with 1 age, "Forest", "Forest"
+  library A: "Llanowar Elves", "Grizzly Bears", "Forest"
+  start turn 2 A upkeep
+  turn 2 upkeep A: accept "Hibernation's End"
+  turn 2 upkeep A: accept "Hibernation's End"
+  turn 2 upkeep A: choose "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert counters "Hibernation's End" age 2
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hibernation's End"
+}
+
+scenario "Hibernation's End doesn't trigger when its upkeep isn't paid" {
+  battlefield A: "Hibernation's End", "Forest"
+  library A: "Llanowar Elves", "Forest"
+  start turn 2 A upkeep
+  turn 2 upkeep A: decline "Hibernation's End"
+  run_to turn 2 precombat_main
+  assert graveyard A contains "Hibernation's End"
+  assert battlefield A lacks "Llanowar Elves"
+}
+
+scenario "Tamiyo's +1 draws for each chosen creature dealing combat damage, through the opponent's turn" {
+  battlefield A: "Tamiyo, Field Researcher", "Grizzly Bears", "Centaur Courser"
+  battlefield B: "Hill Giant"
+  library A: "Island", "Forest", "Plains", "Swamp", "Mountain"
+  turn 1 A: activate "Tamiyo, Field Researcher" ability 1 targeting "Grizzly Bears", "Centaur Courser"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life B 18
+  # B's turn: the Courser blocking still draws a card.
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Centaur Courser"
+  run_to turn 2 end
+  assert hand A count 2
+  # A's next turn: it has ended (one card drawn for the turn).
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert hand A count 3
+}
+
+scenario "Tamiyo's -2 taps two permanents that don't untap next untap step" {
+  battlefield A: "Tamiyo, Field Researcher"
+  battlefield B: "Hill Giant", "Grizzly Bears", "Mountain"
+  turn 1 A: activate "Tamiyo, Field Researcher" ability 2 targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert tapped "Hill Giant"
+  assert tapped "Grizzly Bears"
+  run_to turn 4 precombat_main
+  assert untapped "Hill Giant"
+}
+
+scenario "Tamiyo's emblem lets its owner cast spells from hand free" {
+  battlefield A: "Tamiyo, Field Researcher" with 7 loyalty
+  hand A: "Serra Angel"
+  library A: "Island", "Forest", "Plains", "Swamp"
+  turn 1 A: activate "Tamiyo, Field Researcher" ability 3
+  turn 1 A: wait
+  turn 1 A: cast "Serra Angel" free
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert hand A count 3
+}
+
+scenario "Tamiyo's +1 triggers twice when both creatures deal combat damage at once" {
+  battlefield A: "Tamiyo, Field Researcher", "Grizzly Bears", "Centaur Courser"
+  library A: "Island", "Forest", "Plains"
+  turn 1 A: activate "Tamiyo, Field Researcher" ability 1 targeting "Grizzly Bears", "Centaur Courser"
+  turn 1 A: attack "Grizzly Bears", "Centaur Courser"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}

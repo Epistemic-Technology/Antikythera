@@ -3731,6 +3731,11 @@ pub struct GameState {
     /// event and isn't joined. Each effect of a resolution and each pass
     /// of state-based actions starts one.
     pub batch_from: Timestamp,
+    /// The excess (CR 120.4a: beyond lethal damage, or beyond its loyalty
+    /// for a planeswalker) of the damage to a permanent whose
+    /// `Event::Damage` is being emitted, judged before the damage was
+    /// dealt ("is dealt excess damage" triggers).
+    pub damage_excess: u32,
     /// The kind of the last instruction applied, when it is one that a
     /// card joins with "and" into one event ("create a Snake, a Wolf and
     /// an Elephant", "exile it and all Auras attached to it", "return up
@@ -8024,18 +8029,32 @@ impl GameState {
         {
             return false;
         }
-        // "that's enchanted or equipped".
-        if q.enchanted_or_equipped
-            && !(o.zone == Zone::Battlefield
-                && self.battlefield.iter().any(|a| {
-                    self.objects[*a].attached_to == Some(id)
-                        && self.characteristics(*a).is_some_and(|c| {
-                            c.has_subtype(crate::card::Subtype::AURA)
-                                || c.has_subtype(crate::card::Subtype::EQUIPMENT)
-                        })
-                }))
-        {
-            return false;
+        // "that's enchanted or equipped"; "if it was enchanted or
+        // equipped" of a permanent that has left the battlefield (Koll,
+        // the Forgemaster): what was attached to it as it left (CR
+        // 603.10a).
+        if q.enchanted_or_equipped {
+            let aura_or_equipment = |a: ObjId| {
+                self.characteristics(a).is_some_and(|c| {
+                    c.has_subtype(crate::card::Subtype::AURA)
+                        || c.has_subtype(crate::card::Subtype::EQUIPMENT)
+                })
+            };
+            let ok = if o.zone == Zone::Battlefield
+                && self
+                    .objects
+                    .get(id)
+                    .is_some_and(|b| b.zone == Zone::Battlefield)
+            {
+                self.battlefield
+                    .iter()
+                    .any(|a| self.objects[*a].attached_to == Some(id) && aura_or_equipment(*a))
+            } else {
+                self.was_enchanted_or_equipped(id)
+            };
+            if !ok {
+                return false;
+            }
         }
         if q.entered_this_turn
             && (o.zone != Zone::Battlefield || o.timestamp < self.turn_started_at)
@@ -8325,6 +8344,7 @@ impl GameState {
             | TargetSpec::AnyOther
             | TargetSpec::AnyOtherHost
             | TargetSpec::AnyDamaged
+            | TargetSpec::AnyNotTriggering
             | TargetSpec::Creature
             | TargetSpec::CreatureOrPlayer
             | TargetSpec::CreatureYouControl
@@ -9077,6 +9097,10 @@ impl GameState {
                 // counter quality is judged (it has none).
                 && if self.objects.contains_key(t) {
                     self.status_ok(f, t)
+                } else if f.status.enchanted_or_equipped {
+                    // "if it was enchanted or equipped" (Koll, the
+                    // Forgemaster).
+                    self.was_enchanted_or_equipped(t)
                 } else {
                     f.status.counter.is_none() || self.status_ok(f, t)
                 }
@@ -9784,6 +9808,10 @@ impl GameState {
                 .objects
                 .get(source)
                 .is_some_and(|o| o.zone == Zone::Battlefield),
+            C::SourceNotOwned => self
+                .objects
+                .get(source)
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.owner != you),
             C::SourceModified => self.modified(
                 source,
                 |id| {
@@ -10969,6 +10997,19 @@ impl GameState {
             .map_or(own, |(_, t)| (*t).max(own))
     }
 
+    /// Whether an Aura or an Equipment was attached to a permanent as it
+    /// left the battlefield (CR 603.10a; its last known information).
+    pub fn was_enchanted_or_equipped(&self, id: ObjId) -> bool {
+        self.lki.get(&id).is_some_and(|l| {
+            l.attached.iter().any(|a| {
+                self.characteristics_or_lki(*a).is_some_and(|c| {
+                    c.has_subtype(crate::card::Subtype::AURA)
+                        || c.has_subtype(crate::card::Subtype::EQUIPMENT)
+                })
+            })
+        })
+    }
+
     pub fn characteristics_or_lki(&self, id: ObjId) -> Option<Characteristics> {
         self.characteristics(id)
             .or_else(|| self.lki.get(&id).map(|l| l.characteristics))
@@ -11059,9 +11100,12 @@ impl GameState {
         trigger_amount: u32,
     ) -> bool {
         use crate::card::TargetSpec;
-        let (TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. }) =
-            self.pool.base_spec(spec)
-        else {
+        let base = self.pool.base_spec(spec);
+        // "any target other than that permanent" (Toralf, God of Fury).
+        if base == TargetSpec::AnyNotTriggering {
+            return trigger_obj.is_none_or(|o| t != Target::Object(o));
+        }
+        let (TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. }) = base else {
             return true;
         };
         // "with mana value less than or equal to that spell's mana value"
@@ -11389,6 +11433,7 @@ impl GameState {
                         TargetSpec::Any
                         | TargetSpec::AnyOther
                         | TargetSpec::AnyOtherHost
+                        | TargetSpec::AnyNotTriggering
                         | TargetSpec::Player
                         | TargetSpec::OtherPlayer
                         | TargetSpec::PlayerOrPlaneswalker
@@ -11708,7 +11753,9 @@ impl GameState {
                 let type_ok = match spec {
                     // CR 115.4: "any target" is a creature, player,
                     // planeswalker, or battle.
-                    TargetSpec::Any => c.is_creature() || c.is_planeswalker() || c.is_battle(),
+                    TargetSpec::Any | TargetSpec::AnyNotTriggering => {
+                        c.is_creature() || c.is_planeswalker() || c.is_battle()
+                    }
                     TargetSpec::AnyOther => {
                         (c.is_creature() || c.is_planeswalker() || c.is_battle())
                             && Some(id) != source

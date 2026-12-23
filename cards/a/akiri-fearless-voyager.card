@@ -1,0 +1,8 @@
+card "Akiri, Fearless Voyager" {
+  oracle_id c03ae426-2536-4c20-a73a-a24e816f76b0
+  cost {1}{R}{W}
+  type Legendary Creature — Kor Warrior
+  pt 3/3
+  triggered whenever you attack a player with one or more creature with equipment: draw 1 card
+  activated {W}: you may unattach 1 Equipment from creature you control chosen; if you do, tap it and it gains indestructible until end of turn
+}

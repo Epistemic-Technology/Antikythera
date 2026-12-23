@@ -628,6 +628,9 @@ impl GameState {
             if types.contains(crate::card::CardType::Creature) {
                 self.log_event(TurnEvent::CreatureCardToGraveyard, old.owner, 1);
             }
+            if types.contains(crate::card::CardType::Land) {
+                self.log_event(TurnEvent::LandCardToGraveyard, old.owner, 1);
+            }
             if old.zone == Zone::Library {
                 self.log_event(TurnEvent::LibraryToGraveyard, old.owner, 1);
             }
@@ -3069,6 +3072,9 @@ impl GameState {
                         log.damaged.push(id);
                     }
                 }
+                // Read by "is dealt excess damage" triggers as the event
+                // is emitted.
+                self.damage_excess = amount.saturating_sub(self.lethal_left(id, &c, deathtouch));
                 // CR 120.3c: damage to a planeswalker removes loyalty;
                 // CR 120.3e: damage to a creature is marked on it.
                 if c.is_planeswalker() {

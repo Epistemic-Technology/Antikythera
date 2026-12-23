@@ -548,14 +548,17 @@ open faults are in `KNOWN-ISSUES.md`.
   Pure Intentions; Mangara's Blessing; Emet-Selch of the Third Seat;
   Valgavoth, Harrower of Souls; Ob Nixilis, Captive Kingpin ("one or more
   opponents each lose exactly 1 life").
-- **The triggering object compared with the source or a revealed card.** [4] A
+- **The triggering object compared with the source or a revealed card.** [1] A
   trigger condition comparing the triggering object's power or mana value with
   the source's or with a revealed card's, including "lesser mana value".
-  Cards: Powerbalance; Rashmi, Eternities Crafter; Saruman of Many Colors;
-  Kiora, Sovereign of the Deep.
-- **State triggers.** [5] A trigger on a state being true rather than on an
-  event. Cards: Floodgate; Opal Avenger; Phyrexian Devourer; Porphyry Nodes;
-  Bronze Bombshell ("a player other than its owner controls it").
+  Cards: Saruman of Many Colors.
+- **State triggers.** [4] A trigger on a state being true rather than on an
+  event. Cards: Floodgate; Opal Avenger; Phyrexian Devourer; Porphyry Nodes
+  (`when there are no creature on battlefield` exists now; left: "destroy the
+  creature with the least power", untargeted, you choosing among ties, and the
+  ruling that a tied creature without indestructible must be chosen over one
+  with it; also the ruling that a momentary blink of every creature triggers
+  it, which a state trigger judged only at priority misses).
 - **A trigger on activating an ability, with a filter on its source or cost.**
   [5] An ability of an artifact, a graveyard card, the equipped creature or
   any player's non-mana ability; a power-up ability; an ability with {X} in
@@ -581,10 +584,10 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Delayed returns of several or other players' objects.** [5] Cards: Endless
   Whispers; Magus of the Jar; Rescue from the Underworld; Flickerform; Glimpse
   the Impossible.
-- **Trigger wordings.** [4] *(wording)* One trigger event or condition each;
+- **Trigger wordings.** [2] *(wording)* One trigger event or condition each;
   the card is expressible but renders differently from Oracle. Cards: Sorin of
   House Markov // Sorin, Ravenous Neonate ("each of your postcombat main
-  phases"); Immortal Coil (no cards in your graveyard); Cathedral Membrane (dies "if during combat");
+  phases");
   Faldorn, Dread Wolf Herald ("cast X or Y enters" as one trigger).
 - **Becomes-the-target triggers with a filter on what is targeted or on the
   targeting source.** [2] An opponent's creature targeted by your spell or
@@ -601,10 +604,11 @@ open faults are in `KNOWN-ISSUES.md`.
   (`whenever you cycle another card first time each turn` exists now; any
   player's cycling does not.) Cards: Astral Slide; Stoic Champion;
   Invigorating Boon.
-- **"The first time each turn" triggers.** [3] A trigger limited to the first
-  occurrence of its event each turn, including a per-player batch form and a
-  graveyard trigger. Cards: Erdwal Illuminator; Rielle, the Everwise
-  (per-player batch); Crawling Sensation (graveyard trigger).
+- **"The first time each turn" triggers.** [1] A trigger limited to the first
+  occurrence of its event each turn (`whenever you discard one or more cards
+  first time each turn` and the land-card graveyard batch exist now,
+  `TurnLimit::FirstTime` over a turn tally). Cards: Erdwal Illuminator
+  (investigating has no tally).
 - **Trigger doubling or countering by source or event.** [2] "Triggers an
   additional time" in general and for other `TriggerCause`s ("if you drawing a
   card causes a triggered ability to trigger"), and countering a trigger by
@@ -615,9 +619,12 @@ open faults are in `KNOWN-ISSUES.md`.
   that card as the source. Cards: Vivien's Invocation (the creature just put
   onto the battlefield as the source); Fires of Mount Doom
   ("when you play a card this way").
-- **Excess-damage triggers.** [2] A trigger on a creature or planeswalker
+- **Excess-damage triggers.** [1] A trigger on a creature or planeswalker
   being dealt excess damage, reading the excess amount. Cards: Aegar, the
-  Freezing Flame (an opponent's creature); Toralf, God of Fury.
+  Freezing Flame (an opponent's creature or planeswalker dealt excess damage
+  exists now, `whenever creature or planeswalker an opponent controls is dealt
+  excess damage`; left: "if a Giant, Wizard, or spell you controlled dealt
+  damage to it this turn", a record of which sources dealt it damage).
 - **A trigger on creating tokens.** [2] (`whenever you create a Blood token`,
   one token matching a filter, exists now; "one or more tokens" as a batch
   does not.) Cards: Staff of the Storyteller; Akim, the Soaring Wind.
@@ -626,27 +633,23 @@ open faults are in `KNOWN-ISSUES.md`.
   or more creatures you control become blocked").
 - **A trigger on a creature conniving.** [2] Cards: Iron Monger, Sadistic
   Tycoon; Ultron, Unlimited.
-- **"Whenever you pay this enchantment's cumulative upkeep".** [2] Cards:
-  Hibernation's End (also the count-bounded search); Balduvian Fallen (also
-  "for each {B} or {R} spent this way").
+- **"Whenever you pay this enchantment's cumulative upkeep".** [1]
+  (`whenever you pay this cumulative upkeep` exists now, for a mana cost.)
+  Cards: Balduvian Fallen ("for each {B} or {R} spent this way").
 - **A trigger on a creature exploiting.** [1] (`whenever creature you
   control exploits a nontoken creature` exists now.) Cards: Henry Wu, InGen
   Geneticist.
-- **Attack triggers that count attackers.** [2] A trigger or amount that
+- **Attack triggers that count attackers.** [1] A trigger or amount that
   counts attackers or the players and planeswalkers attacked: an exact number,
   or "whenever you attack with one or more creatures, ... that many". Cards:
   Alluring Suitor // Deadly Dancer ("exactly two creatures" attack; also "when
   this creature transforms into Deadly Dancer" and mana kept until end of
-  turn); Akiri,
-  Fearless Voyager.
-- **"Becomes the target of a spell" with the spell as its object.** [2] The
+  turn).
+- **"Becomes the target of a spell" with the spell as its object.** [1] The
   trigger's effect acts on the targeting spell (counter it unless, deal damage
-  to its controller). Cards: Diffusion Sliver; Bonecrusher Giant // Stomp
+  to its controller; a permanent filter's trigger countering "that spell or
+  ability" exists now). Cards: Bonecrusher Giant // Stomp
   ("attacks or becomes the target of a spell" as one trigger).
-- **A delayed trigger lasting "until your next turn".** [1] A triggered
-  ability created by an effect that stays until the controller's next turn.
-  Cards: Tamiyo, Field Researcher ("until your
-  next turn, whenever either of those creatures deals combat damage").
 - **A delayed trigger on "when you next" do something this turn.** [2] Cards:
   Repeated Reverberation ("when you next cast an instant, cast a sorcery, or
   activate a loyalty ability this turn"); Codie, Vociferous Codex ("when you
@@ -661,16 +664,11 @@ open faults are in `KNOWN-ISSUES.md`.
   damage, "to another player". Cards: Witch-king of Angmar.
 - **"For the first time each turn" on a trigger.** [2] *(wording)* Cards: Tale
   of Katara and Toph; Danny Pink.
-- **A delayed trigger at the declare attackers step of your next turn.** [1]
-  Cards: Meandering Towershell.
 - **A trigger on a mana ability resolving, with the mana produced.** [1] "A
   mana ability of this creature resolves", using the amount of mana produced.
   Cards: Tyvar the Bellicose.
 - **A trigger on permanents returned to hand.** [1] "One or more noncreature
   permanents are returned to hand." Cards: Tameshi, Reality Architect.
-- **"Enchanted or equipped" as a condition on a creature.** [1] A trigger or
-  filter on a creature that is enchanted or equipped dying. Cards: Koll, the
-  Forgemaster.
 - **A trigger at an enchanted player's postcombat main phase.** [1] "Each of
   enchanted player's postcombat main phases." Cards: Shadow of the Second Sun.
 - **Life lost this turn compared in a trigger.** [1] A turn tally of life
@@ -846,10 +844,9 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Text-changing effects.** [8] Changing color words or basic land types in
   an object's text. Cards: Spectral Shift; Crystal Spray; Magical Hack; Alter
   Reality; Glamerdye; Mind Bend; Swirl the Mists; Trait Doctoring.
-- **Conditions on attachments.** [5] Conditions that read what is or was
-  attached to an object: Auras attached, "if it was enchanted or equipped".
-  Cards: Face of Divinity; Koll, the Forgemaster ("if it was enchanted or
-  equipped"); Kitsune Mystic; Murderous Spoils; Timber Paladin.
+- **Conditions on attachments.** [4] Conditions that read what is or was
+  attached to an object: Auras attached (`if it was enchanted or equipped`
+  exists now). Cards: Face of Divinity; Kitsune Mystic; Murderous Spoils; Timber Paladin.
 - **Statics and grants for cards in graveyards.** [6] Abilities removed from
   or granted to cards in graveyards, characteristics read from them, and
   "enchant card in a graveyard". Cards: Yixlid Jailer; Embalmer's Tools; Ashes
@@ -1076,11 +1073,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Gollum, Scheming Guide; Timesifter; Nashi, Moon Sage's Scion (digging and
   using another player's library); Knowledge Exploitation; Denying Wind;
   Grinning Totem; Jester's Mask; Ransack; Ashnod's Cylix.
-- **Digs, reveals and impulses.** [12] *(wording)* Cards whose dig, reveal or
+- **Digs, reveals and impulses.** [10] *(wording)* Cards whose dig, reveal or
   impulse text renders differently from Oracle. Cards: Mirror-Mad Phantasm;
   Nashi, Moon Sage's Scion; Unlucky Witness; Spell Queller (its owner casting
-  the exiled card); Quintorius, Loremaster; Skyclave Shade; Rashmi, Eternities
-  Crafter; Kamahl's Druidic Vow; Kiora, Sovereign of the Deep; Elspeth
+  the exiled card); Quintorius, Loremaster; Skyclave Shade; Kamahl's Druidic Vow; Elspeth
   Resplendent; Emergent Sequence; Goblin Charbelcher.
 - **A dig or search taking one card per kind, cards under several filters, or
   sending the found cards to several destinations.** [13] One card of each
@@ -1335,12 +1331,11 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Attack taxes for a turn or with a filter.** [9] Cards: War Tax; War
   Cadence; Forbidding Spirit; Nils, Discipline Enforcer; Elephant Grass;
   Norn's Annex; Reclamation; Flooded Woodlands; Onakke Oathkeeper.
-- **The creatures a creature blocked or was blocked by.** [3] The relation
+- **The creatures a creature blocked or was blocked by.** [2] The relation
   itself is in (`it blocked this turn`, `that was blocked by that target 1
-  this combat`, `ObjFilter::blocked_with`); what is left is a creature
-  blocking again and a death limited to combat. Cards: Triton Tactics (see
-  "Targets chosen by combat history"); Cathedral Membrane ("dies during
-  combat"); Balduvian Warlord (removed from combat, then a re-block of an
+  this combat`, `ObjFilter::blocked_with`; a death limited to combat is
+  `dies during combat`); what is left is a creature blocking again. Cards:
+  Triton Tactics (see "Targets chosen by combat history"); Balduvian Warlord (removed from combat, then a re-block of an
   attacker of your choice).
 - **Assign combat damage as though it weren't blocked, or to a creature.** [7]
   Cards: Wolverine, Claws Out; Wolf Pack; Imaryll, Elfhame Elite; Siege
@@ -1645,11 +1640,11 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Win, loss and life one-offs.** [4] Each needs a rule of its own; which one
   is recorded only for Lolth, Spider Queen. Cards: Sigarda's Splendor; Lolth,
   Spider Queen ("the difference"); Vraska, Betrayal's Sting; Pain's Reward.
-- **Win and lose conditions the card language lacks.** [4] "You win the game"
+- **Win and lose conditions the card language lacks.** [3] "You win the game"
   or "loses the game" tied to a condition of the card's own. Cards: Atemsis,
   All-Seeing (a revealed hand with six or more different mana values); Hedron
   Alignment (a card named this in your hand, graveyard, battlefield and
-  exile); Immortal Coil (another "lose the game" form); Lich's Mastery
+  exile); Lich's Mastery
   (another "lose the game" form).
 - **"Each other opponent" relative to a damaged one.** [4] Cards: Human Torch;
   Grenzo's Ruffians; Super State; Parapet Thrasher.
@@ -1978,11 +1973,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Excess; Moraug, Fury of Akoum; You've Been Caught Stealing ("for each
   opponent who was dealt damage"; also needs "each creature blocks this turn
   if able").
-- **Condition wordings.** [7] *(wording)* One condition each that the
+- **Condition wordings.** [6] *(wording)* One condition each that the
   renderer does not print as Oracle does. Cards: Instrument of the Bards ("if that card is
   legendary"); Obscura Ascendancy ("if its mana value is equal to"); Lost Isle
-  Calling (last-known verse counters); Koll, the Forgemaster ("if it was
-  enchanted or equipped"); Invasion of Pyrulea // Gargantuan Slabhorn (a
+  Calling (last-known verse counters); Invasion of Pyrulea // Gargantuan Slabhorn (a
   double-faced card: the filter has no double-faced qualifier for a library
   card); Colfenor's Urn (`if 3 cards exiled with this` prints "if there are
   three or more cards exiled with this artifact", Oracle "if three or more
@@ -2023,9 +2017,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Dreadhorde (the total mana value of a group of permanent targets and a
   group of graveyard-card targets, the life lost before the return); Builder's
   Bane (each player's own artifacts destroyed this way).
-- **"That spell's controller" and other recipients.** [6] *(wording)* The
+- **"That spell's controller" and other recipients.** [5] *(wording)* The
   recipient of an effect is not printed as Oracle names it. Cards: Bonecrusher
-  Giant // Stomp; Diffusion Sliver;
+  Giant // Stomp;
   Nissa, Worldwaker (searched lands); Winds of Abandon (the overload batch).
 - **A later reference to the group an effect just handled.** [4] A follow-up
   effect on, or damage dealt by, the objects an earlier part of the effect
@@ -2078,7 +2072,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Wording families and the rest
 
-- **One-off wordings.** [18]
+- **One-off wordings.** [17]
   *(wording)* Each card needs its own renderer rule
   or a form that prints the Oracle text. Cards: Aurelia's Fury; Banish into Fable (no "When you cast this
   spell from your hand" trigger, and "copy it if ..., then copy it if ...
@@ -2094,8 +2088,7 @@ open faults are in `KNOWN-ISSUES.md`.
   bushido 1` and `becomes Samurai in addition creature types indefinitely`
   each print right, but the joined sentence gives the grant "until end of
   turn", and `gains bushido 1 indefinitely and becomes ...` doesn't parse);
-  Tamiyo, Field Researcher (a
-  delayed "whenever" over several targets); The Aesir Escape Valhalla; Vraska,
+  The Aesir Escape Valhalla; Vraska,
   Betrayal's Sting.
 - **Two statics, effects or durations in one sentence, or the reverse.** [14]
   *(wording)* Oracle joins two statics, effects or durations in one sentence
@@ -2118,10 +2111,10 @@ open faults are in `KNOWN-ISSUES.md`.
   name); Gregor, Shrewd Magistrate (full against short name); Hansk, Slayer
   Zealot (full against short name); Serpent Generator ("this token"); Inspired
   Skypainter // Maestro's Gift (the source noun).
-- **Back-references naming the wrong noun or pronoun.** [14] *(wording)* The
+- **Back-references naming the wrong noun or pronoun.** [13] *(wording)* The
   renderer prints "that creature", "it" or "those creatures" where Oracle
   names something else. Cards: Ankh of Mishra ("that land's controller"); Mana
-  Drain ("that spell"); Diffusion Sliver ("that spell or ability"); Captain
+  Drain ("that spell"); Captain
   America, Team Leader ("that Hero"); She-Hulk, Wallbreaker ("that Hero"); The
   Ever-Changing 'Dane ("the sacrificed creature" not printable); Cleaver Skaab
   (the same); Felothar the Steadfast ("its power"); Minsc & Boo, Timeless

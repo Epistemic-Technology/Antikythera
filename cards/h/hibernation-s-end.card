@@ -1,0 +1,7 @@
+card "Hibernation's End" {
+  oracle_id cf032b80-00d5-42fc-9e1a-16072b5fed55
+  cost {4}{G}
+  type Enchantment
+  cumulative upkeep {1}
+  triggered whenever you pay this cumulative upkeep: you may search creature card with mana value equal to count equal age counters on this to battlefield
+}

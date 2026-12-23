@@ -7344,7 +7344,7 @@ impl P {
                 let from_exile = !from_graveyard && self.eat_words(&["from", "exile"]);
                 // "This ability triggers only once each turn.", "Do this
                 // only once each turn."
-                let limit = if self.eat_words(&["once", "each", "turn"]) {
+                let mut limit = if self.eat_words(&["once", "each", "turn"]) {
                     antikythera_core::card::TurnLimit::Triggers(1)
                 } else if self.eat_words(&["twice", "each", "turn"]) {
                     antikythera_core::card::TurnLimit::Triggers(2)
@@ -7357,6 +7357,16 @@ impl P {
                 };
                 let when = self.at_word("when");
                 let mut trigger = self.trigger()?;
+                // `whenever you discard one or more cards first time each
+                // turn`: "... for the first time each turn" (Rielle, the
+                // Everwise; Crawling Sensation), by the turn's record.
+                if limit == antikythera_core::card::TurnLimit::None
+                    && self.at_words(&["first", "time", "each", "turn"])
+                    && let Some(kind) = first_time_kind(&trigger)
+                {
+                    self.pos += 4;
+                    limit = antikythera_core::card::TurnLimit::FirstTime(kind);
+                }
                 // "Whenever this creature deals combat damage, untap it":
                 // with no recipient named, "it" is the creature dealing the
                 // damage, not the object dealt it.
@@ -7500,6 +7510,13 @@ impl P {
                     // "Whenever a land enters during your turn": a trigger
                     // condition (CR 603.2).
                     Some(crate::ast::TrigCond::While(StaticCond::DuringYourTurn))
+                } else if self.eat_words(&["during", "combat"]) {
+                    // "When this creature dies during combat" (Cathedral
+                    // Membrane): in any step of the combat phase (CR 506.1),
+                    // judged as the event happens.
+                    Some(crate::ast::TrigCond::While(StaticCond::During(
+                        antikythera_core::card::TurnTime::Combat,
+                    )))
                 } else if self.eat_word("if") {
                     let at = self.pos;
                     if self.eat_words(&["it", "underpaid"]) {
@@ -7531,6 +7548,13 @@ impl P {
                         "this",
                     ]) {
                         Some(crate::ast::TrigCond::OutstatsThat)
+                    } else if self.eat_words(&["it", "was", "enchanted", "or", "equipped"]) {
+                        // "Whenever another nontoken creature you control
+                        // dies, if it was enchanted or equipped" (Koll, the
+                        // Forgemaster): as it last existed (CR 603.10a).
+                        Some(crate::ast::TrigCond::ItIs(crate::ast::ItIs::Filter(
+                            Box::new(was_enchanted_or_equipped()),
+                        )))
                     } else if self.eat_word("it's") {
                         Some(crate::ast::TrigCond::ItIs(crate::ast::ItIs::Filter(
                             Box::new(self.filter()?),
@@ -19955,7 +19979,7 @@ impl P {
     /// before the clause ends or another verb starts. `return N <filter>
     /// chosen` alone is `ReturnChosen`.
     fn chosen_act_ahead(&self) -> bool {
-        const VERBS: [&str; 15] = [
+        const VERBS: [&str; 16] = [
             "choose",
             "tap",
             "untap",
@@ -19966,6 +19990,7 @@ impl P {
             "return",
             "put",
             "attach",
+            "unattach",
             "reveal",
             "shuffle",
             "create",
@@ -19995,7 +20020,7 @@ impl P {
         let destroy = verb == "destroy"
             && (self.word_at(1).as_deref() == Some("up")
                 || matches!(self.peek_at(1), Some(Tok::Num(_))));
-        if !VERBS[..12].contains(&verb.as_str()) && !destroy {
+        if !VERBS[..13].contains(&verb.as_str()) && !destroy {
             return false;
         }
         let mut hand = false;
@@ -20233,6 +20258,14 @@ impl P {
                     self.expect_words(&["in", "hand"])?;
                 }
                 (ChooseAct::RevealFromHand, f)
+            }
+            // `unattach 1 Equipment from creature you control chosen`
+            // (Akiri, Fearless Voyager): the creature is then "it".
+            "unattach" => {
+                let f = self.filter()?;
+                self.expect_words(&["from", "creature", "you", "control"])?;
+                self.created_at = Some(self.targets.len());
+                (ChooseAct::UnattachFromYours, f)
             }
             // `attach 1 Equipment you control to target 1 chosen`.
             "attach" => {
@@ -30640,6 +30673,13 @@ impl P {
             self.targets.push(Target::Spec(TargetSpec::AnyDamaged));
             return Ok(Recipient::Target(self.targets.len() - 1));
         }
+        // "any target other than that permanent" (Toralf, God of Fury):
+        // not the triggering object.
+        if self.eat_words(&["any", "target", "other", "than", "that", "permanent"]) {
+            self.targets
+                .push(Target::Spec(TargetSpec::AnyNotTriggering));
+            return Ok(Recipient::Target(self.targets.len() - 1));
+        }
         if self.eat_words(&["any", "target"]) {
             self.targets.push(Target::Spec(TargetSpec::Any));
             return Ok(Recipient::Target(self.targets.len() - 1));
@@ -35167,7 +35207,13 @@ impl P {
             // "the next turn's upkeep".
             self.eat_word("turn's");
             let w = self.word()?;
-            let Some(step) = step_by_name(&w) else {
+            // "at the beginning of the declare attackers step on your next
+            // turn" (Meandering Towershell).
+            let step = if w == "declare" && self.eat_word("attackers") {
+                Step::DeclareAttackers
+            } else if let Some(step) = step_by_name(&w) {
+                step
+            } else {
                 return self.fail(format!("unknown step `{w}`"));
             };
             self.eat_word("step");
@@ -35328,8 +35374,31 @@ impl P {
                 || self.at_words(&["this", "is", "permanent", "with"])
                 // "When you have 30 or more life" (Rune-Tail, Kitsune
                 // Ascendant).
-                || self.at_words(&["your", "life"]))
+                || self.at_words(&["your", "life"])
+                || self.at_words(&["a", "player", "other", "than", "this", "owner"]))
         {
+            if self.eat_words(&[
+                "a", "player", "other", "than", "this", "owner", "controls", "this",
+            ]) {
+                return Ok(Trigger::State(StaticCond::NotOwned));
+            }
+            // "When there are no creatures on the battlefield" (Porphyry
+            // Nodes), "When there are no cards in your graveyard" (Immortal
+            // Coil).
+            if self.eat_words(&["there", "are", "no", "creature", "on", "battlefield"]) {
+                return Ok(Trigger::State(StaticCond::OnBattlefieldExactly {
+                    filter: Filter {
+                        types: vec![antikythera_core::card::CardType::Creature],
+                        ..Filter::default()
+                    },
+                    n: 0,
+                }));
+            }
+            if self.eat_words(&["there", "are", "no", "cards", "in", "your", "graveyard"]) {
+                return Ok(Trigger::State(StaticCond::Not(Box::new(
+                    StaticCond::CardsInGraveyard(1),
+                ))));
+            }
             return Ok(Trigger::State(self.static_cond()?));
         }
         if self.eat_words(&["you", "gain", "or", "lose", "life"]) {
@@ -35472,6 +35541,11 @@ impl P {
                     Who::You,
                 ),
                 (&["you", "pay", "life"][..], A::PayLife, Who::You),
+                (
+                    &["you", "pay", "this", "cumulative", "upkeep"][..],
+                    A::PaysCumulativeUpkeep,
+                    Who::You,
+                ),
                 (
                     &["a", "creature", "you", "control", "fights"][..],
                     A::Fights,
@@ -41113,5 +41187,32 @@ card "Blood Artist" {
     fn reports_line_numbers() {
         let err = parse("card \"X\" {\n  cost {R}\n  bogus here\n}\n").unwrap_err();
         assert_eq!(err.line, 3);
+    }
+}
+
+/// The filter of "if it was enchanted or equipped" (`TrigCond::ItIs`).
+pub(crate) fn was_enchanted_or_equipped() -> crate::ast::Filter {
+    crate::ast::Filter {
+        status: antikythera_core::card::StatusQuals {
+            enchanted_or_equipped: true,
+            ..Default::default()
+        },
+        ..crate::ast::Filter::default()
+    }
+}
+
+/// The turn record a "for the first time each turn" batch trigger reads
+/// (`TurnLimit::FirstTime`).
+pub(crate) fn first_time_kind(trigger: &Trigger) -> Option<antikythera_core::card::TurnEvent> {
+    use antikythera_core::card::{CardType, TurnEvent};
+    match trigger {
+        Trigger::DiscardsBatch { whose: Who::You } => Some(TurnEvent::Discarded),
+        Trigger::Batch(t) => match &**t {
+            Trigger::PutIntoGraveyard(f) if f.types == [CardType::Land] => {
+                Some(TurnEvent::LandCardToGraveyard)
+            }
+            _ => None,
+        },
+        _ => None,
     }
 }

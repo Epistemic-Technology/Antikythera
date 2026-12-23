@@ -200,6 +200,11 @@ pub fn describe(state: &GameState, e: &Event, viewer: PlayerId) -> Option<String
                 A::Mutates | A::MutatesThis => {
                     format!("{} mutates.", obj.map_or("", |o| state.name_of_or_lki(o)))
                 }
+                A::PaysCumulativeUpkeep => format!(
+                    "{} pays the cumulative upkeep of {}.",
+                    who(*player, viewer),
+                    obj.map_or("", |o| state.name_of_or_lki(o))
+                ),
             }
         }
         Event::Searched { player } => {

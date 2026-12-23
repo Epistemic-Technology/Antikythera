@@ -1,0 +1,10 @@
+card "Immortal Coil" {
+  oracle_id c85fc672-12d8-4ab0-b18d-ccd590ac063c
+  cost {2}{B}{B}
+  type Artifact
+  activated {T}, exile 2 cards from graveyard: draw 1 card
+  replace damage would be dealt to you: prevent {
+    repeat that much, exile 1 card from your graveyard chosen
+  }
+  triggered when there are no cards in your graveyard: you lose game
+}

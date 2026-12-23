@@ -5261,11 +5261,15 @@ pub enum TurnEvent {
     /// Cards the player cycled (CR 702.29a): "Whenever you cycle another
     /// card for the first time each turn" (Valiant Rescuer).
     Cycled,
+    /// Land cards put into the player's graveyard from anywhere ("one or
+    /// more land cards are put into your graveyard from anywhere for the
+    /// first time each turn", Crawling Sensation).
+    LandCardToGraveyard,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 64;
+    pub const COUNT: usize = 65;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -5300,6 +5304,7 @@ impl TurnEvent {
             | TurnEvent::CombatAttacked
             | TurnEvent::Exiled
             | TurnEvent::CreatureCardToGraveyard
+            | TurnEvent::LandCardToGraveyard
             | TurnEvent::DamageSource
             | TurnEvent::LoyaltyActivated
             | TurnEvent::LegendaryCombatDamaged
@@ -5834,6 +5839,10 @@ pub enum StaticCondition {
     /// object (CR 400.7), is on the battlefield (no last known
     /// information).
     SourceOnBattlefield,
+    /// "When a player other than this creature's owner controls it"
+    /// (Bronze Bombshell, a state trigger, CR 603.8): the source's
+    /// controller isn't its owner.
+    SourceNotOwned,
     /// "If it entered under your control" after a delayed trigger returns
     /// the object it is about (Phelia, Exuberant Shepherd): what that
     /// object became (CR 400.7) is on the battlefield under your control.
@@ -7165,6 +7174,9 @@ pub enum TargetSpec {
     /// "any target that was dealt damage this turn" (Needle Drop): as
     /// `Any`, but only a player or permanent dealt damage this turn.
     AnyDamaged,
+    /// "any target other than that permanent" (Toralf, God of Fury): as
+    /// `Any`, but not the triggering object (`GameState::trigger_rel_ok`).
+    AnyNotTriggering,
     /// "target player who lost life this turn" (Rix Maadi Guildmage; CR
     /// 119.3: `TurnEvent::LifeLost`).
     PlayerLostLife,
@@ -12092,6 +12104,12 @@ pub enum ChooseAct {
     /// Judgment): permanents of any controller unless the filter names
     /// one, not targeted (CR 701.7).
     Destroy,
+    /// "unattach an Equipment from a creature you control" (Akiri,
+    /// Fearless Voyager; CR 701.3d): an Equipment matching the filter,
+    /// anyone's, attached to a creature the controller controls; it stays
+    /// on the battlefield, and the creature is then "that creature"
+    /// (`CreatedObject`).
+    UnattachFromYours,
     /// "put a card from your hand on the bottom of your library" (cards in
     /// your hand).
     HandToBottom,
@@ -14918,6 +14936,12 @@ pub enum TriggerSpec {
         /// spell" (with `spells`): the spell must match.
         #[serde(default)]
         spell: Option<Box<ObjFilter>>,
+        /// "Whenever a Sliver creature you control becomes the target of a
+        /// spell or ability an opponent controls, counter that spell or
+        /// ability ..." (Diffusion Sliver): the triggering object is the
+        /// spell or ability, not the permanent it targets.
+        #[serde(default)]
+        by_obj: bool,
     },
     /// A keyword action (CR 701) or a like event happening once where it
     /// is performed (`Event::Acted`, surveil's `Event::Scried`): "Whenever
@@ -15121,6 +15145,10 @@ pub enum KeywordAction {
     /// "Whenever this creature mutates": the source only; an event's
     /// action is `Mutates`.
     MutatesThis,
+    /// "Whenever you pay this enchantment's cumulative upkeep" (CR
+    /// 702.24a; Hibernation's End): its controller paid the cost of this
+    /// permanent's cumulative upkeep.
+    PaysCumulativeUpkeep,
 }
 
 impl KeywordAction {
@@ -15133,6 +15161,7 @@ impl KeywordAction {
                 | KeywordAction::RenownedThis
                 | KeywordAction::Enlists
                 | KeywordAction::MutatesThis
+                | KeywordAction::PaysCumulativeUpkeep
         )
     }
 
@@ -15817,6 +15846,11 @@ pub enum TurnLimit {
     /// "This ability triggers only once.": once for the object, ever (a
     /// new object after a zone change starts fresh, CR 400.7).
     Ever,
+    /// "Whenever you discard one or more cards for the first time each
+    /// turn" (Rielle, the Everwise): a new batch only while the trigger's
+    /// player has had no earlier event of the kind this turn, the one just
+    /// logged aside, whether or not the source was there to see it.
+    FirstTime(TurnEvent),
 }
 
 /// What a cost does to the permanent chosen for it.
