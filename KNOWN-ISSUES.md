@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 181 |
+| 2. Wrong in a specific interaction | 180 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -675,9 +675,6 @@ touch the most played cards come first.
   it without paying its mana cost" offers the front face to cast (or a split
   half, an Adventure or an Omen), not the back face as a land (CR 712.12).
   `TaigamMasterOpportunistTest`.
-- **A copy of a Room enters with a door unlocked.** Sakashima copying a Room
-  unlocks door 1 and its trigger fires; a Room that enters without being cast
-  has neither door unlocked (CR 709.5d). `RoomCardTest`.
 - **A melded permanent that is exiled and returned comes back as one card.**
   An effect that follows a melded permanent to its new zone finds only one of
   its two cards (CR 712.21c): Brisela flickered returns Gisela alone;

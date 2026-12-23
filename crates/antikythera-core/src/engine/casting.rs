@@ -20051,6 +20051,7 @@ impl GameState {
             let t = &self.objects[of];
             (t.def, t.except, t.sized)
         };
+        let def = self.room_copy_def(def, self.objects[obj].def);
         // "If you do, it enters with additional counters on it equal to
         // the same number and kinds of counters the copied permanent has
         // on it." (Dominion Saboteur): taken up by

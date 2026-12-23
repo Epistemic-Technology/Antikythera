@@ -2200,11 +2200,32 @@ impl GameState {
             let o = &self.objects[of];
             (o.def, except.or(o.except), o.sized)
         };
+        let def = self.room_copy_def(def, self.objects[id].def);
         self.set_copy_def(id, def, x, sized);
         if !self.merged.is_empty() {
             self.inherit_merged(of, id);
         }
         self.emit(Event::BecameCopy { obj: id, of: def });
+    }
+
+    /// CR 709.5b-d: a copy of a Room has both its halves but not its
+    /// unlocked designations, which stay with the permanent: the copy is
+    /// unlocked as `own` (what the copying object was) is, a non-Room
+    /// with neither door unlocked.
+    pub(super) fn room_copy_def(&self, def: CardRef, own: CardRef) -> CardRef {
+        let Some(d) = self.pool.get(def).doors.as_deref() else {
+            return def;
+        };
+        if def == d.root {
+            return def;
+        }
+        let unlocked = self
+            .pool
+            .get(own)
+            .doors
+            .as_deref()
+            .map_or([false, false], |o| o.unlocked(own));
+        d.def_for(unlocked)
     }
 
     /// CR 611.2b: the copy effects whose duration ends now (`None`: "until

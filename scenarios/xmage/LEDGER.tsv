@@ -2741,7 +2741,7 @@ untranslated	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testNameMatchO
 untranslated	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testCounterspellThenReanimate	expression: EmptyNames.FULLY_LOCKED_ROOM.getTestCommand()
 untranslated	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testPithingNeedleActivatedAbility	activateAbility source: 0 match(es) for "{4}: Draw a card."; activateAbility source: 0 match(es) for "{4}{U}: Unlock the right half."
 untranslated	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testUnlockingPermanentMakeCopyOfOtherRoom	activateAbility source: 0 match(es) for "{4}{U}: Unlock the right half."
-known-issue	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testSakashimaCopiesRoomCard	A copy of a Room enters with a door unlocked (ran: A's Battlefield contains "Sakashima the Impostor" but should not)
+pass	cards/cost/splitcards/RoomCardTest.java	RoomCardTest.testSakashimaCopiesRoomCard	
 pass	cards/cost/splitcards/SplitCardCmcTest.java	SplitCardCmcTest.testSplitCardCmcInHand	
 uncovered	cards/cost/splitcards/SplitCardCmcTest.java	SplitCardCmcTest.testSplitCardCmcOnStack	uncovered card: Counterbalance
 ignored	cards/cost/splitcards/SplitCardsReboundTest.java	SplitCardsReboundTest.test_FireIce	ignored in XMage; unsupported: addTargetAmount

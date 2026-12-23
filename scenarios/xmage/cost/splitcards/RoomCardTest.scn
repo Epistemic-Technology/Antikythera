@@ -65,7 +65,6 @@ scenario "RoomCardTest.testNameMatchOnStack" {
 }
 
 scenario "RoomCardTest.testSakashimaCopiesRoomCard" {
-  skip "known issue: A copy of a Room enters with a door unlocked (ran: A's Battlefield contains 'Sakashima the Impostor' but should not)"
   # from cards/cost/splitcards/RoomCardTest.java
   hand A: "Bottomless Pool // Locker Room"
   battlefield A: 10 "Island"
