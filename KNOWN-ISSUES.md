@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 184 |
+| 2. Wrong in a specific interaction | 183 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -276,9 +276,6 @@ touch the most played cards come first.
   battlefield.** Captain America, Living Legend; Stalwart Successor
   (`GameState::object_events`): a creature tapped before Captain America
   entered, then tapped again, counts that tap as its first.
-- **Rolling with advantage emits only the kept roll's event.** Dice advantage
-  (Pixie Guide, Barbarian Class) emits one `RolledDie` event, for the kept
-  roll, so the ignored roll is not seen by roll triggers.
 - **"With the greatest power among creatures that player controls" ignores
   creatures dying in the same event.** Kraven the Hunter compares the dying
   creature's last known power only with the creatures its controller still

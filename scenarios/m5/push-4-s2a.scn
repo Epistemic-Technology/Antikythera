@@ -139,3 +139,16 @@ scenario "carth and vorinclex: liliana's +1 puts four counters on" {
   run_to turn 1 postcombat_main
   assert counters "Liliana of the Veil" loyalty 7
 }
+
+# CR 706.6: an ignored roll "is considered to have never happened. No
+# abilities trigger because of the ignored roll". With Pixie Guide, Swarming
+# Goblins' d20 is two rolls, one ignored: Brazen Dwarf triggers once, for
+# the kept roll.
+scenario "pixie guide: the ignored roll triggers nothing" {
+  seed 2
+  battlefield A: 5 "Mountain", "Pixie Guide", "Brazen Dwarf"
+  hand A: "Swarming Goblins"
+  turn 1 A: cast "Swarming Goblins"
+  run_to turn 1 end
+  assert life B 19
+}
