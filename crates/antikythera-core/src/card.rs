@@ -4732,6 +4732,9 @@ pub enum SplitDest {
     Top,
     Bottom,
     Exile,
+    /// "You may exile one of those cards." (Psychic Surgery): the pick
+    /// may be declined.
+    ExileMay,
 }
 
 /// What `Effect::Cloak` cloaks.
@@ -14426,6 +14429,12 @@ pub enum Replacement {
     /// spell's; the cards, chosen one at a time, are linked to the
     /// permanent (CR 607.2a), `n` +1/+1 counters for each.
     EnterExileGraveyard { kind: CardType, n: u32 },
+    /// "As this creature enters, exile an instant or sorcery card from your
+    /// graveyard." (Living Lore), "... exile any number of creature cards
+    /// from your graveyard." (Sutured Ghoul; `many`): a card of any of
+    /// `types` (one if there is any; with `many`, any number, chosen one
+    /// at a time), linked to the permanent (CR 607.2a).
+    EnterExileGraveyardCards { types: TypeSet, many: bool },
     /// "As this creature enters, mill four cards." (CR 614.1c, 614.12):
     /// the ability's `then` effects happen as it enters, the entering
     /// object their source (X is its spell's); `Effect::EntersWith` among
@@ -18475,6 +18484,7 @@ impl AbilityDef {
                     | Replacement::EnterDevour { .. }
                     | Replacement::EnterAmplify(_)
                     | Replacement::EnterExileGraveyard { .. }
+                    | Replacement::EnterExileGraveyardCards { .. }
                     | Replacement::EnterDoing
                     | Replacement::EnterUnderOpponent
                     | Replacement::EnterTribute(_)

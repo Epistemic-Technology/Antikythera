@@ -449,17 +449,14 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Triggered abilities
 
-- **Triggers on keyword actions and events that have no trigger.** [17] Each
+- **Triggers on keyword actions and events that have no trigger.** [16] Each
   card needs a trigger event the engine does not raise; the action is named
   after each card. Cards: Erdwal Illuminator (you investigate); Savior of
   Ollenbock (a creature trains); Grudge Keeper
   (players finish voting); Neyith of the Dire Hunt (a
   creature fights); Marvo, Deep Operative (clash); Rohirrim Chargers (exerting
   a creature); Aegis of the Legion (mentor); Lo and Li, Royal Advisors
-  (milling); Psychic Surgery (the shuffle trigger works now; looking at
-  the top two of that player's library, optionally exiling one and putting
-  the rest back on top in any order has no form: `dig N` takes no player and
-  `split ... into exile` makes the exile mandatory); The Temporal Anchor (scrying
+  (milling); The Temporal Anchor (scrying
   a card to the bottom); Patrolling Peacemaker (an opponent commits a crime);
   Kalamax, the Stormsire (copying an instant); Multani's Presence (a spell you
   control counters a spell); Shah of Naar Isle ("this creature's echo cost is
@@ -765,9 +762,11 @@ open faults are in `KNOWN-ISSUES.md`.
   that lasts until your next turn to a creature chosen as the Saga chapter
   resolves (Ascent of the Worthy). Cards: Ascent of the Worthy; Sokrates,
   Athenian Teacher.
-- **As-enters exiles from graveyards with links.** [3] Cards exiled from
-  graveyards as the permanent enters, linked to its other abilities. Cards:
-  Living Lore; Sutured Ghoul; Dermotaxi.
+- **As-enters exiles from graveyards with links.** [1] Cards exiled from
+  graveyards as the permanent enters, linked to its other abilities (from
+  your own graveyard is in: `as this enters exile instant or sorcery card
+  from your graveyard`; left: from any graveyard, and becoming a copy of the
+  card). Cards: Dermotaxi.
 - **Optional replacements on a static or a group.** [2] A "you may ...
   instead" on a static replacement or one that covers a group, including the
   choice between two tokens. Cards: Abundance; Jinnie Fay, Jetmir's Second.

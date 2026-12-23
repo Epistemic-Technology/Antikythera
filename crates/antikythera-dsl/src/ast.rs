@@ -954,6 +954,13 @@ pub enum CountExpr {
     /// `total power of exiled cards used to craft`: "the total power of
     /// the exiled cards used to craft it" (the core `ExiledStat`).
     CraftTotal(antikythera_core::card::Stat),
+    /// `exiled card's mana value`: "the exiled card's mana value" (Living
+    /// Lore); `total power of exiled cards`: "the total power of the
+    /// exiled cards" (Sutured Ghoul; `total`). The core `ExiledStat`.
+    ExiledCardsStat {
+        stat: antikythera_core::card::Stat,
+        total: bool,
+    },
     /// `colors among exiled cards used to craft`: "the number of colors
     /// among the exiled cards used to craft it" (the core `ExiledColors`).
     CraftColors,
@@ -5257,6 +5264,16 @@ pub enum Mechanic {
     /// exile up to X creature cards from your graveyard. It enters with
     /// three +1/+1 counters on it for each creature card exiled this way."
     ExileEnters(antikythera_core::card::CardType, u32),
+    /// `as this enters exile instant or sorcery card from your graveyard`,
+    /// `as this enters exile any number creature card from your
+    /// graveyard` (`Replacement::EnterExileGraveyardCards`): "As this
+    /// creature enters, exile an instant or sorcery card from your
+    /// graveyard." (Living Lore), "... exile any number of creature cards
+    /// ..." (Sutured Ghoul).
+    ExileEntersCards {
+        types: Vec<antikythera_core::card::CardType>,
+        many: bool,
+    },
     /// `tribute 2` (CR 702.104): as it enters, an opponent of your choice
     /// may put N +1/+1 counters on it; `if tribute not paid` after.
     Tribute(u32),

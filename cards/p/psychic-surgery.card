@@ -1,0 +1,6 @@
+card "Psychic Surgery" {
+  oracle_id e5128230-3535-4f77-8b97-20d0791e7b1d
+  cost {1}{U}
+  type Enchantment
+  triggered whenever an opponent shuffles their library: you may split top 2 of that player into may exile rest top
+}

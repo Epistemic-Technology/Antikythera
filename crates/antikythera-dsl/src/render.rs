@@ -10394,6 +10394,12 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::CraftCardManaValue => {
             return "the mana value of the exiled card used to craft it".to_string();
         }
+        CountExpr::ExiledCardsStat { stat, total: false } => {
+            return format!("the exiled card's {}", stat_word(*stat));
+        }
+        CountExpr::ExiledCardsStat { stat, total: true } => {
+            return format!("the total {} of the exiled cards", stat_word(*stat));
+        }
         CountExpr::CraftTotal(stat) => {
             return format!(
                 "the total {} of the exiled cards used to craft it",
@@ -16493,7 +16499,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     SplitDest::Graveyard => "into your graveyard",
                     SplitDest::Top => "on top of your library",
                     SplitDest::Bottom => "on the bottom of your library",
-                    SplitDest::Exile => "into exile",
+                    SplitDest::Exile | SplitDest::ExileMay => "into exile",
                 };
                 let verb = if *reveal { "reveal" } else { "look at" };
                 let mut text = format!("{verb} the top {n} cards of your library");
@@ -16533,7 +16539,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 SplitDest::Graveyard => "into that player's graveyard".to_string(),
                 SplitDest::Top => format!("on top of {lib}"),
                 SplitDest::Bottom => format!("on the bottom of {lib}"),
-                SplitDest::Exile => "into exile".to_string(),
+                SplitDest::Exile | SplitDest::ExileMay => "into exile".to_string(),
             };
             // "exile one of them", "put one of them into your graveyard".
             let one = |d: SplitDest, them: &str| match d {
@@ -16541,6 +16547,20 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 d => format!("put one of {them} {}", dest(d)),
             };
             let text = match (piles.as_slice(), rest, *opponent) {
+                // "... look at the top two cards of that library. You may
+                // exile one of those cards. Then put the rest on top of
+                // that library in any order." (Psychic Surgery, after a
+                // shuffle).
+                ([SplitDest::ExileMay], Some(SplitDest::Top), false) => {
+                    let head = if own {
+                        head
+                    } else {
+                        format!("look at the top {n} cards of that library")
+                    };
+                    format!(
+                        "{head}. You may exile one of those cards. Then put the rest on top of {lib} in any order"
+                    )
+                }
                 // "An opponent chooses one of them. Put that card into your
                 // graveyard and the rest into your hand."
                 ([d], Some(r), true) => format!(
@@ -39590,6 +39610,29 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         if *noun {
             n = n.replace(&format!("counters on {}", this_ref(card)), "counters on it");
         }
+        // "Sutured Ghoul's power is equal to the total power of the exiled
+        // cards and its toughness is equal to their total toughness.": a
+        // toughness CDA in the same ability, joined.
+        let toughness = mods.iter().find_map(|m| match m {
+            Mod::CdaPt {
+                count,
+                sets: antikythera_core::card::CdaSets::Toughness,
+                ..
+            } => Some(cda_count_text(count, card)),
+            _ => None,
+        });
+        if *sets == antikythera_core::card::CdaSets::Power
+            && let Some(t) = toughness
+        {
+            let t = match (
+                n.strip_prefix("the total power of "),
+                t.strip_prefix("the total toughness of "),
+            ) {
+                (Some(a), Some(b)) if a == b => "their total toughness".to_string(),
+                _ => t,
+            };
+            return format!("{owner} power is equal to {n} and its toughness is equal to {t}.");
+        }
         return if *sets == antikythera_core::card::CdaSets::Power {
             format!("{owner} power is equal to {n}.")
         } else if *sets == antikythera_core::card::CdaSets::Toughness {
@@ -47999,6 +48042,23 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     this_ref(card),
                     count_words(Num::N(*n), "one")
                 )
+            }
+            crate::ast::Mechanic::ExileEntersCards { types, many } => {
+                let names: Vec<String> =
+                    types.iter().map(|k| format!("{k:?}").to_lowercase()).collect();
+                let kinds = or_list(&names);
+                if *many {
+                    format!(
+                        "As {} enters, exile any number of {kinds} cards from your graveyard.",
+                        this_ref(card)
+                    )
+                } else {
+                    let a = if kinds.starts_with(['a', 'e', 'i', 'o', 'u']) { "an" } else { "a" };
+                    format!(
+                        "As {} enters, exile {a} {kinds} card from your graveyard.",
+                        this_ref(card)
+                    )
+                }
             }
             crate::ast::Mechanic::Tribute(n) => format!("Tribute {n}"),
             crate::ast::Mechanic::LivingWeapon => "Living weapon".to_string(),

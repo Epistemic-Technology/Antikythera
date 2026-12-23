@@ -3436,6 +3436,52 @@ impl GameState {
                     },
                 })
             }
+            // "As this creature enters, exile an instant or sorcery card
+            // from your graveyard." (Living Lore), "exile any number of
+            // creature cards" (Sutured Ghoul; CR 614.1c, 607.2a). The
+            // entering card itself can't be chosen (ruling).
+            (
+                Replacement::EnterExileGraveyardCards { types, many },
+                Proposed::ZoneChange {
+                    obj, controller, ..
+                },
+            ) => {
+                let mut cands: Vec<ObjId> = self
+                    .player(controller)
+                    .graveyard
+                    .iter()
+                    .copied()
+                    .filter(|id| {
+                        *id != obj
+                            && self
+                                .base_characteristics(&self.objects[*id])
+                                .types
+                                .intersects(types)
+                    })
+                    .collect();
+                while !cands.is_empty() {
+                    let mut options: Vec<Choice> = Vec::new();
+                    if many {
+                        options.push(Choice::Done);
+                    }
+                    options.extend(cands.iter().map(|id| Choice::Target(Target::Object(*id))));
+                    let k = if options.len() == 1 {
+                        0
+                    } else {
+                        self.choose_mid(controller, DecisionKind::ChooseCard, options.clone())
+                    };
+                    let Choice::Target(Target::Object(id)) = options[k] else {
+                        break;
+                    };
+                    cands.retain(|c| *c != id);
+                    let new = self.move_object(id, Zone::Exile, false);
+                    self.link_exile(obj, new, false);
+                    if !many {
+                        break;
+                    }
+                }
+                Outcome::Event(ev)
+            }
             // "As this creature enters, mill four cards.", "As this
             // creature enters, you may return a nonland permanent you
             // control to its owner's hand. If you do, this creature enters

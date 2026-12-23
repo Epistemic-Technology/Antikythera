@@ -101,3 +101,105 @@ scenario "Master Biomancer doesn't touch an opponent's creature, and its Mutant 
   assert is not B "Grizzly Bears" Mutant
   assert graveyard A contains "Master Biomancer"
 }
+
+# Psychic Surgery: "Whenever an opponent shuffles their library, you may look
+# at the top two cards of that library. You may exile one of those cards.
+# Then put the rest on top of that library in any order."
+scenario "Psychic Surgery exiles one of the top two cards after an opponent's shuffle" {
+  battlefield A: "Psychic Surgery"
+  battlefield B: 2 "Forest"
+  hand B: "Rampant Growth"
+  library B: "Forest", "Serra Angel", "Serra Angel"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Rampant Growth"
+  turn 2 B: choose "Forest"
+  turn 2 A: accept "Psychic Surgery"
+  turn 2 A: choose "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert exile B contains "Serra Angel"
+  assert library B count 1
+  assert battlefield B contains 3 "Forest"
+}
+
+scenario "Psychic Surgery may exile nothing: both cards go back on top" {
+  battlefield A: "Psychic Surgery"
+  battlefield B: 2 "Forest"
+  hand B: "Rampant Growth"
+  library B: "Forest", "Serra Angel", "Wind Drake"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Rampant Growth"
+  turn 2 B: choose "Forest"
+  turn 2 A: accept "Psychic Surgery"
+  turn 2 A: choose done
+  run_to turn 2 postcombat_main
+  assert exile B count 0
+  assert library B count 2
+  assert known A "Serra Angel"
+  assert known A "Wind Drake"
+}
+
+# Living Lore: "As this creature enters, exile an instant or sorcery card
+# from your graveyard. Living Lore's power and toughness are each equal to
+# the exiled card's mana value. Whenever this creature deals combat damage,
+# you may sacrifice it. If you do, you may cast the exiled card without
+# paying its mana cost."
+scenario "Living Lore exiles Divination, is 3/3, and sacrifices to cast it free after combat damage" {
+  battlefield A: 4 "Island"
+  hand A: "Living Lore"
+  graveyard A: "Divination", "Lightning Bolt", "Grizzly Bears"
+  library A: "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: cast "Living Lore"
+  turn 1 A: choose "Divination"
+  turn 1 A: wait
+  turn 1 A: check pt "Living Lore" 3 3
+  turn 1 A: check exile A contains "Divination"
+  turn 3 A: attack "Living Lore"
+  turn 3 A: accept "Living Lore"
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert graveyard A contains "Living Lore"
+  assert graveyard A contains "Divination"
+  assert hand A count 3
+}
+
+# Ruling: with no instant or sorcery card in the graveyard it is 0/0 and dies.
+scenario "Living Lore with no instant or sorcery card in the graveyard dies as a 0/0" {
+  battlefield A: 4 "Island"
+  hand A: "Living Lore"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Living Lore"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Living Lore"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+# Sutured Ghoul: "As this creature enters, exile any number of creature
+# cards from your graveyard. Sutured Ghoul's power is equal to the total
+# power of the exiled cards and its toughness is equal to their total
+# toughness."
+scenario "Sutured Ghoul exiles two of three creature cards and is their total" {
+  battlefield A: 7 "Swamp"
+  hand A: "Sutured Ghoul"
+  graveyard A: "Serra Angel", "Grizzly Bears", "Hill Giant", "Lightning Bolt"
+  turn 1 A: cast "Sutured Ghoul"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert pt "Sutured Ghoul" 6 6
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Lightning Bolt"
+  assert exile A contains "Serra Angel"
+}
+
+# Exiling none, it is 0/0 and dies.
+scenario "Sutured Ghoul exiling nothing dies as a 0/0" {
+  battlefield A: 7 "Swamp"
+  hand A: "Sutured Ghoul"
+  graveyard A: "Serra Angel"
+  turn 1 A: cast "Sutured Ghoul"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sutured Ghoul"
+  assert graveyard A contains "Serra Angel"
+}

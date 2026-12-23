@@ -5010,9 +5010,10 @@ impl Compiler<'_> {
                 greatest: false,
                 total: false,
             },
-            A::CraftTotal(s) | A::ExiledCardStat(s) | A::ExiledCreatureCardStat(s) => {
-                C::ExiledStat(*s)
-            }
+            A::CraftTotal(s)
+            | A::ExiledCardStat(s)
+            | A::ExiledCreatureCardStat(s)
+            | A::ExiledCardsStat { stat: s, .. } => C::ExiledStat(*s),
             A::CraftColors => C::ExiledColors,
             A::ColorsAmongPermanents => C::ColorsAmongPermanents,
             A::SpentColors(crate::ast::SpentOf::That) => C::ThatSpellSpentColors,
@@ -14970,7 +14971,8 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 | Mechanic::DevourOrPlaneswalker(_)
                 | Mechanic::Amplify(_)
                 | Mechanic::Tribute(_)
-                | Mechanic::ExileEnters(..) => {
+                | Mechanic::ExileEnters(..)
+                | Mechanic::ExileEntersCards { .. } => {
                     AbilityDef::Replacement(ReplacementAbility {
                         replaces: antikythera_core::card::Replaces::Enters,
                         replacement: match m {
@@ -14989,6 +14991,12 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                             Mechanic::Amplify(n) => antikythera_core::card::Replacement::EnterAmplify(*n),
                             Mechanic::ExileEnters(k, n) => {
                                 antikythera_core::card::Replacement::EnterExileGraveyard { kind: *k, n: *n }
+                            }
+                            Mechanic::ExileEntersCards { types, many } => {
+                                antikythera_core::card::Replacement::EnterExileGraveyardCards {
+                                    types: antikythera_core::card::TypeSet::of(types.iter().copied()),
+                                    many: *many,
+                                }
                             }
                             Mechanic::Tribute(n) => antikythera_core::card::Replacement::EnterTribute(*n),
                             _ => unreachable!("matched above"),
@@ -17067,6 +17075,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::Devour(..)
         | Mechanic::DevourOrPlaneswalker(_)
         | Mechanic::ExileEnters(..)
+        | Mechanic::ExileEntersCards { .. }
         | Mechanic::Amplify(_)
         | Mechanic::Tribute(_)
         | Mechanic::Station

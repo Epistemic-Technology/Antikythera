@@ -6611,6 +6611,32 @@ impl P {
                 }
                 Ok(Ability::AsEntersDo { cond, effects })
             }
+            // `as this enters exile instant or sorcery card from your
+            // graveyard` (Living Lore), `as this enters exile any number
+            // creature card from your graveyard` (Sutured Ghoul).
+            "as" if self.at_words(&["as", "this", "enters", "exile"])
+                && !self.at_words(&["as", "this", "enters", "exile", "up"]) =>
+            {
+                self.pos += 4;
+                let many = self.eat_words(&["any", "number"]);
+                let mut types = Vec::new();
+                loop {
+                    let Some(kind) = self.word_at(0).as_deref().and_then(card_type) else {
+                        return self.unexpected("a card type");
+                    };
+                    self.pos += 1;
+                    types.push(kind);
+                    if !self.eat_word("or") {
+                        break;
+                    }
+                }
+                self.expect_words(&["card", "from", "your", "graveyard"])?;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::ExileEntersCards {
+                    types,
+                    many,
+                }))
+            }
             // `as this enters exile up to x creature card from your
             // graveyard 3 counters each` (Mimeoplasm, Revered One).
             "as" if self.at_words(&["as", "this", "enters", "exile", "up", "to", "x"]) => {
@@ -14028,6 +14054,7 @@ impl P {
             "top" => SplitDest::Top,
             "bottom" => SplitDest::Bottom,
             "exile" => SplitDest::Exile,
+            "may" if self.eat_word("exile") => SplitDest::ExileMay,
             w => return self.fail(format!("`split`: unknown destination `{w}`")),
         })
     }
@@ -29344,6 +29371,36 @@ impl P {
                 return Ok(CountExpr::TriggerCounters(CounterKind::Any));
             }
             return Ok(CountExpr::SourceAllCounters { it: true });
+        }
+        // `exiled card's mana value` (Living Lore).
+        if self.at_words(&["exiled", "card's"]) {
+            use antikythera_core::card::Stat;
+            self.pos += 2;
+            let stat = if self.eat_word("power") {
+                Stat::Power
+            } else if self.eat_word("toughness") {
+                Stat::Toughness
+            } else {
+                self.expect_words(&["mana", "value"])?;
+                Stat::ManaValue
+            };
+            return Ok(CountExpr::ExiledCardsStat { stat, total: false });
+        }
+        // `total power of exiled cards` (Sutured Ghoul).
+        if self.at_word("total")
+            && self.word_at(2).as_deref() == Some("of")
+            && self.word_at(3).as_deref() == Some("exiled")
+            && self.word_at(5).as_deref() != Some("used")
+        {
+            use antikythera_core::card::Stat;
+            let stat = match self.word_at(1).as_deref() {
+                Some("power") => Stat::Power,
+                Some("toughness") => Stat::Toughness,
+                _ => return self.unexpected("`power` or `toughness`"),
+            };
+            self.pos += 2;
+            self.expect_words(&["of", "exiled", "cards"])?;
+            return Ok(CountExpr::ExiledCardsStat { stat, total: true });
         }
         // `total power of exiled cards used to craft` (CR 702.167c).
         if self.at_word("total")
