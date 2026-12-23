@@ -56,7 +56,6 @@ scenario "seht's tiger: a player who gains protection from black stops a black c
 # The filter reads the printed abilities.
 
 scenario "venerated teacher: a level up creature that has lost all abilities is not a creature with level up" {
-  skip "`with level up` is judged by the ability's shape. (KNOWN-ISSUES.md)"
   battlefield A: "Student of Warfare", 5 "Island"
   hand A: "Turn to Frog", "Venerated Teacher"
   start turn 1 A precombat_main

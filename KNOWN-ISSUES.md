@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 178 |
+| 2. Wrong in a specific interaction | 177 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -745,9 +745,6 @@ touch the most played cards come first.
   only as Kolvori, never as The Ringhart Crest; the rulings allow either
   face, for that face's mana cost less {2}.
   `scenarios/unconfirmed/faces-open.scn`.
-- **`with level up` is judged by the ability's shape.** Venerated Teacher puts
-  level counters on a Student of Warfare that has lost all abilities: the
-  filter reads the printed abilities. `scenarios/unconfirmed/faces-open.scn`.
 - **A triggered keyword granted to a creature that already has it triggers
   once, not once per instance.** Keyword sets don't count instances. A
   creature with prowess that is also given prowess triggers once (CR 702.108b;

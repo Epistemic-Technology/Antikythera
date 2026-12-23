@@ -8009,6 +8009,21 @@ impl GameState {
         })
     }
 
+    /// CR 702.87a: "Level up [cost]" is "[Cost]: Put a level counter on
+    /// this. Activate only as a sorcery."
+    pub fn is_level_up(a: &crate::card::AbilityDef) -> bool {
+        matches!(a, crate::card::AbilityDef::Activated(x)
+        if x.sorcery_speed
+            && matches!(
+                x.effects.as_slice(),
+                [crate::card::Effect::AddCounters {
+                    kind: crate::card::CounterKind::Level,
+                    to: crate::card::Recipient::Source,
+                    ..
+                }]
+            ))
+    }
+
     /// The qualifiers of `StatusQuals` about the card `o` itself: "with
     /// {X} in its mana cost" (CR 107.3), "that has an Adventure" (CR
     /// 715.2a; not an Adventure spell on the stack, whose definition is
@@ -8048,19 +8063,7 @@ impl GameState {
                 ))
             // CR 702.87a: "Level up [cost]" is "[Cost]: Put a level counter
             // on this. Activate only as a sorcery."
-            && (!q.has_level_up
-                || def.abilities.iter().any(|a| {
-                    matches!(a, crate::card::AbilityDef::Activated(x)
-                        if x.sorcery_speed
-                            && matches!(
-                                x.effects.as_slice(),
-                                [crate::card::Effect::AddCounters {
-                                    kind: crate::card::CounterKind::Level,
-                                    to: crate::card::Recipient::Source,
-                                    ..
-                                }]
-                            ))
-                }))
+            && (!q.has_level_up || def.abilities.iter().any(Self::is_level_up))
             // "with flashback or disturb": either.
             && match (q.has_flashback, q.has_disturb) {
                 (false, false) => true,
@@ -8195,7 +8198,19 @@ impl GameState {
 
     /// The qualifiers of `StatusQuals` for `id` (`status_ok`).
     #[allow(clippy::too_many_lines)] // one check per qualifier
-    fn status_quals_ok(&self, q: crate::card::StatusQuals, id: ObjId, o: &GameObject) -> bool {
+    fn status_quals_ok(&self, mut q: crate::card::StatusQuals, id: ObjId, o: &GameObject) -> bool {
+        // "each creature you control with level up": a permanent's own
+        // abilities as they are now (CR 613.1f), not its card's.
+        if q.has_level_up && o.zone == Zone::Battlefield {
+            if !self.characteristics(id).is_some_and(|c| {
+                c.abilities
+                    .iter()
+                    .any(|a| Self::is_level_up(self.pool.ability(*a)))
+            }) {
+                return false;
+            }
+            q.has_level_up = false;
+        }
         if (q.x_in_cost
             || q.cost_symbol.is_some()
             || q.adventure
