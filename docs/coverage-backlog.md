@@ -830,7 +830,10 @@ open faults are in `KNOWN-ISSUES.md`.
   creature. Cards: Soul Separator; Aspect of Wolf; Veiled Sentry; Obuun, Mul
   Daya Ancestor; Testament of Faith; Karn, Silver Golem; Wall of Tombstones;
   Sentinel; Halfdane; Duplicant (last
-  exiled creature's power, toughness and types); Living Lore (as-enters exile,
+  exiled creature's power, toughness and types; the layers read an exiled
+  card's characteristic-defining power and toughness as printed inside a
+  pass, `GameState::cda_off_battlefield`, so an exiled Tarmogoyf would give
+  0/1); Living Lore (as-enters exile,
   mana value sets power and toughness); Amplifire (twice a revealed card's).
 - **Conditions on colors, names and types on the battlefield.** [7] A
   permanent of each color; the most common color; same name; six card types;
@@ -861,16 +864,14 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Animated lands: "that's still a land" against "It's still a land." and
   plural lands.** [4] *(wording)* Cards: Living Lands;
   Nature's Revolt; Ambush Commander; Life // Death.
-- **Becomes effects with characteristics the language lacks.** [3] One variant
+- **Becomes effects with characteristics the language lacks.** [2] One variant
   per card. Cards: Vraska, Kitesail Larcenist ("becomes a Treasure artifact
-  and loses all other card types and abilities"); Emergent Sequence (a land
-  becoming a two-color land creature); Dancing Sword ("ward" inside a becomes
+  and loses all other card types and abilities"); Dancing Sword ("ward" inside a becomes
   and "isn't an Equipment").
 - **"For as long as" durations tied to a counter, an attachment or another
-  state.** [4] "For as long as it has a flood counter on it", "for as long as
+  state.** [3] "For as long as it has a flood counter on it", "for as long as
   this Equipment remains attached to it", "for as long as this remains
-  tapped", "for as long as you control this Saga". Cards: Liege of the Tangle
-  (lands 8/8 for as long as they have an awakening counter); Arbiter of the
+  tapped", "for as long as you control this Saga". Cards: Arbiter of the
   Ideal (an enchantment in addition for as long as it has the counter); Giant
   Oyster (remains tapped); Jin-Gitaxias // The Great Synthesis (control this
   Saga, with free casts from hand).
@@ -880,21 +881,10 @@ open faults are in `KNOWN-ISSUES.md`.
 - **"This combat" durations and one duration per clause.** [1] An effect that
   lasts for this combat, and a sentence whose clauses each carry their own
   duration. Cards: Sizzling Soloist.
-- **Spells that can't be countered this turn.** [1] "Can't be countered by
-  blue or black spells this turn" and a turn-long "can't be the target of"
-  spells of given colors. Both are new turn-long player rules beside
-  `PlayerRuleKind::CreatureSpellsUncounterable` (Domri, Anarch of Bolas):
-  the counter check would read the countering spell's colors, the target
-  check the targeting spell's. Cards: Autumn's Veil (can't be countered by
-  and can't be the target of colored spells).
 - **Conditional or new-count characteristic-defining power and toughness.**
   [2] New counts such as loyalty counters ("as long as attacking" switching
   the count exists). Cards: Gutter Grime; Spark Rupture (count of loyalty
   counters).
-- **Lands an effect put down or targeted becoming creatures.** [1] The lands
-  an effect just targeted become creatures for as long as each has a counter,
-  by back-reference (`those lands become ...` exists). Cards: Liege of the
-  Tangle.
 - **Statics that work only from the graveyard.** [2] Cards: Riftstone Portal;
   Brawn.
 - **Granted abilities that name the Aura or Equipment.** [2] An ability
@@ -927,9 +917,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A chosen color added to objects in every zone.** [1] All cards that aren't
   on the battlefield, spells and permanents are the chosen color in addition
   to their other colors. Cards: Painter's Servant.
-- **Keywords granted in one clause by color.** [1] One pump clause grants
-  different keywords to creatures by their color. Cards: Aurelia, Exemplar of
-  Justice.
 - **A count of one object's base power.** [1] Cards: Curie, Emergent
   Intelligence.
 - **The greatest mana value among all creatures.** [1] A static keyed to each
@@ -1053,11 +1040,11 @@ open faults are in `KNOWN-ISSUES.md`.
   Gollum, Scheming Guide; Timesifter; Nashi, Moon Sage's Scion (digging and
   using another player's library); Knowledge Exploitation; Denying Wind;
   Grinning Totem; Jester's Mask; Ransack; Ashnod's Cylix.
-- **Digs, reveals and impulses.** [10] *(wording)* Cards whose dig, reveal or
+- **Digs, reveals and impulses.** [9] *(wording)* Cards whose dig, reveal or
   impulse text renders differently from Oracle. Cards: Mirror-Mad Phantasm;
   Nashi, Moon Sage's Scion; Unlucky Witness; Spell Queller (its owner casting
   the exiled card); Quintorius, Loremaster; Skyclave Shade; Kamahl's Druidic Vow; Elspeth
-  Resplendent; Emergent Sequence; Goblin Charbelcher.
+  Resplendent; Goblin Charbelcher.
 - **A dig or search taking one card per kind, cards under several filters, or
   sending the found cards to several destinations.** [13] One card of each
   kind found, several differently-filtered cards (including cards "with
@@ -2048,7 +2035,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Wording families and the rest
 
-- **One-off wordings.** [16]
+- **One-off wordings.** [14]
   *(wording)* Each card needs its own renderer rule
   or a form that prints the Oracle text. Cards: Aurelia's Fury; Banish into Fable (no "When you cast this
   spell from your hand" trigger, and "copy it if ..., then copy it if ...
@@ -2056,7 +2043,7 @@ open faults are in `KNOWN-ISSUES.md`.
   sentences); Blood on the Snow; Curse of Leeches // Leeching Lurker; Defiant
   Vanguard; Endbringer's Revel ("Any player may activate this ability but only
   as a sorcery"); Forsworn Paladin (mana spent to activate);
-  Liege of the Tangle; Mythos of Nethroi;
+  Mythos of Nethroi;
   Mythos of Snapdax;
   Ratonhnhaké꞉ton; Roar of Jukai (a splice cost paid by an
   opponent); Sensei Golden-Tail ("That creature gains bushido

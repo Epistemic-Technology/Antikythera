@@ -17414,6 +17414,29 @@ impl GameState {
     /// CR 701.5: a countered spell goes to its owner's graveyard, or where
     /// the effect says ("exile it instead", "put it on top of its owner's
     /// library instead"); flashback's exile still wins (CR 702.34a).
+    /// Whether `controller` has "Spells you control can't be countered by
+    /// blue or black spells this turn" (`PlayerRuleKind::
+    /// SpellsUncounterableBy`) and the spell resolving now, the one
+    /// countering, is of one of those colors.
+    fn countered_by_banned_colors(&self, controller: PlayerId) -> bool {
+        self.player_rules.iter().any(|r| {
+            let crate::card::PlayerRuleKind::SpellsUncounterableBy(colors) = r.kind else {
+                return false;
+            };
+            r.player == controller
+                && self
+                    .stack
+                    .last()
+                    .and_then(|s| self.objects.get(*s).map(|o| (*s, o)))
+                    .is_some_and(|(s, o)| {
+                        o.kind != ObjKind::Ability
+                            && self
+                                .characteristics(s)
+                                .is_some_and(|c| c.colors.intersects(colors))
+                    })
+        })
+    }
+
     pub(super) fn counter_spell(
         &mut self,
         id: ObjId,
@@ -17463,7 +17486,11 @@ impl GameState {
                         crate::card::PlayerRuleKind::CreatureSpellsUncounterable,
                     ) && self
                         .characteristics(id)
-                        .is_some_and(|c| c.types.contains(crate::card::CardType::Creature))))
+                        .is_some_and(|c| c.types.contains(crate::card::CardType::Creature))
+                    // "Spells you control can't be countered by blue or
+                    // black spells this turn" (Autumn's Veil): the
+                    // resolving spell's colors.
+                    || self.countered_by_banned_colors(controller)))
         {
             return;
         }

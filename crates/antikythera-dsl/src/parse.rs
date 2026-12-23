@@ -19149,6 +19149,22 @@ impl P {
                 self.pos += 2;
                 Ok(Effect::TargetUncounterable(subject))
             }
+            // `creatures you control can't be targets of blue or black
+            // spells this turn` (Autumn's Veil).
+            "can't"
+                if subject == Recipient::EachCreatureYouControl
+                    && self.at_words(&["be", "targets", "of"]) =>
+            {
+                self.pos += 3;
+                let colors = self.color_list_or()?;
+                self.expect_words(&["spells", "this", "turn"])?;
+                Ok(Effect::PlayerRule {
+                    who: Recipient::You,
+                    kind: antikythera_core::card::PlayerRuleKind::CreaturesUntargetableBySpells(
+                        colors,
+                    ),
+                })
+            }
             // "If you do, you can't cast additional spells this turn."
             // (Conduit of Worlds).
             "can't"
@@ -25227,6 +25243,30 @@ impl P {
                     less: Num::N(0),
                     affinity,
                     next: true,
+                })
+            }
+            // `spells you control can't be countered by blue or black
+            // spells this turn` (Autumn's Veil).
+            "spells" if self.at_words(&["you", "control", "can't", "be", "countered", "by"]) => {
+                self.pos += 6;
+                let colors = self.color_list_or()?;
+                self.expect_words(&["spells", "this", "turn"])?;
+                Ok(Effect::PlayerRule {
+                    who: Recipient::You,
+                    kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterableBy(colors),
+                })
+            }
+            // `creatures you control can't be targets of blue or black
+            // spells this turn` (Autumn's Veil).
+            "creatures" if self.at_words(&["you", "control", "can't", "be", "targets", "of"]) => {
+                self.pos += 6;
+                let colors = self.color_list_or()?;
+                self.expect_words(&["spells", "this", "turn"])?;
+                Ok(Effect::PlayerRule {
+                    who: Recipient::You,
+                    kind: antikythera_core::card::PlayerRuleKind::CreaturesUntargetableBySpells(
+                        colors,
+                    ),
                 })
             }
             // `spells you control can't be countered this turn` (Veil of
@@ -40773,6 +40813,22 @@ impl P {
         if self.at_word("and") && self.word_at(1).as_deref().and_then(color).is_some() {
             self.pos += 1;
         }
+    }
+
+    /// `blue or black`: the colors of "blue or black spells".
+    fn color_list_or(&mut self) -> R<antikythera_core::mana::ColorSet> {
+        let mut out = Vec::new();
+        while let Some(c) = self.word_at(0).as_deref().and_then(color) {
+            out.push(c);
+            self.pos += 1;
+            if !self.eat_word("or") {
+                break;
+            }
+        }
+        if out.is_empty() {
+            return self.unexpected("a color");
+        }
+        Ok(antikythera_core::mana::ColorSet::of(out))
     }
 
     fn color_list(&mut self) -> R<Vec<Color>> {

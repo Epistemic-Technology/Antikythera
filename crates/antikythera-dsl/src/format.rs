@@ -7865,6 +7865,20 @@ impl Fmt {
                 ..
             } => "spells you control can't be countered this turn".to_string(),
             Effect::PlayerRule {
+                kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterableBy(cs),
+                ..
+            } => format!(
+                "spells you control can't be countered by {} spells this turn",
+                colors_or(*cs)
+            ),
+            Effect::PlayerRule {
+                kind: antikythera_core::card::PlayerRuleKind::CreaturesUntargetableBySpells(cs),
+                ..
+            } => format!(
+                "creatures you control can't be targets of {} spells this turn",
+                colors_or(*cs)
+            ),
+            Effect::PlayerRule {
                 kind: antikythera_core::card::PlayerRuleKind::CreatureSpellsUncounterable,
                 ..
             } => "spells creature you cast can't be countered this turn".to_string(),
@@ -17527,12 +17541,24 @@ pub fn player_rule_words(kind: antikythera_core::card::PlayerRuleKind) -> &'stat
         antikythera_core::card::PlayerRuleKind::NoLegendRule => "ignore the legend rule",
         // Worded apart (`spells you control can't be countered this turn`).
         antikythera_core::card::PlayerRuleKind::SpellsUncounterable
-        | antikythera_core::card::PlayerRuleKind::CreatureSpellsUncounterable => {
+        | antikythera_core::card::PlayerRuleKind::CreatureSpellsUncounterable
+        | antikythera_core::card::PlayerRuleKind::SpellsUncounterableBy(_) => {
             "have spells countered"
+        }
+        antikythera_core::card::PlayerRuleKind::CreaturesUntargetableBySpells(_) => {
+            "have creatures targeted"
         }
         // Worded apart (`can't get counters for as long as this remains`).
         antikythera_core::card::PlayerRuleKind::CantGetCountersWhileSource => "get counters",
     }
+}
+
+/// `blue or black` (lowercase color names joined by `or`).
+pub(crate) fn colors_or(cs: antikythera_core::mana::ColorSet) -> String {
+    cs.iter()
+        .map(crate::render::color_name)
+        .collect::<Vec<_>>()
+        .join(" or ")
 }
 
 /// `them`, `those creatures`, `those permanents` (`Recipient::Those`).

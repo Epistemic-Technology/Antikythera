@@ -13393,6 +13393,15 @@ pub enum PlayerRuleKind {
     /// Anarch of Bolas; CR 101.2): as `SpellsUncounterable`, for the
     /// player's creature spells.
     CreatureSpellsUncounterable,
+    /// "Spells you control can't be countered by blue or black spells this
+    /// turn" (Autumn's Veil; CR 101.2): a spell of one of these colors
+    /// that would counter a spell the player controls doesn't counter it.
+    SpellsUncounterableBy(crate::mana::ColorSet),
+    /// "creatures you control can't be the targets of blue or black spells
+    /// this turn" (Autumn's Veil; CR 115.4): spells of one of these
+    /// colors, anyone's, can't target the creatures the player controls
+    /// (whenever they control them this turn).
+    CreaturesUntargetableBySpells(crate::mana::ColorSet),
     /// "That player can't get counters for as long as this creature
     /// remains on the battlefield." (Suncleanser; CR 122.1, 611.2b): no
     /// poison or energy counters are given to the player while the

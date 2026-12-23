@@ -5267,7 +5267,10 @@ impl GameState {
     /// Free while no such effect or player static is around.
     fn target_ban_ok(&self, id: ObjId, caster: PlayerId, source: Option<ObjId>) -> bool {
         use crate::card::TargetBan;
-        if self.untargetable.is_empty() && self.player_static_sources == 0 {
+        if self.untargetable.is_empty()
+            && self.player_static_sources == 0
+            && self.player_rules.is_empty()
+        {
             return true;
         }
         // A spell is its own source (an ability's is its permanent).
@@ -5276,6 +5279,28 @@ impl GameState {
                 .and_then(|s| self.objects.get(s))
                 .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none())
         };
+        // "creatures you control can't be the targets of blue or black
+        // spells this turn" (Autumn's Veil).
+        if !self.player_rules.is_empty()
+            && self.player_rules.iter().any(|r| {
+                let crate::card::PlayerRuleKind::CreaturesUntargetableBySpells(colors) = r.kind
+                else {
+                    return false;
+                };
+                self.objects
+                    .get(id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == r.player)
+                    && self
+                        .characteristics(id)
+                        .is_some_and(|c| c.types.contains(crate::card::CardType::Creature))
+                    && spell()
+                    && source
+                        .and_then(|s| self.characteristics(s))
+                        .is_some_and(|c| c.colors.intersects(colors))
+            })
+        {
+            return false;
+        }
         let banned = |who: PlayerId, ban: TargetBan| match ban {
             TargetBan::Opponents => who != caster,
             TargetBan::Spells => spell(),

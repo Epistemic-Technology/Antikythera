@@ -384,3 +384,91 @@ scenario "Ashes of the Fallen makes creature cards in your graveyard the chosen 
   assert is not "Hill Giant" Zombie
   assert is not "Wind Drake" Zombie
 }
+
+scenario "Autumn's Veil: a blue spell can't counter your spells this turn, and black spells can't target creatures you control, even ones that enter later" {
+  battlefield A: 2 "Forest", "Grizzly Bears"
+  battlefield B: 2 "Island", 2 "Swamp", "Mountain"
+  hand A: "Autumn's Veil", "Llanowar Elves"
+  hand B: "Counterspell", "Doom Blade", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Autumn's Veil"
+  turn 1 postcombat_main A: cast "Llanowar Elves"
+  turn 1 postcombat_main B: cast "Counterspell" targeting "Llanowar Elves"
+  illegal turn 1 end B: cast "Doom Blade" targeting "Llanowar Elves"
+  turn 1 end B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Llanowar Elves"
+  assert graveyard B contains "Counterspell"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Autumn's Veil wears off at end of turn" {
+  battlefield A: "Forest", "Grizzly Bears"
+  battlefield B: 2 "Swamp"
+  hand A: "Autumn's Veil"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Autumn's Veil"
+  turn 2 B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Liege of the Tangle awakens target lands as 8/8 green Elementals that are still lands" {
+  battlefield A: "Liege of the Tangle", "Forest", "Snow-Covered Forest", "Wastes"
+  battlefield B: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Liege of the Tangle"
+  turn 1 combat_damage A: trigger "Liege of the Tangle" targeting "Forest", "Snow-Covered Forest"
+  run_to turn 1 end
+  assert life B 12
+  assert counters "Forest" awakening 1
+  assert pt "Snow-Covered Forest" 8 8
+  assert is "Forest" land
+  assert is "Forest" Elemental
+  assert is not "Wastes" creature
+  run_to turn 3 precombat_main
+  assert pt "Forest" 8 8
+}
+
+scenario "Emergent Sequence: the searched land is a 0/0 Fractal with a counter for each land that entered this turn" {
+  battlefield A: "Forest"
+  hand A: "Emergent Sequence", "Island"
+  library A: "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Island"
+  turn 1 A: cast "Emergent Sequence"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 end
+  assert pt "Swamp" 2 2
+  assert counters "Swamp" +1/+1 2
+  assert is "Swamp" land
+  assert is "Swamp" Fractal
+  assert is "Swamp" green
+  assert tapped "Swamp"
+}
+
+scenario "Aurelia, Exemplar of Justice: a red and white creature gets +2/+0, trample and vigilance" {
+  battlefield A: "Aurelia, Exemplar of Justice", "Boros Swiftblade"
+  battlefield B: "Plains"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  turn 1 begin_combat A: trigger "Aurelia, Exemplar of Justice" targeting "Boros Swiftblade"
+  turn 1 declare_attackers A: check pt "Boros Swiftblade" 3 2
+  turn 1 declare_attackers A: check has "Boros Swiftblade" trample
+  turn 1 declare_attackers A: check has "Boros Swiftblade" vigilance
+  run_to turn 2 upkeep
+  assert pt "Boros Swiftblade" 1 2
+}
+
+scenario "Aurelia, Exemplar of Justice: a white creature gets vigilance but not trample" {
+  battlefield A: "Aurelia, Exemplar of Justice", "Savannah Lions"
+  battlefield B: "Plains"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  turn 1 begin_combat A: trigger "Aurelia, Exemplar of Justice" targeting "Savannah Lions"
+  turn 1 declare_attackers A: check pt "Savannah Lions" 4 1
+  turn 1 declare_attackers A: check has "Savannah Lions" vigilance
+  turn 1 declare_attackers A: check has not "Savannah Lions" trample
+  run_to turn 1 end
+}

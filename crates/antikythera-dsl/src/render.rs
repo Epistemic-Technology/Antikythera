@@ -30134,6 +30134,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterable,
             ..
         } => Clause::imperative("spells you control can't be countered this turn".to_string()),
+        // "Spells you control can't be countered by blue or black spells
+        // this turn, and creatures you control can't be the targets of
+        // blue or black spells this turn." (Autumn's Veil).
+        Effect::PlayerRule {
+            kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterableBy(cs),
+            ..
+        } => Clause::imperative(format!(
+            "spells you control can't be countered by {} spells this turn",
+            crate::format::colors_or(*cs)
+        )),
+        Effect::PlayerRule {
+            kind: antikythera_core::card::PlayerRuleKind::CreaturesUntargetableBySpells(cs),
+            ..
+        } => Clause::imperative(format!(
+            "creatures you control can't be the targets of {} spells this turn",
+            crate::format::colors_or(*cs)
+        )),
         // "Creature spells you cast this turn can't be countered." (Domri,
         // Anarch of Bolas).
         Effect::PlayerRule {
@@ -32307,6 +32324,57 @@ fn sentence_wordings(out: &str) -> Option<String> {
     {
         return Some(format!(
             "{lead}. It becomes {becomes} and base power and toughness equal to {amount}. It's still a land.{tail}"
+        ));
+    }
+    // "you may choose any number of target lands you control and put an
+    // awakening counter on each of them. Each of those lands is an 8/8
+    // green Elemental creature for as long as it has an awakening counter
+    // on it. They're still lands." (Liege of the Tangle).
+    // "Spells you control can't be countered by blue or black spells this
+    // turn, and creatures you control can't be the targets of blue or
+    // black spells this turn." (Autumn's Veil): two rules, a comma.
+    const VEIL: &str = " spells this turn and creatures you control can't be the targets of ";
+    if out.contains(VEIL) {
+        return Some(out.replacen(
+            VEIL,
+            " spells this turn, and creatures you control can't be the targets of ",
+            1,
+        ));
+    }
+    // "That land becomes a 0/0 green and blue Fractal creature that's
+    // still a land. Put a +1/+1 counter on it for each land you had enter
+    // the battlefield under your control this turn." (Emergent Sequence).
+    const SEQUENCE: &str = " creature. Put a +1/+1 counter on that land for each land that entered the battlefield under your control this turn.";
+    if let Some((head, tail)) = out.split_once(SEQUENCE)
+        && head.rsplit_once(". That land becomes ").is_some()
+    {
+        return Some(format!(
+            "{head} creature that's still a land. Put a +1/+1 counter on it for each land you had enter the battlefield under your control this turn.{tail}"
+        ));
+    }
+    // "Until end of turn, that creature gets +2/+0, gains trample if it's
+    // red, and gains vigilance if it's white." (Aurelia, Exemplar of
+    // Justice): a pump and two grants each under its own color check.
+    if let Some((head, rest)) = out.split_once(". It gets ")
+        && let Some((pump, rest)) = rest.split_once(" until end of turn. If that creature is ")
+        && let Some((c1, rest)) = rest.split_once(", it gains ")
+        && let Some((k1, rest)) = rest.split_once(" until end of turn. If that creature is ")
+        && let Some((c2, rest)) = rest.split_once(", it gains ")
+        && let Some((k2, tail)) = rest.split_once(" until end of turn.")
+        && [c1, c2, k1, k2].iter().all(|w| !w.contains(' '))
+    {
+        return Some(format!(
+            "{head}. Until end of turn, that creature gets {pump}, gains {k1} if it's {c1}, and gains {k2} if it's {c2}.{tail}"
+        ));
+    }
+    const CHOSEN_LANDS: &str = "choose any number of target lands you control. Put ";
+    if let Some((head, rest)) = out.split_once(CHOSEN_LANDS)
+        && let Some((counter, rest)) =
+            rest.split_once(" on each of those lands you control. Those lands you control become ")
+        && let Some((what, tail)) = rest.split_once(" for as long as it has ")
+    {
+        return Some(format!(
+            "{head}choose any number of target lands you control and put {counter} on each of them. Each of those lands is {what} for as long as it has {tail} They're still lands."
         ));
     }
     if out.contains(THEY_DONT_UNTAP.0) {

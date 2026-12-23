@@ -1,0 +1,9 @@
+card "Aurelia, Exemplar of Justice" {
+  oracle_id 2e1e0385-1537-4cb6-9d24-e4593d9a8f4a
+  cost {2}{R}{W}
+  type Legendary Creature — Angel
+  pt 2/5
+  keywords flying
+  mentor
+  triggered at beginning of your combat: choose up to 1 target creature you control; target 1 gets +2/+0 until end of turn; if that target 1 is red creature, target 1 gains trample until end of turn; if that target 1 is white creature, target 1 gains vigilance until end of turn
+}
