@@ -1,0 +1,7 @@
+card "Flowering Lumberknot" {
+  oracle_id 97e0190d-a9a5-432d-9694-7576477bf65e
+  cost {3}{G}
+  type Creature — Treefolk
+  pt 5/5
+  can't attack or block unless paired with soulbond creature
+}

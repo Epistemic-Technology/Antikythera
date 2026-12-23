@@ -4198,6 +4198,11 @@ pub enum Ability {
     /// an attack or block tax (CR 508.1d, 509.1d). `generic` mana for
     /// each creature, times `per` (`{X} count each hand`: "{1} for each
     /// card in your hand"), while `cond` holds (`... as long as <cond>`).
+    /// `requirement all creatures attack enchanted controller`,
+    /// `requirement each opponent attacks you with at least one creature`:
+    /// an attack requirement (CR 508.1d; Public Enemy, Trove of
+    /// Temptation).
+    AttackRequirement(antikythera_core::card::AttackRequirement),
     CombatTax {
         scope: antikythera_core::card::TaxScope,
         generic: u32,
@@ -5260,6 +5265,17 @@ pub enum BlockRule {
     BlocksLandwalk,
     /// `can block an additional 7 creatures each combat`.
     BlocksAdditional(u8),
+    /// `can block an additional creature each combat per attached
+    /// Equipment` (Kemba's Legion).
+    BlocksAdditionalPerEquipment,
+    /// `can't be blocked unless all block`: "can't be blocked unless all
+    /// creatures defending player controls block it" (Tromokratis).
+    UnlessAllBlock,
+    /// `must be blocked by Eldrazi if able` (Slayer's Cleaver).
+    MustBeBlockedBy(Filter),
+    /// `must be blocked by exactly one creature if able` (Nacatl
+    /// War-Pride).
+    ExactlyOneBlocker,
     /// `can block Dragon as though had reach`: "can block Dragons as
     /// though it had reach" (Dragon Hunter).
     BlocksAsReach(Filter),
@@ -5737,6 +5753,9 @@ pub enum StaticCond {
     DuringYourTurn,
     /// `attacking`, `enchanted`, `equipped`: "it's attacking" (the source).
     Attacking,
+    /// `not attacking or blocking`: "unless it's attacking or blocking"
+    /// (Tromokratis).
+    NotInCombat,
     Enchanted,
     Equipped,
     /// `monstrous`: "this creature is monstrous" (CR 701.37b).
@@ -5989,6 +6008,9 @@ pub enum StaticCond {
     AttackedBattleThisTurn,
     /// `attacked last turn`: "it attacked during your last turn".
     AttackedLastTurn,
+    /// `paired with soulbond creature`: "it's paired with a creature with
+    /// soulbond" (Flowering Lumberknot).
+    PairedWithSoulbond,
     /// `top card is Goblin card`, `top card is black`: "the top card of
     /// your library is a Goblin card", "... is black" (by its printed
     /// characteristics).
@@ -8961,6 +8983,10 @@ pub enum Recipient {
     /// token (`SameObject`), printed "the token" ("Exile the token at end
     /// of combat.").
     SameTheToken,
+    /// `the tokens` inside a delayed trigger about created tokens: those
+    /// tokens (`SameTokens`), printed "the tokens" ("Exile the tokens at
+    /// the beginning of the next end step.", Nacatl War-Pride).
+    SameTheTokens,
     CreatedObject,
     /// `that created creature`: the created token (`CreatedObject`),
     /// printed "that creature" ("Create a 1/1 ... Otter creature token
@@ -11895,6 +11921,22 @@ pub enum Effect {
     /// `creatures can't attack you until your next turn`: "Until your next
     /// turn, creatures can't attack you." (Chronomantic Escape).
     CantAttackYouUntilYourNextTurn,
+    /// `creatures can't attack you or planeswalkers unless pays 2 each
+    /// until your next turn` (Forbidding Spirit).
+    AttackTaxUntilYourNextTurn(u32),
+    /// `choose blocks this combat`, `choose blocks this turn`: "You choose
+    /// which creatures block this combat and how those creatures block."
+    /// (Odric, Master Tactician; Master Warcraft); `opponents creatures
+    /// block this turn if able and you choose how`: "Creatures your
+    /// opponents control block this turn if able, and you choose how those
+    /// creatures block." (Brutal Hordechief).
+    ChooseBlocks {
+        combat_only: bool,
+        must_block: bool,
+    },
+    /// `choose attackers this turn`: "You choose which creatures attack
+    /// this turn." (Master Warcraft).
+    ChooseAttackers,
     /// `restart the game`: "Restart the game, leaving in exile all
     /// non-Aura permanent cards exiled with Karn. Then put those cards
     /// onto the battlefield under your control." (Karn Liberated; CR 727).

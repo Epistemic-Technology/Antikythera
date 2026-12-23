@@ -262,6 +262,16 @@ impl Work<'_> {
                     && (!(filter.status.attacking_opponent || filter.status.attacking_you_player)
                         || controller
                             .is_some_and(|p| self.state.player_quals_ok(&filter.status, *id, p)))
+                    // "Creatures attacking enchanted player have trample."
+                    // (Curse of Hospitality): the player the source enchants.
+                    && (!filter.status.attacking_enchanted_player
+                        || source.and_then(|s| self.state.attached_player_of(s)).is_some_and(|p| {
+                            self.state
+                                .combat
+                                .as_ref()
+                                .and_then(|cb| cb.attacker(*id))
+                                .is_some_and(|a| a.attacking == crate::state::Target::Player(p))
+                        }))
                     && (!attached || self.attached_ok(filter, *id, controller))
             })
             .map(|(_, id)| *id)
@@ -1160,6 +1170,11 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
             .combat
             .as_ref()
             .is_some_and(|c| c.attackers.iter().any(|a| a.id == source)),
+        StaticCondition::SourceNotInCombat => !state.combat.as_ref().is_some_and(|c| {
+            c.attackers
+                .iter()
+                .any(|a| a.id == source || a.blockers.contains(&source))
+        }),
         StaticCondition::SourceMonstrous => state
             .objects
             .get(source)
@@ -1386,6 +1401,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         | StaticCondition::TriggerIs(_)
         | StaticCondition::ExploitedThat => false,
         StaticCondition::AttackedLastTurn => state.attacked_last_turn.contains(&(you, source)),
+        StaticCondition::PairedWithSoulbond => state.paired_with_soulbond(source),
         // Fixed as the permanent enters (CR 702.33c), so no cache bump.
         StaticCondition::Kicked => state.objects.get(source).is_some_and(|o| o.cast.kicked()),
         StaticCondition::Bargained => state

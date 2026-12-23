@@ -751,6 +751,7 @@ impl Fmt {
             Recipient::SameCard => "that card".to_string(),
             Recipient::SameThem => "them".to_string(),
             Recipient::CreatedTokens | Recipient::SameTokens => "those tokens".to_string(),
+            Recipient::SameTheTokens => "the tokens".to_string(),
             Recipient::ThoseStillExiled => "those cards still exiled".to_string(),
             Recipient::PutLands | Recipient::SameLands => "those lands".to_string(),
             Recipient::ChosenLands => "chosen lands".to_string(),
@@ -3855,6 +3856,20 @@ impl Fmt {
             Effect::CantAttackYouUntilYourNextTurn => {
                 "creatures can't attack you until your next turn".to_string()
             }
+            Effect::ChooseBlocks {
+                must_block: true, ..
+            } => "opponents creatures block this turn if able and you choose how".to_string(),
+            Effect::ChooseBlocks {
+                combat_only,
+                must_block: false,
+            } => format!(
+                "choose blocks this {}",
+                if *combat_only { "combat" } else { "turn" }
+            ),
+            Effect::ChooseAttackers => "choose attackers this turn".to_string(),
+            Effect::AttackTaxUntilYourNextTurn(n) => format!(
+                "creatures can't attack you or planeswalkers unless pays {n} each until your next turn"
+            ),
             Effect::OpponentsCastFromHandOnly => {
                 "opponents cast only from hand until your next turn".to_string()
             }
@@ -9885,6 +9900,9 @@ fn filter_one(f: &Filter) -> String {
     if f.damaged && !f.damaged_short {
         words.push("damaged".to_string());
     }
+    if f.status.noncombat_damaged {
+        words.push("noncombat damaged".to_string());
+    }
     if f.status.modified {
         words.push("modified".to_string());
     }
@@ -10359,6 +10377,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.attacking_you_player {
         words.push("that's attacking you".to_string());
+    }
+    if f.status.attacking_enchanted_player {
+        words.push("that's attacking enchanted player".to_string());
     }
     if f.status.counters_put {
         words.push("with counters put this turn".to_string());
@@ -13589,6 +13610,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::CastAsNth(n) => format!("cast as spell number {n}"),
         StaticCond::ControlledAsCast(f) => format!("controlled {} as cast", filter(f)),
         StaticCond::Attacking => "attacking".to_string(),
+        StaticCond::NotInCombat => "not attacking or blocking".to_string(),
         StaticCond::Enchanted => "enchanted".to_string(),
         StaticCond::Equipped => "equipped".to_string(),
         StaticCond::Monstrous => "monstrous".to_string(),
@@ -13781,6 +13803,7 @@ fn static_cond(c: &StaticCond) -> String {
         }
         StaticCond::AttackedBattleThisTurn => "attacked a battle this turn".to_string(),
         StaticCond::AttackedLastTurn => "attacked last turn".to_string(),
+        StaticCond::PairedWithSoulbond => "paired with soulbond creature".to_string(),
         StaticCond::CreatureDiedThisTurn => "creature died this turn".to_string(),
         StaticCond::OpponentDamagedThisTurn => "opponent damaged this turn".to_string(),
         StaticCond::OpponentDamageThisTurn(n) => format!("opponent was dealt {n} damage this turn"),
@@ -15489,6 +15512,12 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::BlockRule::OnlyBy(f) => {
                     format!("can't be blocked except by {}", filter(f))
                 }
+                crate::ast::BlockRule::ExactlyOneBlocker => {
+                    "must be blocked by exactly one creature if able".to_string()
+                }
+                crate::ast::BlockRule::MustBeBlockedBy(f) => {
+                    format!("must be blocked by {} if able", filter(f))
+                }
                 crate::ast::BlockRule::AtMostOne => {
                     "can't be blocked by more than one creature".to_string()
                 }
@@ -15518,6 +15547,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 crate::ast::BlockRule::BlocksAdditional(n) => {
                     format!("can block an additional {n} creatures each combat")
+                }
+                crate::ast::BlockRule::UnlessAllBlock => {
+                    "can't be blocked unless all block".to_string()
+                }
+                crate::ast::BlockRule::BlocksAdditionalPerEquipment => {
+                    "can block an additional creature each combat per attached Equipment"
+                        .to_string()
                 }
                 crate::ast::BlockRule::BlocksAsReach(f) => {
                     format!("can block {} as though had reach", filter(f))
@@ -16604,6 +16640,20 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 if *optional { " may" } else { "" }
             );
         }
+        Ability::AttackRequirement(r) => {
+            let _ = writeln!(
+                out,
+                "{indent}requirement {}",
+                match r {
+                    antikythera_core::card::AttackRequirement::EnchantedController => {
+                        "all creatures attack enchanted controller"
+                    }
+                    antikythera_core::card::AttackRequirement::AtLeastOneYou => {
+                        "each opponent attacks you with at least one creature"
+                    }
+                }
+            );
+        }
         Ability::CombatTax {
             scope,
             generic,
@@ -17105,6 +17155,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::NoSearch { pay } => format!("players can't search libraries ignore pay {{{pay}}}"),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
+                K::LethalByPower => "lethal damage by power".to_string(),
                 K::GetCountersPlusOne => "you get counters plus one".to_string(),
                 K::EnergyPlusOne => "you get energy plus one".to_string(),
                 K::SurveilExtra(n) => format!("you surveil additional {n}"),

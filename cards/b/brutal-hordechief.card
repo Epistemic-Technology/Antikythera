@@ -1,0 +1,8 @@
+card "Brutal Hordechief" {
+  oracle_id e70cac5e-674e-4df7-94c7-77f8801e3941
+  cost {3}{B}
+  type Creature — Orc Warrior
+  pt 3/3
+  triggered whenever creature you control attacks: defending player loses 1 life and you gain 1 life
+  activated {3}{R/W}{R/W}: opponents creatures block this turn if able and you choose how
+}

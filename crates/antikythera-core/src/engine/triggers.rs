@@ -4621,7 +4621,7 @@ impl GameState {
         } else {
             o.damage.saturating_sub(amount)
         };
-        let t = u32::try_from(c.toughness().max(0)).unwrap_or(0);
+        let t = self.lethal_damage(obj, &c);
         let lethal = t.saturating_sub(prior);
         let lethal = if deathtouch { lethal.min(1) } else { lethal };
         amount.saturating_sub(lethal)

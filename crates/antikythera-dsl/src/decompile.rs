@@ -1066,6 +1066,7 @@ impl Decompiler<'_> {
                 _ => StaticCond::CastDuringMain,
             },
             StaticCondition::SourceAttacking => StaticCond::Attacking,
+            StaticCondition::SourceNotInCombat => StaticCond::NotInCombat,
             StaticCondition::SourceEnchanted => StaticCond::Enchanted,
             StaticCondition::SourceEquipped => StaticCond::Equipped,
             StaticCondition::SourceMonstrous => StaticCond::Monstrous,
@@ -1152,6 +1153,7 @@ impl Decompiler<'_> {
             StaticCondition::OwnNamedEverywhere => StaticCond::OwnNamedEverywhere,
             StaticCondition::SourceAttackedBattle => StaticCond::AttackedBattleThisTurn,
             StaticCondition::AttackedLastTurn => StaticCond::AttackedLastTurn,
+            StaticCondition::PairedWithSoulbond => StaticCond::PairedWithSoulbond,
             StaticCondition::ProwlDamage(_) => unreachable!("only prowl's alternative cost"),
             // An impulse permission's "if it's an instant or sorcery spell"
             // (a trigger's condition is `TrigCond::ItsStat`).
@@ -3622,6 +3624,15 @@ impl Decompiler<'_> {
             CoreEffect::CrossReveal { who } => Effect::CrossReveal { who: r(*who) },
             CoreEffect::OpponentsCastFromHandOnly => Effect::OpponentsCastFromHandOnly,
             CoreEffect::CantAttackYouUntilYourNextTurn => Effect::CantAttackYouUntilYourNextTurn,
+            CoreEffect::AttackTaxUntilYourNextTurn(n) => Effect::AttackTaxUntilYourNextTurn(*n),
+            CoreEffect::ChooseBlocks {
+                combat_only,
+                must_block,
+            } => Effect::ChooseBlocks {
+                combat_only: *combat_only,
+                must_block: *must_block,
+            },
+            CoreEffect::ChooseAttackers => Effect::ChooseAttackers,
             CoreEffect::RestartGame => Effect::RestartGame,
             CoreEffect::CantAttackThisTurn { who } => Effect::CantAttackThisTurn { who: r(*who) },
             CoreEffect::CantAttackYouThisTurn { who } => {
@@ -5476,6 +5487,7 @@ impl Decompiler<'_> {
                 negated: *negated,
             },
             AbilityDef::Toxic(n) => Ability::Mechanic(crate::ast::Mechanic::Toxic(*n)),
+            AbilityDef::AttackRequirement(r) => Ability::AttackRequirement(*r),
             AbilityDef::CombatTax(t) => Ability::CombatTax {
                 scope: t.scope,
                 generic: t.generic,
@@ -5736,6 +5748,12 @@ impl Decompiler<'_> {
                 antikythera_core::card::BlockRule::OnlyBy(f) => {
                     crate::ast::BlockRule::OnlyBy(self.filter(f))
                 }
+                antikythera_core::card::BlockRule::ExactlyOneBlocker => {
+                    crate::ast::BlockRule::ExactlyOneBlocker
+                }
+                antikythera_core::card::BlockRule::MustBeBlockedBy(f) => {
+                    crate::ast::BlockRule::MustBeBlockedBy(self.filter(f))
+                }
                 antikythera_core::card::BlockRule::AtMostOne => crate::ast::BlockRule::AtMostOne,
                 antikythera_core::card::BlockRule::NotByGreaterPower => {
                     crate::ast::BlockRule::NotByGreaterPower
@@ -5757,6 +5775,12 @@ impl Decompiler<'_> {
                 }
                 antikythera_core::card::BlockRule::BlocksLandwalk => {
                     crate::ast::BlockRule::BlocksLandwalk
+                }
+                antikythera_core::card::BlockRule::UnlessAllBlock => {
+                    crate::ast::BlockRule::UnlessAllBlock
+                }
+                antikythera_core::card::BlockRule::BlocksAdditionalPerEquipment => {
+                    crate::ast::BlockRule::BlocksAdditionalPerEquipment
                 }
                 antikythera_core::card::BlockRule::BlocksAdditional(n) => {
                     crate::ast::BlockRule::BlocksAdditional(*n)

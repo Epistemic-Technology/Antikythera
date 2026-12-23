@@ -4669,6 +4669,12 @@ impl P {
                 let n = self.number()?;
                 self.player_static(antikythera_core::card::PlayerStaticKind::SurveilExtra(n))
             }
+            // "Lethal damage dealt to creatures you control is determined
+            // by their power rather than their toughness." (Zilortha).
+            "lethal" if self.at_words(&["lethal", "damage", "by", "power"]) => {
+                self.pos += 4;
+                self.player_static(antikythera_core::card::PlayerStaticKind::LethalByPower)
+            }
             "you" if self.at_words(&["you", "can't", "get", "poison", "counters"]) => {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::CantGetPoison)
@@ -5853,6 +5859,26 @@ impl P {
                 Ok(Ability::Companion(text))
             }
             // An attack or block tax (CR 508.1d, 509.1d).
+            // "All creatures attack enchanted creature's controller each
+            // combat if able." (Public Enemy); "Each opponent must attack
+            // you or a planeswalker you control with at least one creature
+            // each combat if able." (Trove of Temptation).
+            "requirement" => {
+                use antikythera_core::card::AttackRequirement;
+                self.pos += 1;
+                let r =
+                    if self.eat_words(&["all", "creatures", "attack", "enchanted", "controller"]) {
+                        AttackRequirement::EnchantedController
+                    } else {
+                        self.expect_words(&[
+                            "each", "opponent", "attacks", "you", "with", "at", "least", "one",
+                            "creature",
+                        ])?;
+                        AttackRequirement::AtLeastOneYou
+                    };
+                self.end_stmt()?;
+                Ok(Ability::AttackRequirement(r))
+            }
             "tax" => {
                 self.pos += 1;
                 let scope = if self.eat_words(&["attacking", "you"]) {
@@ -8091,6 +8117,22 @@ impl P {
                     negated,
                 })
             }
+            // "must be blocked by an Eldrazi if able" (Slayer's Cleaver).
+            "must"
+                if self.word_at(1).as_deref() == Some("be")
+                    && self.word_at(3).as_deref() == Some("by") =>
+            {
+                self.pos += 1;
+                self.expect_words(&["be", "blocked", "by"])?;
+                if self.eat_words(&["exactly", "one", "creature", "if", "able"]) {
+                    self.end_stmt()?;
+                    return Ok(Ability::BlockRule(BlockRule::ExactlyOneBlocker));
+                }
+                let f = self.filter()?;
+                self.expect_words(&["if", "able"])?;
+                self.end_stmt()?;
+                Ok(Ability::BlockRule(BlockRule::MustBeBlockedBy(f)))
+            }
             "can't" | "can" => {
                 self.pos += 1;
                 let rule = if w == "can" {
@@ -8104,6 +8146,17 @@ impl P {
                         BlockRule::BlocksShadow { had }
                     } else if self.eat_words(&["landwalk", "as", "though", "didn't", "have"]) {
                         BlockRule::BlocksLandwalk
+                    } else if self.eat_words(&[
+                        "an",
+                        "additional",
+                        "creature",
+                        "each",
+                        "combat",
+                        "per",
+                        "attached",
+                        "Equipment",
+                    ]) {
+                        BlockRule::BlocksAdditionalPerEquipment
                     } else if self.eat_words(&["an", "additional"]) {
                         let n = u8::try_from(self.number()?).unwrap_or(u8::MAX);
                         self.expect_words(&["creatures", "each", "combat"])?;
@@ -8127,6 +8180,8 @@ impl P {
                     self.expect_words(&["be", "blocked"])?;
                     if self.eat_words(&["by", "more", "than", "one", "creature"]) {
                         BlockRule::AtMostOne
+                    } else if self.eat_words(&["unless", "all", "block"]) {
+                        BlockRule::UnlessAllBlock
                     } else if self.eat_words(&["by", "creature", "with", "lesser", "power"]) {
                         BlockRule::NotByLesserPower
                     } else if self.eat_words(&["by", "creature", "with", "greater", "power"]) {
@@ -10825,6 +10880,9 @@ impl P {
         if self.eat_word("attacking") {
             return Ok(StaticCond::Attacking);
         }
+        if self.eat_words(&["not", "attacking", "or", "blocking"]) {
+            return Ok(StaticCond::NotInCombat);
+        }
         // "As long as Gaea's Liege isn't attacking, ..."
         if self.eat_words(&["not", "attacking"]) {
             return Ok(StaticCond::Not(Box::new(StaticCond::Attacking)));
@@ -10946,6 +11004,9 @@ impl P {
         }
         if self.eat_words(&["attacked", "last", "turn"]) {
             return Ok(StaticCond::AttackedLastTurn);
+        }
+        if self.eat_words(&["paired", "with", "soulbond", "creature"]) {
+            return Ok(StaticCond::PairedWithSoulbond);
         }
         if self.eat_word("bargained") {
             return Ok(StaticCond::Bargained);
@@ -23286,6 +23347,65 @@ impl P {
             {
                 Ok(Effect::CantAttackYouUntilYourNextTurn)
             }
+            // "You choose which creatures block this combat and how those
+            // creatures block." (Odric, Master Tactician; Master Warcraft).
+            "choose" if self.at_words(&["blocks", "this"]) => {
+                self.pos += 2;
+                let combat_only = self.eat_word("combat");
+                if !combat_only {
+                    self.expect_word("turn")?;
+                }
+                Ok(Effect::ChooseBlocks {
+                    combat_only,
+                    must_block: false,
+                })
+            }
+            // "You choose which creatures attack this turn." (Master
+            // Warcraft).
+            "choose" if self.at_words(&["attackers", "this", "turn"]) => {
+                self.pos += 3;
+                Ok(Effect::ChooseAttackers)
+            }
+            // "Creatures your opponents control block this turn if able,
+            // and you choose how those creatures block." (Brutal
+            // Hordechief).
+            "opponents"
+                if self.eat_words(&[
+                    "creatures",
+                    "block",
+                    "this",
+                    "turn",
+                    "if",
+                    "able",
+                    "and",
+                    "you",
+                    "choose",
+                    "how",
+                ]) =>
+            {
+                Ok(Effect::ChooseBlocks {
+                    combat_only: false,
+                    must_block: true,
+                })
+            }
+            // "Until your next turn, creatures can't attack you or
+            // planeswalkers you control unless their controller pays {2}
+            // for each of those creatures." (Forbidding Spirit).
+            "creatures"
+                if self.eat_words(&[
+                    "can't",
+                    "attack",
+                    "you",
+                    "or",
+                    "planeswalkers",
+                    "unless",
+                    "pays",
+                ]) =>
+            {
+                let n = self.number()?;
+                self.expect_words(&["each", "until", "your", "next", "turn"])?;
+                Ok(Effect::AttackTaxUntilYourNextTurn(n))
+            }
             // "Until your next turn, your opponents can't cast spells from
             // anywhere other than their hands." (Avatar's Wrath).
             "opponents"
@@ -26895,14 +27015,18 @@ impl P {
                     self.expect_words(&["token", "copies", "of"])?;
                     let of = self.recipient()?;
                     let except = self.except_clause();
+                    // "create X tokens that are copies of it and that are
+                    // tapped and attacking, where X is ..." (Nacatl
+                    // War-Pride).
+                    let trailing = self.eat_words(&["entering", "tapped", "and", "attacking"]);
                     self.created_at = Some(self.targets.len());
                     return Ok(Effect::CreateTokenCopy {
                         of,
                         except,
                         count,
-                        tapped: false,
-                        attacking: false,
-                        trailing: false,
+                        tapped: trailing,
+                        attacking: trailing,
+                        trailing,
                         token_enters: false,
                         who: None,
                         each_opponent: false,
@@ -31273,6 +31397,10 @@ impl P {
             self.pos += 2;
             return Ok(Recipient::SameToken);
         }
+        if self.in_delayed && self.at_words(&["the", "tokens"]) {
+            self.pos += 2;
+            return Ok(Recipient::SameTheTokens);
+        }
         if self.in_delayed && self.at_words(&["the", "token"]) {
             self.pos += 2;
             return Ok(Recipient::SameTheToken);
@@ -33574,6 +33702,12 @@ impl P {
                     f.status.attacking_you = true;
                     self.pos += 7;
                 }
+                // "Creatures attacking enchanted player" (Curse of
+                // Hospitality).
+                "that's" if self.at_words(&["that's", "attacking", "enchanted", "player"]) => {
+                    f.status.attacking_enchanted_player = true;
+                    self.pos += 4;
+                }
                 // "creatures attacking you" (Boarded Window): the player,
                 // not a planeswalker.
                 "that's" if self.at_words(&["that's", "attacking", "you"]) => {
@@ -34235,7 +34369,14 @@ impl P {
                 }
                 // "a token", "artifact token", "nontoken creature" (CR
                 // 111.1).
-                "token" | "tokens" | "nontoken" if f.status.token.is_none() => {
+                // Not `token copies of` after a count's filter (Nacatl
+                // War-Pride's `create count where creature defending player
+                // controls token copies of this`).
+                "token" | "tokens" | "nontoken"
+                    if f.status.token.is_none()
+                        && !(w == "token"
+                            && matches!(self.word_at(1).as_deref(), Some("copies" | "copy"))) =>
+                {
                     f.status.token = Some(w != "nontoken");
                     self.pos += 1;
                 }
@@ -34412,6 +34553,11 @@ impl P {
                 "damaged" => {
                     f.damaged = true;
                     self.pos += 1;
+                }
+                // "that was dealt noncombat damage this turn".
+                "noncombat" if self.word_at(1).as_deref() == Some("damaged") => {
+                    f.status.noncombat_damaged = true;
+                    self.pos += 2;
                 }
                 // "that aren't of the chosen type": `not of chosen type`.
                 "not"

@@ -149,9 +149,8 @@ impl GameState {
         if self.attack_rule_sources == 0 || set.is_empty() {
             return 0;
         }
-        self.combat_tax(|scope, controller, attached| match scope {
-            TaxScope::AttackingYou { planeswalkers, .. } => set
-                .iter()
+        let attacking = |controller: PlayerId, planeswalkers: bool| {
+            set.iter()
                 .filter(|(_, at)| match at {
                     Target::Player(p) => *p == controller,
                     Target::Object(pw) => {
@@ -165,12 +164,26 @@ impl GameState {
                                 .is_some_and(|c| c.is_planeswalker())
                     }
                 })
-                .count(),
+                .count()
+        };
+        // "Until your next turn, creatures can't attack you or
+        // planeswalkers you control unless ..." (Forbidding Spirit).
+        let lasting: u32 = self
+            .attack_you_taxes
+            .iter()
+            .map(|(p, g)| {
+                u32::try_from(attacking(*p, true))
+                    .unwrap_or(u32::MAX)
+                    .saturating_mul(*g)
+            })
+            .fold(0, u32::saturating_add);
+        lasting.saturating_add(self.combat_tax(|scope, controller, attached| match scope {
+            TaxScope::AttackingYou { planeswalkers, .. } => attacking(controller, planeswalkers),
             TaxScope::Enchanted { attack: true, .. } | TaxScope::This { attack: true, .. } => {
                 set.iter().filter(|(id, _)| Some(*id) == attached).count()
             }
             _ => 0,
-        })
+        }))
     }
 
     /// The generic mana block taxes ask of the defending player for
@@ -580,6 +593,21 @@ impl GameState {
                     {
                         n = n.max(1 + *k as usize);
                     }
+                    if matches!(
+                        self.pool.ability(*id),
+                        AbilityDef::BlockRule(BlockRule::BlocksAdditionalPerEquipment)
+                    ) {
+                        n += self
+                            .battlefield
+                            .iter()
+                            .filter(|a| {
+                                self.objects[**a].attached_to == Some(blocker)
+                                    && self.characteristics(**a).is_some_and(|e| {
+                                        e.has_subtype(crate::card::Subtype::EQUIPMENT)
+                                    })
+                            })
+                            .count();
+                    }
                 }
                 n
             }
@@ -596,10 +624,19 @@ impl GameState {
         blockers: &[ObjId],
     ) -> BlockRequirements {
         let mut reqs = BlockRequirements::default();
+        // "Creatures your opponents control block this turn if able"
+        // (Brutal Hordechief).
+        let forced: SmallVec<[PlayerId; 2]> = self
+            .combat_choosers
+            .iter()
+            .filter(|c| c.must_block)
+            .map(|c| c.chooser)
+            .collect();
         for b in blockers {
             if self
                 .characteristics(*b)
                 .is_some_and(|c| c.has(Keyword::MustBlock))
+                || forced.iter().any(|p| self.objects[*b].controller != *p)
             {
                 reqs.must_block.push(*b);
             }
@@ -611,6 +648,38 @@ impl GameState {
                 }
                 if c.has(Keyword::Lure) {
                     reqs.lure.push(*a);
+                }
+                // "must be blocked by an Eldrazi if able": met by a
+                // matching blocker only.
+                for id in &c.abilities {
+                    if matches!(
+                        self.pool.ability(*id),
+                        AbilityDef::BlockRule(BlockRule::ExactlyOneBlocker)
+                    ) {
+                        reqs.exactly_one.push(*a);
+                    }
+                    if let AbilityDef::BlockRule(BlockRule::MustBeBlockedBy(f)) =
+                        self.pool.ability(*id)
+                    {
+                        let f = self.source_filter(f, Some(*a), None);
+                        let ac = self.objects[*a].controller;
+                        let by: Vec<ObjId> = blockers
+                            .iter()
+                            .copied()
+                            .filter(|b| {
+                                self.characteristics(*b).is_some_and(|bc| {
+                                    f.matches(
+                                        *b,
+                                        self.objects[*b].controller,
+                                        &bc,
+                                        Some(*a),
+                                        Some(ac),
+                                    )
+                                }) && self.status_ok(&f, *b)
+                            })
+                            .collect();
+                        reqs.must_be_blocked_by.push((*a, by));
+                    }
                 }
             }
         }
@@ -644,6 +713,17 @@ impl GameState {
             || (set.len() > 1 && set.iter().any(|id| self.attacks_only_alone(*id)))
     }
 
+    /// "Each opponent must attack you or a planeswalker you control with
+    /// at least one creature each combat if able." (Trove of Temptation,
+    /// CR 508.1d): the defending player has such a permanent.
+    pub(super) fn at_least_one_attacker(&self) -> bool {
+        self.attack_rule_sources > 0
+            && self.attack_requirement_on(
+                crate::card::AttackRequirement::AtLeastOneYou,
+                self.opponent(self.active_player),
+            )
+    }
+
     /// "This creature can only attack alone." (CR 506.5).
     pub(super) fn attacks_only_alone(&self, id: ObjId) -> bool {
         self.characteristics(id)
@@ -668,8 +748,15 @@ impl GameState {
         };
         let mut n = if c.has(Keyword::Menace) { 2 } else { 1 };
         for id in &c.abilities {
-            if let AbilityDef::BlockRule(BlockRule::MinBlockers(k)) = self.pool.ability(*id) {
-                n = n.max(*k as usize);
+            match self.pool.ability(*id) {
+                AbilityDef::BlockRule(BlockRule::MinBlockers(k)) => n = n.max(*k as usize),
+                // "can't be blocked unless all creatures defending player
+                // controls block it": one of them tapped, it can't be.
+                AbilityDef::BlockRule(BlockRule::UnlessAllBlock) => {
+                    let d = self.opponent(self.objects[attacker].controller);
+                    n = n.max(self.creatures_of(d).count());
+                }
+                _ => {}
             }
         }
         n
@@ -1319,7 +1406,7 @@ impl GameState {
         let o = &self.objects[blocker];
         let t = self
             .characteristics(blocker)
-            .map_or(0, |c| u32::try_from(c.toughness).unwrap_or(0));
+            .map_or(0, |c| self.lethal_damage(blocker, &c));
         let left = t.saturating_sub(o.damage);
         if left > 0
             && self
@@ -1594,6 +1681,11 @@ pub(super) struct BlockRequirements {
     must_be_blocked: Vec<ObjId>,
     /// Attackers every creature able to block must block.
     lure: Vec<ObjId>,
+    /// Attackers that must be blocked by one of these if able ("must be
+    /// blocked by an Eldrazi if able").
+    must_be_blocked_by: Vec<(ObjId, Vec<ObjId>)>,
+    /// Attackers that must be blocked by exactly one creature if able.
+    exactly_one: Vec<ObjId>,
     /// (blocker, attacker): this creature blocks that one if able.
     pairs: Vec<(ObjId, ObjId)>,
 }
@@ -1604,6 +1696,8 @@ impl BlockRequirements {
             && self.must_be_blocked.is_empty()
             && self.lure.is_empty()
             && self.pairs.is_empty()
+            && self.must_be_blocked_by.is_empty()
+            && self.exactly_one.is_empty()
     }
 
     /// How many requirements `blocks` obeys. Each blocker that blocks if
@@ -1623,6 +1717,16 @@ impl BlockRequirements {
                 .count()
             + blocks.iter().filter(|(_, a)| self.lure.contains(a)).count()
             + self.pairs.iter().filter(|p| blocks.contains(p)).count()
+            + self
+                .must_be_blocked_by
+                .iter()
+                .filter(|(m, by)| blocks.iter().any(|(b, a)| a == m && by.contains(b)))
+                .count()
+            + self
+                .exactly_one
+                .iter()
+                .filter(|m| blocks.iter().filter(|(_, a)| a == *m).count() == 1)
+                .count()
     }
 }
 

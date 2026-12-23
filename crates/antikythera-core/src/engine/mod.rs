@@ -459,6 +459,26 @@ impl Engine {
     /// whose it is.
     fn redirect(&mut self) {
         self.controlled = None;
+        // "You choose which creatures block this turn and how those
+        // creatures block." (Master Warcraft): that player declares them.
+        if !self.state.combat_choosers.is_empty()
+            && let StepResult::Decision(d) = &mut self.current
+            && matches!(
+                d.kind,
+                DecisionKind::DeclareAttackers | DecisionKind::DeclareBlockers
+            )
+        {
+            let by = self
+                .state
+                .combat_decider(d.player, d.kind == DecisionKind::DeclareAttackers);
+            if by != d.player {
+                // Still that player's declaration, made by another (as
+                // for CR 723.5).
+                self.controlled = Some(d.player);
+                d.player = by;
+                return;
+            }
+        }
         if self.state.player_control.is_empty() {
             return;
         }
@@ -660,6 +680,7 @@ impl GameState {
             damaged_by_this_turn: Vec::new(),
             damaged_by_player_this_turn: Vec::new(),
             combat_damaged_creature_this_turn: Vec::new(),
+            noncombat_damaged_this_turn: Vec::new(),
             damage_to_players_this_turn: Vec::new(),
             saddled: Vec::new(),
             exploited: Vec::new(),
@@ -808,6 +829,8 @@ impl GameState {
             attacked_this_turn: Vec::new(),
             attack_bans: Vec::new(),
             attack_you_bans: Vec::new(),
+            attack_you_taxes: Vec::new(),
+            combat_choosers: Vec::new(),
             search_ban_ignored: Vec::new(),
             untargetable: Vec::new(),
             player_grants: Vec::new(),
@@ -2388,9 +2411,14 @@ impl GameState {
                         // CR 506.5: a lone creature that can't attack
                         // alone isn't a declaration to stop at while
                         // another could join it.
+                        // "must attack you ... with at least one creature"
+                        // (Trove of Temptation): not with none while one
+                        // could.
                         if full
                             || (must.is_empty()
-                                && (options.is_empty() || !self.attacks_alone_illegally(&chosen)))
+                                && (options.is_empty()
+                                    || !(self.attacks_alone_illegally(&chosen)
+                                        || (chosen.is_empty() && self.at_least_one_attacker()))))
                         {
                             options.push(Choice::Done);
                         }
@@ -2438,6 +2466,16 @@ impl GameState {
                             .filter(|set| self.attack_set_affordable(set))
                             .map(Choice::Attackers)
                             .collect();
+                    }
+                    // "must attack you ... with at least one creature"
+                    // (Trove of Temptation): no empty declaration while
+                    // another is possible.
+                    if self.at_least_one_attacker()
+                        && options
+                            .iter()
+                            .any(|c| matches!(c, Choice::Attackers(s) if !s.is_empty()))
+                    {
+                        options.retain(|c| !matches!(c, Choice::Attackers(s) if s.is_empty()));
                     }
                     return StepResult::Decision(Decision {
                         player,
@@ -2504,6 +2542,26 @@ impl GameState {
                     {
                         options.retain(|c| match c {
                             Choice::AttackTarget(t) => !self.attack_banned(attacker, *t),
+                            _ => true,
+                        });
+                    }
+                    // "must attack you or a planeswalker you control with at
+                    // least one creature" (Trove of Temptation): the last
+                    // attacker to choose, none of the others attacking the
+                    // player or a planeswalker, doesn't attack a battle.
+                    if remaining.len() == 1
+                        && self.at_least_one_attacker()
+                        && !chosen.iter().any(|(_, t)| match t {
+                            Target::Player(_) => true,
+                            Target::Object(o) => self
+                                .characteristics(*o)
+                                .is_some_and(|c| c.is_planeswalker()),
+                        })
+                    {
+                        options.retain(|c| match c {
+                            Choice::AttackTarget(Target::Object(o)) => self
+                                .characteristics(*o)
+                                .is_some_and(|c| c.is_planeswalker()),
                             _ => true,
                         });
                     }
@@ -5514,6 +5572,8 @@ impl GameState {
             self.damaged_by_this_turn.clear();
             self.damaged_by_player_this_turn.clear();
             self.combat_damaged_creature_this_turn.clear();
+            self.noncombat_damaged_this_turn.clear();
+            self.combat_choosers.clear();
             self.damage_to_players_this_turn.clear();
             self.saddled.clear();
             self.crewed.clear();
@@ -5758,6 +5818,10 @@ impl GameState {
             if !self.attack_you_bans.is_empty() {
                 let p = self.active_player;
                 self.attack_you_bans.retain(|q| *q != p);
+            }
+            if !self.attack_you_taxes.is_empty() {
+                let p = self.active_player;
+                self.attack_you_taxes.retain(|(q, _)| *q != p);
             }
             if !self.cast_bans.is_empty() {
                 self.cast_bans.retain(|b| b.duration != ends);

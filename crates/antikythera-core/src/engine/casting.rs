@@ -32528,6 +32528,32 @@ impl GameState {
                     self.attack_you_bans.push(ctx.controller);
                 }
             }
+            Effect::ChooseBlocks {
+                combat_only,
+                must_block,
+            } => {
+                self.combat_choosers.push(crate::state::CombatChooser {
+                    chooser: ctx.controller,
+                    combat: combat_only.then_some(self.combats_this_turn),
+                    attackers: false,
+                    must_block: *must_block,
+                });
+            }
+            Effect::ChooseAttackers => {
+                self.combat_choosers.push(crate::state::CombatChooser {
+                    chooser: ctx.controller,
+                    combat: None,
+                    attackers: true,
+                    must_block: false,
+                });
+            }
+            Effect::AttackTaxUntilYourNextTurn(generic) => {
+                // Each such effect is a tax of its own (two Forbidding
+                // Spirits ask {4} a creature). Looked for from now on:
+                // counted for good, as for a gained "can't attack unless".
+                self.attack_you_taxes.push((ctx.controller, *generic));
+                self.attack_rule_sources += 1;
+            }
             Effect::OpponentsCastFromHandOnly => {
                 if !self.hand_only_casts.contains(&ctx.controller) {
                     self.hand_only_casts.push(ctx.controller);

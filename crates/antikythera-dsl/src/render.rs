@@ -3594,6 +3594,7 @@ impl<'a> Ctx<'a> {
             Recipient::CreatedTokens | Recipient::SameTokens | Recipient::CreatedThose => {
                 "those tokens".to_string()
             }
+            Recipient::SameTheTokens => "the tokens".to_string(),
             Recipient::PutLands | Recipient::SameLands | Recipient::ChosenLands => {
                 "those lands".to_string()
             }
@@ -4717,6 +4718,7 @@ impl<'a> Ctx<'a> {
                 | Recipient::CreatedThose
                 | Recipient::CreatedCreatures
                 | Recipient::SameTokens
+                | Recipient::SameTheTokens
                 | Recipient::PutLands
                 | Recipient::SameLands
                 | Recipient::ChosenLands
@@ -6577,6 +6579,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.attacking_battle {
         s.push_str(" that's attacking a battle");
     }
+    if f.status.noncombat_damaged {
+        s.push_str(" that was dealt noncombat damage this turn");
+    }
     if f.status.attacking_you {
         s.push_str(" that's attacking you or a planeswalker you control");
     }
@@ -6586,6 +6591,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     // "Creatures attacking you get -1/-0." (Boarded Window).
     if f.status.attacking_you_player {
         s.push_str(" attacking you");
+    }
+    if f.status.attacking_enchanted_player {
+        s.push_str(" attacking enchanted player");
     }
     if f.status.counters_put {
         s.push_str(" that you've put one or more +1/+1 counters on this turn");
@@ -14148,6 +14156,27 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::CantAttackYouUntilYourNextTurn => Clause::imperative(
             "until your next turn, creatures can't attack you".to_string(),
         ),
+        Effect::ChooseBlocks {
+            must_block: true, ..
+        } => Clause::imperative(
+            "creatures your opponents control block this turn if able, and you choose how \
+             those creatures block"
+                .to_string(),
+        ),
+        Effect::ChooseBlocks {
+            combat_only,
+            must_block: false,
+        } => Clause::imperative(format!(
+            "you choose which creatures block this {} and how those creatures block",
+            if *combat_only { "combat" } else { "turn" }
+        )),
+        Effect::ChooseAttackers => {
+            Clause::imperative("you choose which creatures attack this turn".to_string())
+        }
+        Effect::AttackTaxUntilYourNextTurn(n) => Clause::imperative(format!(
+            "until your next turn, creatures can't attack you or planeswalkers you control \
+             unless their controller pays {{{n}}} for each of those creatures"
+        )),
         Effect::OpponentsCastFromHandOnly => Clause::imperative(
             "until your next turn, your opponents can't cast spells from anywhere other than \
              their hands"
@@ -14801,6 +14830,29 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "{head}. {} exiled this way gain \"You may cast this card from exile as long as {}.\"",
                     capitalize(&cards_phrase(f, ctx.card, true)),
                     static_cond_text(b, ctx.card)
+                ));
+            }
+            // "Whenever a creature deals combat damage to enchanted player,
+            // that player exiles the top card of their library. Until end
+            // of turn, that creature's controller may play that card and
+            // they may spend mana as though it were mana of any color to
+            // cast that spell." (Curse of Hospitality): the card's own
+            // player exiles it, the creature's controller may play it.
+            if let (Some(b), Some(w)) = (by, from)
+                && *first
+                && one
+                && *until == PlayUntil::ThisTurn
+                && cond.is_none()
+                && *dig == 0
+                && !*face_down
+                && !look_first
+                && matches!(b, Recipient::TriggeringController { that: false })
+                && let Some(r) = rider_words(rider.as_ref(), false).strip_prefix(", and you may ")
+            {
+                return Clause::imperative(format!(
+                    "{} exiles the top card of their library. Until end of turn, that creature's \
+                     controller may play that card and they may {r}",
+                    ctx.obj(*w)
                 ));
             }
             // "you may play it if you control a Kavu".
@@ -28123,6 +28175,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     spent_at_most(ctx.card)
                 ),
                 _ if damaged_only => "it was dealt damage this turn".to_string(),
+                // "If it was dealt noncombat damage this turn" (Grisly
+                // Sigil).
+                _ if (Filter {
+                    status: antikythera_core::card::StatusQuals::default(),
+                    types: Vec::new(),
+                    ..f.clone()
+                }) == Filter::default()
+                    && f.status
+                        == antikythera_core::card::StatusQuals {
+                            noncombat_damaged: true,
+                            ..antikythera_core::card::StatusQuals::default()
+                        } =>
+                {
+                    "it was dealt noncombat damage this turn".to_string()
+                }
                 // "If that Equipment was attached to a creature" (Unforge).
                 (TargetTense::Was | TargetTense::ThatWas | TargetTense::Is | TargetTense::ThatIs, _)
                     if (Filter {
@@ -32962,6 +33029,36 @@ fn copies_later(s: &Sentence) -> bool {
     s.effects.iter().any(later)
 }
 
+/// "Target creature you control fights target creature you don't control.
+/// Ferocious — The creature you control gets +2/+2 until end of turn before
+/// it fights if you control a creature with power 4 or greater." (Savage
+/// Punch): a labeled conditional pump of the first target, then its fight,
+/// printed fight first. The pump comes first as the spell resolves.
+fn pump_before_fight_text(s: &Sentence, t: Option<&Sentence>, ctx: &mut Ctx) -> Option<String> {
+    let t = t?;
+    let label = s.label.as_ref()?;
+    if t.label.is_some() {
+        return None;
+    }
+    let [Effect::Fight { .. }] = t.effects.as_slice() else {
+        return None;
+    };
+    let (s2, t2) = (
+        Sentence {
+            label: None,
+            ..s.clone()
+        },
+        t.clone(),
+    );
+    let text = sentences_inner(&[s2, t2], ctx).replace('\n', " ");
+    let rest = text.strip_prefix("If ")?;
+    let (cond, rest) = rest.split_once(", target creature you control gets ")?;
+    let (pump, foe) = rest.split_once(". It fights ")?;
+    Some(format!(
+        "Target creature you control fights {foe}\n{label} — The creature you control gets {pump} before it fights if {cond}."
+    ))
+}
+
 /// "Target opponent looks at the top card of your library, then exiles it
 /// face down. You look at the top two cards of their library, then exile
 /// them face down. For each card exiled this way, the player who exiled it
@@ -33053,6 +33150,14 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
             continue;
         }
         if std::mem::take(&mut skip) {
+            continue;
+        }
+        if let Some(t) = pump_before_fight_text(s, ss.get(i + 1), ctx) {
+            if i > 0 {
+                out.push(if s.para { '\n' } else { ' ' });
+            }
+            out.push_str(&t);
+            skip = true;
             continue;
         }
         if let Some(t) = mind_meld_text(s, ss.get(i + 1), ctx) {
@@ -39076,6 +39181,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             && filter.status.counter.is_none()
             // "Creatures attacking you get -1/-0." (Boarded Window).
             && !filter.status.attacking_you_player
+            && !filter.status.attacking_enchanted_player
             && filter.relation == Relation::Any;
         let p = filter_phrase(filter, card, true);
         // `static plural creature: loses all abilities`: "Creatures lose
@@ -40324,6 +40430,13 @@ fn block_rule_phrase(r: &crate::ast::BlockRule, card: &Card, this_turn: bool) ->
             format!("can't be blocked by {}{turn}", pl(f))
         }
         BlockRule::OnlyBy(f) => format!("can't be blocked{turn} except by {}", pl(f)),
+        BlockRule::ExactlyOneBlocker => {
+            format!("must be blocked{turn} by exactly one creature if able")
+        }
+        BlockRule::MustBeBlockedBy(f) => format!(
+            "must be blocked{turn} by {} if able",
+            with_article(&filter_phrase(f, card, false))
+        ),
         BlockRule::AtMostOne => format!("can't be blocked by more than one creature{turn}"),
         // Printed as a whole sentence by `ability_text`; granted, the
         // same rule in the attacker's words.
@@ -40352,6 +40465,13 @@ fn block_rule_phrase(r: &crate::ast::BlockRule, card: &Card, this_turn: bool) ->
             "can block creatures with landwalk abilities as though they didn't have those abilities{turn}"
         ),
         BlockRule::BlocksAsReach(f) => format!("can block {}{turn} as though it had reach", pl(f)),
+        BlockRule::UnlessAllBlock => format!(
+            "can't be blocked{turn} unless all creatures defending player controls block it"
+        ),
+        BlockRule::BlocksAdditionalPerEquipment => format!(
+            "can block an additional creature each combat for each Equipment attached to {}",
+            this_ref(card)
+        ),
         BlockRule::BlocksAdditional(n) => format!(
             "can block an additional {} creatures {}",
             // Hundred-Handed One spells its number out.
@@ -41534,6 +41654,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         }
         StaticCond::AttackedThisTurn => "you attacked this turn".to_string(),
         StaticCond::AttackedLastTurn => "it attacked during your last turn".to_string(),
+        StaticCond::PairedWithSoulbond => "it's paired with a creature with soulbond".to_string(),
         StaticCond::CreatureDiedThisTurn => "a creature died this turn".to_string(),
         StaticCond::OpponentDamagedThisTurn => "an opponent was dealt damage this turn".to_string(),
         StaticCond::PlayerCombatDamageThisTurn(n) => {
@@ -42182,6 +42303,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             }
         }
         StaticCond::Attacking => "it's attacking".to_string(),
+        StaticCond::NotInCombat => "it isn't attacking or blocking".to_string(),
         StaticCond::AttackedBattleThisTurn => "it attacked a battle this turn".to_string(),
         StaticCond::AttackedWith(f) => {
             format!("you attacked with {} this turn", filter_a(f, card))
@@ -43541,6 +43663,10 @@ fn conditional_static(
         // "Equipped creature has deathtouch during your turn."
         if *c == StaticCond::DuringYourTurn {
             return format!("{stem} during your turn.");
+        }
+        // "Tromokratis has hexproof unless it's attacking or blocking."
+        if *c == StaticCond::NotInCombat {
+            return format!("{stem} unless it's attacking or blocking.");
         }
         // "Enchanted creature gets +2/+2 as long as it's a Vampire."
         if let StaticCond::AttachedIs(_) = c {
@@ -47947,6 +48073,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::ExtraVote { optional: true } => {
             "While voting, you may vote an additional time.".to_string()
         }
+        Ability::AttackRequirement(r) => match r {
+            antikythera_core::card::AttackRequirement::EnchantedController => {
+                "All creatures attack enchanted creature's controller each combat if able."
+                    .to_string()
+            }
+            antikythera_core::card::AttackRequirement::AtLeastOneYou => {
+                "Each opponent must attack you or a planeswalker you control with at least one \
+                 creature each combat if able."
+                    .to_string()
+            }
+        },
         Ability::CombatTax {
             scope,
             generic,
@@ -48824,6 +48961,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
+                K::LethalByPower => "lethal damage dealt to creatures you control is determined by \
+                                     their power rather than their toughness"
+                    .to_string(),
                 K::SurveilExtra(n) => format!(
                     "you may look at an additional {} cards each time you surveil",
                     number_word(*n)

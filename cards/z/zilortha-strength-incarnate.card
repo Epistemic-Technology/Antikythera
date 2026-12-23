@@ -1,0 +1,8 @@
+card "Zilortha, Strength Incarnate" {
+  oracle_id 2dba8d8d-891e-482e-8014-879f701d0619
+  cost {3}{R}{G}
+  type Legendary Creature — Dinosaur
+  pt 7/3
+  keywords trample
+  lethal damage by power
+}

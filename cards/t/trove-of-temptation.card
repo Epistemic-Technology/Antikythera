@@ -1,0 +1,7 @@
+card "Trove of Temptation" {
+  oracle_id f624c0f1-1c09-4b7a-b140-11329f27e3c7
+  cost {3}{R}
+  type Enchantment
+  requirement each opponent attacks you with at least one creature
+  triggered at beginning of your end step: create 1 "Treasure"
+}

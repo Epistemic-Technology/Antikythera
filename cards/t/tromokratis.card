@@ -1,0 +1,8 @@
+card "Tromokratis" {
+  oracle_id 9aa2f27b-4c00-44c1-8bc4-014350f05b6d
+  cost {5}{U}{U}
+  type Legendary Creature — Kraken
+  pt 8/8
+  static this: has hexproof as long as not attacking or blocking
+  can't be blocked unless all block
+}

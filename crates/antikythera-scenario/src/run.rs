@@ -3326,9 +3326,13 @@ impl Runner {
                 let used: Vec<ObjId> = legal.iter().chain(&illegal).map(|(b, _)| *b).collect();
                 // A distinct creature per line while there is one; then the
                 // same one again (a creature blocking several attackers).
+                // "You choose which creatures block" (Odric, Master
+                // Tactician): the defending player's creatures, declared
+                // by another player, whose line this is.
+                let whose = self.engine.controlled_player().unwrap_or(d.player);
                 let b = self
-                    .creature_of(a.line, d.player, blocker, &used)
-                    .or_else(|_| self.creature_of(a.line, d.player, blocker, &[]))?;
+                    .creature_of(a.line, whose, blocker, &used)
+                    .or_else(|_| self.creature_of(a.line, whose, blocker, &[]))?;
                 let at = self.attacker_named(a.line, attacker)?;
                 if a.illegal {
                     illegal.push((b, at));

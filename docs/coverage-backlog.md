@@ -1249,16 +1249,20 @@ open faults are in `KNOWN-ISSUES.md`.
   Air Nomad Student; Aggression; Angel's Trumpet; Wolverine, Best There Is;
   Sea Troll; Heat Stroke; Thijarian Witness; Mongrel Pack; Boxing Ring; Shape
   of the Wiitigo (since your last upkeep); Intrepid Ace.
-- **Forced attacks aimed at a player or planeswalker, or for a set time.** [6]
+- **Forced attacks aimed at a player or planeswalker, or for a set time.** [4]
   Requirements a resolving ability leaves are in (`demand ... attack you|this|any
-  this turn|next turn|until your next turn`, `GameState::attack_demands`);
-  what is left are static ones on an Aura or Equipment, one-combat spans and
-  choices. Cards: Public Enemy ("attack <a player> each combat", a static on
-  an Aura); Trove of Temptation (static); Sizzling Soloist (during the next
+  this turn|next turn|until your next turn`, `GameState::attack_demands`), and
+  the statics `requirement all creatures attack enchanted controller` and
+  `requirement each opponent attacks you with at least one creature`
+  (`AbilityDef::AttackRequirement`); what is left are one-combat spans and
+  choices. Cards: Sizzling Soloist (during the next
   combat); Silver Surfer, Galactus's Herald; The Brothers' War; Galactus,
   Devourer of Worlds.
-- **Attack taxes for a turn or with a filter.** [9] Cards: War Tax; War
-  Cadence; Forbidding Spirit; Nils, Discipline Enforcer; Elephant Grass;
+- **Attack taxes for a turn or with a filter.** [8] An attack tax until your
+  next turn is in (`creatures can't attack you or planeswalkers unless pays 2
+  each until your next turn`, `GameState::attack_you_taxes`); for a turn, or
+  with a filter, not. Cards: War Tax; War
+  Cadence; Nils, Discipline Enforcer; Elephant Grass;
   Norn's Annex; Reclamation; Flooded Woodlands; Onakke Oathkeeper.
 - **The creatures a creature blocked or was blocked by.** [2] The relation
   itself is in (`it blocked this turn`, `that was blocked by that target 1
@@ -1275,41 +1279,35 @@ open faults are in `KNOWN-ISSUES.md`.
   Empire; Apothecary White.
 - **Changing what a creature attacks.** [4] Cards: Portal Manipulator;
   Windshaper Planetar; Capricopian; Portal Mage.
-- **Combat one-offs, each a rule of its own.** [3] Each card waits on a
-  separate combat rule that is not described. Cards: Nacatl War-Pride;
-  Tromokratis; Flowering Lumberknot.
 - **A bare "Whenever you attack a player".** [4] *(wording)* Cards: Horizon
   Explorer; Ordruun Mentor; Soaring Lightbringer; Long-Range Sensor.
 - **A cap on the number of attackers.** [3] No more than one or two attackers.
   Cards: Crawlspace; Caverns of Despair; Dueling Grounds.
-- **Battalion-style attack triggers with a filter.** [2] "Whenever this and at
+- **Battalion-style attack triggers with a filter.** [1] "Whenever this and at
   least two other creatures attack" where the other attackers carry a filter.
-  (`this and 2 others attacked this combat` is in, an intervening-if.) Cards:
-  Odric, Master Tactician; Creepy Puppeteer.
+  (`this and 2 others attacked this combat` is in, an intervening-if.) Creepy
+  Puppeteer's "exactly one other creature" also needs a reference to that
+  creature ("that creature has base power and toughness ..."). Cards: Creepy
+  Puppeteer.
 - **Non-mana attack costs.** [3] A cost to attack that is not mana: returning
   an enchantment, paying life or Phyrexian mana, sacrificing lands. Cards:
   Floodtide Serpent; Norn's Annex; Leviathan.
-- **Per-turn damage records.** [3] Three Pirates that dealt damage this turn
-  (Admiral Beckett Brass), noncombat damage this turn (Grisly Sigil), "dealt
-  damage by a Spider" (Shelob, Child of Ungoliant). Cards: Admiral Beckett
-  Brass; Grisly Sigil; Shelob, Child of Ungoliant.
-- **A spell's or ability's controller choosing attacks or blocks.** [2] "You
-  choose which creatures attack/block this turn and how they block": the
-  controller of the effect, not the creatures' controller, chooses. Cards:
-  Brutal Hordechief; Master Warcraft.
+- **Per-turn damage records.** [2] Three Pirates that dealt damage this turn
+  (Admiral Beckett Brass), "dealt damage by a Spider" (Shelob, Child of
+  Ungoliant); noncombat damage dealt to a permanent this turn is in
+  (`noncombat damaged`). Cards: Admiral Beckett Brass; Shelob, Child of
+  Ungoliant.
 - **"A player it has already attacked this turn".** [2] Cards: Port Razer;
   Bloodthirster.
-- **A requirement of at least one attacker.** [2] Cards: Seeker of Slaanesh;
-  Trove of Temptation.
+- **A requirement of at least one attacker.** [1] Trove of Temptation's
+  (`requirement each opponent attacks you with at least one creature`) is in.
+  Cards: Seeker of Slaanesh.
 - **"The amount of excess damage".** [2] *(wording)* Cards: Overwhelming
   Victory; Windswift Slice.
 - **"If no opponent has more life than that player" on an attack.** [2]
   *(wording)* Cards: Hardy Outlander; Sword Coast Sailor.
 - **"Tapped and attacking that player" or "attacking" alone.** [2] *(wording)*
   Cards: Seraphic Greatsword; Nick Fury, Spymaster.
-- **"Must be blocked", with or without a named blocker.** [1] "Must be
-  blocked" if able, and "must be blocked by an Eldrazi if able". Cards:
-  Slayer's Cleaver (by an Eldrazi).
 - **An attack restriction with a power bound from a count.** [1] "Creatures
   with power greater than the number of cards in your hand can't attack."
   Cards: Ensnaring Bridge.
@@ -1321,10 +1319,6 @@ open faults are in `KNOWN-ISSUES.md`.
   replacement.** [1] The card also replaces a countered spell's fate. Cards:
   Guile.
 - **Attacking two or more opponents.** [1] Cards: Nemesis Phoenix.
-- **"Creatures attacking you" that excludes planeswalkers.** [1] A filter or
-  count over the creatures attacking a given player ("creatures attacking
-  enchanted player"), not that player's planeswalkers. Cards: Curse of
-  Hospitality.
 - **"Each battle they protect".** [1] A reference to the battles a player
   protects. Cards: Joyful Stormsculptor.
 - **A conditional attack requirement on a whole declaration.** [1] A
@@ -1334,12 +1328,6 @@ open faults are in `KNOWN-ISSUES.md`.
   quality of the Equipment attached to them. Cards: Kassandra, Eagle Bearer.
 - **A joint subject "this and target Frog".** [1] One sentence whose subject
   is the source together with a target. Cards: Tatsunari, Toad Rider.
-- **A counted "can block an additional".** [1] "Can block an additional"
-  creature for each of a count. Cards: Kemba's Legion.
-- **A labeled pump before the fight.** [1] A conditional pump that comes
-  before the fight in the same spell. Cards: Savage Punch.
-- **Lethal damage by power.** [1] Lethal damage worked out from power rather
-  than toughness. Cards: Zilortha, Strength Incarnate.
 - **An emblem's wording.** [1] *(wording)* The emblem's text does not render
   as Oracle has it. Cards: Lolth, Spider Queen.
 - **"Assigns combat damage equal to its toughness".** Cards: none named.
@@ -1716,9 +1704,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Meticulous Excavation ("with unearth"); Tallowisp ("Aura card with enchant
   creature").
 - **Contraptions.** [1] Cards: Steamflogger Boss.
-- **A keyword with a variable amount per object.** [1] A keyword amount that
-  comes from a count: "an additional creature for each Equipment" attached.
-  Cards: Kemba's Legion.
 - **Loyalty abilities shared between permanents.** [1] Each other planeswalker
   you control having this one's loyalty abilities. Cards: Kasmina, Enigma
   Sage.
