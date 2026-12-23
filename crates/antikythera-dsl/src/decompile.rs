@@ -75,6 +75,7 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
                     | TurnEvent::LibraryToGraveyard
                     | TurnEvent::ArtifactToGraveyard
                     | TurnEvent::RedNoncombatDamage
+                    | TurnEvent::EnergyPaid
                     | TurnEvent::Dilemmas
                     | TurnEvent::ReturnedToHand
                     | TurnEvent::PlayedFromExile
@@ -100,7 +101,7 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
         (TurnEvent::DamageTaken, TurnWho::You, _, n) => StaticCond::YouDamageThisTurn(n),
         (TurnEvent::DamageTaken, _, _, n) => StaticCond::OpponentDamageThisTurn(n),
         (TurnEvent::CombatDamageTaken, ..) => unreachable!("only a player's, as an `Or`"),
-        (TurnEvent::RedNoncombatDamage | TurnEvent::Dilemmas, ..) => {
+        (TurnEvent::RedNoncombatDamage | TurnEvent::EnergyPaid | TurnEvent::Dilemmas, ..) => {
             unreachable!("only as a tally")
         }
         (
@@ -1723,6 +1724,9 @@ impl Decompiler<'_> {
             if let CoreEffect::Instead { cond, base, alt } = e {
                 let cond_ast = match cond {
                     antikythera_core::card::EffectCond::Kicked => crate::ast::InsteadCond::Kicked,
+                    antikythera_core::card::EffectCond::WonClash => {
+                        crate::ast::InsteadCond::WonClash
+                    }
                     antikythera_core::card::EffectCond::Static(i) => {
                         crate::ast::InsteadCond::Static(self.static_cond(self.pool.condition(*i)))
                     }
@@ -4273,6 +4277,7 @@ impl Decompiler<'_> {
                         }
                         antikythera_core::card::EffectCond::Did => Effect::IfYouDo(Vec::new()),
                         antikythera_core::card::EffectCond::Kicked
+                        | antikythera_core::card::EffectCond::WonClash
                         | antikythera_core::card::EffectCond::DamageSource(_) => {
                             unreachable!("`either` compiles no kicker or damage-source check")
                         }
@@ -4973,6 +4978,7 @@ impl Decompiler<'_> {
             CoreAffects::Targets(a, u8::MAX) => Affects::Target(usize::from(*a)),
             CoreAffects::Targets(a, n) => Affects::Targets(usize::from(*a), usize::from(*n)),
             CoreAffects::OtherThanTarget(f, i) => Affects::OtherThanTarget(self.filter(f), *i),
+            CoreAffects::TargetAndGroup(t, g) => Affects::TargetAnd(*t, *g),
             CoreAffects::Chosen(f) => Affects::Chosen(self.filter(f)),
             CoreAffects::DamagedThisWay => Affects::DamagedThisWay,
             CoreAffects::PermanentsDamagedThisWay => Affects::DamagedByThis,

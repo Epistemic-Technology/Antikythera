@@ -5359,6 +5359,9 @@ pub enum Tally {
     /// "red sources you controlled dealt 4 or more noncombat damage this
     /// turn" (in damage).
     RedNoncombatDamage,
+    /// "you've paid or lost four or more {E} this turn" (in counters;
+    /// Izzet Generatorium).
+    EnergyPaid,
     /// "dilemmas you've faced this turn".
     Dilemmas,
     /// "a permanent was returned to your hand from the battlefield this
@@ -5399,7 +5402,8 @@ pub enum Tally {
 }
 
 impl Tally {
-    pub const ALL: [Tally; 26] = [
+    pub const ALL: [Tally; 27] = [
+        Tally::EnergyPaid,
         Tally::PlayedFromExile,
         Tally::DamagedByCreatures,
         Tally::CreatureSpellCountered,
@@ -5524,6 +5528,7 @@ impl Tally {
                 "this",
                 "turn",
             ],
+            Tally::EnergyPaid => &["energy", "paid", "or", "lost", "this", "turn"],
             Tally::RedNoncombatDamage => &[
                 "noncombat",
                 "damage",
@@ -5567,6 +5572,7 @@ impl Tally {
             Tally::LibraryToGraveyard => TurnCount::of(E::LibraryToGraveyard, W::You),
             Tally::ArtifactsToGraveyards => TurnCount::of(E::ArtifactToGraveyard, W::Anyone),
             Tally::RedNoncombatDamage => TurnCount::of(E::RedNoncombatDamage, W::You),
+            Tally::EnergyPaid => TurnCount::of(E::EnergyPaid, W::You),
             Tally::Dilemmas => TurnCount::of(E::Dilemmas, W::You),
             Tally::ReturnedToHand | Tally::PutIntoHand => TurnCount::of(E::ReturnedToHand, W::You),
             Tally::OpponentsLifeLost => TurnCount::of(E::LifeLost, W::Opponents),
@@ -6922,6 +6928,9 @@ pub enum InsteadCond {
     /// `if it was kicked, ... instead`: the same, printed "If it was
     /// kicked" (Desolation Giant's enters trigger, Cinderclasm).
     KickedIt,
+    /// `clash ...; if you win, ... instead`: "If you win, ... instead."
+    /// (Whirlpool Whelm, CR 701.23): the clash before it was won.
+    WonClash,
     Static(StaticCond),
     /// `target 1 is Human` ("it's a Human"), `that target 1 is Human`
     /// ("that creature is a Human"): the target as it resolves.
@@ -7472,6 +7481,10 @@ pub enum Affects {
     Target(usize),
     /// `that target 1`: the same target named again, "that creature".
     ThatTarget(usize),
+    /// `target creature and each other creature that shares color with
+    /// target 1` (Wojek Apothecary's radiance): the target and the effect
+    /// group (`Recipient::TargetAnd`), a shield for each.
+    TargetAnd(usize, u16),
     /// `up to 2 target creature`: several targets, each locked by an
     /// effect of its own.
     Targets(usize, usize),

@@ -4208,6 +4208,18 @@ impl P {
                 self.pos += 8;
                 self.player_static(antikythera_core::card::PlayerStaticKind::ExileInsteadOfLosing)
             }
+            // "If you would lose the game, instead shuffle your hand, your
+            // graveyard, and all permanents you own into your library, then
+            // draw seven cards and your life total becomes 20." (Lich's
+            // Mirror).
+            "lose"
+                if self.at_words(&[
+                    "lose", "game", "instead", "shuffle", "all", "and", "restart",
+                ]) =>
+            {
+                self.pos += 7;
+                self.player_static(antikythera_core::card::PlayerStaticKind::ShuffleInsteadOfLosing)
+            }
             // "This Equipment can be attached only to a creature with
             // toughness 4 or greater." (Gate Smasher; CR 301.5c).
             "attached" if self.at_words(&["attached", "only", "to"]) => {
@@ -4630,6 +4642,12 @@ impl P {
             "you" if self.at_words(&["you", "get", "counters", "plus", "one"]) => {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::GetCountersPlusOne)
+            }
+            // "If you would get one or more {E}, you get that many plus one
+            // {E} instead." (Izzet Generatorium).
+            "you" if self.at_words(&["you", "get", "energy", "plus", "one"]) => {
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::EnergyPlusOne)
             }
             // "You may look at an additional two cards each time you
             // surveil." (Enhanced Surveillance).
@@ -16029,10 +16047,12 @@ impl P {
         // "If you win, ..." after "clash with an opponent" (CR 701.23).
         if self.at_words(&["if", "you", "win"]) && self.peek_at(3) == Some(&Tok::Comma) {
             self.pos += 4;
-            let saved = self.subject.take();
-            let s = self.sentence()?;
-            self.subject = saved;
-            return Ok(Effect::IfWonClash(vec![s]));
+            // "If you win, you may put that creature on top of its owner's
+            // library instead." (Whirlpool Whelm).
+            return match self.instead_body(InsteadCond::WonClash)? {
+                Ok(e) => Ok(e),
+                Err(s) => Ok(Effect::IfWonClash(vec![s])),
+            };
         }
         // `if target attacking creature token is of chosen type, ...`: a
         // check that declares its target (A Killer Among Us).
@@ -17061,6 +17081,15 @@ impl P {
                 })
             }
             "gain" | "gains" => {
+                // "If that player or that planeswalker's controller would gain
+                // life this turn, that player gains no life instead." (Flames
+                // of the Blood Hand).
+                if self.eat_words(&["no", "life", "this", "turn"]) {
+                    return Ok(Effect::PlayerRule {
+                        who: subject,
+                        kind: antikythera_core::card::PlayerRuleKind::GainsNoLife,
+                    });
+                }
                 if self.at_word("control") {
                     self.pos += 1;
                     self.expect_word("of")?;
@@ -33305,6 +33334,11 @@ impl P {
                     f.status.attacking_alone = true;
                     self.pos += 3;
                 }
+                // "that's attacking a battle" (Rampaging Geoderm).
+                "that's" if self.at_words(&["that's", "attacking", "battle"]) => {
+                    f.status.attacking_battle = true;
+                    self.pos += 3;
+                }
                 // "that's attacking you or a planeswalker you control".
                 "that's"
                     if self.at_words(&[
@@ -34935,6 +34969,7 @@ impl P {
             return match self.recipient()? {
                 Recipient::Target(i) => Ok(Affects::Target(i)),
                 Recipient::ThatTarget(i) => Ok(Affects::ThatTarget(i)),
+                Recipient::TargetAnd(t, g) => Ok(Affects::TargetAnd(t, g)),
                 _ => self.fail("expected a target".to_string()),
             };
         }
@@ -39863,6 +39898,26 @@ impl P {
                 except_first,
                 target: None,
             });
+        }
+        // "If a card that has a cycling ability would be put into your
+        // graveyard from anywhere and it wasn't cycled" (Abandoned
+        // Sarcophagus): the replacement's controller's cards.
+        if self.eat_words(&[
+            "card",
+            "with",
+            "cycling",
+            "put",
+            "into",
+            "your",
+            "graveyard",
+            "not",
+            "cycled",
+        ]) {
+            let mut f = Filter::default();
+            f.status.has_cycling = true;
+            f.status.you_own = true;
+            f.status.not_cycled = true;
+            return Ok(Replaces::FilteredToGraveyard(f));
         }
         // "If an instant or sorcery card would be put into a graveyard
         // from anywhere".

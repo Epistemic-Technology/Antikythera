@@ -697,7 +697,11 @@ open faults are in `KNOWN-ISSUES.md`.
   Forbidden Crypt; Hullbreacher (an opponent's draw); Alms Collector (an
   opponent's draw); Reed Richards, Smartest Man; River Song; Unpredictable
   Cyclone; Abundance (a reveal-until, optional); Zur's Weirding (any player);
-  Urabrask, Heretic Praetor; Uba Mask; Shared Fate.
+  Urabrask, Heretic Praetor; Uba Mask; Shared Fate. For another player's
+  draw, `Replacement::DrawEffects` runs its effects with the replacement's
+  controller as `ctx.controller` and doesn't set the drawing player as
+  `trigger_player`, so "that player exiles" has no player to read; Uba Mask
+  also needs a per-turn play permission for the cards it exiled.
 - **Prevention with a variable amount or a branch on the source.** [10] An
   amount of damage prevented that comes from a count (age counters), "prevent
   half" or "all but 1" of the damage, a branch on what the source is, and
@@ -707,15 +711,18 @@ open faults are in `KNOWN-ISSUES.md`.
   Reverberation (redirected to the source's controller); Cover of Winter (age
   counters); Hyperion, Supreme Hero (half or all but 1); Dark Sphere (half or
   all but 1).
-- **Replacements on events the engine does not replace yet.** [8] Each card
+- **Replacements on events the engine does not replace yet.** [6] Each card
   replaces one event of its own. About 30 further replacement cards, not
   named, also each need a replaced event or an outcome of their own. Cards:
-  Izzet Generatorium (getting energy, "that many plus one", and a turn record
-  of energy paid or lost for its "four or more {E}" activation condition);
-  Melira, the Living Cure (getting
-  poison counters); Retriever Phoenix (learn, from the graveyard); Aven
-  Mindcensor (searches); Lich's Mirror (losing the game, replaced by shuffling
-  hand, graveyard and permanents into the library); Bewitching Leechcraft
+  Melira, the Living Cure (getting poison counters: a player static like
+  `PlayerStaticKind::EnergyPlusOne` in `add_poison_by` would do, with a
+  this-turn `PlayerRuleKind` for "can't get additional poison counters";
+  its second ability needs "Choose another target creature or artifact.
+  When it's put into a graveyard this turn, return that card ... under its
+  owner's control", a delayed trigger like Saffi Eriksdotter's
+  `DiesToYourGraveyard` over any graveyard and artifacts, worded with
+  "it's"); Retriever Phoenix (learn, from the graveyard); Aven
+  Mindcensor (searches); Bewitching Leechcraft
   (untapping);
   Biomancer's Familiar ("the next time target creature adapts"); Plague Drone
   (life gained becomes life lost).
@@ -742,48 +749,36 @@ open faults are in `KNOWN-ISSUES.md`.
   Bilbo, Fellow Conspirator (a named token); Fisher's Talent (a named token);
   Primal Vigor (any player's tokens); Jinnie Fay, Jetmir's Second (optional,
   one of two other kinds); Crafty Cutpurse ("is created under your control
-  instead").
+  instead": a controller change on `Proposed` token creation, which must
+  come before the other token replacements the new controller's effects
+  then apply, CR 616.1; today's fixed order would get that wrong).
 - **A count of what was paid or sacrificed as the permanent entered.** [5] "As
   this enters, sacrifice any number of" creatures or lands, or pay life as it
   enters, with the count used by the card. Cards: Wood Elemental; Dracoplasm;
   Gluttonous Hellkite; Phyrexian Processor (life paid); Nameless Race (life
   paid).
-- **Graveyard destination replacements with new filters or outcomes.** [5]
+- **Graveyard destination replacements with new filters or outcomes.** [3]
   One replacement over permanents, spells and cards going to a graveyard from
   anywhere, filtered to black or red (Sanctifier en-Vec); a void counter
-  (Dauthi Voidwalker); working from the graveyard (Dearly Departed: `candidates` in
-  `engine/replace.rs` scans battlefield permanents and created effects only, not
-  graveyard cards). Cards:
-  Abandoned Sarcophagus; Sanctifier en-Vec; Dauthi
-  Voidwalker; Kumano Faces Kakkazan // Etching of Kumano; Dearly Departed.
-- **Prevention shields on groups and new targets.** [4] A radiance group
-  sharing a color (Wojek Apothecary), "player, planeswalker, or Sliver
-  creature" (Cautery Sliver), one-shot shields for players (Ria Ivor, Bane of
-  Bladehold). Cards: Wojek Apothecary; Cautery Sliver; Cover of Winter; Ria
-  Ivor, Bane of Bladehold.
-- **"Instead" in new settings.** [4] Over divided targets or a revolt
-  (Shatterskull Smashing, Fatal Push); after a clash (Whirlpool Whelm:
-  `if you win, ...` wraps only effects, so "you may put that creature on top
-  of its owner's library instead" needs a won-clash `EffectCond` for
-  `Effect::Instead`); with an attacked battle (Rampaging Geoderm: `attacking
-  battle` renders "an attacking battle"; it needs an "attacking a battle"
-  status of the creature itself). Cards: Shatterskull Smashing //
-  Shatterskull, the Hammer Pass; Fatal Push; Whirlpool Whelm; Rampaging
-  Geoderm.
-- **Damage replaced by effects or redirected.** [3] Includes a redirection
+  (Dauthi Voidwalker). Cards: Sanctifier en-Vec; Dauthi Voidwalker; Kumano
+  Faces Kakkazan // Etching of Kumano.
+- **Prevention shields on groups and new targets.** [3] "Player,
+  planeswalker, or Sliver creature" (Cautery Sliver), one-shot shields for
+  players (Ria Ivor, Bane of Bladehold). Cards: Cautery Sliver; Cover of
+  Winter; Ria Ivor, Bane of Bladehold.
+- **"Instead" in new settings.** [2] Over divided targets or a revolt
+  (Shatterskull Smashing, Fatal Push). Cards: Shatterskull Smashing //
+  Shatterskull, the Hammer Pass; Fatal Push.
+- **Damage replaced by effects or redirected.** [2] Includes a redirection
   that lasts until your next turn to a creature chosen as the Saga chapter
-  resolves (Ascent of the Worthy), and Flames of the Blood Hand's created
-  "if that player or that planeswalker's controller would gain life this
-  turn, that player gains no life instead" (a created life-gain replacement
-  locked to the target or its controller). Cards: Ascent of the Worthy; Sokrates, Athenian
-  Teacher; Flames of the Blood Hand.
+  resolves (Ascent of the Worthy). Cards: Ascent of the Worthy; Sokrates,
+  Athenian Teacher.
 - **As-enters exiles from graveyards with links.** [3] Cards exiled from
   graveyards as the permanent enters, linked to its other abilities. Cards:
   Living Lore; Sutured Ghoul; Dermotaxi.
-- **Optional replacements on a static or a group.** [3] A "you may ...
+- **Optional replacements on a static or a group.** [2] A "you may ...
   instead" on a static replacement or one that covers a group, including the
-  choice between two tokens. Cards: Pulmonic Sliver; Abundance; Jinnie Fay,
-  Jetmir's Second.
+  choice between two tokens. Cards: Abundance; Jinnie Fay, Jetmir's Second.
 - **A replacement on where a spell goes after it is cast or resolves.** [3]
   Cards: Quintorius, Loremaster (a spell cast from exile is put elsewhere
   afterwards); Feather, the Redeemed (exile a spell as it resolves); Soulfire
@@ -794,18 +789,23 @@ open faults are in `KNOWN-ISSUES.md`.
   parse the list); "that much damage minus 1" from a spell, for which there is
   no "a spell" damage source. Cards: Benevolent Unicorn ("minus 1" from a
   spell).
-- **"Would die" replaced by the top or bottom of the library.** [1] Includes
-  the optional "you may put it on top instead" of its owner's library. Cards:
-  Pulmonic Sliver.
 - **Damage that "can't be prevented or dealt instead".** [1] Damage immune to
   both prevention and redirection. Cards: Lava Burst.
 - **A chosen planeswalker type and a loyalty-damage replacement.** [1] Cards:
   Deification.
 - **A type granted by an entering replacement.** [1] "Each other creature
   you control enters with ... and as a Mutant in addition to its other types"
-  needs an `Enter` type addition kept as a characteristic. Cards: Master
-  Biomancer.
-- **A granted leave replacement.** [1] Cards: Elemental Expressionist.
+  needs an `Enter` type addition kept as a characteristic. A model: Tomb of
+  Aclazotz's `grave_cast_spells` subtype, pushed as a permanent
+  `Modification::AddSubtype` effect after the permanent enters
+  (`engine/casting.rs`, `added_type`). Cards: Master Biomancer.
+- **A granted leave replacement.** [1] "Until end of turn, it gains 'If
+  this creature would leave the battlefield, exile it instead ...' and 'When
+  this creature is put into exile, create ...'", each instance triggering
+  separately. `Effect::ExileOnLeave` sets `OBJ_EXILE_ON_LEAVE`, a mark with
+  no duration; this needs one that ends at end of turn, the granted
+  triggered ability until end of turn, and a render joining the two quoted
+  grants. Cards: Elemental Expressionist.
 
 ## Continuous effects and characteristics
 
@@ -1354,8 +1354,6 @@ open faults are in `KNOWN-ISSUES.md`.
   keyed on which player is the monarch. Cards: Azure Fleet Admiral.
 - **A count of the times this creature has attacked this turn.** [1] Cards:
   Moraug, Fury of Akoum.
-- **A condition that a creature is attacking a battle.** [1] "If it's
-  attacking a battle." Cards: Rampaging Geoderm.
 - **"Can't be blocked except by three or more creatures" with a counter
   replacement.** [1] The card also replaces a countered spell's fate. Cards:
   Guile.
@@ -1598,10 +1596,9 @@ open faults are in `KNOWN-ISSUES.md`.
   player during that player's next turn." Cards: Emrakul, the
   Promised End; Opposition Agent; Word of Command; Cruel Entertainment; Aeon
   Engine.
-- **Life-total rules.** [5] Life total "can't change"; a floor of 1; "would
-  lose the game" replaced; highest life wins. Cards: Teferi's Protection
-  ("can't change"); Perch Protection ("can't change"); Ali from Cairo (a floor
-  of 1); Lich's Mirror ("would lose the game" replaced); Celestial Convergence
+- **Life-total rules.** [4] Life total "can't change"; a floor of 1; highest
+  life wins. Cards: Teferi's Protection ("can't change"); Perch Protection
+  ("can't change"); Ali from Cairo (a floor of 1); Celestial Convergence
   (highest life wins).
 - **Win, loss and life one-offs.** [4] Each needs a rule of its own; which one
   is recorded only for Lolth, Spider Queen. Cards: Sigarda's Splendor; Lolth,

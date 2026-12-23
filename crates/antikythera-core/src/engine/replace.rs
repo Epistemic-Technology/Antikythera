@@ -274,6 +274,10 @@ impl GameState {
         if self.replacement_sources > 0 || !self.replacements.is_empty() {
             return true;
         }
+        // A replacement working from a graveyard (Dearly Departed).
+        if self.graveyard_static_cards > 0 {
+            return true;
+        }
         // A "would die" effect of a permanent leaving in the same batch
         // (`candidates`).
         if self.lookback.is_some()
@@ -904,6 +908,47 @@ impl GameState {
                 }
             }
         }
+        // "As long as this creature is in your graveyard, ..." (Dearly
+        // Departed; CR 113.6b): a card's replacement ability whose
+        // condition asks for the graveyard works there, its owner's.
+        if self.graveyard_static_cards > 0 {
+            for p in 0..self.num_players() {
+                let p = PlayerId(u8::try_from(p).unwrap_or(0));
+                for id in &self.player(p).graveyard {
+                    let o = &self.objects[*id];
+                    if !self.pool.get(o.def).graveyard_statics {
+                        continue;
+                    }
+                    let Some(c) = self.characteristics(*id) else {
+                        continue;
+                    };
+                    for ability in c.abilities.iter().copied() {
+                        let AbilityDef::Replacement(r) = self.pool.ability(ability) else {
+                            continue;
+                        };
+                        if r.condition.is_none() {
+                            continue;
+                        }
+                        let key = Key::Ability {
+                            source: *id,
+                            ability,
+                        };
+                        if applied.contains(&key) {
+                            continue;
+                        }
+                        if self.applies(r, ev, *id, o.owner, Lock::default()) {
+                            out.push(Candidate {
+                                key,
+                                def: o.def,
+                                source: *id,
+                                controller: o.owner,
+                                ability: r.clone(),
+                            });
+                        }
+                    }
+                }
+            }
+        }
         // CR 603.10a, 616.1: permanents leaving the battlefield at once
         // leave as one event, so a "would die" effect of one that has
         // already gone in this batch still applies to the others
@@ -1315,6 +1360,10 @@ impl GameState {
                         Some(source),
                         Some(controller),
                     )
+                    // "a card that has a cycling ability ... and it wasn't
+                    // cycled" (Abandoned Sarcophagus).
+                    && (!filter.status.you_own || o.owner == controller)
+                    && (!filter.status.any() || self.status_ok(filter, *obj))
             }),
             (
                 Replaces::PlusCounters { on, you, modular },
@@ -1636,6 +1685,7 @@ impl GameState {
             },
             Affects::Target(_)
             | Affects::Targets(..)
+            | Affects::TargetAndGroup(..)
             | Affects::DamagedThisWay
             | Affects::PermanentsDamagedThisWay => locked == Some(target),
             Affects::TriggerPlayerAnd => {
@@ -1676,6 +1726,7 @@ impl GameState {
             | Affects::PlayersAnd(f) => self.source_matches(f, src, source, controller),
             Affects::Target(_)
             | Affects::Targets(..)
+            | Affects::TargetAndGroup(..)
             | Affects::DamagedThisWay
             | Affects::PermanentsDamagedThisWay => locked == Some(Target::Object(src)),
             Affects::OtherThanTarget(f, _) => {
@@ -3965,29 +4016,62 @@ impl GameState {
         if self.player_static_sources == 0 {
             return false;
         }
-        let Some(src) = self
+        let Some((src, kind)) = self
             .player_statics_of()
             .find(|(who, kind, src)| {
                 *who == p
-                    && *kind == crate::card::PlayerStaticKind::ExileInsteadOfLosing
+                    && matches!(
+                        kind,
+                        crate::card::PlayerStaticKind::ExileInsteadOfLosing
+                            | crate::card::PlayerStaticKind::ShuffleInsteadOfLosing
+                    )
                     && self
                         .objects
                         .get(*src)
                         .is_some_and(|o| o.zone == Zone::Battlefield)
             })
-            .map(|(_, _, src)| src)
+            .map(|(_, kind, src)| (src, kind))
         else {
             return false;
         };
-        self.move_object(src, Zone::Exile, true);
-        let (life, goal) = (self.player(p).life, self.starting_life);
+        let goal = if kind == crate::card::PlayerStaticKind::ShuffleInsteadOfLosing {
+            // Lich's Mirror: the hand, the graveyard, and every permanent
+            // the player owns (tokens too, which then cease to exist),
+            // whoever controls it; then seven cards and a life total of
+            // 20, gained or lost (CR 119.5). Spells and exiled cards stay.
+            let mut cards: Vec<ObjId> = self.player(p).hand.to_vec();
+            cards.extend(self.player(p).graveyard.iter().copied());
+            cards.extend(
+                self.battlefield
+                    .iter()
+                    .copied()
+                    .filter(|id| self.objects[*id].owner == p),
+            );
+            for id in cards {
+                if self.objects.get(id).is_some_and(|o| o.owner == p) {
+                    self.move_object(id, Zone::Library, true);
+                }
+            }
+            self.shuffle_library(p);
+            // CR 704.5b: the draw that brought it here is dealt with.
+            self.player_mut(p).drew_from_empty_library = false;
+            self.draw_n(p, 7);
+            20
+        } else {
+            self.move_object(src, Zone::Exile, true);
+            self.starting_life
+        };
+        let life = self.player(p).life;
         if life < goal {
             self.gain_life(p, (goal - life).unsigned_abs());
         } else if life > goal {
             self.lose_life(p, (life - goal).unsigned_abs());
         }
-        // CR 704.5b: the draw from an empty library has been dealt with.
-        self.player_mut(p).drew_from_empty_library = false;
+        // CR 704.5b: the draw from an empty library has been dealt with
+        // (Lich's Mirror's own seven draws, made after, still count).
+        if kind == crate::card::PlayerStaticKind::ExileInsteadOfLosing {
+            self.player_mut(p).drew_from_empty_library = false;
+        }
         true
     }
 

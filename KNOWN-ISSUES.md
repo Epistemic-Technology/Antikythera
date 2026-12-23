@@ -16,8 +16,8 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 185 |
-| 3. The engine chooses for the player | 48 |
+| 2. Wrong in a specific interaction | 186 |
+| 3. The engine chooses for the player | 50 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 131 |
@@ -957,6 +957,20 @@ hand first.
 - **Counter doubling and halving are applied in a fixed order.** Vorinclex,
   Monstrous Raider's doubling and an opponent's halving on the same event: CR
   616.1 lets the affected player choose the order.
+- **Abandoned Sarcophagus exiles a permanent that lost cycling.** Its
+  replacement reads the printed card (`StatusQuals::has_cycling` judges the
+  definition), so a nontoken permanent that lost its abilities on the
+  battlefield is exiled; its rulings send it to the graveyard.
+- **Lich's Mirror always shuffles away a creature dying in the same check.**
+  When its player would lose the game as a creature they own would be put
+  into a graveyard by the same check of state-based actions, the loss is
+  replaced first and the creature is shuffled into the library; its rulings
+  let the creature's controller choose which happens (`lose_instead`).
+- **One more energy is added after doubling, not before.** Izzet
+  Generatorium's (and Winding Constrictor's) "that many plus one" applies
+  after "twice that many" from the player giving the counters (Innkeeper's
+  Talent), never the order the affected player would choose (CR 616.1;
+  `player_energy_plus`).
 
 ### Copying
 

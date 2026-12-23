@@ -1,0 +1,6 @@
+card "Whirlpool Whelm" {
+  oracle_id 7f527852-bf7d-43a3-be0b-784c73ed88aa
+  cost {1}{U}
+  type Instant
+  spell: clash then return target creature to hand; if you win, you may put that target 1 on top of library instead
+}

@@ -1,0 +1,7 @@
+card "Wojek Apothecary" {
+  oracle_id 23ea480c-99e3-4cbf-8d24-9ea92230f57b
+  cost {2}{W}{W}
+  type Creature — Human Cleric
+  pt 1/1
+  label "Radiance" activated {T}: prevent next 1 damage to target creature and each other creature that shares color with target 1 this turn
+}

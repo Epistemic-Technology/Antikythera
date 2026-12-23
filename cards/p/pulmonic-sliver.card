@@ -1,0 +1,8 @@
+card "Pulmonic Sliver" {
+  oracle_id f578465d-f3a5-48da-bcab-cffbbdd88be8
+  cost {3}{W}{W}
+  type Creature — Sliver
+  pt 3/3
+  static all Sliver creature: has flying
+  static all Sliver: has ability { replace this put into a graveyard: may library top }
+}

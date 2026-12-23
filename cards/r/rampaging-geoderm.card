@@ -1,0 +1,8 @@
+card "Rampaging Geoderm" {
+  oracle_id e536e0d2-7117-4ca8-bdb4-e7dd380113c6
+  cost {2}{R}{G}
+  type Creature — Dinosaur Beast
+  pt 3/3
+  keywords trample, haste
+  triggered whenever you attack: target attacking creature gets +1/+1 until end of turn; if target 1 is creature that's attacking battle, put 1 +1/+1 counter on target 1 instead
+}

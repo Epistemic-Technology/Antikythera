@@ -1,0 +1,7 @@
+card "Izzet Generatorium" {
+  oracle_id 6a618c4a-e604-4dce-a078-755fd35ac5d9
+  cost {U}{R}
+  type Artifact
+  you get energy plus one
+  activated {T}, if 4 energy paid or lost this turn: draw 1 card
+}

@@ -736,6 +736,7 @@ impl GameState {
             graveyard_static_cards: 0,
             exile_works_cards: 0,
             dredge_cards: 0,
+            cycling_now: None,
             pick_cost_cards: 0,
             enters_choice_cards: 0,
             own_graveyard_replacers: 0,

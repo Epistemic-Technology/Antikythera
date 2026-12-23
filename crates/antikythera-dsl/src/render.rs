@@ -255,6 +255,10 @@ fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
             "dilemma you've faced this turn",
             "dilemmas you've faced this turn",
         ),
+        Tally::EnergyPaid => (
+            "{E} you've paid or lost this turn",
+            "{E} you've paid or lost this turn",
+        ),
         Tally::RedNoncombatDamage => (
             "noncombat damage red sources you controlled dealt this turn",
             "noncombat damage red sources you controlled dealt this turn",
@@ -407,6 +411,9 @@ fn tally_cond(t: crate::ast::Tally, n: u32) -> String {
         // Damage in digits (CR 120): "dealt 4 or more noncombat damage".
         Tally::RedNoncombatDamage => {
             format!("red sources you controlled dealt {n} or more noncombat damage this turn")
+        }
+        Tally::EnergyPaid => {
+            format!("you've paid or lost {} or more {{E}} this turn", number_word(n))
         }
     }
 }
@@ -6541,6 +6548,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if f.status.attacking_alone {
         s.push_str(" that's attacking alone");
+    }
+    if f.status.attacking_battle {
+        s.push_str(" that's attacking a battle");
     }
     if f.status.attacking_you {
         s.push_str(" that's attacking you or a planeswalker you control");
@@ -28371,6 +28381,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let cond = match cond {
                 InsteadCond::Kicked => kicked_text(ctx.card),
                 InsteadCond::KickedIt => "it was kicked".to_string(),
+                InsteadCond::WonClash => "you win".to_string(),
                 InsteadCond::Target { filter, .. } if that_target => {
                     let p = target_predicate(filter, ctx.card);
                     let p = if filter.and_or {
@@ -30199,6 +30210,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ),
             )
         }
+        // "If that player or that planeswalker's controller would gain life
+        // this turn, that player gains no life instead." (Flames of the
+        // Blood Hand).
+        Effect::PlayerRule {
+            who,
+            kind: antikythera_core::card::PlayerRuleKind::GainsNoLife,
+        } => {
+            let s = ctx.subj(*who);
+            let who_text = if s == "that player or planeswalker" || s == "it" || s.starts_with("that player or") {
+                "that player or that planeswalker's controller".to_string()
+            } else {
+                s
+            };
+            Clause::imperative(format!(
+                "if {who_text} would gain life this turn, that player gains no life instead"
+            ))
+        }
         Effect::PlayerRule {
             who,
             kind: antikythera_core::card::PlayerRuleKind::CantGainLifeForGame,
@@ -30309,6 +30337,7 @@ fn instead_cond_phrase(cond: &crate::ast::InsteadCond, ctx: &Ctx) -> String {
     match cond {
         InsteadCond::Kicked => kicked_text(ctx.card),
         InsteadCond::KickedIt => "it was kicked".to_string(),
+        InsteadCond::WonClash => "you win".to_string(),
         InsteadCond::Static(c) => static_cond_text(c, ctx.card),
         InsteadCond::ThisWay(c) => this_way_text(c, ctx.card),
         InsteadCond::Target { filter, .. } => format!("it's {}", filter_a(filter, ctx.card)),
@@ -30950,6 +30979,21 @@ fn target_predicate(f: &Filter, card: &Card) -> String {
     {
         return "historic".to_string();
     }
+    // "If it's attacking a battle" (Rampaging Geoderm).
+    if f.types.iter().all(|t| *t == CardType::Creature)
+        && f.status.attacking_battle
+        && (Filter {
+            types: Vec::new(),
+            status: antikythera_core::card::StatusQuals::default(),
+            ..f.clone()
+        }) == Filter::default()
+        && (antikythera_core::card::StatusQuals {
+            attacking_battle: false,
+            ..f.status
+        }) == antikythera_core::card::StatusQuals::default()
+    {
+        return "attacking a battle".to_string();
+    }
     // "If that creature is attacking" (Sweep Away).
     if f.types.iter().all(|t| *t == CardType::Creature)
         && (f.attacking || f.blocking)
@@ -31189,6 +31233,11 @@ fn card_grant_text(
     }
     if let Granted::Cast(r) = grant {
         let mut s = format!("you may {}.", grave_rider_text(filter, r, card));
+        // "You may cast spells that have a cycling ability from your
+        // graveyard." (Abandoned Sarcophagus).
+        if filter.cycling_ability {
+            s = s.replacen(" with a cycling ability", " that have a cycling ability", 1);
+        }
         // "You may cast instant and sorcery spells from your graveyard. If
         // a spell cast this way would be put into your graveyard, exile it
         // instead." (Jaya Ballard's emblem).
@@ -35621,6 +35670,7 @@ fn affects_to(a: &Affects, ctx: &mut Ctx) -> String {
         Affects::Target(i) => ctx.obj(Recipient::Target(*i)),
         Affects::ThatTarget(i) => ctx.obj(Recipient::ThatTarget(*i)),
         Affects::Targets(a, n) => ctx.obj(Recipient::Targets(*a, *n)),
+        Affects::TargetAnd(t, g) => ctx.target_and(*t, *g),
         Affects::OtherThanTarget(f, i) => format!(
             "{} other than {}",
             filter_phrase(f, ctx.card, true),
@@ -37084,6 +37134,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 with_article(kind)
             )
         }
+        (Replaces::FilteredToGraveyard(f), Outcome::Instead(antikythera_core::state::Zone::Exile))
+            if f.status.not_cycled =>
+        {
+            "If a card that has a cycling ability would be put into your graveyard from anywhere and it wasn't cycled, exile it instead.".to_string()
+        }
         (Replaces::FilteredToGraveyard(f), outcome) => {
             let instead = match outcome {
                 Outcome::Instead(antikythera_core::state::Zone::Exile) => "exile it instead",
@@ -37273,6 +37328,13 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 "If one or more {c}tokens would be created under your control, {desc} are created instead."
             )
         }
+        // "If this permanent would be put into a graveyard, you may put it
+        // on top of its owner's library instead." (Pulmonic Sliver's
+        // granted ability: a permanent's, so on the battlefield only).
+        (Replaces::ThisToGraveyard, Outcome::IntoLibrary { top: true }) if r.may => format!(
+            "If {} would be put into a graveyard, you may put it on top of its owner's library instead.",
+            this_ref(ctx.card)
+        ),
         // The card names itself: the ability works in every zone, where it
         // isn't "this creature" (CR 113.6b).
         (Replaces::ThisToGraveyard, Outcome::ShuffleIntoLibrary) => {
@@ -37723,7 +37785,19 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             // "As long as an opponent lost life this turn, each other
             // Vampire you control enters with an additional +1/+1 counter
             // on it." (Vampire Socialite): the replacement's condition.
+            // "As long as this creature is in your graveyard, ..." (Dearly
+            // Departed): a creature card names itself so.
             match &r.cond {
+                Some(cond)
+                    if !this_turn
+                        && **cond == StaticCond::SourceInGraveyard
+                        && ctx.card.types.contains(&CardType::Creature) =>
+                {
+                    format!(
+                        "As long as this creature is in your graveyard, {}",
+                        lowercase_first(&text)
+                    )
+                }
                 Some(cond) if !this_turn => format!(
                     "As long as {}, {}",
                     static_cond_text(cond, ctx.card),
@@ -48431,6 +48505,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     number_word(*n)
                 ),
                 K::GetCountersPlusOne => "if you would get one or more counters, you get that many plus one of each of those kinds of counters instead".to_string(),
+                K::EnergyPlusOne => "if you would get one or more {E}, you get that many plus one {E} instead".to_string(),
                 K::ForetellCheaperAnyTurn => "foretelling cards from your hand costs {1} less and can be done on any player's turn".to_string(),
                 K::ProtectionFromOpponents => {
                     "you have protection from each of your opponents".to_string()
@@ -48557,6 +48632,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "you can't win the game and your opponents can't lose the game".to_string()
                 }
                 K::LifeCantChange => "your life total can't change".to_string(),
+                K::ShuffleInsteadOfLosing => "if you would lose the game, instead shuffle your hand, your graveyard, and all permanents you own into your library, then draw seven cards and your life total becomes 20".to_string(),
                 K::ExileInsteadOfLosing => format!(
                     "if you would lose the game, instead exile {} and your life total becomes equal to your starting life total",
                     lowercase_first(&this_ref(card))

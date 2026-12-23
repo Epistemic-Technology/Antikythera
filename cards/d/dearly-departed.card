@@ -1,0 +1,8 @@
+card "Dearly Departed" {
+  oracle_id 539be0f3-0863-4d44-87ee-5912dd003475
+  cost {4}{W}{W}
+  type Creature — Spirit
+  pt 5/5
+  keywords flying
+  replace each Human creature you control enters aslongas this in graveyard: with 1 +1/+1 counter
+}
