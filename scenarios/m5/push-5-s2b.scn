@@ -297,3 +297,16 @@ scenario "Essence of the Wild: a Clone copying nothing, is still Essence" {
   assert pt newest A "Essence of the Wild" 6 6
   assert counters newest A "Essence of the Wild" +1/+1 0
 }
+
+# A creature another player took counts in its new controller's party: the
+# control change is settled before the party is counted (stale entry).
+scenario "Archpriest of Iona: a taken Wizard joins the party" {
+  battlefield A: "Archpriest of Iona", 3 "Mountain"
+  battlefield B: "Goblin Electromancer"
+  hand A: "Act of Treason"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Act of Treason" targeting "Goblin Electromancer"
+  turn 2 A: wait
+  turn 2 A: check power "Archpriest of Iona" 2
+  run_to turn 2 end
+}

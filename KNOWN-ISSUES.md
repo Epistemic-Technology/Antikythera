@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 118 |
+| 2. Wrong in a specific interaction | 117 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -385,9 +385,6 @@ touch the most played cards come first.
   abilities.** It is modelled as the Equipment's own `TriggerAgain` on the
   equipped creature (as Wizard's Staff is), so a creature that loses all
   abilities still has its death triggers doubled while equipped.
-- **Party in a static ignores a control change being applied.** Archpriest of
-  Iona and Ravager's Mace read controllers from the object, not from a layer-2
-  change in the same pass.
 - **Maximum hand size effects aren't ordered by timestamp.** A later "no
   maximum hand size" and Inspired Idea's reduction are applied in a fixed
   order.
