@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 168 |
+| 2. Wrong in a specific interaction | 169 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -607,6 +607,13 @@ touch the most played cards come first.
   the Sentinel's controller's control (CR 110.2a); it differs only if control
   of the Sentinel changed.
 
+- **An Aura with "enchant creature you control" stays on a creature another
+  player gains control of.** The state-based check of an Aura's attachment
+  (`is_legal_attachment`, sba.rs) reads the enchant ability's card type only,
+  not "you control" (CR 303.4c, 704.5m): Spirit Loop on a creature taken by
+  Act of Treason stays attached. Choosing a host for an Aura put onto the
+  battlefield does check it (`is_legal_attachment_for`).
+
 ### Combat
 
 - **Maximum Carnage's chapter I misses creatures that enter after it
@@ -642,12 +649,14 @@ touch the most played cards come first.
 
 ### Counters and tokens
 
-- **Counters put on a player skip the halving and the order choice.** Poison
-  and energy are scaled only by "put twice that many"
-  (`player_counter_factor`; Innkeeper's Talent): with an opposing Vorinclex,
-  Monstrous Raider, B ends with 2 poison, not 1, and the affected player is
-  never asked to order the two (CR 616.1). The same setup on a permanent
-  works. `scenarios/unconfirmed/faces-open.scn`.
+- **Counters put on a player skip the order choice.** Poison and energy are
+  doubled ("put twice that many", Innkeeper's Talent) and then halved (an
+  opposing Vorinclex, Monstrous Raider) always in that order
+  (`player_counters`); the affected player should be asked to order the two
+  (CR 616.1). The same setup on a permanent asks. A fix needs a
+  `ChooseReplacement` question where both apply, which `player_counters`
+  (a `&self` count with five callers) can't ask, and a mid-decision
+  snapshot for it. `scenarios/unconfirmed/faces-open.scn`.
 - **An entering permanent carries counters of at most two kinds.**
   `Enter::more` holds one second kind, so a third kind from "enters with an
   additional counter" effects is dropped (Dragonstorm Globe, Gev, Giada).
@@ -666,7 +675,10 @@ touch the most played cards come first.
   (`face_up_cost`, casting.rs); a creature card cloaked or manifested may also
   be turned face up for its mana cost (CR 701.58b, 701.40b), and Expose the
   Culprit cloaks disguise cards. Fix: offer both costs (two
-  `Choice::TurnFaceUp` variants or a cost choice).
+  `Choice::TurnFaceUp` variants or a cost choice). The engine doesn't record
+  whether a face-down permanent was manifested or cloaked rather than cast
+  face down (only `turned_face_down`, for Ixidron), and one cast face down
+  turns up only for its morph cost, so that needs a mark too.
 - **Suspend never plays a modal double-faced card's land face.** "You may play
   it without paying its mana cost" offers the front face to cast (or a split
   half, an Adventure or an Omen), not the back face as a land (CR 712.12).
@@ -743,7 +755,10 @@ touch the most played cards come first.
   rather than as the counter is removed.
 - **Waterbend from an activated ability is counted before its costs are
   paid.** It is counted as the ability is announced (`activate`, like the
-  loyalty and exhaust tallies); a waterbend paid with X = 0 still counts.
+  loyalty and exhaust tallies), not once the cost is paid
+  (`finish_activation`, after `Event::Activated`). No scripted line shows a
+  difference: a cast is offered only when payable, and a waterbend paid with
+  X = 0 is still a waterbend cost paid (CR 701.67c).
 - **A granted embalm on a card with X in its mana cost pays X as 0.**
 
 ### Choices and prompts

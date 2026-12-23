@@ -71,7 +71,7 @@ scenario "venerated teacher: a level up creature that has lost all abilities is 
 # 0 more; the engine always doubles first for a player (player_counters), giving 1 more.
 
 scenario "counters on a player: the affected player orders innkeeper's doubling and vorinclex's halving (CR 616.1)" {
-  skip "Counters put on a player skip the halving and the order choice. (KNOWN-ISSUES.md)"
+  skip "Counters put on a player skip the order choice. (KNOWN-ISSUES.md)"
   battlefield A: "Powerful Broker", "Innkeeper's Talent", 5 "Forest"
   battlefield B: "Vorinclex, Monstrous Raider"
   poison B: 1
