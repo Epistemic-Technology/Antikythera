@@ -235,3 +235,35 @@ scenario "icefeather aven: cast face down, it can't be turned face up for its ma
   illegal turn 3 A: unmorph "Icefeather Aven"
   run_to turn 3 end
 }
+
+# CR 702.62a, 712.12: "you may play it without paying its mana cost": a
+# suspended modal double-faced card may be played as its land face, a land
+# play (Akoum Warrior suspended by Delay comes back as Akoum Teeth);
+# unscripted it is cast as before.
+
+scenario "delay: a suspended modal double-faced card may be played as its land face (CR 712.12)" {
+  battlefield A: 6 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Akoum Warrior"
+  hand B: "Delay"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Akoum Warrior"
+  turn 1 B: cast "Delay" targeting "Akoum Warrior" in response to "Akoum Warrior"
+  turn 7 upkeep A: choose "2"
+  turn 7 A: check cannot_cast "Plains"
+  run_to turn 7 end
+  assert battlefield A contains "Akoum Teeth"
+  assert tapped "Akoum Teeth"
+}
+
+scenario "delay: unscripted, the suspended modal double-faced card is cast" {
+  battlefield A: 6 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Akoum Warrior"
+  hand B: "Delay"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Akoum Warrior"
+  turn 1 B: cast "Delay" targeting "Akoum Warrior" in response to "Akoum Warrior"
+  run_to turn 7 precombat_main
+  assert battlefield A contains "Akoum Warrior"
+}

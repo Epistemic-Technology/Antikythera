@@ -6395,8 +6395,8 @@ pass	cards/single/tdm/NewWayForwardTest.java	NewWayForwardTest.test_DamageOnYou_
 pass	cards/single/tdm/NewWayForwardTest.java	NewWayForwardTest.test_DoubleStrike_Prevent_ThenConsumedAndNoPrevent	
 uncovered	cards/single/tdm/StalwartSuccessorTest.java	StalwartSuccessorTest.testStalwartSuccessor	uncovered card: Purestrain Genestealer
 uncovered	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.testCardWithSpellOption	uncovered card: Yawgmoth's Bargain; unsupported: checkCardCounters
-known-issue	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.testMDFC	Suspend never plays a modal double-faced card's land face (ran: copies of "Akoum Teeth" in A's Battlefield is 0, expected 1)
-known-issue	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.testMDFC2	Suspend never plays a modal double-faced card's land face (ran: copies of "Akoum Teeth" in A's Battlefield is 0, expected 1)
+pass	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.testMDFC	
+pass	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.testMDFC2	
 pass	cards/single/tdm/TaigamMasterOpportunistTest.java	TaigamMasterOpportunistTest.test	
 multiplayer	cards/single/thb/AshiokSculptorOfFearsTest.java	AshiokSculptorOfFearsTest.test_Minus11	multiplayer
 pass	cards/single/thb/AspectOfManticoreTest.java	AspectOfManticoreTest.test_GivesFirstStrikeTemporary	

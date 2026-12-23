@@ -10667,6 +10667,62 @@ impl GameState {
         }
     }
 
+    /// CR 702.62a, 712.12: "you may play it": the land face of a modal
+    /// double-faced card whose last time counter was removed, if its owner
+    /// could play a land now (their turn, a land play left; CR 305.2-3).
+    fn suspend_land_face(&self, card: ObjId) -> Option<crate::card::CardRef> {
+        let o = self.objects.get(card)?;
+        let d = self.pool.get(o.def);
+        if d.layout != Layout::ModalDfc
+            || self.active_player != o.owner
+            || !self.may_play_another_land(o.owner)
+        {
+            return None;
+        }
+        (0..u8::try_from(d.faces.len()).unwrap_or(0)).find_map(|i| self.land_face(card, i))
+    }
+
+    /// The suspend trigger's "you may play it" for a card with a land face
+    /// it may be played as (`suspend_land_face`): its owner chooses whether
+    /// to, then (when the front can be cast too) which, casting first.
+    fn play_suspended(&mut self, card: ObjId) {
+        let Some(land) = self.suspend_land_face(card) else {
+            return;
+        };
+        self.objects[card].alt = AltCast::None;
+        let p = self.objects[card].owner;
+        let main = self.objects[card].def;
+        if self.choose_mid(
+            p,
+            DecisionKind::CastFromExile { card },
+            vec![Choice::Accept, Choice::Decline],
+        ) != 0
+        {
+            return;
+        }
+        let cast = self.exile_castable_as(p, card, AltCast::Suspend, main)
+            && self.choose_mid_labeled(
+                p,
+                DecisionKind::ChooseOption { def: main },
+                vec![Choice::Mode(0), Choice::Mode(1)],
+                vec![
+                    format!("cast {}", self.pool.get(main).name),
+                    format!("play {}", self.pool.get(land).name),
+                ],
+            ) == 0;
+        if cast {
+            self.exile_casts
+                .get_or_insert_with(Box::default)
+                .pending
+                .push((p, card, AltCast::Suspend));
+            return;
+        }
+        // CR 305.1, 712.12: played as its land face, a land play.
+        self.objects[card].def = land;
+        let new = self.move_object(card, Zone::Battlefield, true);
+        self.land_played(p, new, Zone::Exile);
+    }
+
     /// "You may cast it": if `card` can be cast `alt`'s way, its owner
     /// chooses; a yes casts it as the resolution finishes. Whether it will
     /// be cast.
@@ -33170,7 +33226,13 @@ impl GameState {
                     }
                     crate::card::ExileCast::Madness => AltCast::Madness,
                     crate::card::ExileCast::Free => AltCast::Free,
-                    crate::card::ExileCast::Suspend => AltCast::Suspend,
+                    crate::card::ExileCast::Suspend => {
+                        if self.suspend_land_face(card).is_some() {
+                            self.play_suspended(card);
+                            return;
+                        }
+                        AltCast::Suspend
+                    }
                     crate::card::ExileCast::Transformed => {
                         // CR 310.12b: "you" (the Siege's controller) may
                         // cast it transformed.
