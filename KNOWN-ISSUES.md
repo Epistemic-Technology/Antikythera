@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 177 |
+| 2. Wrong in a specific interaction | 176 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -77,8 +77,6 @@ touch the most played cards come first.
   should be judged on the cost as paid.
 - **A card cast by a granted retrace or jump-start skips its own mandatory
   additional cost.**
-- **"The first creature spell each turn costs less" judges earlier spells by
-  their printed characteristics.** Not as they were when cast.
 - **Two permissions for the top card of the library: only one is used.** With
   Vivien, Monsters' Advocate and Bolas's Citadel, the top creature card is
   cast for mana only; the player isn't offered the life payment (CR 601.2b). A

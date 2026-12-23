@@ -276,3 +276,18 @@ scenario "sanctum prelate on 3: blaze can't have x 2" {
   run_to turn 1 postcombat_main
   assert life B 17
 }
+
+# Conduit of Ruin: "The first creature spell you cast each turn costs {2}
+# less to cast." A bestowed Nyxborn Rollicker is an Aura spell, not a
+# creature spell (CR 702.103b), so the Grizzly Bears cast after it is the
+# turn's first creature spell and costs {G}.
+scenario "conduit of ruin: a bestowed creature card isn't the first creature spell" {
+  battlefield A: "Conduit of Ruin", 2 "Mountain", "Forest"
+  hand A: "Nyxborn Rollicker", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nyxborn Rollicker" bestowed targeting "Conduit of Ruin"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
