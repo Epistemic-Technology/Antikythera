@@ -4998,7 +4998,6 @@ impl GameState {
             // triggered.
             Condition::While(_)
             | Condition::WhileSecond(_)
-            | Condition::AlsoOnBattlefield(_)
             | Condition::Trains
             | Condition::Dethrones
             | Condition::AttackedOpponent
@@ -5006,6 +5005,18 @@ impl GameState {
             // controller changes after that.
             | Condition::YouOwnThis
             | Condition::FirstTime { .. } => true,
+            // CR 603.4: "if this is in your graveyard or on the
+            // battlefield" (Firemane Angel) is checked again: the same
+            // object, still in one of those zones (its ruling: returned
+            // to the battlefield or put into the graveyard first, no
+            // life). A new object is a new id (CR 400.7).
+            // "This ability triggers only if ..." (Quakebringer) is no
+            // intervening "if": judged only as it triggered.
+            Condition::AlsoOnBattlefield(Some(_)) => true,
+            Condition::AlsoOnBattlefield(None) => self
+                .objects
+                .get(source)
+                .is_some_and(|o| matches!(o.zone, Zone::Battlefield | Zone::Graveyard)),
             Condition::Static(i) => {
                 let you = self
                     .objects

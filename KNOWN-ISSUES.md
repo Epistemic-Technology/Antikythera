@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 188 |
+| 2. Wrong in a specific interaction | 187 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -279,9 +279,6 @@ touch the most played cards come first.
   payment.** The engine taps a creature's mana ability to pay a cost without
   activating it as an ability, so the trigger doesn't fire (CR 605.3a says it
   should). Elrond, Moon-Reader. `ElrondMoonReaderTest`.
-- **An intervening `if in graveyard` isn't checked again on resolution.**
-  Firemane Angel's trigger resolves though the card has left the graveyard (CR
-  603.4).
 - **A face-down permanent's "put into a graveyard from anywhere" doesn't
   trigger.** Kozilek turned face down and destroyed does not shuffle its
   owner's graveyard: the ability triggers from the graveyard, not by looking

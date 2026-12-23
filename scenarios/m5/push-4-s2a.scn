@@ -26,3 +26,26 @@ scenario "street wraith cycles for 2 life without karn's sylex" {
   assert life A 18
 }
 
+# Firemane Angel: "At the beginning of your upkeep, if this card is in your
+# graveyard or on the battlefield, you may gain 1 life." An intervening "if"
+# is checked again on resolution (CR 603.4); its ruling: put into the
+# graveyard from the battlefield before the ability resolves, no life (the
+# card in the graveyard is a new object, CR 400.7).
+scenario "firemane angel killed in response to its upkeep trigger: no life" {
+  battlefield A: "Firemane Angel"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 B end
+  turn 2 upkeep B: cast "Lightning Bolt" targeting "Firemane Angel"
+  run_to turn 2 draw
+  assert graveyard A contains "Firemane Angel"
+  assert life A 20
+}
+
+# Control: left alone, it gains 1 life.
+scenario "firemane angel on the battlefield: its upkeep trigger gains 1 life" {
+  battlefield A: "Firemane Angel"
+  start turn 1 B end
+  run_to turn 2 draw
+  assert life A 21
+}
