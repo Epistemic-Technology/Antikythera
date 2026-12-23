@@ -518,6 +518,10 @@ pub struct Card {
     /// `additional cost may collect evidence 6`: "As an additional cost to
     /// cast this spell, you may collect evidence 6." (CR 601.2b).
     pub optional_cost: Option<Cost>,
+    /// `additional cost copies` after `additional cost may sacrifice one
+    /// or more creature`: "When you do, copy this spell for each creature
+    /// sacrificed this way." (Plumb the Forbidden).
+    pub additional_copies: bool,
     /// `additional cost may exile any number white cards from hand less
     /// {2} each`: "As an additional cost to cast this spell, you may exile
     /// any number of white cards from your hand. This spell costs {2} less
@@ -680,6 +684,7 @@ impl Card {
             additional: None,
             additional_or: None,
             optional_cost: None,
+            additional_copies: false,
             hand_exile_less: None,
             alt_cost: None,
             flash_if: None,
@@ -790,6 +795,9 @@ pub enum CountExpr {
     /// in a `whenever one or more ... die` trigger (The Skullspore Nexus):
     /// the batch's amount, counted by power.
     BatchPower,
+    /// `total mana value those targets`: "the total mana value of those
+    /// cards" (Command the Dreadhorde), every target still in its zone.
+    TargetsManaValue,
     Domain,
     CardsInHand,
     CardsInGraveyard(Option<Filter>),
@@ -9010,6 +9018,11 @@ pub enum Recipient {
     /// `the chosen targets`: targets `first..first + count`, "the chosen
     /// creatures" ("Then the chosen creatures fight each other.").
     ChosenTargets(usize, usize),
+    /// `them targets`: every target declared so far, named "them" (the
+    /// count before it named them: "deals damage to you equal to the
+    /// total mana value of those cards. Put them onto the battlefield",
+    /// Command the Dreadhorde); the same as `those targets` otherwise.
+    ThemTargets(usize, usize),
     /// `each chosen targets`: the same targets, "each chosen creature"
     /// ("Return each chosen creature to your hand.", The Eagles Are
     /// Coming!).

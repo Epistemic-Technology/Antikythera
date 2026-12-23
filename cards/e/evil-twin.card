@@ -1,0 +1,10 @@
+card "Evil Twin" {
+  oracle_id da17da9b-f300-4613-978b-ba3026d4e275
+  cost {2}{U}{B}
+  type Creature — Shapeshifter
+  pt 0/0
+  enters as copy of creature
+  except {
+    activated {U}{B}, {T}: destroy target creature named this
+  }
+}

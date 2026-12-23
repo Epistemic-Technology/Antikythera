@@ -99,6 +99,9 @@ fn format_inner(card: &Card) -> String {
     if let Some(c) = &card.additional {
         let _ = writeln!(out, "  additional cost {}", cost_text(c));
     }
+    if card.additional_copies {
+        let _ = writeln!(out, "  additional cost copies");
+    }
     if let Some(c) = &card.additional_or {
         let _ = writeln!(out, "  additional cost or {}", cost_text(c));
     }
@@ -739,6 +742,7 @@ impl Fmt {
             Recipient::SameExiledCards => "the exiled cards".to_string(),
             Recipient::SameExiledCard => "the exiled card".to_string(),
             Recipient::ThoseTargets(..) => "those targets".to_string(),
+            Recipient::ThemTargets(..) => "them targets".to_string(),
             Recipient::RandomTarget(..) => "one of them at random".to_string(),
             Recipient::ThoseTargetsWhere(_, g)
                 if self
@@ -2016,12 +2020,13 @@ impl Fmt {
                 let dest = |d: &antikythera_core::card::SplitDest| {
                     use antikythera_core::card::SplitDest;
                     match d {
-                        SplitDest::Hand => "hand",
-                        SplitDest::Graveyard => "graveyard",
-                        SplitDest::Top => "top",
-                        SplitDest::Bottom => "bottom",
-                        SplitDest::Exile => "exile",
-                        SplitDest::ExileMay => "may exile",
+                        SplitDest::Hand => "hand".to_string(),
+                        SplitDest::Graveyard => "graveyard".to_string(),
+                        SplitDest::Top => "top".to_string(),
+                        SplitDest::Bottom => "bottom".to_string(),
+                        SplitDest::Exile => "exile".to_string(),
+                        SplitDest::ExileMay => "may exile".to_string(),
+                        SplitDest::ExileWith(k) => format!("exile with {} counter", k.name()),
                     }
                 };
                 let mut s = format!("split top {}", num(*count));
@@ -7324,6 +7329,12 @@ impl Fmt {
                             )
                         }
                     }
+                    ChooseAct::ExileToHand if unfiltered => {
+                        format!("put {n} {cs} you own from exile into hand chosen")
+                    }
+                    ChooseAct::ExileToHand => {
+                        format!("put {n} {f} {cs} you own from exile into hand chosen")
+                    }
                     ChooseAct::ExileToGraveyard => {
                         let mut rest = filter_ref.clone();
                         rest.who = None;
@@ -8822,6 +8833,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::CardsInGraveyard(Some(f)) => format!("graveyard {}", card_filter(f)),
         CountExpr::SourcePower => "power".to_string(),
         CountExpr::BatchPower => "total power those creatures".to_string(),
+        CountExpr::TargetsManaValue => "total mana value those targets".to_string(),
         CountExpr::TargetStat { n, toughness, that } => format!(
             "{} of {}target {}",
             if *toughness { "toughness" } else { "power" },
@@ -8964,6 +8976,17 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
                         })
                 {
                     s.push_str(" card with flashback");
+                } else if !*graveyard
+                    && *f
+                        == (crate::ast::Filter {
+                            status: antikythera_core::card::StatusQuals {
+                                foretold: true,
+                                ..Default::default()
+                            },
+                            ..crate::ast::Filter::default()
+                        })
+                {
+                    s.push_str(" foretold card");
                 } else if f.types.is_empty() && f.any_types.is_empty() {
                     s.push_str(" thatare ");
                     s.push_str(&card_filter(f));
@@ -10065,6 +10088,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.face_down {
         words.push("face-down".to_string());
     }
+    if f.status.foretold {
+        words.push("foretold".to_string());
+    }
     if f.status.face_up {
         words.push("face-up".to_string());
     }
@@ -10366,6 +10392,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.has_awaken {
         words.push("with awaken".to_string());
+    }
+    if f.status.has_foretell {
+        words.push("with foretell".to_string());
     }
     if f.status.enchant_creature {
         words.push("with enchant creature".to_string());
@@ -13073,7 +13102,11 @@ fn cost_text(c: &Cost) -> String {
                 )),
                 Some(SacCost::Filter(f)) if c.sacrifice_any > 0 => parts.push(format!(
                     "{}{} {} {}",
-                    if c.sacrifice_any == 2 { "may " } else { "" },
+                    if matches!(c.sacrifice_any, 2 | 6) {
+                        "may "
+                    } else {
+                        ""
+                    },
                     if c.chosen == antikythera_core::card::ChosenCost::Tap {
                         "tap"
                     } else {
@@ -13081,7 +13114,7 @@ fn cost_text(c: &Cost) -> String {
                     },
                     match c.sacrifice_any {
                         3 => "X",
-                        4 => "one or more",
+                        4 | 6 => "one or more",
                         _ => "any number",
                     },
                     filter(f)

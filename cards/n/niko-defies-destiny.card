@@ -1,0 +1,8 @@
+card "Niko Defies Destiny" {
+  oracle_id e79bf038-071e-448e-ad95-234c207a9575
+  cost {1}{W}{U}
+  type Enchantment — Saga
+  triggered chapter 1: you gain count each 2 exile foretold card life
+  triggered chapter 2: add {W}{U} only to foretell or cast with foretell spells
+  triggered chapter 3: return target with foretell card from your graveyard to hand
+}

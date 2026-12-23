@@ -1,0 +1,196 @@
+# Modern cards from the zones, counts, copying, turn-structure and
+# continuous-effects backlog (push-5-a).
+
+scenario "Evil Twin destroys a creature with the name it copied" {
+  battlefield A: 2 "Island", 4 "Swamp"
+  battlefield B: "Grizzly Bears", "Serra Angel"
+  hand A: "Evil Twin"
+  turn 1 A: cast "Evil Twin"
+  turn 1 A: copy B "Grizzly Bears"
+  illegal turn 3 A: activate A "Grizzly Bears" ability 1 targeting "Serra Angel"
+  turn 3 A: activate A "Grizzly Bears" ability 1 targeting B "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Command the Dreadhorde deals the targets' total mana value to you and puts them onto the battlefield" {
+  battlefield A: 6 "Swamp"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Serra Angel", "Lightning Bolt"
+  hand A: "Command the Dreadhorde"
+  turn 1 A: cast "Command the Dreadhorde" targeting A "Grizzly Bears", B "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life A 13
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Serra Angel"
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard A contains "Command the Dreadhorde"
+}
+
+scenario "Command the Dreadhorde can't target an instant card" {
+  battlefield A: 6 "Swamp"
+  graveyard B: "Lightning Bolt"
+  hand A: "Command the Dreadhorde"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Command the Dreadhorde" targeting B "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Command the Dreadhorde"
+}
+
+scenario "Command the Dreadhorde with no targets deals no damage" {
+  battlefield A: 6 "Swamp"
+  hand A: "Command the Dreadhorde"
+  turn 1 A: cast "Command the Dreadhorde"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Command the Dreadhorde"
+}
+
+scenario "Alrund counts cards in hand and foretold cards you own in exile" {
+  battlefield A: "Alrund, God of the Cosmos // Hakka, Whispering Raven", 4 "Island"
+  hand A: "Saw It Coming", "Struggle for Skemfar", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Saw It Coming"
+  turn 1 A: foretell "Struggle for Skemfar"
+  run_to turn 1 begin_combat
+  assert power "Alrund, God of the Cosmos" 4
+  assert toughness "Alrund, God of the Cosmos" 4
+}
+
+scenario "Alrund doesn't count a card exiled without being foretold" {
+  battlefield A: "Alrund, God of the Cosmos // Hakka, Whispering Raven"
+  exile A: "Grizzly Bears", "Saw It Coming"
+  hand A: "Island"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert power "Alrund, God of the Cosmos" 2
+}
+
+scenario "Alrund puts the revealed cards of the chosen type into your hand and the rest on the bottom" {
+  battlefield A: "Alrund, God of the Cosmos // Hakka, Whispering Raven"
+  library A: "Grizzly Bears", "Island", "Plains", "Hill Giant"
+  start turn 1 A postcombat_main
+  turn 1 end A: choose "creature"
+  run_to turn 2 upkeep
+  assert hand A contains "Grizzly Bears"
+  assert hand A lacks "Island"
+  assert library A count 3
+}
+
+scenario "Hakka returns to its owner's hand and scries 2 after dealing combat damage" {
+  battlefield A: 2 "Island"
+  hand A: "Alrund, God of the Cosmos // Hakka, Whispering Raven"
+  library A: "Island", "Plains", "Forest", "Swamp", "Mountain"
+  turn 1 A: cast "Hakka, Whispering Raven"
+  turn 3 A: attack "Hakka, Whispering Raven"
+  turn 3 A: scry "Plains"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert battlefield A lacks "Hakka, Whispering Raven"
+  assert hand A contains "Alrund, God of the Cosmos"
+  assert library A count 4
+}
+
+scenario "Niko Defies Destiny chapter I gains 2 life for each foretold card you own in exile" {
+  battlefield A: 3 "Plains", 3 "Island"
+  hand A: "Saw It Coming", "Augury Raven", "Niko Defies Destiny"
+  exile A: "Wind Drake"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Saw It Coming"
+  turn 1 A: cast "Niko Defies Destiny"
+  run_to turn 1 postcombat_main
+  assert life A 22
+}
+
+scenario "Niko Defies Destiny chapter II mana casts a spell that has foretell" {
+  battlefield A: "Niko Defies Destiny" with 1 lore, 2 "Island"
+  hand A: "Augury Raven"
+  start turn 3 A draw
+  turn 3 A: cast "Augury Raven"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Augury Raven"
+}
+
+scenario "Niko Defies Destiny chapter II mana can't cast a spell without foretell" {
+  battlefield A: "Niko Defies Destiny" with 1 lore, "Island"
+  hand A: "Wind Drake"
+  start turn 3 A draw
+  illegal turn 3 A: cast "Wind Drake"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Wind Drake"
+}
+
+scenario "Niko Defies Destiny chapter III returns a card with foretell from your graveyard" {
+  battlefield A: "Niko Defies Destiny" with 2 lore
+  graveyard A: "Augury Raven", "Wind Drake"
+  start turn 3 A draw
+  illegal turn 3 A: trigger "Niko Defies Destiny" targeting "Wind Drake"
+  turn 3 A: trigger "Niko Defies Destiny" targeting "Augury Raven"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Augury Raven"
+  assert graveyard A contains "Wind Drake"
+}
+
+scenario "Karn, Scion of Urza +1: the opponent's choice goes to hand, the other into exile with a silver counter" {
+  battlefield A: "Karn, Scion of Urza"
+  library A: "Grizzly Bears", "Serra Angel", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, Scion of Urza" ability 1
+  turn 1 B: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert exile A contains "Serra Angel"
+  assert counters "Serra Angel" silver 1
+  assert counters "Karn, Scion of Urza" loyalty 6
+}
+
+scenario "Karn, Scion of Urza -1 returns a card you own with a silver counter from exile" {
+  battlefield A: "Karn, Scion of Urza"
+  library A: "Grizzly Bears", "Serra Angel", "Island"
+  exile A: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, Scion of Urza" ability 1
+  turn 1 B: choose "Grizzly Bears"
+  turn 3 A: activate "Karn, Scion of Urza" ability 2
+  run_to turn 3 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert exile A contains "Hill Giant"
+  assert counters "Karn, Scion of Urza" loyalty 5
+}
+
+scenario "Karn, Scion of Urza -2 makes a Construct that counts itself" {
+  battlefield A: "Karn, Scion of Urza", "Ornithopter"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, Scion of Urza" ability 3
+  run_to turn 1 postcombat_main
+  assert power "Construct" 2
+  assert counters "Karn, Scion of Urza" loyalty 3
+}
+
+scenario "Plumb the Forbidden is copied once for each creature sacrificed" {
+  battlefield A: "Swamp", "Swamp", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  hand A: "Plumb the Forbidden"
+  library A: "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Plumb the Forbidden" x 2 sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 3
+  assert life A 17
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "Plumb the Forbidden without a sacrifice isn't copied" {
+  battlefield A: "Swamp", "Swamp", "Grizzly Bears"
+  hand A: "Plumb the Forbidden"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Plumb the Forbidden" x 0
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life A 19
+  assert battlefield A contains "Grizzly Bears"
+}

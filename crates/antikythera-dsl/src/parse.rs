@@ -1802,6 +1802,7 @@ impl P {
             additional: None,
             additional_or: None,
             optional_cost: None,
+            additional_copies: false,
             hand_exile_less: None,
             alt_cost: None,
             flash_if: None,
@@ -2004,6 +2005,22 @@ impl P {
             "additional" if !self.at_words(&["additional", "land"]) => {
                 self.pos += 1;
                 self.expect_word("cost")?;
+                // `additional cost copies`: "When you do, copy this spell
+                // for each creature sacrificed this way." (Plumb the
+                // Forbidden), after a sacrifice of any number.
+                if self.eat_word("copies") {
+                    if card
+                        .additional
+                        .as_ref()
+                        .is_none_or(|c| c.sacrifice_any == 0)
+                    {
+                        return self.fail(
+                            "`additional cost copies` follows an additional cost that sacrifices any number",
+                        );
+                    }
+                    card.additional_copies = true;
+                    return self.end_stmt();
+                }
                 // `additional cost or {3}`: the other of two (CR 601.2b).
                 if self.eat_word("or") {
                     if card.additional.is_none() {
@@ -2028,6 +2045,7 @@ impl P {
                 } else if !self.at_words(&["may", "behold"])
                     && !self.at_words(&["may", "reveal"])
                     && !self.at_words(&["may", "sacrifice", "any"])
+                    && !self.at_words(&["may", "sacrifice", "one"])
                     && !self.at_words(&["may", "tap", "any"])
                     && self.eat_word("may")
                 {
@@ -13697,6 +13715,7 @@ impl P {
             return true;
         }
         if self.at_words(&["those", "targets"])
+            || self.at_words(&["them", "targets"])
             || self.at_words(&["the", "chosen", "targets"])
             || self.at_words(&["countered", "source"])
             || (self.at_words(&["the", "chosen", "target"])
@@ -14195,6 +14214,8 @@ impl P {
             "graveyard" => SplitDest::Graveyard,
             "top" => SplitDest::Top,
             "bottom" => SplitDest::Bottom,
+            // `exile with silver counter` (Karn, Scion of Urza).
+            "exile" if self.eat_word("with") => SplitDest::ExileWith(self.counter_kind()?),
             "exile" => SplitDest::Exile,
             "may" if self.eat_word("exile") => SplitDest::ExileMay,
             w => return self.fail(format!("`split`: unknown destination `{w}`")),
@@ -21725,6 +21746,21 @@ impl P {
                 f.who = Some(antikythera_core::card::Who::Opponents);
                 (ChooseAct::ExileFaceUpToGraveyard, f)
             }
+            // `put 1 card with silver counter you own from exile into hand
+            // chosen` (Karn, Scion of Urza).
+            "put"
+                if {
+                    let at = self.pos;
+                    let ex = card_filter(self).is_ok()
+                        && self.at_words(&["you", "own", "from", "exile", "into", "hand"]);
+                    self.pos = at;
+                    ex
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.pos += 6;
+                (ChooseAct::ExileToHand, f)
+            }
             // `put 1 card an opponent owns from exile into graveyard
             // chosen` (a processor).
             "put"
@@ -29193,6 +29229,12 @@ impl P {
         if self.eat_words(&["total", "power", "those", "creatures"]) {
             return Ok(CountExpr::BatchPower);
         }
+        if self.eat_words(&["total", "mana", "value", "those", "targets"]) {
+            if self.targets.is_empty() {
+                return self.fail("`total mana value those targets` needs a target before it");
+            }
+            return Ok(CountExpr::TargetsManaValue);
+        }
         // `greatest mana value among the milled cards`.
         if self.at_words(&["greatest", "mana", "value", "among", "the"])
             && self.word_at(6).as_deref() == Some("cards")
@@ -30523,6 +30565,12 @@ impl P {
                 // flashback you own in exile" (Seize the Storm).
                 let mut f = Filter::default();
                 f.status.has_flashback = true;
+                Some(f)
+            } else if in_exile && self.eat_words(&["foretold", "card"]) {
+                // `exile foretold card`: "each foretold card you own in
+                // exile" (Alrund, God of the Cosmos; CR 702.143a).
+                let mut f = Filter::default();
+                f.status.foretold = true;
                 Some(f)
             } else if self.eat_word("card")
                 || self.at_stmt_end()
@@ -31983,6 +32031,12 @@ impl P {
                 return self.fail("`those cards` needs targets declared before it");
             }
             return Ok(Recipient::ThoseCards(0, self.targets.len()));
+        }
+        if self.eat_words(&["them", "targets"]) {
+            if self.targets.is_empty() {
+                return self.fail("`them targets` needs targets declared before it");
+            }
+            return Ok(Recipient::ThemTargets(0, self.targets.len()));
         }
         if self.eat_words(&["those", "targets"]) {
             if self.targets.is_empty() {
@@ -34960,6 +35014,11 @@ impl P {
                     f.status.has_awaken = true;
                     self.pos += 2;
                 }
+                // "a card with foretell" (CR 702.143).
+                "with" if self.at_words(&["with", "foretell"]) && !f.status.has_foretell => {
+                    f.status.has_foretell = true;
+                    self.pos += 2;
+                }
                 // "an Aura card with enchant creature" (Tallowisp).
                 "with"
                     if self.at_words(&["with", "enchant", "creature"])
@@ -35278,6 +35337,10 @@ impl P {
                 // CR 708.2: "face-down creature".
                 "face-down" if !f.status.face_down => {
                     f.status.face_down = true;
+                    self.pos += 1;
+                }
+                "foretold" if !f.status.foretold => {
+                    f.status.foretold = true;
                     self.pos += 1;
                 }
                 "face-up" if !f.status.face_up => {
@@ -39905,7 +39968,7 @@ impl P {
                                     self.word_at(1).as_deref(),
                                     Some("sacrifice" | "tap")
                                 )
-                                && self.word_at(2).as_deref() == Some("any")) =>
+                                && matches!(self.word_at(2).as_deref(), Some("any" | "one"))) =>
                     {
                         let may = self.eat_word("may");
                         if self.eat_word("tap") {
@@ -39918,8 +39981,12 @@ impl P {
                         } else if self.eat_words(&["one", "or", "more"]) {
                             // `sacrifice one or more artifact`: "Sacrifice
                             // one or more artifacts" (Radiant Lotus), X at
-                            // least 1.
-                            4
+                            // least 1; `may sacrifice one or more creature`
+                            // (6): "you may sacrifice one or more
+                            // creatures", none at all being the same as
+                            // `may sacrifice any number` (Plumb the
+                            // Forbidden).
+                            if may { 6 } else { 4 }
                         } else {
                             self.expect_words(&["any", "number"])?;
                             if may { 2 } else { 1 }

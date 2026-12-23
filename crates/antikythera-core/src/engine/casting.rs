@@ -2495,6 +2495,21 @@ impl GameState {
                     .map(|o| self.mana_value(o))
                     .sum();
             }
+            CountExpr::TargetsManaValue => {
+                // CR 202.3e: X in a card's mana cost is 0 off the stack.
+                return ctx
+                    .targets
+                    .iter()
+                    .filter_map(|t| {
+                        if let Target::Object(id) = t {
+                            self.objects.get(*id)
+                        } else {
+                            None
+                        }
+                    })
+                    .map(|o| self.mana_value(o))
+                    .sum();
+            }
             CountExpr::TargetManaValue(n) => {
                 let Some(Target::Object(id)) = ctx.targets.get(*n) else {
                     return 0;
@@ -3779,6 +3794,19 @@ impl GameState {
                 .copied()
                 .filter(|id| card_ok(*id))
                 .collect(),
+            // "a card you own ... from exile into your hand".
+            ChooseAct::ExileToHand => self
+                .players
+                .iter()
+                .flat_map(|ps| ps.exile.iter().copied())
+                .filter(|id| {
+                    let o = &self.objects[*id];
+                    let c = self.base_characteristics(o);
+                    o.owner == p
+                        && filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
+                        && self.status_ok(filter, *id)
+                })
+                .collect(),
             // "a card an opponent owns from exile": any exile, judged by
             // the card's owner.
             ChooseAct::ExileToGraveyard | ChooseAct::ExileFaceUpToGraveyard => self
@@ -4810,6 +4838,7 @@ impl GameState {
                     }
                 }
                 ChooseAct::Bounce
+                | ChooseAct::ExileToHand
                 | ChooseAct::ReturnFromGraveyard
                 | ChooseAct::ReturnFromGraveyardOpponentChooses
                 | ChooseAct::ReturnRandomFromGraveyard
@@ -18165,6 +18194,12 @@ impl GameState {
         }
         if storm {
             several.push(u32::try_from(self.cast_this_turn.len().saturating_sub(1)).unwrap_or(0));
+        }
+        // "When you do, copy this spell for each creature sacrificed this
+        // way." (Plumb the Forbidden): X is the number its additional
+        // cost sacrificed; with none, there is no trigger.
+        if def.copy_per_sacrificed {
+            several.push(self.x_of(spell));
         }
         if def.gravestorm {
             several.push(
@@ -37179,6 +37214,14 @@ impl GameState {
             }
             SplitDest::Exile | SplitDest::ExileMay => {
                 s.move_object(id, Zone::Exile, false);
+            }
+            SplitDest::ExileWith(kind) => {
+                let new = s.move_object(id, Zone::Exile, false);
+                if let Some(n) = s.objects.get_mut(new)
+                    && n.zone == Zone::Exile
+                {
+                    n.add_counters(kind, 1);
+                }
             }
             SplitDest::Top => on_top.push(id),
         };

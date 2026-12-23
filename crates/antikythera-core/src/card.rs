@@ -2056,6 +2056,11 @@ pub struct StatusQuals {
     /// face-down permanent (CR 708.2).
     #[serde(default)]
     pub face_up: bool,
+    /// "foretold card you own in exile" (CR 702.143a, Alrund, God of the
+    /// Cosmos): a card in exile foretold and not yet cast. Judged only by
+    /// the count of cards you own in exile (`GameState::owned_in_exile`).
+    #[serde(default)]
+    pub foretold: bool,
     /// "creature with a morph ability" (CR 702.37; megamorph is morph,
     /// CR 702.37b, disguise isn't).
     pub morph: bool,
@@ -2450,6 +2455,10 @@ pub struct StatusQuals {
     /// "a card with awaken" (CR 702.113): judged on the card.
     #[serde(default)]
     pub has_awaken: bool,
+    /// "a card with foretell", "spells that have foretell" (CR 702.143):
+    /// judged on the card.
+    #[serde(default)]
+    pub has_foretell: bool,
     /// "an Aura card with enchant creature" (Tallowisp; CR 702.5a): its
     /// enchant ability is exactly "Enchant creature", as printed.
     #[serde(default)]
@@ -2667,6 +2676,7 @@ impl StatusQuals {
             || self.has_cycling
             || self.has_level_up
             || self.has_awaken
+            || self.has_foretell
             || self.enchant_creature
             || self.attacking_alone
             || self.attacking_battle
@@ -3744,6 +3754,11 @@ pub enum CountExpr {
     /// The `n`th target's mana value ("where X is its mana value"), last
     /// known information once it has left (CR 608.2h).
     TargetManaValue(usize),
+    /// The total mana value of every target that is still where it was
+    /// ("deals damage to you equal to the total mana value of those
+    /// cards", Command the Dreadhorde): a target that has left its zone
+    /// is a new object (CR 400.7) and counts nothing.
+    TargetsManaValue,
     /// The count judged as the spell was cast ("for each modified creature
     /// you controlled as you cast this spell", Lethal Exploit): the engine
     /// counts it as casting begins and keeps it as the spell's X
@@ -4640,6 +4655,7 @@ impl CountExpr {
             | CountExpr::Votes(_)
             | CountExpr::BlockingIt { .. }
             | CountExpr::TargetManaValue(_)
+            | CountExpr::TargetsManaValue
             | CountExpr::AsCast(_)
             | CountExpr::CardManaValue
             | CountExpr::CardStat(_)
@@ -4848,6 +4864,9 @@ pub enum SplitDest {
     /// "You may exile one of those cards." (Psychic Surgery): the pick
     /// may be declined.
     ExileMay,
+    /// "exile the other with a silver counter on it" (Karn, Scion of
+    /// Urza): into exile with one counter of that kind (CR 122.6).
+    ExileWith(CounterKind),
 }
 
 /// What `Effect::Cloak` cloaks.
@@ -7024,6 +7043,8 @@ pub enum CounterKind {
     Theft,
     /// Geyadrone Dihada.
     Corruption,
+    /// Karn, Scion of Urza.
+    Silver,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
     /// of every kind. `GameObject::counters` totals them; removing them
     /// takes -1/-1 counters first, then kinds that don't change power or
@@ -7101,7 +7122,7 @@ impl CounterKind {
     }
 
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 148] = [
+    pub const NAMED: [(&'static str, CounterKind); 149] = [
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
         ("oil", CounterKind::Oil),
@@ -7250,6 +7271,7 @@ impl CounterKind {
         ("valor", CounterKind::Valor),
         ("theft", CounterKind::Theft),
         ("corruption", CounterKind::Corruption),
+        ("silver", CounterKind::Silver),
     ];
 
     /// Power/toughness counters by their Oracle name, with what each adds
@@ -12785,6 +12807,10 @@ pub enum ChooseAct {
     /// graveyard" (a processor, CR 400.3: to its owner's graveyard): cards
     /// in exile whose owner the filter's `who` names.
     ExileToGraveyard,
+    /// "Put a card you own with a silver counter on it from exile into
+    /// your hand." (Karn, Scion of Urza): cards in exile the chooser owns,
+    /// face up or face down, into their hand.
+    ExileToHand,
     /// "you may put a face-up exiled card they own into their graveyard"
     /// (Binding Negotiation): as `ExileToGraveyard`, only cards exiled
     /// face up (CR 406.3).
@@ -19244,6 +19270,13 @@ pub struct CardDef {
     /// each permanent put into a graveyard this turn."
     #[serde(default)]
     pub gravestorm: bool,
+    /// "As an additional cost to cast this spell, you may sacrifice one or
+    /// more creatures. When you do, copy this spell for each creature
+    /// sacrificed this way." (Plumb the Forbidden): a reflexive trigger
+    /// as the spell becomes cast (CR 603.12), copying it once for each
+    /// permanent its additional cost sacrificed (the spell's X).
+    #[serde(default)]
+    pub copy_per_sacrificed: bool,
     /// Dredge N (CR 702.52): "If you would draw a card, you may mill N
     /// cards instead. If you do, return this card from your graveyard to
     /// your hand." 0: none.
@@ -23242,6 +23275,7 @@ impl Builder {
             hand_exile_less: None,
             ripple: 0,
             gravestorm: false,
+            copy_per_sacrificed: false,
             splice: None,
             splice_instant_sorcery: false,
             alt_cost: None,
@@ -23890,6 +23924,14 @@ impl Builder {
     #[must_use]
     pub fn gravestorm(mut self) -> Self {
         self.0.gravestorm = true;
+        self
+    }
+
+    /// "When you do, copy this spell for each creature sacrificed this
+    /// way." (`CardDef::copy_per_sacrificed`).
+    #[must_use]
+    pub fn copy_per_sacrificed(mut self) -> Self {
+        self.0.copy_per_sacrificed = true;
         self
     }
 

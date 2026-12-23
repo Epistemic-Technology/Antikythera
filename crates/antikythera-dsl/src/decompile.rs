@@ -238,6 +238,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
         additional: (def.additional != CoreCost::default()).then(|| d.cost(&def.additional)),
         additional_or: def.additional_or.as_deref().map(|c| d.cost(c)),
         optional_cost: def.optional_cost.as_deref().map(|c| d.cost(c)),
+        additional_copies: def.copy_per_sacrificed,
         hand_exile_less: def
             .hand_exile_less
             .as_deref()

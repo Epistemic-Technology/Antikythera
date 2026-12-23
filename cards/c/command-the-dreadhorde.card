@@ -1,0 +1,6 @@
+card "Command the Dreadhorde" {
+  oracle_id 198d31e4-1ae1-4bf9-a05a-7fa45c0aeddb
+  cost {4}{B}{B}
+  type Sorcery
+  spell: choose any number of target andor creature or planeswalker card in graveyards; deal count equal total mana value those targets damage to you; put them targets onto battlefield under your control
+}

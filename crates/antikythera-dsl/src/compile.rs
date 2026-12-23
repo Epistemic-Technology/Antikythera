@@ -1747,6 +1747,9 @@ impl Compiler<'_> {
         if let Some(cost) = &card.additional {
             b = b.additional_cost(self.cost(cost));
         }
+        if card.additional_copies {
+            b = b.copy_per_sacrificed();
+        }
         if let Some(cost) = &card.additional_or {
             b = b.additional_or(self.cost(cost));
         } else if card
@@ -4897,6 +4900,7 @@ impl Compiler<'_> {
             A::SourcePower => C::SourcePower,
             // Read only as `sized` (`Num::ThatMuch`, the batch's power).
             A::BatchPower => C::TriggerStat(antikythera_core::card::Stat::Power),
+            A::TargetsManaValue => C::TargetsManaValue,
             A::TargetStat { n, toughness, .. } if self.tmap.delayed_about == Some(*n) => {
                 C::TriggerStat(if *toughness {
                     antikythera_core::card::Stat::Toughness
@@ -5768,6 +5772,7 @@ impl Compiler<'_> {
             // Return each chosen creature to your hand." (The Eagles Are
             // Coming!): either set, the group to the end of the list.
             Recipient::ThoseTargets(a, n)
+            | Recipient::ThemTargets(a, n)
             | Recipient::EachExiledThisWay(a, n, _)
             | Recipient::ThoseCards(a, n)
             | Recipient::ChosenTargets(a, n)
@@ -5792,6 +5797,7 @@ impl Compiler<'_> {
             | Recipient::EachChosenTargets(a, n)
             | Recipient::ThoseCards(a, n)
             | Recipient::EachExiledThisWay(a, n, _)
+            | Recipient::ThemTargets(a, n)
             | Recipient::ThoseTargets(a, n)
             | Recipient::SourceAndTargets(a, n) => CoreRecipient::Targets(
                 u8::try_from(ti(a)).unwrap_or(u8::MAX),

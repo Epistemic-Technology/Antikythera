@@ -1,0 +1,8 @@
+card "Plumb the Forbidden" {
+  oracle_id b099fc54-cdbc-46cb-b4e4-7c2ca77b115b
+  cost {1}{B}
+  type Instant
+  additional cost may sacrifice one or more creature
+  additional cost copies
+  spell: you draw 1 card and lose 1 life
+}

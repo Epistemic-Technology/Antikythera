@@ -980,15 +980,12 @@ open faults are in `KNOWN-ISSUES.md`.
   enchantment chosen by the effect. Cards: Calix, Guided by Fate.
 - **An Aura that makes the enchanted creature a copy of a chosen creature.**
   [1] The copy is of a creature chosen as the Aura enters. Cards: Metamorphic
-  Alteration.
+  Alteration (its rulings lock the copiable values in as the creature is
+  chosen; the copy must survive the chosen creature leaving, so it needs a
+  snapshot of those values kept with the Aura, applied in layer 1 to
+  whatever it enchants).
 - **A copy of an exiled card applied as the permanent transforms.** [1] Cards:
   Ludevic, Necrogenius // Olag, Ludevic's Hubris.
-- **Enter as a copy with an added ability that names the source.** [1] The
-  ability the copy gains names the creature by whatever name it now has.
-  Cards: Evil Twin (the granted "{U}{B}, {T}: Destroy target creature with
-  the same name as this creature" needs a same-name filter judged on the
-  copy's current name; `SameOf::Source` with a name compares the definition's
-  name, "Evil Twin").
 - **A copy until turned face down.** [1] A copy effect that ends when the
   permanent is turned face down. Cards: Vesuvan Shapeshifter.
 - **Token copies of graveyard cards.** [1] Cards: Grist, Voracious Larva //
@@ -1013,7 +1010,7 @@ open faults are in `KNOWN-ISSUES.md`.
   name as cast this turn` judges a card against every spell cast this turn,
   not against one player's). Cards: Grim Reminder.
 - **Digs, searches and reveals over another player's library, or performed by
-  another player.** [26] A dig, library search, reveal sequence or cast from a
+  another player.** [25] A dig, library search, reveal sequence or cast from a
   library that isn't the controller's, or one where an opponent or a chosen
   player looks, reveals, searches or chooses. Variants are named with their
   cards. Cards: Guild Feud; Lonis, Cryptozoologist; Talent of the Telepath;
@@ -1026,14 +1023,17 @@ open faults are in `KNOWN-ISSUES.md`.
   chooses the target as the trigger is put on the stack: "any target of their
   choice" has no chooser); Kozilek, the
   Broken Reality; Dichotomancy; Sphinx
-  Ambassador (a name the opponent chooses); Head Games; Karn, Scion of Urza (the other card
-  exiled "with a silver counter on it", and a −1 returning "a card you own
-  with a silver counter on it" from exile: no silver counter kind);
+  Ambassador (a name the opponent chooses); Head Games;
   Gollum, Scheming Guide; Timesifter; Nashi, Moon Sage's Scion (digging and
   using another player's library); Knowledge Exploitation; Denying Wind;
   Grinning Totem; Jester's Mask; Ransack; Ashnod's Cylix.
 - **Digs, reveals and impulses.** [4] *(wording)* Cards whose dig, reveal or
-  impulse text renders differently from Oracle. Cards: Mirror-Mad Phantasm;
+  impulse text renders differently from Oracle. Cards: Mirror-Mad Phantasm (its owner, not the
+  controller, shuffles and reveals: `shuffle this into library; if you do,
+  reveal until named this card; ...` gates as "you"; needs "This creature's
+  owner shuffles it into their library. If that player does, they reveal
+  ... until a card named ~ is revealed. The player puts ..." with the owner
+  as the actor);
   Nashi, Moon Sage's Scion; Spell Queller (its owner casting
   the exiled card); Goblin Charbelcher.
 - **A dig or search taking one card per kind, cards under several filters, or
@@ -1050,19 +1050,19 @@ open faults are in `KNOWN-ISSUES.md`.
   the language lacks: one of each kind, cast from the graveyard with
   conditions, and the variants named with their cards. Also "return all land
   cards from your graveyard to the battlefield tapped" (no card named). Cards:
-  Gruesome Menagerie; Breach the Multiverse; Bruna, Light of Alabaster;
+  Gruesome Menagerie (three `return 1 creature card with mana value N from
+  your graveyard to battlefield chosen` would return them one at a time;
+  its rulings have all three chosen first and entering together);
+  Breach the Multiverse; Bruna, Light of Alabaster;
   Bound // Determined;
   Lich's Mastery; Dance of the Manse
   (artifact and/or enchantment cards "each with" mana value X; "If X is 6 or
   more, those permanents are 4/4 creatures"); Eerie Ultimatum
   (untargeted, "different names"); Rescue from the Underworld (the creature
   sacrificed as a cost returned later along with the target).
-- **Dig take shapes.** [3] New shapes of what a dig takes from the cards
+- **Dig take shapes.** [2] New shapes of what a dig takes from the cards
   looked at or revealed, and where the rest go. Cards: Eye of
-  Yawgmoth (the remaining cards exiled); Birthing Ritual; Alrund, God of the Cosmos // Hakka, Whispering Raven
-  (the dig is `choose card type then dig 2 reveal take all of chosen type
-  card rest bottom`, but there is no count of foretold cards you own in
-  exile).
+  Yawgmoth (the remaining cards exiled); Birthing Ritual.
 - **Reveal-until with a stopping condition taken from another object or a
   choice.** [4] Reveal cards from a library until a card that matches a chosen
   name or kind, or a bound taken from another object, is reached. Cards:
@@ -1163,10 +1163,9 @@ open faults are in `KNOWN-ISSUES.md`.
   counters); Uvilda, Dean of Perfection // Nassari, Dean of Expression (refine
   counters and granted triggers); The Dragon-Kami Reborn // Dragon-Kami's Egg
   (counters on exiled cards as a cast source).
-- **Cards in exile as a group, by owner or kind.** [2] "Cards you own in
-  exile" counted or chosen from. Cards: Niko Defies Destiny (a count of
-  foretold cards you own in exile); Mirror of Fate (choosing face-up exiled
-  cards).
+- **Cards in exile as a group, by owner or kind.** [1] "Cards you own in
+  exile" counted or chosen from. Cards: Mirror of Fate (choosing face-up
+  exiled cards).
 - **Exile-until variants.** [2] Cards: Out of Time (phasing); Idol of Endurance (from a graveyard).
 - **"Each player returns ... all cards they own exiled with it".** [3]
   *(wording)* Cards: Parallax Wave; Parallax Tide; Parallax Nexus.
@@ -1695,8 +1694,6 @@ open faults are in `KNOWN-ISSUES.md`.
   name have been cycled this game. Cards: Yidaro, Wandering Monster.
 - **Echo paid.** [1] A trigger or condition on the echo cost being paid.
   Cards: Shah of Naar Isle.
-- **Foretold counts and "card with foretell".** [1] Cards: Niko Defies
-  Destiny.
 - **Emerge from an artifact.** [1] Cards: Crabomination.
 - **Aura swap.** [1] Cards: Arcanum Wings.
 - **Join forces.** [1] Cards: Mana-Charged Dragon.
@@ -1776,9 +1773,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Piles.** [1] Cards or permanents separated into piles and a player
   choosing one: a player's permanents split into two piles with one
   sacrificed. Cards: Liliana of the Veil (two piles, one sacrificed).
-- **"Choose a card type".** [2] A chosen card type used by later effects,
-  including protection from it. Cards: Alrund, God of the Cosmos; Serra's
-  Emissary (protection from the chosen type).
 - **A guess.** [2] A player or an opponent guesses a hidden fact and the
   effect branches on whether the guess is right. Cards: Gollum, Scheming
   Guide; Liar's Pendulum (an opponent's guess).
@@ -1856,11 +1850,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Calling (last-known verse counters); Invasion of Pyrulea // Gargantuan Slabhorn (a
   battle; `if top card of library is land or dfc card` may serve, `dfc`
   being the double-faced qualifier).
-- **Reflexive and "this way" references.** [2] *(wording)* The card is
+- **Reflexive and "this way" references.** [1] *(wording)* The card is
   expressible but the reference to what the effect just did is not printed as
-  Oracle prints it. Cards: Plumb the Forbidden (also the engine: a
-  cast trigger doesn't see what its spell's any-number sacrifice cost
-  sacrificed, and `if additional cost paid` is false for it); Shilgengar, Sire of Famine ("If you sacrificed an Angel this
+  Oracle prints it. Cards: Shilgengar, Sire of Famine ("If you sacrificed an Angel this
   way, ... equal to its toughness" prints "If an Angel was sacrificed this
   way, ... the sacrificed creature's toughness"; a mass return can't put a
   finality counter "on it" for each card and has no following "Those
@@ -1878,13 +1870,11 @@ open faults are in `KNOWN-ISSUES.md`.
   types among permanents and graveyard); Creeping Dread (whether cards
   discarded by different players share a type); Equinox (an "if it ..." check on the
   spell to be countered).
-- **A total or count over the things an effect just handled.** [6] An amount
+- **A total or count over the things an effect just handled.** [5] An amount
   read from the objects the effect exiled, tapped, sacrificed, discarded,
   destroyed or targeted, or from the counters it removed. Cards: Stitcher
   Geralf; Catti-brie of Mithral Hall; Sensational Spider-Man; Bound //
-  Determined (the colors of the creature sacrificed this way); Command the
-  Dreadhorde (the total mana value of a group of permanent targets and a
-  group of graveyard-card targets, the life lost before the return); Builder's
+  Determined (the colors of the creature sacrificed this way); Builder's
   Bane (each player's own artifacts destroyed this way).
 - **"That spell's controller" and other recipients.** [4] *(wording)* The
   recipient of an effect is not printed as Oracle names it. Cards: Bonecrusher

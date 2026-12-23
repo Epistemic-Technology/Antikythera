@@ -1166,7 +1166,12 @@ fn spend_rule(card: &Card, r: &crate::ast::ManaRestriction) -> String {
             }
         }
         let s = format!("cast {s}");
-        if r.foretell {
+        // "Spend this mana only to foretell cards or cast spells that
+        // have foretell." (Niko Defies Destiny).
+        if r.foretell && plural {
+            let s = s.replace(" with foretell", " that have foretell");
+            format!("foretell cards or {s}")
+        } else if r.foretell {
             format!("foretell a card from your hand or {s}")
         } else if r.disturb {
             format!("pay a disturb cost or {s}")
@@ -3978,6 +3983,7 @@ impl<'a> Ctx<'a> {
                 )
             }
             Recipient::ThoseCards(..) | Recipient::SameCards => "those cards".to_string(),
+            Recipient::ThemTargets(..) => "them".to_string(),
             // "if any of those cards remain exiled, put them into ...".
             Recipient::ThoseStillExiled => "them".to_string(),
             Recipient::SameCreatures
@@ -5862,6 +5868,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.face_down {
         words.push("face-down".to_string());
     }
+    if f.status.foretold {
+        words.push("foretold".to_string());
+    }
     if f.status.face_up {
         words.push("face-up".to_string());
     }
@@ -6188,6 +6197,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if f.status.has_awaken {
         s.push_str(" with awaken");
+    }
+    if f.status.has_foretell {
+        s.push_str(" with foretell");
     }
     if f.status.enchant_creature {
         s.push_str(" with enchant creature");
@@ -8408,7 +8420,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                 )),
                 Some(SacCost::Filter(f)) if cost.sacrifice_any > 0 => {
                     let tap = cost.chosen == antikythera_core::card::ChosenCost::Tap;
-                    let lead = match (tap, cost.sacrifice_any == 2) {
+                    let lead = match (tap, matches!(cost.sacrifice_any, 2 | 6)) {
                         (false, false) => "Sacrifice",
                         (false, true) => "you may sacrifice",
                         (true, false) => "Tap",
@@ -8418,7 +8430,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                         "{lead} {} {}",
                         match cost.sacrifice_any {
                             3 => "X",
-                            4 => "one or more",
+                            4 | 6 => "one or more",
                             _ => "any number of",
                         },
                         filter_phrase(f, ctx.card, true)
@@ -9690,7 +9702,18 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
             // "except it's 1/1 and has toxic 1" (Kinzu of the Bleak Coven).
             has.push(format!("toxic {n}"));
         } else {
-            has.push(format!("\"{}\"", ability_text(about, a, &())));
+            let mut text = ability_text(about, a, &());
+            // "except it has \"{U}{B}, {T}: Destroy target creature with
+            // the same name as this creature.\"" (Evil Twin): the copy
+            // has the copied name (CR 707.2), so `named this` in its
+            // granted ability is the name it has now, not the card's.
+            if !x.own_name && std::ptr::eq(about, card) {
+                text = text.replace(
+                    &format!(" named {}", card.name),
+                    &format!(" with the same name as this {}", self_noun(card)),
+                );
+            }
+            has.push(format!("\"{text}\""));
         }
     }
     if !has.is_empty() {
@@ -10251,6 +10274,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         }
         | CountExpr::PowerOverBase => return "the difference".to_string(),
         CountExpr::BatchPower => return "the total power of those creatures".to_string(),
+        CountExpr::TargetsManaValue => return "the total mana value of those cards".to_string(),
         CountExpr::SourcePower => {
             return if each {
                 "for each power".to_string()
@@ -10573,6 +10597,26 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             (
                 "card with flashback you own in exile".to_string(),
                 "cards with flashback you own in exile".to_string(),
+            )
+        }
+        // "each foretold card you own in exile" (Alrund, God of the
+        // Cosmos).
+        CountExpr::CardsInExile {
+            filter: Some(f),
+            graveyard: false,
+            ..
+        } if *f
+            == Filter {
+                status: antikythera_core::card::StatusQuals {
+                    foretold: true,
+                    ..Default::default()
+                },
+                ..Filter::default()
+            } =>
+        {
+            (
+                "foretold card you own in exile".to_string(),
+                "foretold cards you own in exile".to_string(),
             )
         }
         CountExpr::CardsInExile {
@@ -16702,7 +16746,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     SplitDest::Graveyard => "into your graveyard",
                     SplitDest::Top => "on top of your library",
                     SplitDest::Bottom => "on the bottom of your library",
-                    SplitDest::Exile | SplitDest::ExileMay => "into exile",
+                    SplitDest::Exile | SplitDest::ExileMay | SplitDest::ExileWith(_) => {
+                        "into exile"
+                    }
                 };
                 let verb = if *reveal { "reveal" } else { "look at" };
                 let mut text = format!("{verb} the top {n} cards of your library");
@@ -16743,6 +16789,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 SplitDest::Top => format!("on top of {lib}"),
                 SplitDest::Bottom => format!("on the bottom of {lib}"),
                 SplitDest::Exile | SplitDest::ExileMay => "into exile".to_string(),
+                SplitDest::ExileWith(k) => {
+                    format!("into exile with {} on it", counters(Num::N(1), k))
+                }
             };
             // "exile one of them", "put one of them into your graveyard".
             let one = |d: SplitDest, them: &str| match d {
@@ -16764,6 +16813,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         "{head}. You may exile one of those cards. Then put the rest on top of {lib} in any order"
                     )
                 }
+                // "An opponent chooses one of them. Put that card into your
+                // hand and exile the other with a silver counter on it."
+                // (Karn, Scion of Urza).
+                ([d], Some(SplitDest::ExileWith(k)), true) => format!(
+                    "{head}. An opponent chooses one of them. Put that card {} and exile the {} with {} on it",
+                    dest(*d),
+                    if *count == Num::N(2) { "other" } else { "rest" },
+                    counters(Num::N(1), *k)
+                ),
                 // "An opponent chooses one of them. Put that card into your
                 // graveyard and the rest into your hand."
                 ([d], Some(r), true) => format!(
@@ -24976,6 +25034,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             cards_phrase(&rest, ctx.card, false)
                         ))
                     )
+                }
+                // "Put a card you own with a silver counter on it from exile
+                // into your hand." (Karn, Scion of Urza).
+                ChooseAct::ExileToHand => {
+                    let phrase = with_article(&cards_phrase(filter, ctx.card, !one));
+                    let phrase = match phrase.split_once(" card") {
+                        Some((head, tail)) if one => format!("{head} card you own{tail}"),
+                        Some((head, tail)) => format!("{head} cards you own{}", tail.trim_start_matches('s')),
+                        None => phrase,
+                    };
+                    format!("put {phrase} from exile into your hand")
                 }
                 ChooseAct::ExileToGraveyard => {
                     let mut rest = filter.clone();
@@ -51257,6 +51326,17 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             None => c,
         };
         let mut line = format!("As an additional cost to cast this spell, {c}.");
+        // "When you do, copy this spell for each creature sacrificed this
+        // way." (Plumb the Forbidden).
+        if card.additional_copies
+            && let Some(crate::ast::SacCost::Filter(f)) = &cost.sacrifice
+        {
+            let _ = write!(
+                line,
+                " When you do, copy this spell for each {} sacrificed this way.",
+                filter_phrase(f, card, false)
+            );
+        }
         for a in card.abilities.iter().filter(|a| after_additional(a)) {
             line.push(' ');
             line.push_str(&ability_text(card, a, lookup));
