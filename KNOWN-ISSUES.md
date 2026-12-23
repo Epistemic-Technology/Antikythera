@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 134 |
-| 3. The engine chooses for the player | 21 |
+| 3. The engine chooses for the player | 20 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
@@ -765,10 +765,6 @@ hand first.
   granted mana ability with a spend restriction (Clement, the Worrywort's
   Frogs). Authors: prefer the `mana {U} or {R} only to ...` line form over
   `activated {T}: add ... only to ...` for plain restricted mana.
-- **Payment spends unrestricted floating mana before restricted mana.** CR
-  106.6, `GameState::restricted_pool`: legal, but not what a player would
-  choose. Restricted mana empties at the end of the step unless `keep mana`
-  added it (then at cleanup).
 - **Payment foresees only the highest-devotion color for Nykthos.** For
   Nykthos, Shrine to Nyx and Nyx Lotus, payment offers only the color with the
   most devotion; a lower color is available only when the ability resolves

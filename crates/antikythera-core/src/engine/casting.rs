@@ -16163,8 +16163,80 @@ impl GameState {
         } else {
             &plan
         };
+        let restricted_first;
+        let (plan, req) = if !self.restricted_pool.is_empty() && !ps.mana_pool.is_empty() {
+            restricted_first = self.restricted_pool_first(p, plan, sources, &req);
+            (&restricted_first.0, restricted_first.1)
+        } else {
+            (plan, req)
+        };
         self.tap_for_plan(p, plan);
         self.finish_payment(p, &req, life);
+    }
+
+    /// `plan` and `req` changed to spend restricted mana in `p`'s pool
+    /// (CR 106.6) in place of unrestricted mana the pool would pay with,
+    /// keeping the mana that could pay for anything, as a player would.
+    /// Each unit taken pays one symbol of `req` it can (its color, {C}, or
+    /// generic), named in the returned requirement as its own kind so that
+    /// the pool pays exactly that symbol with it; it is taken only where
+    /// what is left in the pool afterwards is unrestricted mana alone.
+    #[cold]
+    #[inline(never)]
+    fn restricted_pool_first(
+        &self,
+        p: PlayerId,
+        plan: &Sources,
+        sources: &Sources,
+        req: &ManaRequirement,
+    ) -> (Sources, ManaRequirement) {
+        let free = self.player(p).mana_pool;
+        let mut have = free;
+        for (_, m) in plan {
+            have.add(*m);
+        }
+        let mut plan = plan.clone();
+        // What `have` still pays, and the symbols the units taken pay.
+        let mut rest = *req;
+        let mut forced = ManaRequirement::default();
+        for &(id, m) in sources {
+            if pool_unit_index(id).is_none() || plan.iter().any(|(s, _)| *s == id) {
+                continue;
+            }
+            let mut r = rest;
+            let mut f = forced;
+            match m {
+                Mana::Colored(c) if r.colored[c as usize] > 0 => {
+                    r.colored[c as usize] -= 1;
+                    f.colored[c as usize] += 1;
+                }
+                Mana::Colorless if r.colorless > 0 => {
+                    r.colorless -= 1;
+                    f.colorless += 1;
+                }
+                Mana::Colored(c) if r.generic > 0 => {
+                    r.generic -= 1;
+                    f.colored[c as usize] += 1;
+                }
+                Mana::Colorless if r.generic > 0 => {
+                    r.generic -= 1;
+                    f.colorless += 1;
+                }
+                _ => continue,
+            }
+            let Some(left) = have.payment_plan(&r) else {
+                continue;
+            };
+            let within = left.colored.iter().zip(free.colored).all(|(l, f)| *l <= f)
+                && left.colorless <= free.colorless;
+            if within {
+                plan.push((id, m));
+                rest = r;
+                forced = f;
+            }
+        }
+        rest.add(&forced);
+        (plan, rest)
     }
 
     /// `plan` changed to spend the mana that makes its spell uncounterable

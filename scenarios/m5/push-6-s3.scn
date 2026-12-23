@@ -1,0 +1,20 @@
+# The engine chooses for the player (KNOWN-ISSUES.md section 3), third
+# pass: choices the rules give a player, asked or made as a player would.
+
+# CR 106.6: mana in the pool that may be spent only on some things is
+# spent where it may be before mana that could pay for anything. Geosurge
+# leaves seven {R} for artifact or creature spells, Rite of Flame two
+# plain {R}: Hill Giant spends four of Geosurge's, and the plain {R}{R}
+# are left for Lightning Bolt.
+scenario "restricted mana in the pool is spent before unrestricted mana" {
+  battlefield A: 5 "Mountain"
+  hand A: "Geosurge", "Rite of Flame", "Hill Giant", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Geosurge"
+  turn 1 A: cast "Rite of Flame"
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert life B 17
+}
