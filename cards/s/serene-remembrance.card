@@ -1,0 +1,6 @@
+card "Serene Remembrance" {
+  oracle_id f980c8b4-4cd7-42d2-82d5-96e3275b2647
+  cost {G}
+  type Sorcery
+  spell: shuffle this and up to 3 target card from a graveyard into library
+}

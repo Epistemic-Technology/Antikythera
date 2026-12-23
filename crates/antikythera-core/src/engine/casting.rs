@@ -2033,6 +2033,36 @@ impl GameState {
                     })
                     .count()
             }
+            // A resolving effect has no affected object: the triggering
+            // object's, else the source's (as `SharesTypeWithIt`).
+            CountExpr::NamedLikeIt(f) => {
+                let it = ctx.trigger_obj.unwrap_or(ctx.source);
+                let Some(me) = self.characteristics(it) else {
+                    return 0;
+                };
+                if self.pool.is_face_down(me.def) {
+                    return 0;
+                }
+                let f = &*self.chosen_filter(f, ctx);
+                self.battlefield
+                    .iter()
+                    .filter(|id| {
+                        **id != it
+                            && self.characteristics(**id).is_some_and(|c| {
+                                c.name == me.name
+                                    && !self.pool.is_face_down(c.def)
+                                    && f.matches(
+                                        **id,
+                                        self.objects[**id].controller,
+                                        &c,
+                                        Some(ctx.source),
+                                        Some(you),
+                                    )
+                            })
+                            && self.status_ok(f, **id)
+                    })
+                    .count()
+            }
             CountExpr::Plus(k, inner) => return k.saturating_add(self.eval_count(inner, ctx)),
             CountExpr::Difference(k, inner) => {
                 return k.saturating_sub(self.eval_count(inner, ctx));
@@ -21571,7 +21601,13 @@ impl GameState {
     /// `Effect::ReattachSameController`.
     #[cold]
     #[inline(never)]
-    fn reattach_same_controller(&mut self, ctx: &mut EffectCtx, what: Recipient, auras_on: bool) {
+    fn reattach_same_controller(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+        auras_on: bool,
+        any_creature: bool,
+    ) {
         let Some(first) = self
             .recipients(ctx, what)
             .into_iter()
@@ -21621,7 +21657,11 @@ impl GameState {
             .copied()
             .filter(|p| {
                 *p != host
-                    && self.objects[*p].controller == owner
+                    && if any_creature {
+                        self.characteristics(*p).is_some_and(|c| c.is_creature())
+                    } else {
+                        self.objects[*p].controller == owner
+                    }
                     && !auras.contains(p)
                     && auras.iter().all(|a| {
                         let spec = self
@@ -29213,8 +29253,12 @@ impl GameState {
                     }
                 }
             }
-            Effect::ReattachSameController { what, auras_on } => {
-                self.reattach_same_controller(ctx, *what, *auras_on);
+            Effect::ReattachSameController {
+                what,
+                auras_on,
+                any_creature,
+            } => {
+                self.reattach_same_controller(ctx, *what, *auras_on, *any_creature);
             }
             Effect::Unattach { what } => {
                 for t in self.recipients(ctx, *what) {

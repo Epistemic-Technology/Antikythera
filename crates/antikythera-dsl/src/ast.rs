@@ -1087,6 +1087,10 @@ pub enum CountExpr {
         filter: Filter,
         at_least_one: bool,
     },
+    /// `same name as it <filter>`: "for each other creature you control
+    /// with the same name as that creature" (Mirror Box; each affected
+    /// creature's own, as `SharesTypeWithIt`).
+    NamedLikeIt(Filter),
     /// `total life opponents lost this turn` (`life opponents lost this
     /// turn` is `Tally::OpponentsLifeLost`): "the total life lost by your
     /// opponents this turn"; `life all players lost this turn`: "the
@@ -8737,6 +8741,13 @@ pub enum Mod {
     AllCreatureTypes {
         every: bool,
     },
+    /// `every zone`, last: "All cards that aren't on the battlefield,
+    /// spells, and permanents are ..." (Painter's Servant;
+    /// `Modification::EveryZoneToo`), with `all permanent` as the filter.
+    EveryZoneToo,
+    /// `add color chosen`: "is the chosen color in addition to its other
+    /// colors" (`Modification::AddChosenColor`).
+    AddChosenColor,
     /// `same off battlefield`, last: "The same is true for creature spells
     /// you control and creature cards you own that aren't on the
     /// battlefield." (Leyline of Transformation): the static's creature
@@ -9327,6 +9338,12 @@ pub enum Recipient {
     /// to one other target creature each get +3/+3 until end of turn."
     /// (Razorgrass Invoker).
     SourceAndTarget(usize),
+    /// `shuffle this and up to 3 target card from a graveyard into
+    /// library`: the source and the targets from the `a`th, `n` of them
+    /// ("Shuffle Serene Remembrance and up to three target cards from a
+    /// single graveyard into their owners' libraries."). Only in a
+    /// library put.
+    SourceAndTargets(usize, usize),
     /// `this and each other creature named this`: the source and the
     /// `g`th group as one subject, "This creature and each other creature
     /// with the same name as it get +3/+3 until end of turn." (Cylian
@@ -10216,6 +10233,9 @@ pub enum Effect {
     ReattachSameController {
         what: Recipient,
         auras_on: bool,
+        /// `attach target Aura attached to creature to another creature`
+        /// (Autumn-Tail, Kitsune Sage): any other creature.
+        any_creature: bool,
     },
     /// `create 2 "Soldier"`; `create 1 tapped "Powerstone"`.
     CreateToken {

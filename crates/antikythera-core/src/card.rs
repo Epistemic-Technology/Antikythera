@@ -3365,6 +3365,9 @@ pub enum Modification {
     /// "is the chosen color" (layer 5): the color the static ability's
     /// source chose as it entered (CR 607.2a).
     ChosenColor,
+    /// "is the chosen color in addition to its other colors" (layer 5;
+    /// Painter's Servant), as `ChosenColor` but added to its colors.
+    AddChosenColor,
     /// "has protection from the chosen color" (layer 6).
     ProtectionFromChosen,
     /// "has protection from each mana value of the chosen quality"
@@ -3461,6 +3464,12 @@ pub enum Modification {
     /// graveyard; the static applies to nothing on the battlefield (no
     /// layers, `CardPool::static_layers`).
     GraveyardOnly,
+    /// "All cards that aren't on the battlefield, spells, and permanents
+    /// are the chosen color in addition to their other colors." (Painter's
+    /// Servant): the static's color parts (`AddChosenColor`) also apply to
+    /// every spell and every card in every other zone, whoever controls or
+    /// owns it, whatever its types (`GameState::add_zone_types`).
+    EveryZoneToo,
     /// "loses all creature types" (layer 4): no creature types, a
     /// changeling's included (as for `SetCreatureType`).
     NoCreatureTypes,
@@ -3547,6 +3556,7 @@ impl Modification {
             | Modification::AllCreatureTypes
             | Modification::OffBattlefieldToo
             | Modification::GraveyardOnly
+            | Modification::EveryZoneToo
             | Modification::NoCreatureTypes
             | Modification::NoLandTypes
             | Modification::RemoveTypes(_)
@@ -3554,7 +3564,8 @@ impl Modification {
             Modification::AddColors(_)
             | Modification::SetColors(_)
             | Modification::CdaColors(_)
-            | Modification::ChosenColor => Layer::L5Color,
+            | Modification::ChosenColor
+            | Modification::AddChosenColor => Layer::L5Color,
             Modification::AddKeywords(_)
             | Modification::ExiledKeywords(_)
             | Modification::ExiledCreatureKeywords(_)
@@ -4236,6 +4247,12 @@ pub enum CountExpr {
     /// on the battlefield that shares at least one creature type with
     /// it", Coat of Arms; CR 205.3m, 702.73a), as `ItsColors`.
     SharesTypeWithIt(ObjFilter),
+    /// The other battlefield permanents matching the filter with the same
+    /// name as each affected object ("Each nontoken creature you control
+    /// gets +1/+1 for each other creature you control with the same name
+    /// as that creature", Mirror Box; CR 201.2, a face-down object having
+    /// none), as `ItsColors`.
+    NamedLikeIt(ObjFilter),
     /// The cards in the hand of the opponent with the most cards in hand
     /// (Adamaro, First to Desire); 0 with no opponent.
     OpponentMostCards,
@@ -4526,6 +4543,7 @@ impl CountExpr {
             | CountExpr::ItsBushido
             | CountExpr::ItsSymbols(_)
             | CountExpr::SharesTypeWithIt(_)
+            | CountExpr::NamedLikeIt(_)
             | CountExpr::OpponentMostCards
             | CountExpr::HighestOpponentLife
             | CountExpr::GraveyardSymbols(_)
@@ -9428,6 +9446,11 @@ pub enum Effect {
     ReattachSameController {
         what: Recipient,
         auras_on: bool,
+        /// "Attach target Aura attached to a creature to another
+        /// creature." (Autumn-Tail, Kitsune Sage): any other creature the
+        /// Aura could enchant, whoever controls it.
+        #[serde(default)]
+        any_creature: bool,
     },
     /// "becomes a 2/2 Assembly-Worker artifact creature until end of turn.
     /// It's still a land" (layers 4, 5, 6 and 7b). The card types it
@@ -20083,7 +20106,7 @@ impl DefFlags {
             DefFlags::ZONE_TYPES,
             abilities.iter().any(|a| {
                 matches!(a, AbilityDef::Static(s)
-                    if s.parts.iter().any(|m| matches!(m, Modification::OffBattlefieldToo | Modification::GraveyardOnly)))
+                    if s.parts.iter().any(|m| matches!(m, Modification::OffBattlefieldToo | Modification::GraveyardOnly | Modification::EveryZoneToo)))
             }),
         );
         flags.set(

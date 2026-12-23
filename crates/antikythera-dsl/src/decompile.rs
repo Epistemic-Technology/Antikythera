@@ -2384,12 +2384,15 @@ impl Decompiler<'_> {
                 to: r(*to),
             },
             CoreEffect::Unattach { what } => Effect::Unattach { what: r(*what) },
-            CoreEffect::ReattachSameController { what, auras_on } => {
-                Effect::ReattachSameController {
-                    what: r(*what),
-                    auras_on: *auras_on,
-                }
-            }
+            CoreEffect::ReattachSameController {
+                what,
+                auras_on,
+                any_creature,
+            } => Effect::ReattachSameController {
+                what: r(*what),
+                auras_on: *auras_on,
+                any_creature: *any_creature,
+            },
             CoreEffect::CreateToken {
                 token,
                 count,
@@ -5244,6 +5247,8 @@ impl Decompiler<'_> {
             Modification::AddColors(c) => Mod::AddColors(colors(*c)),
             Modification::SetColors(c) => Mod::SetColors(colors(*c)),
             Modification::ChosenColor => Mod::ChosenColor,
+            Modification::AddChosenColor => Mod::AddChosenColor,
+            Modification::EveryZoneToo => Mod::EveryZoneToo,
             Modification::ProtectionFromChosen => Mod::ProtectionFromChosen,
             Modification::ProtectionFromChosenParity(_) => Mod::ProtectionFromChosenQuality,
             Modification::ProtectionFromOtherNumbers(_) => Mod::ProtectionFromOtherNumbers,

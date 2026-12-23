@@ -3696,6 +3696,42 @@ impl P {
         Ok(g)
     }
 
+    /// The filter after `that doesn't have same name as`: `another
+    /// creature you control`, with a last alternative that may be `...
+    /// card in your graveyard` ("or a creature card in your graveyard",
+    /// Guardian Project: `StatusQuals::in_graveyard` on that alternative).
+    fn name_unlike_filter(&mut self) -> R<Filter> {
+        // The `or` before a graveyard alternative ends the first filter:
+        // `filter` would otherwise read `creature you control or creature`
+        // as one filter.
+        let split = (1..12).find(|&k| {
+            self.word_at(k).as_deref() == Some("or")
+                && (k + 2..k + 6).any(|j| {
+                    (0..4).all(|i| {
+                        self.word_at(j + i).as_deref()
+                            == Some(["card", "in", "your", "graveyard"][i])
+                    })
+                })
+        });
+        let Some(k) = split else {
+            return self.filter();
+        };
+        let at = self.pos + k;
+        let or = std::mem::replace(&mut self.toks[at].tok, Tok::Colon);
+        let first = self.filter();
+        self.toks[at].tok = or;
+        let mut g = first?;
+        if self.pos != at {
+            return self.fail("expected `or ... card in your graveyard`");
+        }
+        self.pos += 1;
+        let mut alt = self.filter()?;
+        self.expect_words(&["card", "in", "your", "graveyard"])?;
+        alt.status.in_graveyard = true;
+        g.or = Some(Box::new(alt));
+        Ok(g)
+    }
+
     fn player_static(&mut self, kind: antikythera_core::card::PlayerStaticKind) -> R<Ability> {
         let cond = if self.eat_words(&["as", "long", "as"]) {
             Some(self.static_cond()?)
@@ -7753,6 +7789,19 @@ impl P {
                     } else if self.eat_word("it's") {
                         Some(crate::ast::TrigCond::ItIs(crate::ast::ItIs::Filter(
                             Box::new(self.filter()?),
+                        )))
+                    } else if self.eat_words(&["it", "doesn't", "have", "same", "name", "as"]) {
+                        // "if it doesn't have the same name as another
+                        // creature you control or a creature card in your
+                        // graveyard" (Guardian Project): a filter on the
+                        // triggering object (`that doesn't have ...`),
+                        // checked again on resolution (CR 603.4).
+                        let f = crate::ast::Filter {
+                            name_unlike: Some(Box::new(self.name_unlike_filter()?)),
+                            ..crate::ast::Filter::default()
+                        };
+                        Some(crate::ast::TrigCond::ItIs(crate::ast::ItIs::Filter(
+                            Box::new(f),
                         )))
                     } else if self.at_words(&["it", "shares"]) {
                         // `if it shares card type with exiled card`: "if it
@@ -23769,6 +23818,7 @@ impl P {
                 if what == Recipient::Source && self.eat_word("and") {
                     match self.recipient()? {
                         Recipient::Target(a) => what = Recipient::SourceAndTarget(a),
+                        Recipient::Targets(a, n) => what = Recipient::SourceAndTargets(a, n),
                         _ => return self.fail("`shuffle this and target N into library`"),
                     }
                 }
@@ -27662,16 +27712,34 @@ impl P {
                         end >= 6
                             && (0..end).any(|k| {
                                 self.word_at(k).as_deref() == Some("another")
-                                    && self.word_at(k + 1).as_deref() == Some("permanent")
-                                    && self.word_at(k + 3).as_deref() == Some("same")
-                                    && self.word_at(k + 4).as_deref() == Some("controller")
+                                    && (self.word_at(k + 1).as_deref() == Some("permanent")
+                                        && self.word_at(k + 3).as_deref() == Some("same")
+                                        && self.word_at(k + 4).as_deref() == Some("controller")
+                                        || self.word_at(k + 1).as_deref() == Some("creature")
+                                            && k + 2 == end)
                             })
                     }) =>
             {
                 let auras_on = self.eat_words(&["auras", "of"]);
                 let what = self.recipient()?;
-                self.expect_words(&["to", "another", "permanent", "with", "same", "controller"])?;
-                Ok(Effect::ReattachSameController { what, auras_on })
+                // `to another creature` (Autumn-Tail, Kitsune Sage): any
+                // controller's.
+                let any_creature = self.eat_words(&["to", "another", "creature"]);
+                if !any_creature {
+                    self.expect_words(&[
+                        "to",
+                        "another",
+                        "permanent",
+                        "with",
+                        "same",
+                        "controller",
+                    ])?;
+                }
+                Ok(Effect::ReattachSameController {
+                    what,
+                    auras_on,
+                    any_creature,
+                })
             }
             "attach" => {
                 let what = if self.eat_word("to") || self.eat_words(&["this", "to"]) {
@@ -30145,6 +30213,9 @@ impl P {
         {
             self.pos += 4;
             return Ok(CountExpr::ItsSymbols(c));
+        }
+        if self.eat_words(&["same", "name", "as", "it"]) {
+            return Ok(CountExpr::NamedLikeIt(self.filter()?));
         }
         if self.eat_word("sharing") {
             let at_least_one = self.eat_words(&["at", "least", "one"]);
@@ -34563,7 +34634,7 @@ impl P {
                         && self.at_words(&["that", "doesn't", "have", "same", "name", "as"]) =>
                 {
                     self.pos += 6;
-                    let g = self.filter()?;
+                    let g = self.name_unlike_filter()?;
                     f.name_unlike = Some(Box::new(g));
                 }
                 // "that has the same name as a card in your graveyard"
@@ -41929,6 +42000,7 @@ impl P {
             }
             "control" => Ok(Mod::Control),
             "goaded" => Ok(Mod::Goaded),
+            "every" if self.eat_word("zone") => Ok(Mod::EveryZoneToo),
             "same" => {
                 self.expect_words(&["off", "battlefield"])?;
                 Ok(Mod::OffBattlefieldToo)
@@ -42031,6 +42103,7 @@ impl P {
                         Ok(Mod::AddCreatureSubtype(self.word()?))
                     }
                     "color" if set && self.eat_word("chosen") => Ok(Mod::ChosenColor),
+                    "color" if !set && self.eat_word("chosen") => Ok(Mod::AddChosenColor),
                     // `set colorless`: "is a colorless land" (layer 5).
                     "colorless" if set => Ok(Mod::SetColors(Vec::new())),
                     "color" | "colors" => {

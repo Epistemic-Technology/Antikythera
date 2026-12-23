@@ -7464,9 +7464,6 @@ impl GameState {
         let base = *c;
         for id in &self.battlefield {
             let src = &self.objects[*id];
-            if src.controller != who {
-                continue;
-            }
             let def = self.pool.get(src.def);
             if !def.flags().has_zone_types() {
                 continue;
@@ -7475,6 +7472,22 @@ impl GameState {
                 let crate::card::AbilityDef::Static(sa) = a else {
                     continue;
                 };
+                // "All cards that aren't on the battlefield, spells, and
+                // permanents are the chosen color in addition to their
+                // other colors." (Painter's Servant): anyone's, whatever
+                // they are.
+                if sa.parts.contains(&Modification::EveryZoneToo) {
+                    if let (true, Some(col)) = (
+                        sa.parts.contains(&Modification::AddChosenColor),
+                        src.chosen.color(),
+                    ) {
+                        c.colors = c.colors.union(crate::mana::ColorSet::of([col]));
+                    }
+                    continue;
+                }
+                if src.controller != who {
+                    continue;
+                }
                 let off = sa.parts.iter().any(|m| match m {
                     Modification::OffBattlefieldToo => true,
                     Modification::GraveyardOnly => graveyard,
@@ -7855,6 +7868,22 @@ impl GameState {
         }
         let mut g = g.clone();
         g.relation = crate::card::Relation::Any;
+        // "... or a creature card in your graveyard" (Guardian Project):
+        // a last alternative in its controller's (owner's) graveyard.
+        if g.or.as_ref().is_some_and(|a| a.status.in_graveyard) {
+            let mut alt = *g.or.take().expect("checked");
+            alt.status.in_graveyard = false;
+            alt.relation = crate::card::Relation::Any;
+            if self.player(o.controller).graveyard.iter().any(|&x| {
+                x != id
+                    && self.characteristics(x).is_some_and(|cx| {
+                        cx.name == c.name
+                            && alt.matches(x, o.controller, &cx, None, Some(o.controller))
+                    })
+            }) {
+                return false;
+            }
+        }
         // "a Room card that doesn't have the same name as a Room you
         // control" (Central Elevator): a Room has its unlocked doors'
         // names, a Room card elsewhere both halves' (CR 201.2c: one name

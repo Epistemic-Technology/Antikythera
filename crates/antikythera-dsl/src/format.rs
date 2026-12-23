@@ -645,6 +645,12 @@ impl Fmt {
             Recipient::SourceAndTarget(a) => {
                 format!("this and {}", self.recipient(Recipient::Target(a), targets))
             }
+            Recipient::SourceAndTargets(a, n) => {
+                format!(
+                    "this and {}",
+                    self.recipient(Recipient::Targets(a, n), targets)
+                )
+            }
             Recipient::SourceAnd(g) => {
                 format!("this and {}", self.recipient(Recipient::Group(g), targets))
             }
@@ -4533,10 +4539,19 @@ impl Fmt {
                 self.recipient(*to, t)
             ),
             Effect::Unattach { what } => format!("unattach {}", self.recipient(*what, t)),
-            Effect::ReattachSameController { what, auras_on } => format!(
-                "attach {}{} to another permanent with same controller",
+            Effect::ReattachSameController {
+                what,
+                auras_on,
+                any_creature,
+            } => format!(
+                "attach {}{} to another {}",
                 if *auras_on { "auras of " } else { "" },
-                self.recipient(*what, t)
+                self.recipient(*what, t),
+                if *any_creature {
+                    "creature"
+                } else {
+                    "permanent with same controller"
+                }
             ),
             Effect::CreateToken {
                 token,
@@ -8933,6 +8948,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ItsSymbols(c) => {
             format!("its {} mana symbols", crate::render::color_name(*c))
         }
+        CountExpr::NamedLikeIt(f) => format!("same name as it {}", filter(f)),
         CountExpr::SharesTypeWithIt {
             filter: f,
             at_least_one,
@@ -10648,7 +10664,19 @@ fn filter_one(f: &Filter) -> String {
     }
     // Likewise its own filter.
     if let Some(g) = &f.name_unlike {
-        words.push(format!("that doesn't have same name as {}", filter(g)));
+        // `... or creature card in your graveyard` (Guardian Project).
+        let mut h = (**g).clone();
+        match h.or.take() {
+            Some(mut alt) if alt.status.in_graveyard => {
+                alt.status.in_graveyard = false;
+                words.push(format!(
+                    "that doesn't have same name as {} or {} card in your graveyard",
+                    filter(&h),
+                    filter(&alt)
+                ));
+            }
+            _ => words.push(format!("that doesn't have same name as {}", filter(g))),
+        }
     }
     if let Some(g) = &f.name_like {
         let mut h = (**g).clone();
@@ -13490,6 +13518,8 @@ fn modification(m: &Mod) -> String {
         } => format!("{power:+}/{toughness:+} {}", num(*count)),
         Mod::SwitchPt => "switch pt".to_string(),
         Mod::ChosenColor => "set color chosen".to_string(),
+        Mod::AddChosenColor => "add color chosen".to_string(),
+        Mod::EveryZoneToo => "every zone".to_string(),
         Mod::ProtectionFromChosen => "has protection from chosen color".to_string(),
         Mod::ProtectionFromChosenQuality => "has protection from chosen quality".to_string(),
         Mod::ProtectionFromOtherNumbers => {
@@ -15249,6 +15279,21 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                                 " if it {}",
                                 rel.strip_prefix("that ").unwrap_or(&rel)
                             );
+                        }
+                        crate::ast::ItIs::Filter(f)
+                            if f.name_unlike.is_some()
+                                && **f
+                                    == (crate::ast::Filter {
+                                        name_unlike: f.name_unlike.clone(),
+                                        ..crate::ast::Filter::default()
+                                    }) =>
+                        {
+                            // `filter` prints the relation after a noun.
+                            let text = filter(f);
+                            let rel = text
+                                .find("that doesn't have")
+                                .map_or(text.as_str(), |i| &text[i + "that ".len()..]);
+                            let _ = write!(head, " if it {rel}");
                         }
                         crate::ast::ItIs::Filter(f) => {
                             let _ = write!(head, " if it's {}", filter(f));

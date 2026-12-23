@@ -5083,6 +5083,7 @@ impl Compiler<'_> {
             A::ItsAllCounters => C::ItsCounters(antikythera_core::card::CounterKind::Any),
             A::ItsSymbols(c) => C::ItsSymbols(ColorSet::of([*c])),
             A::SharesTypeWithIt { filter, .. } => C::SharesTypeWithIt(self.filter(filter)),
+            A::NamedLikeIt(filter) => C::NamedLikeIt(self.filter(filter)),
             // CR 119.3: damage to a player is life loss too.
             A::LifeLostBy { all, .. } => C::Happened(TurnCount::of(
                 TurnEvent::LifeLost,
@@ -5766,7 +5767,8 @@ impl Compiler<'_> {
             | Recipient::EachChosenTargets(a, n)
             | Recipient::ThoseCards(a, n)
             | Recipient::EachExiledThisWay(a, n, _)
-            | Recipient::ThoseTargets(a, n) => CoreRecipient::Targets(
+            | Recipient::ThoseTargets(a, n)
+            | Recipient::SourceAndTargets(a, n) => CoreRecipient::Targets(
                 u8::try_from(ti(a)).unwrap_or(u8::MAX),
                 u8::try_from(n).unwrap_or(u8::MAX),
             ),
@@ -6578,6 +6580,7 @@ impl Compiler<'_> {
                 x,
                 Recipient::YouAndTarget(_)
                     | Recipient::SourceAndTarget(_)
+                    | Recipient::SourceAndTargets(..)
                     | Recipient::SourceAnd(_)
             ) {
                 pair.set(true);
@@ -7620,10 +7623,15 @@ impl Compiler<'_> {
                 to: r(*to),
             }),
             Effect::Unattach { what } => out.push(CoreEffect::Unattach { what: r(*what) }),
-            Effect::ReattachSameController { what, auras_on } => {
+            Effect::ReattachSameController {
+                what,
+                auras_on,
+                any_creature,
+            } => {
                 out.push(CoreEffect::ReattachSameController {
                     what: r(*what),
                     auras_on: *auras_on,
+                    any_creature: *any_creature,
                 });
             }
             Effect::CreateToken {
@@ -7977,6 +7985,22 @@ impl Compiler<'_> {
             }
             // "Shuffle this creature and target creature ... into their
             // owners' libraries": each into its owner's library.
+            // "Shuffle Serene Remembrance and up to three target cards from
+            // a single graveyard into their owners' libraries": the spell
+            // itself as it resolves (as `shuffle this into library`,
+            // Beacon of Destruction).
+            Effect::PutInLibrary {
+                what: Recipient::SourceAndTargets(a, n),
+                place,
+                ..
+            } => {
+                for what in [r(Recipient::Source), r(Recipient::Targets(*a, *n))] {
+                    out.push(CoreEffect::PutInLibrary {
+                        what,
+                        place: *place,
+                    });
+                }
+            }
             Effect::PutInLibrary {
                 what: Recipient::SourceAndTarget(a),
                 place,
@@ -12936,6 +12960,8 @@ impl Compiler<'_> {
             Mod::SwitchPt => Modification::SwitchPt,
             Mod::CdaColors(c) => Modification::CdaColors(ColorSet::of(c.iter().copied())),
             Mod::ChosenColor => Modification::ChosenColor,
+            Mod::AddChosenColor => Modification::AddChosenColor,
+            Mod::EveryZoneToo => Modification::EveryZoneToo,
             Mod::ProtectionFromChosen => Modification::ProtectionFromChosen,
             // Protection from even and from odd mana values (CR 702.16;
             // judged by the source's printed mana value, X as 0).
