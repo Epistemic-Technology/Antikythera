@@ -6809,6 +6809,7 @@ impl Compiler<'_> {
                             up_to: false,
                             total_power: None,
                             starting_with_you: false,
+                            distinct: false,
                         },
                     )));
                     out.push(CoreEffect::AddCounters {
@@ -8275,6 +8276,7 @@ impl Compiler<'_> {
                         up_to: false,
                         total_power: None,
                         starting_with_you: false,
+                        distinct: false,
                     },
                 )));
             }
@@ -8337,6 +8339,7 @@ impl Compiler<'_> {
                         up_to: *up_to,
                         total_power: *total_power,
                         starting_with_you: *by == crate::ast::ChooseBy::StartingWithYou,
+                        distinct: false,
                     },
                 )));
                 // "For each player, destroy up to one nonbasic land that
@@ -10259,6 +10262,39 @@ impl Compiler<'_> {
             }
             // No player has a teammate (two-player and free-for-all games).
             Effect::TeammatesCopyThis => {}
+            // "Each player sacrifices an artifact, a creature, ... of their
+            // choice." (Release): one permanent for each type, then those.
+            Effect::SacrificeOneEach(types) => {
+                let slots = types
+                    .iter()
+                    .map(|t| antikythera_core::card::ChooseSlot {
+                        filter: antikythera_core::card::ObjFilter {
+                            types: antikythera_core::card::TypeSet::of([*t]),
+                            ..antikythera_core::card::ObjFilter::default()
+                        },
+                        count: 1,
+                    })
+                    .collect();
+                out.push(CoreEffect::ChooseFor(Box::new(
+                    antikythera_core::card::ChooseFor {
+                        who: Some(CoreRecipient::EachPlayer),
+                        by_you: false,
+                        slots,
+                        among: None,
+                        up_to: false,
+                        total_power: None,
+                        starting_with_you: false,
+                        distinct: true,
+                    },
+                )));
+                out.push(CoreEffect::Sacrifice {
+                    what: CoreRecipient::ThoseObjects,
+                });
+            }
+            Effect::SacrificeInOrder(types) => out.push(CoreEffect::SacrificeInOrder {
+                who: CoreRecipient::EachPlayer,
+                types: types.clone(),
+            }),
             Effect::Proliferate { times, .. } => out.push(CoreEffect::Proliferate {
                 times: times.unwrap_or(Num::N(1)),
             }),

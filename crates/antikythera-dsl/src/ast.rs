@@ -11617,6 +11617,18 @@ pub enum Effect {
     /// CR 810.1): the engine plays no team games, so no player has a
     /// teammate and it compiles to nothing.
     TeammatesCopyThis,
+    /// `each player sacrifices in chosen order artifact, creature, land`:
+    /// "Choose an order for artifacts, creatures, and lands. Each player
+    /// sacrifices one permanent of their choice of the first type,
+    /// sacrifices two of their choice of the second type, then sacrifices
+    /// three of their choice of the third type." (Rite of Ruin).
+    SacrificeInOrder(Vec<antikythera_core::card::CardType>),
+    /// `each player sacrifices one each artifact, creature, enchantment,
+    /// land, planeswalker`: "Each player sacrifices an artifact, a
+    /// creature, an enchantment, a land, and a planeswalker of their
+    /// choice." (Release): a different permanent for each type, as many
+    /// as can be.
+    SacrificeOneEach(Vec<antikythera_core::card::CardType>),
     /// `proliferate` (CR 701.27); `proliferate X times`: "Proliferate X
     /// times." (`count where ...` for X).
     Proliferate {

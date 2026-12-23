@@ -15306,6 +15306,39 @@ impl P {
                 count: Num::N(1),
             });
         }
+        // `each player sacrifices in chosen order artifact, creature, land`
+        // (Rite of Ruin).
+        let one_each = self.eat_words(&["each", "player", "sacrifices", "one", "each"]);
+        if one_each || self.eat_words(&["each", "player", "sacrifices", "in", "chosen", "order"]) {
+            use antikythera_core::card::CardType;
+            let mut types = Vec::new();
+            loop {
+                let t = match self.word()?.as_str() {
+                    "artifact" => CardType::Artifact,
+                    "creature" => CardType::Creature,
+                    "land" => CardType::Land,
+                    "enchantment" => CardType::Enchantment,
+                    "planeswalker" => CardType::Planeswalker,
+                    _ => return self.fail("a permanent card type"),
+                };
+                if types.contains(&t) {
+                    return self.fail("each type once");
+                }
+                types.push(t);
+                if self.peek() == Some(&Tok::Comma) {
+                    self.pos += 1;
+                } else {
+                    break;
+                }
+            }
+            if !(2..=5).contains(&types.len()) {
+                return self.fail("two to five types");
+            }
+            if one_each {
+                return Ok(Effect::SacrificeOneEach(types));
+            }
+            return Ok(Effect::SacrificeInOrder(types));
+        }
         // `each teammate creates token copy of this` (Imperial Mask).
         if self.eat_words(&["each", "teammate", "creates", "token", "copy", "of", "this"]) {
             return Ok(Effect::TeammatesCopyThis);

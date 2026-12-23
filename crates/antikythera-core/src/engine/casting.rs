@@ -4135,6 +4135,25 @@ impl GameState {
                 })
                 .collect();
             let mut picked: Vec<ObjId> = Vec::new();
+            // "a different permanent for each slot, as many as can be"
+            // (`ChooseFor::distinct`): the permanents each slot unit may
+            // take, for the matchings below.
+            let units: Vec<Vec<ObjId>> = if spec.distinct {
+                spec.slots
+                    .iter()
+                    .flat_map(|s| {
+                        let fit: Vec<ObjId> = pool
+                            .iter()
+                            .copied()
+                            .filter(|id| fits(self, &s.filter, *id))
+                            .collect();
+                        std::iter::repeat_n(fit, usize::from(s.count))
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            let mut unit_base = 0usize;
             // "with total power 4 or less": the power chosen so far.
             let mut total = 0i32;
             let power =
@@ -4145,7 +4164,21 @@ impl GameState {
                     .copied()
                     .filter(|id| fits(self, &slot.filter, *id))
                     .collect();
-                for _ in 0..slot.count {
+                let base = unit_base;
+                unit_base += usize::from(slot.count);
+                for n in 0..usize::from(slot.count) {
+                    if spec.distinct {
+                        cands.retain(|c| !picked.contains(c));
+                        // Only a choice that leaves the rest as fillable
+                        // as they can be.
+                        let u = base + n;
+                        let best = max_matching(&units[u..], &picked);
+                        cands.retain(|c| {
+                            let mut without = picked.clone();
+                            without.push(*c);
+                            1 + max_matching(&units[u + 1..], &without) == best
+                        });
+                    }
                     if cands.is_empty() {
                         break;
                     }
@@ -27518,6 +27551,57 @@ impl GameState {
                     }
                 }
             }
+            Effect::SacrificeInOrder { who, types } => {
+                // Every order of the types (3! = 6 for Rite of Ruin).
+                let mut orders: Vec<Vec<usize>> = vec![Vec::new()];
+                for _ in 0..types.len() {
+                    let mut next = Vec::new();
+                    for o in &orders {
+                        for i in (0..types.len()).filter(|i| !o.contains(i)) {
+                            let mut o = o.clone();
+                            o.push(i);
+                            next.push(o);
+                        }
+                    }
+                    orders = next;
+                }
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+                    .map(|o| o.def);
+                let pick = match def {
+                    Some(def) if orders.len() > 1 => self.choose_mid_labeled(
+                        ctx.controller,
+                        DecisionKind::ChooseOption { def },
+                        (0..orders.len()).map(Choice::Mode).collect(),
+                        orders
+                            .iter()
+                            .map(|o| {
+                                o.iter()
+                                    .map(|i| format!("{:?}s", types[*i]).to_lowercase())
+                                    .collect::<Vec<_>>()
+                                    .join(", ")
+                            })
+                            .collect(),
+                    ),
+                    _ => 0,
+                };
+                let Some(order) = orders.get(pick) else {
+                    return;
+                };
+                for (k, i) in order.iter().enumerate() {
+                    let sacrifice = Effect::SacrificeChosen {
+                        who: *who,
+                        filter: crate::card::ObjFilter {
+                            types: crate::card::TypeSet::of([types[*i]]),
+                            ..crate::card::ObjFilter::default()
+                        },
+                        count: crate::card::Num::N(u32::try_from(k + 1).unwrap_or(u32::MAX)),
+                    };
+                    self.apply_effect_now(ctx, &sacrifice);
+                }
+            }
             Effect::SacrificeChosen { who, filter, count }
             | Effect::ReturnChosen { who, filter, count }
             | Effect::ExileChosen { who, filter, count } => {
@@ -37591,4 +37675,49 @@ fn mv_fits(f: &crate::card::ObjFilter, mv: u32) -> bool {
         && f.status.stat_span.is_none_or(|(stat, lo, hi)| {
             stat != crate::card::Stat::ManaValue || (u32::from(lo)..=u32::from(hi)).contains(&mv)
         })
+}
+
+/// The most slots of `units` (each the permanents it may take) filled with
+/// different permanents, none of `taken` (Kuhn's augmenting paths; a few
+/// slots, so cheap).
+fn max_matching(units: &[Vec<ObjId>], taken: &[ObjId]) -> usize {
+    fn augment(
+        u: usize,
+        units: &[Vec<ObjId>],
+        taken: &[ObjId],
+        seen: &mut Vec<ObjId>,
+        owner: &mut Vec<(ObjId, usize)>,
+    ) -> bool {
+        for id in &units[u] {
+            if taken.contains(id) || seen.contains(id) {
+                continue;
+            }
+            seen.push(*id);
+            let held = owner.iter().position(|(o, _)| o == id);
+            let free = match held {
+                None => true,
+                Some(k) => {
+                    let v = owner[k].1;
+                    augment(v, units, taken, seen, owner)
+                }
+            };
+            if free {
+                match owner.iter().position(|(o, _)| o == id) {
+                    Some(k) => owner[k].1 = u,
+                    None => owner.push((*id, u)),
+                }
+                return true;
+            }
+        }
+        false
+    }
+    let mut owner: Vec<(ObjId, usize)> = Vec::new();
+    let mut n = 0;
+    for u in 0..units.len() {
+        let mut seen = Vec::new();
+        if augment(u, units, taken, &mut seen, &mut owner) {
+            n += 1;
+        }
+    }
+    n
 }

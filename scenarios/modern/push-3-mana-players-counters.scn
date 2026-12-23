@@ -393,3 +393,104 @@ scenario "Imperial Mask: entering makes no copy without teammates" {
   assert battlefield A contains 1 "Imperial Mask"
   assert battlefield B lacks "Imperial Mask"
 }
+
+# ---- Rite of Ruin: sacrifices in a chosen order ---------------------------------
+
+scenario "Rite of Ruin: artifacts, creatures, lands in printed order" {
+  battlefield A: 7 "Mountain", "Coalition Relic", "Grizzly Bears", "Hill Giant"
+  battlefield B: 4 "Island", "Coalition Relic", "Memnite", 3 "Grizzly Bears"
+  hand A: "Rite of Ruin"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Rite of Ruin"
+  turn 2 A: choose "1"
+  turn 2 B: choose "Coalition Relic"
+  turn 2 B: choose "Grizzly Bears"
+  turn 2 B: choose "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield B contains "Memnite"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert battlefield B contains 1 "Island"
+  assert battlefield B lacks "Coalition Relic"
+  assert battlefield A lacks "Coalition Relic"
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A contains 4 "Mountain"
+}
+
+scenario "Rite of Ruin: lands first, then creatures, then artifacts" {
+  battlefield A: 7 "Mountain"
+  battlefield B: 4 "Island", "Coalition Relic", "Memnite", 3 "Grizzly Bears"
+  hand A: "Rite of Ruin"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Rite of Ruin"
+  turn 2 A: choose "6"
+  turn 2 B: choose "Grizzly Bears"
+  turn 2 B: choose "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield B contains 3 "Island"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert battlefield B lacks "Coalition Relic"
+  assert battlefield B lacks "Memnite"
+  assert battlefield A contains 6 "Mountain"
+}
+
+scenario "Rite of Ruin: a player sacrifices only what they have" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Island", "Grizzly Bears"
+  hand A: "Rite of Ruin"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Rite of Ruin"
+  turn 2 A: choose "1"
+  run_to turn 2 end
+  assert battlefield B lacks "Grizzly Bears"
+  assert battlefield B lacks "Island"
+  assert battlefield A contains 4 "Mountain"
+}
+
+# ---- Catch // Release: one permanent of each type, as many as can be -----------
+
+scenario "Catch: gain control of a permanent, untapped, with haste" {
+  battlefield A: 2 "Mountain", "Island"
+  battlefield B: "Hill Giant" tapped
+  hand A: "Catch // Release"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Catch" targeting "Hill Giant"
+  turn 2 A: attack "Hill Giant"
+  run_to turn 2 end
+  assert life B 17
+}
+
+scenario "Release: each player sacrifices one of each type they have" {
+  battlefield A: 3 "Mountain", 3 "Plains"
+  battlefield B: 2 "Island", "Coalition Relic", "Grizzly Bears", "Glorious Anthem"
+  hand A: "Catch // Release"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Release"
+  run_to turn 2 end
+  assert battlefield B contains 1 "Island"
+  assert battlefield B lacks "Coalition Relic"
+  assert battlefield B lacks "Grizzly Bears"
+  assert battlefield B lacks "Glorious Anthem"
+}
+
+scenario "Release: an artifact creature and a creature are both sacrificed" {
+  battlefield A: 3 "Mountain", 3 "Plains"
+  battlefield B: "Memnite", "Grizzly Bears"
+  hand A: "Catch // Release"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Release"
+  run_to turn 2 end
+  assert battlefield B lacks "Memnite"
+  assert battlefield B lacks "Grizzly Bears"
+}
+
+scenario "Release: the artifact creature must fill the creature slot" {
+  battlefield A: 3 "Mountain", 3 "Plains"
+  battlefield B: "Memnite", "Coalition Relic"
+  hand A: "Catch // Release"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Release"
+  run_to turn 2 end
+  assert battlefield B lacks "Memnite"
+  assert battlefield B lacks "Coalition Relic"
+}

@@ -8273,6 +8273,16 @@ pub enum Effect {
         filter: ObjFilter,
         count: Num,
     },
+    /// "Choose an order for artifacts, creatures, and lands. Each player
+    /// sacrifices one permanent of their choice of the first type,
+    /// sacrifices two of their choice of the second type, then sacrifices
+    /// three of their choice of the third type." (Rite of Ruin): the
+    /// controller orders `types` as it resolves, then `who` sacrifice one,
+    /// two, three ... of each in that order (`SacrificeChosen`).
+    SacrificeInOrder {
+        who: Recipient,
+        types: Vec<CardType>,
+    },
     /// "Return a land you control to its owner's hand": the recipient
     /// player chooses `count` of their permanents matching the filter.
     ReturnChosen {
@@ -11746,6 +11756,7 @@ impl Effect {
                 | Effect::SpendOnly { .. }
                 | Effect::SpendRider { .. }
                 | Effect::SacrificeChosen { .. }
+                | Effect::SacrificeInOrder { .. }
                 | Effect::ReturnChosen { .. }
                 | Effect::ExileChosen { .. }
                 | Effect::PlayerChooses { .. }
@@ -12121,6 +12132,13 @@ pub struct ChooseFor {
     /// the filters judged for the controller ("your opponents").
     #[serde(default)]
     pub starting_with_you: bool,
+    /// "Each player sacrifices an artifact, a creature, an enchantment, a
+    /// land, and a planeswalker of their choice." (Release): each slot a
+    /// different permanent, and as many slots filled as can be (the card's
+    /// ruling: "as close to five as possible"), so a permanent is offered
+    /// for a slot only if the slots after it can still be filled as fully.
+    #[serde(default)]
+    pub distinct: bool,
 }
 
 /// One kind of permanent `Effect::ChooseFor` chooses.

@@ -2058,6 +2058,7 @@ impl Decompiler<'_> {
                 give: false,
             },
             CoreEffect::AddOrRemoveEachKind { to } => Effect::AddOrRemoveEachKind { to: r(*to) },
+            CoreEffect::SacrificeInOrder { types, .. } => Effect::SacrificeInOrder(types.clone()),
             CoreEffect::ChosenCounterKind { kinds, to, count } => Effect::ChosenCounterKind {
                 kinds: kinds.clone(),
                 to: r(*to),

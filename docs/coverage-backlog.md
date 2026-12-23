@@ -1523,10 +1523,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Ur-Sphinx; Inalla, Archmage Ritualist; Commander's Plate; War Room; Will of
   the Abzan; Szat's Will; Command Beacon; Netherborn Altar; Jeweled Lotus;
   Cloudkill; Visions of Ruin.
-- **Each player acting or choosing in turn.** [13] Per-player sacrifices,
-  exiles and choices, a chosen order, and another player making the choice an
-  effect needs. Cards: Catch // Release; Rite of Ruin (a chosen order of
-  sacrifices); Restore Balance; Descent into Madness (each player exiles
+- **Each player acting or choosing in turn.** [11] Per-player sacrifices,
+  exiles and choices, and another player making the choice an effect needs.
+  Cards: Restore Balance; Descent into Madness (each player exiles
   permanents and hand cards); Vaevictis Asmadi, the Dire; Thieves' Auction;
   Wheel of Potential; Conundrum Sphinx; Patriarch's Bidding; Pandemonium (the
   creature's controller chooses the damage); Legion's End (reveal and exile by

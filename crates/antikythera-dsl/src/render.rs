@@ -13647,6 +13647,42 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         // "Proliferate twice." (Contagion Engine); "proliferate, then
         // proliferate again" (Roalesk, Apex Hybrid).
+        // Release.
+        Effect::SacrificeOneEach(types) => {
+            let names: Vec<String> = types
+                .iter()
+                .map(|t| with_article(type_noun(*t)))
+                .collect();
+            Clause::imperative(format!(
+                "each player sacrifices {} of their choice",
+                list(&names)
+            ))
+        }
+        // Rite of Ruin.
+        Effect::SacrificeInOrder(types) => {
+            let names: Vec<String> = types
+                .iter()
+                .map(|t| format!("{}s", type_noun(*t)))
+                .collect();
+            let words = ["one permanent", "two", "three", "four", "five"];
+            let mut parts = Vec::new();
+            for (k, ord) in ["first", "second", "third", "fourth", "fifth"]
+                .iter()
+                .take(types.len())
+                .enumerate()
+            {
+                let then = if k + 1 == types.len() && k > 0 { "then " } else { "" };
+                parts.push(format!(
+                    "{then}sacrifices {} of their choice of the {ord} type",
+                    words[k]
+                ));
+            }
+            Clause::imperative(format!(
+                "choose an order for {}. Each player {}",
+                list(&names),
+                parts.join(", ")
+            ))
+        }
         // Imperial Mask.
         Effect::TeammatesCopyThis => Clause::imperative(format!(
             "each of your teammates creates a token that's a copy of this {}",

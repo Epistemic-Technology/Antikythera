@@ -1622,6 +1622,22 @@ impl Fmt {
                 format!("{} {v} {} life", self.recipient(*who, t), num(*amount))
             }
             Effect::TeammatesCopyThis => "each teammate creates token copy of this".to_string(),
+            Effect::SacrificeOneEach(types) => format!(
+                "each player sacrifices one each {}",
+                types
+                    .iter()
+                    .map(|t| format!("{t:?}").to_lowercase())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            Effect::SacrificeInOrder(types) => format!(
+                "each player sacrifices in chosen order {}",
+                types
+                    .iter()
+                    .map(|t| format!("{t:?}").to_lowercase())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
             Effect::Proliferate { times, again } => match times {
                 Some(Num::N(2)) if *again => "proliferate twice again".to_string(),
                 Some(Num::N(2)) => "proliferate twice".to_string(),
