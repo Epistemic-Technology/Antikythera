@@ -7058,6 +7058,9 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
                 ShareObj::ThatCreature => "that creature".to_string(),
                 ShareObj::YouControl(false) => "a creature you control".to_string(),
                 ShareObj::YouControl(true) => "a legendary creature you control".to_string(),
+                ShareObj::YouControlOrGraveyard => {
+                    "a creature you control or a creature card in your graveyard".to_string()
+                }
                 ShareObj::TopCard => "that card".to_string(),
             };
             let verb = match (neg, plural_form) {
@@ -29712,6 +29715,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "each other player copies that spell. Each of those players
             // may choose new targets for their copy." (Hive Mind): the
             // copies are theirs, CR 707.10c.
+            // "each other player may copy that spell and may choose new
+            // targets for the copy they control" (Curse of Echoes).
+            if let Some(head) = text.strip_suffix(". You may choose new targets for the copy")
+                && head.starts_with("may copy ")
+            {
+                text = format!("{head} and may choose new targets for the copy they control");
+            }
             if let Some(head) = text.strip_suffix(". You may choose new targets for the copy")
                 && head.starts_with("copies ")
             {
@@ -35561,6 +35571,30 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 return format!("{base} from anywhere other than their hand");
             }
             format!("{base}{}", spell_from_text(*from))
+        }
+        // "Whenever you cast a creature spell that doesn't share a creature
+        // type with a creature you control or a creature card in your
+        // graveyard" (Volo, Guide to Monsters): the relation after the noun.
+        Trigger::CastsFiltered {
+            whose,
+            filter,
+            from,
+        } if matches!(filter.same, Some(SameRef::Shares(..))) && filter.or.is_none() => {
+            let mut g = filter.clone();
+            let rel = Filter {
+                same: g.same.take(),
+                ..Filter::default()
+            };
+            let t = trigger_text(
+                &Trigger::CastsFiltered {
+                    whose: *whose,
+                    filter: g,
+                    from: *from,
+                },
+                ctx,
+                next,
+            );
+            format!("{t}{}", same_phrase(&rel, ctx.card, false))
         }
         Trigger::CastsFiltered { whose, filter, .. } => {
             let mut base = filter.clone();

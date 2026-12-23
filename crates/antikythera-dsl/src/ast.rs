@@ -3053,6 +3053,10 @@ pub enum ShareObj {
     /// `creature you control`: "a creature you control" (any of them);
     /// with `true`, `legendary creature you control`.
     YouControl(bool),
+    /// `creature you control or creature card in your graveyard`: "a
+    /// creature you control or a creature card in your graveyard" (Volo,
+    /// Guide to Monsters).
+    YouControlOrGraveyard,
     /// `top card`: "that card", the top card of your library (after "As
     /// long as the top card of your library is ...").
     TopCard,

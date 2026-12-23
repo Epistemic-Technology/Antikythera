@@ -10618,6 +10618,9 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
                 ShareObj::ThatCreature => "that creature",
                 ShareObj::YouControl(false) => "creature you control",
                 ShareObj::YouControl(true) => "legendary creature you control",
+                ShareObj::YouControlOrGraveyard => {
+                    "creature you control or creature card in your graveyard"
+                }
                 ShareObj::TopCard => "top card",
             };
             format!(

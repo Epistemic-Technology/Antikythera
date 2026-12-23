@@ -2984,6 +2984,21 @@ impl GameState {
                     let f = filter.with_enchanted_player(self.attached_player_of(w.source));
                     filter = std::borrow::Cow::Owned(f);
                 }
+                // "Whenever you cast a creature spell that doesn't share a
+                // creature type with a creature you control or a creature
+                // card in your graveyard" (Volo, Guide to Monsters): as the
+                // spell is cast (it isn't yet a creature you control).
+                if let Some(s) = filter.same
+                    && matches!(
+                        s.of,
+                        crate::card::SameOf::YouControl(_)
+                            | crate::card::SameOf::YouControlOrGraveyard
+                    )
+                {
+                    let legendary = s.of == crate::card::SameOf::YouControl(true);
+                    let f = self.with_same_you_control(&filter, w.controller, legendary);
+                    filter = std::borrow::Cow::Owned(f);
+                }
                 // "a creature spell with mana value equal to Jackal's
                 // power": the source's count as the spell is cast.
                 if let Some(b) = filter.status.bound

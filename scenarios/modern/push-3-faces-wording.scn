@@ -346,3 +346,88 @@ scenario "Syr Konrad: its own death doesn't trigger it" {
   assert graveyard A contains "Syr Konrad, the Grim"
   assert life B 20
 }
+
+# ----- Volo, Guide to Monsters: a creature type new to you is copied -----
+
+scenario "Volo: a creature spell sharing no type with your creatures or graveyard is copied" {
+  battlefield A: "Volo, Guide to Monsters", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+}
+
+scenario "Volo: a type shared with a creature you control, no copy" {
+  battlefield A: "Volo, Guide to Monsters", 2 "Forest", "Runeclaw Bear"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "Volo: a type shared with a creature card in your graveyard, no copy" {
+  battlefield A: "Volo, Guide to Monsters", 2 "Forest"
+  graveyard A: "Runeclaw Bear"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "Volo: Volo itself is a Human, so a Human spell isn't copied" {
+  battlefield A: "Volo, Guide to Monsters", "Plains"
+  hand A: "Elite Vanguard"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Elite Vanguard"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Elite Vanguard"
+}
+
+# ----- Curse of Echoes: the other player may copy the enchanted player's spells -----
+
+scenario "Curse of Echoes: the enchanted player's instant is copied by the Curse's controller" {
+  battlefield A: 5 "Island"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "Curse of Echoes"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Echoes" targeting player B
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: accept "Curse of Echoes"
+  target A: "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Curse of Echoes: the copy may be declined" {
+  battlefield A: 5 "Island"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "Curse of Echoes"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Echoes" targeting player B
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: decline "Curse of Echoes"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Curse of Echoes: the Curse's controller's own spells aren't copied" {
+  battlefield A: 6 "Island", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Curse of Echoes", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Echoes" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield B contains "Grizzly Bears"
+}

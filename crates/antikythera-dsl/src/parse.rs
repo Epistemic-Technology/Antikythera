@@ -32021,6 +32021,16 @@ impl P {
                 n += 2;
                 ShareObj::ThatCreature
             }
+            (Some("creature"), Some("you"), Some("control"), Some("or"))
+                if w(n + 4).as_deref() == Some("creature")
+                    && w(n + 5).as_deref() == Some("card")
+                    && w(n + 6).as_deref() == Some("in")
+                    && w(n + 7).as_deref() == Some("your")
+                    && w(n + 8).as_deref() == Some("graveyard") =>
+            {
+                n += 9;
+                ShareObj::YouControlOrGraveyard
+            }
             (Some("creature"), Some("you"), Some("control"), _) => {
                 n += 3;
                 ShareObj::YouControl(false)

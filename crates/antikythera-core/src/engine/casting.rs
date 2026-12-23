@@ -3267,6 +3267,7 @@ impl GameState {
                     s.of,
                     crate::card::SameOf::Host
                         | crate::card::SameOf::YouControl(_)
+                        | crate::card::SameOf::YouControlOrGraveyard
                         | crate::card::SameOf::TopOfLibrary
                         | crate::card::SameOf::TriggeringOther
                 ) || (s.of == crate::card::SameOf::Triggering
@@ -21759,6 +21760,13 @@ impl GameState {
                     legendary,
                 ));
             }
+            if same.of == crate::card::SameOf::YouControlOrGraveyard {
+                return std::borrow::Cow::Owned(self.with_same_you_control(
+                    &g,
+                    ctx.controller,
+                    false,
+                ));
+            }
             let of = match same.of {
                 // The cards exiled with the source (`with_same_exiled`).
                 crate::card::SameOf::Source | crate::card::SameOf::Exiled(_) => Some(ctx.source),
@@ -21806,7 +21814,9 @@ impl GameState {
                 }
                 // Judged for targets only (`trigger_rel_ok`).
                 // `YouControl`: filled in above.
-                crate::card::SameOf::YouControl(_) | crate::card::SameOf::Triggering => None,
+                crate::card::SameOf::YouControl(_)
+                | crate::card::SameOf::YouControlOrGraveyard
+                | crate::card::SameOf::Triggering => None,
             };
             // "deals X damage to target creature and 1 damage to each other
             // creature with the same controller" (Fear, Fire, Foes!): a
@@ -36238,6 +36248,7 @@ impl GameState {
                     s.of,
                     crate::card::SameOf::Host
                         | crate::card::SameOf::YouControl(_)
+                        | crate::card::SameOf::YouControlOrGraveyard
                         | crate::card::SameOf::TopOfLibrary
                         | crate::card::SameOf::TriggeringOther
                 )

@@ -69,6 +69,10 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Casting and costs
 
+- **The cards spliced onto a spell.** [1] "That spell's controller reveals
+  their hand, then discards each card with the same name as a card spliced
+  onto that spell." needs the record of what was spliced onto a spell.
+  Cards: Minamo's Meddling.
 - **One-off cost parts, each needing a cost form of its own.** [22] Cost
   components the language lacks; the variant is given after the card where the
   backlog names it. Cards: Nivmagus Elemental (exile a spell from the stack);
@@ -451,6 +455,20 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Triggered abilities
 
+- **"When you play a card exiled with this creature".** [1] A trigger on
+  playing (a land or a spell) a card the source exiled, then "transform this
+  creature". Cards: Voltaic Visionary // Volt-Charged Berserker.
+- **A batched discard trigger that exiles one of the discarded cards.** [1]
+  "Whenever you discard one or more nonland cards, you may exile one of them
+  from your graveyard. If you do, you may cast it this turn.": `choose ...
+  from among the batch chosen` prints "choose a card from among them", and no
+  act exiles one card of the batch with that wording. Cards: Conspiracy
+  Theorist.
+- **A delayed trigger on the chosen opponent's next end step, conditioned on
+  their attacks.** [1] "At the beginning of your end step, choose an
+  opponent. At the beginning of that player's next end step, you draw a card
+  if they didn't attack you that turn. Otherwise, create three ... tokens."
+  Cards: Faramir, Prince of Ithilien.
 - **Triggers on keyword actions and events that have no trigger.** [18] Each
   card needs a trigger event the engine does not raise; the action is named
   after each card. Cards: Erdwal Illuminator (you investigate); Savior of
@@ -1003,6 +1021,19 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Zones, digs and searches
 
+- **A search for each creature you control.** [1] "For each creature you
+  control, you may search your library for a creature card with the same name
+  as that creature. Put those cards onto the battlefield, then shuffle."
+  Cards: Doubling Chant.
+- **A search that casts the card found.** [1] "Search your library for a red
+  or white instant card with mana value 4 or less and cast that card without
+  paying its mana cost. Then shuffle.", with "Unattach this Equipment" as a
+  cost. Cards: Sunforger.
+- **Players who cast a spell with the name of the card found.** [1] "Search
+  your library for a nonland card and reveal it. Each opponent who cast a
+  spell this turn with the same name as that card loses 6 life." (`with same
+  name as cast this turn` judges a card against every spell cast this turn,
+  not against one player's). Cards: Grim Reminder.
 - **Digs, searches and reveals over another player's library, or performed by
   another player.** [27] A dig, library search, reveal sequence or cast from a
   library that isn't the controller's, or one where an opponent or a chosen
@@ -1241,6 +1272,18 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Combat
 
+- **"Can't attack its owner", passed between players each upkeep.** [1]
+  "Alexios attacks each combat if able, can't be sacrificed, and can't attack
+  its owner." and "At the beginning of each player's upkeep, that player
+  gains control of Alexios, untaps it, and puts a +1/+1 counter on it."
+  Cards: Alexios, Deimos of Kosmos.
+- **"Attacks a player each combat if able" and a token copy from the
+  graveyard by loyalty.** [1] "+1: Until your next turn, up to one target
+  creature attacks a player each combat if able." (a player, not a
+  planeswalker or battle) and "0: Exile target creature or Equipment card
+  with mana value less than Nahiri's loyalty from your graveyard. Create a
+  token that's a copy of it. That token gains haste. Exile it at the
+  beginning of the next end step." Cards: Nahiri, the Unforgiving.
 - **Conditions on one creature's turn history.** [12] "If this creature
   attacked this turn"; "didn't attack"; "dealt damage to another creature / to
   an opponent"; blocked or was blocked; alone; during combat; fought; "isn't
@@ -1453,8 +1496,9 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Transform as a lose-the-game replacement.** [1] Losing the game replaced
   by transforming the permanent. Cards: Enduring Angel // Angelic Enforcer.
 - **Its own damage this turn.** [1] A count of the damage the permanent itself
-  has dealt this turn. Cards: Chandra, Fire of Kaladesh // Chandra, Roaring
-  Flame.
+  has dealt this turn (the state keeps only whether an object dealt damage,
+  `dealt_damage_this_turn`, not how much). Cards: Chandra, Fire of Kaladesh //
+  Chandra, Roaring Flame.
 - **Seven land cards in hand.** [1] A flip condition revealing seven land
   cards from hand. Cards: Sasaya, Orochi Ascendant // Sasaya's Essence.
 - **A "double-faced card" filter.** [1] Cards: Overgrown Pest.

@@ -2697,6 +2697,11 @@ pub enum SameOf {
     /// a legendary creature you control"): the union of their colors and
     /// creature types, as they are now; with none, nothing shares.
     YouControl(bool),
+    /// As `YouControl(false)`, and the creature cards in the source's
+    /// controller's graveyard too ("that doesn't share a creature type
+    /// with a creature you control or a creature card in your graveyard",
+    /// Volo, Guide to Monsters).
+    YouControlOrGraveyard,
     /// The triggering object, as for `Triggering`, and the object must not
     /// be it: "another permanent you control that shares a permanent type
     /// with it" (Cloudstone Curio). Filled in for an effect's choices and

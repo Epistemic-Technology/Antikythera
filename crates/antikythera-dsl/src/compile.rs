@@ -3252,6 +3252,7 @@ impl Compiler<'_> {
                                 }
                                 ShareObj::It | ShareObj::ThatCreature => SameOf::Triggering,
                                 ShareObj::YouControl(l) => SameOf::YouControl(l),
+                                ShareObj::YouControlOrGraveyard => SameOf::YouControlOrGraveyard,
                                 ShareObj::TopCard => SameOf::TopOfLibrary,
                             },
                             what: match (what, neg) {

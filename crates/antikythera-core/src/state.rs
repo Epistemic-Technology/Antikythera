@@ -10779,7 +10779,7 @@ impl GameState {
         you: PlayerId,
         legendary: bool,
     ) -> crate::card::ObjFilter {
-        let cs: Vec<Characteristics> = self
+        let mut cs: Vec<Characteristics> = self
             .battlefield
             .iter()
             .filter(|id| self.objects.get(**id).is_some_and(|o| o.controller == you))
@@ -10789,6 +10789,20 @@ impl GameState {
                     && (!legendary || c.supertypes.contains(crate::card::Supertype::Legendary))
             })
             .collect();
+        // "... or a creature card in your graveyard" (Volo, Guide to
+        // Monsters): those cards as they are there.
+        if f.same
+            .is_some_and(|s| s.of == crate::card::SameOf::YouControlOrGraveyard)
+        {
+            cs.extend(
+                self.player(you)
+                    .graveyard
+                    .iter()
+                    .filter_map(|id| self.objects.get(*id))
+                    .map(|o| self.base_characteristics(o))
+                    .filter(Characteristics::is_creature),
+            );
+        }
         let mut colors = crate::mana::ColorSet::default();
         let mut types = crate::card::TypeSet::default();
         for c in &cs {
