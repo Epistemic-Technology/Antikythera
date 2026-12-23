@@ -11007,6 +11007,8 @@ impl GameState {
         };
         let card = self.move_object(spell, Zone::Exile, true);
         self.encoded.push((card, creature));
+        // The creature now has the encoded card's trigger (CR 702.99a).
+        self.cbump();
         true
     }
 
@@ -13561,7 +13563,13 @@ impl GameState {
             })
             .collect();
         if library {
-            for id in &self.player(p).library {
+            // A search of the library like any other (CR 701.23): "If an
+            // opponent searched their library this turn" sees it, and Aven
+            // Mindcensor's "searches the top four cards" limits it.
+            self.log_event(crate::card::TurnEvent::Searched, p, 1);
+            let lib = &self.player(p).library;
+            let skip = lib.len().saturating_sub(self.search_limit(p));
+            for id in &lib[skip..] {
                 let o = &self.objects[*id];
                 if fits(self.pool.get(o.card)) {
                     cands.push(Cand {
@@ -18028,8 +18036,15 @@ impl GameState {
         if o.kind == ObjKind::Ability {
             let def = o.def;
             self.remember_countered_ability(id);
+            // Its X too (CR 707.10, 107.3). The key is never reused
+            // (versioned), and abilities with X countered are rare, so the
+            // entry is left in place.
+            let x = self.x_chosen(id);
             self.emit(Event::Countered { spell: id, def });
             self.remove_from_game(id);
+            if let Some(x) = x {
+                self.x_values.push((id, x));
+            }
             return;
         }
         let def = o.def;
@@ -23451,7 +23466,20 @@ impl GameState {
                         && enchant_host.is_none_or(|h| {
                             h.zip(self.pool.get(o.def).enchant())
                                 .is_some_and(|(h, s)| {
-                                    self.is_legal_attachment(s, h) && self.other_aura_ok(s, *id, h)
+                                    self.is_legal_attachment(s, h)
+                                        && self.other_aura_ok(s, *id, h)
+                                        // "can't be enchanted by" an Aura
+                                        // of a protected quality (CR
+                                        // 303.4a, 702.16c).
+                                        && !self.characteristics(h).is_some_and(|hc| {
+                                            hc.protected_from(
+                                                &c,
+                                                self.objects[h].controller != p,
+                                                &self.pool,
+                                                false,
+                                                0,
+                                            )
+                                        })
                                 })
                         })
                     {
@@ -26981,6 +27009,10 @@ impl GameState {
                     let Target::Player(p) = t else {
                         continue;
                     };
+                    // "If an opponent searched their library this turn".
+                    if p == ctx.controller {
+                        self.log_event(crate::card::TurnEvent::Searched, p, 1);
+                    }
                     let ps = self.player(p);
                     let none: &[ObjId] = &[];
                     let (graveyard, hand) = if *library {
@@ -27052,6 +27084,10 @@ impl GameState {
                     let top_limit = if *hand_graveyard || *hand {
                         0
                     } else {
+                        // "If an opponent searched their library this turn".
+                        if owner_ctl == ctx.controller {
+                            self.log_event(crate::card::TurnEvent::Searched, owner_ctl, 1);
+                        }
                         self.search_limit(ctx.controller)
                     };
                     let ps = self.player(owner_ctl);
@@ -27139,6 +27175,10 @@ impl GameState {
                     let Target::Player(p) = t else {
                         continue;
                     };
+                    // "If an opponent searched their library this turn".
+                    if p == ctx.controller {
+                        self.log_event(crate::card::TurnEvent::Searched, p, 1);
+                    }
                     let ps = self.player(p);
                     let cards: Vec<ObjId> = ps
                         .hand
@@ -29417,6 +29457,7 @@ impl GameState {
                 supertype,
                 name,
                 size,
+                set_types,
             } => {
                 let mut parts: SmallVec<[Modification; 2]> = SmallVec::new();
                 // CR 205.4: "becomes a legendary ..." adds the supertype.
@@ -29431,6 +29472,8 @@ impl GameState {
                 if !types.is_empty() {
                     parts.push(if *in_addition {
                         Modification::AddTypes(*types)
+                    } else if *set_types {
+                        Modification::SetTypes(*types)
                     } else {
                         Modification::BecomeTypes(*types)
                     });
@@ -31814,16 +31857,21 @@ impl GameState {
                         };
                         self.objects[id].def = back;
                     }
-                    let Some(o) = self.objects.get(id) else {
+                    if !self.objects.contains_key(id) {
                         continue;
-                    };
-                    // "If it enters as a creature": its card's types.
-                    let with = !*if_creature
-                        || self
-                            .pool
-                            .get(o.def)
-                            .types
-                            .contains(crate::card::CardType::Creature);
+                    }
+                    // "If it enters as a creature" (Teferi's Time Twist):
+                    // judged as it would exist on the battlefield (CR
+                    // 614.12), an artifact under March of the Machines
+                    // too; likewise "if it's a planeswalker".
+                    let entering =
+                        if_creature.then(|| crate::layers::compute_entering(self, id, controller));
+                    let with = entering
+                        .as_ref()
+                        .is_none_or(crate::state::Characteristics::is_creature);
+                    let walker = entering
+                        .as_ref()
+                        .is_none_or(crate::state::Characteristics::is_planeswalker);
                     // "with one fewer revival counter on it": the source's
                     // as it last existed on the battlefield, less one.
                     let counters = match counters {
@@ -31849,14 +31897,7 @@ impl GameState {
                             // With `if_creature`, "and an additional
                             // loyalty counter on it if it's a planeswalker"
                             // (Semester's End): only on a planeswalker card.
-                            more: more.filter(|_| {
-                                !*if_creature
-                                    || self
-                                        .pool
-                                        .get(o.def)
-                                        .types
-                                        .contains(crate::card::CardType::Planeswalker)
-                            }),
+                            more: more.filter(|_| walker),
                             ..super::replace::Enter::default()
                         },
                     );
@@ -33511,18 +33552,14 @@ impl GameState {
                 self.lose_life(loser, diff.unsigned_abs());
                 self.gain_life(gainer, diff.unsigned_abs());
             }
-            // Peace in Our Time: every other player (and so their
-            // planeswalkers, `attack_banned`).
+            // Peace in Our Time: nothing at all (CR 508.1c).
             Effect::CantAttackThisTurn { who } => {
                 for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        let others: SmallVec<[PlayerId; 4]> =
-                            self.players_in_game().filter(|q| *q != p).collect();
-                        for q in others {
-                            if !self.attack_bans.contains(&(p, q)) {
-                                self.attack_bans.push((p, q));
-                            }
-                        }
+                    // Any player, planeswalker or battle (`attack_banned`).
+                    if let Target::Player(p) = t
+                        && !self.attack_bans.contains(&(p, p))
+                    {
+                        self.attack_bans.push((p, p));
                     }
                 }
             }
@@ -34663,6 +34700,7 @@ impl GameState {
                         supertype: None,
                         name: None,
                         size: None,
+                        set_types: false,
                     },
                     Effect::AddCounters {
                         kind: CounterKind::PlusOnePlusOne,
@@ -37608,6 +37646,7 @@ impl GameState {
         let timestamp = self.tick();
         self.replacements.push(ReplacementEffect {
             next_batch: false,
+            used_in: None,
             source: Some(ctx.source),
             def,
             controller: ctx.controller,
@@ -38071,6 +38110,7 @@ impl GameState {
         };
         self.replacements.push(ReplacementEffect {
             next_batch: false,
+            used_in: None,
             source: Some(ctx.source),
             def,
             controller: ctx.controller,

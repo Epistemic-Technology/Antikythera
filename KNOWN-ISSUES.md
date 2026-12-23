@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 153 |
+| 2. Wrong in a specific interaction | 134 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -314,28 +314,12 @@ touch the most played cards come first.
   CR 616.1 lets the affected player or controller choose. When the event
   and a permanent's own entering counters are of one kind, the two parts are
   doubled or increased separately.
-- **A life floor is applied before LoseLife replacements.** `life floor N`
-  (Worship) caps the loss computed from damage before the LoseLife
-  replacements, so "loses twice that much life" (Bloodletter of Aclazotz) can
-  still take a player below the floor.
 - **Choosing the order of two "enters" replacements of one permanent panics.**
   "choice Replacement ... does not fit flow Priority" as the permanent spell
   resolves. "Enters with counters" replacements commute and skip the choice;
   "as this enters, <effects>" asks as the permanent enters and does not
   commute with a second enters replacement of the same permanent, so the pair
   would hit the panic. No such pair is known in the corpus.
-- **Blood Sun doesn't stop a land's own entering replacements.** The entering
-  check ignores ability-removing statics, so a land still enters tapped or
-  with its "as this enters" choice under Blood Sun.
-- **"The next time ... enter this turn" is used up at the next priority.** Two
-  enters events in one resolution both get the effect; only the first should
-  (Storyweave, Mystic Reflection).
-- **"If it enters as a creature" is judged by the card's printed types.**
-  Teferi's Time Twist should judge the returned card as it would exist on the
-  battlefield (CR 614.12).
-- **Gather Specimens judges the printed card.** Whether the entering permanent
-  is a creature is read from the card as printed, not as it would enter (for
-  example as a copy).
 - **Essence of the Wild's "enter as a copy" applies after a Clone has
   chosen.** It is applied in the pipeline like any other entering replacement,
   so a Clone picks its copy first.
@@ -367,11 +351,6 @@ touch the most played cards come first.
   (`GameState::dredge`), not a static ability the layers apply: under
   Humility or Dress Down the land cards still have dredge 2 (CR 613.1f
   should remove it).
-- **"It is ... and loses other card types" keeps the Land type.** Vraska, the
-  Silencer's returned Dryad Arbor is still a land; the ruling makes it only a
-  Treasure artifact. The form compiles to `BecomeTypes`, which keeps Land, and
-  `crates/antikythera-dsl/SYNTAX.md` documents that as intended.
-  `scenarios/unconfirmed/continuous-open.scn`.
 - **An Aura whose enchant restriction has a game-state condition can be put
   onto the battlefield attached illegally.** `is_legal_attachment` checks
   characteristics only, not `StatusQuals` ("enchant creature with another
@@ -391,32 +370,26 @@ touch the most played cards come first.
 - **Nighthawk Scavenger's power outside the battlefield is 1, not 1 plus the
   count.** The printed "1+*" is read as 1 by the gate, and its `cda power plus
   1 ...` counts the 1 too (CR 604.3). No card or scenario depends on it.
-- **A spell's conditional keyword is judged once, as it is cast.** Bloodbraid
-  Marauder's and Molten Disaster's condition isn't re-read while the spell is
-  on the stack.
-- **An effect that sets a permanent's card types keeps its old subtypes.**
-  `Effect::Animate` with its card types set (`becomes ... indefinitely`
-  without `in addition`, `is ... and loses other card types`, `is 3/3 Robot
-  artifact creature with flying`) keeps the old subtypes of the card types it
-  keeps: Bonesplitter returned by Brilliance Unleashed is a 3/3 Robot artifact
-  creature that is still an Equipment. The new subtypes should replace the old
-  unless the effect says they are kept (CR 205.1a, 205.1b). Mostly harmless
-  (CR 301.5c), but "is it an Equipment" reads wrong.
+- **An effect that sets an artifact subtype keeps the old artifact subtypes.**
+  CR 205.1a: a subtype an effect sets replaces the subtypes of its set.
+  Vraska, the Silencer's returned card is "a Treasure artifact" and should
+  have no other subtypes (its ruling), but `AddSubtype` keeps an Equipment's
+  type. Subtypes of a card type the object loses are dropped
+  (`Characteristics::retain_typed_subtypes`). The fix needs a
+  set-the-subtypes-of-one-set modification for `Animate` with `set_types`.
+  Planeswalker types are interned among the creature types, so a
+  planeswalker made only a creature keeps them.
 - **Teferi, Mage of Zhalfir's flash grant follows the controller, not the
   owner.** "Creature cards you own ... have flash" is the cost changer's spell
   grant: it covers spells its controller casts and owns, not a card its owner
   casts while another player controls Teferi.
-- **Gideon, Champion of Justice's base power and toughness are fixed as the
-  ability resolves.** They should follow his loyalty counters for the rest of
-  the turn.
 - **The Kingpin of Crime's affected group is fixed as the ability resolves.**
   The keyword is granted until end of turn to the creatures that qualify then;
   a creature that later has toughness greater than its power isn't covered (CR
-  611.2c).
-- **"Creatures with no abilities" is misjudged.** Muraganda Petroglyphs boosts
-  a creature with a card encoded on it (CR 702.99a), and not a vanilla
-  creature under Dehydration, whose "doesn't untap" is kept as a keyword on
-  the creature. `MuragandaPetroglyphsTest`.
+  611.2c). CR 611.2c locks the set only for an effect that changes
+  characteristics; this one changes how combat damage is assigned, so the
+  fix needs a rule effect over a filter judged continuously (no such
+  `Affected` form is built today), not a keyword grant.
 - **The Masamune's granted ability survives the creature losing all
   abilities.** It is modelled as the Equipment's own `TriggerAgain` on the
   equipped creature (as Wizard's Staff is), so a creature that loses all
@@ -441,11 +414,6 @@ touch the most played cards come first.
 
 ### Copying
 
-- **A copy of an ability countered before it is copied has X of 0.** Rings
-  of Brighthearth's trigger copies the ability as it last existed on the
-  stack (CR 707.10, the card's ruling), but the X chosen for the countered
-  ability is dropped with it (`remove_from_game` clears `x_values`), so a
-  copy of an {X} ability countered first (Stifle) resolves with X = 0.
 - **Reflector Mage's ban is the definition's name, not the permanent's.**
   `Effect::BanOwnerName` records the returned permanent's definition (a
   `NameRule`), so a name an effect gave it (Witness Protection's "Legitimate
@@ -470,7 +438,9 @@ touch the most played cards come first.
   copiable definition (`GameObject::def`); an `except` exception or a `sized`
   size is not carried over (`tokens_to_create` returns definitions only).
 - **A copy of a token sized by `created pt` is 0/0.** The token (Ritual of the
-  Returned, Gemini Engine) has no copiable power and toughness.
+  Returned, Gemini Engine) has no copiable power and toughness. The fix
+  needs copiable power and toughness on the object apart from the one
+  `GameObject::sized` X/X value.
 - **"As this creature enters, it becomes your choice of ..." isn't a copiable
   value.** Primal Plasma, Corrupted Shapeshifter, Primal Clay, Aquamorph
   Entity: a copy doesn't get the chosen values (CR 707.2 says it should), and
@@ -484,11 +454,6 @@ touch the most played cards come first.
   707.2, 111.4). The batch is found by entry timestamps from the triggering
   object on, at most `trigger_amount` of the filter's permanents. Kambal,
   Profiteering Mayor.
-- **`exactly` in a copy exception keeps the copied permanent's card types.**
-  Taskmaster, Mercenary Mimic ("he's a legendary Human Mercenary Villain
-  creature") copying an artifact creature stays an artifact, where the Oracle
-  reading makes it only a creature (CR 707.9b, 205.1a).
-  `TaskmasterMercenaryMimicTest`.
 - **A prepared permanent's copy of its spell isn't an object.** The engine
   keeps a `prepared` mark and the spell it was prepared with, and makes the
   copy as it is cast, where CR 722.3c keeps a copy in exile while the
@@ -502,35 +467,21 @@ touch the most played cards come first.
   creature returned earlier in it, which CR 303.4f forbids (they enter
   together). No card with a file reaches this; Eerie Ultimatum waits on
   it.
-- **"An Aura card that could enchant that creature" ignores protection.**
-  Sovereigns of Lost Alara's search (`SearchMore::could_enchant`) checks the
-  Aura's enchant ability only, so a blue Aura can be found for a creature
-  with protection from blue; it should not be findable (CR 303.4a, 702.16c),
-  and the creature keeps the search's other legal choices.
 - **Dreams of Steel and Oil exiles the hand's card before the graveyard's is
   chosen.** Both cards should be chosen, then exiled together (CR 608.2c);
   the hand's card is already in exile when the graveyard choice is made, so
   an ability that watches for exiled cards sees two events, not one. The
   cards exiled are the same.
-- **Aven Mindcensor limits only the searches known to the engine.**
-  `Effect::Search`, Signal the Clans and the name searches see the top four,
-  but Turtles Forever's search (`Effect::FromOutside`) sees the whole library.
-  `scenarios/unconfirmed/zones-open.scn`.
-- **"Exiled with" links whatever its ability moves to exile.** CR 607.2a:
-  under Rest in Peace, the card Toluz, Clever Conductor's connive discards is
-  exiled by the replacement, linked to Toluz, and returned to hand when Toluz
-  dies. `scenarios/unconfirmed/zones-open.scn`.
-- **"A card exiled with this" copies every linked card.** CR 607.3: with
-  Strionic Resonator copying The Cloning of Shredder's chapter I, two cards
-  are exiled, and chapter II makes a token of each instead of one.
-  `scenarios/unconfirmed/zones-open.scn`.
 - **Mill moves its cards one at a time.** A card whose own replacement
   shuffles it into the library (Nexus of Fate) changes which other cards the
   same mill takes (CR 701.17a: the cards are one event).
 - **An `unshuffled` search still shuffles, so the library is shuffled twice.**
   `unshuffled` changes the wording only; the `shuffle` after it shuffles again
   (Peregrination, Stonehewer Giant, Verdant Crescendo), and shuffle triggers
-  fire on every `shuffle_library`.
+  fire on every `shuffle_library`. The fix needs a no-shuffle flag on core
+  `Effect::Search` set from `SearchWording::Unshuffled`; Increasing Ambition
+  and the Vehicle search whose `instead ... then` sentence carries the
+  shuffle for both branches need checking.
 - **A filter's mana value sees a face-down exiled card's printed value.** CR
   406.3a says 0. Beseech the Mirror and Discover the Impossible go through the
   same check and need the printed value (CR 406.3b); a fix has to tell those
@@ -553,17 +504,12 @@ touch the most played cards come first.
 - **"From among them" also takes cards the resolution milled.** `CastAmong`
   offers both the exiled and the milled cards when one resolution does both
   (Jace's Mindseeker).
-- **"An opponent searched their library" counts only `Effect::Search`.**
-  Archive Trap's condition (`TurnEvent::Searched`) misses a search made by any
-  other effect.
-- **Salt Vampire's look at the hand is logged as a reveal.**
+- **Salt Vampire's look at the hand is logged as a reveal.** Every "look at
+  target player's hand" is modelled as `reveal_hand`, so the fix is a look
+  that only the looking player learns from, for all of them.
 - **Calix, Destiny's Hand links its exiled card to the enchantment.** The
   exile until a second target leaves links the card to the enchantment, which
   CR 607.2a would not, so "exiled with" relations on that enchantment see it.
-- **Underworld Sentinel returns exiled cards under their owners' control.**
-  "Put all cards exiled with it onto the battlefield" should put them under
-  the Sentinel's controller's control (CR 110.2a); it differs only if control
-  of the Sentinel changed.
 
 - **An Aura with "enchant creature you control" stays on a creature another
   player gains control of.** The state-based check of an Aura's attachment
@@ -588,11 +534,9 @@ touch the most played cards come first.
 - **Ninjutsu and sneak disagree on when the creature is attacking.** A
   ninjutsu creature is marked attacking before its enters event, a sneaking
   one after, so enters triggers that look at attacking creatures see different
-  things.
-- **"Those creatures" and `they` after an attack trigger are the attackers as
-  the ability resolves, not as declared.** Sabotage Strategist, Garruk, Curse
-  Breaker (`GameState::note_attackers`): a creature removed from combat in
-  response isn't pumped.
+  things. The fix: `enter_sneaking` should enter with `attacking_at` set in
+  its `Enter`, as `EnterAttacking` does, not call `enter_attacking` after.
+  No card is known to show it.
 - **"Damage dealt to it this turn" reads the damage still marked.** Damage
   that has been removed (or was never marked) is not counted.
 - **`DefenderControls` holds for a creature that stayed home.** It holds for a
@@ -604,8 +548,6 @@ touch the most played cards come first.
   combat phase" applies through `GameState::pending_combat_attackers` to the
   next additional combat phase, which may be another effect's, queued before
   Bumi's.
-- **"They can't attack this turn" doesn't stop an attack on a battle.** Peace
-  in Our Time.
 - **Silent Arbiter's limit isn't reconciled with block requirements.** The
   one-attacker limit is reconciled with "attacks each combat if able" only; a
   one-blocker limit against "blocks if able" is not (CR 509.1c).

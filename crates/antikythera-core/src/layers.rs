@@ -242,6 +242,13 @@ impl Work<'_> {
                 };
                 affectable
                     && filter.matches(*id, self.controller_of(*id), c, source, controller)
+                    // A creature a card is encoded on has its combat
+                    // damage trigger (CR 702.99a): not one with no
+                    // abilities (Muraganda Petroglyphs).
+                    && !(filter.no_abilities
+                        && self.state.encoded.iter().any(|(card, cr)| {
+                            cr == id && self.state.objects.contains_key(*card)
+                        }))
                     // "Commander creatures you own" (Flaming Fist): the
                     // effect's controller owns it.
                     && (!filter.status.you_own
@@ -3043,35 +3050,23 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             }
             // CR 205.1a, 205.3d: an object that stops being a creature
             // (or kindred) loses its creature types ("It's an enchantment":
-            // the Enduring cycle).
-            if !t.contains(CardType::Creature) && !t.contains(CardType::Kindred) {
-                c.subtypes.retain(|s| !s.is_creature_type());
-            }
+            // the Enduring cycle), an Equipment made only a creature its
+            // artifact type.
+            c.retain_typed_subtypes();
         }
         // CR 205.1a, 205.3d: an object losing a card type loses the
         // subtypes that go with it ("is a colorless land ... and loses all
         // other card types": a creature loses its creature types, a land
         // made an artifact its land types).
         Modification::SetTypes(t) => {
-            use crate::card::CardType;
             c.types = *t;
-            if !t.contains(CardType::Creature) && !t.contains(CardType::Kindred) {
-                c.subtypes.retain(|s| !s.is_creature_type());
-            }
-            if !t.contains(CardType::Land) {
-                c.subtypes.retain(|s| s.basic_color().is_none());
-            }
+            c.retain_typed_subtypes();
         }
         // "Purphoros isn't a creature": CR 205.3d as for `SetTypes`.
         Modification::RemoveTypes(t) => {
-            use crate::card::{CardType, TypeSet};
+            use crate::card::TypeSet;
             c.types = TypeSet::of(c.types.iter().filter(|x| !t.contains(*x)));
-            if !c.types.contains(CardType::Creature) && !c.types.contains(CardType::Kindred) {
-                c.subtypes.retain(|s| !s.is_creature_type());
-            }
-            if !c.types.contains(CardType::Land) {
-                c.subtypes.retain(|s| s.basic_color().is_none());
-            }
+            c.retain_typed_subtypes();
         }
         Modification::AddSupertype(s) => c.supertypes = c.supertypes.with(*s),
         Modification::RemoveSupertype(s) => c.supertypes = c.supertypes.without(*s),

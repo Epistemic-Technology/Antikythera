@@ -1620,6 +1620,9 @@ pub struct ReplacementEffect {
     /// applying to the rest of that event's objects; removed before the
     /// next time a player would receive priority.
     pub next_batch: bool,
+    /// The event (`GameState::batch_from`) a `next_batch` effect was used
+    /// by: it applies to that event's other objects only.
+    pub used_in: Option<Timestamp>,
     pub source: Option<ObjId>,
     /// The card the effect came from, for naming it.
     pub def: CardRef,
@@ -1991,9 +1994,33 @@ impl Characteristics {
                     }))
     }
 
-    /// No keyword or other abilities (Muraganda Petroglyphs).
+    /// CR 205.1a, 205.3d: drop the subtypes of card types it no longer
+    /// has (creature types without Creature or Kindred, land types without
+    /// Land, an Equipment's type without Artifact, ...).
+    pub fn retain_typed_subtypes(&mut self) {
+        use crate::card::CardType;
+        let types = self.types;
+        self.subtypes.retain(|s| match s.card_type() {
+            Some(CardType::Creature) => {
+                types.contains(CardType::Creature) || types.contains(CardType::Kindred)
+            }
+            Some(CardType::Instant) => {
+                types.contains(CardType::Instant) || types.contains(CardType::Sorcery)
+            }
+            Some(t) => types.contains(t),
+            None => true,
+        });
+    }
+
+    /// No keyword or other abilities (Muraganda Petroglyphs). "Doesn't
+    /// untap during its controller's untap step" given by an Aura
+    /// (Dehydration) is the Aura's effect, not an ability of the creature;
+    /// no creature prints it as its only ability, so it is never one here.
     pub fn has_no_abilities(&self) -> bool {
-        self.has_no_listed_abilities()
+        self.keywords
+            .difference(crate::card::KeywordSet::of([Keyword::DoesntUntap]))
+            .is_empty()
+            && self.abilities.is_empty()
             // CR 305.6: a basic land type's mana ability is one.
             && !(self.is_land() && self.subtypes.iter().any(|t| t.basic_color().is_some()))
     }
@@ -3397,7 +3424,9 @@ pub struct GameState {
     /// you control this turn").
     pub attacked_this_turn: Vec<(PlayerId, PlayerId)>,
     /// "They can't attack you or planeswalkers you control this turn.":
-    /// (attacking player, protected player) pairs until end of turn.
+    /// (attacking player, protected player) pairs until end of turn; a
+    /// player paired with itself can't attack at all ("they can't attack
+    /// this turn").
     pub attack_bans: Vec<(PlayerId, PlayerId)>,
     /// "Until your next turn, creatures can't attack you.": the protected
     /// players, each until their next turn begins.
@@ -5126,6 +5155,11 @@ impl GameState {
         if !self.attack_bans.is_empty()
             && let Some(a) = self.objects.get(attacker)
         {
+            // "They can't attack this turn" (Peace in Our Time): the pair
+            // (p, p) bans every attack, a battle's too.
+            if self.attack_bans.contains(&(a.controller, a.controller)) {
+                return true;
+            }
             let protected = match at {
                 Target::Player(p) => Some(p),
                 Target::Object(pw) => self
@@ -7639,6 +7673,14 @@ impl GameState {
         // these instead (CR 707.9b).
         if let Some(ce) = xd.copy_except.as_ref().filter(|ce| ce.exactly) {
             c.subtypes.retain(|s| !s.is_creature_type());
+            // "he's a legendary Human Mercenary Villain creature" (Taskmaster,
+            // Mercenary Mimic): the card types named instead of its own,
+            // and none of the subtypes of the ones it loses (CR 707.9b,
+            // 205.1a).
+            if ce.types != crate::card::TypeSet::default() {
+                c.types = ce.types;
+                c.retain_typed_subtypes();
+            }
             // "he's a legendary Human Mercenary Villain creature": no
             // colors named, its colors stay.
             if ce.colors != crate::mana::ColorSet::default() {

@@ -1,0 +1,267 @@
+# Faults from KNOWN-ISSUES.md section 2 (replacement and prevention,
+# continuous effects, copying, zones, combat), each shown failing before
+# its fix.
+
+# ---- Continuous effects and characteristics ---------------------------------
+
+# Gideon's ruling: the base power and toughness are set as the ability
+# resolves and don't follow his loyalty for the rest of the turn.
+scenario "Gideon, Champion of Justice: his size is fixed as the ability resolves" {
+  battlefield A: "Gideon, Champion of Justice", 3 "Island"
+  hand A: "Steady Progress"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Gideon, Champion of Justice" ability 2
+  turn 2 A: wait
+  turn 2 A: cast "Steady Progress"
+  turn 2 A: wait
+  turn 2 A: check counters "Gideon, Champion of Justice" loyalty 5
+  turn 2 A: check pt "Gideon, Champion of Justice" 4 4
+  run_to turn 2 end
+}
+
+# The conditions of these spells' keywords can't change while they are
+# on the stack (kicked; cascade triggers as the spell is cast), so judging
+# them as the spell is cast is right: kicked, Molten Disaster has split
+# second until it resolves.
+scenario "Molten Disaster: kicked, it has split second on the stack" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Molten Disaster"
+  hand B: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Molten Disaster" kicked x 1
+  illegal turn 2 B: cast "Shock" targeting player A in response to "Molten Disaster"
+  run_to turn 2 end
+  assert life A 19
+  assert life B 19
+}
+
+scenario "Molten Disaster: not kicked, it can be responded to" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Molten Disaster"
+  hand B: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Molten Disaster" x 1
+  turn 2 B: cast "Shock" targeting player A in response to "Molten Disaster"
+  run_to turn 2 end
+  assert life A 17
+}
+
+# CR 205.1b: "a [creature type] artifact creature" keeps the object's other
+# card types and subtypes but its creature types: Bonesplitter is still an
+# Equipment.
+scenario "Brilliance Unleashed: Bonesplitter as a Robot artifact creature is still an Equipment" {
+  battlefield A: 3 "Island", 3 "Mountain"
+  graveyard A: "Bonesplitter"
+  hand A: "Brilliance Unleashed"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Brilliance Unleashed" mode 2 targeting "Bonesplitter"
+  run_to turn 2 end
+  assert pt "Bonesplitter" 3 3
+  assert is "Bonesplitter" robot
+  assert is "Bonesplitter" equipment
+  assert is "Bonesplitter" artifact
+}
+
+# CR 205.1a: Lizard Blades made only a Lizard creature is no longer an
+# artifact, so not an Equipment either.
+scenario "Lizard, Connors's Curse: Lizard Blades made a Lizard creature is no longer an Equipment" {
+  battlefield A: 4 "Forest"
+  battlefield B: "Lizard Blades"
+  hand A: "Lizard, Connors's Curse"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lizard, Connors's Curse"
+  target A: "Lizard Blades"
+  run_to turn 2 postcombat_main
+  assert is "Lizard Blades" creature
+  assert is not "Lizard Blades" artifact
+  assert is not "Lizard Blades" equipment
+  assert is "Lizard Blades" lizard
+}
+
+# ---- Copying -----------------------------------------------------------------
+
+# CR 707.10: the copy of a countered ability keeps the X chosen for it.
+scenario "Rings of Brighthearth: a copy of a countered X ability keeps X" {
+  battlefield A: "Rings of Brighthearth", "Crypt Rats", 4 "Swamp"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand B: "Stifle"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Crypt Rats" x 2
+  turn 2 A: accept "Rings of Brighthearth"
+  turn 2 B: cast "Stifle" targeting "Crypt Rats" in response to trigger "Rings of Brighthearth"
+  run_to turn 2 end
+  assert life B 18
+  assert life A 18
+  assert damage "Hill Giant" 2
+}
+
+# ---- Replacement and prevention ----------------------------------------------
+
+# Worship's floor and "loses twice that much life": the affected player
+# applies the floor last (CR 616.1), so the doubled loss still leaves 1.
+scenario "Worship: the floor holds against a doubled life loss" {
+  battlefield A: "Bloodletter of Aclazotz", "Hill Giant"
+  battlefield B: "Worship", "Grizzly Bears"
+  life B 5
+  start turn 3 A
+  turn 3 A: attack "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 1
+}
+
+# CR 614.12: under Blood Sun a land entering has no "As this land enters,
+# choose a color", so nothing is chosen and its kept mana ability makes
+# only green.
+scenario "Blood Sun: Thriving Grove chooses no color" {
+  battlefield A: "Blood Sun"
+  hand A: "Thriving Grove", "Savannah Lions"
+  start turn 2 A precombat_main
+  turn 2 A: play "Thriving Grove"
+  turn 2 A: check untapped "Thriving Grove"
+  turn 2 A: check cannot_cast "Savannah Lions"
+  run_to turn 2 end
+}
+
+# CR 614.12: "If it enters as a creature" is judged as it would exist on
+# the battlefield: under March of the Machines a Sol Ring does.
+scenario "Teferi's Time Twist: an artifact entering as a creature gets the counter" {
+  battlefield A: "March of the Machines", "Sol Ring", 2 "Island"
+  hand A: "Teferi's Time Twist"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Teferi's Time Twist" targeting "Sol Ring"
+  run_to turn 2 cleanup
+  assert counters "Sol Ring" +1/+1 1
+  assert pt "Sol Ring" 2 2
+}
+
+# Gather Specimens judges the entering permanent as it would exist (CR
+# 614.12): an artifact made a creature, or a copy of a creature.
+scenario "Gather Specimens: an artifact entering as a creature is taken" {
+  battlefield A: 6 "Island"
+  battlefield B: "March of the Machines", "Mountain"
+  hand A: "Gather Specimens"
+  hand B: "Sol Ring"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sol Ring"
+  turn 2 A: cast "Gather Specimens" in response to "Sol Ring"
+  run_to turn 2 end
+  assert battlefield A contains "Sol Ring"
+}
+
+scenario "Gather Specimens: Sculpting Steel copying a creature is taken" {
+  battlefield A: 6 "Island"
+  battlefield B: "Ornithopter", 3 "Island"
+  hand A: "Gather Specimens"
+  hand B: "Sculpting Steel"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sculpting Steel"
+  turn 2 A: cast "Gather Specimens" in response to "Sculpting Steel"
+  turn 2 B: copy "Ornithopter"
+  run_to turn 2 end
+  assert battlefield A contains "Ornithopter"
+}
+
+# CR 614.1c: "the next time one or more creatures enter this turn" is
+# used up by that one event. Personify's creature returns as a copy of
+# Hill Giant; the Shapeshifter it then creates enters as itself.
+scenario "Mystic Reflection: only the next enters event becomes copies" {
+  battlefield A: "Hill Giant", "Grizzly Bears", 2 "Island", 2 "Plains"
+  hand A: "Mystic Reflection", "Personify"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Mystic Reflection" targeting "Hill Giant"
+  turn 2 A: wait
+  turn 2 A: cast "Personify" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert battlefield A contains 0 "Grizzly Bears"
+}
+
+# ---- Zones and hidden information --------------------------------------------
+
+# CR 110.2a: "put all cards exiled with it onto the battlefield" puts them
+# under the control of the player who puts them: the Sentinel's controller.
+scenario "Underworld Sentinel: exiled cards enter under its controller's control" {
+  battlefield A: 4 "Island", 3 "Swamp"
+  battlefield B: "Underworld Sentinel"
+  graveyard B: "Grizzly Bears"
+  hand A: "Control Magic", "Murder"
+  start turn 2 B
+  turn 2 B: attack "Underworld Sentinel"
+  run_to turn 3 precombat_main
+  assert exile B contains "Grizzly Bears"
+  turn 3 A: cast "Control Magic" targeting "Underworld Sentinel"
+  turn 3 A: wait
+  turn 3 A: cast "Murder" targeting "Underworld Sentinel"
+  run_to turn 3 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+}
+
+# CR 303.4a, 702.16c: a creature with protection from white can't be
+# enchanted by a white Aura, so Sovereigns of Lost Alara can't find one
+# for it.
+scenario "Sovereigns of Lost Alara: no Aura of a quality the attacker is protected from" {
+  battlefield A: "Sovereigns of Lost Alara", "Black Knight"
+  library A: 5 "Plains", "Pacifism"
+  start turn 2 A
+  turn 2 A: attack "Black Knight"
+  run_to turn 2 postcombat_main
+  assert library A contains "Pacifism"
+  assert life B 17
+}
+
+# Turtles Forever searches the library (CR 701.23): Archive Trap's "if an
+# opponent searched their library this turn" sees it.
+scenario "Archive Trap: Turtles Forever's library search counts" {
+  battlefield B: 4 "Plains"
+  hand A: "Archive Trap"
+  hand B: "Turtles Forever"
+  library B: "Isamaru, Hound of Konda", "Thalia, Guardian of Thraben", "Ragavan, Nimble Pilferer", "Thalia, Heretic Cathar", 16 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Turtles Forever"
+  turn 2 end A: cast "Archive Trap" alternative targeting player B
+  run_to turn 2 cleanup
+  assert graveyard A contains "Archive Trap"
+  assert library B count 5
+}
+
+# ---- Combat ------------------------------------------------------------------
+
+# "They can't attack this turn": not a battle either (CR 508.1).
+scenario "Peace in Our Time: the draw stops an attack on a battle" {
+  battlefield A: "Peace in Our Time", "Invasion of Ulgrotha" with 2 defense, "Hill Giant"
+  start turn 3 A
+  illegal turn 3 A: attack "Hill Giant" at "Invasion of Ulgrotha"
+  run_to turn 3 postcombat_main
+  assert counters "Peace in Our Time" peace 1
+  assert counters "Invasion of Ulgrotha" defense 2
+}
+
+# "Those creatures" are the creatures that attacked as the ability
+# triggered; one removed from combat in response still gets -1/-0.
+scenario "Sabotage Strategist: an attacker removed from combat in response still gets -1/-0" {
+  battlefield A: "Sabotage Strategist", 3 "Mountain"
+  hand A: "Disharmony"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Disharmony" targeting "Hill Giant" in response to trigger "Sabotage Strategist"
+  run_to turn 2 declare_blockers
+  assert power "Hill Giant" 2
+  assert power "Grizzly Bears" 1
+}
+
+# "They" likewise: an attacker taken in response still gains
+# indestructible.
+scenario "Angelic Guardian: an attacker removed from combat in response still gains indestructible" {
+  battlefield A: "Angelic Guardian", "Hill Giant"
+  battlefield B: 3 "Mountain"
+  hand B: "Disharmony"
+  start turn 2 A
+  turn 2 A: attack "Hill Giant"
+  turn 2 declare_attackers B: cast "Disharmony" targeting "Hill Giant" in response to trigger "Angelic Guardian"
+  run_to turn 2 declare_blockers
+  assert has "Hill Giant" indestructible
+}

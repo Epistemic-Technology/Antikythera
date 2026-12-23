@@ -77,6 +77,10 @@ pub(crate) struct Enter {
     /// "... and as a Mutant in addition to its other types" (Master
     /// Biomancer): a subtype it has from the moment it enters.
     pub subtype: Option<crate::card::Subtype>,
+    /// Sent to its zone by another source's replacement effect (Rest in
+    /// Peace), not by the resolving ability's instruction: a card exiled
+    /// so isn't "exiled with" that ability's source (CR 607.2a).
+    pub redirected: bool,
 }
 
 impl Enter {
@@ -118,10 +122,15 @@ pub(crate) enum Proposed {
         player: PlayerId,
         amount: u32,
     },
-    /// A player would lose life (not by paying it).
+    /// A player would lose life (not by paying it). `floor`: the loss
+    /// comes from damage, so "damage that would reduce your life total to
+    /// less than 1 reduces it to 1 instead" (Worship) caps it as it is
+    /// applied, after the replacements that change the loss (CR 616.1:
+    /// the affected player would apply the floor last).
     LoseLife {
         player: PlayerId,
         amount: u32,
+        floor: bool,
     },
     Draw {
         player: PlayerId,
@@ -375,11 +384,13 @@ impl GameState {
             }
             // "The next time ... enter this turn": used by this event (and
             // the others before priority, `ReplacementEffect::next_batch`).
+            let event = self.batch_from;
             if let Key::Stored(k) = chosen.key
                 && let Some(e) = self.replacements.get_mut(k)
                 && e.next_batch
             {
                 e.remaining = 0;
+                e.used_in = Some(event);
             }
             if chosen.ability.replacement == Replacement::Instead(Zone::Exile)
                 && matches!(chosen.key, Key::Ability { .. })
@@ -448,6 +459,9 @@ impl GameState {
         else {
             return;
         };
+        if self.entering_choice_lost(obj, controller) {
+            return;
+        }
         let ch = self.choose_kind(controller, k, def);
         self.entering_chosen = Some((obj, ch));
         // The replacements read it from the entering object.
@@ -1132,6 +1146,11 @@ impl GameState {
                     | Replacement::Redirect { next: Some(_), .. }
             ) && e.remaining == 0
             {
+                continue;
+            }
+            // "The next time ... enter": used by an earlier event (CR
+            // 614.1c).
+            if e.next_batch && e.remaining == 0 && e.used_in != Some(self.batch_from) {
                 continue;
             }
             let source = e.source.unwrap_or_default();
@@ -2462,7 +2481,11 @@ impl GameState {
             // life instead." (Tainted Remedy).
             (Replacement::LoseInstead, Proposed::GainLife { player, amount }) => {
                 self.emit(Event::Replaced { by: c.def });
-                Outcome::Event(Proposed::LoseLife { player, amount })
+                Outcome::Event(Proposed::LoseLife {
+                    player,
+                    amount,
+                    floor: false,
+                })
             }
             // "instead that player skips that draw and you draw a card"
             // (Notion Thief): the controller's draw is a new event, which
@@ -2632,10 +2655,18 @@ impl GameState {
                 })
             }
             // "they lose twice that much life instead".
-            (Replacement::Double, Proposed::LoseLife { player, amount }) => {
+            (
+                Replacement::Double,
+                Proposed::LoseLife {
+                    player,
+                    amount,
+                    floor,
+                },
+            ) => {
                 self.emit(Event::Replaced { by: c.def });
                 Outcome::Event(Proposed::LoseLife {
                     player,
+                    floor,
                     amount: amount.saturating_mul(2),
                 })
             }
@@ -2797,11 +2828,12 @@ impl GameState {
                     obj,
                     to_top,
                     controller,
-                    enter,
+                    mut enter,
                     ..
                 },
             ) => {
                 self.emit(Event::Replaced { by: c.def });
+                enter.redirected |= self.linking.is_some_and(|l| l != c.source);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to: zone,
@@ -2827,7 +2859,11 @@ impl GameState {
                     to: Zone::Exile,
                     to_top,
                     controller,
-                    enter: Enter::default().add_counters(kind, 1),
+                    enter: Enter {
+                        redirected: self.linking.is_some_and(|l| l != c.source),
+                        ..Enter::default()
+                    }
+                    .add_counters(kind, 1),
                 })
             }
             (

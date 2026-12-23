@@ -4928,8 +4928,8 @@ impl GameState {
 
     /// "Those creatures" in a `TriggerSpec::PlayersAttacked` ability (CR
     /// 508.1m): the creatures attacking the player attacked (with `each`)
-    /// or any matching player, as the ability resolves, are the group its
-    /// effects name (`Recipient::ThoseObjects`).
+    /// or any matching player, with those removed from combat since, are
+    /// the group its effects name (`Recipient::ThoseObjects`).
     #[cold]
     fn note_attackers(
         &mut self,
@@ -4942,9 +4942,12 @@ impl GameState {
             return;
         };
         log.group.clear();
+        // An attacker removed from combat since is still one of "those
+        // creatures" (CR 603.2, 506.4).
         log.group.extend(
             c.attackers
                 .iter()
+                .chain(&c.left_attackers)
                 .filter(|a| match a.attacking {
                     Target::Player(q) if each => Some(q) == attacked,
                     Target::Player(q) => match whose {
@@ -4992,11 +4995,21 @@ impl GameState {
         let Some(c) = &self.combat else {
             return Vec::new();
         };
+        // An attacker removed from combat since is still one of them (CR
+        // 603.2, 506.4), judged as controlled by the attacking player, who
+        // controlled it as it attacked (a control change removes it).
         c.attackers
             .iter()
-            .filter(|a| {
+            .map(|a| (a, false))
+            .chain(c.left_attackers.iter().map(|a| (a, true)))
+            .filter(|(a, left)| {
                 let Some(o) = self.objects.get(a.id) else {
                     return false;
+                };
+                let by = if *left {
+                    self.active_player
+                } else {
+                    o.controller
                 };
                 match trigger {
                     // The filter says whose (see `trigger_matches`).
@@ -5004,14 +5017,14 @@ impl GameState {
                         (!*player
                             || matches!(a.attacking, Target::Player(q) if Some(q) == attacked))
                             && self.characteristics(a.id).is_some_and(|ch| {
-                                filter.matches(a.id, o.controller, &ch, None, Some(controller))
+                                filter.matches(a.id, by, &ch, None, Some(controller))
                             })
                             && self.status_ok(filter, a.id)
                     }
-                    _ => o.controller == controller,
+                    _ => by == controller,
                 }
             })
-            .map(|a| a.id)
+            .map(|(a, _)| a.id)
             .collect()
     }
 

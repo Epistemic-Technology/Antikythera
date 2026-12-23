@@ -6973,7 +6973,7 @@ impl Compiler<'_> {
                 under_you,
                 under_opponent,
                 attached,
-                put: _,
+                put,
                 attacking,
                 additional: _,
                 more,
@@ -6981,7 +6981,7 @@ impl Compiler<'_> {
                 if_creature_late: _,
                 if_creature_way: _,
                 transformed,
-                owners: _,
+                owners,
                 front_up: _,
                 first: _,
                 enters_attacking: _,
@@ -7003,6 +7003,21 @@ impl Compiler<'_> {
                         up_to: false,
                     });
                 }
+                // CR 110.2a: a card "put onto the battlefield" enters under
+                // the control of the player who puts it, unless the effect
+                // says otherwise: "Put all cards exiled with Underworld
+                // Sentinel onto the battlefield." (its controller's, which
+                // differs from the owner's once control of it changed).
+                let under_you = *under_you
+                    || (*put
+                        && !*owners
+                        && !*under_opponent
+                        && matches!(
+                            what,
+                            Recipient::ExiledWith(_)
+                                | Recipient::OneExiledWith(..)
+                                | Recipient::RandomExiledWith(_)
+                        ));
                 let whats: Vec<CoreRecipient> = match what {
                     Recipient::SourceAndTarget(a) => {
                         vec![CoreRecipient::Source, r(Recipient::Target(*a))]
@@ -7014,7 +7029,7 @@ impl Compiler<'_> {
                         what,
                         counters: *counters,
                         tapped: *tapped,
-                        under_you: *under_you,
+                        under_you,
                         under_opponent: *under_opponent,
                         attached: attached.map(r),
                         more: *more,
@@ -7725,8 +7740,23 @@ impl Compiler<'_> {
                 } else {
                     None
                 };
+                // "a token that's a copy of a card exiled with this Saga"
+                // (The Cloning of Shredder, CR 607.3): one of the linked
+                // cards, chosen as the effect resolves (asked only with
+                // two or more), then its copy.
+                let of = if *of == Recipient::ACardExiledWith {
+                    out.push(CoreEffect::ChooseAct {
+                        act: antikythera_core::card::ChooseAct::ExiledWith,
+                        filter: antikythera_core::card::ObjFilter::default(),
+                        count: antikythera_core::card::Num::N(1),
+                        up_to: false,
+                    });
+                    CoreRecipient::CreatedObject
+                } else {
+                    r(*of)
+                };
                 out.push(CoreEffect::CreateTokenCopy {
-                    of: r(*of),
+                    of,
                     except: *except,
                     count: *count,
                     tapped: *tapped,
@@ -8096,6 +8126,7 @@ impl Compiler<'_> {
                 supertype: None,
                 name: None,
                 size: None,
+                set_types: false,
             }),
             // Layer 6 alone: an animation that only removes abilities.
             Effect::LoseAllAbilities { to, indefinite } => out.push(CoreEffect::Animate {
@@ -8111,6 +8142,7 @@ impl Compiler<'_> {
                 supertype: None,
                 name: None,
                 size: None,
+                set_types: false,
             }),
             Effect::Strip { keywords, to } => out.push(CoreEffect::Strip {
                 keywords: KeywordSet::of(keywords.iter().copied()),
@@ -8914,6 +8946,7 @@ impl Compiler<'_> {
                 supertype,
                 name,
                 bare,
+                is_word,
                 ..
             } => {
                 let subtypes = self.subtypes(subtypes);
@@ -8968,6 +9001,10 @@ impl Compiler<'_> {
                     supertype: *supertype,
                     name,
                     size: None,
+                    // `and loses other card types`: "it loses all other
+                    // card types" (Vraska, the Silencer), a land's
+                    // too (CR 205.1a).
+                    set_types: *is_word && !*in_addition && !*bare,
                 });
                 // `in addition types` (Bloodbat Summoner): the colors set,
                 // for the same duration (CR 205.1b adds only the types).
@@ -10574,7 +10611,9 @@ impl Compiler<'_> {
                     if_creature_late: false,
                     if_creature_way: false,
                     transformed: false,
-                    owners: false,
+                    // "each player ... puts": each the cards they own
+                    // (CR 110.2a).
+                    owners: true,
                     front_up: false,
                     first: false,
                     enters_attacking: false,
@@ -11498,6 +11537,7 @@ impl Compiler<'_> {
                     supertype: None,
                     name: None,
                     size: None,
+                    set_types: false,
                 });
             }
             // Layer 4, then layer 6: the abilities removed, then the one
@@ -11518,6 +11558,7 @@ impl Compiler<'_> {
                         supertype: None,
                         name: None,
                         size: None,
+                        set_types: false,
                     });
                 }
                 if let Some(a) = has {
@@ -11667,6 +11708,7 @@ impl Compiler<'_> {
                     supertype: None,
                     name: None,
                     size: None,
+                    set_types: false,
                 }];
                 if *keeps {
                     effects.clear();

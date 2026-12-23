@@ -35,7 +35,23 @@ impl GameState {
                 self.change_life(player, i32::try_from(amount).unwrap_or(i32::MAX));
                 None
             }
-            Proposed::LoseLife { player, amount } => {
+            Proposed::LoseLife {
+                player,
+                mut amount,
+                floor,
+            } => {
+                // "damage that would reduce your life total to less than 1
+                // reduces it to 1 instead" (Worship, CR 614.1a: the damage
+                // is still dealt in full).
+                if floor
+                    && (self.player_static_sources > 0 || !self.player_rules.is_empty())
+                    && let Some(floor) = self.life_floor(player)
+                {
+                    let life = self.player(player).life;
+                    if life >= floor {
+                        amount = amount.min((life - floor).unsigned_abs());
+                    }
+                }
                 self.change_life(player, -i32::try_from(amount).unwrap_or(i32::MAX));
                 None
             }
@@ -534,6 +550,22 @@ impl GameState {
         counters
     }
 
+    /// Whether `id`, entering the battlefield under `controller`, would
+    /// lack its own "As this enters, choose ..." ability there (CR
+    /// 614.12: judged as it would exist on the battlefield), as under
+    /// Blood Sun's "All lands lose all abilities except mana abilities."
+    #[cold]
+    #[inline(never)]
+    pub(super) fn entering_choice_lost(&self, id: ObjId, controller: PlayerId) -> bool {
+        let c = crate::layers::compute_entering(self, id, controller);
+        !c.abilities.iter().any(|a| {
+            matches!(
+                self.pool.ability(*a),
+                crate::card::AbilityDef::AsEntersChoose(_)
+            )
+        })
+    }
+
     /// The zone change itself (stage 2). A copy effect set on the object
     /// before it enters the battlefield (Clone, a token copy) carries over;
     /// leaving the battlefield, the object is its printed card again (CR
@@ -580,6 +612,17 @@ impl GameState {
         let characteristics_is_artifact = characteristics
             .types
             .contains(crate::card::CardType::Artifact);
+        // CR 614.12: an "As this enters, choose ..." the permanent won't
+        // have (Blood Sun, Humility) asks nothing.
+        let choice_lost = to == Zone::Battlefield
+            && self.enters_choice_cards > 0
+            && self.objects[id].zone != Zone::Battlefield
+            && self
+                .pool
+                .get(self.objects[id].def)
+                .flags()
+                .has_enters_choice()
+            && self.entering_choice_lost(id, controller);
         self.remove_from_zone_list(id);
         let old = self.objects.remove(id).expect("object exists");
         if old.zone == Zone::Battlefield && self.pool.is_face_down(old.def) {
@@ -778,7 +821,7 @@ impl GameState {
             .entering_chosen
             .take_if(|(o, _)| *o == id)
             .map(|(_, c)| c);
-        let chosen = if to == Zone::Battlefield {
+        let chosen = if to == Zone::Battlefield && !choice_lost {
             match early {
                 Some(c) => c,
                 None => self
@@ -972,6 +1015,7 @@ impl GameState {
         // creature".
         if to == Zone::Battlefield
             && self.enters_choice_cards > 0
+            && !choice_lost
             && self.pool.get(def).enters_choice()
                 == Some(crate::card::ChoiceKind::OtherCreatureYouControl)
         {
@@ -1006,6 +1050,7 @@ impl GameState {
         // (Grifter's Blade, CR 301.5c).
         if to == Zone::Battlefield
             && self.enters_choice_cards > 0
+            && !choice_lost
             && self.pool.get(def).enters_choice()
                 == Some(crate::card::ChoiceKind::CreatureYouControlAttach)
         {
@@ -1072,10 +1117,13 @@ impl GameState {
             self.lore_put_this_turn.push(new);
         }
         // CR 607.2a: a card the resolving ability of a permanent that
-        // refers to "cards exiled with" it exiles is linked to it.
+        // refers to "cards exiled with" it exiles is linked to it (not
+        // one another source's replacement sent there: Toluz's connive
+        // discarding under Rest in Peace).
         if let Some(src) = self.linking
             && to == Zone::Exile
             && old.zone != Zone::Exile
+            && !enter.redirected
         {
             self.link_exile(src, new, false);
         }
@@ -2788,7 +2836,24 @@ impl GameState {
         if amount == 0 || self.life_cant_change(p) {
             return;
         }
-        self.propose(Proposed::LoseLife { player: p, amount });
+        self.propose(Proposed::LoseLife {
+            player: p,
+            amount,
+            floor: false,
+        });
+    }
+
+    /// Life lost to damage (CR 120.3a): as `lose_life`, with a life floor
+    /// applied once the loss's replacements have (`Proposed::LoseLife`).
+    pub(super) fn lose_life_to_damage(&mut self, p: PlayerId, amount: u32) {
+        if amount == 0 || self.life_cant_change(p) {
+            return;
+        }
+        self.propose(Proposed::LoseLife {
+            player: p,
+            amount,
+            floor: true,
+        });
     }
 
     /// Give a player poison counters (CR 122.1f). Characteristics may
@@ -3217,19 +3282,8 @@ impl GameState {
                     self.add_poison_by(p, amount, controller);
                 } else {
                     // CR 120.3a: damage to a player causes that much life
-                    // loss; "damage that would reduce your life total to
-                    // less than 1 reduces it to 1 instead" (Worship, CR
-                    // 614.1a: the damage is still dealt in full).
-                    let mut loss = amount;
-                    if (self.player_static_sources > 0 || !self.player_rules.is_empty())
-                        && let Some(floor) = self.life_floor(p)
-                    {
-                        let life = self.player(p).life;
-                        if life >= floor {
-                            loss = loss.min((life - floor).unsigned_abs());
-                        }
-                    }
-                    self.lose_life(p, loss);
+                    // loss, which a life floor caps (Worship).
+                    self.lose_life_to_damage(p, amount);
                 }
                 // CR 702.164c: toxic adds poison counters with combat damage.
                 if combat && let Some(c) = src.as_ref() {
