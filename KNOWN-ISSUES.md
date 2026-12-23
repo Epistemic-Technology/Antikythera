@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 149 |
+| 2. Wrong in a specific interaction | 148 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -613,11 +613,6 @@ touch the most played cards come first.
   `ChooseReplacement` question where both apply, which `player_counters`
   (a `&self` count with five callers) can't ask, and a mid-decision
   snapshot for it. `scenarios/unconfirmed/faces-open.scn`.
-- **An entering permanent carries counters of at most two kinds.**
-  `Enter::more` holds one second kind, so a third kind from "enters with an
-  additional counter" effects is dropped (Dragonstorm Globe, Gev, Giada).
-  Dominion Saboteur likewise enters with at most two kinds of the copied
-  permanent's counters.
 - **Distributed counters are put one at a time, not as one division.**
   Crashing Wave's "distribute three stun counters among any number of tapped
   creatures your opponents control" makes three counter events, chosen in

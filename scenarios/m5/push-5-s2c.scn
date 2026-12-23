@@ -83,3 +83,20 @@ scenario "dash hopes: any player may asks the active player first (CR 101.4)" {
   assert life A 15
   assert life B 17
 }
+
+# An entering permanent may carry counters of more than two kinds:
+# Dominion Saboteur copies a creature with three kinds of counters on it
+# and enters with all three.
+
+scenario "dominion saboteur: enters with three kinds of the copied creature's counters" {
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears" with 1 +1/+1 and 1 flying and 1 shield
+  hand A: "Dominion Saboteur"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Dominion Saboteur"
+  turn 3 A: copy B "Grizzly Bears"
+  run_to turn 3 end
+  assert counters A "Grizzly Bears" +1/+1 1
+  assert counters A "Grizzly Bears" flying 1
+  assert counters A "Grizzly Bears" shield 1
+}

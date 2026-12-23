@@ -42,9 +42,11 @@ use crate::state::{Chosen, GameState, LossReason, Target, Zone};
 pub(crate) struct Enter {
     pub tapped: bool,
     pub counters: Option<(CounterKind, u32)>,
-    /// Counters of a second kind ("two +1/+1 counters and a trample
-    /// counter", Voidpouncer).
-    pub more: Option<(CounterKind, u32)>,
+    /// Counters of other kinds ("two +1/+1 counters and a trample
+    /// counter", Voidpouncer; a third kind from "enters with an additional
+    /// +1/+1 counter", Dragonstorm Globe; the copied permanent's counters,
+    /// Dominion Saboteur): at most four kinds in all.
+    pub more: [Option<(CounterKind, u32)>; 3],
     /// Riot's haste was chosen (CR 702.136a).
     pub haste: bool,
     /// "This creature enters prepared." (CR 722.3a).
@@ -81,26 +83,48 @@ pub(crate) struct Enter {
 
 impl Enter {
     /// `n` more counters of `kind`: with those of the same kind already,
-    /// else in the first free slot (a third kind is not kept).
-    pub(crate) fn add_counters(self, kind: CounterKind, n: u32) -> Self {
-        match (self.counters, self.more) {
-            (None, _) => Enter {
-                counters: Some((kind, n)),
-                ..self
-            },
-            (Some((k, m)), _) if k == kind => Enter {
-                counters: Some((k, m + n)),
-                ..self
-            },
-            (_, None) => Enter {
-                more: Some((kind, n)),
-                ..self
-            },
-            (_, Some((k, m))) if k == kind => Enter {
-                more: Some((k, m + n)),
-                ..self
-            },
-            _ => self,
+    /// else in the first free slot (a fifth kind is not kept).
+    pub(crate) fn add_counters(mut self, kind: CounterKind, n: u32) -> Self {
+        if n == 0 {
+            return self;
+        }
+        let same = self.slots().position(|s| s.is_some_and(|(k, _)| k == kind));
+        let free = self.slots().position(|s| s.is_none());
+        if let Some(i) = same {
+            let s = self.slot_mut(i);
+            *s = s.map(|(k, m)| (k, m + n));
+        } else if let Some(i) = free {
+            *self.slot_mut(i) = Some((kind, n));
+        }
+        self
+    }
+
+    fn slots(&self) -> impl Iterator<Item = Option<(CounterKind, u32)>> + '_ {
+        std::iter::once(self.counters).chain(self.more.iter().copied())
+    }
+
+    fn slot_mut(&mut self, i: usize) -> &mut Option<(CounterKind, u32)> {
+        if i == 0 {
+            &mut self.counters
+        } else {
+            &mut self.more[i - 1]
+        }
+    }
+
+    /// The counters of each kind the event gives it.
+    pub(crate) fn all_counters(&self) -> impl Iterator<Item = (CounterKind, u32)> + '_ {
+        self.slots().flatten()
+    }
+
+    /// Each kind's counters changed by `f`.
+    pub(crate) fn map_counters(
+        self,
+        mut f: impl FnMut(Option<(CounterKind, u32)>) -> Option<(CounterKind, u32)>,
+    ) -> Self {
+        Enter {
+            counters: f(self.counters),
+            more: self.more.map(&mut f),
+            ..self
         }
     }
 }
@@ -1427,17 +1451,14 @@ impl GameState {
                     // One kind only (Lt. Cmdr. Geordi La Forge): the
                     // counters a replacement has it enter with.
                     Some(k) => {
-                        [enter.counters, enter.more]
-                            .into_iter()
-                            .flatten()
-                            .any(|(c, n)| c == *k && n > 0)
+                        enter.all_counters().any(|(c, n)| c == *k && n > 0)
                             || self
                                 .objects
                                 .get(*obj)
                                 .is_some_and(|o| self.enters_with_own_counters_of(o.def, *k))
                     }
                     None => {
-                        enter.counters.is_some_and(|(_, n)| n > 0)
+                        enter.all_counters().any(|(_, n)| n > 0)
                             || self
                                 .objects
                                 .get(*obj)
@@ -1564,9 +1585,8 @@ impl GameState {
                 // CR 122.6: counters it enters with count as being put on
                 // it, those the event gives and those by its own rules
                 // (modular, CR 702.43a).
-                ([enter.counters, enter.more]
-                    .into_iter()
-                    .flatten()
+                (enter
+                    .all_counters()
                     .any(|(k, n)| k == CounterKind::PlusOnePlusOne && n > 0)
                     || self.objects.get(*obj).is_some_and(|o| {
                         self.enters_with_own_counters_of(o.def, CounterKind::PlusOnePlusOne)
@@ -2561,10 +2581,8 @@ impl GameState {
                     to_top,
                     controller,
                     enter: Enter {
-                        counters: enter.counters.map(half),
-                        more: enter.more.map(half),
                         intrinsic_halved: enter.intrinsic_halved + 1,
-                        ..enter
+                        ..enter.map_counters(|c| c.map(half))
                     },
                 })
             }
@@ -2607,14 +2625,12 @@ impl GameState {
                     )
                 };
                 let mut enter = Enter {
-                    counters: enter.counters.map(double),
-                    more: enter.more.map(double),
                     intrinsic_doubled: enter.intrinsic_doubled
                         + u8::from(matches!(
                             c.ability.replaces,
                             Replaces::AnyCounters { kind: None, .. }
                         )),
-                    ..enter
+                    ..enter.map_counters(|c| c.map(double))
                 };
                 // Its own counters of that kind too (CR 122.6).
                 if let Some(k) = only
@@ -2699,15 +2715,8 @@ impl GameState {
                 };
                 // Its own counters of that kind too (CR 122.6): all of them
                 // prevented, or one fewer if the event gives none of them.
-                let in_event = [enter.counters, enter.more]
-                    .into_iter()
-                    .flatten()
-                    .any(|(k, n)| k == only && n > 0);
-                let mut enter = Enter {
-                    counters: less(enter.counters),
-                    more: less(enter.more),
-                    ..enter
-                };
+                let in_event = enter.all_counters().any(|(k, n)| k == only && n > 0);
+                let mut enter = enter.map_counters(less);
                 if enter.own_kind.is_none_or(|o| o == only) {
                     enter.own_kind = Some(only);
                     if !minus {
@@ -2766,7 +2775,7 @@ impl GameState {
                 let mut enter = Enter {
                     counters: plus(enter.counters),
                     more: if any || only.is_some() {
-                        plus(enter.more)
+                        enter.more.map(plus)
                     } else {
                         enter.more
                     },
@@ -3356,10 +3365,7 @@ impl GameState {
                     to,
                     to_top,
                     controller,
-                    enter: Enter {
-                        counters: plus_counters(enter.counters, m),
-                        ..enter
-                    },
+                    enter: enter.add_counters(CounterKind::PlusOnePlusOne, m),
                 })
             }
             // CR 702.38a: amplify, "reveal any number of cards from your
@@ -3408,10 +3414,7 @@ impl GameState {
                     to,
                     to_top,
                     controller,
-                    enter: Enter {
-                        counters: plus_counters(enter.counters, m),
-                        ..enter
-                    },
+                    enter: enter.add_counters(CounterKind::PlusOnePlusOne, m),
                 })
             }
             // "As Mimeoplasm enters, exile up to X creature cards from your
@@ -3461,10 +3464,7 @@ impl GameState {
                     to,
                     to_top,
                     controller,
-                    enter: Enter {
-                        counters: plus_counters(enter.counters, n * exiled),
-                        ..enter
-                    },
+                    enter: enter.add_counters(CounterKind::PlusOnePlusOne, n * exiled),
                 })
             }
             // "As this creature enters, exile an instant or sorcery card
@@ -3722,13 +3722,10 @@ impl GameState {
                     to,
                     to_top,
                     controller,
-                    enter: Enter {
-                        counters: if paid {
-                            plus_counters(enter.counters, n)
-                        } else {
-                            enter.counters
-                        },
-                        ..enter
+                    enter: if paid {
+                        enter.add_counters(CounterKind::PlusOnePlusOne, n)
+                    } else {
+                        enter
                     },
                 })
             }
@@ -3766,14 +3763,10 @@ impl GameState {
                     to,
                     to_top,
                     controller,
-                    enter: Enter {
-                        counters: match enter.counters {
-                            _ if more == 0 => enter.counters,
-                            Some((CounterKind::Lore, m)) => Some((CounterKind::Lore, m + more)),
-                            Some(other) => Some(other),
-                            None => Some((CounterKind::Lore, more)),
-                        },
-                        ..enter
+                    enter: if more == 0 {
+                        enter
+                    } else {
+                        enter.add_counters(CounterKind::Lore, more)
                     },
                 })
             }
@@ -4355,16 +4348,5 @@ fn many(r: Replacement, n: u32) -> u32 {
         Replacement::PlusOne => n.saturating_add(1),
         Replacement::PlusN { n: k, .. } => n.saturating_add(k),
         _ => n,
-    }
-}
-
-/// `m` more +1/+1 counters on an entering permanent (devour, amplify,
-/// tribute), with any it already enters with.
-fn plus_counters(counters: Option<(CounterKind, u32)>, m: u32) -> Option<(CounterKind, u32)> {
-    match counters {
-        _ if m == 0 => counters,
-        Some((k, c)) if k == CounterKind::PlusOnePlusOne => Some((k, c + m)),
-        Some(other) => Some(other),
-        None => Some((CounterKind::PlusOnePlusOne, m)),
     }
 }

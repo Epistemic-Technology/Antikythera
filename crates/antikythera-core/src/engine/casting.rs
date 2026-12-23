@@ -18729,7 +18729,6 @@ impl GameState {
                         with_extra(super::replace::Enter {
                             tapped: false,
                             counters: Some((CounterKind::Time, n)),
-                            more: None,
                             haste: false,
                             prepared: false,
                             ..Default::default()
@@ -18868,7 +18867,6 @@ impl GameState {
             super::replace::Enter {
                 tapped: true,
                 counters: None,
-                more: None,
                 haste: false,
                 prepared: false,
                 ..Default::default()
@@ -31836,14 +31834,18 @@ impl GameState {
                             // With `if_creature`, "and an additional
                             // loyalty counter on it if it's a planeswalker"
                             // (Semester's End): only on a planeswalker card.
-                            more: more.filter(|_| {
-                                !*if_creature
-                                    || self
-                                        .pool
-                                        .get(o.def)
-                                        .types
-                                        .contains(crate::card::CardType::Planeswalker)
-                            }),
+                            more: [
+                                more.filter(|_| {
+                                    !*if_creature
+                                        || self
+                                            .pool
+                                            .get(o.def)
+                                            .types
+                                            .contains(crate::card::CardType::Planeswalker)
+                                }),
+                                None,
+                                None,
+                            ],
                             ..super::replace::Enter::default()
                         },
                     );
