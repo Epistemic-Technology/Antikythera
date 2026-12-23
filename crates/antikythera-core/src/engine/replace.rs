@@ -381,11 +381,13 @@ impl GameState {
             }
             // "The next time ... enter this turn": used by this event (and
             // the others before priority, `ReplacementEffect::next_batch`).
+            let event = self.batch_from;
             if let Key::Stored(k) = chosen.key
                 && let Some(e) = self.replacements.get_mut(k)
                 && e.next_batch
             {
                 e.remaining = 0;
+                e.used_in = Some(event);
             }
             if chosen.ability.replacement == Replacement::Instead(Zone::Exile)
                 && matches!(chosen.key, Key::Ability { .. })
@@ -1141,6 +1143,11 @@ impl GameState {
                     | Replacement::Redirect { next: Some(_), .. }
             ) && e.remaining == 0
             {
+                continue;
+            }
+            // "The next time ... enter": used by an earlier event (CR
+            // 614.1c).
+            if e.next_batch && e.remaining == 0 && e.used_in != Some(self.batch_from) {
                 continue;
             }
             let source = e.source.unwrap_or_default();

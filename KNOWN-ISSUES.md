@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 174 |
+| 2. Wrong in a specific interaction | 173 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -362,9 +362,6 @@ touch the most played cards come first.
   "as this enters, <effects>" asks as the permanent enters and does not
   commute with a second enters replacement of the same permanent, so the pair
   would hit the panic. No such pair is known in the corpus.
-- **"The next time ... enter this turn" is used up at the next priority.** Two
-  enters events in one resolution both get the effect; only the first should
-  (Storyweave, Mystic Reflection).
 - **Essence of the Wild's "enter as a copy" applies after a Clone has
   chosen.** It is applied in the pipeline like any other entering replacement,
   so a Clone picks its copy first.

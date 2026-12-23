@@ -1616,6 +1616,9 @@ pub struct ReplacementEffect {
     /// applying to the rest of that event's objects; removed before the
     /// next time a player would receive priority.
     pub next_batch: bool,
+    /// The event (`GameState::batch_from`) a `next_batch` effect was used
+    /// by: it applies to that event's other objects only.
+    pub used_in: Option<Timestamp>,
     pub source: Option<ObjId>,
     /// The card the effect came from, for naming it.
     pub def: CardRef,

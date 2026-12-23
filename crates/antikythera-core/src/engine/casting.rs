@@ -37098,6 +37098,7 @@ impl GameState {
         let timestamp = self.tick();
         self.replacements.push(ReplacementEffect {
             next_batch: false,
+            used_in: None,
             source: Some(ctx.source),
             def,
             controller: ctx.controller,
@@ -37561,6 +37562,7 @@ impl GameState {
         };
         self.replacements.push(ReplacementEffect {
             next_batch: false,
+            used_in: None,
             source: Some(ctx.source),
             def,
             controller: ctx.controller,
