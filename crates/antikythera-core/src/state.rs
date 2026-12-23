@@ -2209,6 +2209,11 @@ pub struct ThisWayLog {
     pub damaged: Vec<ObjId>,
     /// The players dealt damage ("If a player is dealt damage this way").
     pub damaged_players: Vec<PlayerId>,
+    /// The cards the resolution revealed (`Effect::RevealCard`,
+    /// `Effect::RevealTop`): "If an instant or sorcery card is revealed
+    /// this way" (Delver of Secrets) isn't met by a card another effect
+    /// revealed.
+    pub revealed: Vec<ObjId>,
     /// The resolution searched its controller's library ("If you search
     /// your library this way", CR 701.19).
     pub searched: bool,
@@ -3802,9 +3807,6 @@ pub struct GameState {
     /// Battlefield permanents with valiant (`DefFlags::has_valiant`):
     /// while nonzero, targeting records `targeted_by_controller`.
     pub valiant_watchers: u32,
-    /// Battlefield permanents with `DefFlags::has_object_firsts`: while
-    /// nonzero, `object_events` is kept.
-    pub object_first_watchers: u32,
     /// Battlefield permanents with `DefFlags::watches_player_targets`:
     /// while nonzero, targeting a player emits `Event::PlayerTargeted`.
     pub player_target_watchers: u32,
@@ -3827,7 +3829,8 @@ pub struct GameState {
     pub watch_chosen: Option<(ObjId, Chosen)>,
     /// How many times each object became tapped or had counters put on it
     /// this turn ("if it's the first time that creature has become tapped
-    /// this turn", `Condition::FirstTime`).
+    /// this turn", `Condition::FirstTime`), kept once some card in the pool
+    /// asks (`CardPool::object_firsts`).
     pub object_events: Vec<(ObjId, crate::card::ObjEvent, u16)>,
     /// Permanents that became the target of a spell or ability their
     /// controller controlled this turn (valiant's "for the first time
@@ -8222,17 +8225,10 @@ impl GameState {
             // "with flashback or disturb": either.
             && match (q.has_flashback, q.has_disturb) {
                 (false, false) => true,
-                (true, false) => {
-                    def.flashback.is_some()
-                        && !def.retrace
-                        && def.graveyard_cast.as_ref().is_none_or(|g| g.flashback)
-                }
+                (true, false) => def.has_flashback(),
                 (false, true) => def.disturb.is_some(),
                 (true, true) => {
-                    def.disturb.is_some()
-                        || (def.flashback.is_some()
-                            && !def.retrace
-                            && def.graveyard_cast.as_ref().is_none_or(|g| g.flashback))
+                    def.disturb.is_some() || def.has_flashback()
                 }
             }
     }

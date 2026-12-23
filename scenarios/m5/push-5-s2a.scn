@@ -1,0 +1,254 @@
+# Faults of KNOWN-ISSUES.md section 2 (casting and costs; mana and payment;
+# targets; triggered abilities), each shown here and fixed.
+
+# Altar of the Lost: "Spend this mana only to cast spells with flashback
+# from a graveyard." Gravecrawler's "You may cast this card from your
+# graveyard as long as you control a Zombie" is not flashback (CR 702.34a).
+scenario "altar of the lost's mana can't cast gravecrawler from the graveyard" {
+  battlefield A: "Altar of the Lost", "Walking Corpse"
+  graveyard A: "Gravecrawler"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Altar of the Lost"
+  turn 1 A: choose black
+  turn 1 A: choose black
+  illegal turn 1 A: cast "Gravecrawler" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Gravecrawler"
+}
+
+# Control: the Altar's mana pays a flashback cost.
+scenario "altar of the lost's mana pays deep analysis's flashback" {
+  battlefield A: "Altar of the Lost"
+  graveyard A: "Deep Analysis"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Altar of the Lost"
+  turn 1 A: choose blue
+  turn 1 A: choose blue
+  turn 1 A: cast "Deep Analysis" from graveyard targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A contains "Deep Analysis"
+  assert life A 17
+}
+
+# Control: Gravecrawler is cast from the graveyard with other mana.
+scenario "gravecrawler is cast from the graveyard with a swamp" {
+  battlefield A: "Altar of the Lost", "Walking Corpse", "Swamp"
+  graveyard A: "Gravecrawler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gravecrawler" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Gravecrawler"
+}
+
+# Silver Scrutiny: "You may cast this spell as though it had flash if X is
+# 3 or less." With flash from Leyline of Anticipation it may be cast on an
+# opponent's turn with any X (CR 601.3e: either permission will do).
+scenario "silver scrutiny under leyline of anticipation: X = 4 on an opponent's turn" {
+  battlefield A: "Leyline of Anticipation", 6 "Island"
+  hand A: "Silver Scrutiny"
+  library A: 10 "Island"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Silver Scrutiny" x 4
+  run_to turn 2 postcombat_main
+  assert hand A count 4
+}
+
+# Control: without other flash, X is at most 3 then.
+scenario "silver scrutiny on an opponent's turn: X at most 3" {
+  battlefield A: 6 "Island"
+  hand A: "Silver Scrutiny"
+  library A: 10 "Island"
+  start turn 2 B precombat_main
+  illegal turn 2 A: cast "Silver Scrutiny" x 4
+  run_to turn 2 postcombat_main
+  assert hand A contains "Silver Scrutiny"
+}
+
+# Delver of Secrets: "If an instant or sorcery card is revealed this way":
+# the second Delver's player declines to reveal the top card, so it doesn't
+# transform, though the first Delver's trigger revealed the card.
+scenario "two delvers: the one whose reveal is declined doesn't transform" {
+  battlefield A: 2 "Delver of Secrets"
+  library A: "Lightning Bolt", "Island"
+  start turn 3 A
+  answer A: yes
+  answer A: no
+  run_to turn 3 draw
+  assert battlefield A contains 1 "Insectile Aberration"
+  assert battlefield A contains 1 "Delver of Secrets"
+}
+
+# Control: both reveal; both transform.
+scenario "two delvers: both reveal and transform" {
+  battlefield A: 2 "Delver of Secrets"
+  library A: "Lightning Bolt", "Island"
+  start turn 3 A
+  run_to turn 3 draw
+  assert battlefield A contains 2 "Insectile Aberration"
+}
+
+# CR 115.7d: new targets "must not cause any unchanged targets to become
+# illegal". Changing A's Bears to B's Serra Angel would leave both targets
+# controlled by B, so Redirect doesn't offer it; B can only change the
+# second target.
+scenario "redirect can't change run away together's target to one that makes the kept target illegal" {
+  battlefield A: "Grizzly Bears", 2 "Island"
+  battlefield B: "Hill Giant", "Serra Angel", 2 "Island"
+  hand A: "Run Away Together"
+  hand B: "Redirect"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Run Away Together" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Redirect" targeting "Run Away Together" in response to "Run Away Together"
+  answer B: "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand B contains "Serra Angel"
+  assert battlefield B contains "Hill Giant"
+}
+
+# Mana Flare: "Whenever a player taps a land for mana, that player adds one
+# mana of any type that land produced." Rakdos Carnarium tapped by
+# automatic payment for Terminate triggers it too (CR 605.1b, 605.4a); the
+# {R} it adds pays for Lightning Bolt.
+scenario "mana flare: rakdos carnarium tapped by automatic payment adds one more" {
+  battlefield A: "Rakdos Carnarium", "Mana Flare"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Terminate", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Terminate" targeting "Grizzly Bears"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+
+# Control: a land making two of one kind (already foreseen by payment).
+scenario "mana flare: arid archway tapped by automatic payment adds one more {C}" {
+  battlefield A: "Arid Archway", "Mana Flare"
+  hand A: "Mind Stone", "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Stone"
+  turn 1 A: wait
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sol Ring"
+}
+
+# Mana Flare's "one mana of any type that land produced" of Rakdos
+# Carnarium's {B}{R} is {B} or {R}: payment foresees it, so Carnarium alone
+# pays Blightning's {1}{B}{R}.
+scenario "mana flare: rakdos carnarium alone pays blightning" {
+  battlefield A: "Rakdos Carnarium", "Mana Flare"
+  hand A: "Blightning"
+  hand B: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blightning" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Island"
+}
+
+# Stalwart Successor: "Whenever one or more counters are put on a creature
+# you control, if it's the first time counters have been put on that
+# creature this turn, put a +1/+1 counter on that creature." Counters put
+# on the Bears before Successor entered count: the second Battlegrowth's
+# isn't the first time.
+scenario "stalwart successor: a creature given counters before it entered isn't given them for the first time" {
+  battlefield A: "Grizzly Bears", 4 "Forest", "Swamp"
+  hand A: 2 "Battlegrowth", "Stalwart Successor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Stalwart Successor"
+  turn 1 A: wait
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+# Control: the first counters this turn get one more.
+scenario "stalwart successor: the first counters this turn get one more" {
+  battlefield A: "Grizzly Bears", "Stalwart Successor", "Forest"
+  hand A: "Battlegrowth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+# Bolt Bend: "Change the target of target spell or ability with a single
+# target." Its ruling: a spell that targets multiple things can't be
+# targeted. Kept as checks of a dropped entry ("Only a single target can
+# be changed"), which described this as a fault.
+scenario "bolt bend changes lightning bolt's single target" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  battlefield B: 4 "Mountain", "Hill Giant"
+  hand A: "Lightning Bolt"
+  hand B: "Bolt Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 B: cast "Bolt Bend" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  answer B: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "bolt bend can't target a spell with two targets" {
+  battlefield A: "Grizzly Bears", 2 "Island"
+  battlefield B: "Hill Giant", 4 "Mountain"
+  hand A: "Run Away Together"
+  hand B: "Bolt Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Run Away Together" targeting "Grizzly Bears", "Hill Giant"
+  illegal turn 1 B: cast "Bolt Bend" targeting "Run Away Together" in response to "Run Away Together"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+# Explosive Singularity costs {8}{R}{R}, {1} less for each creature tapped
+# for its additional cost. With only six Birds of Paradise, tapping k of
+# them leaves 6-k mana for a cost of 10-k: never payable, so it isn't
+# offered.
+scenario "explosive singularity: six birds alone can't cast it" {
+  battlefield A: 6 "Birds of Paradise"
+  hand A: "Explosive Singularity"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Explosive Singularity"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# Control: four Birds tapped for the cost, six Mountains for {4}{R}{R}.
+scenario "explosive singularity: four birds tapped and six mountains cast it" {
+  battlefield A: 4 "Birds of Paradise", 6 "Mountain"
+  hand A: "Explosive Singularity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Explosive Singularity" x 4 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 10
+}
+
+# Relic Vial ruling: "If you sacrifice the only Cleric you control to activate
+# Relic Vial's first ability, the triggered ability it gives itself triggers"
+# (CR 603.10a).
+scenario "relic vial: sacrificing the only cleric to it triggers the granted ability" {
+  battlefield A: "Relic Vial", "Soul Warden", 2 "Plains"
+  turn 1 A: activate "Relic Vial" sacrificing "Soul Warden"
+  run_to turn 1 end
+  assert life A 21
+  assert life B 19
+  assert hand A count 1
+}
+
+# Control: with a second Cleric left, the drain triggers as before.
+scenario "relic vial: sacrificing one of two clerics drains" {
+  battlefield A: "Relic Vial", "Soul Warden", "Soul Warden", 2 "Plains"
+  turn 1 A: activate "Relic Vial" sacrificing "Soul Warden"
+  run_to turn 1 end
+  assert life A 21
+  assert life B 19
+  assert hand A count 1
+}

@@ -35,19 +35,6 @@ scenario "vampiric sliver dying with the damaged creature: the other sliver stil
   assert counters "Synchronous Sliver" +1/+1 1
 }
 
-# Relic Vial ruling: "If you sacrifice the only Cleric you control to activate
-# Relic Vial's first ability, the triggered ability it gives itself triggers"
-# (CR 603.10a). The engine draws but drains nothing.
-scenario "relic vial: sacrificing the only cleric to it triggers the granted ability" {
-  skip "A trigger granted by a static whose condition leaves in the same event is missed. (KNOWN-ISSUES.md)"
-  battlefield A: "Relic Vial", "Soul Warden", 2 "Plains"
-  turn 1 A: activate "Relic Vial" sacrificing "Soul Warden"
-  run_to turn 1 end
-  assert life A 21
-  assert life B 19
-  assert hand A count 1
-}
-
 # CR 614.12, 616.1: Roaming Throne's "As this enters, choose a creature type"
 # modifies how it enters; applied first, the Throne enters as a Bear, so
 # Metallic Mimic (Bear) gives it a +1/+1 counter. The engine gives none and

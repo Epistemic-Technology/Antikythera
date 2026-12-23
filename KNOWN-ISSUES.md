@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 134 |
+| 2. Wrong in a specific interaction | 125 |
 | 3. The engine chooses for the player | 21 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -55,11 +55,6 @@ touch the most played cards come first.
   from among cards exiled with this") read the card's printed
   characteristics, not those of the face being cast (CR 715.3a-b). The
   "from among them" impulse permission is right.
-- **The offer for "costs {1} less for each creature tapped this way" may come
-  with no payable X.** It counts every untapped creature as tappable without
-  checking that the mana stays payable: with only six Birds of Paradise,
-  Explosive Singularity is offered, but every X rewinds the cast to the hand.
-  `scenarios/unconfirmed/casting-open.scn`.
 - **A cast is offered at the cost the card has before it leaves its zone.**
   The cost is fixed with the card on the stack (CR 601.2f). When it is higher
   there than the offer assumed and can't be paid, the cast is reversed (CR
@@ -75,13 +70,14 @@ touch the most played cards come first.
   one.** Force of Will under Leyline of Mutation is offered only its own
   alternative cost. Same cause as Herigast's granted emerge above
   (`granted_alt_castable` refuses `def.alt_cost.is_some()`).
-- **A card cast by "You may cast this card from your graveyard" counts as cast
-  with flashback and as having a flashback cost.** Gravecrawler, Skaab
-  Ruinator.
 - **"A cost that contains {C}" or "{X}" is judged on the printed cost.** It
   should be judged on the cost as paid.
 - **A card cast by a granted retrace or jump-start skips its own mandatory
-  additional cost.**
+  additional cost.** Six granting retrace to Sparkhunter Masticore ("As an
+  additional cost, discard a card"): it is cast discarding the land alone.
+  A fix needs `additional_of` to join the two costs, but a `Cost` holds one
+  discard with one filter (a land, and another card), and the offer in
+  `grants.rs` judges only the granted one.
 - **Two permissions for the top card of the library: only one is used.** With
   Vivien, Monsters' Advocate and Bolas's Citadel, the top creature card is
   cast for mana only; the player isn't offered the life payment (CR 601.2b). A
@@ -134,9 +130,6 @@ touch the most played cards come first.
 - **An optional waterbend cost is offered without counting restricted mana.**
   The offer checks mana sources and tappers only; it should count restricted
   mana as kicker's check does.
-- **Silver Scrutiny's X cap also binds a flash granted by another source.**
-  Its "X is 3 or less" flash is enforced by capping X at instant speed, so
-  with flash from elsewhere a larger X is still refused.
 - **"Scotty can't be beamed up" excludes every permanent that grants beam me
   up.** It should exclude only the one that gave the spell its way of being
   cast.
@@ -180,9 +173,12 @@ touch the most played cards come first.
   Lightning Bolt unpayable though both fit the lands (the casts pop
   last-offered first and the mana solver doesn't look ahead). A cast the mana
   left can't pay is skipped (CR 707.12).
-- **Payment foresees `add produced` mana only when the permanent makes one
-  kind.** A spell that needs "one mana of any type that land produced" from a
-  permanent making several kinds isn't seen as payable with it.
+- **Payment foresees `add produced` mana only when each mana the permanent
+  makes is of one known kind.** A spell that needs "one mana of any type that
+  land produced" from a permanent whose ability lets each mana be one of
+  several kinds ("Add two mana in any combination of colors"), or one under a
+  multiplier too, isn't seen as payable with it. Rakdos Carnarium's {B}{R} is
+  foreseen.
 - **Snow mana floating before the cast doesn't count as {S} spent.** The pool
   doesn't remember a mana's source, so "{S} spent" riders (Tundra Fumarole)
   miss snow mana already in the pool, as the `{S}` cost payment does.
@@ -206,20 +202,9 @@ touch the most played cards come first.
   by Oracle the cost cannot be paid unless the creature is an artifact.
   `cards/l/lotus-ring.card`. Needs a typed "sacrifice this artifact" cost in
   the DSL and core; no current cost form checks the source's type.
-- **Mana Flare doesn't trigger for a land tapped for two mana by automatic
-  payment.** Rakdos Carnarium tapped to pay for Terminate under Mana Flare
-  (or Zendikar Resurgent, Heartbeat of Spring) adds no extra mana; activated
-  by hand first, it does. The payment of a multi-mana ability doesn't fire
-  the triggered mana abilities (CR 605.1b, 605.4a).
 
 ### Targets
 
-- **"Choose new targets" doesn't refuse a change that makes a kept target
-  illegal.** CR 115.7d: Redirect may change Run Away Together's target to one
-  that makes the other target illegal, and the spell then fizzles; the change
-  should be refused. `scenarios/unconfirmed/choices-open.scn`.
-- **Only a single target can be changed.** Bolt Bend can't change the targets
-  of a spell or ability with more than one.
 - **The Flagbearer rule is approximated.** It forces only the last eligible
   target, a group of "any number of" targets counts as one, and a forced "up
   to one" target can't be declined.
@@ -244,10 +229,6 @@ touch the most played cards come first.
   grants, not at grants that left with it: Vampiric Sliver dying together with
   a creature another Sliver damaged gives no counter. Two Expedition Diviners
   dying together work. `scenarios/unconfirmed/triggers-open.scn`.
-- **A trigger granted by a static whose condition leaves in the same event is
-  missed.** CR 603.10a: sacrificing your only Cleric to Relic Vial's own
-  ability should still trigger the drain (its ruling); the card is drawn but
-  no life is lost or gained. `scenarios/unconfirmed/triggers-open.scn`.
 - **Which instructions are one event is judged by their kind, not by the
   card's wording.** Two instructions in a row that both create tokens, both
   exile or both return cards to hand are one event for "one or more" triggers,
@@ -256,10 +237,6 @@ touch the most played cards come first.
   events. Other kinds joined with "and" are still one event each. Life lost at
   once is one loss for "whenever you lose life"; "is dealt damage" triggers
   still see one event for each source.
-- **"If a ... card is revealed this way" counts a top card kept revealed by
-  another effect.** Delver of Secrets transforms even if its optional reveal
-  was declined, when another effect keeps the top card of the library
-  revealed.
 - **`CountersSpell` takes the top of the stack as the counterer.** A "whenever
   a spell or ability counters a spell" trigger names whatever is on top of the
   stack, which need not be the object that countered. Baral, Chief of
@@ -268,10 +245,6 @@ touch the most played cards come first.
   payment.** The engine taps a creature's mana ability to pay a cost without
   activating it as an ability, so the trigger doesn't fire (CR 605.3a says it
   should). Elrond, Moon-Reader. `ElrondMoonReaderTest`.
-- **Per-object "the first time this turn" counts only while its card is on the
-  battlefield.** Captain America, Living Legend; Stalwart Successor
-  (`GameState::object_events`): a creature tapped before Captain America
-  entered, then tapped again, counts that tap as its first.
 - **"With the greatest power among creatures that player controls" ignores
   creatures dying in the same event.** Kraven the Hunter compares the dying
   creature's last known power only with the creatures its controller still

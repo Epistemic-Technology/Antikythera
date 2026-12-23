@@ -328,7 +328,6 @@ impl Engine {
                 state.trigger_grant_sources += u32::from(def.flags().grants_triggers());
                 state.spent_watchers += u32::from(def.flags().watches_spent());
                 state.valiant_watchers += u32::from(def.flags().has_valiant());
-                state.object_first_watchers += u32::from(def.flags().has_object_firsts());
                 state.player_target_watchers += u32::from(def.flags().watches_player_targets());
                 state.counter_deniers += u32::from(def.flags().denies_counters());
                 state.state_trigger_sources += u32::from(def.flags().has_state_trigger());
@@ -925,7 +924,6 @@ impl GameState {
             spending: None,
             spent_watchers: 0,
             valiant_watchers: 0,
-            object_first_watchers: 0,
             player_target_watchers: 0,
             counter_deniers: 0,
             entering_chosen: None,

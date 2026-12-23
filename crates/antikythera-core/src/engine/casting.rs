@@ -8576,6 +8576,16 @@ impl GameState {
         })
     }
 
+    /// Whether `p` may cast the spell `id` as though it had flash by
+    /// something other than its own "flash if" (`CardDef::flash_if`).
+    #[cold]
+    #[inline(never)]
+    fn flash_besides_own(&self, p: PlayerId, id: ObjId) -> bool {
+        let mut def = self.pool.get(self.objects[id].def).clone();
+        def.flash_if = None;
+        self.has_flash(p, &def, id)
+    }
+
     /// `has_flash`'s conditional ways, out of line: "This spell has flash
     /// as long as ...", and a static ability granting it.
     #[inline(never)]
@@ -12628,13 +12638,15 @@ impl GameState {
         };
         // "You may cast this spell as though it had flash if X is 3 or
         // less." (Silver Scrutiny, CR 601.3e): cast when only a sorcery
-        // couldn't be, X is at most that.
+        // couldn't be, X is at most that, unless flash from elsewhere
+        // (Leyline of Anticipation) lets it be cast then anyway.
         let max_x = match self.pool.get(self.objects[spell].def).flash_if {
             Some(c)
                 if ability.is_none()
                     && !(caster == self.active_player
                         && self.step.is_main()
-                        && self.stack.len() <= 1) =>
+                        && self.stack.len() <= 1)
+                    && !self.flash_besides_own(caster, spell) =>
             {
                 match self.pool.condition(c) {
                     crate::card::StaticCondition::XIs { n, at_least: false } => max_x.min(*n),
@@ -14958,7 +14970,14 @@ impl GameState {
             Some(Zone::Hand) => w.0 |= SpendWays::FROM_HAND,
             Some(Zone::Graveyard) => {
                 w.0 |= SpendWays::FROM_GRAVEYARD | SpendWays::NOT_FROM_HAND;
-                if def.flashback.is_some() || o.cast.flashback() {
+                // "Spend this mana only to cast spells with flashback from
+                // a graveyard." (Altar of the Lost): not a card cast by its
+                // own "You may cast this card from your graveyard"
+                // (Gravecrawler), which is cast as with flashback.
+                if def.has_flashback()
+                    || (o.cast.flashback()
+                        && def.graveyard_cast.as_ref().is_none_or(|g| g.flashback))
+                {
                     w.0 |= SpendWays::FLASHBACK;
                 }
             }
@@ -16975,6 +16994,8 @@ impl GameState {
                 self.add_counters(act.id, k, n);
             }
             let made = !act.mana.is_empty();
+            let before = self.player(p).mana_pool;
+            let restricted = self.restricted_pool.len();
             for &m in &act.mana {
                 self.player_mut(p).mana_pool.add(m);
             }
@@ -16989,6 +17010,25 @@ impl GameState {
                         }
                     }
                 }
+            }
+            // CR 605.1b, 605.4a: triggered mana abilities the planner
+            // didn't foresee ("one mana of any type that land produced"
+            // of Rakdos Carnarium's {B}{R}, under Mana Flare) resolve
+            // right after it, as when it is activated by hand.
+            if act.tap
+                && made
+                && !act.boosted
+                && self.mana_trigger_sources > 0
+                && self.mana_boosted(act.id)
+            {
+                let after = self.player(p).mana_pool;
+                let mut produced = crate::mana::ManaPool::default();
+                for c in 0..5 {
+                    produced.colored[c] = after.colored[c].saturating_sub(before.colored[c]);
+                }
+                produced.colorless = after.colorless.saturating_sub(before.colorless);
+                self.tapped_produced = produced;
+                self.fire_mana_triggers(act.id, restricted);
             }
             // CR 106.11a: "Whenever you tap this creature for mana".
             if act.tap && made && self.mana_trigger_sources > 0 {
@@ -19387,6 +19427,7 @@ impl GameState {
     #[inline(never)]
     /// With `all` (CR 115.7a, "change the targets"), unless every target is
     /// changed to another legal one, none is.
+    #[allow(clippy::too_many_lines)] // one pass over the targets, kept whole
     fn choose_new_targets(&mut self, obj: ObjId, chooser: PlayerId, all: bool) {
         let Some(o) = self.objects.get(obj).filter(|o| o.zone == Zone::Stack) else {
             return;
@@ -19408,6 +19449,22 @@ impl GameState {
             if current.is_none() {
                 continue;
             }
+            // CR 115.7d: a new target must be legal and must not make an
+            // unchanged target illegal ("two target creatures controlled by
+            // different players"); with one target there is nothing else
+            // to judge.
+            let several = self.objects[obj].targets.len() > 1;
+            let before_legal = several.then(|| {
+                self.targets_legal(
+                    controller,
+                    &specs,
+                    &self.objects[obj].targets,
+                    Some(source),
+                    None,
+                    None,
+                    0,
+                )
+            });
             let mut options = vec![Choice::Target(current)];
             options.extend(
                 self.legal_targets(controller, spec, Some(source))
@@ -19416,6 +19473,28 @@ impl GameState {
                         *t != current
                             && *t != Target::Object(obj)
                             && !self.objects[obj].targets.contains(t)
+                    })
+                    .filter(|t| {
+                        let Some(before) = &before_legal else {
+                            return true;
+                        };
+                        let mut trial = self.objects[obj].targets.clone();
+                        trial[i] = *t;
+                        let after = self.targets_legal(
+                            controller,
+                            &specs,
+                            &trial,
+                            Some(source),
+                            None,
+                            None,
+                            0,
+                        );
+                        after.get(i).copied().unwrap_or(true)
+                            && before
+                                .iter()
+                                .zip(&after)
+                                .enumerate()
+                                .all(|(j, (b, a))| j == i || !*b || *a)
                     })
                     .map(Choice::Target),
             );
@@ -32929,6 +33008,9 @@ impl GameState {
                     if *look {
                         self.objects[top].revealed |= 1 << ctx.controller.index().min(7);
                     } else {
+                        if let Some(l) = &mut self.this_way {
+                            l.revealed.push(top);
+                        }
                         self.reveal_in_library(top);
                     }
                 }
@@ -33126,8 +33208,16 @@ impl GameState {
                     .is_some_and(|id| {
                         let o = &self.objects[id];
                         // "If a creature card is revealed this way": a card
-                        // left unrevealed matches nothing (CR 701.20).
-                        if *revealed && o.revealed != u8::MAX {
+                        // left unrevealed matches nothing (CR 701.20), nor
+                        // one revealed by another effect (a second Delver of
+                        // Secrets' trigger whose reveal was declined).
+                        if *revealed
+                            && (o.revealed != u8::MAX
+                                || self
+                                    .this_way
+                                    .as_ref()
+                                    .is_some_and(|l| !l.revealed.contains(&id)))
+                        {
                             return false;
                         }
                         let c = self
@@ -33168,6 +33258,9 @@ impl GameState {
             Effect::PutCard { what, to, random } => self.put_card(ctx, *what, *to, *random),
             Effect::RevealCard => {
                 if let Some(id) = ctx.created.filter(|id| self.objects.contains_key(*id)) {
+                    if let Some(l) = &mut self.this_way {
+                        l.revealed.push(id);
+                    }
                     if self.objects[id].zone == Zone::Hand {
                         self.reveal_in_hand(id);
                     } else {

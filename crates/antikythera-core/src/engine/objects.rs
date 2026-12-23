@@ -659,6 +659,16 @@ impl GameState {
         } else {
             to
         };
+        // CR 603.10a: a permanent leaving alone is looked back at too,
+        // with the battlefield as it was, when a static may have granted a
+        // triggered ability on a condition the leaving permanent met
+        // (sacrificing the only Cleric to Relic Vial still drains).
+        let look = self.trigger_grant_sources > 0
+            && self.lookback.is_none()
+            && self.objects[id].zone == Zone::Battlefield;
+        if look {
+            self.lookback = Some(self.snapshot_battlefield());
+        }
         let characteristics = self
             .characteristics(id)
             .expect("moving an object that exists");
@@ -1464,6 +1474,9 @@ impl GameState {
             from: old.zone,
             to,
         });
+        if look {
+            self.lookback = None;
+        }
         self.merged_leaving = false;
         // A permanent that can't have counters put on it enters with none
         // (Tatterkite returned by undying; Solemnity).
@@ -1508,7 +1521,7 @@ impl GameState {
                     } else {
                         0
                     };
-                    if self.object_first_watchers > 0 {
+                    if self.pool.object_firsts {
                         self.note_object_event(new, crate::card::ObjEvent::CountersPut);
                         if kind == CounterKind::Charge {
                             self.note_object_event(new, crate::card::ObjEvent::ChargeCountersPut);
@@ -1957,7 +1970,6 @@ impl GameState {
             self.trigger_grant_sources += d(flags.grants_triggers());
             self.spent_watchers += d(flags.watches_spent());
             self.valiant_watchers += d(flags.has_valiant());
-            self.object_first_watchers += d(flags.has_object_firsts());
             self.player_target_watchers += d(flags.watches_player_targets());
             self.counter_deniers += d(flags.denies_counters());
             self.state_trigger_sources += d(flags.has_state_trigger());
@@ -2000,7 +2012,6 @@ impl GameState {
             self.trigger_grant_sources -= d(flags.grants_triggers());
             self.spent_watchers -= d(flags.watches_spent());
             self.valiant_watchers -= d(flags.has_valiant());
-            self.object_first_watchers -= d(flags.has_object_firsts());
             self.player_target_watchers -= d(flags.watches_player_targets());
             self.counter_deniers -= d(flags.denies_counters());
             self.state_trigger_sources -= d(flags.has_state_trigger());
@@ -2815,7 +2826,7 @@ impl GameState {
                 // permanent may have become illegal (CR 704.5m).
                 self.sba_touch();
             }
-            if self.object_first_watchers > 0 {
+            if self.pool.object_firsts {
                 self.note_object_event(id, crate::card::ObjEvent::Tapped);
             }
             self.emit(Event::Tapped { obj: id });
@@ -3661,7 +3672,7 @@ impl GameState {
         {
             self.log_event(TurnEvent::CountersOnCreatureBy, by, 1);
         }
-        if self.object_first_watchers > 0 {
+        if self.pool.object_firsts {
             self.note_object_event(id, crate::card::ObjEvent::CountersPut);
             if kind == CounterKind::Charge {
                 self.note_object_event(id, crate::card::ObjEvent::ChargeCountersPut);

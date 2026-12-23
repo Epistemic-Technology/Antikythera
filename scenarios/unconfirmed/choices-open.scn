@@ -2,26 +2,6 @@
 # shown to fail. Each scenario is skipped with the entry it shows; remove the
 # skip when the fault is fixed. Controls are in choices-pass.scn.
 
-# CR 115.7d: new targets "must not cause any unchanged targets to become
-# illegal". Changing A's Bears to B's Serra Angel would leave both targets
-# controlled by B, so Redirect may not offer it; B can only change the
-# second target. The engine offers it, takes it, and the spell fizzles.
-scenario "redirect can't change run away together's target to one that makes the kept target illegal" {
-  skip "\"Choose new targets\" doesn't refuse a change that makes a kept target illegal. (KNOWN-ISSUES.md)"
-  battlefield A: "Grizzly Bears", 2 "Island"
-  battlefield B: "Hill Giant", "Serra Angel", 2 "Island"
-  hand A: "Run Away Together"
-  hand B: "Redirect"
-  start turn 1 A precombat_main
-  turn 1 A: cast "Run Away Together" targeting "Grizzly Bears", "Hill Giant"
-  turn 1 B: cast "Redirect" targeting "Run Away Together" in response to "Run Away Together"
-  answer B: "Serra Angel"
-  run_to turn 1 postcombat_main
-  assert hand A contains "Grizzly Bears"
-  assert hand B contains "Serra Angel"
-  assert battlefield B contains "Hill Giant"
-}
-
 # Maximum Carnage's ruling, "affects all
 # creatures until your next turn, regardless of whether or not they were on
 # the battlefield at the time the ability resolved." Compiled as goading
