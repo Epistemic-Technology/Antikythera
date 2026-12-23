@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 146 |
+| 2. Wrong in a specific interaction | 145 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -645,9 +645,6 @@ touch the most played cards come first.
 - **A Clone that a mutating spell goes over loses its copy effect.** The
   merged permanent becomes the spell's card with the copy effect gone; CR
   730.2c keeps the copy effect on the merged permanent.
-- **A token copy of a merged permanent does not get enters triggers from under
-  the top card.** The copy has the merged permanent's characteristics (CR
-  730.2-730.3) but abilities of the lower cards do not trigger on entering.
 - **Only some effects find every card of a merged permanent that left.** A
   return to the battlefield or hand, a put into a library, and an exile linked
   to its source find every card; any other effect that follows a merged

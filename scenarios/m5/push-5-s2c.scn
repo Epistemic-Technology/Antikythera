@@ -126,3 +126,22 @@ scenario "cavalry master: a creature with two instances of flanking gives -2/-2 
   turn 3 declare_blockers A: check pt "Hill Giant" 1 1
   run_to turn 3 end
 }
+
+# CR 707.2, 730.2a, 702.140e: a token copy of a merged permanent has the
+# abilities of the cards under its top card, so Elvish Visionary's enters
+# trigger, under Dreamtail Heron, triggers for Cackling Counterpart's token.
+# (The engine already does this.)
+
+scenario "cackling counterpart: a token copy of a merged permanent gets the enters trigger from under its top card" {
+  battlefield A: "Elvish Visionary", 7 "Island"
+  hand A: "Dreamtail Heron", "Cackling Counterpart"
+  library A: 5 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Dreamtail Heron" mutated targeting "Elvish Visionary"
+  turn 3 A: wait
+  turn 3 A: cast "Cackling Counterpart" targeting "Dreamtail Heron"
+  turn 3 A: wait
+  turn 3 A: check battlefield A contains 2 "Dreamtail Heron"
+  turn 3 A: check hand A count 2
+  run_to turn 3 end
+}
