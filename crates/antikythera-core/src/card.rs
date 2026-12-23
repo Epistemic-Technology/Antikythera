@@ -20667,6 +20667,11 @@ pub struct CardPool {
     /// cast or an ability (`AbilityDef::CardGrant`): until one is added,
     /// nothing looks for such grants.
     pub card_grants: bool,
+    /// Whether some card asks whether an event happened to an object for
+    /// the first time this turn (`DefFlags::has_object_firsts`): from then
+    /// on `GameState::object_events` is kept, so a creature tapped or given
+    /// counters before such a permanent entered is counted.
+    pub object_firsts: bool,
     /// Whether some card says "Players can't search libraries."
     /// (`PlayerStaticKind::NoSearch`, Leonin Arbiter): until one is added,
     /// no player is offered the special action that ignores it.
@@ -20852,6 +20857,7 @@ impl CardPool {
             history: 0,
             equip_discounts: false,
             card_grants: false,
+            object_firsts: false,
             search_bans: false,
             draw_effects: false,
             attack_costs: false,
@@ -22440,6 +22446,7 @@ impl CardPool {
                     )
                 }),
         );
+        self.object_firsts |= flags.has_object_firsts();
         def.flags = flags;
         def.exile_works = def.abilities.iter().any(|a| match a {
             AbilityDef::Triggered(t) => t.from_exile,

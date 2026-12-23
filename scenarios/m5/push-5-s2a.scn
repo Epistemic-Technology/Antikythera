@@ -149,3 +149,31 @@ scenario "mana flare: rakdos carnarium alone pays blightning" {
   assert life B 17
   assert graveyard B contains "Island"
 }
+
+# Stalwart Successor: "Whenever one or more counters are put on a creature
+# you control, if it's the first time counters have been put on that
+# creature this turn, put a +1/+1 counter on that creature." Counters put
+# on the Bears before Successor entered count: the second Battlegrowth's
+# isn't the first time.
+scenario "stalwart successor: a creature given counters before it entered isn't given them for the first time" {
+  battlefield A: "Grizzly Bears", 4 "Forest", "Swamp"
+  hand A: 2 "Battlegrowth", "Stalwart Successor"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Stalwart Successor"
+  turn 1 A: wait
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+# Control: the first counters this turn get one more.
+scenario "stalwart successor: the first counters this turn get one more" {
+  battlefield A: "Grizzly Bears", "Stalwart Successor", "Forest"
+  hand A: "Battlegrowth"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Battlegrowth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+}

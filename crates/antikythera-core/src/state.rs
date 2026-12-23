@@ -3776,9 +3776,6 @@ pub struct GameState {
     /// Battlefield permanents with valiant (`DefFlags::has_valiant`):
     /// while nonzero, targeting records `targeted_by_controller`.
     pub valiant_watchers: u32,
-    /// Battlefield permanents with `DefFlags::has_object_firsts`: while
-    /// nonzero, `object_events` is kept.
-    pub object_first_watchers: u32,
     /// Battlefield permanents with `DefFlags::watches_player_targets`:
     /// while nonzero, targeting a player emits `Event::PlayerTargeted`.
     pub player_target_watchers: u32,
@@ -3801,7 +3798,8 @@ pub struct GameState {
     pub watch_chosen: Option<(ObjId, Chosen)>,
     /// How many times each object became tapped or had counters put on it
     /// this turn ("if it's the first time that creature has become tapped
-    /// this turn", `Condition::FirstTime`).
+    /// this turn", `Condition::FirstTime`), kept once some card in the pool
+    /// asks (`CardPool::object_firsts`).
     pub object_events: Vec<(ObjId, crate::card::ObjEvent, u16)>,
     /// Permanents that became the target of a spell or ability their
     /// controller controlled this turn (valiant's "for the first time

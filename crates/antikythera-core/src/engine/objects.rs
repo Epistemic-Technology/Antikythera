@@ -1396,7 +1396,7 @@ impl GameState {
                     } else {
                         0
                     };
-                    if self.object_first_watchers > 0 {
+                    if self.pool.object_firsts {
                         self.note_object_event(new, crate::card::ObjEvent::CountersPut);
                         if kind == CounterKind::Charge {
                             self.note_object_event(new, crate::card::ObjEvent::ChargeCountersPut);
@@ -1832,7 +1832,6 @@ impl GameState {
             self.trigger_grant_sources += d(flags.grants_triggers());
             self.spent_watchers += d(flags.watches_spent());
             self.valiant_watchers += d(flags.has_valiant());
-            self.object_first_watchers += d(flags.has_object_firsts());
             self.player_target_watchers += d(flags.watches_player_targets());
             self.counter_deniers += d(flags.denies_counters());
             self.state_trigger_sources += d(flags.has_state_trigger());
@@ -1875,7 +1874,6 @@ impl GameState {
             self.trigger_grant_sources -= d(flags.grants_triggers());
             self.spent_watchers -= d(flags.watches_spent());
             self.valiant_watchers -= d(flags.has_valiant());
-            self.object_first_watchers -= d(flags.has_object_firsts());
             self.player_target_watchers -= d(flags.watches_player_targets());
             self.counter_deniers -= d(flags.denies_counters());
             self.state_trigger_sources -= d(flags.has_state_trigger());
@@ -2636,7 +2634,7 @@ impl GameState {
                 // permanent may have become illegal (CR 704.5m).
                 self.sba_touch();
             }
-            if self.object_first_watchers > 0 {
+            if self.pool.object_firsts {
                 self.note_object_event(id, crate::card::ObjEvent::Tapped);
             }
             self.emit(Event::Tapped { obj: id });
@@ -3509,7 +3507,7 @@ impl GameState {
         {
             self.log_event(TurnEvent::CountersOnCreatureBy, by, 1);
         }
-        if self.object_first_watchers > 0 {
+        if self.pool.object_firsts {
             self.note_object_event(id, crate::card::ObjEvent::CountersPut);
             if kind == CounterKind::Charge {
                 self.note_object_event(id, crate::card::ObjEvent::ChargeCountersPut);
