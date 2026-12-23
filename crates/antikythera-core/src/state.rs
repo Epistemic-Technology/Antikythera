@@ -1988,9 +1988,15 @@ impl Characteristics {
                     }))
     }
 
-    /// No keyword or other abilities (Muraganda Petroglyphs).
+    /// No keyword or other abilities (Muraganda Petroglyphs). "Doesn't
+    /// untap during its controller's untap step" given by an Aura
+    /// (Dehydration) is the Aura's effect, not an ability of the creature;
+    /// no creature prints it as its only ability, so it is never one here.
     pub fn has_no_abilities(&self) -> bool {
-        self.has_no_listed_abilities()
+        self.keywords
+            .difference(crate::card::KeywordSet::of([Keyword::DoesntUntap]))
+            .is_empty()
+            && self.abilities.is_empty()
             // CR 305.6: a basic land type's mana ability is one.
             && !(self.is_land() && self.subtypes.iter().any(|t| t.basic_color().is_some()))
     }

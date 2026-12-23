@@ -242,6 +242,13 @@ impl Work<'_> {
                 };
                 affectable
                     && filter.matches(*id, self.controller_of(*id), c, source, controller)
+                    // A creature a card is encoded on has its combat
+                    // damage trigger (CR 702.99a): not one with no
+                    // abilities (Muraganda Petroglyphs).
+                    && !(filter.no_abilities
+                        && self.state.encoded.iter().any(|(card, cr)| {
+                            cr == id && self.state.objects.contains_key(*card)
+                        }))
                     // "Commander creatures you own" (Flaming Fist): the
                     // effect's controller owns it.
                     && (!filter.status.you_own

@@ -10827,6 +10827,8 @@ impl GameState {
         };
         let card = self.move_object(spell, Zone::Exile, true);
         self.encoded.push((card, creature));
+        // The creature now has the encoded card's trigger (CR 702.99a).
+        self.cbump();
         true
     }
 

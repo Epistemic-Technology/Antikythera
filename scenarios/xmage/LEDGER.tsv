@@ -4656,8 +4656,8 @@ pass	cards/single/fut/MuragandaPetroglyphsTest.java	MuragandaPetroglyphsTest.tok
 pass	cards/single/fut/MuragandaPetroglyphsTest.java	MuragandaPetroglyphsTest.loseAbilitiesTest	
 pass	cards/single/fut/MuragandaPetroglyphsTest.java	MuragandaPetroglyphsTest.CyclingAbilityTest	
 pass	cards/single/fut/MuragandaPetroglyphsTest.java	MuragandaPetroglyphsTest.animateBasicLandTest	
-known-issue	cards/single/fut/MuragandaPetroglyphsTest.java	MuragandaPetroglyphsTest.grantAbilitiesTest	"Creatures with no abilities" is misjudged (ran: power/toughness of "Runeclaw Bear" is [(2, 2)], expected 4/4)
-known-issue	cards/single/fut/MuragandaPetroglyphsTest.java	MuragandaPetroglyphsTest.cipherTest	"Creatures with no abilities" is misjudged (ran: power/toughness of "Grizzly Bears" is [(4, 4)], expected 2/2)
+pass	cards/single/fut/MuragandaPetroglyphsTest.java	MuragandaPetroglyphsTest.grantAbilitiesTest	
+pass	cards/single/fut/MuragandaPetroglyphsTest.java	MuragandaPetroglyphsTest.cipherTest	
 pass	cards/single/fut/MuragandaPetroglyphsTest.java	MuragandaPetroglyphsTest.cdaTest	
 untranslated	cards/single/fut/PoolingVenomTest.java	PoolingVenomTest.testOppsLand	activateAbility source: 0 match(es) for "{T}: Add {U}"
 fail	cards/single/fut/PoolingVenomTest.java	PoolingVenomTest.testOwnLand	life of A is 20, expected 18

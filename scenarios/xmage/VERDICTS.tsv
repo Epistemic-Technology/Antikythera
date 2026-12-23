@@ -17,8 +17,6 @@ RoomCardTest.testSakashimaCopiesRoomCard	engine	A copy of a Room enters with a d
 CloneTest.testCloningFaceDownCreature	engine	A copy of a face-down creature counts as face down
 TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	engine	X is capped at 30
 BruenorBattlehammerTest.testHauberk	engine	Bruenor Battlehammer's free equip waives only the mana
-MuragandaPetroglyphsTest.cipherTest	engine	"Creatures with no abilities" is misjudged
-MuragandaPetroglyphsTest.grantAbilitiesTest	engine	"Creatures with no abilities" is misjudged
 WizardsStaffTest.testWizard	engine	Printed and granted prowess trigger as one
 WizardsStaffTest.testTwoWizards	engine	Printed and granted prowess trigger as one
 VraskaTheSilencerTest.test_CorrectTypes	engine	Vraska, the Silencer's returned card enters as a creature

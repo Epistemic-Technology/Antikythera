@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 173 |
+| 2. Wrong in a specific interaction | 172 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -431,10 +431,6 @@ touch the most played cards come first.
   The keyword is granted until end of turn to the creatures that qualify then;
   a creature that later has toughness greater than its power isn't covered (CR
   611.2c).
-- **"Creatures with no abilities" is misjudged.** Muraganda Petroglyphs boosts
-  a creature with a card encoded on it (CR 702.99a), and not a vanilla
-  creature under Dehydration, whose "doesn't untap" is kept as a keyword on
-  the creature. `MuragandaPetroglyphsTest`.
 - **The Masamune's granted ability survives the creature losing all
   abilities.** It is modelled as the Equipment's own `TriggerAgain` on the
   equipped creature (as Wizard's Staff is), so a creature that loses all
