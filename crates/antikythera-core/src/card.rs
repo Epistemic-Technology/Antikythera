@@ -15921,6 +15921,10 @@ pub enum DamageTo {
     /// creature"), the player or the planeswalker's controller the
     /// triggering player.
     PlayerOrPlaneswalker,
+    /// "to an opponent or battle" (Bloodfeather Phoenix): an opponent, or
+    /// any battle; the damaged player or the battle's controller is the
+    /// triggering player.
+    OpponentOrBattle,
 }
 
 impl TriggerSpec {

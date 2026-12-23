@@ -36286,6 +36286,20 @@ impl GameState {
                 put(self, id, d, &mut on_top);
             }
         }
+        self.dig_split_restack(ctx.controller, owner, on_top, rest == Some(SplitDest::Top));
+    }
+
+    /// The end of `dig_split`: the kept cards (`on_top`, top first) back on
+    /// top of `owner`'s library; with `in_any_order` ("Then put the rest on
+    /// top of that library in any order", Psychic Surgery) `looker` orders
+    /// them.
+    fn dig_split_restack(
+        &mut self,
+        looker: PlayerId,
+        owner: PlayerId,
+        mut on_top: Vec<ObjId>,
+        in_any_order: bool,
+    ) {
         // The kept cards are still in the library: back to the top, over
         // anything left in place (a card already there stays, still known
         // to the player who looked).
@@ -36307,11 +36321,11 @@ impl GameState {
         }
         // "Then put the rest on top of that library in any order."
         // (Psychic Surgery): the looker orders them.
-        if rest == Some(SplitDest::Top) && kept.len() >= 2 {
+        if in_any_order && kept.len() >= 2 {
             let lib = &self.player(owner).library;
             let m = kept.len();
             if lib.len() >= m && lib[lib.len() - m..].iter().all(|id| kept.contains(id)) {
-                self.scry_order_top(ctx.controller, owner, &kept, &[]);
+                self.scry_order_top(looker, owner, &kept, &[]);
             }
         }
     }

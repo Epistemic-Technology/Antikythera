@@ -39117,6 +39117,15 @@ impl P {
                             combat,
                         });
                     }
+                    // "deals damage to an opponent or battle" (Bloodfeather
+                    // Phoenix).
+                    if self.eat_words(&["opponent", "or", "battle"]) {
+                        return Ok(Trigger::DealsDamage {
+                            obj,
+                            to: antikythera_core::card::DamageTo::OpponentOrBattle,
+                            combat,
+                        });
+                    }
                     // "deals damage to a Vampire": any other filter.
                     let simple = matches!(
                         self.word_at(0).as_deref(),

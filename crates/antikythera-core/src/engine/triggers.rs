@@ -2947,8 +2947,15 @@ impl GameState {
                         crate::card::DamageTo::Any | crate::card::DamageTo::ThatPlayer,
                         Target::Player(p),
                     ) => Some((None, Some(*p))),
-                    (crate::card::DamageTo::Opponent, Target::Player(p)) => {
-                        (*p != w.controller).then_some((None, Some(*p)))
+                    (
+                        crate::card::DamageTo::Opponent | crate::card::DamageTo::OpponentOrBattle,
+                        Target::Player(p),
+                    ) => (*p != w.controller).then_some((None, Some(*p))),
+                    (crate::card::DamageTo::OpponentOrBattle, Target::Object(o)) => {
+                        let obj = self.objects.get(*o)?;
+                        self.characteristics(*o)
+                            .is_some_and(|c| c.is_battle())
+                            .then_some((None, Some(obj.controller)))
                     }
                     (
                         crate::card::DamageTo::Creature | crate::card::DamageTo::Any,

@@ -281,3 +281,46 @@ scenario "Chandra's Phoenix stays in the graveyard for damage to a creature or b
   assert graveyard A contains "Chandra's Phoenix"
   assert life B 18
 }
+
+# Bloodfeather Phoenix: "Whenever an instant or sorcery spell you control
+# deals damage to an opponent or battle, you may pay {R}. If you do, return
+# this card from your graveyard to the battlefield. It gains haste until end
+# of turn."
+scenario "Bloodfeather Phoenix returns with haste when Lightning Bolt hits an opponent" {
+  battlefield A: 2 "Mountain"
+  hand A: "Lightning Bolt"
+  graveyard A: "Bloodfeather Phoenix"
+  start turn 3 A
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: accept "Bloodfeather Phoenix"
+  turn 3 A: attack "Bloodfeather Phoenix"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Bloodfeather Phoenix"
+  assert life B 15
+}
+
+scenario "Bloodfeather Phoenix stays without the {R}, and for damage to a creature" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt", "Shock"
+  graveyard A: "Bloodfeather Phoenix"
+  turn 1 A: cast "Lightning Bolt" targeting B "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: decline "Bloodfeather Phoenix"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Bloodfeather Phoenix"
+  assert life B 18
+}
+
+# Damage to a battle counts too.
+scenario "Bloodfeather Phoenix returns when Lightning Bolt hits a battle" {
+  battlefield A: 2 "Mountain", "Invasion of Dominaria" with 5 defense
+  hand A: "Lightning Bolt"
+  graveyard A: "Bloodfeather Phoenix"
+  turn 1 A: cast "Lightning Bolt" targeting "Invasion of Dominaria"
+  turn 1 A: accept "Bloodfeather Phoenix"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bloodfeather Phoenix"
+  assert counters "Invasion of Dominaria" defense 2
+}

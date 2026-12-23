@@ -12306,6 +12306,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 antikythera_core::card::DamageTo::PlayerOrPlaneswalker => {
                     " to player or planeswalker"
                 }
+                antikythera_core::card::DamageTo::OpponentOrBattle => " to opponent or battle",
             }
         ),
         // `whenever you cast your first Human creature spell each turn`.

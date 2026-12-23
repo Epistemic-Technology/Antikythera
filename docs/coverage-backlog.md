@@ -486,8 +486,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Avatar Roku, Firebender; Cunning Rhetoric; Combat
   Calligrapher; Shredder, Shadow Master.
 - **Damage triggers with a filter on the source, the recipient or the batch.**
-  [14] (`whenever this deals combat damage to one or more blocking creature`
-  exists now: a batch to creatures matching a filter.) Noncombat damage; damage by a spell as the source, or by one of two
+  [13] (`whenever this deals combat damage to one or more blocking creature`
+  exists now: a batch to creatures matching a filter; so does `deals damage
+  to opponent or battle`, noncombat only in use.) Noncombat damage; damage by a spell as the source, or by one of two
   listed kinds; a source of a chosen color; a red source, batched; the first
   time each turn; damage "to one or more creatures" as one event; to blocking
   creatures, to "a player or planeswalker", to a battle; a creature dealt
@@ -498,8 +499,7 @@ open faults are in `KNOWN-ISSUES.md`.
   with a battle filter); Zurgo and Ojutai ("one or more Dragons deal combat
   damage to a player or battle"); Circle of Affliction ("a source of the
   chosen color deals damage to you"); Vengeful Pharaoh ("combat damage is
-  dealt to you or a planeswalker you control", from the graveyard); Bloodfeather Phoenix
-  (an instant or sorcery spell as the source); Flame Channeler // Embodiment
+  dealt to you or a planeswalker you control", from the graveyard); Flame Channeler // Embodiment
   of Flame (a spell as the source).
 - **One-off trigger events and conditions.** [14] Each card needs its own
   trigger event or condition; the entry does not say which. Cards: Shuriken;
@@ -654,7 +654,11 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Life lost this turn compared in a trigger.** [1] A turn tally of life
   lost, used as a comparison inside a trigger. Cards: Lolth, Spider Queen.
 - **A modal trigger with a common effect and "can't be blocked by more than
-  one creature".** [1] Cards: Glorfindel, Dauntless Rescuer.
+  one creature".** [1] Needs a "choose one and <common effect>" modal head
+  (the common +1/+1 counter before the modes), the "must be blocked this
+  turn if able" mode and "can't be blocked by more than one creature each
+  combat this turn" (no until-end-of-turn form of either). Cards: Glorfindel,
+  Dauntless Rescuer.
 - **The triggering spell as a source.** [1] Cards: Sorcerer Class.
 - **Twice this turn with a choice among a damage batch.** [1] Cards: Kaito,
   Dancing Shadow.
