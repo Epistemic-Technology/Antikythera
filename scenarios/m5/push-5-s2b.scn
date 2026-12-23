@@ -103,3 +103,16 @@ scenario "Silent Arbiter: lure, one blocks" {
   assert life B 20
   assert graveyard B contains 1 "Grizzly Bears"
 }
+
+# Bumi's "only land creatures can attack during that combat phase" is on
+# the phase its trigger added, not the next additional combat to begin:
+# Breath of Fury's, added after it, comes first and is unrestricted.
+scenario "Bumi, Unleashed: another combat added after Bumi's is unrestricted" {
+  battlefield A: "Bumi, Unleashed", "Grizzly Bears", "Breath of Fury" on "Grizzly Bears", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Bumi, Unleashed", "Grizzly Bears"
+  turn 2 combat_damage A: trigger "Breath of Fury"
+  turn 2 declare_attackers combat 2 A: attack "Hill Giant"
+  run_to turn 2 end
+  assert life B 10
+}

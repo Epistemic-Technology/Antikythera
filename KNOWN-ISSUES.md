@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 130 |
+| 2. Wrong in a specific interaction | 129 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -525,11 +525,6 @@ touch the most played cards come first.
   source that isn't attacking while another creature you control attacks, so
   "this gets +N/+0 as long as defending player controls ..." on a creature
   that isn't attacking applies during your combat.
-- **Bumi's attack restriction lands on the next additional combat phase to
-  begin, whoever queued it.** "Only land creatures can attack during that
-  combat phase" applies through `GameState::pending_combat_attackers` to the
-  next additional combat phase, which may be another effect's, queued before
-  Bumi's.
 
 ### Counters and tokens
 

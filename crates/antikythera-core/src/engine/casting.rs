@@ -27637,8 +27637,13 @@ impl GameState {
                 }
                 self.extra_phases.splice(0..0, added);
             }
+            // The restriction is on the combat phase this resolution
+            // added (at the front of the queue): kept with how many
+            // queued phases come after it, which phases added later
+            // (in front of it) don't change.
             Effect::AddedCombatAttackers(f) => {
-                self.pending_combat_attackers = Some(f.clone());
+                let after = self.extra_phases.len().saturating_sub(1);
+                self.pending_combat_attackers = Some((f.clone(), after));
             }
             // CR 500.8, 500.10: added directly after the current step or
             // phase, the most recently added first.

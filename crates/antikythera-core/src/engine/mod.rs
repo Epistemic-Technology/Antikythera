@@ -5363,8 +5363,13 @@ impl GameState {
             self.combat_attackers = None;
         }
         if self.extra_phases.first() == Some(&next) {
-            if next == Step::BeginningOfCombat && self.pending_combat_attackers.is_some() {
-                self.combat_attackers = self.pending_combat_attackers.take();
+            if next == Step::BeginningOfCombat
+                && self
+                    .pending_combat_attackers
+                    .as_ref()
+                    .is_some_and(|(_, after)| *after + 1 == self.extra_phases.len())
+            {
+                self.combat_attackers = self.pending_combat_attackers.take().map(|(f, _)| f);
             }
             self.extra_phases.remove(0);
             if self.resume_step.is_none() {

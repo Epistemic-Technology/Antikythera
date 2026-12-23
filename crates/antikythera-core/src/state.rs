@@ -3942,9 +3942,10 @@ pub struct GameState {
     /// `PostcombatMain`, CR 505.1a), in the order they come.
     pub extra_phases: Vec<Step>,
     /// "Only land creatures can attack during that combat phase": the
-    /// restriction waiting for the next additional combat phase, and the
-    /// one on the combat phase under way (CR 508.1c).
-    pub pending_combat_attackers: Option<crate::card::ObjFilter>,
+    /// restriction waiting for its additional combat phase, the one with
+    /// this many queued phases after it, and the one on the combat phase
+    /// under way (CR 508.1c).
+    pub pending_combat_attackers: Option<(crate::card::ObjFilter, usize)>,
     pub combat_attackers: Option<crate::card::ObjFilter>,
     /// While additional phases run: the step the turn goes on with after
     /// them (what would have followed the phase they were added after).
