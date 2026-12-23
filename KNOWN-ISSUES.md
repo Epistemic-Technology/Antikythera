@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 187 |
+| 2. Wrong in a specific interaction | 186 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -356,10 +356,6 @@ touch the most played cards come first.
   CR 616.1 lets the affected player or controller choose. When the event
   and a permanent's own entering counters are of one kind, the two parts are
   doubled or increased separately.
-- **A life floor is applied before LoseLife replacements.** `life floor N`
-  (Worship) caps the loss computed from damage before the LoseLife
-  replacements, so "loses twice that much life" (Bloodletter of Aclazotz) can
-  still take a player below the floor.
 - **Choosing the order of two "enters" replacements of one permanent panics.**
   "choice Replacement ... does not fit flow Priority" as the permanent spell
   resolves. "Enters with counters" replacements commute and skip the choice;

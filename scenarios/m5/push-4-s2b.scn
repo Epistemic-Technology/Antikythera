@@ -19,6 +19,20 @@ scenario "Rings of Brighthearth: a copy of a countered X ability keeps X" {
   assert damage "Hill Giant" 2
 }
 
+# ---- Replacement and prevention ----------------------------------------------
+
+# Worship's floor and "loses twice that much life": the affected player
+# applies the floor last (CR 616.1), so the doubled loss still leaves 1.
+scenario "Worship: the floor holds against a doubled life loss" {
+  battlefield A: "Bloodletter of Aclazotz", "Hill Giant"
+  battlefield B: "Worship", "Grizzly Bears"
+  life B 5
+  start turn 3 A
+  turn 3 A: attack "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 1
+}
+
 # ---- Combat ------------------------------------------------------------------
 
 # "They can't attack this turn": not a battle either (CR 508.1).

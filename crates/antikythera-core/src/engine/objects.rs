@@ -35,7 +35,23 @@ impl GameState {
                 self.change_life(player, i32::try_from(amount).unwrap_or(i32::MAX));
                 None
             }
-            Proposed::LoseLife { player, amount } => {
+            Proposed::LoseLife {
+                player,
+                mut amount,
+                floor,
+            } => {
+                // "damage that would reduce your life total to less than 1
+                // reduces it to 1 instead" (Worship, CR 614.1a: the damage
+                // is still dealt in full).
+                if floor
+                    && (self.player_static_sources > 0 || !self.player_rules.is_empty())
+                    && let Some(floor) = self.life_floor(player)
+                {
+                    let life = self.player(player).life;
+                    if life >= floor {
+                        amount = amount.min((life - floor).unsigned_abs());
+                    }
+                }
                 self.change_life(player, -i32::try_from(amount).unwrap_or(i32::MAX));
                 None
             }
@@ -2684,7 +2700,24 @@ impl GameState {
         if amount == 0 || self.life_cant_change(p) {
             return;
         }
-        self.propose(Proposed::LoseLife { player: p, amount });
+        self.propose(Proposed::LoseLife {
+            player: p,
+            amount,
+            floor: false,
+        });
+    }
+
+    /// Life lost to damage (CR 120.3a): as `lose_life`, with a life floor
+    /// applied once the loss's replacements have (`Proposed::LoseLife`).
+    pub(super) fn lose_life_to_damage(&mut self, p: PlayerId, amount: u32) {
+        if amount == 0 || self.life_cant_change(p) {
+            return;
+        }
+        self.propose(Proposed::LoseLife {
+            player: p,
+            amount,
+            floor: true,
+        });
     }
 
     /// Give a player poison counters (CR 122.1f). Characteristics may
@@ -3108,19 +3141,8 @@ impl GameState {
                     self.add_poison_by(p, amount, controller);
                 } else {
                     // CR 120.3a: damage to a player causes that much life
-                    // loss; "damage that would reduce your life total to
-                    // less than 1 reduces it to 1 instead" (Worship, CR
-                    // 614.1a: the damage is still dealt in full).
-                    let mut loss = amount;
-                    if (self.player_static_sources > 0 || !self.player_rules.is_empty())
-                        && let Some(floor) = self.life_floor(p)
-                    {
-                        let life = self.player(p).life;
-                        if life >= floor {
-                            loss = loss.min((life - floor).unsigned_abs());
-                        }
-                    }
-                    self.lose_life(p, loss);
+                    // loss, which a life floor caps (Worship).
+                    self.lose_life_to_damage(p, amount);
                 }
                 // CR 702.164c: toxic adds poison counters with combat damage.
                 if combat && let Some(c) = src.as_ref() {
