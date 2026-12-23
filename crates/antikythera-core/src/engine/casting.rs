@@ -22768,14 +22768,12 @@ impl GameState {
                     DigPer::CardType => {
                         let def = self.objects[id].def;
                         let opts: Vec<Choice> = (0..bits.len()).map(Choice::Mode).collect();
+                        // Each option names its type ("artifact"), as the
+                        // color question's do.
                         let labels = bits
                             .iter()
                             .map(|i| {
-                                let t = crate::decision::words(&format!(
-                                    "{:?}",
-                                    TYPES[usize::from(*i)]
-                                ));
-                                format!("take it as the {t} card")
+                                crate::decision::words(&format!("{:?}", TYPES[usize::from(*i)]))
                             })
                             .collect();
                         bits[self.choose_mid_labeled(

@@ -49,25 +49,6 @@ scenario "redirect can't change run away together's target to one that makes the
   assert battlefield B contains "Hill Giant"
 }
 
-# Portent of Calamity ("For each card type, you may exile a card of that
-# type"): the question of which type Ornithopter counts as offers only
-# "mode 1; mode 2", so it can't be answered by naming the type.
-scenario "portent of calamity asks which type an artifact creature counts as by naming the types" {
-  skip "A dig by type asks which type a multi-type card counts as with numbers only. (KNOWN-ISSUES.md)"
-  battlefield A: 4 "Island"
-  hand A: "Portent of Calamity"
-  library A: "Ornithopter", "Grizzly Bears", "Island", "Island"
-  start turn 1 A precombat_main
-  turn 1 A: cast "Portent of Calamity" x 3
-  turn 1 A: choose "Ornithopter"
-  turn 1 A: choose artifact
-  turn 1 A: choose "Grizzly Bears"
-  turn 1 A: choose done
-  run_to turn 1 postcombat_main
-  assert hand A contains "Ornithopter"
-  assert hand A contains "Grizzly Bears"
-}
-
 # "As this land enters, choose a basic land type. Then you may pay 2
 # life." The queued answers are taken in decision order: the type first.
 # The engine asks the life payment first, so "Island" can't answer it, the

@@ -138,3 +138,20 @@ scenario "Stoic Angel: unasked, the first creature untaps" {
   assert untapped "Grizzly Bears"
   assert tapped "Hill Giant"
 }
+
+# Portent of Calamity ("For each card type, you may exile a card of that
+# type"): which type Ornithopter counts as is asked by naming the types.
+scenario "Portent of Calamity asks which type an artifact creature counts as by naming the types" {
+  battlefield A: 4 "Island"
+  hand A: "Portent of Calamity"
+  library A: "Ornithopter", "Grizzly Bears", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Portent of Calamity" x 3
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose artifact
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ornithopter"
+  assert hand A contains "Grizzly Bears"
+}
