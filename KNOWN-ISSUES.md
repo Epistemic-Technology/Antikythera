@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 190 |
-| 3. The engine chooses for the player | 28 |
+| 3. The engine chooses for the player | 27 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -899,11 +899,6 @@ hand first.
   the cost before the activation is offered, so a fix offers both
   activations (or asks as the cost is paid); paying the full cost matters
   only for "if you paid" checks, so the entry is minor.
-- **Muldrotha's permission picks the permanent type for a spell of several
-  types.** "A permanent spell of each permanent type" takes the first type
-  still open in the order artifact, enchantment, planeswalker, battle,
-  creature; CR 601.3 lets the player choose. Muldrotha, the Gravetide.
-  `MuldrothaTheGravetideTest`.
 - **A land played from the graveyard never uses Muldrotha's land permission
   while another permission also applies.** While "You may play lands from your
   graveyard" also applies, that permission is used; the player should choose

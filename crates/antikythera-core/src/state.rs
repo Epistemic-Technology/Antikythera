@@ -6631,6 +6631,29 @@ impl GameState {
                 .objects
                 .get(*id)
                 .is_some_and(|o| self.pool.get(o.card).choose_face_up),
+            // A permanent spell of several types cast from a graveyard
+            // by an "each permanent type" permission (Muldrotha) asks
+            // which it counts as, as the cast begins.
+            Some(
+                crate::decision::Choice::Cast(id) | crate::decision::Choice::CastPermitted(id),
+            ) if self.pool.each_type_grants && self.player_static_sources > 0 => {
+                self.objects.get(*id).is_some_and(|o| {
+                    o.zone == Zone::Graveyard && {
+                        let d = self.pool.get(o.def);
+                        !d.is_land()
+                            && d.types
+                                .intersection(crate::card::TypeSet::of([
+                                    crate::card::CardType::Artifact,
+                                    crate::card::CardType::Enchantment,
+                                    crate::card::CardType::Planeswalker,
+                                    crate::card::CardType::Battle,
+                                    crate::card::CardType::Creature,
+                                ]))
+                                .len()
+                                > 1
+                    }
+                })
+            }
             // A mana ability resolves as it is activated and may ask for a
             // color (CR 605.3).
             // Or its cost takes several permanents of the player's choice

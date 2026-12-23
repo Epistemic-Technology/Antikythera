@@ -20618,6 +20618,10 @@ pub struct CardPool {
     /// (`GraveRider::outside`): only then are sideboard cards made into
     /// objects as the game begins (`PlayerState::outside`).
     pub outside_play: bool,
+    /// Whether some card lets a permanent spell of each permanent type be
+    /// cast from a graveyard (`GraveRider::each_type`, Muldrotha): casting
+    /// one of several types may then ask which it counts as.
+    pub each_type_grants: bool,
     /// Whether some card lets mana be spent as though it were of any color
     /// for a class of spells (`SpellGrant::spend`).
     pub spend_grants: bool,
@@ -20779,6 +20783,7 @@ impl CardPool {
             coin_ignorers: false,
             loss_shufflers: false,
             outside_play: false,
+            each_type_grants: false,
             spend_grants: false,
             cost_floors: false,
             alt_grants: false,
@@ -21815,6 +21820,9 @@ impl CardPool {
         });
         self.coin_ignorers |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::FlipTwoIgnoreOne))
+        });
+        self.each_type_grants |= def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::CardGrant(g) if matches!(&g.grant, GrantedWay::Cast(r) if r.each_type))
         });
         self.outside_play |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::CardGrant(g) if matches!(&g.grant, GrantedWay::Cast(r) if r.outside))
