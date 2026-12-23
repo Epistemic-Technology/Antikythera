@@ -3,5 +3,5 @@ card "Silence the Believers" {
   cost {2}{B}{B}
   type Instant
   strive {2}{B}
-  spell: exile any number of target creature and all Aura attached to target 1
+  spell: exile any number of target creature and all Aura attached to them
 }

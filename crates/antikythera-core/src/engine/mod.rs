@@ -666,6 +666,7 @@ impl GameState {
             dealt_damage_this_turn: Vec::new(),
             damaged_players_this_turn: Vec::new(),
             combat_damaged_players_this_turn: Vec::new(),
+            creature_damaged_players_this_turn: Vec::new(),
             counters_put_this_turn: Vec::new(),
             lore_put_this_turn: Vec::new(),
             remembered_exiles: Vec::new(),
@@ -5743,6 +5744,7 @@ impl GameState {
             self.dealt_damage_this_turn.clear();
             self.damaged_players_this_turn.clear();
             self.combat_damaged_players_this_turn.clear();
+            self.creature_damaged_players_this_turn.clear();
             self.counters_put_this_turn.clear();
             self.lore_put_this_turn.clear();
             self.object_events.clear();

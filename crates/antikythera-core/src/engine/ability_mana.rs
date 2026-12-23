@@ -1124,9 +1124,9 @@ impl GameState {
                     times,
                 } => {
                     let mut k = self.lands_could_produce(ctx.controller, *whose, *basic, *gate);
-                    // "any type": colorless only when no color is possible
-                    // (as it resolves).
-                    if !*any_type || k & ANY_COLOR != 0 {
+                    // "any type": colorless is a type too (CR 106.1b), a
+                    // choice beside the colors; "any color": colors only.
+                    if !*any_type {
                         k &= ANY_COLOR;
                     }
                     let n = u32::from((*times).max(1)).min(MAX_OUT);

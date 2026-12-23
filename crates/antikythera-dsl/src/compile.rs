@@ -10015,6 +10015,7 @@ impl Compiler<'_> {
                 this_turn,
                 own_targets,
                 dies_word,
+                trigger_first,
                 ..
             } => {
                 // CR 603.7c: a delayed trigger triggers only once unless it
@@ -10208,6 +10209,12 @@ impl Compiler<'_> {
                         "a delayed ability reads `mana spent target N` only as the amount it adds",
                     );
                 }
+                // "At the beginning of the next end step, if any of those
+                // cards remain exiled, ..." (CR 603.4): an "if" right after
+                // the trigger is an intervening "if".
+                let condition = (*trigger_first
+                    && matches!(effects.as_slice(), [CoreEffect::IfCondition(..)]))
+                .then_some(antikythera_core::card::Condition::LeadingIf);
                 let id = self
                     .pool
                     .register_ability(AbilityDef::Triggered(TriggeredAbility {
@@ -10215,7 +10222,7 @@ impl Compiler<'_> {
                         from_graveyard: false,
                         from_exile: false,
                         trigger,
-                        condition: None,
+                        condition,
                         targets: own_targets,
                         effects,
                     }));

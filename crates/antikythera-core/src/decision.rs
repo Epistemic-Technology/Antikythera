@@ -254,6 +254,9 @@ pub enum Choice {
     Order(Vec<ObjId>),
     /// A color of mana to add (CR 106.4), or a chosen color.
     Color(crate::mana::Color),
+    /// Colorless mana, beside the colors, for "one mana of any type"
+    /// (Reflecting Pool, CR 106.1b).
+    Colorless,
     /// A chosen creature type or basic land type.
     Subtype(crate::card::Subtype),
     /// Cast one of a card's other faces: an adventurer's spell (CR 715.3)
@@ -507,6 +510,7 @@ impl Choice {
                 format!("pay to ignore {card}")
             }
             Choice::Color(c) => format!("{c:?}").to_lowercase(),
+            Choice::Colorless => "colorless".into(),
             Choice::Subtype(s) => state.pool.subtype_name(*s).to_string(),
             Choice::CastFace { card, face } => {
                 let name = state

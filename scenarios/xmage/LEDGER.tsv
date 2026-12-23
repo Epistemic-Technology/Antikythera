@@ -3671,7 +3671,7 @@ internals	cards/rules/PutDoubleFacedCardOntoBattlefieldTest.java	PutDoubleFacedC
 uncovered	cards/rules/PutDoubleFacedCardOntoBattlefieldTest.java	PutDoubleFacedCardOntoBattlefieldTest.test_WakeThePast	uncovered card: Wake the Past
 uncovered	cards/rules/PutDoubleFacedCardOntoBattlefieldTest.java	PutDoubleFacedCardOntoBattlefieldTest.test_WakeToSlaughter	uncovered card: Wake to Slaughter; uncovered card: Kytheon, Hero of Akros
 adjudicated	cards/rules/TokenLimitTest.java	TokenLimitTest.testOnePlayerHitsLimit	no rule caps the number of tokens; the test asserts XMage's limit of 500 (ran: copies of "Warrior" in A's Battlefield is 512, expected 500)
-known-issue	cards/rules/TokenLimitTest.java	TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	X is capped at 30 (ran: copies of "Warrior" in A's Battlefield is 0, expected 500)
+adjudicated	cards/rules/TokenLimitTest.java	TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	no rule caps the number of tokens; the test asserts XMage's limit of 500 (ran: copies of "Warrior" in A's Battlefield is 512, expected 500)
 pass	cards/rules/TriggerAbilityOnlyLimitedTimesTest.java	TriggerAbilityOnlyLimitedTimesTest.testTriggerOnceEachTurn	
 pass	cards/rules/TriggerAbilityOnlyLimitedTimesTest.java	TriggerAbilityOnlyLimitedTimesTest.testTriggerTwiceSameTurnIfBlinked	
 pass	cards/rules/TriggerAbilityOnlyLimitedTimesTest.java	TriggerAbilityOnlyLimitedTimesTest.testTriggerOnceEachGame	
@@ -7103,7 +7103,7 @@ uncovered	cards/triggers/TriggersOnlyOnceTest.java	TriggersOnlyOnceTest.testTrig
 uncovered	cards/triggers/TuvasaTheSunlitTest.java	TuvasaTheSunlitTest.testWithStriveSpell	uncovered card: Tuvasa the Sunlit
 pass	cards/triggers/UlamogTheInfiniteGyreTest.java	UlamogTheInfiniteGyreTest.testDisabledEffectOnChangeZone	
 pass	cards/triggers/UlamogTheInfiniteGyreTest.java	UlamogTheInfiniteGyreTest.testControlledByOtherPlayer	
-known-issue	cards/triggers/UlamogTheInfiniteGyreTest.java	UlamogTheInfiniteGyreTest.testFaceDownToGraveyard	A face-down permanent's "put into a graveyard from anywhere" doesn't trigger (ran: cards in A's Graveyard is 2, expected 0)
+pass	cards/triggers/UlamogTheInfiniteGyreTest.java	UlamogTheInfiniteGyreTest.testFaceDownToGraveyard	
 pass	cards/triggers/WoodlandChampionTest.java	WoodlandChampionTest.test_TriggerOnTwoTokens	
 uncovered	cards/triggers/WorldgorgerDragonTest.java	WorldgorgerDragonTest.testDisabledEffectOnChangeZone	uncovered card: Worldgorger Dragon
 uncovered	cards/triggers/WorldgorgerDragonTest.java	WorldgorgerDragonTest.testWithAnimateDead	uncovered card: Worldgorger Dragon; uncovered card: Animate Dead; expression: 20

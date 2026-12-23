@@ -342,7 +342,10 @@ impl GameState {
             self.to_hand_triggers(new, def, &mut fired);
         }
         // "When Purity is put into a graveyard from anywhere": the card,
-        // now in the graveyard, sees its own arrival (CR 603.6a).
+        // now in the graveyard, sees its own arrival (CR 603.6a). It isn't
+        // a leaves-the-battlefield ability (CR 603.6c): the card as it is
+        // in the graveyard, face up, not the face-down permanent the
+        // event names.
         if let Event::ZoneChange {
             new,
             def,
@@ -350,9 +353,11 @@ impl GameState {
             to: Zone::Graveyard,
             ..
         } = *event
-            && self.pool.get(def).has_triggers()
         {
-            self.to_graveyard_triggers(new, def, from, &mut fired);
+            let def = self.objects.get(new).map_or(def, |o| o.def);
+            if self.pool.get(def).has_triggers() {
+                self.to_graveyard_triggers(new, def, from, &mut fired);
+            }
         }
 
         if matches!(event, Event::Cast { .. }) {
@@ -368,6 +373,7 @@ impl GameState {
             self.suspend_triggers(&mut fired);
         }
         // CR 603.7: delayed triggered abilities, each once.
+        let delayed_from = fired.len();
         if let Event::StepBegin { step } = event
             && !self.delayed_triggers.is_empty()
         {
@@ -392,6 +398,19 @@ impl GameState {
         }
         if !self.delayed_triggers.is_empty() {
             self.delayed_turn_triggers(event, event_amount, &mut fired);
+        }
+        // CR 603.4: a delayed ability's intervening "if" as it would
+        // trigger; one that fails doesn't trigger (and, triggering once,
+        // is gone).
+        if fired.len() > delayed_from {
+            let mut i = delayed_from;
+            while i < fired.len() {
+                if self.delayed_if_holds(&fired[i]) {
+                    i += 1;
+                } else {
+                    fired.remove(i);
+                }
+            }
         }
         for (i, mut t) in fired.into_iter().enumerate() {
             t.timestamp = self.tick();
@@ -1485,6 +1504,12 @@ impl GameState {
             if self.pool.get(*def).has_triggers()
                 || self.pool.get(*def).flags().grants_triggers())
             || matches!(event, Event::Cast { def, .. } if self.pool.get(*def).may_watch(event))
+            // A face-down permanent put into a graveyard is its card there
+            // ("When Kozilek is put into a graveyard from anywhere", CR
+            // 603.6c).
+            || matches!(event, Event::ZoneChange { new, def, to: Zone::Graveyard, .. }
+                if self.pool.is_face_down(*def)
+                    && self.objects.get(*new).is_some_and(|o| self.pool.get(o.def).has_triggers()))
     }
 
     /// Permanents whose abilities see `event`, with the characteristics they
@@ -5066,10 +5091,13 @@ impl GameState {
             Condition::TributeNotPaid => !self.tribute_paid(source),
             // Judged only as the ability triggered.
             // `FirstTime`: a fact about the triggering event, judged as it
-            // triggered.
-            Condition::While(_)
+            // triggered. `LeadingIf`: the `IfCondition` effect judges it
+            // again. "This ability triggers only if ..." (Quakebringer,
+            // `AlsoOnBattlefield(Some(_))`) is no intervening "if".
+            Condition::LeadingIf
+            | Condition::AlsoOnBattlefield(Some(_))
+            | Condition::While(_)
             | Condition::WhileSecond(_)
-            | Condition::AlsoOnBattlefield(_)
             | Condition::Trains
             | Condition::Dethrones
             | Condition::AttackedOpponent
@@ -5077,6 +5105,15 @@ impl GameState {
             // controller changes after that.
             | Condition::YouOwnThis
             | Condition::FirstTime { .. } => true,
+            // CR 603.4: "if this is in your graveyard or on the
+            // battlefield" (Firemane Angel) is checked again: the same
+            // object, still in one of those zones (its ruling: returned
+            // to the battlefield or put into the graveyard first, no
+            // life). A new object is a new id (CR 400.7).
+            Condition::AlsoOnBattlefield(None) => self
+                .objects
+                .get(source)
+                .is_some_and(|o| matches!(o.zone, Zone::Battlefield | Zone::Graveyard)),
             Condition::Static(i) => {
                 let you = self
                     .objects
@@ -5171,6 +5208,8 @@ impl GameState {
             Condition::Trains => self.trains(w),
             Condition::Blitzed => self.blitzed(w.source),
             Condition::TributeNotPaid => !self.tribute_paid(w.source),
+            // Only a delayed ability's (`delayed_if_holds`).
+            Condition::LeadingIf => true,
             Condition::Dethrones => self.dethrones(w.source),
             Condition::AttackedOpponent => self.attacked_opponent(w.controller),
             Condition::MeldPair => self.meld_partner(w.source, w.controller).is_some(),

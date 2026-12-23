@@ -138,6 +138,10 @@ pub struct DelayedTrigger {
     pub chosen: Chosen,
 }
 
+/// The greatest X `GameState::spell_cant_be_cast` tries for a spell with
+/// {X} under a ban by mana value.
+const X_BAN_PROBE: u32 = 20;
+
 /// `DelayedTrigger::turn` of a delayed trigger waiting for the extra turn
 /// at index `i` of `GameState::extra_turns` to begin
 /// (`TriggerSpec::ThatExtraTurnStep`): bound to that turn's number as it
@@ -2925,6 +2929,11 @@ pub struct GameState {
     /// whose controller was dealt combat damage by this creature this
     /// turn", Steel Hellkite), each once.
     pub combat_damaged_players_this_turn: Vec<(ObjId, PlayerId)>,
+    /// The same for damage the source dealt as a creature ("if you've
+    /// been dealt damage by two or more creatures this turn", Inferno
+    /// Trap): a planeswalker that pinged, then dealt damage as a creature,
+    /// counts from its creature damage.
+    pub creature_damaged_players_this_turn: Vec<(ObjId, PlayerId)>,
     /// Counters put on permanents this turn, with the player who put them
     /// and whether they were +1/+1 counters ("as long as you've put one or
     /// more +1/+1 counters on this creature this turn"), each once; kept
@@ -6030,8 +6039,33 @@ impl GameState {
     /// CR 601.2), judged from `def`'s printed characteristics.
     /// "You can't cast noncreature spells." (`CantCastBy`) for its
     /// players: `p` is the player who would cast it.
+    ///
+    /// A spell with {X} in its cost has X in its mana value on the stack
+    /// (CR 202.3e), and the ban is judged once X is chosen (CR 601.2e): it
+    /// can't be cast only if no X escapes the ban (`spell_cant_be_cast_x`
+    /// bounds the X offered).
     pub fn spell_cant_be_cast(&self, def: crate::card::CardRef, p: PlayerId) -> bool {
-        !self.cast_bans.is_empty() && self.cast_banned(def, p)
+        let cost = &self.pool.get(def).mana_cost;
+        if cost.has_x() {
+            // Enough X to step past any printed mana value a ban names.
+            return (0..=X_BAN_PROBE).all(|x| self.spell_cant_be_cast_x(def, p, x));
+        }
+        self.spell_cant_be_cast_x(def, p, 0)
+    }
+
+    /// `spell_cant_be_cast` with X chosen as `x`: the mana value is the
+    /// printed one plus `x` for each {X} (CR 202.3e).
+    pub fn spell_cant_be_cast_x(&self, def: crate::card::CardRef, p: PlayerId, x: u32) -> bool {
+        let cost = &self.pool.get(def).mana_cost;
+        let xs = u32::try_from(
+            cost.symbols()
+                .iter()
+                .filter(|s| **s == crate::mana::ManaSymbol::X)
+                .count(),
+        )
+        .unwrap_or(0);
+        let mv = cost.mana_value().saturating_add(x.saturating_mul(xs));
+        !self.cast_bans.is_empty() && self.cast_banned(def, p, mv)
             || self.player_static_sources > 0
                 && self.player_statics_of().any(|(who, kind, src)| {
                     let spells = match kind {
@@ -6048,15 +6082,14 @@ impl GameState {
                         crate::card::PlayerStaticKind::CantCastAboveLands { players, spells }
                             if self.rule_players_include(players, who, src, p) =>
                         {
-                            return self.printed_matches(spells, def, src)
-                                && self.pool.get(def).mana_cost.mana_value()
-                                    > self.lands_controlled(p);
+                            return self.printed_matches(spells, def, src, mv)
+                                && mv > self.lands_controlled(p);
                         }
                         // A second matching spell this turn.
                         crate::card::PlayerStaticKind::CastLimitOf { players, spells }
                             if self.rule_players_include(players, who, src, p) =>
                         {
-                            return self.printed_matches(spells, def, src)
+                            return self.printed_matches(spells, def, src, mv)
                                 && self.casts_this_turn().any(|s| {
                                     s.caster == p
                                         && self.chars_match(spells, &s.chars, s.mana_value, src)
@@ -6064,7 +6097,7 @@ impl GameState {
                         }
                         _ => return false,
                     };
-                    self.printed_matches(spells, def, src)
+                    self.printed_matches(spells, def, src, mv)
                 })
     }
 
@@ -6162,7 +6195,7 @@ impl GameState {
         for (who, kind, src) in self.player_statics_of() {
             if let crate::card::PlayerStaticKind::CantCastAboveLands { players, spells } = kind
                 && self.rule_players_include(players, who, src, p)
-                && self.printed_matches(spells, def, src)
+                && self.printed_matches(spells, def, src, cost.mana_value())
             {
                 let xs = cost
                     .symbols()
@@ -6179,9 +6212,8 @@ impl GameState {
 
     /// Whether an `Effect::CastBan` in force now forbids `p` casting the
     /// spell `def` (judged by its printed characteristics, X as 0).
-    fn cast_banned(&self, def: crate::card::CardRef, p: PlayerId) -> bool {
+    fn cast_banned(&self, def: crate::card::CardRef, p: PlayerId, mv: u32) -> bool {
         let c = self.printed(def);
-        let mv = self.pool.get(def).mana_cost.mana_value();
         self.cast_bans.iter().any(|b| {
             b.player == p
                 && b.starts
@@ -6212,8 +6244,7 @@ impl GameState {
     /// filter `spells`, with source `src`'s choices filled in (a ban's
     /// filter: the mana value from the printed cost, X as 0 off the stack,
     /// CR 202.3e; the filter's other alternatives whole).
-    fn printed_matches(&self, spells: u16, def: crate::card::CardRef, src: ObjId) -> bool {
-        let mv = self.pool.get(def).mana_cost.mana_value();
+    fn printed_matches(&self, spells: u16, def: crate::card::CardRef, src: ObjId, mv: u32) -> bool {
         self.chars_match(spells, &self.printed(def), mv, src)
     }
 
@@ -6254,7 +6285,8 @@ impl GameState {
             && self.player_static_sources > 0
             && self.player_statics_of().any(|(_, kind, src)| {
                 matches!(kind, crate::card::PlayerStaticKind::CantEnterFrom { cards, zones }
-                    if zones.has(zone) && self.printed_matches(cards, def, src))
+                    if zones.has(zone)
+                        && self.printed_matches(cards, def, src, self.pool.get(def).mana_cost.mana_value()))
             })
     }
 
@@ -6288,7 +6320,8 @@ impl GameState {
             && self.player_static_sources > 0
             && self.player_statics_of().any(|(_, kind, src)| {
                 matches!(kind, crate::card::PlayerStaticKind::CantCastFrom { spells, zones, .. }
-                    if zones.has(zone) && self.printed_matches(spells, def, src))
+                    if zones.has(zone)
+                        && self.printed_matches(spells, def, src, self.pool.get(def).mana_cost.mana_value()))
             })
     }
 

@@ -15,7 +15,7 @@ SpendOnlyManaProducedByTest.castMyrSuperion	engine	Myr Superion can't be cast wi
 MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	engine	Two permissions for the top card of the library: only one is used
 RoomCardTest.testSakashimaCopiesRoomCard	engine	A copy of a Room enters with a door unlocked
 CloneTest.testCloningFaceDownCreature	engine	A copy of a face-down creature counts as face down
-TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	engine	X is capped at 30
+TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 BruenorBattlehammerTest.testHauberk	engine	Bruenor Battlehammer's free equip waives only the mana
 MuragandaPetroglyphsTest.cipherTest	engine	"Creatures with no abilities" is misjudged
 MuragandaPetroglyphsTest.grantAbilitiesTest	engine	"Creatures with no abilities" is misjudged
@@ -23,7 +23,6 @@ WizardsStaffTest.testWizard	engine	Printed and granted prowess trigger as one
 WizardsStaffTest.testTwoWizards	engine	Printed and granted prowess trigger as one
 VraskaTheSilencerTest.test_CorrectTypes	engine	Vraska, the Silencer's returned card enters as a creature
 IrmaPartTimeMutantTest.testCopySynthInfiltratorCopyingCreature	engine	A copy of a copy drops the first copy's exceptions
-UlamogTheInfiniteGyreTest.testFaceDownToGraveyard	engine	A face-down permanent's "put into a graveyard from anywhere" doesn't trigger
 SearchNameExileTests.testSearchAndExileSplitSpell	engine	same-name filters compare definitions (a split card's halves)
 RoomCardTest.testNameMatchOnStack	engine	same-name filters compare definitions (a split card's halves)
 MetallicMiminTest.testMetallicMimicBramblewoodParagon	engine	an as-enters choice isn't seen by other replacements of the same entry (Metallic Mimic)

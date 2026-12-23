@@ -187,7 +187,8 @@ pub const fn choice_kind_index(c: &Choice) -> usize {
         // An order of cards shares the scry's bottom pile's slot.
         Choice::ScryBottom(_) | Choice::Order(_) => 26,
         Choice::SurveilGraveyard(_) => 27,
-        Choice::Color(_) => 28,
+        // Colorless mana shares the colors' slot.
+        Choice::Color(_) | Choice::Colorless => 28,
         Choice::CastFace { .. } => 29,
         Choice::CastFaceDown(_) => 30,
         Choice::TurnFaceUp(_) => 31,
@@ -519,6 +520,7 @@ pub fn option_features(state: &GameState, decision: &Decision, max: usize) -> (V
             }
             Choice::X(x) => (-1.0, -1.0, 0.0, *x as f32, *x as f32),
             Choice::Color(c) => (-1.0, -1.0, 0.0, f32::from(*c as u8), 0.0),
+            Choice::Colorless => (-1.0, -1.0, 0.0, 5.0, 0.0),
             Choice::Subtype(t) => (-1.0, -1.0, 0.0, f32::from(t.0), 0.0),
             Choice::CastFace { card, face } => {
                 let cost = state

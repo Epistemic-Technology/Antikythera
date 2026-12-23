@@ -1,0 +1,357 @@
+# Faults of KNOWN-ISSUES.md section 2 (casting and costs; mana and payment;
+# targets; triggered abilities), each shown here and fixed.
+
+# Karn's Sylex: "Players can't pay life to cast spells or to activate
+# abilities that aren't mana abilities." Cycling is an activated ability
+# (CR 702.29a) that is not a mana ability, so Street Wraith's "Cycling--Pay
+# 2 life" can't be activated while Sylex is on the battlefield (either
+# player's).
+scenario "karn's sylex: street wraith can't be cycled for 2 life" {
+  battlefield B: "Karn's Sylex"
+  hand A: "Street Wraith"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Street Wraith"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Street Wraith"
+  assert life A 20
+}
+
+# Control: without Sylex it cycles.
+scenario "street wraith cycles for 2 life without karn's sylex" {
+  hand A: "Street Wraith"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Street Wraith"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Street Wraith"
+  assert life A 18
+}
+
+# Firemane Angel: "At the beginning of your upkeep, if this card is in your
+# graveyard or on the battlefield, you may gain 1 life." An intervening "if"
+# is checked again on resolution (CR 603.4); its ruling: put into the
+# graveyard from the battlefield before the ability resolves, no life (the
+# card in the graveyard is a new object, CR 400.7).
+scenario "firemane angel killed in response to its upkeep trigger: no life" {
+  battlefield A: "Firemane Angel"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 B end
+  turn 2 upkeep B: cast "Lightning Bolt" targeting "Firemane Angel"
+  run_to turn 2 draw
+  assert graveyard A contains "Firemane Angel"
+  assert life A 20
+}
+
+# Control: left alone, it gains 1 life.
+scenario "firemane angel on the battlefield: its upkeep trigger gains 1 life" {
+  battlefield A: "Firemane Angel"
+  start turn 1 B end
+  run_to turn 2 draw
+  assert life A 21
+}
+
+# Reflecting Pool: "Add one mana of any type that a land you control could
+# produce." Types include colorless (CR 106.1b; ruling 2025-07-25: "The types
+# of mana are white, blue, black, red, green, and colorless."). With a Forest
+# and a Wastes, the Pool can add {C} and pay Warping Wail's {C} while the
+# Forest pays {1}.
+scenario "reflecting pool with a forest and a (tapped) wastes may add {C}: warping wail is cast" {
+  battlefield A: "Reflecting Pool", "Forest", "Wastes" tapped
+  hand A: "Warping Wail"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Warping Wail" mode 3
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Warping Wail"
+  assert tapped "Reflecting Pool"
+  assert tapped "Forest"
+}
+
+# Control: the Pool with only a Forest makes {G}, not {C}.
+scenario "reflecting pool with only a forest can't pay warping wail's {C}" {
+  battlefield A: "Reflecting Pool", "Forest"
+  hand A: "Warping Wail"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Warping Wail"
+  run_to turn 1 postcombat_main
+}
+
+# The same by hand: activated outside a payment, the Pool offers {C} beside
+# {G} (after it, so the default stays a color); the {C} it adds pays
+# Warping Wail's {C}.
+scenario "reflecting pool activated by hand with a forest and a wastes may add {C}" {
+  battlefield A: "Reflecting Pool", "Forest", "Wastes" tapped
+  hand A: "Warping Wail"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Reflecting Pool"
+  turn 1 A: choose colorless
+  turn 1 A: cast "Warping Wail" mode 3
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Warping Wail"
+}
+
+# "Exile any number of target creatures and all Auras attached to them."
+# Every target's Auras are exiled (`attached to them`).
+scenario "silence the believers exiles the aura on its second target" {
+  battlefield A: 7 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Flight" on "Hill Giant", "Island"
+  hand A: "Silence the Believers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silence the Believers" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Flight"
+}
+
+scenario "silence the believers exiles the auras on both targets" {
+  battlefield A: 7 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Flight" on "Grizzly Bears", "Holy Strength" on "Hill Giant", "Island"
+  hand A: "Silence the Believers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silence the Believers" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert exile B contains "Flight"
+  assert exile B contains "Holy Strength"
+}
+
+# Carth ruling (2021-06-18): "The total cost of a planeswalker's loyalty
+# ability is calculated before any counters are added or removed ... You
+# remove two counters at one time" and a replacement like Vorinclex's
+# "happens only once, at the time payment is made". Liliana's -2 costs -1:
+# one counter removed, none put on, loyalty 3 -> 2 (Vorinclex doubles
+# nothing).
+scenario "carth and vorinclex: liliana's -2 removes one counter and adds none" {
+  battlefield A: "Carth the Lion", "Vorinclex, Monstrous Raider", "Liliana of the Veil" with 3 loyalty
+  battlefield B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Liliana of the Veil" loyalty 2
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# The same ruling for a + ability: [+1] with Carth costs [+2], put on as
+# one event that Vorinclex doubles: loyalty 3 -> 7.
+scenario "carth and vorinclex: liliana's +1 puts four counters on" {
+  battlefield A: "Carth the Lion", "Vorinclex, Monstrous Raider", "Liliana of the Veil" with 3 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: activate "Liliana of the Veil" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Liliana of the Veil" loyalty 7
+}
+
+# CR 706.6: an ignored roll "is considered to have never happened. No
+# abilities trigger because of the ignored roll". With Pixie Guide, Swarming
+# Goblins' d20 is two rolls, one ignored: Brazen Dwarf triggers once, for
+# the kept roll.
+scenario "pixie guide: the ignored roll triggers nothing" {
+  seed 2
+  battlefield A: 5 "Mountain", "Pixie Guide", "Brazen Dwarf"
+  hand A: "Swarming Goblins"
+  turn 1 A: cast "Swarming Goblins"
+  run_to turn 1 end
+  assert life B 19
+}
+
+# CR 107.3: no rule bounds X. With 33 Plains, Secure the Wastes ({X}{W}) is
+# cast with X = 32.
+scenario "secure the wastes with x 32" {
+  battlefield A: 33 "Plains"
+  hand A: "Secure the Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Secure the Wastes" x 32
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 32 "Warrior"
+}
+
+# Glimpse the Impossible: "At the beginning of the next end step, if any of
+# those cards remain exiled, put them into your graveyard, then create a
+# 1/1 colorless Eldrazi Spawn creature token for each card put into your
+# graveyard this way." An intervening "if" (CR 603.4): with all three cards
+# cast, the ability doesn't trigger, so nothing is on the stack in the end
+# step.
+scenario "glimpse the impossible: nothing left in exile, the end step ability doesn't trigger" {
+  battlefield A: 3 "Mountain"
+  hand A: "Glimpse the Impossible"
+  library A: "Ornithopter", "Ornithopter", "Ornithopter", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse the Impossible"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 end A: check stack count 0
+  run_to turn 2 upkeep
+  assert battlefield A contains 3 "Ornithopter"
+}
+
+# Control: one card left in exile triggers it: the card goes to the
+# graveyard and a Spawn is made.
+scenario "glimpse the impossible: a card left in exile is put into the graveyard with a spawn" {
+  battlefield A: 3 "Mountain"
+  hand A: "Glimpse the Impossible"
+  library A: "Ornithopter", "Ornithopter", "Lightning Bolt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse the Impossible"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 end A: check stack count 1
+  run_to turn 2 upkeep
+  assert graveyard A contains "Lightning Bolt"
+  assert battlefield A contains 1 "Eldrazi Spawn"
+}
+
+# Stolen Uniform: "When you lose control of that Equipment this turn, if
+# it's attached to a creature you control, unattach it." An intervening
+# "if" (CR 603.4): with the creature it was attached to dead, giving the
+# Equipment away with Harmless Offering doesn't trigger it.
+scenario "stolen uniform: losing control of the unattached equipment doesn't trigger" {
+  battlefield A: "Grizzly Bears", 2 "Island", 3 "Mountain"
+  battlefield B: "Bonesplitter"
+  hand A: "Stolen Uniform", "Lightning Bolt", "Harmless Offering"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stolen Uniform" targeting "Grizzly Bears", "Bonesplitter"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Harmless Offering" targeting player B, "Bonesplitter"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Bonesplitter"
+}
+
+# Inferno Trap: "If you've been dealt damage by two or more creatures this
+# turn". Chandra deals 2 to B as a planeswalker, then Sarkhan makes both
+# planeswalkers 4/4 Dragon creatures and both deal combat damage to B: two
+# creatures dealt B damage (Chandra was a creature as it dealt the combat
+# damage), though its first damage was dealt as a noncreature. Without
+# Chandra's ping: casting-pass.scn.
+scenario "inferno trap: chandra pings as a planeswalker, then deals combat damage as a creature; it still counts as a creature" {
+  battlefield A: "Sarkhan the Masterless", "Chandra, Torch of Defiance"
+  battlefield B: "Mountain"
+  hand B: "Inferno Trap"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Sarkhan the Masterless" ability 1
+  turn 1 declare_attackers A: attack "Sarkhan the Masterless", "Chandra, Torch of Defiance"
+  turn 1 end B: cast "Inferno Trap" alternative targeting "Sarkhan the Masterless"
+  run_to turn 2 upkeep
+  assert life B 10
+  assert graveyard B contains "Inferno Trap"
+}
+
+# Sanctum Prelate: "Noncreature spells with mana value equal to the chosen
+# number can't be cast." On the stack X counts in the mana value (CR
+# 202.3e), and the ban is judged once X is chosen (CR 601.2e). With 1
+# chosen, Blaze ({X}{R}, mana value 1 off the stack) may be cast with X 1
+# (mana value 2).
+scenario "sanctum prelate on 1: blaze is cast with x 1" {
+  battlefield A: 3 "Plains", 3 "Mountain"
+  hand A: "Sanctum Prelate", "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sanctum Prelate"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: cast "Blaze" x 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+# With 3 chosen, X 2 (mana value 3) is refused; X 3 is cast.
+scenario "sanctum prelate on 3: blaze can't have x 2" {
+  battlefield A: 3 "Plains", 4 "Mountain"
+  hand A: "Sanctum Prelate", "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sanctum Prelate"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Blaze" x 2 targeting player B
+  turn 1 A: cast "Blaze" x 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+# Conduit of Ruin: "The first creature spell you cast each turn costs {2}
+# less to cast." A bestowed Nyxborn Rollicker is an Aura spell, not a
+# creature spell (CR 702.103b), so the Grizzly Bears cast after it is the
+# turn's first creature spell and costs {G}.
+scenario "conduit of ruin: a bestowed creature card isn't the first creature spell" {
+  battlefield A: "Conduit of Ruin", 2 "Mountain", "Forest"
+  hand A: "Nyxborn Rollicker", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nyxborn Rollicker" bestowed targeting "Conduit of Ruin"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# Thousand-Year Storm: "copy it for each other instant and sorcery spell
+# you've cast before it this turn", counted for each spell as it was cast.
+# The second Shock, cast while the first one's trigger waits on the stack,
+# is copied once; the first is copied for none: 2 + 2 + 2.
+scenario "thousand-year storm: a spell cast while the first one's trigger waits doesn't add to it" {
+  battlefield A: 2 "Mountain", "Thousand-Year Storm"
+  hand A: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+# A Shock cast while Thousand-Year Storm itself is on the stack counts for
+# the next one: 2 + 2 + 2.
+scenario "thousand-year storm: a spell cast while the storm is on the stack counts" {
+  battlefield A: 5 "Island", "Mountain", "Island", 2 "Mountain"
+  hand A: "Thousand-Year Storm", 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thousand-Year Storm"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+# The Earth King ruling (2025-10-02): the ability "counts the number of
+# creatures with power 4 or greater you attack with when the ability
+# triggers. Even if some or all of those creatures are no longer attacking
+# ... they still count." A Craw Wurm murdered in response still counts.
+scenario "the earth king: an attacker killed in response still counts" {
+  battlefield A: "The Earth King", 2 "Craw Wurm"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  library A: "Forest", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Craw Wurm", "Craw Wurm"
+  turn 1 declare_attackers B: cast "Murder" targeting oldest "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Craw Wurm"
+  assert battlefield A contains 2 "Forest"
+}
+
+# Geralf, the Fleshwright: "for each other Zombie that entered the battlefield
+# under your control this turn". Scathe Zombies, turned into a Frog in
+# response to its trigger, gets a counter for each of the three others
+# (Walking Corpse and two Zombie Rogue tokens), not one less.
+scenario "geralf, the fleshwright: a triggering zombie that stops being a zombie still counts the others" {
+  battlefield A: "Geralf, the Fleshwright", 5 "Swamp", 2 "Island"
+  hand A: "Walking Corpse", "Scathe Zombies", "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Corpse"
+  turn 1 A: wait
+  turn 1 A: cast "Scathe Zombies"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: cast "Turn to Frog" targeting "Scathe Zombies"
+  run_to turn 1 postcombat_main
+  assert counters "Scathe Zombies" +1/+1 3
+}

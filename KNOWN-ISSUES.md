@@ -16,11 +16,11 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 191 |
+| 2. Wrong in a specific interaction | 173 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
-| 6. Card-language traps | 132 |
+| 6. Card-language traps | 133 |
 | 7. Tools and performance | 56 |
 
 ## 1. Wrong in ordinary play
@@ -45,7 +45,11 @@ touch the most played cards come first.
   (ruling: either may be paid), but a granted alternative cost is offered
   only to a card without one (`granted_alt_castable`): Elder Deep-Fiend
   under Herigast can't be cast for {8} less a sacrificed creature's mana
-  value, only for its own {5}{U}{U} emerge cost.
+  value, only for its own {5}{U}{U} emerge cost. Shares its cause with Force
+  of Will under Leyline of Mutation: an own and a granted alternative cost
+  both offer `Choice::CastAlt(ability)`, so the two can't be told apart; a
+  fix needs a distinct choice (or a follow-up "which alternative cost"
+  question, first option the card's own).
 - **A play permission over exiled cards with a spell filter judges the whole
   card.** `PlayExiled` and linked-exile permissions ("cast <filter> spells
   from among cards exiled with this") read the card's printed
@@ -56,22 +60,6 @@ touch the most played cards come first.
   checking that the mana stays payable: with only six Birds of Paradise,
   Explosive Singularity is offered, but every X rewinds the cast to the hand.
   `scenarios/unconfirmed/casting-open.scn`.
-- **Carth the Lion's extra loyalty counter is put on before the rest of the
-  cost.** Its ruling nets the cost before counters move: with Carth and
-  Vorinclex, Monstrous Raider, Liliana of the Veil's -2 should leave loyalty
-  2; it leaves 3. `scenarios/unconfirmed/casting-open.scn`.
-- **Inferno Trap judges a source as a creature when it first dealt damage.**
-  Chandra, Torch of Defiance pings as a planeswalker, then deals combat damage
-  as a creature (Sarkhan the Masterless): two creatures have dealt damage, but
-  the {R} cost isn't offered. `scenarios/unconfirmed/casting-open.scn`.
-- **Karn's Sylex doesn't stop paying life to cycle.** "Players can't pay life
-  to ... activate abilities that aren't mana abilities" stops spells and
-  fetchlands but not an activation from the hand: Street Wraith still cycles
-  for 2 life. `scenarios/modern/faults-open.scn`.
-- **A cast ban's mana value counts X as 0 except where an X cap is written
-  for it.** Lurrus and Lavinia bound the X offered; other bans by mana value
-  (`spell_cant_be_cast`, Sanctum Prelate-like statics) let an X spell
-  through or bar it by its X-as-0 value (CR 202.3e).
 - **A cast is offered at the cost the card has before it leaves its zone.**
   The cost is fixed with the card on the stack (CR 601.2f). When it is higher
   there than the offer assumed and can't be paid, the cast is reversed (CR
@@ -85,19 +73,15 @@ touch the most played cards come first.
   Weftwalking.
 - **A card with its own alternative cost is not offered a permanent's granted
   one.** Force of Will under Leyline of Mutation is offered only its own
-  alternative cost.
-- **X is capped at 30.** `MAX_X` in `casting.rs`: a larger X that could be
-  paid is not offered. `TokenLimitTest`.
+  alternative cost. Same cause as Herigast's granted emerge above
+  (`granted_alt_castable` refuses `def.alt_cost.is_some()`).
 - **A card cast by "You may cast this card from your graveyard" counts as cast
   with flashback and as having a flashback cost.** Gravecrawler, Skaab
   Ruinator.
-- **Sanctum Prelate's ban judges the printed mana value with X as 0.**
 - **"A cost that contains {C}" or "{X}" is judged on the printed cost.** It
   should be judged on the cost as paid.
 - **A card cast by a granted retrace or jump-start skips its own mandatory
   additional cost.**
-- **"The first creature spell each turn costs less" judges earlier spells by
-  their printed characteristics.** Not as they were when cast.
 - **Two permissions for the top card of the library: only one is used.** With
   Vivien, Monsters' Advocate and Bolas's Citadel, the top creature card is
   cast for mana only; the player isn't offered the life payment (CR 601.2b). A
@@ -105,11 +89,13 @@ touch the most played cards come first.
   `MultipleAsThoughEffectsTest`.
 - **Bruenor Battlehammer's free equip waives only the mana.** "Pay {0} rather
   than pay the equip cost" leaves Demonmail Hauberk's sacrifice to be paid (CR
-  118.9). `BruenorBattlehammerTest`.
+  118.9). `BruenorBattlehammerTest`. `FirstEquipFree` only zeroes the mana
+  part of the equip cost; the other cost parts are still built and paid.
 - **A cast limit judging the spell about to be cast ignores a Leyline's
   types.** `spell_cant_be_cast`, `printed_matches` read the printed card.
   Reachable with Leyline of Transformation and "can't cast more than one
-  <type> spell each turn".
+  <type> spell each turn". Both now take the mana value (with X) as an
+  argument; the types still come from the printed `def`, not the object.
 - **Undead Sprinter gets its counter from any flashback cast from the
   graveyard.** "If you do, this creature enters with a +1/+1 counter" is
   judged as "cast from the graveyard with flashback" (`CastInfo::flashback`
@@ -138,6 +124,8 @@ touch the most played cards come first.
 - **A creature that "can't be sacrificed" can't be returned for a return
   cost.** Beam me up picks its creature with the sacrifice machinery; the same
   holds for every `ChosenCost::Return` cost (web-slinging, sneak).
+  `sacrifice_candidates` has no `ChosenCost` argument to skip the "can't be
+  sacrificed" check for a return; about 30 callers.
 - **A target-keyed cost increase is counted in the offer only when every
   target is taxed.** Sphinx of New Prahv's increase is counted in the priority
   offer only when every legal target of a required target spec is taxed; a
@@ -161,9 +149,6 @@ touch the most played cards come first.
 
 ### Mana and payment
 
-- **"One mana of any type" offers colors only when a color is possible.**
-  Reflecting Pool with a Forest and a tapped Wastes can't add {C} for Warping
-  Wail; with Wastes alone it can. `scenarios/unconfirmed/casting-open.scn`.
 - **Damping Sphere doesn't see a mana multiplier's extra mana.** Its
   replacement is applied to what a land's own ability makes, before any
   multiplier: a Forest under Nyxbloom Ancient and Damping Sphere makes
@@ -219,7 +204,8 @@ touch the most played cards come first.
   "Sacrifice this artifact" cost.** The granted ability is written `sacrifice
   this`, so Grizzly Bears wearing the Ring sacrifices itself for three mana;
   by Oracle the cost cannot be paid unless the creature is an artifact.
-  `cards/l/lotus-ring.card`.
+  `cards/l/lotus-ring.card`. Needs a typed "sacrifice this artifact" cost in
+  the DSL and core; no current cost form checks the source's type.
 - **Mana Flare doesn't trigger for a land tapped for two mana by automatic
   payment.** Rakdos Carnarium tapped to pay for Terminate under Mana Flare
   (or Zendikar Resurgent, Heartbeat of Spring) adds no extra mana; activated
@@ -228,10 +214,6 @@ touch the most played cards come first.
 
 ### Targets
 
-- **`all Aura attached to target 1` after `any number of target creature`
-  takes only the first target's Auras.** Silence the Believers exiles its
-  targets "and all Auras attached to them", but an Aura on its second target
-  stays. `scenarios/unconfirmed/choices-open.scn`.
 - **"Choose new targets" doesn't refuse a change that makes a kept target
   illegal.** CR 115.7d: Redirect may change Run Away Together's target to one
   that makes the other target illegal, and the spell then fizzles; the change
@@ -255,6 +237,8 @@ touch the most played cards come first.
   ward is treated as ward.** `triggers.rs` `is_ward`: under Nowhere to Run,
   Frost Titan's "counter it unless that player pays {2}" stops triggering,
   and a Lightning Bolt at it resolves. `scenarios/unconfirmed/triggers-open.scn`.
+  A fix needs a ward marker on the compiled trigger (a `TriggerSpec`
+  variant or a field) that decompile maps back to the ward keyword.
 - **A leaves-the-battlefield trigger granted by a permanent that leaves at the
   same time is missed.** The pre-check looks at the departing object's own
   grants, not at grants that left with it: Vampiric Sliver dying together with
@@ -264,10 +248,6 @@ touch the most played cards come first.
   missed.** CR 603.10a: sacrificing your only Cleric to Relic Vial's own
   ability should still trigger the drain (its ruling); the card is drawn but
   no life is lost or gained. `scenarios/unconfirmed/triggers-open.scn`.
-- **A delayed trigger's "if any of those cards remain exiled" is checked only
-  on resolution.** Glimpse the Impossible's end-step ability goes on the stack
-  even when nothing remains exiled (CR 603.4 makes it an intervening "if");
-  delayed step triggers check no intervening "if" as they trigger.
 - **Which instructions are one event is judged by their kind, not by the
   card's wording.** Two instructions in a row that both create tokens, both
   exile or both return cards to hand are one event for "one or more" triggers,
@@ -288,20 +268,10 @@ touch the most played cards come first.
   payment.** The engine taps a creature's mana ability to pay a cost without
   activating it as an ability, so the trigger doesn't fire (CR 605.3a says it
   should). Elrond, Moon-Reader. `ElrondMoonReaderTest`.
-- **An intervening `if in graveyard` isn't checked again on resolution.**
-  Firemane Angel's trigger resolves though the card has left the graveyard (CR
-  603.4).
-- **A face-down permanent's "put into a graveyard from anywhere" doesn't
-  trigger.** Kozilek turned face down and destroyed does not shuffle its
-  owner's graveyard: the ability triggers from the graveyard, not by looking
-  back (CR 603.6c). `scenarios/xmage/triggers/UlamogTheInfiniteGyreTest.scn`.
 - **Per-object "the first time this turn" counts only while its card is on the
   battlefield.** Captain America, Living Legend; Stalwart Successor
   (`GameState::object_events`): a creature tapped before Captain America
   entered, then tapped again, counts that tap as its first.
-- **Rolling with advantage emits only the kept roll's event.** Dice advantage
-  (Pixie Guide, Barbarian Class) emits one `RolledDie` event, for the kept
-  roll, so the ignored roll is not seen by roll triggers.
 - **"With the greatest power among creatures that player controls" ignores
   creatures dying in the same event.** Kraven the Hunter compares the dying
   creature's last known power only with the creatures its controller still
@@ -316,14 +286,6 @@ touch the most played cards come first.
   permanents payment tapped for the spell.** `SpellFrom::ManaFromThis`
   (Tecutlan, Barracks of the Thousand): mana made with it earlier (by hand, or
   kept in the pool) and then spent doesn't count. `BarracksOfTheThousandTest`.
-- **The Earth King's attack trigger counts attackers as it fires, not as it
-  resolves.** "for up to that many basic land cards" counts the matching
-  attackers as the trigger fires (CR 508.1m); a creature removed from combat
-  before it resolves still counts.
-- **Geralf, the Fleshwright counts one too few if the triggering Zombie
-  stopped being a Zombie.** "For each other Zombie that entered this turn" is
-  the filtered entered count less one, whether or not the triggering creature
-  is still in that count at resolution.
 - **Molten Firebird sets "you skip your next draw step" at the end step, not
   as the dies trigger resolves.** The only form that gates Match puts the skip
   inside the delayed return (`delayed this: return this to battlefield at
@@ -332,17 +294,8 @@ touch the most played cards come first.
   resolves.
 - **"If this ability has been activated four or more times this turn" counts
   every counted ability of the source.** It should count only that ability's
-  activations.
-- **An intervening "if" on a delayed trigger is compiled as an effect
-  condition.** Stolen Uniform's "When you lose control of that Equipment this
-  turn, if it's attached to a creature you control, unattach it" becomes an
-  `IfCondition` in the delayed ability's effects (the delayed builder sets
-  `condition: None`): the trigger goes on the stack when the Equipment isn't
-  attached to your creature and does nothing. It should not trigger. Same
-  outcome; only the trigger is visible.
-- **Thousand-Year Storm miscounts in an edge case.** The "cast before it this
-  turn" count has an edge case with spells cast while its trigger is on the
-  stack.
+  activations. `activated_once` keeps (ObjId, AbilityId) pairs, but the
+  condition's context has no ability id to filter by.
 
 ### Replacement and prevention
 
@@ -1182,6 +1135,11 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Targets
 
+- **`all Aura attached to target 1` after a variable target group takes
+  only the group's first target's Auras.** `AttachedTo::Target` names one
+  target; write `attached to them` (`AttachedTo::Targets`), as Silence the
+  Believers is written. The compiler should refuse the `target N` form for a
+  group.
 - **`except for artifact, land, or Phyrexian` with commas excepts only the
   first.** `destroy all other permanent except for artifact, land, or
   Phyrexian` gates Match ("except for artifacts, lands, and Phyrexians") but

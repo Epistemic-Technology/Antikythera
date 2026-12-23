@@ -42,6 +42,12 @@ impl CrewWay {
     }
 }
 
+/// The greatest X offered for a spell, an ability, suspend, or a face-up
+/// cost. No rule bounds X (CR 107.3); the bound keeps an X that every
+/// value would pay for from being tried without end (the search stops at
+/// the first X that can't be paid).
+const MAX_X_TRIED: u32 = 200;
+
 impl GameState {
     // ----- priority actions --------------------------------------------------------
 
@@ -2036,6 +2042,35 @@ impl GameState {
             CountExpr::Plus(k, inner) => return k.saturating_add(self.eval_count(inner, ctx)),
             CountExpr::Difference(k, inner) => {
                 return k.saturating_sub(self.eval_count(inner, ctx));
+            }
+            // "for each other Zombie that entered the battlefield under
+            // your control this turn" (Geralf, the Fleshwright): the
+            // filtered entered count less the triggering permanent, only
+            // while it still matches the filter (it may have stopped being
+            // a Zombie).
+            CountExpr::Less(1, inner)
+                if ctx.trigger_obj.is_some()
+                    && matches!(&**inner, CountExpr::Happened(tc)
+                        if tc.kind == crate::card::TurnEvent::Entered && tc.filter.is_some()) =>
+            {
+                let n = self.eval_count(inner, ctx);
+                let (Some(t), CountExpr::Happened(tc)) = (ctx.trigger_obj, &**inner) else {
+                    return n;
+                };
+                let f = tc.filter.as_deref().expect("a filter");
+                // As `turn_count` judges each entered permanent: as it is
+                // now, or as it last existed.
+                let counted = self.entered_this_turn.iter().any(|&(controller, id)| {
+                    id == t
+                        && match self.objects.get(id) {
+                            Some(_) => self.characteristics(id),
+                            None => self.lki.get(&id).map(|l| l.characteristics),
+                        }
+                        .is_some_and(|ch| {
+                            f.matches(id, controller, &ch, Some(ctx.source), Some(you))
+                        })
+                });
+                return if counted { n.saturating_sub(1) } else { n };
             }
             CountExpr::Less(k, inner) => return self.eval_count(inner, ctx).saturating_sub(*k),
             // A turn count of the target player's or the triggering
@@ -5408,6 +5443,45 @@ impl GameState {
         }
     }
 
+    /// Whether a delayed triggered ability about to trigger meets its
+    /// intervening "if" (`Condition::LeadingIf`, CR 603.4): its one
+    /// `IfCondition`, judged as the ability would judge it resolving now.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn delayed_if_holds(&self, t: &crate::state::PendingTrigger) -> bool {
+        let sa = &t.ability;
+        let AbilityDef::Triggered(tr) = self.pool.ability(sa.ability) else {
+            return true;
+        };
+        let (Some(crate::card::Condition::LeadingIf), [Effect::IfCondition(cond, _)]) =
+            (tr.condition, tr.effects.as_slice())
+        else {
+            return true;
+        };
+        let ctx = EffectCtx {
+            source: sa.source,
+            controller: t.controller,
+            targets: Vec::new(),
+            division: Vec::new(),
+            legal: Vec::new(),
+            trigger_obj: sa.trigger_obj,
+            trigger_player: sa.trigger_player,
+            trigger_amount: sa.trigger_amount,
+            trigger_other: None,
+            created: None,
+            created_tokens: SmallVec::new(),
+            revealed: Vec::new(),
+            x: 0,
+            did: true,
+            chosen: Chosen::None,
+            couldnt: 0,
+            counts: self.pool.counts_owner(sa.ability),
+            source_left: false,
+            echo_free: false,
+        };
+        self.if_condition_holds(&ctx, *cond)
+    }
+
     #[allow(clippy::too_many_lines)] // one arm per condition judged with targets
     fn if_condition_holds(&self, ctx: &EffectCtx, cond: u16) -> bool {
         let c = self.pool.condition(cond).clone();
@@ -6496,7 +6570,7 @@ impl GameState {
         p: PlayerId,
         cost: &crate::mana::ManaCost,
     ) -> Vec<Choice> {
-        const MAX_X: u32 = 30;
+        const MAX_X: u32 = MAX_X_TRIED;
         let ps = self.player(p);
         let sources = self.mana_sources(p);
         (1..=MAX_X)
@@ -6818,7 +6892,7 @@ impl GameState {
     /// face-down permanent ("Disguise {X}{3}{W}", Aurelia's Vindicator;
     /// CR 107.3, 702.168): 0 up to the most the mana pays.
     pub(super) fn face_up_x_options(&self, p: PlayerId, cost: &Cost) -> Vec<Choice> {
-        const MAX_X: u32 = 30;
+        const MAX_X: u32 = MAX_X_TRIED;
         let sources = self.special_sources(p, &cost.mana, false);
         let spend = Spend::Special(
             crate::card::SpendWays::of_cost(&cost.mana).with(crate::card::SpendWays::FACE_UP),
@@ -12378,7 +12452,7 @@ impl GameState {
     /// increasing order.
     #[allow(clippy::too_many_lines)] // one cap per kind of X cost
     pub(super) fn x_options(&self, spell: ObjId) -> Vec<Choice> {
-        const MAX_X: u32 = 30;
+        const MAX_X: u32 = MAX_X_TRIED;
         if matches!(
             self.objects[spell].alt,
             AltCast::Free
@@ -12532,7 +12606,13 @@ impl GameState {
                     .objects
                     .get(source)
                     .map_or(0, |o| o.counters(CounterKind::Loyalty));
-                max_x.min(n)
+                // Carth's additional [+1] nets against the -X (CR 606.4).
+                let add = if self.player_static_sources > 0 {
+                    u32::from(self.loyalty_cost_add(caster))
+                } else {
+                    0
+                };
+                max_x.min(n + add)
             }
             _ => max_x,
         };
@@ -12735,7 +12815,15 @@ impl GameState {
             )
         };
         let mut blocked = false;
-        (0..=max_x.min(MAX_X))
+        // A cost that a greater X makes cheaper ("costs {1} less for each
+        // creature tapped this way") is tried for every X up to the
+        // bound: no more than one per permanent beyond a plain bound.
+        let bound = if reduces {
+            MAX_X.min(30 + u32::try_from(self.battlefield.len()).unwrap_or(0))
+        } else {
+            MAX_X
+        };
+        (0..=max_x.min(bound))
             .filter(|x| {
                 if blocked {
                     return false;
@@ -12747,6 +12835,13 @@ impl GameState {
                 ok
             })
             .filter(|x| all_x.is_none_or(|n| *x == n))
+            // A ban by mana value judges the spell with its X (CR 202.3e,
+            // 601.2e; Sanctum Prelate).
+            .filter(|x| {
+                ability.is_some()
+                    || (self.player_static_sources == 0 && self.cast_bans.is_empty())
+                    || !self.spell_cant_be_cast_x(self.objects[spell].def, caster, *x)
+            })
             .filter(|x| x_specs.iter().all(|s| self.x_fits(caster, *s, spell, *x)))
             .filter(|x| totals.is_none_or(|t| *x > 0 && t & (1u64 << *x) != 0))
             .filter(|x| sac_mvs.is_none_or(|m| *x < 64 && m & (1u64 << *x) != 0))
@@ -13925,14 +14020,14 @@ impl GameState {
                 cycled = self.current_object(sa.source).map(|c| (c, card_def));
             }
         }
-        // Carth the Lion: "cost an additional [+1]" (CR 606.4): put on
-        // first, so a -N cost may use them.
-        if ab.is_loyalty() && self.player_static_sources > 0 {
-            let add = self.loyalty_cost_add(controller);
-            if add > 0 {
-                self.add_counters(sa.source, CounterKind::Loyalty, u32::from(add));
-            }
-        }
+        // Carth the Lion: "cost an additional [+1]" (CR 606.4): the total
+        // cost is netted before any counter moves (its ruling: [-2] with
+        // Carth removes one counter and puts none on).
+        let loyalty_add = if ab.is_loyalty() && self.player_static_sources > 0 {
+            i32::from(self.loyalty_cost_add(controller))
+        } else {
+            0
+        };
         self.pay_costs_recorded(obj, |s| {
             // "the tapped creature's power" (station, CR 702.184a).
             for c in tapped_paid {
@@ -13946,6 +14041,7 @@ impl GameState {
                 || ab.cost.remove_x
                 || ab.cost.sacrifice_any > 0
                 || ab.cost.loyalty_x
+                || loyalty_add != 0
                 || ab.cost.energy_x
                 || ab.cost.behold.as_ref().is_some_and(|b| b.x)
                 || ab.cost.exile_cards.as_ref().is_some_and(|g| g.x)
@@ -13968,6 +14064,7 @@ impl GameState {
                 if cost.loyalty_x {
                     cost.loyalty = -i32::try_from(s.x_of(obj)).unwrap_or(i32::MAX);
                 }
+                cost.loyalty = cost.loyalty.saturating_add(loyalty_add);
                 if cost.energy_x {
                     cost.energy_x = false;
                     cost.energy = cost.energy.saturating_add(s.x_of(obj));
@@ -25702,21 +25799,16 @@ impl GameState {
                 let p = ctx.controller;
                 let n = (*times).max(1);
                 let k = self.lands_could_produce(p, *whose, *basic, *gate);
-                // "any type": {C} when no color is possible (the choice
-                // offers colors only).
-                // No color bit (the low five), the colorless one (bit 5).
-                let colorless = *any_type && k.trailing_zeros() == 5;
-                if colorless {
-                    for _ in 0..n {
-                        self.player_mut(p).mana_pool.add(Mana::Colorless);
-                    }
-                    self.bump();
-                }
-                let options: Vec<Choice> = Color::ALL
+                // "any type": colorless too (CR 106.1b; bit 5), offered
+                // after the colors so the first option stays a color.
+                let mut options: Vec<Choice> = Color::ALL
                     .into_iter()
                     .filter(|c| k & (1 << (*c as u8)) != 0)
                     .map(Choice::Color)
                     .collect();
+                if *any_type && k & (1 << 5) != 0 {
+                    options.push(Choice::Colorless);
+                }
                 let c = match options.len() {
                     0 => None,
                     1 => Some(options[0].clone()),
@@ -25725,9 +25817,14 @@ impl GameState {
                         Some(options[i.min(n - 1)].clone())
                     }
                 };
-                if let Some(Choice::Color(c)) = c {
+                let mana = match c {
+                    Some(Choice::Color(c)) => Some(Mana::Colored(c)),
+                    Some(Choice::Colorless) => Some(Mana::Colorless),
+                    _ => None,
+                };
+                if let Some(mana) = mana {
                     for _ in 0..n {
-                        self.player_mut(p).mana_pool.add(Mana::Colored(c));
+                        self.player_mut(p).mana_pool.add(mana);
                     }
                     self.bump();
                 }

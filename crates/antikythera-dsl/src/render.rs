@@ -36676,6 +36676,7 @@ fn condition_text(c: Condition, ctx: &mut Ctx) -> String {
         ),
         Condition::Blitzed => "if its blitz cost was paid".to_string(),
         Condition::TributeNotPaid => "if tribute wasn't paid".to_string(),
+        Condition::LeadingIf => unreachable!("only a delayed ability's, printed as its effect"),
         Condition::Trains => format!(
             "if at least one other creature with power greater than {}'s power attacked",
             this_ref(ctx.card)

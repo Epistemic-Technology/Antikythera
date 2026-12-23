@@ -16250,6 +16250,13 @@ impl TriggerSpec {
 /// trigger and again on resolution.
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum Condition {
+    /// A delayed triggered ability whose effects are one `IfCondition`
+    /// printed right after the trigger ("At the beginning of the next end
+    /// step, if any of those cards remain exiled, ...", Glimpse the
+    /// Impossible; CR 603.4): that condition, judged with the ability's
+    /// context as it would trigger; on resolution the effect judges it
+    /// again.
+    LeadingIf,
     /// A triggered ability that works from the graveyard
     /// (`TriggeredAbility::from_graveyard`) and on the battlefield both:
     /// "At the beginning of your upkeep, if Firemane Angel is in your
