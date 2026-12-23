@@ -1,0 +1,94 @@
+# Modern cards from the zones, counts, copying, turn-structure and
+# continuous-effects backlog (push-5-a).
+
+scenario "Evil Twin destroys a creature with the name it copied" {
+  battlefield A: 2 "Island", 4 "Swamp"
+  battlefield B: "Grizzly Bears", "Serra Angel"
+  hand A: "Evil Twin"
+  turn 1 A: cast "Evil Twin"
+  turn 1 A: copy B "Grizzly Bears"
+  illegal turn 3 A: activate A "Grizzly Bears" ability 1 targeting "Serra Angel"
+  turn 3 A: activate A "Grizzly Bears" ability 1 targeting B "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Command the Dreadhorde deals the targets' total mana value to you and puts them onto the battlefield" {
+  battlefield A: 6 "Swamp"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Serra Angel", "Lightning Bolt"
+  hand A: "Command the Dreadhorde"
+  turn 1 A: cast "Command the Dreadhorde" targeting A "Grizzly Bears", B "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life A 13
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Serra Angel"
+  assert graveyard B contains "Lightning Bolt"
+  assert graveyard A contains "Command the Dreadhorde"
+}
+
+scenario "Command the Dreadhorde can't target an instant card" {
+  battlefield A: 6 "Swamp"
+  graveyard B: "Lightning Bolt"
+  hand A: "Command the Dreadhorde"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Command the Dreadhorde" targeting B "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Command the Dreadhorde"
+}
+
+scenario "Command the Dreadhorde with no targets deals no damage" {
+  battlefield A: 6 "Swamp"
+  hand A: "Command the Dreadhorde"
+  turn 1 A: cast "Command the Dreadhorde"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert graveyard A contains "Command the Dreadhorde"
+}
+
+scenario "Alrund counts cards in hand and foretold cards you own in exile" {
+  battlefield A: "Alrund, God of the Cosmos // Hakka, Whispering Raven", 4 "Island"
+  hand A: "Saw It Coming", "Struggle for Skemfar", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: foretell "Saw It Coming"
+  turn 1 A: foretell "Struggle for Skemfar"
+  run_to turn 1 begin_combat
+  assert power "Alrund, God of the Cosmos" 4
+  assert toughness "Alrund, God of the Cosmos" 4
+}
+
+scenario "Alrund doesn't count a card exiled without being foretold" {
+  battlefield A: "Alrund, God of the Cosmos // Hakka, Whispering Raven"
+  exile A: "Grizzly Bears", "Saw It Coming"
+  hand A: "Island"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  assert power "Alrund, God of the Cosmos" 2
+}
+
+scenario "Alrund puts the revealed cards of the chosen type into your hand and the rest on the bottom" {
+  battlefield A: "Alrund, God of the Cosmos // Hakka, Whispering Raven"
+  library A: "Grizzly Bears", "Island", "Plains", "Hill Giant"
+  start turn 1 A postcombat_main
+  turn 1 end A: choose "creature"
+  run_to turn 2 upkeep
+  assert hand A contains "Grizzly Bears"
+  assert hand A lacks "Island"
+  assert library A count 3
+}
+
+scenario "Hakka returns to its owner's hand and scries 2 after dealing combat damage" {
+  battlefield A: 2 "Island"
+  hand A: "Alrund, God of the Cosmos // Hakka, Whispering Raven"
+  library A: "Island", "Plains", "Forest", "Swamp", "Mountain"
+  turn 1 A: cast "Hakka, Whispering Raven"
+  turn 3 A: attack "Hakka, Whispering Raven"
+  turn 3 A: scry "Plains"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert battlefield A lacks "Hakka, Whispering Raven"
+  assert hand A contains "Alrund, God of the Cosmos"
+  assert library A count 4
+}

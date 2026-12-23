@@ -988,12 +988,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Alteration.
 - **A copy of an exiled card applied as the permanent transforms.** [1] Cards:
   Ludevic, Necrogenius // Olag, Ludevic's Hubris.
-- **Enter as a copy with an added ability that names the source.** [1] The
-  ability the copy gains names the creature by whatever name it now has.
-  Cards: Evil Twin (the granted "{U}{B}, {T}: Destroy target creature with
-  the same name as this creature" needs a same-name filter judged on the
-  copy's current name; `SameOf::Source` with a name compares the definition's
-  name, "Evil Twin").
 - **A copy until turned face down.** [1] A copy effect that ends when the
   permanent is turned face down. Cards: Vesuvan Shapeshifter.
 - **Token copies of graveyard cards.** [1] Cards: Grist, Voracious Larva //
@@ -1062,12 +1056,9 @@ open faults are in `KNOWN-ISSUES.md`.
   more, those permanents are 4/4 creatures"); Eerie Ultimatum
   (untargeted, "different names"); Rescue from the Underworld (the creature
   sacrificed as a cost returned later along with the target).
-- **Dig take shapes.** [3] New shapes of what a dig takes from the cards
+- **Dig take shapes.** [2] New shapes of what a dig takes from the cards
   looked at or revealed, and where the rest go. Cards: Eye of
-  Yawgmoth (the remaining cards exiled); Birthing Ritual; Alrund, God of the Cosmos // Hakka, Whispering Raven
-  (the dig is `choose card type then dig 2 reveal take all of chosen type
-  card rest bottom`, but there is no count of foretold cards you own in
-  exile).
+  Yawgmoth (the remaining cards exiled); Birthing Ritual.
 - **Reveal-until with a stopping condition taken from another object or a
   choice.** [4] Reveal cards from a library until a card that matches a chosen
   name or kind, or a bound taken from another object, is reached. Cards:
@@ -1801,9 +1792,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Piles.** [1] Cards or permanents separated into piles and a player
   choosing one: a player's permanents split into two piles with one
   sacrificed. Cards: Liliana of the Veil (two piles, one sacrificed).
-- **"Choose a card type".** [2] A chosen card type used by later effects,
-  including protection from it. Cards: Alrund, God of the Cosmos; Serra's
-  Emissary (protection from the chosen type).
 - **A guess.** [2] A player or an opponent guesses a hidden fact and the
   effect branches on whether the guess is right. Cards: Gollum, Scheming
   Guide; Liar's Pendulum (an opponent's guess).
@@ -1907,13 +1895,11 @@ open faults are in `KNOWN-ISSUES.md`.
   discarded by different players share a type); Atemsis, All-Seeing (different
   mana values among revealed cards); Equinox (an "if it ..." check on the
   spell to be countered).
-- **A total or count over the things an effect just handled.** [6] An amount
+- **A total or count over the things an effect just handled.** [5] An amount
   read from the objects the effect exiled, tapped, sacrificed, discarded,
   destroyed or targeted, or from the counters it removed. Cards: Stitcher
   Geralf; Catti-brie of Mithral Hall; Sensational Spider-Man; Bound //
-  Determined (the colors of the creature sacrificed this way); Command the
-  Dreadhorde (the total mana value of a group of permanent targets and a
-  group of graveyard-card targets, the life lost before the return); Builder's
+  Determined (the colors of the creature sacrificed this way); Builder's
   Bane (each player's own artifacts destroyed this way).
 - **"That spell's controller" and other recipients.** [4] *(wording)* The
   recipient of an effect is not printed as Oracle names it. Cards: Bonecrusher

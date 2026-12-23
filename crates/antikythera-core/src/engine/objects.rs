@@ -1661,10 +1661,24 @@ impl GameState {
     ) -> usize {
         let ps = self.player(you);
         let yard: &[ObjId] = if graveyard { &ps.graveyard } else { &[] };
+        // "each foretold card you own in exile" (CR 702.143a): what the
+        // card waits for, not a characteristic; the rest of the filter
+        // judges the card as it is in exile.
+        let unforetold;
+        let (f, foretold) = match f {
+            Some(g) if g.status.foretold => {
+                let mut h = g.clone();
+                h.status.foretold = false;
+                unforetold = h;
+                (Some(&unforetold), true)
+            }
+            _ => (f, false),
+        };
         ps.exile
             .iter()
             .chain(yard.iter())
             .filter(|id| self.objects[**id].kind != crate::state::ObjKind::Token)
+            .filter(|id| !foretold || self.objects[**id].alt == crate::state::AltCast::Foretold)
             .filter(|id| {
                 // "that are Oozes or are named Slime Against Humanity":
                 // a name is the source's.

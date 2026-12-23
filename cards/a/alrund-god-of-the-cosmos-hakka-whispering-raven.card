@@ -1,0 +1,16 @@
+card "Alrund, God of the Cosmos // Hakka, Whispering Raven" {
+  oracle_id 0a69c3dd-52a3-4ef6-b53f-b0780e0dc5f8
+  layout modal_dfc
+  cost {3}{U}{U}
+  type Legendary Creature — God
+  pt 1/1
+  static this: +1/+1 count each hand plus exile foretold card
+  triggered at beginning of your end step: choose card type then dig 2 reveal take all of chosen type card rest bottom
+  face "Hakka, Whispering Raven" {
+    cost {1}{U}
+    type Legendary Creature — Bird
+    pt 2/3
+    keywords flying
+    triggered whenever this deals combat damage to player: return this to owner's hand, then scry 2
+  }
+}

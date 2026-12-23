@@ -3958,6 +3958,7 @@ impl<'a> Ctx<'a> {
                 )
             }
             Recipient::ThoseCards(..) | Recipient::SameCards => "those cards".to_string(),
+            Recipient::ThemTargets(..) => "them".to_string(),
             // "if any of those cards remain exiled, put them into ...".
             Recipient::ThoseStillExiled => "them".to_string(),
             Recipient::SameCreatures
@@ -5831,6 +5832,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if f.status.face_down {
         words.push("face-down".to_string());
+    }
+    if f.status.foretold {
+        words.push("foretold".to_string());
     }
     if f.status.face_up {
         words.push("face-up".to_string());
@@ -9629,7 +9633,18 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
             // "except it's 1/1 and has toxic 1" (Kinzu of the Bleak Coven).
             has.push(format!("toxic {n}"));
         } else {
-            has.push(format!("\"{}\"", ability_text(about, a, &())));
+            let mut text = ability_text(about, a, &());
+            // "except it has \"{U}{B}, {T}: Destroy target creature with
+            // the same name as this creature.\"" (Evil Twin): the copy
+            // has the copied name (CR 707.2), so `named this` in its
+            // granted ability is the name it has now, not the card's.
+            if !x.own_name && std::ptr::eq(about, card) {
+                text = text.replace(
+                    &format!(" named {}", card.name),
+                    &format!(" with the same name as this {}", self_noun(card)),
+                );
+            }
+            has.push(format!("\"{text}\""));
         }
     }
     if !has.is_empty() {
@@ -10190,6 +10205,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         }
         | CountExpr::PowerOverBase => return "the difference".to_string(),
         CountExpr::BatchPower => return "the total power of those creatures".to_string(),
+        CountExpr::TargetsManaValue => return "the total mana value of those cards".to_string(),
         CountExpr::SourcePower => {
             return if each {
                 "for each power".to_string()
@@ -10512,6 +10528,26 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             (
                 "card with flashback you own in exile".to_string(),
                 "cards with flashback you own in exile".to_string(),
+            )
+        }
+        // "each foretold card you own in exile" (Alrund, God of the
+        // Cosmos).
+        CountExpr::CardsInExile {
+            filter: Some(f),
+            graveyard: false,
+            ..
+        } if *f
+            == Filter {
+                status: antikythera_core::card::StatusQuals {
+                    foretold: true,
+                    ..Default::default()
+                },
+                ..Filter::default()
+            } =>
+        {
+            (
+                "foretold card you own in exile".to_string(),
+                "foretold cards you own in exile".to_string(),
             )
         }
         CountExpr::CardsInExile {

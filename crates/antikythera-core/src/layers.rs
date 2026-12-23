@@ -2772,6 +2772,7 @@ fn per_count(
         | CountExpr::Votes(_)
         | CountExpr::BlockingIt { .. }
         | CountExpr::TargetManaValue(_)
+        | CountExpr::TargetsManaValue
         | CountExpr::AsCast(_)
         | CountExpr::CardManaValue
         | CountExpr::CardStat(_)

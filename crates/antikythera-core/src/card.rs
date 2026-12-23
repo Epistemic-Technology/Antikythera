@@ -2026,6 +2026,11 @@ pub struct StatusQuals {
     /// face-down permanent (CR 708.2).
     #[serde(default)]
     pub face_up: bool,
+    /// "foretold card you own in exile" (CR 702.143a, Alrund, God of the
+    /// Cosmos): a card in exile foretold and not yet cast. Judged only by
+    /// the count of cards you own in exile (`GameState::owned_in_exile`).
+    #[serde(default)]
+    pub foretold: bool,
     /// "creature with a morph ability" (CR 702.37; megamorph is morph,
     /// CR 702.37b, disguise isn't).
     pub morph: bool,
@@ -3697,6 +3702,11 @@ pub enum CountExpr {
     /// The `n`th target's mana value ("where X is its mana value"), last
     /// known information once it has left (CR 608.2h).
     TargetManaValue(usize),
+    /// The total mana value of every target that is still where it was
+    /// ("deals damage to you equal to the total mana value of those
+    /// cards", Command the Dreadhorde): a target that has left its zone
+    /// is a new object (CR 400.7) and counts nothing.
+    TargetsManaValue,
     /// The count judged as the spell was cast ("for each modified creature
     /// you controlled as you cast this spell", Lethal Exploit): the engine
     /// counts it as casting begins and keeps it as the spell's X
@@ -4583,6 +4593,7 @@ impl CountExpr {
             | CountExpr::Votes(_)
             | CountExpr::BlockingIt { .. }
             | CountExpr::TargetManaValue(_)
+            | CountExpr::TargetsManaValue
             | CountExpr::AsCast(_)
             | CountExpr::CardManaValue
             | CountExpr::CardStat(_)

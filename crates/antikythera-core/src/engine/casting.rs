@@ -2454,6 +2454,18 @@ impl GameState {
                     .map(|o| self.mana_value(o))
                     .sum();
             }
+            CountExpr::TargetsManaValue => {
+                // CR 202.3e: X in a card's mana cost is 0 off the stack.
+                return ctx
+                    .targets
+                    .iter()
+                    .filter_map(|t| match t {
+                        Target::Object(id) => self.objects.get(*id),
+                        _ => None,
+                    })
+                    .map(|o| self.mana_value(o))
+                    .sum();
+            }
             CountExpr::TargetManaValue(n) => {
                 let Some(Target::Object(id)) = ctx.targets.get(*n) else {
                     return 0;

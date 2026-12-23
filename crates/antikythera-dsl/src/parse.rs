@@ -13622,6 +13622,7 @@ impl P {
             return true;
         }
         if self.at_words(&["those", "targets"])
+            || self.at_words(&["them", "targets"])
             || self.at_words(&["the", "chosen", "targets"])
             || self.at_words(&["countered", "source"])
             || (self.at_words(&["the", "chosen", "target"])
@@ -29052,6 +29053,12 @@ impl P {
         if self.eat_words(&["total", "power", "those", "creatures"]) {
             return Ok(CountExpr::BatchPower);
         }
+        if self.eat_words(&["total", "mana", "value", "those", "targets"]) {
+            if self.targets.is_empty() {
+                return self.fail("`total mana value those targets` needs a target before it");
+            }
+            return Ok(CountExpr::TargetsManaValue);
+        }
         // `greatest mana value among the milled cards`.
         if self.at_words(&["greatest", "mana", "value", "among", "the"])
             && self.word_at(6).as_deref() == Some("cards")
@@ -30376,6 +30383,12 @@ impl P {
                 // flashback you own in exile" (Seize the Storm).
                 let mut f = Filter::default();
                 f.status.has_flashback = true;
+                Some(f)
+            } else if in_exile && self.eat_words(&["foretold", "card"]) {
+                // `exile foretold card`: "each foretold card you own in
+                // exile" (Alrund, God of the Cosmos; CR 702.143a).
+                let mut f = Filter::default();
+                f.status.foretold = true;
                 Some(f)
             } else if self.eat_word("card")
                 || self.at_stmt_end()
@@ -31824,6 +31837,12 @@ impl P {
                 return self.fail("`those cards` needs targets declared before it");
             }
             return Ok(Recipient::ThoseCards(0, self.targets.len()));
+        }
+        if self.eat_words(&["them", "targets"]) {
+            if self.targets.is_empty() {
+                return self.fail("`them targets` needs targets declared before it");
+            }
+            return Ok(Recipient::ThemTargets(0, self.targets.len()));
         }
         if self.eat_words(&["those", "targets"]) {
             if self.targets.is_empty() {
@@ -35101,6 +35120,10 @@ impl P {
                 // CR 708.2: "face-down creature".
                 "face-down" if !f.status.face_down => {
                     f.status.face_down = true;
+                    self.pos += 1;
+                }
+                "foretold" if !f.status.foretold => {
+                    f.status.foretold = true;
                     self.pos += 1;
                 }
                 "face-up" if !f.status.face_up => {

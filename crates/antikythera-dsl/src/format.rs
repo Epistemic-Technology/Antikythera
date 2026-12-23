@@ -729,6 +729,7 @@ impl Fmt {
             Recipient::SameExiledCards => "the exiled cards".to_string(),
             Recipient::SameExiledCard => "the exiled card".to_string(),
             Recipient::ThoseTargets(..) => "those targets".to_string(),
+            Recipient::ThemTargets(..) => "them targets".to_string(),
             Recipient::RandomTarget(..) => "one of them at random".to_string(),
             Recipient::ThoseTargetsWhere(_, g)
                 if self
@@ -8785,6 +8786,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::CardsInGraveyard(Some(f)) => format!("graveyard {}", card_filter(f)),
         CountExpr::SourcePower => "power".to_string(),
         CountExpr::BatchPower => "total power those creatures".to_string(),
+        CountExpr::TargetsManaValue => "total mana value those targets".to_string(),
         CountExpr::TargetStat { n, toughness, that } => format!(
             "{} of {}target {}",
             if *toughness { "toughness" } else { "power" },
@@ -8927,6 +8929,17 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
                         })
                 {
                     s.push_str(" card with flashback");
+                } else if !*graveyard
+                    && *f
+                        == (crate::ast::Filter {
+                            status: antikythera_core::card::StatusQuals {
+                                foretold: true,
+                                ..Default::default()
+                            },
+                            ..crate::ast::Filter::default()
+                        })
+                {
+                    s.push_str(" foretold card");
                 } else if f.types.is_empty() && f.any_types.is_empty() {
                     s.push_str(" thatare ");
                     s.push_str(&card_filter(f));
@@ -10026,6 +10039,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.face_down {
         words.push("face-down".to_string());
+    }
+    if f.status.foretold {
+        words.push("foretold".to_string());
     }
     if f.status.face_up {
         words.push("face-up".to_string());
