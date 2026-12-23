@@ -1,0 +1,361 @@
+# Modern cards from the keyword-mechanics backlog, second pass.
+
+# ----- Tallowisp: "an Aura card with enchant creature" -----
+
+scenario "Tallowisp: a Spirit spell finds an Aura with enchant creature" {
+  battlefield A: "Tallowisp", "Island"
+  hand A: "Spectral Sailor"
+  library A: "Wild Growth", "Pacifism", "Plains"
+  turn 1 A: cast "Spectral Sailor"
+  turn 1 A: accept "Tallowisp"
+  turn 1 A: choose "Pacifism"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Pacifism"
+  assert library A contains "Wild Growth"
+}
+
+scenario "Tallowisp: an Aura with enchant land isn't found" {
+  battlefield A: "Tallowisp", "Island"
+  hand A: "Spectral Sailor"
+  library A: "Wild Growth", "Plains"
+  turn 1 A: cast "Spectral Sailor"
+  turn 1 A: accept "Tallowisp"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A contains "Wild Growth"
+}
+
+# ----- One Ring to Rule Them All: the Ring-bearer's power, that player's graveyard -----
+
+scenario "One Ring to Rule Them All I: the Ring tempts you, then each player mills the Ring-bearer's power" {
+  battlefield A: 4 "Swamp", "Hill Giant"
+  hand A: "One Ring to Rule Them All"
+  library A: "Plains", "Plains", "Plains", "Plains", "Plains"
+  library B: "Forest", "Forest", "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "One Ring to Rule Them All"
+  run_to turn 1 postcombat_main
+  assert ring_bearer A "Hill Giant"
+  assert graveyard A count 3
+  assert graveyard B count 3
+}
+
+scenario "One Ring to Rule Them All I: no Ring-bearer, nothing milled" {
+  battlefield A: 4 "Swamp"
+  hand A: "One Ring to Rule Them All"
+  start turn 1 A precombat_main
+  turn 1 A: cast "One Ring to Rule Them All"
+  run_to turn 1 postcombat_main
+  assert tempted A 1
+  assert graveyard A count 0
+  assert graveyard B count 0
+}
+
+scenario "One Ring to Rule Them All II: destroy all nonlegendary creatures" {
+  battlefield A: "One Ring to Rule Them All" with 1 lore, "Isamaru, Hound of Konda", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 3 A untap
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Isamaru, Hound of Konda"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "One Ring to Rule Them All III: each opponent loses 1 life for each creature card in their graveyard" {
+  battlefield A: "One Ring to Rule Them All" with 2 lore
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  graveyard B: "Grizzly Bears", "Hill Giant", "Serra Angel", "Forest", "Lightning Bolt"
+  start turn 3 A untap
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert life A 20
+  assert graveyard A contains "One Ring to Rule Them All"
+}
+
+# ----- Goliath Hatchery: "its total toxic value" -----
+
+scenario "Goliath Hatchery: two 3/3 Beasts with toxic 1" {
+  battlefield A: 6 "Forest"
+  hand A: "Goliath Hatchery"
+  turn 1 A: cast "Goliath Hatchery"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Phyrexian Beast"
+  assert pt newest A "Phyrexian Beast" 3 3
+}
+
+scenario "Goliath Hatchery: corrupted, draw cards equal to the chosen creature's total toxic value" {
+  battlefield A: "Goliath Hatchery", "Bilious Skulldweller", "Grizzly Bears"
+  poison B: 3
+  library A: "Plains", "Plains", "Plains", "Plains"
+  start turn 3 A untap
+  turn 3 upkeep A: choose "Bilious Skulldweller"
+  run_to turn 3 postcombat_main
+  # One for the toxic 1, one for the draw step.
+  assert hand A count 2
+}
+
+scenario "Goliath Hatchery: a creature without toxic draws nothing" {
+  battlefield A: "Goliath Hatchery", "Bilious Skulldweller", "Grizzly Bears"
+  poison B: 3
+  library A: "Plains", "Plains", "Plains", "Plains"
+  start turn 3 A untap
+  turn 3 upkeep A: choose "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert hand A count 1
+}
+
+scenario "Goliath Hatchery: no trigger below three poison counters" {
+  battlefield A: "Goliath Hatchery", "Bilious Skulldweller"
+  poison B: 2
+  library A: "Plains", "Plains", "Plains", "Plains"
+  start turn 3 A untap
+  run_to turn 3 postcombat_main
+  assert hand A count 1
+}
+
+# ----- Keen-Eared Sentry: each opponent ventures once each turn -----
+
+scenario "Keen-Eared Sentry: an opponent's second venture this turn does nothing" {
+  battlefield A: "Keen-Eared Sentry"
+  battlefield B: 10 "Island", "Secret Door"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Secret Door"
+  turn 2 B: wait
+  turn 2 B: activate "Secret Door"
+  run_to turn 2 postcombat_main
+  assert dungeon B "Lost Mine of Phandelver" "Cave Entrance"
+}
+
+scenario "Keen-Eared Sentry: its controller ventures as often as they like" {
+  battlefield A: "Keen-Eared Sentry", 10 "Island", "Secret Door"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  run_to turn 1 postcombat_main
+  assert dungeon A "Lost Mine of Phandelver" "Goblin Lair"
+}
+
+scenario "Keen-Eared Sentry: an opponent may venture again next turn" {
+  battlefield A: "Keen-Eared Sentry"
+  battlefield B: 10 "Island", "Secret Door"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Secret Door"
+  turn 4 B: activate "Secret Door"
+  run_to turn 4 postcombat_main
+  assert dungeon B "Lost Mine of Phandelver" "Goblin Lair"
+}
+
+scenario "Keen-Eared Sentry: you have hexproof" {
+  battlefield A: "Keen-Eared Sentry"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 postcombat_main
+}
+
+# ----- Ellywick Tumblestrum: "If it's legendary", differently named dungeons -----
+
+scenario "Ellywick Tumblestrum +1: venture into the dungeon" {
+  battlefield A: "Ellywick Tumblestrum"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ellywick Tumblestrum" ability 1
+  run_to turn 1 postcombat_main
+  assert dungeon A "Lost Mine of Phandelver" "Cave Entrance"
+}
+
+scenario "Ellywick Tumblestrum -2: a legendary creature card gains 3 life" {
+  battlefield A: "Ellywick Tumblestrum"
+  library A: "Grizzly Bears", "Isamaru, Hound of Konda", "Forest", "Forest", "Forest", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ellywick Tumblestrum" ability 2
+  turn 1 A: choose "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Isamaru, Hound of Konda"
+  assert life A 23
+}
+
+scenario "Ellywick Tumblestrum -2: a nonlegendary creature card gains nothing" {
+  battlefield A: "Ellywick Tumblestrum"
+  library A: "Grizzly Bears", "Isamaru, Hound of Konda", "Forest", "Forest", "Forest", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ellywick Tumblestrum" ability 2
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert life A 20
+}
+
+scenario "Ellywick Tumblestrum emblem: trample and haste with no dungeon completed" {
+  battlefield A: "Ellywick Tumblestrum" with 7 loyalty, "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ellywick Tumblestrum" ability 3
+  run_to turn 1 postcombat_main
+  assert has "Grizzly Bears" trample
+  assert has "Grizzly Bears" haste
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "Ellywick Tumblestrum emblem: +2/+2 for a completed dungeon" {
+  battlefield A: 20 "Island", "Secret Door", "Ellywick Tumblestrum" with 7 loyalty, "Grizzly Bears"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Ellywick Tumblestrum" ability 3
+  run_to turn 1 postcombat_main
+  assert completed A 1
+  assert pt "Grizzly Bears" 4 4
+}
+
+# ----- Acererak the Archlich: "if you haven't completed Tomb of Annihilation" -----
+
+scenario "Acererak the Archlich: returns to hand and ventures" {
+  battlefield A: 3 "Swamp"
+  hand A: "Acererak the Archlich"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Acererak the Archlich"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Acererak the Archlich"
+  assert dungeon A "Lost Mine of Phandelver" "Cave Entrance"
+}
+
+scenario "Acererak the Archlich: a completed Lost Mine doesn't stop it" {
+  battlefield A: 23 "Island", "Secret Door"
+  battlefield A: 3 "Swamp"
+  hand A: "Acererak the Archlich"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: cast "Acererak the Archlich"
+  run_to turn 1 postcombat_main
+  assert completed A 1
+  assert hand A contains "Acererak the Archlich"
+}
+
+scenario "Acererak the Archlich: having completed Tomb of Annihilation, it stays" {
+  battlefield A: 24 "Island", 2 "Secret Door", 5 "Swamp"
+  hand A: "Forest", "Forest", "Acererak the Archlich"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: activate "Secret Door"
+  turn 1 A: wait
+  turn 1 A: cast "Acererak the Archlich"
+  run_to turn 1 postcombat_main
+  assert completed A 1
+  assert battlefield A contains "Acererak the Archlich"
+}
+
+scenario "Acererak the Archlich attacks: the opponent sacrifices a creature, no Zombie" {
+  battlefield A: "Acererak the Archlich"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Acererak the Archlich"
+  turn 1 B: choose "1"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A lacks "Zombie"
+}
+
+scenario "Acererak the Archlich attacks: the opponent keeps its creature, you get a Zombie" {
+  battlefield A: "Acererak the Archlich"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Acererak the Archlich"
+  turn 1 B: choose "3"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A contains 1 "Zombie"
+}
+
+scenario "Acererak the Archlich attacks: with no creature to sacrifice, you get a Zombie" {
+  battlefield A: "Acererak the Archlich"
+  turn 1 A: attack "Acererak the Archlich"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Zombie"
+}
+
+# ----- Takeno, Samurai General: "for each point of bushido it has" -----
+
+scenario "Takeno: each other Samurai gets +1/+1 for each point of bushido" {
+  battlefield A: "Takeno, Samurai General", "Samurai of the Pale Curtain", "Samurai Enforcers"
+  run_to turn 1 precombat_main
+  assert pt "Samurai of the Pale Curtain" 3 3
+  assert pt "Samurai Enforcers" 6 6
+  assert pt "Takeno, Samurai General" 3 3
+}
+
+scenario "Takeno: a Samurai whose pump isn't bushido gets nothing" {
+  battlefield A: "Takeno, Samurai General", "Jukai Trainee"
+  run_to turn 1 precombat_main
+  assert pt "Jukai Trainee" 2 2
+}
+
+scenario "Takeno: bushido still pumps as it blocks" {
+  battlefield A: "Takeno, Samurai General", "Samurai of the Pale Curtain"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Samurai of the Pale Curtain"
+  run_to turn 2 combat_damage
+  assert pt "Samurai of the Pale Curtain" 4 4
+}
+
+# ----- Falkenrath Gorger: granted madness -----
+
+scenario "Falkenrath Gorger: a discarded Vampire is cast for its mana cost" {
+  battlefield A: "Falkenrath Gorger", 2 "Mountain", "Swamp"
+  hand A: "Tormenting Voice", "Vampire Lacerator"
+  library A: 3 "Island"
+  turn 1 A: cast "Tormenting Voice" discarding "Vampire Lacerator"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Vampire Lacerator"
+}
+
+scenario "Falkenrath Gorger: a non-Vampire goes to the graveyard" {
+  battlefield A: "Falkenrath Gorger", 2 "Mountain", "Forest"
+  hand A: "Tormenting Voice", "Grizzly Bears"
+  library A: 3 "Island"
+  turn 1 A: cast "Tormenting Voice" discarding "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Falkenrath Gorger: only while it is on the battlefield" {
+  battlefield A: 2 "Mountain", "Swamp"
+  hand A: "Tormenting Voice", "Falkenrath Gorger", "Vampire Lacerator"
+  library A: 3 "Island"
+  turn 1 A: cast "Tormenting Voice" discarding "Vampire Lacerator"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Vampire Lacerator"
+}
+
+scenario "Falkenrath Gorger leaves before the madness trigger resolves: still cast" {
+  battlefield A: "Falkenrath Gorger", 3 "Mountain", "Swamp"
+  hand A: "Tormenting Voice", "Vampire Lacerator", "Lightning Bolt"
+  library A: 3 "Island"
+  turn 1 A: cast "Tormenting Voice" discarding "Vampire Lacerator"
+  turn 1 A: cast "Lightning Bolt" targeting "Falkenrath Gorger" in response to trigger "Vampire Lacerator"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Falkenrath Gorger"
+  assert battlefield A contains "Vampire Lacerator"
+}

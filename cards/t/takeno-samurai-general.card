@@ -1,0 +1,9 @@
+card "Takeno, Samurai General" {
+  oracle_id f995e0cc-b2bd-41c3-8c08-c8873312cebe
+  cost {5}{W}
+  type Legendary Creature — Human Samurai
+  pt 3/3
+  short_name "Takeno"
+  bushido 2
+  static each other Samurai creature you control: +1/+1 count each its bushido
+}

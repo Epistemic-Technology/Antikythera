@@ -5658,6 +5658,7 @@ impl GameState {
             self.eot_grants = self.lasting_grants;
             self.desig.last_active = Some(self.active_player);
             self.desig.sped = 0;
+            self.desig.ventured = 0;
             // CR 500.7: an extra turn comes directly after this one, the
             // most recently created first.
             // The turn order then goes on from the player whose regular

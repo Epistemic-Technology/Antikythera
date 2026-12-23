@@ -864,6 +864,7 @@ fn apply_layer(work: &mut Work<'_>, live: &mut [Live], from: usize, layer: Layer
                         | crate::card::CountExpr::ItsColors
                         | crate::card::CountExpr::ItsManaValue
                         | crate::card::CountExpr::ItsCounters(_)
+                        | crate::card::CountExpr::ItsBushido
                         | crate::card::CountExpr::ItsSymbols(_)
                         | crate::card::CountExpr::SharesTypeWithIt(_)),
                 } = part
@@ -2585,6 +2586,8 @@ fn per_count(
             .iter()
             .map(|id| state.mana_cost_of(&state.objects[*id]).devotion(*colors) as usize)
             .sum(),
+        // "for each differently named dungeon you've completed".
+        CountExpr::DungeonsCompletedNames => state.desig.completed_names(you).count_ones() as usize,
         CountExpr::OpponentsPoison => state
             .players_in_game()
             .filter(|p| *p != you)
@@ -2602,6 +2605,13 @@ fn per_count(
         CountExpr::ItsCounters(kind) => source
             .and_then(|s| state.objects.get(s))
             .map_or(0, |o| o.counters(*kind) as usize),
+        // "for each point of bushido it has": its abilities as layer 6
+        // left them.
+        CountExpr::ItsBushido => source.and_then(|s| work.index.get(&s)).map_or(0, |wi| {
+            state
+                .pool
+                .bushido_points(work.chars[*wi].abilities.iter().copied()) as usize
+        }),
         CountExpr::ItsSymbols(colors) => source
             .and_then(|s| state.objects.get(s))
             .map_or(0, |o| state.mana_cost_of(o).devotion(*colors) as usize),
@@ -2740,6 +2750,9 @@ fn per_count(
         | CountExpr::TriggerPtDifference
         | CountExpr::PowerOverBase
         | CountExpr::ChosenPowerDifference
+        | CountExpr::ChosenToxic
+        | CountExpr::RingBearerPower
+        | CountExpr::TheirGraveyard(_)
         | CountExpr::CoinsHeads
         | CountExpr::X
         | CountExpr::TargetPlayerCards { .. }

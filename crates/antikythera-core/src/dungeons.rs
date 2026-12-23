@@ -15,6 +15,15 @@ use crate::card::{
 };
 use crate::mana::Color;
 
+/// The dungeon cards' names, in the order `add_dungeons` adds them: a
+/// dungeon's index here is its bit in `Designations::completed_names`.
+pub const DUNGEON_NAMES: [&str; 4] = [
+    "Lost Mine of Phandelver",
+    "Dungeon of the Mad Mage",
+    "Tomb of Annihilation",
+    "Undercity",
+];
+
 fn ability(targets: Vec<TargetSpec>, effects: Vec<Effect>) -> AbilityDef {
     AbilityDef::Triggered(TriggeredAbility {
         limit: crate::card::TurnLimit::None,

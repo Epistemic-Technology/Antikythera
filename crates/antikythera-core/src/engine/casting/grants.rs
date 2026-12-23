@@ -391,7 +391,8 @@ impl GameState {
                 let (Some(o), Some(zone), Some(c), Some(mv)) = (o, zone, chars.as_ref(), mv) else {
                     return false;
                 };
-                g.zone == zone
+                (g.zone == zone
+                    || matches!(g.grant, GrantedWay::Madness) && zone != Zone::Battlefield)
                     && (g.players || o.owner == *who)
                     && g.cards.matches(card, o.owner, c, Some(*src), Some(*who))
                     && g.cards
@@ -452,6 +453,15 @@ impl GameState {
             _ => None,
         })
         .and_then(GrantCost::fixed)
+    }
+
+    /// Whether a grant gives `card` madness for its mana cost (CR
+    /// 702.35a; Falkenrath Gorger).
+    pub(in crate::engine) fn granted_madness(&self, card: ObjId) -> bool {
+        self.card_grants_live()
+            && self
+                .grants_of(card)
+                .any(|g| matches!(g, GrantedWay::Madness))
     }
 
     /// The miracle cost a grant gives `card` (CR 702.94a).

@@ -410,6 +410,18 @@ impl GameState {
     /// CR 701.49: `p` ventures into the dungeon (`undercity`: into
     /// Undercity, CR 701.49d).
     pub(super) fn venture(&mut self, p: PlayerId, undercity: bool) {
+        // "Each opponent can't venture into the dungeon more than once each
+        // turn." (Keen-Eared Sentry).
+        // Ventures earlier this turn count, the Sentry here then or not.
+        if self.desig.ventured & Self::bit(p) != 0
+            && self.player_static_sources > 0
+            && self
+                .player_statics()
+                .any(|(q, k)| q != p && k == crate::card::PlayerStaticKind::OpponentsVentureOnce)
+        {
+            return;
+        }
+        self.desig.ventured |= Self::bit(p);
         let Some(m) = self.desig.dungeon(p) else {
             self.enter_dungeon(p, undercity);
             return;
@@ -497,6 +509,12 @@ impl GameState {
         // for room abilities still on the stack to name their source.
         let def = self.objects[m.obj].def;
         self.desig.completed[i] = self.desig.completed[i].saturating_add(1);
+        if let Some(k) = crate::dungeons::DUNGEON_NAMES
+            .iter()
+            .position(|n| *n == self.pool.get(def).name)
+        {
+            self.desig.completed_names[i] |= 1 << k;
+        }
         self.cbump();
         self.emit(Event::CompletedDungeon {
             player: p,

@@ -3507,12 +3507,22 @@ impl GameState {
         }
         // CR 702.35a: a card with madness is discarded into exile, and its
         // trigger lets its owner cast it for the madness cost.
-        if self.pool.get(self.objects[card].def).madness.is_some() {
+        let granted = self.pool.card_grants && self.granted_madness(card);
+        if granted || self.pool.get(self.objects[card].def).madness.is_some() {
             let new = self.move_object(card, Zone::Exile, true);
             if let Some(o) = self.objects.get_mut(new)
                 && o.zone == Zone::Exile
             {
                 o.alt = AltCast::MadnessExiled;
+                if granted {
+                    self.exile_casts
+                        .get_or_insert_with(Box::default)
+                        .madness_granted
+                        .push(new);
+                }
+                let Some(o) = self.objects.get_mut(new) else {
+                    return;
+                };
                 let def = o.def;
                 let ability = self.pool.builtin(crate::card::Builtin::Madness);
                 self.queue_builtin(p, ability, new, def);

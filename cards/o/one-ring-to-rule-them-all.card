@@ -1,0 +1,8 @@
+card "One Ring to Rule Them All" {
+  oracle_id c75add5e-4e9d-4c68-a8ad-b878b1dbc0a4
+  cost {2}{B}{B}
+  type Enchantment — Saga
+  triggered chapter 1: the ring tempts you, then each player mills count equal ring-bearer power cards
+  triggered chapter 2: destroy each nonlegendary creature
+  triggered chapter 3: each opponent loses count each their graveyard creature life
+}
