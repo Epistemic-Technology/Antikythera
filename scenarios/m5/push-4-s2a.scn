@@ -152,3 +152,15 @@ scenario "pixie guide: the ignored roll triggers nothing" {
   run_to turn 1 end
   assert life B 19
 }
+
+# CR 107.3: no rule bounds X. With 33 Plains, Secure the Wastes ({X}{W}) is
+# cast with X = 32.
+scenario "secure the wastes with x 32" {
+  battlefield A: 33 "Plains"
+  hand A: "Secure the Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Secure the Wastes" x 32
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 32 "Warrior"
+}
+

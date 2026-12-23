@@ -42,6 +42,12 @@ impl CrewWay {
     }
 }
 
+/// The greatest X offered for a spell, an ability, suspend, or a face-up
+/// cost. No rule bounds X (CR 107.3); the bound keeps an X that every
+/// value would pay for from being tried without end (the search stops at
+/// the first X that can't be paid).
+const MAX_X_TRIED: u32 = 200;
+
 impl GameState {
     // ----- priority actions --------------------------------------------------------
 
@@ -6485,7 +6491,7 @@ impl GameState {
         p: PlayerId,
         cost: &crate::mana::ManaCost,
     ) -> Vec<Choice> {
-        const MAX_X: u32 = 30;
+        const MAX_X: u32 = MAX_X_TRIED;
         let ps = self.player(p);
         let sources = self.mana_sources(p);
         (1..=MAX_X)
@@ -6807,7 +6813,7 @@ impl GameState {
     /// face-down permanent ("Disguise {X}{3}{W}", Aurelia's Vindicator;
     /// CR 107.3, 702.168): 0 up to the most the mana pays.
     pub(super) fn face_up_x_options(&self, p: PlayerId, cost: &Cost) -> Vec<Choice> {
-        const MAX_X: u32 = 30;
+        const MAX_X: u32 = MAX_X_TRIED;
         let sources = self.special_sources(p, &cost.mana, false);
         let spend = Spend::Special(
             crate::card::SpendWays::of_cost(&cost.mana).with(crate::card::SpendWays::FACE_UP),
@@ -12305,7 +12311,7 @@ impl GameState {
     /// increasing order.
     #[allow(clippy::too_many_lines)] // one cap per kind of X cost
     pub(super) fn x_options(&self, spell: ObjId) -> Vec<Choice> {
-        const MAX_X: u32 = 30;
+        const MAX_X: u32 = MAX_X_TRIED;
         if matches!(
             self.objects[spell].alt,
             AltCast::Free
@@ -12670,7 +12676,15 @@ impl GameState {
             )
         };
         let mut blocked = false;
-        (0..=max_x.min(MAX_X))
+        // A cost that a greater X makes cheaper ("costs {1} less for each
+        // creature tapped this way") is tried for every X up to the
+        // bound: no more than one per permanent beyond a plain bound.
+        let bound = if reduces {
+            MAX_X.min(30 + u32::try_from(self.battlefield.len()).unwrap_or(0))
+        } else {
+            MAX_X
+        };
+        (0..=max_x.min(bound))
             .filter(|x| {
                 if blocked {
                     return false;

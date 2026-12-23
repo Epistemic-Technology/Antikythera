@@ -15,7 +15,7 @@ SpendOnlyManaProducedByTest.castMyrSuperion	engine	Myr Superion can't be cast wi
 MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	engine	Two permissions for the top card of the library: only one is used
 RoomCardTest.testSakashimaCopiesRoomCard	engine	A copy of a Room enters with a door unlocked
 CloneTest.testCloningFaceDownCreature	engine	A copy of a face-down creature counts as face down
-TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	engine	X is capped at 30
+TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 BruenorBattlehammerTest.testHauberk	engine	Bruenor Battlehammer's free equip waives only the mana
 MuragandaPetroglyphsTest.cipherTest	engine	"Creatures with no abilities" is misjudged
 MuragandaPetroglyphsTest.grantAbilitiesTest	engine	"Creatures with no abilities" is misjudged
