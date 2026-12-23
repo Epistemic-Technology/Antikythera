@@ -2669,6 +2669,17 @@ impl GameState {
                             _ => true,
                         });
                     }
+                    // CR 508.1d, 508.1h: only targets whose taxes can be
+                    // paid, the attackers still to choose attacking what
+                    // costs least.
+                    if self.attack_rule_sources > 0 && options.len() > 1 {
+                        self.affordable_attack_targets(
+                            attacker,
+                            &chosen,
+                            &remaining[1..],
+                            &mut options,
+                        );
+                    }
                     return StepResult::Decision(Decision {
                         player,
                         kind: DecisionKind::ChooseAttackTarget { attacker },

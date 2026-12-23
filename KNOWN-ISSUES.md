@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 134 |
-| 3. The engine chooses for the player | 18 |
+| 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
@@ -801,9 +801,6 @@ hand first.
 
 ### Combat
 
-- **Attack and block taxes are paid automatically.** Propaganda, Ghostly
-  Prison: a declaration is offered when each attacker could be paid for at its
-  cheapest target, and the cost is then paid without asking.
 
 ### Counters and tokens
 

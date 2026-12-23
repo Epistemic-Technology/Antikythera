@@ -108,3 +108,56 @@ scenario "Nykthos pays {B}{B} with devotion to black, {2} from Mountains" {
   assert life A 18
   assert tapped "Nykthos, Shrine to Nyx"
 }
+
+# CR 508.1h, 509.1g: the player activates mana abilities to pay an
+# attack or block tax, so chooses which permanents tap for it. One
+# `choose` per mana names the permanent (in the declare attackers or
+# blockers step); unscripted, the engine's payment.
+scenario "Ghostly Prison: the attacker chooses the lands that pay the tax" {
+  battlefield A: "Grizzly Bears", "Island", 2 "Mountain"
+  battlefield B: "Ghostly Prison"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped "Island"
+}
+
+scenario "Ghostly Prison: unscripted, the engine pays the tax" {
+  battlefield A: "Grizzly Bears", "Island", 2 "Mountain"
+  battlefield B: "Ghostly Prison"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Island"
+}
+
+scenario "Archangel of Tithes: the blocker chooses the land that pays the block tax" {
+  battlefield A: "Archangel of Tithes"
+  battlefield B: "Wall of Air", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Archangel of Tithes"
+  turn 1 B: block "Archangel of Tithes" with "Wall of Air"
+  turn 1 B: choose "Plains"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped "Island"
+  assert tapped "Plains"
+}
+
+# CR 508.1d, 508.1h: a declaration whose taxes can't be paid isn't
+# legal. Once one attacker attacks the player, the other can't too with
+# the mana left; that target isn't offered, and it attacks Jace.
+scenario "Ghostly Prison: an attack target whose tax can't be paid isn't offered" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 2 "Mountain"
+  battlefield B: "Ghostly Prison", "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at player B
+  illegal turn 1 A: attack "Hill Giant" at player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Jace Beleren"
+}

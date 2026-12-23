@@ -16111,6 +16111,77 @@ impl GameState {
         self.this_way = outer;
     }
 
+    /// Pay `generic` mana for a combat tax (CR 508.1h, 509.1g): the
+    /// player activates mana abilities for it, so chooses the permanents
+    /// tapped, one mana at a time (`DecisionKind::ChooseCard`), each pick
+    /// one that leaves the rest payable, the engine's own pick first.
+    /// Nothing is asked where the candidates are alike (all Plains) or the
+    /// payment needs more than tapping lands for one mana each; the rest
+    /// is paid as `pay` would.
+    pub(super) fn pay_tax_chosen(&mut self, p: PlayerId, generic: u32) {
+        if generic == 0 {
+            return;
+        }
+        let req_of = |n: u32| ManaRequirement {
+            generic: n,
+            ..Default::default()
+        };
+        loop {
+            let ps = self.player(p);
+            let (pool, life) = (ps.mana_pool, ps.life);
+            if pool.total() >= generic {
+                break;
+            }
+            let req = req_of(generic);
+            let mut sources = self.mana_sources(p);
+            if self.restricted_mana_possible()
+                && let Some(all) = self.with_restricted(p, &sources, cost_spend(&req))
+            {
+                sources = all;
+            }
+            let Some((plan, _, _)) = resolve_payment(&sources, &pool, &req, life) else {
+                break;
+            };
+            let Some(&(first, _)) = plan.first() else {
+                break;
+            };
+            let plain = |id: ObjId| pool_unit_index(id).is_none() && act_unit(id).is_none();
+            if !plain(first) {
+                break;
+            }
+            let one = req_of(generic - 1);
+            let mut cands: Vec<ObjId> = vec![first];
+            for &(id, _) in &sources {
+                if !cands.contains(&id)
+                    && plain(id)
+                    && payment_plan_from(&without(&sources, &[id]), &pool, &one, life).is_some()
+                {
+                    cands.push(id);
+                }
+            }
+            if cands.len() < 2 || self.interchangeable(&cands) {
+                break;
+            }
+            let options: Vec<Choice> = cands
+                .iter()
+                .map(|c| Choice::Target(Target::Object(*c)))
+                .collect();
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+            let c = cands[k.min(cands.len() - 1)];
+            let Some(&(_, made)) = sources.iter().find(|(s, _)| *s == c) else {
+                break;
+            };
+            let mana = if made == Mana::Any {
+                Mana::Colorless
+            } else {
+                made
+            };
+            let one_tap: Sources = smallvec::smallvec![(c, mana)];
+            self.tap_for_plan(p, &one_tap);
+        }
+        self.pay(p, &req_of(generic));
+    }
+
     pub(super) fn pay(&mut self, p: PlayerId, req: &ManaRequirement) {
         let mut sources = self.mana_sources(p);
         if self.restricted_mana_possible()

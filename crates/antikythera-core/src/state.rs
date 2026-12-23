@@ -6793,6 +6793,15 @@ impl GameState {
                     self.flow,
                     Flow::DeclareAttackers { .. } | Flow::AttackTargets { .. }
                 ))
+            // Which permanents tap for an attack or block tax is asked as
+            // it is paid (CR 508.1h, 509.1g).
+            || (self.attack_rule_sources > 0
+                && matches!(
+                    self.flow,
+                    Flow::DeclareAttackers { .. }
+                        | Flow::AttackTargets { .. }
+                        | Flow::DeclareBlockers { .. }
+                ))
             // Nephalia Academy asks as a discard happens.
             || self.discard_top_cards > 0
             // A cost of several permanents of the player's choice asks
