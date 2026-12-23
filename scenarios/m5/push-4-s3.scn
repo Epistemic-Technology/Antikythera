@@ -1,0 +1,35 @@
+# The engine chooses for the player (KNOWN-ISSUES.md section 3): choices
+# the rules give a player, asked.
+
+# Innocent Traveler: "any opponent may sacrifice a creature. If no one
+# does, transform Innocent Traveler."
+scenario "Innocent Traveler: the opponent may decline the sacrifice" {
+  battlefield A: "Innocent Traveler"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A untap
+  turn 3 upkeep B: decline "Innocent Traveler"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Malicious Invader"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Innocent Traveler: the opponent sacrifices, and it stays" {
+  battlefield A: "Innocent Traveler"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A untap
+  turn 3 upkeep B: accept "Innocent Traveler"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Innocent Traveler"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# Glorious Protector: "you may exile any number of non-Angel creatures you
+# control": with one candidate, none may still be chosen.
+scenario "Glorious Protector: one candidate, none exiled" {
+  battlefield A: 4 "Plains", "Grizzly Bears", "Serra Angel"
+  hand A: "Glorious Protector"
+  turn 1 A: cast "Glorious Protector"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}

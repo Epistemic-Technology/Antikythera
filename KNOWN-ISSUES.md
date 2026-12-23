@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 189 |
-| 3. The engine chooses for the player | 52 |
+| 3. The engine chooses for the player | 50 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -1077,19 +1077,12 @@ hand first.
 - **A bare `pay {..}` outside `you may` is paid automatically whenever the
   player can.** The Pacts ("pay {2}{B}. If you don't, you lose the game"): the
   player is never asked (`Effect::Pay` outside `YouMay`).
-- **A chosen act with one candidate takes it without asking.** The engine
-  makes the pick when only one candidate exists; `any number ... chosen` with
-  one candidate takes it without offering zero (Glorious Protector exiles the
-  only candidate).
 - **"Sacrifice any number" as a trigger's effect sacrifices every matching
   permanent.** Malevolent Witchkite: the player should choose how many and
   which.
 - **"Suspect one of the other creatures" suspects the first creature of the
   batch.** `TriggeringOneOfOthers` compiles to the triggering object, not the
   player's choice. Frantic Scapegoat.
-- **Innocent Traveler // Malicious Invader: the opponent can't decline the
-  sacrifice.** The sacrifice is taken with no choice, so the +2/+0 branch is
-  never reached and has no scenario.
 
 ## 4. Multiplayer only
 
