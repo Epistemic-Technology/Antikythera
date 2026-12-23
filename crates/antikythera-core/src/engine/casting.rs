@@ -23185,6 +23185,75 @@ impl GameState {
         }
     }
 
+    /// `Effect::RevealEachUnlessLife` (Sword-Point Diplomacy). The cards
+    /// go by library order, not an order the controller chooses (its
+    /// ruling).
+    #[cold]
+    #[inline(never)]
+    fn reveal_each_unless_life(&mut self, ctx: &mut EffectCtx, count: u8, life: u8) {
+        let p = ctx.controller;
+        let def = self
+            .objects
+            .get(ctx.source)
+            .map(|o| o.def)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+            .expect("a resolving spell or its last known information exists");
+        let top: Vec<ObjId> = self
+            .player(p)
+            .library
+            .iter()
+            .rev()
+            .take(usize::from(count))
+            .copied()
+            .collect();
+        for &id in &top {
+            let d = self.objects[id].def;
+            self.emit(Event::Revealed { obj: id, def: d });
+        }
+        let life_n = i32::from(life);
+        let mut rest = Vec::new();
+        for id in top {
+            let mut opp = self.next_player(p);
+            let mut paid = false;
+            for _ in 1..self.num_players() {
+                if self.player(opp).lost.is_none() && self.payable_life(opp) >= life_n {
+                    let options = vec![Choice::Accept, Choice::Decline];
+                    let labels = vec![format!("pay {life_n} life"), String::new()];
+                    let k = self.choose_mid_labeled(
+                        opp,
+                        DecisionKind::PayOrCounter { def },
+                        options,
+                        labels,
+                    );
+                    if k == 0 {
+                        self.pay_life(opp, life_n);
+                        paid = true;
+                        break;
+                    }
+                }
+                opp = self.next_player(opp);
+            }
+            if paid {
+                rest.push(id);
+            } else if self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Library)
+            {
+                self.move_object(id, Zone::Hand, false);
+            }
+        }
+        for id in rest {
+            if self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Library)
+            {
+                self.move_object(id, Zone::Exile, false);
+            }
+        }
+    }
+
     /// Throne of the Dead Three: "Reveal the top ten cards of your
     /// library. Put a creature card from among them onto the battlefield
     /// with three +1/+1 counters on it. ... Then shuffle."
@@ -27934,6 +28003,9 @@ impl GameState {
                 }
             }
             // Fall.
+            Effect::RevealEachUnlessLife { count, life } => {
+                self.reveal_each_unless_life(ctx, *count, *life);
+            }
             Effect::RevealRandomDiscardNonland { who, count } => {
                 for t in self.recipients(ctx, *who) {
                     let Target::Player(p) = t else {

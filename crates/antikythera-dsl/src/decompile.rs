@@ -2608,6 +2608,10 @@ impl Decompiler<'_> {
                 look: *look,
                 exile: *exile,
             },
+            CoreEffect::RevealEachUnlessLife { count, life } => Effect::RevealEachUnlessLife {
+                count: *count,
+                life: *life,
+            },
             CoreEffect::RevealRandomDiscardNonland { who, count } => {
                 Effect::RevealRandomDiscardNonland {
                     who: r(*who),

@@ -8076,6 +8076,12 @@ impl Compiler<'_> {
                 look: *look,
                 exile: *exile,
             }),
+            Effect::RevealEachUnlessLife { count, life } => {
+                out.push(CoreEffect::RevealEachUnlessLife {
+                    count: *count,
+                    life: *life,
+                });
+            }
             Effect::RevealRandomDiscardNonland { who, count } => {
                 out.push(CoreEffect::RevealRandomDiscardNonland {
                     who: r(*who),

@@ -1,0 +1,6 @@
+card "Sword-Point Diplomacy" {
+  oracle_id ac5585ce-2959-4eaf-af56-5dca8cdfb2d6
+  cost {2}{B}
+  type Sorcery
+  spell: reveal top 3 cards each to hand unless any opponent pays 3 life then exile rest
+}

@@ -1945,7 +1945,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Cemetery Illuminator; Resplendent
   Marshal (a creature
   type shared with a card exiled this way, not linked); Mirror Box; Braids,
-  Arisen Nightmare; Spirit-Sister's Call.
+  Arisen Nightmare (a permanent sharing a card type with the one sacrificed,
+  and "For each opponent who doesn't, that player loses 2 life and you draw a
+  card", a per-opponent follow-up the language lacks); Spirit-Sister's Call.
 - **Counts of this turn's tallies.** [13] An amount counted over what has
   happened this turn that the engine does not track: damage dealt to
   opponents; opponents dealt damage; spells your opponents cast; tokens you
@@ -2021,9 +2023,8 @@ open faults are in `KNOWN-ISSUES.md`.
   earlier events that the engine does not record. Cards: Mindstorm Crown ("no
   cards in hand at the beginning of this turn"); Yidaro, Wandering Monster ("cycled a
   card named X N or more times this game").
-- **Per-object "unless that player pays".** [2] A payment asked once for each
-  object the effect would handle. Cards: Cut the Tethers; Sword-Point
-  Diplomacy.
+- **Per-object "unless that player pays".** [1] A payment asked once for each
+  object the effect would handle. Cards: Cut the Tethers.
 - **Untapping chosen permanents and tapping the others.** [1] Untapping the
   chosen permanents you control and tapping the rest. Cards: Teferi, Who Slows
   the Sunset.

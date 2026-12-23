@@ -21296,6 +21296,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             count_words(Num::N(u32::from(*exile)), "one")
         )),
         // Fall.
+        Effect::RevealEachUnlessLife { count, life } => Clause::imperative(format!(
+            "reveal the top {} cards of your library. For each of those cards, put that card into your hand unless any opponent pays {life} life. Then exile the rest",
+            number_word(u32::from(*count))
+        )),
         Effect::RevealRandomDiscardNonland { who, count } => {
             let s = ctx.subj(*who);
             let v = ctx.verb(*who, "reveals", "reveal");

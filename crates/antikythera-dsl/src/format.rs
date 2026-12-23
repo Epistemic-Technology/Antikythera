@@ -5118,6 +5118,9 @@ impl Fmt {
             Effect::LookExileRandom { look, exile } => {
                 format!("look at top {look} exile {exile} at random rest top")
             }
+            Effect::RevealEachUnlessLife { count, life } => format!(
+                "reveal top {count} cards each to hand unless any opponent pays {life} life then exile rest"
+            ),
             Effect::RevealRandomDiscardNonland { who, count } => format!(
                 "{} reveals {count} cards at random from hand then discards nonland",
                 self.recipient(*who, t)

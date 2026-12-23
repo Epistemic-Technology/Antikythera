@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 185 |
-| 3. The engine chooses for the player | 48 |
+| 3. The engine chooses for the player | 49 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -1022,6 +1022,10 @@ hand first.
 
 ### Choices and prompts
 
+- **Sword-Point Diplomacy's cards are offered in library order.** The
+  opponents decide whether to pay 3 life card by card from the top
+  (`reveal_each_unless_life`); its ruling lets the caster choose the order
+  in which the revealed cards are offered.
 - **A dig by type asks which type a multi-type card counts as with numbers
   only.** Portent of Calamity and Sanar, Innovative First-Year offer "mode 1;
   mode 2" (`DecisionKind::ChooseOption`, `Mode(i)` indexing the card's types

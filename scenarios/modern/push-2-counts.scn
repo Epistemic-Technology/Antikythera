@@ -310,3 +310,36 @@ scenario "Alpha Brawl: the target hits each other creature, then each hits back"
   assert damage "Craw Wurm" 3
   assert battlefield A contains "Raging Goblin"
 }
+
+# Sword-Point Diplomacy: card by card from the top, the opponent may pay 3
+# life to keep it from your hand; the cards paid for are exiled.
+
+scenario "Sword-Point Diplomacy: the opponent pays for one card of three" {
+  battlefield A: 3 "Swamp"
+  hand A: "Sword-Point Diplomacy"
+  library A: "Grizzly Bears", "Hill Giant", "Craw Wurm", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sword-Point Diplomacy"
+  turn 1 B: accept "Sword-Point Diplomacy"
+  turn 1 B: decline "Sword-Point Diplomacy"
+  turn 1 B: decline "Sword-Point Diplomacy"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Craw Wurm"
+}
+
+scenario "Sword-Point Diplomacy: an opponent with too little life can't pay" {
+  battlefield A: 3 "Swamp"
+  hand A: "Sword-Point Diplomacy"
+  library A: "Grizzly Bears", "Hill Giant", "Craw Wurm", 3 "Island"
+  life B 2
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sword-Point Diplomacy"
+  run_to turn 1 postcombat_main
+  assert life B 2
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Craw Wurm"
+}

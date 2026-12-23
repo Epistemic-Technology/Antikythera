@@ -10437,6 +10437,12 @@ pub enum Effect {
         who: Recipient,
         count: u8,
     },
+    /// `reveal top 3 cards each to hand unless any opponent pays 3 life
+    /// then exile rest` (Sword-Point Diplomacy).
+    RevealEachUnlessLife {
+        count: u8,
+        life: u8,
+    },
     /// `if you win the flip, <sentence>`, after `flip coin`.
     IfWonFlip(Vec<Sentence>),
     /// `if you lose the flip, <sentence>`, after `flip coin` (Goblin

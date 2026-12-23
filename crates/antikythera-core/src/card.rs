@@ -8381,6 +8381,15 @@ pub enum Effect {
         who: Recipient,
         count: u8,
     },
+    /// "Reveal the top three cards of your library. For each of those
+    /// cards, put that card into your hand unless any opponent pays 3
+    /// life. Then exile the rest." (Sword-Point Diplomacy): all are
+    /// revealed first; then, card by card from the top, each opponent in
+    /// turn order may pay `life` life until one does.
+    RevealEachUnlessLife {
+        count: u8,
+        life: u8,
+    },
     /// "Clash with an opponent. If you win, ..." (CR 701.23): the
     /// controller and an opponent each reveal the top card of their
     /// library and put it on the top or bottom; the controller wins if
@@ -11510,6 +11519,7 @@ impl Effect {
                 | Effect::ForEachCouldnt(_)
                 | Effect::Repeat { .. }
                 | Effect::RepeatProcessWhile(_)
+                | Effect::RevealEachUnlessLife { .. }
                 | Effect::ReattachSameController { .. }
                 | Effect::RepeatEach { .. }
                 | Effect::EachPutsFromGraveyard { .. }

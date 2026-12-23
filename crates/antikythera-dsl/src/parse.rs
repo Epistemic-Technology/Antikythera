@@ -24870,6 +24870,22 @@ impl P {
                     look: true,
                 })
             }
+            // Sword-Point Diplomacy.
+            "reveal"
+                if self.at_word("top")
+                    && matches!(self.peek_at(1), Some(Tok::Num(_)))
+                    && self.word_at(2).as_deref() == Some("cards")
+                    && self.word_at(3).as_deref() == Some("each") =>
+            {
+                self.pos += 1;
+                let count = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                self.expect_words(&[
+                    "cards", "each", "to", "hand", "unless", "any", "opponent", "pays",
+                ])?;
+                let life = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+                self.expect_words(&["life", "then", "exile", "rest"])?;
+                Ok(Effect::RevealEachUnlessLife { count, life })
+            }
             "reveal" if self.at_word("face-down") => {
                 self.pos += 1;
                 Ok(Effect::RevealFaceDown {
