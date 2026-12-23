@@ -1,0 +1,9 @@
+card "Kassandra, Eagle Bearer" {
+  oracle_id 745b9a2c-bcd7-4db9-8cd0-d38be2ef6270
+  cost {1}{R}{W}
+  type Legendary Creature — Human Assassin Warrior
+  pt 2/2
+  keywords haste
+  triggered when this enters: search graveyard, hand, and library card named "The Spear of Leonidas" to battlefield
+  triggered whenever creature you control with attached legendary Equipment deals combat damage to player: draw 1 card
+}

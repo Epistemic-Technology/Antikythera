@@ -876,11 +876,13 @@ impl Fmt {
                 let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
                 let all = f.all;
                 let it = f.exiled_it;
+                let those = f.exiled_those;
                 let g = Filter {
                     all: false,
                     all_word: false,
                     each: false,
                     exiled_it: false,
+                    exiled_those: false,
                     ..f
                 };
                 let noun = if g == Filter::default() {
@@ -889,8 +891,9 @@ impl Fmt {
                     format!("{} card", card_filter_words(&g))
                 };
                 format!(
-                    "{} {noun} exiled with {}",
+                    "{}{} {noun} exiled with {}",
                     if all { "all" } else { "each" },
+                    if those { " those" } else { "" },
                     if it { "it" } else { "this" }
                 )
             }
@@ -2858,6 +2861,7 @@ impl Fmt {
                 rest_hand,
                 rest_exile,
                 onto_counters,
+                onto_counter,
                 else_hand,
                 exile,
                 cast,
@@ -2981,6 +2985,9 @@ impl Fmt {
                     }
                     if *else_hand {
                         s.push_str(" else hand");
+                    }
+                    if let Some(k) = onto_counter {
+                        let _ = write!(s, " with {} counter", k.name());
                     }
                     if let Some((m, n)) = onto_counters {
                         let _ = write!(s, " counters {n} if mana value {m} or less");
@@ -3692,7 +3699,9 @@ impl Fmt {
             Effect::TriggerAgainWhileTapped { to } => {
                 format!("trigger again while tapped {}", self.recipient(*to, t))
             }
-            Effect::ChosenCounterKind { kinds, to, count } if *count != Num::N(1) => format!(
+            Effect::ChosenCounterKind {
+                kinds, to, count, ..
+            } if *count != Num::N(1) => format!(
                 "put either {} {} counters on {}",
                 num(*count),
                 kinds
@@ -3702,8 +3711,14 @@ impl Fmt {
                     .join(", "),
                 self.recipient(*to, t)
             ),
-            Effect::ChosenCounterKind { kinds, to, .. } => format!(
-                "put choice {} counter on {}",
+            Effect::ChosenCounterKind {
+                kinds,
+                to,
+                plus_one,
+                ..
+            } => format!(
+                "put {}choice {} counter on {}",
+                if *plus_one { "plus " } else { "" },
                 kinds
                     .iter()
                     .map(|k| k.name())
@@ -5902,6 +5917,10 @@ impl Fmt {
                     .as_ref()
                     .and_then(|m| m.attach)
                     .map(|r| self.recipient(r, t));
+                let under = more
+                    .as_ref()
+                    .and_then(|m| m.under)
+                    .map(|r| self.recipient(r, t));
                 let picker = more
                     .as_ref()
                     .and_then(|m| m.pick)
@@ -6113,6 +6132,9 @@ impl Fmt {
                             let _ = write!(t, " to {}", search_to(*to));
                         }
                     },
+                }
+                if let Some(u) = &under {
+                    let _ = write!(t, " under {u}");
                 }
                 if let Some(a) = &attach {
                     let _ = write!(t, " attached to {a}");
@@ -10055,6 +10077,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.modal {
         words.push("modal".to_string());
     }
+    if f.status.double_faced {
+        words.push("dfc".to_string());
+    }
     if let Some(cc) = f.color_count {
         words.push(if cc == antikythera_core::card::ColorCount::Colored {
             "colored".to_string()
@@ -10191,9 +10216,16 @@ fn filter_one(f: &Filter) -> String {
         if f.greatest_on_battlefield {
             words.push("on battlefield".to_string());
         }
+        if f.greatest_bare {
+            words.push("bare".to_string());
+        }
     }
     if let Some(s) = &f.attached_sub {
-        words.push(format!("with attached {s}"));
+        if f.status.attached_legendary {
+            words.push(format!("with attached legendary {s}"));
+        } else {
+            words.push(format!("with attached {s}"));
+        }
     }
     if let Some(e) = f.status.enchanted {
         words.push(
@@ -10233,6 +10265,9 @@ fn filter_one(f: &Filter) -> String {
         }
         Some(antikythera_core::card::OnHost::CreatureYouControl) => {
             words.push("attached to your creature".to_string());
+        }
+        Some(antikythera_core::card::OnHost::PermanentYouControl) => {
+            words.push("attached to your permanent".to_string());
         }
         None => {}
     }
@@ -10733,7 +10768,9 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
                 ShareWhat::CardType => "card type",
                 ShareWhat::PermanentType => "permanent type",
                 ShareWhat::CreatureType => "creature type",
+                ShareWhat::LandType => "land type",
             };
+            let land = what == "land type";
             let obj = match obj {
                 ShareObj::Equipped => "equipped",
                 ShareObj::Enchanted => "enchanted",
@@ -10741,6 +10778,7 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
                 ShareObj::This => "this",
                 ShareObj::It => "it",
                 ShareObj::ThatCreature => "that creature",
+                ShareObj::YouControl(false) if land => "land you control",
                 ShareObj::YouControl(false) => "creature you control",
                 ShareObj::YouControl(true) => "legendary creature you control",
                 ShareObj::YouControlOrGraveyard => {
@@ -13460,6 +13498,7 @@ fn modification(m: &Mod) -> String {
         Mod::RemoveAllAbilities => "loses all abilities".to_string(),
         Mod::RemoveAllButManaAbilities => "loses all abilities except mana abilities".to_string(),
         Mod::Goaded => "goaded".to_string(),
+        Mod::NoOtherAuras => "no other Auras".to_string(),
         Mod::OffBattlefieldToo => "same off battlefield".to_string(),
         Mod::GraveyardOnly => "only in your graveyard".to_string(),
         Mod::AllCreatureTypes { every: true } => "add subtype every".to_string(),
@@ -13478,6 +13517,10 @@ fn modification(m: &Mod) -> String {
             power: PtValue::Fixed(p),
             toughness: PtValue::Unchanged,
         } => format!("base power {p}"),
+        Mod::SetPt {
+            power: PtValue::Counters(k),
+            ..
+        } => format!("base {} counters", k.name()),
         Mod::SetPt { .. } => "base mv".to_string(),
         Mod::ModifyPt { power, toughness } => format!("{power:+}/{toughness:+}"),
         Mod::ModifyPtAdditional { power, toughness } => {
@@ -14616,6 +14659,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::OwnCardInExile => "you own card in exile".to_string(),
         StaticCond::OwnInExile(f) => format!("you own {} card in exile", filter(f)),
         StaticCond::ExiledWith(n) => format!("{n} cards exiled with this"),
+        StaticCond::EverExiledWith(n) => format!("{n} cards have been exiled with this"),
         StaticCond::ExiledWithAny => "cards exiled with this".to_string(),
         StaticCond::TypesExiledWith(n) => format!("{n} card types exiled with this"),
         StaticCond::ExiledWithSameKeyword => "exiled with this has same".to_string(),

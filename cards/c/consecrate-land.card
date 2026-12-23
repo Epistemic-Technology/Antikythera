@@ -1,0 +1,7 @@
+card "Consecrate Land" {
+  oracle_id 4627691c-4ed4-4add-9cc3-2e019be2f9fd
+  cost {W}
+  type Enchantment — Aura
+  enchant land
+  static enchanted: has indestructible, no other Auras
+}

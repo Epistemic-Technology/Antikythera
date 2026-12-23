@@ -2131,6 +2131,11 @@ pub struct StatusQuals {
     /// a permanent of this subtype is attached to it (CR 301.5, 303.4).
     #[serde(default)]
     pub attached_sub: Option<Subtype>,
+    /// With `attached_sub`, that permanent is legendary too: "a creature
+    /// you control with a legendary Equipment attached to it" (Kassandra,
+    /// Eagle Bearer).
+    #[serde(default)]
+    pub attached_legendary: bool,
     /// "If that creature was cast for its warp cost" (Full Bore, CR
     /// 702.185): a permanent that was a spell cast for its warp cost.
     /// Judged only by a check of a target (`Effect::IfTarget`); elsewhere
@@ -2155,6 +2160,11 @@ pub struct StatusQuals {
     /// cast, spree's too).
     #[serde(default)]
     pub modal: bool,
+    /// "a land or double-faced card" (Overgrown Pest, CR 712.1): a
+    /// nonmodal or modal double-faced card, or a meld card. Judged on the
+    /// card (`GameState::card_quals_ok`).
+    #[serde(default)]
+    pub double_faced: bool,
     /// "target spell that's the second spell cast this turn" (Second
     /// Guess): a spell on the stack that is the `n`th spell any player
     /// cast this turn (`GameState::cast_this_turn`, CR 601.2i).
@@ -2521,6 +2531,10 @@ pub enum OnHost {
     /// controls (where no player is known, the attached object's
     /// controller).
     CreatureYouControl,
+    /// "Auras attached to permanents you control have umbra armor."
+    /// (Umbra Mystic): any permanent the effect's controller controls,
+    /// whoever controls the Aura (its ruling).
+    PermanentYouControl,
 }
 
 /// The counters `StatusQuals::counter` asks for.
@@ -2601,6 +2615,7 @@ impl StatusQuals {
             || self.controller_combat_damaged
             || self.prepared_spell
             || self.modal
+            || self.double_faced
             || self.nth_cast_this_turn.is_some()
             || self.not_cast
             || self.not_cast_from_hand
@@ -2774,6 +2789,11 @@ pub enum SameWhat {
     /// creatures that share no creature types", Rivals' Duel). Only a
     /// relation between targets (`GameState::that_player_ok`).
     SharesNoCreatureType,
+    /// Shares no land type (CR 205.3i) with any land the source's
+    /// controller controls ("a basic land card that doesn't share a land
+    /// type with a land you control", Hiveheart Shaman), with
+    /// `SameOf::YouControl`; with none, every card matches.
+    SharesNoLandType,
     /// Controlled by a player other than the other targets' controllers
     /// ("two target creatures controlled by different players"; as they
     /// last existed if they have left the battlefield). Only a relation
@@ -3068,6 +3088,7 @@ impl ObjFilter {
             // Judged against the other target (`that_player_ok`).
             SameWhat::SharesCreatureType
             | SameWhat::SharesNoCreatureType
+            | SameWhat::SharesNoLandType
             | SameWhat::DifferentController
             | SameWhat::SameController
             | SameWhat::LesserManaValue
@@ -3312,6 +3333,11 @@ pub enum PtValue {
     Unchanged,
     /// The object's mana value (CR 202.3).
     ManaValue,
+    /// The number of counters of this kind on the object ("power and
+    /// toughness each equal to the number of loyalty counters on it",
+    /// Spark Rupture): read as the layers apply, so it follows the
+    /// counters (a change of counters bumps the characteristics cache).
+    Counters(CounterKind),
 }
 
 /// One part of a continuous effect. Each part applies in exactly one layer.
@@ -5217,6 +5243,11 @@ pub struct SearchMore {
     /// to it stays where it is (CR 303.4g).
     #[serde(default)]
     pub attach: Option<Recipient>,
+    /// "put it onto the battlefield tapped under target player's control"
+    /// (Yavimaya Dryad): the found card enters under that player's
+    /// control, not the searcher's.
+    #[serde(default)]
+    pub under: Option<Recipient>,
     /// "an Aura card that could enchant that creature" (Sovereigns of
     /// Lost Alara): only cards that could legally be attached to the
     /// `attach` host are found.
@@ -6132,6 +6163,10 @@ pub enum StaticCondition {
     /// "there are three or more cards exiled with this creature" (CR
     /// 607.2a: what the source's abilities exiled, still in exile).
     ExiledWith(u32),
+    /// "if three or more cards have been exiled with this artifact"
+    /// (Colfenor's Urn): every card the source's abilities exiled this
+    /// game, those that have left exile too (its ruling).
+    EverExiledWith(u32),
     /// "there are four or more card types among cards exiled with this
     /// creature".
     TypesExiledWith(u32),
@@ -6489,6 +6524,7 @@ impl StaticCondition {
             | StaticCondition::OpponentOwnsCardInExile
             | StaticCondition::OwnInExile(_)
             | StaticCondition::ExiledWith(_)
+            | StaticCondition::EverExiledWith(_)
             | StaticCondition::TypesExiledWith(_)
             | StaticCondition::ExiledWithShareType => true,
             StaticCondition::CountAtLeast(c, _) => c.reads_exile(),
@@ -8224,6 +8260,11 @@ pub enum Effect {
         to: Recipient,
         #[serde(default = "Num::one")]
         count: Num,
+        /// "Put a +1/+1 counter and a counter from among flying, first
+        /// strike, lifelink, or vigilance on it." (Elspeth Resplendent): a
+        /// +1/+1 counter too, put with the chosen one.
+        #[serde(default)]
+        plus_one: bool,
     },
     /// "For as long as Lwaxana Troi remains tapped, if a triggered ability
     /// of that creature triggers, that ability triggers an additional
@@ -10496,6 +10537,12 @@ pub enum Effect {
         /// with `.1` +1/+1 counters (CR 122.6).
         #[serde(default)]
         onto_counters: Option<(u8, u32)>,
+        /// "You may put a permanent card ... onto the battlefield with a
+        /// shield counter on it." (Elspeth Resplendent): a card taken
+        /// onto the battlefield enters with one counter of this kind (CR
+        /// 122.6).
+        #[serde(default)]
+        onto_counter: Option<CounterKind>,
         /// "You may put a land card from among them onto the battlefield
         /// tapped. If you don't, put a card from among them into your
         /// hand." (Planar Genesis): with nothing taken, one card of any
@@ -19130,6 +19177,11 @@ pub struct CardDef {
     /// permanent's controller if able.
     #[serde(default)]
     pub goads: bool,
+    /// "Enchanted land ... can't be enchanted by other Auras." (Consecrate
+    /// Land): while this is attached to a permanent, any other Aura
+    /// attached to it is attached illegally (CR 704.5m).
+    #[serde(default)]
+    pub no_other_auras: bool,
     /// Overload (CR 702.96): an alternative cost; an overloaded spell's
     /// text has "each" for "target" (`overload_face`).
     #[serde(default)]
@@ -22981,6 +23033,7 @@ impl Builder {
             awaken: None,
             awaken_face: None,
             goads: false,
+            no_other_auras: false,
             conspire: false,
             compleated: false,
             casualty: 0,
@@ -23719,6 +23772,13 @@ impl Builder {
     #[must_use]
     pub fn goads(mut self) -> Self {
         self.0.goads = true;
+        self
+    }
+
+    /// "can't be enchanted by other Auras" (Consecrate Land).
+    #[must_use]
+    pub fn no_other_auras(mut self) -> Self {
+        self.0.no_other_auras = true;
         self
     }
 

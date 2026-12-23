@@ -21,7 +21,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
-| 7. Tools and performance | 56 |
+| 7. Tools and performance | 55 |
 
 ## 1. Wrong in ordinary play
 
@@ -1640,13 +1640,6 @@ wrong.
 
 ### Confirmed
 
-- **The renderer drops "permanent" from the second half of an "and/or" card
-  filter.** `take any land with mana value X or less card or legendary
-  permanent with mana value X or less card` prints "land and/or legendary
-  cards with mana value X or less" (`card_filter_phrase` factors the shared
-  mana value but loses the noninstant, nonsorcery "permanent" of the
-  alternative), so Kamahl's Druidic Vow ("land and/or legendary permanent
-  cards with mana value X or less") can't gate.
 - **The scenario runner can't decline a cast of a card exiled during the same
   resolution** (cascade and other "exile until" effects using
   `offer_exile_cast_by`): it looks the card up in the state before the

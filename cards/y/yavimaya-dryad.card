@@ -1,0 +1,8 @@
+card "Yavimaya Dryad" {
+  oracle_id 6d1a1ea3-6d83-4bee-a7fe-0ddd0f3019cf
+  cost {1}{G}{G}
+  type Creature — Dryad
+  pt 2/1
+  keywords forestwalk
+  triggered when this enters: you may search Forest card to battlefield tapped under target player
+}

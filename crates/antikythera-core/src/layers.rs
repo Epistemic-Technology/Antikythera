@@ -273,6 +273,12 @@ impl Work<'_> {
                                 .is_some_and(|a| a.attacking == crate::state::Target::Player(p))
                         }))
                     && (!attached || self.attached_ok(filter, *id, controller))
+                    // "Auras attached to permanents you control" (Umbra
+                    // Mystic): the host is the effect's controller's.
+                    && (filter.status.on != Some(crate::card::OnHost::PermanentYouControl)
+                        || self.state.objects[*id].attached_to.is_some_and(|h| {
+                            controller.is_some_and(|p| self.controller_of(h) == p)
+                        }))
             })
             .map(|(_, id)| *id)
             .collect()
@@ -313,6 +319,8 @@ impl Work<'_> {
                         && host_id
                             .is_some_and(|hid| self.controller_of(hid) == self.controller_of(id))
                 }
+                // The effect's controller is judged by `matching`.
+                crate::card::OnHost::PermanentYouControl => true,
             });
             if !ok {
                 return false;
@@ -320,6 +328,37 @@ impl Work<'_> {
             let mut g = f.clone();
             g.status.on = None;
             return self.status_ok_working(&g, id, c);
+        }
+        // "Each creature with the greatest mana value has protection from
+        // each color." (Favor of the Mighty): mana value isn't a layered
+        // characteristic (CR 202.3; a copy's comes from its definition),
+        // so it is compared among the permanents that match the rest of
+        // the filter by their working characteristics; ties all match.
+        if f.status.greatest == Some(crate::card::Stat::ManaValue) && f.or.is_none() {
+            let mut g = f.clone();
+            g.status.greatest = None;
+            g.status.greatest_all = false;
+            g.status.least = false;
+            g.who = None;
+            g.relation = crate::card::Relation::Any;
+            let mv = |x: ObjId| self.state.mana_value(&self.state.objects[x]);
+            let mine = mv(id);
+            let me = self.controller_of(id);
+            let beaten = self.ids.iter().any(|&x| {
+                x != id
+                    && self.on_battlefield(x)
+                    && (f.status.greatest_all || self.controller_of(x) == me)
+                    && self.get(x).is_some_and(|cx| {
+                        g.matches(x, self.controller_of(x), cx, None, None)
+                            && self.status_ok_working(&g, x, cx)
+                    })
+                    && if f.status.least {
+                        mv(x) < mine
+                    } else {
+                        mv(x) > mine
+                    }
+            });
+            return !beaten && self.status_ok_working(&g, id, c);
         }
         let Some(alt) = &f.or else {
             return self.state.status_ok(f, id);
@@ -1033,6 +1072,7 @@ fn condition_attach_ok(
                 crate::card::OnHost::CreatureYouControl => {
                     hc.is_creature() && work.controller_of(h) == you
                 }
+                crate::card::OnHost::PermanentYouControl => work.controller_of(h) == you,
             };
         if !ok {
             return false;
@@ -1072,6 +1112,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         StaticCondition::UnlockedDoorNames(n) => state.unlocked_door_names(you) >= *n as usize,
         StaticCondition::OwnNamedEverywhere => state.owns_named_everywhere(you, source),
         StaticCondition::ExiledWith(n) => state.count_exiled_with(source, None, you) >= *n as usize,
+        StaticCondition::EverExiledWith(n) => state.count_ever_exiled_with(source) >= *n as usize,
         StaticCondition::TypesExiledWith(n) => state.types_exiled_with(source) >= *n,
         StaticCondition::ExiledWithShareType => state.exiled_with_share_type(source),
         // Permanents still on the battlefield are judged with the
@@ -3157,6 +3198,9 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             let v = |p: &PtValue, cur: i32| match p {
                 PtValue::Fixed(n) => *n,
                 PtValue::ManaValue => mv,
+                PtValue::Counters(k) => {
+                    i32::try_from(state.objects[id].counters(*k)).unwrap_or(i32::MAX)
+                }
                 PtValue::Unchanged => cur,
             };
             c.power = pt16(v(power, c.power()));

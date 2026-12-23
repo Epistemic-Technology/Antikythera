@@ -7820,6 +7820,18 @@ impl P {
                 } else {
                     None
                 };
+                // "At the beginning of the end step, if three or more cards
+                // have been exiled with this artifact, sacrifice it."
+                // (Colfenor's Urn): the condition named the source, and the
+                // trigger has no object of its own.
+                if self.no_trigger_obj
+                    && matches!(
+                        condition,
+                        Some(crate::ast::TrigCond::Static(StaticCond::EverExiledWith(_)))
+                    )
+                {
+                    self.it_source = true;
+                }
                 // "Whenever one or more creatures attack you, those
                 // creatures get -1/-0": the attackers are the group.
                 self.group_named = matches!(
@@ -11958,6 +11970,10 @@ impl P {
         if self.eat_words(&["cards", "exiled", "with", "this"]) {
             return Ok(StaticCond::ExiledWith(n));
         }
+        // `3 cards have been exiled with this` (Colfenor's Urn).
+        if self.eat_words(&["cards", "have", "been", "exiled", "with", "this"]) {
+            return Ok(StaticCond::EverExiledWith(n));
+        }
         if self.eat_words(&["card", "types", "exiled", "with", "this"]) {
             return Ok(StaticCond::TypesExiledWith(n));
         }
@@ -15540,7 +15556,11 @@ impl P {
         }
         // `put choice reach, vigilance, trample counter on them` (Invoke
         // the Ancients): one of the kinds, the controller's choice.
-        if self.eat_words(&["put", "choice"]) {
+        // `put plus choice ...`: a +1/+1 counter too (Elspeth
+        // Resplendent).
+        let plus_one = self.at_words(&["put", "plus", "choice"]);
+        if plus_one || self.at_words(&["put", "choice"]) {
+            self.pos += if plus_one { 3 } else { 2 };
             let mut kinds = Vec::new();
             loop {
                 let k = if let Some(Tok::Pt {
@@ -15585,6 +15605,7 @@ impl P {
                 kinds,
                 to,
                 count: Num::N(1),
+                plus_one,
             });
         }
         // `each player sacrifices in chosen order artifact, creature, land`
@@ -15686,7 +15707,12 @@ impl P {
             } else {
                 self.recipient()?
             };
-            return Ok(Effect::ChosenCounterKind { kinds, to, count });
+            return Ok(Effect::ChosenCounterKind {
+                kinds,
+                to,
+                count,
+                plus_one: false,
+            });
         }
         // `add or remove counter of each kind on target permanent` (Quarry
         // Hauler).
@@ -25520,6 +25546,13 @@ impl P {
                 // `else hand`: "If you don't, put a card from among them into
                 // your hand." (Planar Genesis).
                 let else_hand = onto.is_some() && self.eat_words(&["else", "hand"]);
+                // `with shield counter`: "onto the battlefield with a
+                // shield counter on it" (Elspeth Resplendent).
+                let onto_counter = if onto.is_some() && self.eat_word("with") {
+                    Some(self.counter_kind()?)
+                } else {
+                    None
+                };
                 let onto_counters = if onto.is_some() && self.eat_word("counters") {
                     let n = self.number()?;
                     self.expect_words(&["if", "mana", "value"])?;
@@ -25676,6 +25709,7 @@ impl P {
                     rest_hand,
                     rest_exile,
                     onto_counters,
+                    onto_counter,
                     else_hand,
                     exile,
                     cast,
@@ -27031,6 +27065,15 @@ impl P {
                 {
                     filter.name_unlike = Some(Box::new(self.filter()?));
                 }
+                // `basic land card that doesn't share land type with land
+                // you control` (Hiveheart Shaman).
+                if filter.same.is_none()
+                    && self.at_words(&["that", "doesn't", "share", "land", "type"])
+                    && let Some((n, r)) = self.at_share_relation()
+                {
+                    self.pos += n;
+                    filter.same = Some(r);
+                }
                 let reveal = self.eat_word("reveal");
                 self.expect_word("to")?;
                 let mut to = self.search_to()?;
@@ -27054,6 +27097,14 @@ impl P {
                 {
                     more.attach = Some(self.recipient()?);
                     more.could_enchant = self.eat_words(&["could", "enchant"]);
+                }
+                // `to battlefield tapped under target player` (Yavimaya
+                // Dryad): that player controls the found card.
+                if matches!(to, antikythera_core::card::SearchTo::Battlefield { .. })
+                    && self.at_words(&["under", "target"])
+                {
+                    self.pos += 1;
+                    more.under = Some(self.recipient()?);
                 }
                 // `to hand except 2 chosen by target opponent to
                 // graveyard`: another player chooses some of the cards.
@@ -32366,6 +32417,8 @@ impl P {
             // toxic 1`: printed one at a time, "Each other creature ...
             // gains".
             let single = !all && self.eat_word("single");
+            // `all those card exiled with this`: printed "those cards".
+            let those = all && self.eat_word("those");
             // `all card exiled with this`: any card.
             let card_exiled = |s: &Self| {
                 s.at_words(&["card", "exiled", "with", "this"])
@@ -32402,6 +32455,7 @@ impl P {
                 self.pos += 2;
                 f.each_on_battlefield = true;
             }
+            f.exiled_those = those;
             // `all card exiled with this`: the cards this permanent's
             // abilities exiled (CR 607.2a); `each card exiled with it`
             // prints "exiled with it".
@@ -32533,10 +32587,28 @@ impl P {
                 n += 2;
                 ShareWhat::CreatureType
             }
+            (Some("land"), Some("type")) if neg => {
+                n += 2;
+                ShareWhat::LandType
+            }
             _ => return None,
         };
-        if neg && what != ShareWhat::CreatureType {
+        if neg && !matches!(what, ShareWhat::CreatureType | ShareWhat::LandType) {
             return None;
+        }
+        // `that doesn't share land type with land you control`.
+        if what == ShareWhat::LandType {
+            if ["with", "land", "you", "control"]
+                .iter()
+                .enumerate()
+                .any(|(k, x)| w(n + k).as_deref() != Some(*x))
+            {
+                return None;
+            }
+            return Some((
+                n + 4,
+                SameRef::Shares(what, ShareObj::YouControl(false), true),
+            ));
         }
         if w(n).as_deref() != Some("with") {
             return None;
@@ -34155,6 +34227,9 @@ impl P {
                         && f.attached_sub.is_none() =>
                 {
                     self.pos += 2;
+                    // `with attached legendary Equipment` (Kassandra, Eagle
+                    // Bearer).
+                    f.status.attached_legendary = self.eat_word("legendary");
                     f.attached_sub = Some(self.word()?);
                 }
                 // "with a morph ability" (CR 702.37).
@@ -34766,6 +34841,10 @@ impl P {
                     // `of all on battlefield` (Primal Empathy): wording.
                     f.greatest_on_battlefield =
                         f.status.greatest_all && self.eat_words(&["on", "battlefield"]);
+                    // `of all bare` (Favor of the Mighty): wording.
+                    f.greatest_bare = f.status.greatest_all
+                        && !f.greatest_on_battlefield
+                        && self.eat_word("bare");
                 }
                 // "creature and/or Vehicle cards with different powers".
                 "with" if self.at_words(&["with", "different", "powers"]) => {
@@ -34991,6 +35070,12 @@ impl P {
                 // "Whenever you cast a modal spell" (CR 700.2).
                 "modal" if !f.status.modal => {
                     f.status.modal = true;
+                    self.pos += 1;
+                }
+                // `land or dfc card`: "a land or double-faced card"
+                // (Overgrown Pest, CR 712.1).
+                "dfc" if !f.status.double_faced => {
+                    f.status.double_faced = true;
                     self.pos += 1;
                 }
                 // CR 903.3: "commander creatures you own", "a commander".
@@ -35536,6 +35621,15 @@ impl P {
                         && f.status.on.is_none() =>
                 {
                     f.status.on = Some(antikythera_core::card::OnHost::CreatureYouControl);
+                    self.pos += 4;
+                }
+                // `attached to your permanent`: "attached to permanents you
+                // control" (Umbra Mystic).
+                "attached"
+                    if self.at_words(&["attached", "to", "your", "permanent"])
+                        && f.status.on.is_none() =>
+                {
+                    f.status.on = Some(antikythera_core::card::OnHost::PermanentYouControl);
                     self.pos += 4;
                 }
                 // `were attached to target 1`: "that were attached to it".
@@ -41725,6 +41819,18 @@ impl P {
                         toughness: PtValue::ManaValue,
                     });
                 }
+                // `base loyalty counters`: "power and toughness each equal
+                // to the number of loyalty counters on it" (Spark Rupture).
+                if self.word_at(1).as_deref() == Some("counters") {
+                    let at = self.pos;
+                    if let Ok(k) = self.counter_kind() {
+                        return Ok(Mod::SetPt {
+                            power: PtValue::Counters(k),
+                            toughness: PtValue::Counters(k),
+                        });
+                    }
+                    self.pos = at;
+                }
                 // `base X your life`, `base each count creature you
                 // control` (CR 613.4b: set from a count).
                 if matches!(self.peek(), Some(Tok::Word(x)) if x == "X") || self.at_word("each") {
@@ -41923,6 +42029,7 @@ impl P {
                 }
                 Ok(Mod::RemoveAllAbilities)
             }
+            "no" if self.eat_words(&["other", "Auras"]) => Ok(Mod::NoOtherAuras),
             "no" => {
                 self.expect_word("abilities")?;
                 Ok(Mod::RemoveAllAbilities)

@@ -1,0 +1,8 @@
+card "Hiveheart Shaman" {
+  oracle_id c3780529-d47e-48dc-86f6-c1a282c3b656
+  cost {3}{G}
+  type Creature — Human Shaman
+  pt 3/5
+  triggered whenever this attacks: you may search basic land card that doesn't share land type with land you control to battlefield that card
+  activated {5}{G}, sorcery: create 1 "1/1 green Insect creature"; put count where domain +1/+1 counters on it
+}

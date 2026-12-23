@@ -580,6 +580,7 @@ impl Decompiler<'_> {
                             SameWhat::SharesType => (ShareWhat::CardType, false),
                             SameWhat::SharesPermanentType => (ShareWhat::PermanentType, false),
                             SameWhat::SharesNoCreatureType => (ShareWhat::CreatureType, true),
+                            SameWhat::SharesNoLandType => (ShareWhat::LandType, true),
                             _ => (ShareWhat::CreatureType, false),
                         };
                         SameRef::Shares(what, obj, neg)
@@ -715,6 +716,7 @@ impl Decompiler<'_> {
             greatest_per_player: false,
             greatest_on_battlefield: false,
             each_on_battlefield: false,
+            greatest_bare: false,
             creature_controller: false,
             its_controller: false,
             unchosen_wording: crate::ast::UnchosenWording::Other,
@@ -726,6 +728,7 @@ impl Decompiler<'_> {
             that_are: false,
             all_word: false,
             exiled_it: false,
+            exiled_those: false,
             those: false,
             article: false,
             control_late: false,
@@ -1545,6 +1548,7 @@ impl Decompiler<'_> {
             StaticCondition::EachPlayerLifeAtMost(n) => StaticCond::EachPlayerLifeAtMost(*n),
             StaticCondition::OwnInExile(f) => StaticCond::OwnInExile(self.filter(f)),
             StaticCondition::ExiledWith(n) => StaticCond::ExiledWith(*n),
+            StaticCondition::EverExiledWith(n) => StaticCond::EverExiledWith(*n),
             StaticCondition::TypesExiledWith(n) => StaticCond::TypesExiledWith(*n),
             StaticCondition::ExiledWithShareType => StaticCond::ExiledWithShareType,
             StaticCondition::Monarch => StaticCond::Monarch,
@@ -2101,10 +2105,16 @@ impl Decompiler<'_> {
             },
             CoreEffect::AddOrRemoveEachKind { to } => Effect::AddOrRemoveEachKind { to: r(*to) },
             CoreEffect::SacrificeInOrder { types, .. } => Effect::SacrificeInOrder(types.clone()),
-            CoreEffect::ChosenCounterKind { kinds, to, count } => Effect::ChosenCounterKind {
+            CoreEffect::ChosenCounterKind {
+                kinds,
+                to,
+                count,
+                plus_one,
+            } => Effect::ChosenCounterKind {
                 kinds: kinds.clone(),
                 to: r(*to),
                 count: *count,
+                plus_one: *plus_one,
             },
             CoreEffect::RandomCounterKind { kinds, to } => Effect::RandomCounterKind {
                 kinds: kinds.clone(),
@@ -2902,6 +2912,7 @@ impl Decompiler<'_> {
                         and_or: false,
                         library: m.library.map(r),
                         attach: m.attach.map(r),
+                        under: m.under.map(r),
                         could_enchant: m.could_enchant,
                         split_cond: m.split_cond.map(|(c, to, may)| {
                             (self.static_cond(self.pool.condition(c)), to, may)
@@ -4097,6 +4108,7 @@ impl Decompiler<'_> {
                 rest_hand,
                 rest_exile,
                 onto_counters,
+                onto_counter,
                 else_hand,
                 exile,
                 cast,
@@ -4115,6 +4127,7 @@ impl Decompiler<'_> {
                 rest_hand: *rest_hand,
                 rest_exile: *rest_exile,
                 onto_counters: *onto_counters,
+                onto_counter: *onto_counter,
                 else_hand: *else_hand,
                 exile: *exile,
                 cast: *cast,

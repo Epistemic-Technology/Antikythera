@@ -1,0 +1,7 @@
+card "Overgrown Pest" {
+  oracle_id ce84891f-07e1-4c72-a7b8-93b6afd1293e
+  cost {2}{G}
+  type Creature — Pest
+  pt 2/2
+  triggered when this enters: dig 5 take land or dfc card may revealing that card rest bottom random
+}

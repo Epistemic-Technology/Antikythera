@@ -1697,6 +1697,14 @@ impl Compiler<'_> {
         {
             b = b.goads();
         }
+        // "Enchanted land ... can't be enchanted by other Auras."
+        if card
+            .abilities
+            .iter()
+            .any(|a| matches!(a, Ability::Static { mods, .. } if mods.contains(&Mod::NoOtherAuras)))
+        {
+            b = b.no_other_auras();
+        }
         if let Some(n) = card.defense {
             b = b.defense(n);
         }
@@ -3272,6 +3280,7 @@ impl Compiler<'_> {
                                 (ShareWhat::PermanentType, _) => SameWhat::SharesPermanentType,
                                 (ShareWhat::CreatureType, false) => SameWhat::SharesCreatureType,
                                 (ShareWhat::CreatureType, true) => SameWhat::SharesNoCreatureType,
+                                (ShareWhat::LandType, _) => SameWhat::SharesNoLandType,
                             },
                         }
                     }
@@ -4815,6 +4824,7 @@ impl Compiler<'_> {
             StaticCond::OwnCardInExile => StaticCondition::OwnCardInExile,
             StaticCond::OwnInExile(f) => StaticCondition::OwnInExile(self.filter(f)),
             StaticCond::ExiledWith(n) => StaticCondition::ExiledWith(*n),
+            StaticCond::EverExiledWith(n) => StaticCondition::EverExiledWith(*n),
             StaticCond::ExiledWithAny => StaticCondition::ExiledWith(1),
             StaticCond::TypesExiledWith(n) => StaticCondition::TypesExiledWith(*n),
             // `ExiledWithSameKeyword` is compiled by the card loop
@@ -6892,7 +6902,12 @@ impl Compiler<'_> {
                 count: Num::N(antikythera_core::card::REMOVE_ALL),
                 to: r(*to),
             }),
-            Effect::ChosenCounterKind { kinds, to, count } => {
+            Effect::ChosenCounterKind {
+                kinds,
+                to,
+                count,
+                plus_one,
+            } => {
                 // "on an artifact you control": chosen as it resolves.
                 if let Recipient::ChosenOne(i) = to {
                     let f = self.card.groups[usize::from(*i)].clone();
@@ -6906,6 +6921,7 @@ impl Compiler<'_> {
                     kinds: kinds.clone(),
                     to: r(*to),
                     count: *count,
+                    plus_one: *plus_one,
                 });
             }
             Effect::RandomCounterKind { kinds, to } => {
@@ -8667,6 +8683,7 @@ impl Compiler<'_> {
                         counters: m.counters.map(|(k, n, _)| (k, n)),
                         library: m.library.map(r),
                         attach: m.attach.map(r),
+                        under: m.under.map(r),
                         could_enchant: m.could_enchant,
                         split_cond: m.split_cond.as_ref().map(|(c, to, may)| {
                             let c = self.static_cond(c);
@@ -11164,6 +11181,7 @@ impl Compiler<'_> {
                 rest_hand,
                 rest_exile,
                 onto_counters,
+                onto_counter,
                 else_hand,
                 exile,
                 cast,
@@ -11210,6 +11228,7 @@ impl Compiler<'_> {
                     rest_hand: *rest_hand,
                     rest_exile: *rest_exile,
                     onto_counters: *onto_counters,
+                    onto_counter: *onto_counter,
                     else_hand: *else_hand,
                     exile: *exile,
                     cast: *cast,
@@ -12920,6 +12939,9 @@ impl Compiler<'_> {
             Mod::Goaded => Modification::AddKeywords(
                 KeywordSet::NONE.with(antikythera_core::card::Keyword::MustAttack),
             ),
+            // Nothing in the layers: the card is marked
+            // (`Builder::no_other_auras`).
+            Mod::NoOtherAuras => Modification::AddKeywords(KeywordSet::NONE),
             Mod::AllCreatureTypes { .. } => Modification::AllCreatureTypes,
             Mod::OffBattlefieldToo => Modification::OffBattlefieldToo,
             Mod::GraveyardOnly => Modification::GraveyardOnly,
@@ -13926,11 +13948,18 @@ impl Compiler<'_> {
                 condition,
                 ..
             } => {
-                // "Each creature with the greatest mana value has ..."
-                // (Favor of the Mighty): the layers would judge the
-                // comparison by the characteristics they are computing
-                // (unbounded recursion), so the form is refused.
-                if filter.status.greatest.is_some() {
+                // "Each creature with the greatest power has ...": the
+                // layers would judge the comparison by the characteristics
+                // they are computing (unbounded recursion), so the form is
+                // refused. Mana value isn't layered: "Each creature with
+                // the greatest mana value" (Favor of the Mighty) is judged
+                // by the layers (`Work::status_ok_working`).
+                if filter
+                    .status
+                    .greatest
+                    .is_some_and(|s| s != antikythera_core::card::Stat::ManaValue)
+                    || (filter.status.greatest.is_some() && filter.or.is_some())
+                {
                     return self.err(
                         "a static ability's subject can't compare with `with greatest`".to_string(),
                     );

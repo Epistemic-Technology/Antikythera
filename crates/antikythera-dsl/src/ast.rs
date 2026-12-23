@@ -2631,6 +2631,11 @@ pub struct Filter {
     /// "each Fungus on the battlefield" (Thelon of Havenwood). Wording
     /// only.
     pub each_on_battlefield: bool,
+    /// `with greatest mana value of all bare`: `status.greatest_all`
+    /// printed "with the greatest mana value" alone, every controller's
+    /// matching permanents compared ("Each creature with the greatest
+    /// mana value has ...", Favor of the Mighty). Wording only.
+    pub greatest_bare: bool,
     /// `controller of target creature controls`: the filter declared the
     /// creature target, printed "that creature's controller controls"
     /// (Weight of Spires).
@@ -2689,6 +2694,11 @@ pub struct Filter {
     /// `each card exiled with it`: a `Recipient::ExiledWith` group printed
     /// "exiled with it" (Fear of Abduction). Wording only.
     pub exiled_it: bool,
+    /// `all those card exiled with this`: a `Recipient::ExiledWith` group
+    /// printed "those cards" after a condition that named them ("if three
+    /// or more cards have been exiled with this artifact, ... return those
+    /// cards", Colfenor's Urn). Wording only.
+    pub exiled_those: bool,
     /// `those creatures` after a count of a group (`draw count each
     /// creature you control with +1/+1 counter cards; those creatures gain
     /// indestructible until end of turn`, Inspiring Call): the counted
@@ -2887,6 +2897,9 @@ pub struct SearchMore {
     /// `to battlefield attached to this`: "put it onto the battlefield
     /// attached to this creature" (Boonweaver Giant, Bitterheart Witch).
     pub attach: Option<Recipient>,
+    /// `to battlefield tapped under target player`: "put it onto the
+    /// battlefield tapped under target player's control" (Yavimaya Dryad).
+    pub under: Option<Recipient>,
     /// `attached to that creature could enchant`: "search your library
     /// for an Aura card that could enchant that creature, put it onto the
     /// battlefield attached to that creature" (Sovereigns of Lost Alara):
@@ -3086,6 +3099,9 @@ pub enum ShareWhat {
     PermanentType,
     /// `creature type`: "a creature type" (CR 205.3m).
     CreatureType,
+    /// `land type`: "a land type" (CR 205.3i), only as `doesn't share
+    /// land type with land you control` (Hiveheart Shaman).
+    LandType,
 }
 
 /// The object a `SameRef::Shares` relation is about.
@@ -6691,6 +6707,10 @@ pub enum StaticCond {
     /// `3 cards exiled with this`: "there are three or more cards exiled
     /// with this creature" (CR 607.2a).
     ExiledWith(u32),
+    /// `3 cards have been exiled with this`: "three or more cards have
+    /// been exiled with this artifact" (Colfenor's Urn), counted over the
+    /// game.
+    EverExiledWith(u32),
     /// `cards exiled with this`: "there are cards exiled with this
     /// enchantment" (Valakut Exploration): one or more, as `1 cards
     /// exiled with this`.
@@ -8729,6 +8749,10 @@ pub enum Mod {
     /// `goaded`: "is goaded" (CR 701.15): attacks each combat if able,
     /// and a player other than the source's controller if able.
     Goaded,
+    /// `no other Auras`: "can't be enchanted by other Auras" (Consecrate
+    /// Land): an Aura other than the source attached to it is put into
+    /// its owner's graveyard (CR 704.5m; `CardDef::no_other_auras`).
+    NoOtherAuras,
     RemoveAllAbilities,
     /// `loses all abilities except mana abilities` (Blood Sun).
     RemoveAllButManaAbilities,
@@ -9704,6 +9728,11 @@ pub enum Effect {
         kinds: Vec<CounterKind>,
         to: Recipient,
         count: Num,
+        /// `put plus choice flying, first strike, lifelink, vigilance
+        /// counter on it`: "Put a +1/+1 counter and a counter from among
+        /// flying, first strike, lifelink, or vigilance on it." (Elspeth
+        /// Resplendent).
+        plus_one: bool,
     },
     RandomCounterKind {
         kinds: Vec<CounterKind>,
@@ -12463,6 +12492,9 @@ pub enum Effect {
         /// card has mana value 3 or less, it enters with three additional
         /// +1/+1 counters on it." (Turntimber Symbiosis).
         onto_counters: Option<(u8, u32)>,
+        /// `onto battlefield with shield counter`: "onto the battlefield
+        /// with a shield counter on it" (Elspeth Resplendent).
+        onto_counter: Option<CounterKind>,
         /// `onto battlefield tapped else hand`: "If you don't, put a card
         /// from among them into your hand." (Planar Genesis).
         else_hand: bool,

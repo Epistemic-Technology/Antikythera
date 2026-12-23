@@ -1,0 +1,467 @@
+# Modern cards from the zones, counts, copying, turn-structure and
+# continuous-effects backlog (push-4-a).
+
+scenario "Kamahl's Druidic Vow puts lands and legendary permanents with mana value X or less onto the battlefield" {
+  battlefield A: "Isamaru, Hound of Konda", 5 "Forest"
+  hand A: "Kamahl's Druidic Vow"
+  library A: "Island", "Thalia, Guardian of Thraben", "Shalai, Voice of Plenty", "Grizzly Bears", "Mountain"
+  turn 1 A: cast "Kamahl's Druidic Vow" x 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+  assert battlefield A contains "Thalia, Guardian of Thraben"
+  assert battlefield A lacks "Shalai, Voice of Plenty"
+  assert graveyard A contains "Shalai, Voice of Plenty"
+  assert graveyard A count 2
+  assert library A count 2
+}
+
+scenario "Kamahl's Druidic Vow leaves a legendary sorcery and a nonlegendary creature in the graveyard" {
+  battlefield A: "Isamaru, Hound of Konda", 5 "Forest"
+  hand A: "Kamahl's Druidic Vow"
+  library A: "Kamahl's Druidic Vow", "Grizzly Bears", "Mountain", "Island"
+  turn 1 A: cast "Kamahl's Druidic Vow" x 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Mountain"
+  assert battlefield A lacks "Grizzly Bears"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A count 3
+  assert library A count 1
+}
+
+scenario "Kamahl's Druidic Vow can't be cast without a legendary creature or planeswalker" {
+  battlefield A: "Grizzly Bears", 5 "Forest"
+  hand A: "Kamahl's Druidic Vow"
+  library A: "Island", "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Kamahl's Druidic Vow" x 2
+  run_to turn 1 postcombat_main
+  assert hand A contains "Kamahl's Druidic Vow"
+}
+
+scenario "Favor of the Mighty gives protection from each color to the creature with the greatest mana value" {
+  battlefield A: "Favor of the Mighty", "Grizzly Bears", "Serra Angel", "Mountain", "Mountain"
+  hand A: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lightning Bolt" targeting "Serra Angel"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "Favor of the Mighty compares with every player's creatures" {
+  battlefield A: "Favor of the Mighty", "Grizzly Bears", "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lightning Bolt" targeting "Serra Angel"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Favor of the Mighty protects every creature tied for the greatest mana value" {
+  battlefield A: "Favor of the Mighty", "Grizzly Bears", "Mountain"
+  battlefield B: "Watchwolf"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  illegal turn 1 A: cast "Lightning Bolt" targeting "Watchwolf"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Lightning Bolt"
+}
+
+scenario "Favor of the Mighty moves protection to a creature that becomes the greatest" {
+  battlefield A: "Favor of the Mighty", "Grizzly Bears", "Serra Angel", 3 "Mountain"
+  hand A: "Lightning Bolt", "Shock", "Fling"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fling" sacrificing "Serra Angel" targeting player B
+  illegal turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Overgrown Pest puts a double-faced card from the top five into hand" {
+  battlefield A: 3 "Forest"
+  hand A: "Overgrown Pest"
+  library A: "Grizzly Bears", "Delver of Secrets // Insectile Aberration", "Opt", "Lightning Bolt", "Shock", "Island"
+  turn 1 A: cast "Overgrown Pest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Delver of Secrets"
+  assert hand A count 1
+  assert library A count 5
+}
+
+scenario "Overgrown Pest takes a land, or nothing when there is neither" {
+  battlefield A: 3 "Forest"
+  hand A: "Overgrown Pest"
+  library A: "Grizzly Bears", "Opt", "Lightning Bolt", "Shock", "Serra Angel", "Island"
+  turn 1 A: cast "Overgrown Pest"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert library A count 6
+}
+
+scenario "Overgrown Pest can take a land" {
+  battlefield A: 3 "Forest"
+  hand A: "Overgrown Pest"
+  library A: "Grizzly Bears", "Island", "Lightning Bolt", "Shock", "Serra Angel"
+  turn 1 A: cast "Overgrown Pest"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+}
+
+scenario "Spark Rupture makes a planeswalker a creature with its loyalty as power and toughness and no abilities" {
+  battlefield A: "Spark Rupture", "Jace Beleren"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Jace Beleren" ability 1
+  run_to turn 1 postcombat_main
+  assert pt "Jace Beleren" 3 3
+  assert counters "Jace Beleren" loyalty 3
+  assert is "Jace Beleren" creature
+  assert is not "Jace Beleren" planeswalker
+  assert no_abilities "Jace Beleren"
+}
+
+scenario "Spark Rupture: damage to the creature doesn't remove loyalty counters" {
+  battlefield A: "Spark Rupture", "Jace Beleren", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Jace Beleren"
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "Spark Rupture: lethal damage destroys it as a creature" {
+  battlefield A: "Spark Rupture", "Jace Beleren", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Jace Beleren"
+}
+
+scenario "Spark Rupture: a planeswalker enters with its loyalty and is a creature" {
+  battlefield A: "Spark Rupture", 4 "Island"
+  hand A: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert pt "Jace Beleren" 3 3
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "Spark Rupture: power and toughness follow the loyalty counters" {
+  battlefield A: "Spark Rupture", "Jace Beleren", 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Volt Charge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Volt Charge" targeting "Grizzly Bears"
+  turn 1 A: choose "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 4
+  assert pt "Jace Beleren" 4 4
+}
+
+scenario "Spark Rupture draws a card as it enters" {
+  battlefield A: 3 "Plains"
+  hand A: "Spark Rupture"
+  library A: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Spark Rupture"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+}
+
+scenario "Elspeth Resplendent +1 puts a +1/+1 counter and the chosen keyword counter" {
+  battlefield A: "Elspeth Resplendent", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Elspeth Resplendent" ability 1 targeting "Grizzly Bears"
+  turn 1 A: choose "4"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Grizzly Bears" vigilance 1
+  assert counters "Grizzly Bears" flying 0
+  assert pt "Grizzly Bears" 3 3
+  assert counters "Elspeth Resplendent" loyalty 6
+}
+
+scenario "Elspeth Resplendent +1 may choose no creature" {
+  battlefield A: "Elspeth Resplendent"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Elspeth Resplendent" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Elspeth Resplendent" loyalty 6
+}
+
+scenario "Elspeth Resplendent -3 puts a permanent card with mana value 3 or less onto the battlefield with a shield counter" {
+  battlefield A: "Elspeth Resplendent"
+  library A: "Serra Angel", "Lightning Bolt", "Grizzly Bears", "Island", "Opt", "Shock", "Plains", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Elspeth Resplendent" ability 2
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" shield 1
+  assert battlefield A lacks "Serra Angel"
+  assert library A count 7
+  assert counters "Elspeth Resplendent" loyalty 2
+}
+
+scenario "Elspeth Resplendent -3 can't put an instant or a card with greater mana value" {
+  battlefield A: "Elspeth Resplendent"
+  library A: "Serra Angel", "Lightning Bolt", "Opt", "Shock", "Counterspell", "Ponder", "Duress", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Elspeth Resplendent" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Serra Angel"
+  assert battlefield A lacks "Lightning Bolt"
+  assert library A count 8
+}
+
+scenario "Elspeth Resplendent -7 creates five 3/3 flying Angels" {
+  battlefield A: "Elspeth Resplendent" with 7 loyalty
+  start turn 1 A precombat_main
+  turn 1 A: activate "Elspeth Resplendent" ability 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 5 "Angel"
+  assert pt all "Angel" 3 3
+  assert has newest A "Angel" flying
+  assert graveyard A contains "Elspeth Resplendent"
+}
+
+scenario "Kassandra finds The Spear of Leonidas in hand and puts it onto the battlefield" {
+  battlefield A: "Mountain", 2 "Plains"
+  hand A: "Kassandra, Eagle Bearer", "The Spear of Leonidas"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kassandra, Eagle Bearer"
+  turn 1 A: choose "The Spear of Leonidas"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Spear of Leonidas"
+}
+
+scenario "Kassandra finds The Spear of Leonidas in the graveyard" {
+  battlefield A: "Mountain", 2 "Plains"
+  hand A: "Kassandra, Eagle Bearer"
+  graveyard A: "The Spear of Leonidas"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kassandra, Eagle Bearer"
+  turn 1 A: choose "The Spear of Leonidas"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Spear of Leonidas"
+}
+
+scenario "Kassandra draws when a creature with a legendary Equipment deals combat damage, not with a nonlegendary one" {
+  battlefield A: "Kassandra, Eagle Bearer", "Grizzly Bears", "Hill Giant", "The Spear of Leonidas" on "Grizzly Bears", "Bonesplitter" on "Hill Giant"
+  library A: "Island", "Forest", "Mountain"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 A: trigger "The Spear of Leonidas" mode 2
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life B 13
+}
+
+scenario "Umbra Mystic: an Aura on a creature you control is destroyed instead of it" {
+  battlefield A: "Umbra Mystic", "Grizzly Bears", "Holy Strength" on "Grizzly Bears", 2 "Swamp"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Holy Strength"
+}
+
+scenario "Umbra Mystic: an opponent's Aura on your creature has umbra armor too" {
+  battlefield A: "Umbra Mystic", "Grizzly Bears", 2 "Swamp"
+  battlefield B: "Pacifism" on "Grizzly Bears"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Pacifism"
+}
+
+scenario "Umbra Mystic: your Aura on an opponent's creature doesn't have umbra armor" {
+  battlefield B: "Grizzly Bears"
+  battlefield A: "Umbra Mystic", "Holy Strength" on "Grizzly Bears", 2 "Swamp"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Umbra Mystic: an Aura on a land you control saves the land" {
+  battlefield A: "Umbra Mystic", "Forest", "Utopia Sprawl" on "Forest"
+  battlefield B: 3 "Mountain"
+  hand B: "Stone Rain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Stone Rain" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Forest"
+  assert graveyard A contains "Utopia Sprawl"
+}
+
+scenario "Colfenor's Urn exiles a dying creature with toughness 4 or greater, and returns three at the end step" {
+  battlefield A: "Colfenor's Urn", "Hill Giant", "Serra Angel", "Craw Wurm", "Grizzly Bears", 5 "Swamp"
+  hand A: "Damnation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Damnation"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Serra Angel"
+  assert exile A contains "Craw Wurm"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Serra Angel"
+}
+
+scenario "Colfenor's Urn sacrifices itself and returns the cards once three have been exiled" {
+  battlefield A: "Colfenor's Urn", "Serra Angel", "Craw Wurm", "Hill Giant" with 1 +1/+1, 5 "Swamp"
+  hand A: "Damnation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Damnation"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Craw Wurm"
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Colfenor's Urn"
+}
+
+scenario "Colfenor's Urn counts cards exiled with it that have left exile" {
+  battlefield A: "Colfenor's Urn", "Serra Angel", "Craw Wurm", "Hill Giant" with 1 +1/+1, 4 "Swamp", "Plains"
+  hand A: "Damnation", "Pull from Eternity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Damnation"
+  turn 1 postcombat_main A: cast "Pull from Eternity" targeting "Serra Angel"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Serra Angel"
+  assert battlefield A contains "Craw Wurm"
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Colfenor's Urn"
+}
+
+scenario "Consecrate Land: the enchanted land survives Armageddon" {
+  battlefield A: "Forest", "Consecrate Land" on "Forest", 4 "Plains"
+  hand A: "Armageddon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Armageddon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert battlefield A lacks "Plains"
+}
+
+scenario "Consecrate Land: an Aura cast on the land goes to the graveyard" {
+  battlefield A: "Forest", "Consecrate Land" on "Forest"
+  battlefield B: 4 "Island"
+  hand B: "Spreading Seas"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Spreading Seas" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Spreading Seas"
+  assert battlefield A contains "Consecrate Land"
+}
+
+scenario "Consecrate Land: entering on a land with an Aura puts that Aura into the graveyard" {
+  battlefield A: "Forest", "Wild Growth" on "Forest", "Plains"
+  hand A: "Consecrate Land"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consecrate Land" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wild Growth"
+  assert battlefield A contains "Consecrate Land"
+}
+
+scenario "Yavimaya Dryad puts a Forest card onto the battlefield tapped under the opponent's control" {
+  battlefield A: 3 "Forest"
+  hand A: "Yavimaya Dryad"
+  library A: "Breeding Pool", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Yavimaya Dryad"
+  turn 1 A: trigger "Yavimaya Dryad" targeting player B
+  turn 1 A: choose "Breeding Pool"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Breeding Pool"
+  assert tapped "Breeding Pool"
+  assert library A count 2
+}
+
+scenario "Yavimaya Dryad can give the Forest to its controller" {
+  battlefield A: 3 "Forest"
+  hand A: "Yavimaya Dryad"
+  library A: "Stomping Ground", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Yavimaya Dryad"
+  turn 1 A: trigger "Yavimaya Dryad" targeting player A
+  turn 1 A: choose "Stomping Ground"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Stomping Ground"
+  assert tapped "Stomping Ground"
+}
+
+scenario "Hiveheart Shaman finds a basic land of a type you don't control" {
+  battlefield A: "Hiveheart Shaman", "Forest", "Overgrown Tomb"
+  library A: "Forest", "Swamp", "Island"
+  turn 1 A: attack "Hiveheart Shaman"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+  assert library A count 2
+}
+
+scenario "Hiveheart Shaman can't find a basic land sharing a type with a land you control" {
+  battlefield A: "Hiveheart Shaman", "Forest", "Overgrown Tomb"
+  library A: "Forest", "Swamp"
+  turn 1 A: attack "Hiveheart Shaman"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Swamp"
+  assert library A count 2
+}
+
+scenario "Hiveheart Shaman's Insect gets a counter for each basic land type" {
+  battlefield A: "Hiveheart Shaman", "Overgrown Tomb", "Breeding Pool", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hiveheart Shaman"
+  run_to turn 1 postcombat_main
+  assert counters "Insect" +1/+1 3
+}
+
+scenario "Eivor mills that many cards and puts a Saga and a land from among them onto the battlefield" {
+  battlefield A: "Eivor, Wolf-Kissed"
+  library A: "Grizzly Bears", "Grizzly Bears", "Forest", "History of Benalia", "Lightning Bolt", "Island", "Lightning Bolt", "Grizzly Bears"
+  turn 1 A: attack "Eivor, Wolf-Kissed"
+  turn 1 A: choose "History of Benalia"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert battlefield A contains "History of Benalia"
+  assert battlefield A contains "Island"
+  assert graveyard A contains "Forest"
+  assert library A count 1
+}
+
+scenario "Eivor may put nothing onto the battlefield" {
+  battlefield A: "Eivor, Wolf-Kissed"
+  library A: "Forest", "History of Benalia", "Lightning Bolt", "Island", "Lightning Bolt", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: attack "Eivor, Wolf-Kissed"
+  turn 1 A: choose done
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "History of Benalia"
+  assert graveyard A contains "Forest"
+  assert battlefield A lacks "Forest"
+}
+
+scenario "Eivor can put Urza's Saga as the Saga and another land" {
+  battlefield A: "Eivor, Wolf-Kissed"
+  library A: "Grizzly Bears", "Forest", "Urza's Saga", "Lightning Bolt", "Island", "Lightning Bolt", "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: attack "Eivor, Wolf-Kissed"
+  turn 1 A: choose "Urza's Saga"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Urza's Saga"
+  assert battlefield A contains "Forest"
+}

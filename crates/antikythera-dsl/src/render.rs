@@ -3883,6 +3883,9 @@ impl<'a> Ctx<'a> {
                     .cloned()
                     .unwrap_or_default();
                 let all = f.all;
+                if all && f.exiled_those {
+                    return "those cards".to_string();
+                }
                 let with = if f.exiled_it {
                     "it".to_string()
                 } else {
@@ -3893,6 +3896,7 @@ impl<'a> Ctx<'a> {
                     all_word: false,
                     each: false,
                     exiled_it: false,
+                    exiled_those: false,
                     ..f
                 };
                 if all {
@@ -5818,6 +5822,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.modal {
         words.push("modal".to_string());
     }
+    if f.status.double_faced {
+        words.push("double-faced".to_string());
+    }
     // "Whenever you cast a kicked spell" (CR 702.33d).
     if f.status.kicked {
         words.push("kicked".to_string());
@@ -6393,6 +6400,12 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         Some(antikythera_core::card::OnHost::CreatureYouControl) => {
             s.push_str(" attached to a creature you control");
         }
+        Some(antikythera_core::card::OnHost::PermanentYouControl) if plural_form => {
+            s.push_str(" attached to permanents you control");
+        }
+        Some(antikythera_core::card::OnHost::PermanentYouControl) => {
+            s.push_str(" attached to a permanent you control");
+        }
         None => {}
     }
     // "creature you control with a +1/+1 counter on it" (after the
@@ -6489,6 +6502,11 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     // "another creature with a Communicator attached to it" (Combadge).
     if let Some(sub) = &f.attached_sub {
+        let sub = if f.status.attached_legendary {
+            format!("legendary {sub}")
+        } else {
+            sub.clone()
+        };
         let _ = write!(
             s,
             " with {} {sub} attached to {}",
@@ -6870,6 +6888,9 @@ fn greatest_phrase(f: &Filter, stat: antikythera_core::card::Stat) -> String {
         if f.status.least {
             return format!("with the lowest {what}");
         }
+        if f.greatest_bare {
+            return format!("with the greatest {what}");
+        }
         return format!("with the greatest {what} among {group} on the battlefield");
     }
     let who = if f.who == Some(Who::Opponents) || f.greatest_per_player {
@@ -7088,7 +7109,9 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
                 ShareWhat::CardType => "a card type",
                 ShareWhat::PermanentType => "a permanent type",
                 ShareWhat::CreatureType => "a creature type",
+                ShareWhat::LandType => "a land type",
             };
+            let land = what == "a land type";
             let obj = match obj {
                 ShareObj::Equipped => "equipped creature".to_string(),
                 ShareObj::Enchanted => "enchanted creature".to_string(),
@@ -7096,6 +7119,7 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
                 ShareObj::This => this_ref(card),
                 ShareObj::It => "it".to_string(),
                 ShareObj::ThatCreature => "that creature".to_string(),
+                ShareObj::YouControl(false) if land => "a land you control".to_string(),
                 ShareObj::YouControl(false) => "a creature you control".to_string(),
                 ShareObj::YouControl(true) => "a legendary creature you control".to_string(),
                 ShareObj::YouControlOrGraveyard => {
@@ -16786,6 +16810,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             rest_hand,
             rest_exile,
             onto_counters,
+            onto_counter,
             else_hand,
             exile,
             cast,
@@ -17346,7 +17371,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ));
             }
             if let Some(tapped) = onto {
-                let field = if *tapped {
+                let with_counter;
+                let field = if let Some(k) = onto_counter {
+                    // "onto the battlefield with a shield counter on it"
+                    // (Elspeth Resplendent).
+                    with_counter = format!(
+                        "onto the battlefield{} with {} counter on it",
+                        if *tapped { " tapped" } else { "" },
+                        with_article(counter_name(*k))
+                    );
+                    with_counter.as_str()
+                } else if *tapped {
                     "onto the battlefield tapped"
                 } else {
                     "onto the battlefield"
@@ -19277,7 +19312,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "If that artifact had counters on it, put that many +1/+1
         // counters or charge counters on an artifact you control."
         // (Dismantle).
-        Effect::ChosenCounterKind { kinds, to, count } if *count != Num::N(1) => {
+        Effect::ChosenCounterKind {
+                kinds, to, count, ..
+            } if *count != Num::N(1) => {
             let o = ctx.obj(*to);
             let had = match count {
                 Num::Count(i) => ctx.card.counts.get(usize::from(*i)).and_then(|c| match c.expr {
@@ -19309,6 +19346,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 None => Clause::imperative(format!("put {items} on {o}")),
             }
+        }
+        Effect::ChosenCounterKind {
+            kinds,
+            to,
+            plus_one: true,
+            ..
+        } => {
+            // "Put a +1/+1 counter and a counter from among flying, first
+            // strike, lifelink, or vigilance on it." (Elspeth Resplendent).
+            let names: Vec<String> = kinds.iter().map(|k| counter_name(*k).to_string()).collect();
+            Clause::imperative(format!(
+                "put a +1/+1 counter and a counter from among {} on {}",
+                or_list(&names),
+                ctx.obj(*to)
+            ))
         }
         Effect::ChosenCounterKind { kinds, to, .. } => {
             let names: Vec<String> = kinds
@@ -20068,6 +20120,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 format!("return {o} to the battlefield under your control{tapped}")
             } else if *under_you {
                 format!("return {o} to the battlefield{tapped} under your control")
+            } else if matches!(what, Recipient::ExiledWith(i)
+                if ctx.card.groups.get(usize::from(*i)).is_some_and(|f| f.all && f.exiled_those))
+            {
+                // "return those cards to the battlefield under their
+                // owner's control" (Colfenor's Urn).
+                format!("return {o} to the battlefield{tapped} under their owner's control")
             } else if *owners {
                 // "return the exiled cards to the battlefield tapped under
                 // their owners' control" (Realm Razer).
@@ -25505,6 +25563,28 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     Clause::imperative(text)
                 };
             }
+            // "put it onto the battlefield tapped under target player's
+            // control" (Yavimaya Dryad): the search without it, the
+            // controller named after the destination.
+            if let Some(m) = more.as_ref()
+                && let Some(u) = m.under
+            {
+                let mut plain = e.clone();
+                if let Effect::Search { more: pm, .. } = &mut plain {
+                    let mut m2 = (**m).clone();
+                    m2.under = None;
+                    *pm = (m2 != crate::ast::SearchMore::default()).then(|| Box::new(m2));
+                }
+                let who = possessive(&ctx.obj(u));
+                let mut c = clause(&plain, ctx);
+                let at = if c.text.contains("onto the battlefield tapped") {
+                    "onto the battlefield tapped"
+                } else {
+                    "onto the battlefield"
+                };
+                c.text = c.text.replacen(at, &format!("{at} under {who} control"), 1);
+                return c;
+            }
             // "put it onto the battlefield attached to this creature"
             // (Boonweaver Giant): the search without it, the host named
             // after "onto the battlefield".
@@ -30280,7 +30360,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "attached to this creature" (Boonweaver Giant): the
                 // search arm names the host.
                 if let Effect::Search { more: Some(m), .. } = &e
-                    && (m.attach.is_some() || m.split_cond.is_some())
+                    && (m.attach.is_some() || m.under.is_some() || m.split_cond.is_some())
                 {
                     return clause(&e, ctx);
                 }
@@ -39391,6 +39471,7 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
             format!("{} all abilities except mana abilities", v("loses", "lose"))
         }
         Mod::Goaded => format!("{} goaded", v("is", "are")),
+        Mod::NoOtherAuras => "can't be enchanted by other Auras".to_string(),
         Mod::AllCreatureTypes { every: true } => format!("{} every creature type", v("is", "are")),
         Mod::AllCreatureTypes { every: false } => format!("{} all creature types", v("is", "are")),
         Mod::NoCreatureTypes => format!("{} all creature types", v("loses", "lose")),
@@ -39409,6 +39490,14 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
             power: PtValue::Fixed(p),
             toughness: PtValue::Unchanged,
         } => format!("{} base power {p}", v("has", "have")),
+        Mod::SetPt {
+            power: PtValue::Counters(k),
+            ..
+        } => format!(
+            "{} base power and base toughness each equal to the number of {} counters on it",
+            v("has", "have"),
+            counter_name(*k)
+        ),
         Mod::SetPt { .. } => format!(
             "{} base power and base toughness each equal to its mana value",
             v("has", "have")
@@ -40936,12 +41025,13 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         if let (Mod::SetTypes(_), Mod::SetPt { .. }) = (&mods[i], &mods[i + 1])
             && !plural_form
             && parts[i].starts_with("is ")
-            && parts[i + 1].ends_with(" base power and base toughness each equal to its mana value")
+            && let Some(each) = parts[i + 1]
+                .split_once(" base power and base toughness each equal to ")
+                .map(|(_, e)| e.to_string())
         {
-            parts[i] = format!(
-                "{} with power and toughness each equal to its mana value",
-                parts[i]
-            );
+            // "... is a creature with power and toughness each equal to
+            // the number of loyalty counters on it." (Spark Rupture).
+            parts[i] = format!("{} with power and toughness each equal to {each}", parts[i]);
             parts[i + 1] = "\u{2}".to_string();
         }
     }
@@ -41433,6 +41523,14 @@ fn granted_keyword(a: &Ability, card: &Card) -> Option<String> {
             Some(format!("equip {sub}{}", cost.mana))
         }
         Ability::Mechanic(crate::ast::Mechanic::Afflict(n)) => Some(format!("afflict {n}")),
+        // "Auras attached to permanents you control have umbra armor."
+        // (Umbra Mystic, CR 702.89).
+        Ability::Replacement(r)
+            if matches!(r.event, crate::ast::Replaces::Destroy { .. })
+                && r.outcome == Outcome::UmbraArmor =>
+        {
+            Some("umbra armor".to_string())
+        }
         // "Vehicles you control have crew 1." (Astor, Bearer of Blades),
         // "Creature tokens you control have evolve." (Propagator Drone).
         Ability::Mechanic(crate::ast::Mechanic::Crew(n)) => Some(format!("crew {n}")),
@@ -43968,6 +44066,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             or_more(*n),
             this_ref(card)
         ),
+        StaticCond::EverExiledWith(n) => format!(
+            "{} cards have been exiled with {}",
+            or_more(*n),
+            this_ref(card)
+        ),
         StaticCond::TypesExiledWith(n) => format!(
             "there are {} card types among cards exiled with {}",
             or_more(*n),
@@ -44497,6 +44600,32 @@ const X_CAP_LIFE_GAINED: &str = "\u{1}";
 /// after the ability is rendered (wave 27, wording-13).
 fn wording_fixups(card: &Card, mut text: String) -> String {
     const REST: &str = " Put the rest on the bottom of your library in a random order.";
+    // "You may put a Saga card and/or a land card from among them onto the
+    // battlefield." (Eivor, Wolf-Kissed): two optional picks from the same
+    // cards, one of each kind, printed as one.
+    // `put up to 1 Saga card from among them onto battlefield chosen; put
+    // up to 1 land card ...`.
+    const AMONG: &str = " card from among them onto the battlefield.";
+    const UP_TO: &str = "Put up to one ";
+    if let Some(i) = text.find(UP_TO)
+        && let Some(j) = text[i..].find(AMONG).map(|j| i + j)
+        && text[j + AMONG.len()..].starts_with(" Put up to one ")
+        && let Some(k) = text[j + AMONG.len() + 1 + UP_TO.len()..]
+            .find(AMONG)
+            .map(|k| j + AMONG.len() + 1 + UP_TO.len() + k)
+        && !text[i + UP_TO.len()..j].contains('.')
+        && !text[j + AMONG.len() + 1 + UP_TO.len()..k].contains('.')
+    {
+        let first = text[i + UP_TO.len()..j].to_string();
+        let second = text[j + AMONG.len() + 1 + UP_TO.len()..k].to_string();
+        text = format!(
+            "{}You may put {} card and/or {}{AMONG}{}",
+            &text[..i],
+            with_article(&first),
+            with_article(&second),
+            &text[k + AMONG.len()..]
+        );
+    }
     // "Creatures you control have trample and haste and get +2/+2 for each
     // ..." (Ellywick Tumblestrum's emblem): two keywords before a pump.
     text = text.replace(

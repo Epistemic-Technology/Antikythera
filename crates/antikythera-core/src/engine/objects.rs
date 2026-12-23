@@ -1534,6 +1534,16 @@ impl GameState {
         self.cbump();
     }
 
+    /// How many cards `source`'s abilities have exiled this game, those
+    /// that have left exile too ("if three or more cards have been
+    /// exiled with this artifact", Colfenor's Urn's ruling).
+    pub(crate) fn count_ever_exiled_with(&self, source: ObjId) -> usize {
+        self.linked_exiles
+            .iter()
+            .filter(|l| l.source == source)
+            .count()
+    }
+
     /// How many cards `source` exiled are still in exile, all or
     /// matching `f` (CR 607.2a).
     pub(crate) fn count_exiled_with(
