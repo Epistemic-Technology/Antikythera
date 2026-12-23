@@ -45,7 +45,11 @@ touch the most played cards come first.
   (ruling: either may be paid), but a granted alternative cost is offered
   only to a card without one (`granted_alt_castable`): Elder Deep-Fiend
   under Herigast can't be cast for {8} less a sacrificed creature's mana
-  value, only for its own {5}{U}{U} emerge cost.
+  value, only for its own {5}{U}{U} emerge cost. Shares its cause with Force
+  of Will under Leyline of Mutation: an own and a granted alternative cost
+  both offer `Choice::CastAlt(ability)`, so the two can't be told apart; a
+  fix needs a distinct choice (or a follow-up "which alternative cost"
+  question, first option the card's own).
 - **A play permission over exiled cards with a spell filter judges the whole
   card.** `PlayExiled` and linked-exile permissions ("cast <filter> spells
   from among cards exiled with this") read the card's printed
@@ -69,7 +73,8 @@ touch the most played cards come first.
   Weftwalking.
 - **A card with its own alternative cost is not offered a permanent's granted
   one.** Force of Will under Leyline of Mutation is offered only its own
-  alternative cost.
+  alternative cost. Same cause as Herigast's granted emerge above
+  (`granted_alt_castable` refuses `def.alt_cost.is_some()`).
 - **A card cast by "You may cast this card from your graveyard" counts as cast
   with flashback and as having a flashback cost.** Gravecrawler, Skaab
   Ruinator.
@@ -84,11 +89,13 @@ touch the most played cards come first.
   `MultipleAsThoughEffectsTest`.
 - **Bruenor Battlehammer's free equip waives only the mana.** "Pay {0} rather
   than pay the equip cost" leaves Demonmail Hauberk's sacrifice to be paid (CR
-  118.9). `BruenorBattlehammerTest`.
+  118.9). `BruenorBattlehammerTest`. `FirstEquipFree` only zeroes the mana
+  part of the equip cost; the other cost parts are still built and paid.
 - **A cast limit judging the spell about to be cast ignores a Leyline's
   types.** `spell_cant_be_cast`, `printed_matches` read the printed card.
   Reachable with Leyline of Transformation and "can't cast more than one
-  <type> spell each turn".
+  <type> spell each turn". Both now take the mana value (with X) as an
+  argument; the types still come from the printed `def`, not the object.
 - **Undead Sprinter gets its counter from any flashback cast from the
   graveyard.** "If you do, this creature enters with a +1/+1 counter" is
   judged as "cast from the graveyard with flashback" (`CastInfo::flashback`
@@ -117,6 +124,8 @@ touch the most played cards come first.
 - **A creature that "can't be sacrificed" can't be returned for a return
   cost.** Beam me up picks its creature with the sacrifice machinery; the same
   holds for every `ChosenCost::Return` cost (web-slinging, sneak).
+  `sacrifice_candidates` has no `ChosenCost` argument to skip the "can't be
+  sacrificed" check for a return; about 30 callers.
 - **A target-keyed cost increase is counted in the offer only when every
   target is taxed.** Sphinx of New Prahv's increase is counted in the priority
   offer only when every legal target of a required target spec is taxed; a
@@ -195,7 +204,8 @@ touch the most played cards come first.
   "Sacrifice this artifact" cost.** The granted ability is written `sacrifice
   this`, so Grizzly Bears wearing the Ring sacrifices itself for three mana;
   by Oracle the cost cannot be paid unless the creature is an artifact.
-  `cards/l/lotus-ring.card`.
+  `cards/l/lotus-ring.card`. Needs a typed "sacrifice this artifact" cost in
+  the DSL and core; no current cost form checks the source's type.
 
 ### Targets
 
@@ -222,6 +232,8 @@ touch the most played cards come first.
   ward is treated as ward.** `triggers.rs` `is_ward`: under Nowhere to Run,
   Frost Titan's "counter it unless that player pays {2}" stops triggering,
   and a Lightning Bolt at it resolves. `scenarios/unconfirmed/triggers-open.scn`.
+  A fix needs a ward marker on the compiled trigger (a `TriggerSpec`
+  variant or a field) that decompile maps back to the ward keyword.
 - **A leaves-the-battlefield trigger granted by a permanent that leaves at the
   same time is missed.** The pre-check looks at the departing object's own
   grants, not at grants that left with it: Vampiric Sliver dying together with
@@ -281,7 +293,8 @@ touch the most played cards come first.
   resolves.
 - **"If this ability has been activated four or more times this turn" counts
   every counted ability of the source.** It should count only that ability's
-  activations.
+  activations. `activated_once` keeps (ObjId, AbilityId) pairs, but the
+  condition's context has no ability id to filter by.
 
 ### Replacement and prevention
 
