@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 179 |
+| 2. Wrong in a specific interaction | 177 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -56,10 +56,6 @@ touch the most played cards come first.
   checking that the mana stays payable: with only six Birds of Paradise,
   Explosive Singularity is offered, but every X rewinds the cast to the hand.
   `scenarios/unconfirmed/casting-open.scn`.
-- **A cast ban's mana value counts X as 0 except where an X cap is written
-  for it.** Lurrus and Lavinia bound the X offered; other bans by mana value
-  (`spell_cant_be_cast`, Sanctum Prelate-like statics) let an X spell
-  through or bar it by its X-as-0 value (CR 202.3e).
 - **A cast is offered at the cost the card has before it leaves its zone.**
   The cost is fixed with the card on the stack (CR 601.2f). When it is higher
   there than the offer assumed and can't be paid, the cast is reversed (CR
@@ -77,7 +73,6 @@ touch the most played cards come first.
 - **A card cast by "You may cast this card from your graveyard" counts as cast
   with flashback and as having a flashback cost.** Gravecrawler, Skaab
   Ruinator.
-- **Sanctum Prelate's ban judges the printed mana value with X as 0.**
 - **"A cost that contains {C}" or "{X}" is judged on the printed cost.** It
   should be judged on the cost as paid.
 - **A card cast by a granted retrace or jump-start skips its own mandatory

@@ -245,3 +245,34 @@ scenario "inferno trap: chandra pings as a planeswalker, then deals combat damag
   assert life B 10
   assert graveyard B contains "Inferno Trap"
 }
+
+# Sanctum Prelate: "Noncreature spells with mana value equal to the chosen
+# number can't be cast." On the stack X counts in the mana value (CR
+# 202.3e), and the ban is judged once X is chosen (CR 601.2e). With 1
+# chosen, Blaze ({X}{R}, mana value 1 off the stack) may be cast with X 1
+# (mana value 2).
+scenario "sanctum prelate on 1: blaze is cast with x 1" {
+  battlefield A: 3 "Plains", 3 "Mountain"
+  hand A: "Sanctum Prelate", "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sanctum Prelate"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: cast "Blaze" x 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+# With 3 chosen, X 2 (mana value 3) is refused; X 3 is cast.
+scenario "sanctum prelate on 3: blaze can't have x 2" {
+  battlefield A: 3 "Plains", 4 "Mountain"
+  hand A: "Sanctum Prelate", "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sanctum Prelate"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Blaze" x 2 targeting player B
+  turn 1 A: cast "Blaze" x 3 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}

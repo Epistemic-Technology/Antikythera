@@ -12735,6 +12735,13 @@ impl GameState {
                 ok
             })
             .filter(|x| all_x.is_none_or(|n| *x == n))
+            // A ban by mana value judges the spell with its X (CR 202.3e,
+            // 601.2e; Sanctum Prelate).
+            .filter(|x| {
+                ability.is_some()
+                    || !(self.player_static_sources > 0 || !self.cast_bans.is_empty())
+                    || !self.spell_cant_be_cast_x(self.objects[spell].def, caster, *x)
+            })
             .filter(|x| x_specs.iter().all(|s| self.x_fits(caster, *s, spell, *x)))
             .filter(|x| totals.is_none_or(|t| *x > 0 && t & (1u64 << *x) != 0))
             .filter(|x| sac_mvs.is_none_or(|m| *x < 64 && m & (1u64 << *x) != 0))
