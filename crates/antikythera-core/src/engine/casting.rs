@@ -22775,7 +22775,7 @@ impl GameState {
         } else {
             1
         };
-        let mut chosen: Vec<ObjId> = Vec::new();
+        let mut chosen: Vec<(ObjId, ObjId)> = Vec::new();
         for (card, s) in castable {
             if chosen.len() >= most {
                 break;
@@ -22786,13 +22786,37 @@ impl GameState {
                 vec![Choice::Accept, Choice::Decline],
             );
             if k == 0 {
-                chosen.push(card);
+                chosen.push((card, s));
             }
         }
         ctx.did = !chosen.is_empty();
         if chosen.is_empty() {
             return;
         }
+        // The caster casts them in the order they choose (CR 608.2g): the
+        // next one cast asked while two or more are left, the exile
+        // order the first option.
+        let mut order: Vec<ObjId> = Vec::with_capacity(chosen.len());
+        while chosen.len() > 1 {
+            let options: Vec<Choice> = chosen
+                .iter()
+                .map(|(_, s)| Choice::Discard {
+                    card: *s,
+                    def: self.objects.get(*s).map_or_else(
+                        || {
+                            self.lki
+                                .get(s)
+                                .map_or(crate::card::CardRef(0), |l| l.object.def)
+                        },
+                        |o| o.def,
+                    ),
+                })
+                .collect();
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+            order.push(chosen.remove(k.min(chosen.len() - 1)).0);
+        }
+        order.extend(chosen.into_iter().map(|(c, _)| c));
+        let chosen = order;
         if let Some(key) = once {
             self.limited_this_turn.push(key);
         }

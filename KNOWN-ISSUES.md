@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 190 |
-| 3. The engine chooses for the player | 22 |
+| 3. The engine chooses for the player | 21 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -878,12 +878,6 @@ hand first.
   a pick that leaves the mana payable over at most twelve candidates; with
   more, and its first pick tapping a source the mana needs, the cast or
   activation isn't offered a choice (`choose_tap_picks`).
-- **Spells cast "from among" exiled cards are cast in exile order, not the
-  player's order.** `Effect::CastAmong` (Etali, Improvisation Capstone, Doom
-  Reigns Supreme) offers one card at a time in exile order. Castability is
-  judged for all before the first is cast, so one that loses its only target
-  to an earlier one is dropped as its cast begins. The fix is a decision loop
-  in the middle of the resolution.
 - **The cheapest of several granted flashback costs is used.** The player
   should choose which flashback cost to pay.
 - **Of several permanents granting an alternative cost, the first is used.**
