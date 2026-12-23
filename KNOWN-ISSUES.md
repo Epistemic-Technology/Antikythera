@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 190 |
-| 3. The engine chooses for the player | 37 |
+| 3. The engine chooses for the player | 36 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -872,11 +872,6 @@ hand first.
   once-each-turn permission (`GraveRider::once`) ranks after a second source's
   unlimited one. A card's own sneak cost is likewise used ahead of a granted
   one. CR 601.3 lets the player choose.
-- **"Casualty X" sets X to the sacrificed creature's power.** CR 702.153a
-  lets the caster choose any X up to that power; the engine takes the
-  greatest (Ob Nixilis, the Adversary: the copy's starting loyalty), never
-  worse for the player except where they want the copy to die (`Flow::
-  ChoosingCasualty`, `CASUALTY_X`).
 - **A tap-cost pick isn't asked when the engine's first pick leaves the mana
   unpayable among more than twelve candidates.** For "tap N untapped
   <filter> you control" with a mana cost too, `tap_picks_where` searches for

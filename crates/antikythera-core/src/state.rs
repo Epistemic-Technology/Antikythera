@@ -2594,6 +2594,12 @@ pub enum Flow {
     ChoosingCasualty {
         spell: ObjId,
     },
+    /// "Casualty X" (Ob Nixilis, the Adversary; CR 702.153a): X chosen,
+    /// up to `max`, the power of the creature sacrificed for it.
+    ChoosingCasualtyX {
+        spell: ObjId,
+        max: u32,
+    },
     /// Choosing how many times to pay a spell's multikicker cost (CR
     /// 702.33c), where a kicker is chosen.
     ChoosingMultikicker {

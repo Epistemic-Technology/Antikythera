@@ -1553,6 +1553,18 @@ impl GameState {
                         labels: Vec::new(),
                     });
                 }
+                Flow::ChoosingCasualtyX { spell, max } => {
+                    let Some(obj) = self.objects.get(spell) else {
+                        self.flow = Flow::Priority;
+                        continue;
+                    };
+                    return StepResult::Decision(Decision {
+                        player: obj.controller,
+                        kind: DecisionKind::ChooseX { spell },
+                        options: (0..=max).rev().map(Choice::X).collect(),
+                        labels: Vec::new(),
+                    });
+                }
                 Flow::ChoosingGift { spell } => {
                     let Some(obj) = self.objects.get(spell) else {
                         self.flow = Flow::Priority;
@@ -3404,17 +3416,26 @@ impl GameState {
             // the others (kept with bargain's).
             (Flow::ChoosingCasualty { spell }, Choice::Sacrifice(s)) => {
                 self.objects[spell].cast.set_casualty(true);
-                // "Casualty X" (Ob Nixilis, the Adversary): X is the
-                // sacrificed creature's power, the greatest X it pays for
-                // (a smaller X is never better for its caster).
+                // "Casualty X" (Ob Nixilis, the Adversary): X is chosen,
+                // at most the sacrificed creature's power (CR 702.153a),
+                // the greatest first.
+                let mut next = None;
                 if self.spell_casualty(spell) == crate::card::CASUALTY_X {
                     let x = self
                         .characteristics(s)
                         .map_or(0, |c| u32::try_from(c.power).unwrap_or(0));
                     self.x_values.retain(|(id, _)| *id != spell);
                     self.x_values.push((spell, x));
+                    if x > 0 {
+                        next = Some(Flow::ChoosingCasualtyX { spell, max: x });
+                    }
                 }
                 self.bargains.push((spell, s));
+                self.flow = next.unwrap_or_else(|| self.after_casualty(spell));
+            }
+            (Flow::ChoosingCasualtyX { spell, max }, Choice::X(x)) => {
+                self.x_values.retain(|(id, _)| *id != spell);
+                self.x_values.push((spell, x.min(max)));
                 self.flow = self.after_casualty(spell);
             }
             (Flow::ChoosingCasualty { spell }, Choice::Decline) => {

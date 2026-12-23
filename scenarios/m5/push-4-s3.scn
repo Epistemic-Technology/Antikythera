@@ -288,3 +288,17 @@ scenario "Frantic Scapegoat: the player chooses which entering creature to suspe
   assert has not "Grizzly Bears" menace
   assert has not "Frantic Scapegoat" menace
 }
+
+# "Casualty X" (CR 702.153a): X is chosen, the creature sacrificed having
+# power X or greater. Ob Nixilis's copy has starting loyalty X.
+scenario "Ob Nixilis, the Adversary: casualty X chosen below the sacrificed creature's power" {
+  battlefield A: "Swamp", "Mountain", "Mountain", "Hill Giant"
+  hand A: "Ob Nixilis, the Adversary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ob Nixilis, the Adversary" x 1 sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains 2 "Ob Nixilis, the Adversary"
+  assert counters oldest A "Ob Nixilis, the Adversary" loyalty 1
+  assert counters newest A "Ob Nixilis, the Adversary" loyalty 3
+}
