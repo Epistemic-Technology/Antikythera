@@ -716,6 +716,7 @@ impl GameState {
             shield_batch: Vec::new(),
             hand_exile_picks: Vec::new(),
             phyrexian_life: Vec::new(),
+            uncounterable_answers: Vec::new(),
             bargains: Vec::new(),
             divisions: Vec::new(),
             pairs: Vec::new(),
@@ -1684,6 +1685,22 @@ impl GameState {
                         player,
                         kind: DecisionKind::PhyrexianLife { spell },
                         options,
+                        labels: Vec::new(),
+                    });
+                }
+                Flow::ChoosingUncounterable { spell, source, .. } => {
+                    let (Some(obj), Some(src)) =
+                        (self.objects.get(spell), self.objects.get(source))
+                    else {
+                        self.flow = Flow::Priority;
+                        continue;
+                    };
+                    // Accept first: payment spends that mana, as it did
+                    // before the caster was asked.
+                    return StepResult::Decision(Decision {
+                        player: obj.controller,
+                        kind: DecisionKind::YouMay { def: src.def },
+                        options: vec![Choice::Accept, Choice::Decline],
                         labels: Vec::new(),
                     });
                 }
@@ -3488,6 +3505,20 @@ impl GameState {
                     self.finish_cast(spell, sacrifice, discard);
                 }
             }
+            // CR 601.2g-h: whether Cavern of Souls's mana pays.
+            (
+                Flow::ChoosingUncounterable {
+                    spell,
+                    sacrifice,
+                    discard,
+                    ..
+                },
+                c @ (Choice::Accept | Choice::Decline),
+            ) => {
+                self.uncounterable_answers
+                    .push((spell, c == Choice::Accept));
+                self.finish_cast(spell, sacrifice, discard);
+            }
             // CR 702.78a: the creatures are tapped as the costs are paid.
             (
                 Flow::ChoosingConspire {
@@ -4990,6 +5021,7 @@ impl GameState {
             self.conspire_taps.retain(|(id, _)| *id != spell);
             self.hand_exile_picks.retain(|(id, _)| *id != spell);
             self.phyrexian_life.retain(|(id, _)| *id != spell);
+            self.uncounterable_answers.retain(|(id, _)| *id != spell);
             self.splices.retain(|s| s.spell != spell);
             let card = self.move_object(spell, back, false);
             self.give_priority(controller);

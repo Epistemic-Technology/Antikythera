@@ -16239,6 +16239,51 @@ impl GameState {
         (plan, rest)
     }
 
+    /// Whether the payment source entry `(id, made)` is mana of a
+    /// permanent's restricted ability that makes the spell it pays for
+    /// uncounterable (Cavern of Souls's "Add one mana of any color. Spend
+    /// this only to cast a creature spell of the chosen type, and that
+    /// spell can't be countered."), not its plain {C}.
+    fn uncounterable_entry(&self, id: ObjId, made: Mana) -> bool {
+        made != Mana::Colorless
+            && self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+            && self.characteristics(id).is_some_and(|c| {
+                c.abilities.iter().any(|a| {
+                    matches!(self.pool.ability(*a), AbilityDef::RestrictedMana { restriction, .. }
+                        if restriction.ways.has(crate::card::SpendWays::UNCOUNTERABLE))
+                })
+            })
+    }
+
+    /// The permanent whose mana would make `spell` uncounterable as it is
+    /// paid for (`uncounterable_entry`), when `req` could be paid without
+    /// that mana too: then its caster chooses (CR 601.2g-h).
+    #[cold]
+    #[inline(never)]
+    fn uncounterable_choice(
+        &self,
+        spell: ObjId,
+        req: &ManaRequirement,
+        kept_out: Option<ObjId>,
+    ) -> Option<ObjId> {
+        let caster = self.objects[spell].controller;
+        let mut sources = self.spell_sources(spell);
+        if let Some(s) = kept_out {
+            sources.retain(|(id, _)| *id != s);
+        }
+        let source = sources
+            .iter()
+            .find(|(id, made)| self.uncounterable_entry(*id, *made))?
+            .0;
+        sources.retain(|(id, made)| !self.uncounterable_entry(*id, *made));
+        let ps = self.player(caster);
+        self.payable(caster, &sources, &ps.mana_pool, req, ps.life, kept_out)
+            .then_some(source)
+    }
+
     /// `plan` changed to spend the mana that makes its spell uncounterable
     /// (Cavern of Souls) when `sources` offers it: the player would, and
     /// the canonical plan taps a land of the right color first. A source
@@ -17287,6 +17332,21 @@ impl GameState {
                 }
             }
         }
+        // CR 601.2g-h: the caster chooses the mana that pays. Mana that
+        // makes the spell uncounterable (Cavern of Souls) is spent unless
+        // the caster declines it, asked when other mana could pay.
+        if self.restricted_mana_sources > 0
+            && !self.uncounterable_answers.iter().any(|(s, _)| *s == spell)
+            && let Some(source) = self.uncounterable_choice(spell, &req, kept_out)
+        {
+            self.flow = crate::state::Flow::ChoosingUncounterable {
+                spell,
+                source,
+                sacrifice,
+                discard,
+            };
+            return;
+        }
         let obj = &self.objects[spell];
         let (caster, def_ref) = (obj.controller, obj.def);
         let x = self.x_of(spell);
@@ -17366,6 +17426,15 @@ impl GameState {
         let mut sources = self.spell_sources(spell);
         if let Some(s) = kept_out {
             sources.retain(|(id, _)| *id != s);
+        }
+        if !self.uncounterable_answers.is_empty()
+            && let Some(i) = self
+                .uncounterable_answers
+                .iter()
+                .position(|(s, _)| *s == spell)
+            && !self.uncounterable_answers.swap_remove(i).1
+        {
+            sources.retain(|(id, made)| !self.uncounterable_entry(*id, *made));
         }
         if req.life_symbols.is_some() {
             // The permanents tapped for an additional cost may have taken

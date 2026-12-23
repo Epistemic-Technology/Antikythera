@@ -18,3 +18,37 @@ scenario "restricted mana in the pool is spent before unrestricted mana" {
   assert battlefield A contains "Hill Giant"
   assert life B 17
 }
+
+# Cavern of Souls: the caster chooses which mana pays (CR 601.2g-h). As
+# the total cost is paid, `decline "Cavern of Souls"` keeps its
+# restricted mana out of the payment; unscripted, payment spends it
+# (`scenarios/m5/restricted-mana-riders.scn`).
+scenario "Cavern of Souls: the caster may pay with other lands and keep it untapped" {
+  battlefield A: 2 "Forest"
+  hand A: "Cavern of Souls", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Bear
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: decline "Cavern of Souls"
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert untapped "Cavern of Souls"
+}
+
+scenario "Cavern of Souls: declined, a cost the other lands can't pay still taps it for {C}" {
+  battlefield A: "Forest"
+  hand A: "Cavern of Souls", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Bear
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: decline "Cavern of Souls"
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert tapped "Cavern of Souls"
+}

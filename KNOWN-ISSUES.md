@@ -746,12 +746,13 @@ hand first.
 
 ### Mana and payment
 
-- **Payment always spends mana that makes the spell uncounterable.** Cavern
-  of Souls' restricted mana takes the place of another source whenever the
-  spell qualifies (`prefer_uncounterable`); the player can't keep the Cavern
-  untapped instead. A payment that has to activate other mana abilities (the
-  ability planner) doesn't make the swap, so there the spell is uncounterable
-  only if that plan happened to tap the Cavern.
+- **A payment that activates other mana abilities doesn't seek the mana that
+  makes the spell uncounterable.** The caster is asked whether Cavern of
+  Souls' restricted mana pays (`Flow::ChoosingUncounterable`), and a plain
+  payment then spends it (`prefer_uncounterable`); but a payment that has to
+  activate other mana abilities (the ability planner, `ability_plan`)
+  doesn't make the swap, so there the spell is uncounterable only if that
+  plan happened to tap the Cavern for colored mana.
 - **Payment never activates most restricted or rider mana abilities; the
   player must activate them by hand first.** Payment uses only `{T}: add
   {C}{C} only to ...` (Eldrazi Temple: a cost of {T} alone and fixed mana;
