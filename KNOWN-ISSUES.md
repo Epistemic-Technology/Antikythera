@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 190 |
-| 3. The engine chooses for the player | 31 |
+| 3. The engine chooses for the player | 30 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -996,9 +996,6 @@ hand first.
 - **Attack and block taxes are paid automatically.** Propaganda, Ghostly
   Prison: a declaration is offered when each attacker could be paid for at its
   cheapest target, and the cost is then paid without asking.
-- **Trample over planeswalkers takes the engine's first division.** Thrasta,
-  Tempest's Roar's division between the planeswalker and its controller isn't
-  asked (and can't be scripted).
 
 ### Counters and tokens
 

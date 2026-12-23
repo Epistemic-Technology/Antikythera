@@ -90,3 +90,16 @@ scenario "Zada: unscripted, the copies go on in battlefield order" {
   assert graveyard A contains "Grizzly Bears"
   assert power "Hill Giant" 6
 }
+
+# Thrasta, Tempest's Roar: trample over planeswalkers (CR 702.19c): its
+# controller divides the damage between the planeswalker and its
+# controller, past lethal too.
+scenario "Thrasta: all of the damage may go to the planeswalker" {
+  battlefield A: "Thrasta, Tempest's Roar"
+  battlefield B: "Jace Beleren"
+  turn 1 A: attack "Thrasta, Tempest's Roar" at "Jace Beleren"
+  turn 1 combat_damage A: assign "Thrasta, Tempest's Roar" to "Jace Beleren" 7
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 20
+}
