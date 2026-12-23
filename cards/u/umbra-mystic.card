@@ -1,0 +1,7 @@
+card "Umbra Mystic" {
+  oracle_id c0a4f47c-c7f9-4b95-aa1b-30580e4cf030
+  cost {2}{W}
+  type Creature — Human Wizard
+  pt 2/2
+  static Aura attached to your permanent: has ability { replace destroy enchanted: umbra armor }
+}

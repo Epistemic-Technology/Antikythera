@@ -3883,6 +3883,9 @@ impl<'a> Ctx<'a> {
                     .cloned()
                     .unwrap_or_default();
                 let all = f.all;
+                if all && f.exiled_those {
+                    return "those cards".to_string();
+                }
                 let with = if f.exiled_it {
                     "it".to_string()
                 } else {
@@ -3893,6 +3896,7 @@ impl<'a> Ctx<'a> {
                     all_word: false,
                     each: false,
                     exiled_it: false,
+                    exiled_those: false,
                     ..f
                 };
                 if all {
@@ -6385,6 +6389,12 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         Some(antikythera_core::card::OnHost::CreatureYouControl) => {
             s.push_str(" attached to a creature you control");
         }
+        Some(antikythera_core::card::OnHost::PermanentYouControl) if plural_form => {
+            s.push_str(" attached to permanents you control");
+        }
+        Some(antikythera_core::card::OnHost::PermanentYouControl) => {
+            s.push_str(" attached to a permanent you control");
+        }
         None => {}
     }
     // "creature you control with a +1/+1 counter on it" (after the
@@ -7088,7 +7098,9 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
                 ShareWhat::CardType => "a card type",
                 ShareWhat::PermanentType => "a permanent type",
                 ShareWhat::CreatureType => "a creature type",
+                ShareWhat::LandType => "a land type",
             };
+            let land = what == "a land type";
             let obj = match obj {
                 ShareObj::Equipped => "equipped creature".to_string(),
                 ShareObj::Enchanted => "enchanted creature".to_string(),
@@ -7096,6 +7108,7 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
                 ShareObj::This => this_ref(card),
                 ShareObj::It => "it".to_string(),
                 ShareObj::ThatCreature => "that creature".to_string(),
+                ShareObj::YouControl(false) if land => "a land you control".to_string(),
                 ShareObj::YouControl(false) => "a creature you control".to_string(),
                 ShareObj::YouControl(true) => "a legendary creature you control".to_string(),
                 ShareObj::TopCard => "that card".to_string(),
@@ -19988,6 +20001,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 format!("return {o} to the battlefield under your control{tapped}")
             } else if *under_you {
                 format!("return {o} to the battlefield{tapped} under your control")
+            } else if matches!(what, Recipient::ExiledWith(i)
+                if ctx.card.groups.get(usize::from(*i)).is_some_and(|f| f.all && f.exiled_those))
+            {
+                // "return those cards to the battlefield under their
+                // owner's control" (Colfenor's Urn).
+                format!("return {o} to the battlefield{tapped} under their owner's control")
             } else if *owners {
                 // "return the exiled cards to the battlefield tapped under
                 // their owners' control" (Realm Razer).
@@ -25411,6 +25430,28 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     Clause::imperative(text)
                 };
             }
+            // "put it onto the battlefield tapped under target player's
+            // control" (Yavimaya Dryad): the search without it, the
+            // controller named after the destination.
+            if let Some(m) = more.as_ref()
+                && let Some(u) = m.under
+            {
+                let mut plain = e.clone();
+                if let Effect::Search { more: pm, .. } = &mut plain {
+                    let mut m2 = (**m).clone();
+                    m2.under = None;
+                    *pm = (m2 != crate::ast::SearchMore::default()).then(|| Box::new(m2));
+                }
+                let who = possessive(&ctx.obj(u));
+                let mut c = clause(&plain, ctx);
+                let at = if c.text.contains("onto the battlefield tapped") {
+                    "onto the battlefield tapped"
+                } else {
+                    "onto the battlefield"
+                };
+                c.text = c.text.replacen(at, &format!("{at} under {who} control"), 1);
+                return c;
+            }
             // "put it onto the battlefield attached to this creature"
             // (Boonweaver Giant): the search without it, the host named
             // after "onto the battlefield".
@@ -30179,7 +30220,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "attached to this creature" (Boonweaver Giant): the
                 // search arm names the host.
                 if let Effect::Search { more: Some(m), .. } = &e
-                    && (m.attach.is_some() || m.split_cond.is_some())
+                    && (m.attach.is_some() || m.under.is_some() || m.split_cond.is_some())
                 {
                     return clause(&e, ctx);
                 }
@@ -39179,6 +39220,7 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
             format!("{} all abilities except mana abilities", v("loses", "lose"))
         }
         Mod::Goaded => format!("{} goaded", v("is", "are")),
+        Mod::NoOtherAuras => "can't be enchanted by other Auras".to_string(),
         Mod::AllCreatureTypes { every: true } => format!("{} every creature type", v("is", "are")),
         Mod::AllCreatureTypes { every: false } => format!("{} all creature types", v("is", "are")),
         Mod::NoCreatureTypes => format!("{} all creature types", v("loses", "lose")),
@@ -41207,6 +41249,14 @@ fn granted_keyword(a: &Ability, card: &Card) -> Option<String> {
             Some(format!("equip {sub}{}", cost.mana))
         }
         Ability::Mechanic(crate::ast::Mechanic::Afflict(n)) => Some(format!("afflict {n}")),
+        // "Auras attached to permanents you control have umbra armor."
+        // (Umbra Mystic, CR 702.89).
+        Ability::Replacement(r)
+            if matches!(r.event, crate::ast::Replaces::Destroy { .. })
+                && r.outcome == Outcome::UmbraArmor =>
+        {
+            Some("umbra armor".to_string())
+        }
         // "Vehicles you control have crew 1." (Astor, Bearer of Blades),
         // "Creature tokens you control have evolve." (Propagator Drone).
         Ability::Mechanic(crate::ast::Mechanic::Crew(n)) => Some(format!("crew {n}")),
@@ -43738,6 +43788,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::ExiledWithAny => format!("there are cards exiled with {}", this_ref(card)),
         StaticCond::ExiledWith(n) => format!(
             "there are {} cards exiled with {}",
+            or_more(*n),
+            this_ref(card)
+        ),
+        StaticCond::EverExiledWith(n) => format!(
+            "{} cards have been exiled with {}",
             or_more(*n),
             this_ref(card)
         ),

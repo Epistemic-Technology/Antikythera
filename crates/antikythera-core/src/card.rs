@@ -2509,6 +2509,10 @@ pub enum OnHost {
     /// controls (where no player is known, the attached object's
     /// controller).
     CreatureYouControl,
+    /// "Auras attached to permanents you control have umbra armor."
+    /// (Umbra Mystic): any permanent the effect's controller controls,
+    /// whoever controls the Aura (its ruling).
+    PermanentYouControl,
 }
 
 /// The counters `StatusQuals::counter` asks for.
@@ -2756,6 +2760,11 @@ pub enum SameWhat {
     /// creatures that share no creature types", Rivals' Duel). Only a
     /// relation between targets (`GameState::that_player_ok`).
     SharesNoCreatureType,
+    /// Shares no land type (CR 205.3i) with any land the source's
+    /// controller controls ("a basic land card that doesn't share a land
+    /// type with a land you control", Hiveheart Shaman), with
+    /// `SameOf::YouControl`; with none, every card matches.
+    SharesNoLandType,
     /// Controlled by a player other than the other targets' controllers
     /// ("two target creatures controlled by different players"; as they
     /// last existed if they have left the battlefield). Only a relation
@@ -3050,6 +3059,7 @@ impl ObjFilter {
             // Judged against the other target (`that_player_ok`).
             SameWhat::SharesCreatureType
             | SameWhat::SharesNoCreatureType
+            | SameWhat::SharesNoLandType
             | SameWhat::DifferentController
             | SameWhat::SameController
             | SameWhat::LesserManaValue
@@ -5201,6 +5211,11 @@ pub struct SearchMore {
     /// to it stays where it is (CR 303.4g).
     #[serde(default)]
     pub attach: Option<Recipient>,
+    /// "put it onto the battlefield tapped under target player's control"
+    /// (Yavimaya Dryad): the found card enters under that player's
+    /// control, not the searcher's.
+    #[serde(default)]
+    pub under: Option<Recipient>,
     /// "an Aura card that could enchant that creature" (Sovereigns of
     /// Lost Alara): only cards that could legally be attached to the
     /// `attach` host are found.
@@ -6107,6 +6122,10 @@ pub enum StaticCondition {
     /// "there are three or more cards exiled with this creature" (CR
     /// 607.2a: what the source's abilities exiled, still in exile).
     ExiledWith(u32),
+    /// "if three or more cards have been exiled with this artifact"
+    /// (Colfenor's Urn): every card the source's abilities exiled this
+    /// game, those that have left exile too (its ruling).
+    EverExiledWith(u32),
     /// "there are four or more card types among cards exiled with this
     /// creature".
     TypesExiledWith(u32),
@@ -6464,6 +6483,7 @@ impl StaticCondition {
             | StaticCondition::OpponentOwnsCardInExile
             | StaticCondition::OwnInExile(_)
             | StaticCondition::ExiledWith(_)
+            | StaticCondition::EverExiledWith(_)
             | StaticCondition::TypesExiledWith(_)
             | StaticCondition::ExiledWithShareType => true,
             StaticCondition::CountAtLeast(c, _) => c.reads_exile(),
@@ -19031,6 +19051,11 @@ pub struct CardDef {
     /// permanent's controller if able.
     #[serde(default)]
     pub goads: bool,
+    /// "Enchanted land ... can't be enchanted by other Auras." (Consecrate
+    /// Land): while this is attached to a permanent, any other Aura
+    /// attached to it is attached illegally (CR 704.5m).
+    #[serde(default)]
+    pub no_other_auras: bool,
     /// Overload (CR 702.96): an alternative cost; an overloaded spell's
     /// text has "each" for "target" (`overload_face`).
     #[serde(default)]
@@ -22857,6 +22882,7 @@ impl Builder {
             awaken: None,
             awaken_face: None,
             goads: false,
+            no_other_auras: false,
             conspire: false,
             compleated: false,
             casualty: 0,
@@ -23588,6 +23614,13 @@ impl Builder {
     #[must_use]
     pub fn goads(mut self) -> Self {
         self.0.goads = true;
+        self
+    }
+
+    /// "can't be enchanted by other Auras" (Consecrate Land).
+    #[must_use]
+    pub fn no_other_auras(mut self) -> Self {
+        self.0.no_other_auras = true;
         self
     }
 

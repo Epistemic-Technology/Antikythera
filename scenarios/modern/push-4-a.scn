@@ -262,3 +262,169 @@ scenario "Kassandra draws when a creature with a legendary Equipment deals comba
   assert hand A count 1
   assert life B 13
 }
+
+scenario "Umbra Mystic: an Aura on a creature you control is destroyed instead of it" {
+  battlefield A: "Umbra Mystic", "Grizzly Bears", "Holy Strength" on "Grizzly Bears", 2 "Swamp"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Holy Strength"
+}
+
+scenario "Umbra Mystic: an opponent's Aura on your creature has umbra armor too" {
+  battlefield A: "Umbra Mystic", "Grizzly Bears", 2 "Swamp"
+  battlefield B: "Pacifism" on "Grizzly Bears"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard B contains "Pacifism"
+}
+
+scenario "Umbra Mystic: your Aura on an opponent's creature doesn't have umbra armor" {
+  battlefield B: "Grizzly Bears"
+  battlefield A: "Umbra Mystic", "Holy Strength" on "Grizzly Bears", 2 "Swamp"
+  hand A: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Umbra Mystic: an Aura on a land you control saves the land" {
+  battlefield A: "Umbra Mystic", "Forest", "Utopia Sprawl" on "Forest"
+  battlefield B: 3 "Mountain"
+  hand B: "Stone Rain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Stone Rain" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Forest"
+  assert graveyard A contains "Utopia Sprawl"
+}
+
+scenario "Colfenor's Urn exiles a dying creature with toughness 4 or greater, and returns three at the end step" {
+  battlefield A: "Colfenor's Urn", "Hill Giant", "Serra Angel", "Craw Wurm", "Grizzly Bears", 5 "Swamp"
+  hand A: "Damnation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Damnation"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Serra Angel"
+  assert exile A contains "Craw Wurm"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Serra Angel"
+}
+
+scenario "Colfenor's Urn sacrifices itself and returns the cards once three have been exiled" {
+  battlefield A: "Colfenor's Urn", "Serra Angel", "Craw Wurm", "Hill Giant" with 1 +1/+1, 5 "Swamp"
+  hand A: "Damnation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Damnation"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Serra Angel"
+  assert battlefield A contains "Craw Wurm"
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Colfenor's Urn"
+}
+
+scenario "Colfenor's Urn counts cards exiled with it that have left exile" {
+  battlefield A: "Colfenor's Urn", "Serra Angel", "Craw Wurm", "Hill Giant" with 1 +1/+1, 4 "Swamp", "Plains"
+  hand A: "Damnation", "Pull from Eternity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Damnation"
+  turn 1 postcombat_main A: cast "Pull from Eternity" targeting "Serra Angel"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Serra Angel"
+  assert battlefield A contains "Craw Wurm"
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Colfenor's Urn"
+}
+
+scenario "Consecrate Land: the enchanted land survives Armageddon" {
+  battlefield A: "Forest", "Consecrate Land" on "Forest", 4 "Plains"
+  hand A: "Armageddon"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Armageddon"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert battlefield A lacks "Plains"
+}
+
+scenario "Consecrate Land: an Aura cast on the land goes to the graveyard" {
+  battlefield A: "Forest", "Consecrate Land" on "Forest"
+  battlefield B: 4 "Island"
+  hand B: "Spreading Seas"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Spreading Seas" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Spreading Seas"
+  assert battlefield A contains "Consecrate Land"
+}
+
+scenario "Consecrate Land: entering on a land with an Aura puts that Aura into the graveyard" {
+  battlefield A: "Forest", "Wild Growth" on "Forest", "Plains"
+  hand A: "Consecrate Land"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Consecrate Land" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Wild Growth"
+  assert battlefield A contains "Consecrate Land"
+}
+
+scenario "Yavimaya Dryad puts a Forest card onto the battlefield tapped under the opponent's control" {
+  battlefield A: 3 "Forest"
+  hand A: "Yavimaya Dryad"
+  library A: "Breeding Pool", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Yavimaya Dryad"
+  turn 1 A: trigger "Yavimaya Dryad" targeting player B
+  turn 1 A: choose "Breeding Pool"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Breeding Pool"
+  assert tapped "Breeding Pool"
+  assert library A count 2
+}
+
+scenario "Yavimaya Dryad can give the Forest to its controller" {
+  battlefield A: 3 "Forest"
+  hand A: "Yavimaya Dryad"
+  library A: "Stomping Ground", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Yavimaya Dryad"
+  turn 1 A: trigger "Yavimaya Dryad" targeting player A
+  turn 1 A: choose "Stomping Ground"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Stomping Ground"
+  assert tapped "Stomping Ground"
+}
+
+scenario "Hiveheart Shaman finds a basic land of a type you don't control" {
+  battlefield A: "Hiveheart Shaman", "Forest", "Overgrown Tomb"
+  library A: "Forest", "Swamp", "Island"
+  turn 1 A: attack "Hiveheart Shaman"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Island"
+  assert library A count 2
+}
+
+scenario "Hiveheart Shaman can't find a basic land sharing a type with a land you control" {
+  battlefield A: "Hiveheart Shaman", "Forest", "Overgrown Tomb"
+  library A: "Forest", "Swamp"
+  turn 1 A: attack "Hiveheart Shaman"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Swamp"
+  assert library A count 2
+}
+
+scenario "Hiveheart Shaman's Insect gets a counter for each basic land type" {
+  battlefield A: "Hiveheart Shaman", "Overgrown Tomb", "Breeding Pool", 4 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Hiveheart Shaman"
+  run_to turn 1 postcombat_main
+  assert counters "Insect" +1/+1 3
+}

@@ -273,6 +273,12 @@ impl Work<'_> {
                                 .is_some_and(|a| a.attacking == crate::state::Target::Player(p))
                         }))
                     && (!attached || self.attached_ok(filter, *id, controller))
+                    // "Auras attached to permanents you control" (Umbra
+                    // Mystic): the host is the effect's controller's.
+                    && (filter.status.on != Some(crate::card::OnHost::PermanentYouControl)
+                        || self.state.objects[*id].attached_to.is_some_and(|h| {
+                            controller.is_some_and(|p| self.controller_of(h) == p)
+                        }))
             })
             .map(|(_, id)| *id)
             .collect()
@@ -313,6 +319,8 @@ impl Work<'_> {
                         && host_id
                             .is_some_and(|hid| self.controller_of(hid) == self.controller_of(id))
                 }
+                // The effect's controller is judged by `matching`.
+                crate::card::OnHost::PermanentYouControl => true,
             });
             if !ok {
                 return false;
@@ -1064,6 +1072,7 @@ fn condition_attach_ok(
                 crate::card::OnHost::CreatureYouControl => {
                     hc.is_creature() && work.controller_of(h) == you
                 }
+                crate::card::OnHost::PermanentYouControl => work.controller_of(h) == you,
             };
         if !ok {
             return false;
@@ -1103,6 +1112,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         StaticCondition::UnlockedDoorNames(n) => state.unlocked_door_names(you) >= *n as usize,
         StaticCondition::OwnNamedEverywhere => state.owns_named_everywhere(you, source),
         StaticCondition::ExiledWith(n) => state.count_exiled_with(source, None, you) >= *n as usize,
+        StaticCondition::EverExiledWith(n) => state.count_ever_exiled_with(source) >= *n as usize,
         StaticCondition::TypesExiledWith(n) => state.types_exiled_with(source) >= *n,
         StaticCondition::ExiledWithShareType => state.exiled_with_share_type(source),
         // Permanents still on the battlefield are judged with the

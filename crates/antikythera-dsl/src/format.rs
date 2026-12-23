@@ -876,11 +876,13 @@ impl Fmt {
                 let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
                 let all = f.all;
                 let it = f.exiled_it;
+                let those = f.exiled_those;
                 let g = Filter {
                     all: false,
                     all_word: false,
                     each: false,
                     exiled_it: false,
+                    exiled_those: false,
                     ..f
                 };
                 let noun = if g == Filter::default() {
@@ -889,8 +891,9 @@ impl Fmt {
                     format!("{} card", card_filter_words(&g))
                 };
                 format!(
-                    "{} {noun} exiled with {}",
+                    "{}{} {noun} exiled with {}",
                     if all { "all" } else { "each" },
+                    if those { " those" } else { "" },
                     if it { "it" } else { "this" }
                 )
             }
@@ -5903,6 +5906,10 @@ impl Fmt {
                     .as_ref()
                     .and_then(|m| m.attach)
                     .map(|r| self.recipient(r, t));
+                let under = more
+                    .as_ref()
+                    .and_then(|m| m.under)
+                    .map(|r| self.recipient(r, t));
                 let picker = more
                     .as_ref()
                     .and_then(|m| m.pick)
@@ -6114,6 +6121,9 @@ impl Fmt {
                             let _ = write!(t, " to {}", search_to(*to));
                         }
                     },
+                }
+                if let Some(u) = &under {
+                    let _ = write!(t, " under {u}");
                 }
                 if let Some(a) = &attach {
                     let _ = write!(t, " attached to {a}");
@@ -10228,6 +10238,9 @@ fn filter_one(f: &Filter) -> String {
         Some(antikythera_core::card::OnHost::CreatureYouControl) => {
             words.push("attached to your creature".to_string());
         }
+        Some(antikythera_core::card::OnHost::PermanentYouControl) => {
+            words.push("attached to your permanent".to_string());
+        }
         None => {}
     }
     match f.status.counter {
@@ -10721,7 +10734,9 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
                 ShareWhat::CardType => "card type",
                 ShareWhat::PermanentType => "permanent type",
                 ShareWhat::CreatureType => "creature type",
+                ShareWhat::LandType => "land type",
             };
+            let land = what == "land type";
             let obj = match obj {
                 ShareObj::Equipped => "equipped",
                 ShareObj::Enchanted => "enchanted",
@@ -10729,6 +10744,7 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
                 ShareObj::This => "this",
                 ShareObj::It => "it",
                 ShareObj::ThatCreature => "that creature",
+                ShareObj::YouControl(false) if land => "land you control",
                 ShareObj::YouControl(false) => "creature you control",
                 ShareObj::YouControl(true) => "legendary creature you control",
                 ShareObj::TopCard => "top card",
@@ -13431,6 +13447,7 @@ fn modification(m: &Mod) -> String {
         Mod::RemoveAllAbilities => "loses all abilities".to_string(),
         Mod::RemoveAllButManaAbilities => "loses all abilities except mana abilities".to_string(),
         Mod::Goaded => "goaded".to_string(),
+        Mod::NoOtherAuras => "no other Auras".to_string(),
         Mod::OffBattlefieldToo => "same off battlefield".to_string(),
         Mod::GraveyardOnly => "only in your graveyard".to_string(),
         Mod::AllCreatureTypes { every: true } => "add subtype every".to_string(),
@@ -14590,6 +14607,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::OwnCardInExile => "you own card in exile".to_string(),
         StaticCond::OwnInExile(f) => format!("you own {} card in exile", filter(f)),
         StaticCond::ExiledWith(n) => format!("{n} cards exiled with this"),
+        StaticCond::EverExiledWith(n) => format!("{n} cards have been exiled with this"),
         StaticCond::ExiledWithAny => "cards exiled with this".to_string(),
         StaticCond::TypesExiledWith(n) => format!("{n} card types exiled with this"),
         StaticCond::ExiledWithSameKeyword => "exiled with this has same".to_string(),

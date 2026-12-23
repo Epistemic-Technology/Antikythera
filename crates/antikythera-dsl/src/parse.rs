@@ -7794,6 +7794,18 @@ impl P {
                 } else {
                     None
                 };
+                // "At the beginning of the end step, if three or more cards
+                // have been exiled with this artifact, sacrifice it."
+                // (Colfenor's Urn): the condition named the source, and the
+                // trigger has no object of its own.
+                if self.no_trigger_obj
+                    && matches!(
+                        condition,
+                        Some(crate::ast::TrigCond::Static(StaticCond::EverExiledWith(_)))
+                    )
+                {
+                    self.it_source = true;
+                }
                 // "Whenever one or more creatures attack you, those
                 // creatures get -1/-0": the attackers are the group.
                 self.group_named = matches!(
@@ -11893,6 +11905,10 @@ impl P {
         }
         if self.eat_words(&["cards", "exiled", "with", "this"]) {
             return Ok(StaticCond::ExiledWith(n));
+        }
+        // `3 cards have been exiled with this` (Colfenor's Urn).
+        if self.eat_words(&["cards", "have", "been", "exiled", "with", "this"]) {
+            return Ok(StaticCond::EverExiledWith(n));
         }
         if self.eat_words(&["card", "types", "exiled", "with", "this"]) {
             return Ok(StaticCond::TypesExiledWith(n));
@@ -26937,6 +26953,15 @@ impl P {
                 {
                     filter.name_unlike = Some(Box::new(self.filter()?));
                 }
+                // `basic land card that doesn't share land type with land
+                // you control` (Hiveheart Shaman).
+                if filter.same.is_none()
+                    && self.at_words(&["that", "doesn't", "share", "land", "type"])
+                    && let Some((n, r)) = self.at_share_relation()
+                {
+                    self.pos += n;
+                    filter.same = Some(r);
+                }
                 let reveal = self.eat_word("reveal");
                 self.expect_word("to")?;
                 let mut to = self.search_to()?;
@@ -26960,6 +26985,14 @@ impl P {
                 {
                     more.attach = Some(self.recipient()?);
                     more.could_enchant = self.eat_words(&["could", "enchant"]);
+                }
+                // `to battlefield tapped under target player` (Yavimaya
+                // Dryad): that player controls the found card.
+                if matches!(to, antikythera_core::card::SearchTo::Battlefield { .. })
+                    && self.at_words(&["under", "target"])
+                {
+                    self.pos += 1;
+                    more.under = Some(self.recipient()?);
                 }
                 // `to hand except 2 chosen by target opponent to
                 // graveyard`: another player chooses some of the cards.
@@ -32237,6 +32270,8 @@ impl P {
             // toxic 1`: printed one at a time, "Each other creature ...
             // gains".
             let single = !all && self.eat_word("single");
+            // `all those card exiled with this`: printed "those cards".
+            let those = all && self.eat_word("those");
             // `all card exiled with this`: any card.
             let card_exiled = |s: &Self| {
                 s.at_words(&["card", "exiled", "with", "this"])
@@ -32268,6 +32303,7 @@ impl P {
             f.all |= all;
             f.all_word |= every;
             f.each = single;
+            f.exiled_those = those;
             // `all card exiled with this`: the cards this permanent's
             // abilities exiled (CR 607.2a); `each card exiled with it`
             // prints "exiled with it".
@@ -32399,10 +32435,28 @@ impl P {
                 n += 2;
                 ShareWhat::CreatureType
             }
+            (Some("land"), Some("type")) if neg => {
+                n += 2;
+                ShareWhat::LandType
+            }
             _ => return None,
         };
-        if neg && what != ShareWhat::CreatureType {
+        if neg && !matches!(what, ShareWhat::CreatureType | ShareWhat::LandType) {
             return None;
+        }
+        // `that doesn't share land type with land you control`.
+        if what == ShareWhat::LandType {
+            if ["with", "land", "you", "control"]
+                .iter()
+                .enumerate()
+                .any(|(k, x)| w(n + k).as_deref() != Some(*x))
+            {
+                return None;
+            }
+            return Some((
+                n + 4,
+                SameRef::Shares(what, ShareObj::YouControl(false), true),
+            ));
         }
         if w(n).as_deref() != Some("with") {
             return None;
@@ -35388,6 +35442,15 @@ impl P {
                         && f.status.on.is_none() =>
                 {
                     f.status.on = Some(antikythera_core::card::OnHost::CreatureYouControl);
+                    self.pos += 4;
+                }
+                // `attached to your permanent`: "attached to permanents you
+                // control" (Umbra Mystic).
+                "attached"
+                    if self.at_words(&["attached", "to", "your", "permanent"])
+                        && f.status.on.is_none() =>
+                {
+                    f.status.on = Some(antikythera_core::card::OnHost::PermanentYouControl);
                     self.pos += 4;
                 }
                 // `were attached to target 1`: "that were attached to it".
@@ -41704,6 +41767,7 @@ impl P {
                 }
                 Ok(Mod::RemoveAllAbilities)
             }
+            "no" if self.eat_words(&["other", "Auras"]) => Ok(Mod::NoOtherAuras),
             "no" => {
                 self.expect_word("abilities")?;
                 Ok(Mod::RemoveAllAbilities)

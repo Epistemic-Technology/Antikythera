@@ -1697,6 +1697,14 @@ impl Compiler<'_> {
         {
             b = b.goads();
         }
+        // "Enchanted land ... can't be enchanted by other Auras."
+        if card
+            .abilities
+            .iter()
+            .any(|a| matches!(a, Ability::Static { mods, .. } if mods.contains(&Mod::NoOtherAuras)))
+        {
+            b = b.no_other_auras();
+        }
         if let Some(n) = card.defense {
             b = b.defense(n);
         }
@@ -3262,6 +3270,7 @@ impl Compiler<'_> {
                                 (ShareWhat::PermanentType, _) => SameWhat::SharesPermanentType,
                                 (ShareWhat::CreatureType, false) => SameWhat::SharesCreatureType,
                                 (ShareWhat::CreatureType, true) => SameWhat::SharesNoCreatureType,
+                                (ShareWhat::LandType, _) => SameWhat::SharesNoLandType,
                             },
                         }
                     }
@@ -4795,6 +4804,7 @@ impl Compiler<'_> {
             StaticCond::OwnCardInExile => StaticCondition::OwnCardInExile,
             StaticCond::OwnInExile(f) => StaticCondition::OwnInExile(self.filter(f)),
             StaticCond::ExiledWith(n) => StaticCondition::ExiledWith(*n),
+            StaticCond::EverExiledWith(n) => StaticCondition::EverExiledWith(*n),
             StaticCond::ExiledWithAny => StaticCondition::ExiledWith(1),
             StaticCond::TypesExiledWith(n) => StaticCondition::TypesExiledWith(*n),
             // `ExiledWithSameKeyword` is compiled by the card loop
@@ -8650,6 +8660,7 @@ impl Compiler<'_> {
                         counters: m.counters.map(|(k, n, _)| (k, n)),
                         library: m.library.map(r),
                         attach: m.attach.map(r),
+                        under: m.under.map(r),
                         could_enchant: m.could_enchant,
                         split_cond: m.split_cond.as_ref().map(|(c, to, may)| {
                             let c = self.static_cond(c);
@@ -12882,6 +12893,9 @@ impl Compiler<'_> {
             Mod::Goaded => Modification::AddKeywords(
                 KeywordSet::NONE.with(antikythera_core::card::Keyword::MustAttack),
             ),
+            // Nothing in the layers: the card is marked
+            // (`Builder::no_other_auras`).
+            Mod::NoOtherAuras => Modification::AddKeywords(KeywordSet::NONE),
             Mod::AllCreatureTypes { .. } => Modification::AllCreatureTypes,
             Mod::OffBattlefieldToo => Modification::OffBattlefieldToo,
             Mod::GraveyardOnly => Modification::GraveyardOnly,

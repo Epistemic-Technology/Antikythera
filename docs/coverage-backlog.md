@@ -897,8 +897,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A dynamic cast ban by the triggering spell's mana value.** [1] Spells with
   the same mana value as the triggering spell can't be cast. Cards: Inventive
   Iteration.
-- **"Can't be enchanted by other Auras".** [1] A restriction on what else may
-  be attached to the enchanted permanent. Cards: Consecrate Land.
 - **A chosen color added to objects in every zone.** [1] All cards that aren't
   on the battlefield, spells and permanents are the chosen color in addition
   to their other colors. Cards: Painter's Servant.
@@ -988,7 +986,7 @@ open faults are in `KNOWN-ISSUES.md`.
 ## Zones, digs and searches
 
 - **Digs, searches and reveals over another player's library, or performed by
-  another player.** [27] A dig, library search, reveal sequence or cast from a
+  another player.** [26] A dig, library search, reveal sequence or cast from a
   library that isn't the controller's, or one where an opponent or a chosen
   player looks, reveals, searches or chooses. Variants are named with their
   cards. Cards: Guild Feud; Lonis, Cryptozoologist; Talent of the Telepath;
@@ -1000,8 +998,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Steel and Oil; Rakdos Augermage; Pandemonium (the creature's controller
   chooses the target as the trigger is put on the stack: "any target of their
   choice" has no chooser); Kozilek, the
-  Broken Reality; Yavimaya Dryad (the found card enters under a target
-  player's control); Dichotomancy; Sphinx
+  Broken Reality; Dichotomancy; Sphinx
   Ambassador (a name the opponent chooses); Head Games; Karn, Scion of Urza (the other card
   exiled "with a silver counter on it", and a −1 returning "a card you own
   with a silver counter on it" from exile: no silver counter kind);
@@ -1133,9 +1130,6 @@ open faults are in `KNOWN-ISSUES.md`.
   returns the cards they exiled).
 - **"From among them" and "the nonland card" in a dig.** [3] *(wording)*
   Cards: Muxus, Goblin Grandee; Intuition; Duelist's Flame.
-- **A take or search filtered by a type shared with another object.** [1]
-  Cards: Hiveheart Shaman ("doesn't share a land type with a land you
-  control").
 - **A card from a dig or search put onto the battlefield tapped and
   attacking.** [2] Cards: Jet, Rebel Leader; Arthur,
   Marigold Knight.
@@ -1680,8 +1674,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Reflections; Tempt with Mayhem.
 - **A full party condition.** [3] Cards: Nalia de'Arnise; The Destined Black
   Mage; Multiclass Baldric.
-- **Attach restrictions.** [1] Limits on what an Equipment or Aura can be
-  attached to. Cards: Consecrate Land.
 - **Filters "with unearth".** [1] Cards: Meticulous Excavation ("If it has
   unearth, instead exile it, then return that card to its owner's hand": a
   check that the target permanent has unearth and an "instead" that exiles
@@ -1857,15 +1849,11 @@ open faults are in `KNOWN-ISSUES.md`.
   Excess; Moraug, Fury of Akoum; You've Been Caught Stealing ("for each
   opponent who was dealt damage"; also needs "each creature blocks this turn
   if able").
-- **Condition wordings.** [6] *(wording)* One condition each that the
+- **Condition wordings.** [5] *(wording)* One condition each that the
   renderer does not print as Oracle does. Cards: Obscura Ascendancy ("if its mana value is equal to"); Lost Isle
   Calling (last-known verse counters); Invasion of Pyrulea // Gargantuan Slabhorn (a
   battle; `if top card of library is land or dfc card` may serve, `dfc`
-  being the double-faced qualifier); Colfenor's Urn (`if 3 cards exiled with this` prints "if there are
-  three or more cards exiled with this artifact", Oracle "if three or more
-  cards have been exiled with this artifact", and the rulings count every
-  card exiled with it this game, not only those still in exile; also
-  "sacrifice it" and "return those cards").
+  being the double-faced qualifier).
 - **Reflexive and "this way" references.** [2] *(wording)* The card is
   expressible but the reference to what the effect just did is not printed as
   Oracle prints it. Cards: Plumb the Forbidden (also the engine: a
@@ -1875,10 +1863,10 @@ open faults are in `KNOWN-ISSUES.md`.
   way, ... the sacrificed creature's toughness"; a mass return can't put a
   finality counter "on it" for each card and has no following "Those
   creatures are Vampires in addition").
-- **Aura and Equipment attachments.** [5] Attaching, moving and reattaching
+- **Aura and Equipment attachments.** [4] Attaching, moving and reattaching
   Auras and Equipment in shapes the language lacks, and filters on Auras by
   what they are attached to. Cards: Bronzehide Lion; Daybreak Coronet; Nettlevine
-  Blight; Umbra Mystic; Miracle Worker (an Aura attached to
+  Blight; Miracle Worker (an Aura attached to
   a creature you control).
 - **Conditions the language lacks, one per card.** [7] Also named without a
   card: a condition on X ("if X is 10 or more"). Cards: Monument to Perfection
@@ -1957,7 +1945,7 @@ open faults are in `KNOWN-ISSUES.md`.
   turn", and `gains bushido 1 indefinitely and becomes ...` doesn't parse);
   The Aesir Escape Valhalla; Vraska,
   Betrayal's Sting.
-- **Two statics, effects or durations in one sentence, or the reverse.** [13]
+- **Two statics, effects or durations in one sentence, or the reverse.** [12]
   *(wording)* Oracle joins two statics, effects or durations in one sentence
   where the renderer writes two, or splits what the renderer joins. Cards:
   Nahiri,
@@ -1966,7 +1954,7 @@ open faults are in `KNOWN-ISSUES.md`.
   double strike, or vigilance", setting its types to creature so it stops
   being a planeswalker while its loyalty abilities stay activatable, and "on
   him"); Glorfindel,
-  Dauntless Rescuer ("choose one and"); Colfenor's Urn; Spectral
+  Dauntless Rescuer ("choose one and"); Spectral
   Shield; Tribal Golem; Tek; Vow of Flight; Varchild, Betrayer of Kjeldor;
   Tsagan, Raider Warlord; Persistent Constrictor; Ultimate Nullification.
 - **How a card refers to itself.** [16] *(wording)* The card's name where

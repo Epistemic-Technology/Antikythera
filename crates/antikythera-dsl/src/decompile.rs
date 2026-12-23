@@ -575,6 +575,7 @@ impl Decompiler<'_> {
                             SameWhat::SharesType => (ShareWhat::CardType, false),
                             SameWhat::SharesPermanentType => (ShareWhat::PermanentType, false),
                             SameWhat::SharesNoCreatureType => (ShareWhat::CreatureType, true),
+                            SameWhat::SharesNoLandType => (ShareWhat::LandType, true),
                             _ => (ShareWhat::CreatureType, false),
                         };
                         SameRef::Shares(what, obj, neg)
@@ -721,6 +722,7 @@ impl Decompiler<'_> {
             that_are: false,
             all_word: false,
             exiled_it: false,
+            exiled_those: false,
             those: false,
             article: false,
             control_late: false,
@@ -1527,6 +1529,7 @@ impl Decompiler<'_> {
             StaticCondition::EachPlayerLifeAtMost(n) => StaticCond::EachPlayerLifeAtMost(*n),
             StaticCondition::OwnInExile(f) => StaticCond::OwnInExile(self.filter(f)),
             StaticCondition::ExiledWith(n) => StaticCond::ExiledWith(*n),
+            StaticCondition::EverExiledWith(n) => StaticCond::EverExiledWith(*n),
             StaticCondition::TypesExiledWith(n) => StaticCond::TypesExiledWith(*n),
             StaticCondition::ExiledWithShareType => StaticCond::ExiledWithShareType,
             StaticCondition::Monarch => StaticCond::Monarch,
@@ -2888,6 +2891,7 @@ impl Decompiler<'_> {
                         and_or: false,
                         library: m.library.map(r),
                         attach: m.attach.map(r),
+                        under: m.under.map(r),
                         could_enchant: m.could_enchant,
                         split_cond: m.split_cond.map(|(c, to, may)| {
                             (self.static_cond(self.pool.condition(c)), to, may)

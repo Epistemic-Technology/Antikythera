@@ -1,0 +1,7 @@
+card "Colfenor's Urn" {
+  oracle_id 920c4df3-9517-44cd-8304-28b1ef69d60e
+  cost {3}
+  type Artifact
+  triggered whenever creature with toughness 4 or greater is put into your graveyard from battlefield: you may exile it
+  triggered at beginning of each end step if 3 cards have been exiled with this: sacrifice it; if you do, return all those card exiled with this to battlefield
+}

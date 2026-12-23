@@ -23402,6 +23402,18 @@ impl GameState {
                         host
                     };
                     self.aura_hosted = true;
+                    // "under target player's control" (Yavimaya Dryad).
+                    let p = match more.under {
+                        Some(r) => self
+                            .recipients(ctx, r)
+                            .into_iter()
+                            .find_map(|t| match t {
+                                Target::Player(q) if self.player(q).lost.is_none() => Some(q),
+                                _ => None,
+                            })
+                            .unwrap_or(p),
+                        None => p,
+                    };
                     let new = self.put_onto_battlefield_with(
                         id,
                         p,

@@ -8438,6 +8438,10 @@ impl GameState {
                                 .get(h)
                                 .is_some_and(|ho| ho.controller == o.controller)
                     }
+                    crate::card::OnHost::PermanentYouControl => self
+                        .objects
+                        .get(h)
+                        .is_some_and(|ho| ho.controller == o.controller),
                 })
             });
             if !ok {
@@ -8554,6 +8558,14 @@ impl GameState {
                     &self.pool,
                     false,
                 ) || self.cast_this_turn_protected(&t, attachment)
+                    // "can't be enchanted by other Auras" (Consecrate
+                    // Land): another Aura so marked is attached to it.
+                    || (a.has_subtype(crate::card::Subtype::AURA)
+                        && self.battlefield.iter().any(|x| {
+                            *x != attachment
+                                && self.objects[*x].attached_to == Some(target)
+                                && self.pool.get(self.objects[*x].def).no_other_auras
+                        }))
             }
             _ => false,
         }
@@ -10385,6 +10397,7 @@ impl GameState {
                     && Self::card_quals_ok(&filter.status, self.pool.get(o.def))
             }),
             C::ExiledWith(n) => self.count_exiled_with(source, None, you) >= *n as usize,
+            C::EverExiledWith(n) => self.count_ever_exiled_with(source) >= *n as usize,
             C::TypesExiledWith(n) => self.types_exiled_with(source) >= *n,
             C::ExiledWithShareType => self.exiled_with_share_type(source),
             C::Monarch => self.desig.monarch == Some(you),
@@ -10860,6 +10873,32 @@ impl GameState {
         you: PlayerId,
         legendary: bool,
     ) -> crate::card::ObjFilter {
+        // "that doesn't share a land type with a land you control"
+        // (Hiveheart Shaman): the land types of the lands `you` control.
+        if f.same
+            .is_some_and(|s| s.what == crate::card::SameWhat::SharesNoLandType)
+        {
+            let mut share = crate::card::CreatureShare {
+                negate: true,
+                ..crate::card::CreatureShare::default()
+            };
+            for id in &self.battlefield {
+                if self.objects.get(*id).is_some_and(|o| o.controller == you)
+                    && let Some(c) = self.characteristics(*id)
+                    && c.is_land()
+                {
+                    for s in c.subtypes.iter() {
+                        if s.is_land_type() && !share.types.contains(s) {
+                            share.types.push(*s);
+                        }
+                    }
+                }
+            }
+            let mut g = f.clone();
+            g.same = None;
+            g.creature_share = Some(Box::new(share));
+            return g;
+        }
         let cs: Vec<Characteristics> = self
             .battlefield
             .iter()
