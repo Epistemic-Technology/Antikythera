@@ -2329,7 +2329,8 @@ impl Fmt {
                     s.push_str(" free");
                 }
                 if let Some(f) = spells {
-                    s.push_str(&format!(" if card is {}", filter(f)));
+                    s.push_str(" if card is ");
+                    s.push_str(&filter(f));
                 }
                 s.push_str(&rider_text(rider.as_ref()));
                 s
