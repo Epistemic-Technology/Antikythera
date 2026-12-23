@@ -21833,6 +21833,7 @@ impl GameState {
 
     /// Every battlefield object in the pool's `f`th filter, as `ctx`'s
     /// effects resolve.
+    #[allow(clippy::too_many_lines)] // one filter step per group quality
     fn group_into(&self, ctx: &EffectCtx, f: u16, out: &mut SmallVec<[Target; 2]>) {
         let filter = &*self.chosen_filter(self.pool.filter(f), ctx);
         // "all Auras attached to it": nothing if what it names is gone.

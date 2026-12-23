@@ -85,7 +85,9 @@ open faults are in `KNOWN-ISSUES.md`.
   (the X-setting sacrifice works, as Sidisi, Regent of the Mire's; missing is
   "with mana value less than X": `Cmp` has no strict "less than", and the six
   places that fill X into a filter's mana value only add to it); Bloodthirsty
-  Adversary (a repeated payment); The Book of Vile Darkness; Rakdos Riteknife;
+  Adversary (a repeated payment); The Book of Vile Darkness; Rakdos Riteknife (the granted
+  "{T}, Sacrifice a creature: Put a blood counter on Rakdos Riteknife." is
+  refused: an ability naming its `granter` can't also have a chosen cost);
   Weight of Conscience; Back from the Brink; Emrakul's
   Evangel ("sacrifice this creature and any number of other" creatures: a cost
   sacrifices permanents of one filter only, so the source and the others can't
@@ -249,7 +251,13 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Exiling and copying graveyard cards to cast.** [1] The trigger exiles
   instant and sorcery cards from the graveyard, copies them and lets the
   copies be cast. Cards: Bloodthirsty Adversary.
-- **Riders on the next creature spell.** [1] Cards: Savage Summoning.
+- **Riders on the next creature spell.** [1] The flash part exists (`next
+  creature spell flash`); "That spell can't be countered" and "enters with an
+  additional +1/+1 counter" must ride on the same spell as it is cast and
+  stack with each copy (the ruling), but `next_uncounterable` is a per-player
+  bit for any next spell and nothing carries counters to the next creature
+  spell; a delayed cast trigger would let the spell be countered in response.
+  Cards: Savage Summoning.
 - **A conditional "this spell can't be countered".** Cards: none named.
 - **Phyrexian-hybrid activation costs.** Cards: none named.
 - **"Only you may activate this ability".** Cards: none named.

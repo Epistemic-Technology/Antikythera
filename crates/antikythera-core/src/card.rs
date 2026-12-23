@@ -23552,13 +23552,14 @@ impl Builder {
     }
 
     /// Mutate (CR 702.140).
-    #[must_use]
     /// Unearth (CR 702.84): marks the card as having it.
+    #[must_use]
     pub fn unearth(mut self) -> Self {
         self.0.unearth = true;
         self
     }
 
+    #[must_use]
     pub fn mutate(mut self, cost: ManaCost) -> Self {
         self.0.mutate = Some(Box::new(cost));
         self
