@@ -1,0 +1,8 @@
+card "Curse of Hospitality" {
+  oracle_id 0fb70b94-0847-4155-8953-cb53fef82ef1
+  cost {2}{R}
+  type Enchantment — Aura Curse
+  enchant player
+  static creature that's attacking enchanted player: has trample
+  triggered whenever creature deals combat damage to enchanted player: impulse 1 this turn first from that player by its controller spend any color
+}

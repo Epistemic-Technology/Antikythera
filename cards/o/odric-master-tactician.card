@@ -1,0 +1,8 @@
+card "Odric, Master Tactician" {
+  oracle_id ade898df-14a5-460b-94f6-1f3f74d3ff95
+  cost {2}{W}{W}
+  type Legendary Creature — Human Soldier
+  pt 3/4
+  keywords first strike
+  triggered whenever this and at least 3 other creatures attack: choose blocks this combat
+}

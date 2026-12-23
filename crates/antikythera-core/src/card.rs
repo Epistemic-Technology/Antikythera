@@ -2363,6 +2363,11 @@ pub struct StatusQuals {
     /// an attacking creature whose attack is aimed at a battle.
     #[serde(default)]
     pub attacking_battle: bool,
+    /// "If it was dealt noncombat damage this turn" (Grisly Sigil): a
+    /// permanent dealt noncombat damage this turn
+    /// (`GameState::noncombat_damaged_this_turn`).
+    #[serde(default)]
+    pub noncombat_damaged: bool,
     /// "that's attacking you or a planeswalker you control": attacking
     /// the player judging (the caster of a spell or ability choosing
     /// targets, an effect's controller for its groups) or a planeswalker
@@ -2381,6 +2386,12 @@ pub struct StatusQuals {
     /// 506.3). Judged like `attacking_opponent`, and in a count.
     #[serde(default)]
     pub attacking_you_player: bool,
+    /// "Creatures attacking enchanted player" (Curse of Hospitality):
+    /// attacking the player the source Aura enchants, not a planeswalker
+    /// (CR 506.3). Judged in a static ability's affected set only;
+    /// elsewhere it doesn't restrict.
+    #[serde(default)]
+    pub attacking_enchanted_player: bool,
     /// "that dealt damage to you this turn" (CR 120.1): it dealt damage to
     /// the player judging this turn (`GameState::damaged_players_this_turn`),
     /// judged like `attacking_you`.
@@ -2544,10 +2555,12 @@ impl StatusQuals {
             || self.has_awaken
             || self.attacking_alone
             || self.attacking_battle
+            || self.noncombat_damaged
             || self.not_cycled
             || self.attacking_you
             || self.attacking_opponent
             || self.attacking_you_player
+            || self.attacking_enchanted_player
             || self.damaged_you
             || self.power_over_base
     }
@@ -4688,6 +4701,10 @@ pub enum BlockRule {
     /// "can't be blocked except by three or more creatures" (CR 509.1b,
     /// like menace's two).
     MinBlockers(u8),
+    /// "can't be blocked unless all creatures defending player controls
+    /// block it" (Tromokratis, CR 509.1b): as many blockers as the
+    /// defending player controls creatures, or none.
+    UnlessAllBlock,
     /// "can block creatures with shadow as though it had shadow" (`had`)
     /// or "... as though they didn't have shadow" (CR 702.28b): shadow
     /// doesn't stop it blocking.
@@ -4697,6 +4714,16 @@ pub enum BlockRule {
     BlocksLandwalk,
     /// "can block an additional seven creatures each combat" (CR 509.1a).
     BlocksAdditional(u8),
+    /// "can block an additional creature each combat for each Equipment
+    /// attached to this creature" (Kemba's Legion, CR 509.1a): one more for
+    /// each Equipment attached to it as blockers are declared.
+    BlocksAdditionalPerEquipment,
+    /// "must be blocked by an Eldrazi if able" (Slayer's Cleaver, CR
+    /// 509.1c): a blocking requirement met only by a matching blocker.
+    MustBeBlockedBy(ObjFilter),
+    /// "must be blocked by exactly one creature if able" (Nacatl
+    /// War-Pride, CR 509.1c): a requirement met by one blocker, not more.
+    ExactlyOneBlocker,
     /// "can block Dragons as though it had reach" (Dragon Hunter, CR
     /// 702.17b): flying doesn't stop it blocking a matching attacker.
     BlocksAsReach(ObjFilter),
@@ -5585,6 +5612,9 @@ pub enum StaticCondition {
     NthResolution(u8),
     /// "as long as it's attacking" (the source).
     SourceAttacking,
+    /// "unless it's attacking or blocking" (Tromokratis): the source is
+    /// neither an attacking nor a blocking creature.
+    SourceNotInCombat,
     /// "as long as it attacked a battle this turn" (the source, CR
     /// 310.5).
     SourceAttackedBattle,
@@ -5728,6 +5758,10 @@ pub enum StaticCondition {
     /// controller's most recent turn before this one (or this one, while
     /// it is not theirs).
     AttackedLastTurn,
+    /// "unless it's paired with a creature with soulbond" (Flowering
+    /// Lumberknot; CR 702.95b): the source is paired with a creature that
+    /// has soulbond.
+    PairedWithSoulbond,
     /// The entering object was cast with escape ("escapes with").
     Escaped,
     /// Hellbent-style: "you have N or fewer cards in hand" (`at_most`) /
@@ -6758,6 +6792,21 @@ pub enum TaxScope {
     /// ("This creature can't attack or block unless you pay {2}.", Qal
     /// Sisma Behemoth): its controller pays.
     This { attack: bool, block: bool },
+}
+
+/// An attack requirement a permanent's static ability makes (CR 508.1d).
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum AttackRequirement {
+    /// "All creatures attack enchanted creature's controller each combat
+    /// if able." (Public Enemy): each creature of another player attacks
+    /// that player (not a planeswalker) if able.
+    EnchantedController,
+    /// "Each opponent must attack you or a planeswalker you control with
+    /// at least one creature each combat if able." (Trove of Temptation):
+    /// a declaration of an opponent's attackers holds at least one
+    /// creature attacking the ability's controller or a planeswalker they
+    /// control, if one can.
+    AtLeastOneYou,
 }
 
 /// An attack or block tax (CR 508.1d, 509.1d): `generic` mana for each
@@ -9327,6 +9376,29 @@ pub enum Effect {
     /// Escape; CR 508.1c): no creature may attack the controller (not
     /// their planeswalkers) until the controller's next turn begins.
     CantAttackYouUntilYourNextTurn,
+    /// "Until your next turn, creatures can't attack you or planeswalkers
+    /// you control unless their controller pays {2} for each of those
+    /// creatures." (Forbidding Spirit; CR 508.1d, 508.1h): an attack tax of
+    /// this much generic mana for each creature attacking the effect's
+    /// controller or a planeswalker they control, until the controller's
+    /// next turn begins, whether or not the source is still there.
+    AttackTaxUntilYourNextTurn(u32),
+    /// "You choose which creatures block this combat and how those
+    /// creatures block." (Odric, Master Tactician; `combat_only`), "...
+    /// this turn ..." (Master Warcraft); with `must_block`, "Creatures your
+    /// opponents control block this turn if able, and you choose how those
+    /// creatures block." (Brutal Hordechief): the effect's controller
+    /// makes the defending player's declaration of blockers (CR 509.1),
+    /// which must still be legal.
+    ChooseBlocks {
+        combat_only: bool,
+        must_block: bool,
+    },
+    /// "You choose which creatures attack this turn." (Master Warcraft):
+    /// the effect's controller makes the active player's declaration of
+    /// attackers (CR 508.1); the active player still chooses what each
+    /// attacks.
+    ChooseAttackers,
     /// "You control target opponent during their next turn." (CR 723): the
     /// effect's controller makes every decision the first player `who`
     /// names makes during that player's next turn (only its combat phase
@@ -12404,6 +12476,11 @@ pub enum PlayerStaticKind {
     /// "You can't get poison counters." (Melira, Sylvok Outcast; CR
     /// 122.1f): poison counters given to the controller aren't.
     CantGetPoison,
+    /// "Lethal damage dealt to creatures you control is determined by
+    /// their power rather than their toughness." (Zilortha, Strength
+    /// Incarnate; CR 120.6, 704.5g): the controller's creatures' lethal
+    /// damage is their power (at least 1).
+    LethalByPower,
     /// "If you would get one or more counters, you get that many plus one
     /// of each of those kinds of counters instead." (Winding Constrictor;
     /// CR 122.1, 614.1a): each poison or energy counter instruction giving
@@ -17633,6 +17710,9 @@ pub enum AbilityDef {
     /// each creature they control that's attacking you", "Enchanted
     /// creature can't attack or block unless its controller pays {3}".
     CombatTax(CombatTax),
+    /// An attack requirement (CR 508.1d): "All creatures attack enchanted
+    /// creature's controller each combat if able."
+    AttackRequirement(AttackRequirement),
     /// Protection from what matches the filter ("protection from
     /// artifacts", "from Goblins", "from everything"), judged on a source's
     /// characteristics (CR 702.16); the object also has
@@ -17915,6 +17995,7 @@ impl AbilityDef {
             | AbilityDef::CostChange(_)
             | AbilityDef::AttackUnless { .. }
             | AbilityDef::CombatTax(_)
+            | AbilityDef::AttackRequirement(_)
             | AbilityDef::Protection(_)
             | AbilityDef::Landwalk(_)
             | AbilityDef::HandSize { .. }
@@ -17967,6 +18048,7 @@ impl AbilityDef {
             | AbilityDef::CostChange(_)
             | AbilityDef::AttackUnless { .. }
             | AbilityDef::CombatTax(_)
+            | AbilityDef::AttackRequirement(_)
             | AbilityDef::Protection(_)
             | AbilityDef::Landwalk(_)
             | AbilityDef::HandSize { .. }
@@ -19543,7 +19625,9 @@ impl DefFlags {
             abilities.iter().any(|a| {
                 matches!(
                     a,
-                    AbilityDef::AttackUnless { .. } | AbilityDef::CombatTax(_)
+                    AbilityDef::AttackUnless { .. }
+                        | AbilityDef::CombatTax(_)
+                        | AbilityDef::AttackRequirement(_)
                 )
             }),
         );
@@ -21533,10 +21617,12 @@ impl CardPool {
             matches!(a, AbilityDef::Static(sa) if sa.affected.attacking
             || sa.affected.status.attacking_opponent
             || sa.affected.status.attacking_you_player
+            || sa.affected.status.attacking_enchanted_player
             || sa.affected.blocking
             || sa.affected.combat_with.is_some()
             || matches!(sa.condition, Some(
                 StaticCondition::SourceAttacking
+                    | StaticCondition::SourceNotInCombat
                     | StaticCondition::SourceAttackedBattle
                     | StaticCondition::SourceAttackingAlone
                     | StaticCondition::SourceAttackedOrBlocked

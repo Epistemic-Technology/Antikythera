@@ -1,0 +1,10 @@
+card "Master Warcraft" {
+  oracle_id f9bca7af-29b6-46ba-b847-56715d09d1da
+  cost {2}{R/W}{R/W}
+  type Instant
+  cast only before attackers
+  spell {
+    choose attackers this turn
+    choose blocks this turn
+  }
+}

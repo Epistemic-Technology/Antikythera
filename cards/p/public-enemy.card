@@ -1,0 +1,8 @@
+card "Public Enemy" {
+  oracle_id c5f360dc-fe4e-4796-b5c1-468cbd0f6d24
+  cost {2}{U}
+  type Enchantment — Aura
+  enchant creature
+  requirement all creatures attack enchanted controller
+  triggered when enchanted creature dies: draw 1 card
+}

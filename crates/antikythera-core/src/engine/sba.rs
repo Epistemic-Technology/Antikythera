@@ -379,8 +379,7 @@ impl GameState {
                 }
                 if c.toughness <= 0 {
                     to_graveyard.push(id);
-                } else if o.damage >= u32::try_from(c.toughness).unwrap_or(0) || o.deathtouch_damage
-                {
+                } else if o.damage >= self.lethal_damage(id, c) || o.deathtouch_damage {
                     to_destroy.push(id);
                 }
             }

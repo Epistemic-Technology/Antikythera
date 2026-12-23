@@ -1,0 +1,8 @@
+card "Nacatl War-Pride" {
+  oracle_id 692fdca7-0eff-4d2d-b744-213b6f6e18fb
+  cost {3}{G}{G}{G}
+  type Creature — Cat Warrior
+  pt 3/3
+  must be blocked by exactly one creature if able
+  triggered whenever this attacks: create count where creature defending player controls token copies of this entering tapped and attacking; delayed those tokens: exile the tokens at beginning of the next end step
+}

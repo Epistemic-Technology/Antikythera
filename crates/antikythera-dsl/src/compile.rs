@@ -3940,6 +3940,7 @@ impl Compiler<'_> {
                 StaticCondition::AsCast(Box::new(inner))
             }
             StaticCond::Attacking => StaticCondition::SourceAttacking,
+            StaticCond::NotInCombat => StaticCondition::SourceNotInCombat,
             StaticCond::Enchanted => StaticCondition::SourceEnchanted,
             StaticCond::Equipped => StaticCondition::SourceEquipped,
             StaticCond::Monstrous => StaticCondition::SourceMonstrous,
@@ -4129,6 +4130,7 @@ impl Compiler<'_> {
             }
             StaticCond::AttackedBattleThisTurn => StaticCondition::SourceAttackedBattle,
             StaticCond::AttackedLastTurn => StaticCondition::AttackedLastTurn,
+            StaticCond::PairedWithSoulbond => StaticCondition::PairedWithSoulbond,
             StaticCond::CreatureDiedThisTurn => {
                 StaticCondition::happened(TurnEvent::Died, TurnWho::Anyone)
             }
@@ -5717,6 +5719,7 @@ impl Compiler<'_> {
             | Recipient::SameToken
             | Recipient::SameTheToken
             | Recipient::SameTokens
+            | Recipient::SameTheTokens
             | Recipient::SameLands
             | Recipient::SameCards
             | Recipient::SameExiledCards
@@ -6984,6 +6987,17 @@ impl Compiler<'_> {
                 _ => return self.err("exchange control of two permanents"),
             },
             Effect::OpponentsCastFromHandOnly => out.push(CoreEffect::OpponentsCastFromHandOnly),
+            Effect::ChooseBlocks {
+                combat_only,
+                must_block,
+            } => out.push(CoreEffect::ChooseBlocks {
+                combat_only: *combat_only,
+                must_block: *must_block,
+            }),
+            Effect::ChooseAttackers => out.push(CoreEffect::ChooseAttackers),
+            Effect::AttackTaxUntilYourNextTurn(n) => {
+                out.push(CoreEffect::AttackTaxUntilYourNextTurn(*n));
+            }
             Effect::CantAttackYouUntilYourNextTurn => {
                 out.push(CoreEffect::CantAttackYouUntilYourNextTurn);
             }
@@ -13925,6 +13939,12 @@ impl Compiler<'_> {
                 crate::ast::BlockRule::OnlyBy(f) => {
                     antikythera_core::card::BlockRule::OnlyBy(self.filter(f))
                 }
+                crate::ast::BlockRule::ExactlyOneBlocker => {
+                    antikythera_core::card::BlockRule::ExactlyOneBlocker
+                }
+                crate::ast::BlockRule::MustBeBlockedBy(f) => {
+                    antikythera_core::card::BlockRule::MustBeBlockedBy(self.filter(f))
+                }
                 crate::ast::BlockRule::AtMostOne => antikythera_core::card::BlockRule::AtMostOne,
                 crate::ast::BlockRule::NotByGreaterPower
                 | crate::ast::BlockRule::NotByGreaterPowerWorded => {
@@ -13947,7 +13967,13 @@ impl Compiler<'_> {
                     antikythera_core::card::BlockRule::BlocksShadow { had: *had }
                 }
                 crate::ast::BlockRule::BlocksLandwalk => antikythera_core::card::BlockRule::BlocksLandwalk,
-                crate::ast::BlockRule::BlocksAdditional(n) => {
+                crate::ast::BlockRule::UnlessAllBlock => {
+                    antikythera_core::card::BlockRule::UnlessAllBlock
+                }
+                crate::ast::BlockRule::BlocksAdditionalPerEquipment => {
+antikythera_core::card::BlockRule::BlocksAdditionalPerEquipment
+}
+crate::ast::BlockRule::BlocksAdditional(n) => {
                     antikythera_core::card::BlockRule::BlocksAdditional(*n)
                 }
                 crate::ast::BlockRule::BlocksAsReach(f) => {
@@ -15267,6 +15293,7 @@ impl Compiler<'_> {
                     return Ok(def);
                 }
             },
+            Ability::AttackRequirement(r) => AbilityDef::AttackRequirement(*r),
             Ability::CombatTax {
                 scope,
                 generic,

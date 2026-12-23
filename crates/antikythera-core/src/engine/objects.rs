@@ -3122,6 +3122,10 @@ impl GameState {
                 // Read by "is dealt excess damage" triggers as the event
                 // is emitted.
                 self.damage_excess = amount.saturating_sub(self.lethal_left(id, &c, deathtouch));
+                // "If it was dealt noncombat damage this turn".
+                if !combat && amount > 0 && !self.noncombat_damaged_this_turn.contains(&id) {
+                    self.noncombat_damaged_this_turn.push(id);
+                }
                 // CR 120.3c: damage to a planeswalker removes loyalty;
                 // CR 120.3e: damage to a creature is marked on it.
                 if c.is_planeswalker() {
@@ -3243,7 +3247,7 @@ impl GameState {
         let o = &self.objects[id];
         let mut left = u32::MAX;
         if c.is_creature() {
-            let t = u32::try_from(c.toughness().max(0)).unwrap_or(0);
+            let t = self.lethal_damage(id, c);
             let lethal = t.saturating_sub(o.damage);
             left = left.min(if deathtouch { lethal.min(1) } else { lethal });
         }

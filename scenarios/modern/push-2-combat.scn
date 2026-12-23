@@ -1,0 +1,546 @@
+# Combat cards added for Modern, second pass (push-2-combat).
+
+scenario "Kemba's Legion: two Equipment let it block three attackers" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Raging Goblin"
+  battlefield B: "Kemba's Legion", "Bonesplitter" on "Kemba's Legion", "Short Sword" on "Kemba's Legion"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant", "Raging Goblin"
+  turn 1 B: block "Grizzly Bears" with "Kemba's Legion"
+  turn 1 B: block "Hill Giant" with "Kemba's Legion"
+  turn 1 B: block "Raging Goblin" with "Kemba's Legion"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert damage "Kemba's Legion" 6
+}
+
+scenario "Kemba's Legion: with no Equipment it blocks one creature only" {
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  battlefield B: "Kemba's Legion"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  illegal turn 1 B: block "Grizzly Bears" with "Kemba's Legion"
+  illegal turn 1 B: block "Hill Giant" with "Kemba's Legion"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Kemba's Legion: one Equipment, two attackers but not three" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Raging Goblin"
+  battlefield B: "Kemba's Legion", "Bonesplitter" on "Kemba's Legion"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant", "Raging Goblin"
+  illegal turn 1 B: block "Grizzly Bears" with "Kemba's Legion"
+  illegal turn 1 B: block "Hill Giant" with "Kemba's Legion"
+  illegal turn 1 B: block "Raging Goblin" with "Kemba's Legion"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Forbidding Spirit: until its controller's next turn, each attacker costs {2}" {
+  battlefield A: 3 "Plains"
+  hand A: "Forbidding Spirit"
+  battlefield B: "Grizzly Bears", "Hill Giant", 2 "Mountain"
+  turn 1 A: cast "Forbidding Spirit"
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert tapped_count "Mountain" 2
+}
+
+scenario "Forbidding Spirit: attacking a planeswalker its controller controls costs {2} too" {
+  battlefield A: 3 "Plains", "Jace Beleren"
+  hand A: "Forbidding Spirit"
+  battlefield B: "Grizzly Bears", 2 "Mountain"
+  turn 1 A: cast "Forbidding Spirit"
+  turn 2 B: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert counters "Jace Beleren" loyalty 1
+  assert tapped_count "Mountain" 2
+}
+
+scenario "Forbidding Spirit: the tax stays after the Spirit leaves" {
+  battlefield A: 3 "Plains"
+  hand A: "Forbidding Spirit"
+  battlefield B: "Grizzly Bears", "Mountain"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Forbidding Spirit"
+  turn 1 end B: cast "Lightning Bolt" targeting "Forbidding Spirit"
+  illegal turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Forbidding Spirit"
+  assert life A 20
+}
+
+scenario "Forbidding Spirit: the tax ends as its controller's next turn begins" {
+  battlefield A: 3 "Plains"
+  hand A: "Forbidding Spirit"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Forbidding Spirit"
+  illegal turn 2 B: attack "Grizzly Bears"
+  turn 4 B: attack "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert life A 18
+}
+
+scenario "Savage Punch: without ferocious, a plain fight" {
+  battlefield A: "Grizzly Bears", "Forest", "Forest"
+  hand A: "Savage Punch"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Savage Punch" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert damage "Hill Giant" 2
+}
+
+scenario "Savage Punch: ferocious, the creature gets +2/+2 before it fights" {
+  battlefield A: "Grizzly Bears", "Craw Wurm", "Forest", "Forest"
+  hand A: "Savage Punch"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Savage Punch" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert pt "Grizzly Bears" 4 4
+  assert damage "Grizzly Bears" 3
+}
+
+scenario "Savage Punch: the other target gone, the creature still gets +2/+2" {
+  battlefield A: "Grizzly Bears", "Craw Wurm", "Forest", "Forest"
+  hand A: "Savage Punch"
+  battlefield B: "Hill Giant", "Island"
+  hand B: "Unsummon"
+  turn 1 A: cast "Savage Punch" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 B: cast "Unsummon" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert pt "Grizzly Bears" 4 4
+  assert damage "Grizzly Bears" 0
+}
+
+scenario "Slayer's Cleaver: an untapped Eldrazi must block the equipped creature" {
+  battlefield A: "Grizzly Bears", "Slayer's Cleaver" on "Grizzly Bears"
+  battlefield B: "Matter Reshaper"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard B contains "Matter Reshaper"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Slayer's Cleaver: a non-Eldrazi blocker alone doesn't meet the requirement" {
+  battlefield A: "Grizzly Bears", "Slayer's Cleaver" on "Grizzly Bears"
+  battlefield B: "Matter Reshaper", "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Slayer's Cleaver: an Eldrazi blocks it and another creature blocks too" {
+  battlefield A: "Grizzly Bears", "Slayer's Cleaver" on "Grizzly Bears"
+  battlefield B: "Matter Reshaper", "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Matter Reshaper"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Slayer's Cleaver: a tapped Eldrazi needn't block" {
+  battlefield A: "Grizzly Bears", "Slayer's Cleaver" on "Grizzly Bears"
+  battlefield B: "Matter Reshaper" tapped, "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "Public Enemy: on an opponent's creature, your creatures attack that player if able" {
+  battlefield A: "Hill Giant", "Public Enemy" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A precombat_main
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "Public Enemy: the attack goes at the player, not a planeswalker" {
+  battlefield A: "Hill Giant", "Public Enemy" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears", "Jace Beleren"
+  start turn 3 A precombat_main
+  illegal turn 3 A: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 3 postcombat_main
+  assert life B 17
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "Public Enemy: the enchanted creature's controller's own creatures needn't attack" {
+  battlefield A: "Public Enemy" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B precombat_main
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Public Enemy: on your own creature, the opponent's creatures attack you" {
+  battlefield A: "Grizzly Bears", "Public Enemy" on "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 2 B precombat_main
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Public Enemy: when the enchanted creature dies, draw a card" {
+  battlefield A: "Mountain", "Public Enemy" on "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 3 begin_combat
+  assert hand A count 1
+}
+
+scenario "Trove of Temptation: the opponent attacks with at least one creature" {
+  battlefield A: "Trove of Temptation"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Trove of Temptation: one attacker is enough" {
+  battlefield A: "Trove of Temptation"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert untapped "Hill Giant"
+}
+
+scenario "Trove of Temptation: attacking a planeswalker its controller controls meets it" {
+  battlefield A: "Trove of Temptation", "Jace Beleren"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears" at "Jace Beleren"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert counters "Jace Beleren" loyalty 1
+}
+
+scenario "Trove of Temptation: its controller needn't attack, and makes a Treasure at their end step" {
+  battlefield A: "Trove of Temptation", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  run_to turn 4 untap
+  assert life B 20
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Trove of Temptation: a tax the attacker can't pay frees it" {
+  battlefield A: "Trove of Temptation", "Ghostly Prison"
+  battlefield B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Flowering Lumberknot: unpaired, it can't attack" {
+  battlefield A: "Flowering Lumberknot"
+  start turn 3 A precombat_main
+  illegal turn 3 A: attack "Flowering Lumberknot"
+  run_to turn 3 end
+}
+
+scenario "Flowering Lumberknot: paired with a creature with soulbond, it attacks" {
+  battlefield A: "Flowering Lumberknot", "Island"
+  hand A: "Wingcrafter"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Wingcrafter"
+  turn 3 A: attack "Flowering Lumberknot"
+  run_to turn 3 postcombat_main
+  assert life B 15
+}
+
+scenario "Flowering Lumberknot: unpaired, it can't block" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Flowering Lumberknot"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears"
+  illegal turn 3 B: block "Grizzly Bears" with "Flowering Lumberknot"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}
+
+scenario "Grisly Sigil: an undamaged creature takes 1 and you gain 1" {
+  battlefield A: "Swamp"
+  hand A: "Grisly Sigil"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Grisly Sigil" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert damage "Hill Giant" 1
+  assert life A 21
+}
+
+scenario "Grisly Sigil: after noncombat damage, 3 damage and 3 life" {
+  battlefield A: "Swamp", "Mountain"
+  hand A: "Grisly Sigil", "Shock"
+  battlefield B: "Craw Wurm"
+  turn 1 A: cast "Shock" targeting "Craw Wurm"
+  turn 1 A: wait
+  turn 1 A: cast "Grisly Sigil" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert life A 23
+}
+
+scenario "Grisly Sigil: combat damage isn't noncombat damage" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  hand A: "Grisly Sigil"
+  battlefield B: "Craw Wurm"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 B: block "Grizzly Bears" with "Craw Wurm"
+  turn 3 postcombat_main A: cast "Grisly Sigil" targeting "Craw Wurm"
+  run_to turn 3 end
+  assert damage "Craw Wurm" 3
+  assert life A 21
+}
+
+scenario "Grisly Sigil: with casualty, the copy deals 1 first, then the original deals 3" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  hand A: "Grisly Sigil"
+  battlefield B: "Craw Wurm"
+  turn 1 A: cast "Grisly Sigil" sacrificing "Grizzly Bears" targeting "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Craw Wurm"
+  assert life A 24
+}
+
+scenario "Tromokratis: one blocker of two isn't enough" {
+  battlefield A: "Tromokratis"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Tromokratis"
+  illegal turn 3 B: block "Tromokratis" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+}
+
+scenario "Tromokratis: every creature the defending player controls blocks it" {
+  battlefield A: "Tromokratis"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Tromokratis"
+  turn 3 B: block "Tromokratis" with "Grizzly Bears"
+  turn 3 B: block "Tromokratis" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+
+scenario "Tromokratis: a tapped creature can't block, so it can't be blocked" {
+  battlefield A: "Tromokratis"
+  battlefield B: "Grizzly Bears", "Hill Giant" tapped
+  start turn 3 A precombat_main
+  turn 3 A: attack "Tromokratis"
+  illegal turn 3 B: block "Tromokratis" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 12
+}
+
+scenario "Tromokratis: hexproof while it isn't attacking or blocking" {
+  battlefield A: "Tromokratis"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Shock" targeting "Tromokratis"
+  run_to turn 2 end
+}
+
+scenario "Tromokratis: attacking, it can be targeted" {
+  battlefield A: "Tromokratis"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Tromokratis"
+  turn 3 declare_attackers B: cast "Shock" targeting "Tromokratis"
+  run_to turn 3 postcombat_main
+  assert damage "Tromokratis" 2
+}
+
+scenario "Nacatl War-Pride: a token copy for each creature defending player controls, exiled at the end step" {
+  battlefield A: "Nacatl War-Pride"
+  battlefield B: "Grizzly Bears" tapped, "Hill Giant" tapped
+  start turn 3 A precombat_main
+  turn 3 A: attack "Nacatl War-Pride"
+  run_to turn 3 postcombat_main
+  assert life B 11
+  assert battlefield A contains 3 "Nacatl War-Pride"
+  run_to turn 4 upkeep
+  assert battlefield A contains 1 "Nacatl War-Pride"
+}
+
+scenario "Nacatl War-Pride: an untapped creature must block one of them" {
+  battlefield A: "Nacatl War-Pride"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Nacatl War-Pride"
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "Nacatl War-Pride: two creatures can't both block the same one while each could block one" {
+  battlefield A: "Nacatl War-Pride"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Nacatl War-Pride"
+  run_to turn 3 postcombat_main
+  assert life B 17
+}
+
+scenario "Zilortha: damage equal to its toughness isn't lethal while its power is greater" {
+  battlefield A: "Zilortha, Strength Incarnate"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Zilortha, Strength Incarnate"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Zilortha, Strength Incarnate"
+  assert damage "Zilortha, Strength Incarnate" 3
+}
+
+scenario "Zilortha: a 0-power creature you control dies to 1 damage, an opponent's doesn't" {
+  battlefield A: "Zilortha, Strength Incarnate", "Wall of Blossoms"
+  battlefield B: "Wall of Blossoms", "Mountain", "Mountain"
+  hand B: "Shock", "Shock"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting A "Wall of Blossoms"
+  turn 2 B: wait
+  turn 2 B: cast "Shock" targeting B "Wall of Blossoms"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Wall of Blossoms"
+  assert battlefield B contains "Wall of Blossoms"
+}
+
+scenario "Zilortha: once it leaves, the damage marked is judged by toughness again" {
+  battlefield A: "Zilortha, Strength Incarnate", "Keldon Raider"
+  battlefield B: "Mountain", "Mountain", "Swamp"
+  hand B: "Lightning Bolt", "Terminate"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Keldon Raider"
+  turn 2 B: wait
+  turn 2 B: check battlefield A contains "Keldon Raider"
+  turn 2 B: cast "Terminate" targeting "Zilortha, Strength Incarnate"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Keldon Raider"
+}
+
+scenario "Odric: with three others attacking, its controller chooses that no creature blocks" {
+  battlefield A: "Odric, Master Tactician", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Odric, Master Tactician", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 11
+}
+
+scenario "Odric: its controller makes the defending player's creature block" {
+  battlefield A: "Odric, Master Tactician", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Odric, Master Tactician", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  turn 3 A: block "Odric, Master Tactician" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 14
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "Odric: with only two others attacking, the defending player declares blockers" {
+  battlefield A: "Odric, Master Tactician", "Grizzly Bears", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Odric, Master Tactician", "Grizzly Bears", "Grizzly Bears"
+  turn 3 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert life B 15
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Master Warcraft: cast on an opponent's turn, its caster chooses their attackers and blockers" {
+  battlefield A: "Mountain", "Mountain", "Plains", "Plains", "Hill Giant"
+  hand A: "Master Warcraft"
+  battlefield B: "Grizzly Bears", "Raging Goblin"
+  start turn 4 B precombat_main
+  turn 4 begin_combat A: cast "Master Warcraft"
+  turn 4 A: attack "Grizzly Bears"
+  turn 4 A: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 4 postcombat_main
+  assert life A 20
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Raging Goblin"
+}
+
+scenario "Master Warcraft: it can't be cast once attackers are declared" {
+  battlefield A: "Mountain", "Mountain", "Plains", "Plains"
+  hand A: "Master Warcraft"
+  battlefield B: "Grizzly Bears"
+  start turn 4 B precombat_main
+  turn 4 B: attack "Grizzly Bears"
+  illegal turn 4 declare_attackers A: cast "Master Warcraft"
+  run_to turn 4 postcombat_main
+}
+
+scenario "Brutal Hordechief: each attacker drains the defending player" {
+  battlefield A: "Brutal Hordechief", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Brutal Hordechief", "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 13
+  assert life A 22
+}
+
+scenario "Brutal Hordechief: opponents' creatures must block, as its controller chooses" {
+  battlefield A: "Brutal Hordechief", "Grizzly Bears", "Swamp", "Swamp", "Swamp", "Mountain", "Mountain"
+  battlefield B: "Hill Giant", "Raging Goblin"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Brutal Hordechief"
+  turn 3 A: attack "Brutal Hordechief", "Grizzly Bears"
+  turn 3 A: block "Brutal Hordechief" with "Raging Goblin"
+  turn 3 A: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Raging Goblin"
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 18
+}
+
+scenario "Curse of Hospitality: a creature attacking enchanted player has trample, and its damage exiles that player's top card" {
+  battlefield A: "Mountain", "Mountain", "Mountain", "Hill Giant"
+  hand A: "Curse of Hospitality"
+  battlefield B: "Llanowar Elves"
+  library B: "Lightning Bolt", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Curse of Hospitality" targeting player B
+  turn 3 A: attack "Hill Giant"
+  turn 3 B: block "Hill Giant" with "Llanowar Elves"
+  turn 3 A: assign "Hill Giant" to "Llanowar Elves" 1, player B 2
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Llanowar Elves"
+  assert exile B contains "Lightning Bolt"
+}
+
+scenario "Curse of Hospitality: the attacker's controller may cast the exiled card with mana of any color" {
+  battlefield A: "Mountain", "Mountain", "Mountain", "Swamp", "Grizzly Bears"
+  hand A: "Curse of Hospitality"
+  library B: "Lightning Bolt", "Island"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Curse of Hospitality" targeting player B
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 15
+  assert graveyard B contains "Lightning Bolt"
+}
+
+scenario "Curse of Hospitality: the enchanted player's own attackers don't gain trample" {
+  battlefield A: "Llanowar Elves"
+  battlefield B: "Hill Giant"
+  hand A: "Curse of Hospitality"
+  battlefield A: "Mountain", "Mountain", "Mountain"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Curse of Hospitality" targeting player B
+  turn 4 B: attack "Hill Giant"
+  turn 4 A: block "Hill Giant" with "Llanowar Elves"
+  run_to turn 4 postcombat_main
+  assert life A 20
+}

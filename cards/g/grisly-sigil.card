@@ -1,0 +1,7 @@
+card "Grisly Sigil" {
+  oracle_id b9d9d118-a073-4e73-90fe-026462d1d895
+  cost {B}
+  type Sorcery
+  casualty 1
+  spell: choose target creature or planeswalker; if that target 1 is noncombat damaged, deal 3 damage to it and you gain 3 life; otherwise, this spell deals 1 damage to it and you gain 1 life
+}

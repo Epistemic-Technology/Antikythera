@@ -1383,6 +1383,21 @@ pub struct Attacker {
     pub blocked: bool,
 }
 
+/// A player who makes another's declaration of attackers or blockers
+/// (`Effect::ChooseBlocks`, `Effect::ChooseAttackers`).
+#[derive(Copy, Clone, Debug)]
+pub struct CombatChooser {
+    pub chooser: PlayerId,
+    /// The combat of the turn it is for ("this combat"), or every combat
+    /// this turn.
+    pub combat: Option<u8>,
+    /// The attackers rather than the blockers.
+    pub attackers: bool,
+    /// "Creatures your opponents control block this turn if able": each
+    /// creature of an opponent of `chooser` blocks if able.
+    pub must_block: bool,
+}
+
 /// An attack requirement (`GameState::attack_demands`).
 #[derive(Copy, Clone, Debug)]
 pub struct AttackDemand {
@@ -2921,6 +2936,9 @@ pub struct GameState {
     /// equipped creature didn't deal combat damage to a creature this
     /// turn", Thirsting Axe), each once.
     pub combat_damaged_creature_this_turn: Vec<ObjId>,
+    /// Permanents dealt noncombat damage this turn ("If it was dealt
+    /// noncombat damage this turn", Grisly Sigil), each once.
+    pub noncombat_damaged_this_turn: Vec<ObjId>,
     /// (source, player, amount): the damage each source dealt each player
     /// this turn ("if it has dealt 10 or more damage to that player this
     /// turn", Vessel of the All-Consuming).
@@ -3316,6 +3334,15 @@ pub struct GameState {
     /// "Until your next turn, creatures can't attack you.": the protected
     /// players, each until their next turn begins.
     pub attack_you_bans: Vec<PlayerId>,
+    /// "Until your next turn, creatures can't attack you or planeswalkers
+    /// you control unless their controller pays {2} for each of those
+    /// creatures." (Forbidding Spirit): (protected player, generic mana
+    /// per attacker), each until that player's next turn begins.
+    pub attack_you_taxes: Vec<(PlayerId, u32)>,
+    /// "You choose which creatures block this turn ..." (Master
+    /// Warcraft, Odric, Brutal Hordechief; `Effect::ChooseBlocks`,
+    /// `ChooseAttackers`), latest last; cleared as each turn begins.
+    pub combat_choosers: Vec<CombatChooser>,
     /// "Any player may pay {2} for that player to ignore this effect until
     /// end of turn." (Leonin Arbiter, `PlayerStaticKind::NoSearch`): the
     /// (player, source) pairs paid for this turn.
@@ -5431,6 +5458,24 @@ impl GameState {
             && self.player_statics().any(|(who, kind)| {
                 who == p && kind == crate::card::PlayerStaticKind::LandsFromGraveyard
             })
+    }
+
+    /// The damage that is lethal to creature `id` with characteristics `c`
+    /// (CR 120.6, 704.5g): its toughness, or with "Lethal damage dealt to
+    /// creatures you control is determined by their power rather than
+    /// their toughness." (Zilortha) its power, at least 1 (a creature
+    /// with 0 power isn't destroyed without damage marked on it). The
+    /// damage already marked isn't subtracted.
+    pub fn lethal_damage(&self, id: ObjId, c: &Characteristics) -> u32 {
+        let by_power = self.player_static_sources > 0
+            && self.objects.get(id).is_some_and(|o| {
+                self.has_player_static(o.controller, crate::card::PlayerStaticKind::LethalByPower)
+            });
+        if by_power {
+            u32::try_from(c.power().max(1)).unwrap_or(1)
+        } else {
+            u32::try_from(c.toughness().max(0)).unwrap_or(0)
+        }
     }
 
     /// Whether a static ability of a permanent `p` controls gives them
@@ -8112,6 +8157,10 @@ impl GameState {
         if q.not_cycled && self.cycling_now == Some(id) {
             return false;
         }
+        // "If it was dealt noncombat damage this turn" (Grisly Sigil).
+        if q.noncombat_damaged && !self.noncombat_damaged_this_turn.contains(&id) {
+            return false;
+        }
         // "If it's attacking a battle" (CR 310.5, 508.1).
         if q.attacking_battle
             && !self.combat.as_ref().is_some_and(|c| {
@@ -9531,6 +9580,11 @@ impl GameState {
                 .combat
                 .as_ref()
                 .is_some_and(|c| c.attackers.iter().any(|a| a.id == source)),
+            C::SourceNotInCombat => !self.combat.as_ref().is_some_and(|c| {
+                c.attackers
+                    .iter()
+                    .any(|a| a.id == source || a.blockers.contains(&source))
+            }),
             C::SourceMonstrous => self.objects.get(source).is_some_and(GameObject::monstrous),
             C::SourceRenowned => self.objects.get(source).is_some_and(GameObject::renowned),
             C::SourceSuspected(want) => {
@@ -9592,6 +9646,7 @@ impl GameState {
                 .players_in_game()
                 .any(|p| p != you && self.player(p).poison >= *n),
             C::AttackedLastTurn => self.attacked_last_turn.contains(&(you, source)),
+            C::PairedWithSoulbond => self.paired_with_soulbond(source),
             C::Kicked => self.objects.get(source).is_some_and(|o| o.cast.kicked()),
             C::NotKicked => self.objects.get(source).is_some_and(|o| !o.cast.kicked()),
             C::KickedWith(which) => self
@@ -10191,6 +10246,12 @@ impl GameState {
                             .iter()
                             .any(|a| a.attacking == Target::Player(you))
                     })
+            }
+            // "Cast this spell only before attackers are declared." (Master
+            // Warcraft): before the turn's first combat's declaration (the
+            // card's rulings), not a later combat's beginning.
+            C::During(t @ crate::card::TurnTime::BeforeAttackers) => {
+                self.combats_this_turn <= 1 && t.now(self.step, self.active_player, you)
             }
             C::During(t) => t.now(self.step, self.active_player, you),
             C::NotYourMainPhase => !(self.active_player == you && self.step.is_main()),
@@ -10942,7 +11003,7 @@ impl GameState {
     /// at all").
     #[allow(clippy::option_option)] // "no requirement" differs from "attack anything"
     pub fn attack_demand(&self, id: ObjId) -> Option<Option<Target>> {
-        if self.attack_demands.is_empty() {
+        if self.attack_demands.is_empty() && self.attack_rule_sources == 0 {
             return None;
         }
         let controller = self.objects.get(id)?.controller;
@@ -10950,7 +11011,15 @@ impl GameState {
             return None;
         }
         let defender = self.opponent(controller);
-        let mut out = None;
+        // "All creatures attack enchanted creature's controller each
+        // combat if able." (Public Enemy): the player, while it's the
+        // defending player.
+        let mut out = (self.attack_rule_sources > 0
+            && self.attack_requirement_on(
+                crate::card::AttackRequirement::EnchantedController,
+                defender,
+            ))
+        .then_some(Some(Target::Player(defender)));
         for d in &self.attack_demands {
             let now = match d.span {
                 crate::card::DemandSpan::ThisTurn => d.created == self.turn_number,
@@ -10980,6 +11049,50 @@ impl GameState {
             }
         }
         out
+    }
+
+    /// Who makes `p`'s declaration of attackers (`attackers`) or blockers
+    /// now: the latest "You choose which creatures attack/block this turn"
+    /// (Master Warcraft) in force, or `p`.
+    pub fn combat_decider(&self, p: PlayerId, attackers: bool) -> PlayerId {
+        self.combat_choosers
+            .iter()
+            .rev()
+            .find(|c| {
+                c.attackers == attackers
+                    && c.combat.is_none_or(|n| n == self.combats_this_turn)
+                    && (attackers || !c.must_block || self.opponent(c.chooser) == p)
+            })
+            .map_or(p, |c| c.chooser)
+    }
+
+    /// Whether a permanent on the battlefield has the attack requirement
+    /// `req` aimed at `defender`: an Aura's whose enchanted creature
+    /// `defender` controls (`EnchantedController`), or one `defender`
+    /// controls (`AtLeastOneYou`).
+    pub fn attack_requirement_on(
+        &self,
+        req: crate::card::AttackRequirement,
+        defender: PlayerId,
+    ) -> bool {
+        use crate::card::AttackRequirement;
+        self.battlefield.iter().any(|src| {
+            let o = &self.objects[*src];
+            let aimed = match req {
+                AttackRequirement::EnchantedController => o
+                    .attached_to
+                    .and_then(|h| self.objects.get(h))
+                    .is_some_and(|h| h.zone == Zone::Battlefield && h.controller == defender),
+                AttackRequirement::AtLeastOneYou => o.controller == defender,
+            };
+            aimed
+                && self.characteristics(*src).is_some_and(|c| {
+                    c.abilities.iter().any(|a| {
+                        matches!(self.pool.ability(*a),
+                            crate::card::AbilityDef::AttackRequirement(r) if *r == req)
+                    })
+                })
+        })
     }
 
     /// `ObjFilter::blocked_with` for `id`: a block of the kind or with
@@ -11104,6 +11217,19 @@ impl GameState {
             .iter()
             .copied()
             .filter(move |id| self.objects[*id].controller == p)
+    }
+
+    /// Whether `id` is paired with a creature that has soulbond (CR
+    /// 702.95b; Flowering Lumberknot).
+    pub fn paired_with_soulbond(&self, id: ObjId) -> bool {
+        self.partner(id)
+            .and_then(|p| self.characteristics(p))
+            .is_some_and(|c| {
+                c.abilities.iter().any(|a| {
+                    matches!(self.pool.ability(*a), crate::card::AbilityDef::Triggered(t)
+                        if t.effects.iter().any(|e| matches!(e, crate::card::Effect::Soulbond { .. })))
+                })
+            })
     }
 
     /// The creature `id` is paired with (CR 702.95b).

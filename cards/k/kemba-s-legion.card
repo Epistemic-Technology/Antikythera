@@ -1,0 +1,8 @@
+card "Kemba's Legion" {
+  oracle_id 338ad8c4-c89f-4e78-be28-7224fac0fd0f
+  cost {5}{W}{W}
+  type Creature — Cat Soldier
+  pt 4/6
+  keywords vigilance
+  can block an additional creature each combat per attached Equipment
+}
