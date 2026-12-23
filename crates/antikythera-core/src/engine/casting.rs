@@ -27123,6 +27123,7 @@ impl GameState {
                 if let Some(name) = self.resolution_chosen(ctx).card_ref() {
                     self.name_rules.push(crate::state::NameRule {
                         name,
+                        named: crate::card::NameId::NONE,
                         until: ctx.controller,
                         opponents: *opponents,
                         lands: *lands,
@@ -27138,16 +27139,28 @@ impl GameState {
                     let Target::Object(id) = t else {
                         continue;
                     };
-                    let Some((owner, def)) = self
+                    // Its name then, which an effect may have given it
+                    // (Witness Protection, CR 201.1).
+                    let Some((owner, def, named)) = self
                         .objects
                         .get(id)
-                        .map(|o| (o.owner, o.def))
-                        .or_else(|| self.lki.get(&id).map(|l| (l.object.owner, l.object.def)))
+                        .map(|o| {
+                            let named = self
+                                .characteristics(id)
+                                .map_or(crate::card::NameId::NONE, |c| c.name);
+                            (o.owner, o.def, named)
+                        })
+                        .or_else(|| {
+                            self.lki
+                                .get(&id)
+                                .map(|l| (l.object.owner, l.object.def, l.characteristics.name))
+                        })
                     else {
                         continue;
                     };
                     let rule = crate::state::NameRule {
                         name: def,
+                        named,
                         until: ctx.controller,
                         opponents: false,
                         lands: false,

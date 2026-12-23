@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 128 |
+| 2. Wrong in a specific interaction | 127 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -408,14 +408,6 @@ touch the most played cards come first.
 
 ### Copying
 
-- **Reflector Mage's ban is the definition's name, not the permanent's.**
-  `Effect::BanOwnerName` records the returned permanent's definition (a
-  `NameRule`), so a name an effect gave it (Witness Protection's "Legitimate
-  Businessperson", `Modification::SetName`) or a copy keeping its own name
-  (CR 707.9b) is missed. A copy's definition is the copied card's, so a
-  Clone copying Grizzly Bears bans Grizzly Bears (`exiled-name.scn`). The
-  chosen-name bans (Meddling Mage's static, Conjurer's Ban) choose a name and
-  are right.
 - **A copy of a face-down creature counts as face down.** Face-down status is
   modelled as the definition, which a Clone copies (CR 707.2: status isn't
   copied). `CloneTest`.

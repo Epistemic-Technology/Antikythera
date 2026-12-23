@@ -1663,6 +1663,10 @@ pub struct RuleEffect {
 #[derive(Copy, Clone, Debug)]
 pub struct NameRule {
     pub name: crate::card::CardRef,
+    /// The name itself when it isn't `name`'s card's: the one an object
+    /// had as it last existed (`Effect::BanOwnerName`; an effect may have
+    /// renamed it, CR 201.1). `NameId::NONE`: `name`'s.
+    pub named: crate::card::NameId,
     pub until: PlayerId,
     pub opponents: bool,
     pub lands: bool,
@@ -6094,7 +6098,11 @@ impl GameState {
             || self.name_rules.iter().any(|r| {
                 (!r.opponents || r.until != p)
                     && r.only.is_none_or(|o| o == p)
-                    && self.pool.get(r.name).name == *name
+                    && if r.named == crate::card::NameId::NONE {
+                        self.pool.get(r.name).name == *name
+                    } else {
+                        self.pool.name_text(r.named) == name.as_str()
+                    }
             })
     }
 

@@ -135,3 +135,30 @@ scenario "Masked Bandits: put into the graveyard from exile, the land keeps the 
   assert graveyard A contains "Masked Bandits"
   assert battlefield A contains "Raging Goblin"
 }
+
+# Reflector Mage bans the name the creature had as it last existed (CR
+# 608.2h): under Witness Protection that is "Legitimate Businessperson",
+# so its owner may still cast Grizzly Bears.
+scenario "Reflector Mage: a renamed creature's printed name isn't banned" {
+  battlefield A: 3 "Plains", 3 "Island"
+  battlefield B: "Grizzly Bears", "Witness Protection" on "Grizzly Bears", 2 "Forest"
+  hand A: "Reflector Mage"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Reflector Mage"
+  target A: "Legitimate Businessperson"
+  turn 3 B: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Reflector Mage: the creature's name is banned" {
+  battlefield A: 3 "Plains", 3 "Island"
+  battlefield B: "Grizzly Bears", 2 "Forest"
+  hand A: "Reflector Mage"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Reflector Mage"
+  target A: "Grizzly Bears"
+  illegal turn 3 B: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert hand B contains "Grizzly Bears"
+}
