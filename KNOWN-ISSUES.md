@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 189 |
-| 3. The engine chooses for the player | 47 |
+| 3. The engine chooses for the player | 46 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -1066,9 +1066,6 @@ hand first.
 - **Multiversal Passage asks for the life payment before the land type.** Its
   text chooses the type first. The result is the same.
   `scenarios/unconfirmed/choices-open.scn`.
-- **A bare `pay {..}` outside `you may` is paid automatically whenever the
-  player can.** The Pacts ("pay {2}{B}. If you don't, you lose the game"): the
-  player is never asked (`Effect::Pay` outside `YouMay`).
 - **"Sacrifice any number" as a trigger's effect sacrifices every matching
   permanent.** Malevolent Witchkite: the player should choose how many and
   which.

@@ -37023,6 +37023,25 @@ impl GameState {
                 })))
     }
 
+    /// Whether `effect` is a fixed payment of mana and life ("pay
+    /// {2}{U}{U}") its controller can make now.
+    fn bare_pay_payable(&self, ctx: &EffectCtx, effect: &Effect) -> bool {
+        let Effect::Pay {
+            mana,
+            life,
+            life_count: None,
+            any_times: false,
+            ..
+        } = effect
+        else {
+            return false;
+        };
+        let p = ctx.controller;
+        !mana.has_x()
+            && (*life == 0 || self.payable_life(p) >= i32::try_from(*life).unwrap_or(i32::MAX))
+            && self.can_pay(p, &mana.requirements(0))
+    }
+
     /// Apply a resolving object's effects in order. For a "both" mode
     /// (CR 700.2), the second mode's effects see their own targets.
     pub(super) fn apply_effects(
@@ -37087,6 +37106,14 @@ impl GameState {
                     // amount paid reaches the mode's next instruction.
                     ctx.trigger_amount = second.trigger_amount;
                     ctx.x = second.x;
+                }
+                // "Pay {2}{U}{U}. If you don't, you lose the game." (the
+                // Pacts): paying is the player's choice, asked once it can
+                // be paid (paying first, as unasked).
+                _ if matches!(effects.get(i + 1), Some(Effect::Otherwise(_)))
+                    && self.bare_pay_payable(ctx, effect) =>
+                {
+                    self.apply_effect(ctx, &Effect::YouMay(vec![effect.clone()]));
                 }
                 _ => self.apply_effect(ctx, effect),
             }

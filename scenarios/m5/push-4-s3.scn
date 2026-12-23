@@ -90,3 +90,32 @@ scenario "Rowan's Grim Search: the kept cards go back in the chosen order" {
   assert graveyard A contains "Ornithopter"
   assert life A 18
 }
+
+# The Pacts: "pay {3}{U}{U}. If you don't, you lose the game." The player
+# may choose not to pay.
+scenario "Pact of Negation: the player may decline to pay" {
+  battlefield A: 5 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Pact of Negation"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Pact of Negation" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 3 upkeep A: decline "Pact of Negation"
+  run_to turn 3 precombat_main
+  assert winner B
+}
+
+scenario "Pact of Negation: unasked, the player pays" {
+  battlefield A: 5 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Pact of Negation"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Pact of Negation" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert not game_over
+  assert tapped all "Island"
+  assert graveyard B contains "Grizzly Bears"
+}
