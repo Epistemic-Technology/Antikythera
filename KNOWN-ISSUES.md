@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 129 |
+| 2. Wrong in a specific interaction | 128 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -487,8 +487,6 @@ touch the most played cards come first.
   ability.
 - **Abilities that work from exile see only face-up cards.** A face-down
   exiled card's ability that functions in exile is not found.
-- **"Until this card is cast from exile" ends when the card leaves exile by
-  any route.** The Masked cycle.
 - **"Each player puts any number ... from hand onto the battlefield" enters
   player by player.** Worlds Within Worlds: each player's cards enter as that
   player finishes choosing, in turn order, not all together after the choices

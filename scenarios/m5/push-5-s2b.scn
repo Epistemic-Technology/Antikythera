@@ -116,3 +116,22 @@ scenario "Bumi, Unleashed: another combat added after Bumi's is unrestricted" {
   run_to turn 2 end
   assert life B 10
 }
+
+# Masked Bandits's ruling: removed from exile without being cast, the
+# land keeps the mana ability.
+scenario "Masked Bandits: put into the graveyard from exile, the land keeps the ability" {
+  battlefield A: 2 "Plains", "Island"
+  battlefield B: "Plains"
+  hand A: "Masked Bandits", "Raging Goblin"
+  hand B: "Pull from Eternity"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Masked Bandits" targeting "Island"
+  turn 2 A: wait
+  turn 2 B: wait
+  turn 2 B: cast "Pull from Eternity" targeting "Masked Bandits"
+  turn 2 A: wait
+  turn 4 A: cast "Raging Goblin"
+  run_to turn 4 postcombat_main
+  assert graveyard A contains "Masked Bandits"
+  assert battlefield A contains "Raging Goblin"
+}

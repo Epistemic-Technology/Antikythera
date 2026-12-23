@@ -1521,8 +1521,8 @@ pub enum Duration {
     /// "For as long as you control this creature" (CR 611.2b): while that
     /// object is on the battlefield under that player's control.
     WhileControlled(ObjId, PlayerId),
-    /// "Until this card is cast from exile": while that object is in
-    /// exile (it leaves exile as it is cast, CR 601.2a).
+    /// "Until this card is cast from exile": until that object leaves
+    /// exile as it is cast (CR 601.2a); left another way, for good.
     WhileInExile(ObjId),
     /// "Until end of combat", "this combat" (CR 500.5a, 511.2): ends as
     /// the combat phase ends; at the cleanup step if no combat phase
