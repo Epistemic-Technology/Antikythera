@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 175 |
+| 2. Wrong in a specific interaction | 174 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -273,10 +273,6 @@ touch the most played cards come first.
   permanents payment tapped for the spell.** `SpellFrom::ManaFromThis`
   (Tecutlan, Barracks of the Thousand): mana made with it earlier (by hand, or
   kept in the pool) and then spent doesn't count. `BarracksOfTheThousandTest`.
-- **The Earth King's attack trigger counts attackers as it fires, not as it
-  resolves.** "for up to that many basic land cards" counts the matching
-  attackers as the trigger fires (CR 508.1m); a creature removed from combat
-  before it resolves still counts.
 - **Geralf, the Fleshwright counts one too few if the triggering Zombie
   stopped being a Zombie.** "For each other Zombie that entered this turn" is
   the filtered entered count less one, whether or not the triggering creature

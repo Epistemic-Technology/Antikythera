@@ -319,3 +319,20 @@ scenario "thousand-year storm: a spell cast while the storm is on the stack coun
   run_to turn 1 postcombat_main
   assert life B 14
 }
+
+# The Earth King ruling (2025-10-02): the ability "counts the number of
+# creatures with power 4 or greater you attack with when the ability
+# triggers. Even if some or all of those creatures are no longer attacking
+# ... they still count." A Craw Wurm murdered in response still counts.
+scenario "the earth king: an attacker killed in response still counts" {
+  battlefield A: "The Earth King", 2 "Craw Wurm"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  library A: "Forest", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 declare_attackers A: attack "Craw Wurm", "Craw Wurm"
+  turn 1 declare_attackers B: cast "Murder" targeting oldest "Craw Wurm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Craw Wurm"
+  assert battlefield A contains 2 "Forest"
+}
