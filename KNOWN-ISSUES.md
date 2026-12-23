@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 134 |
-| 3. The engine chooses for the player | 17 |
+| 3. The engine chooses for the player | 16 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
@@ -735,10 +735,6 @@ hand first.
   the cost before the activation is offered, so a fix offers both
   activations (or asks as the cost is paid); paying the full cost matters
   only for "if you paid" checks, so the entry is minor.
-- **A land played from the graveyard never uses Muldrotha's land permission
-  while another permission also applies.** While "You may play lands from your
-  graveyard" also applies, that permission is used; the player should choose
-  which. Muldrotha, the Gravetide.
 - **Several permissions to cast the top card aren't told apart for a rider.**
   Mikey & Don, Party Planners' counter is given when any permission that lets
   the top card be cast has the rider; the player doesn't choose which
