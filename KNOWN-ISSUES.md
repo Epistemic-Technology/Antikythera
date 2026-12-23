@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 147 |
+| 2. Wrong in a specific interaction | 146 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -654,11 +654,6 @@ touch the most played cards come first.
   permanent after it left does not (CR 730.3).
 - **Mutate leaves out face-down and flip components.** A merged permanent with
   a face-down or flip card among its components is not handled.
-- **Mutate leaves out a token component's kind.** A merged permanent with a
-  token among its components does not track correctly which component is the
-  token: Lithoform Engine's copy of Dreamtail Heron merged onto it, bounced,
-  puts two Dreamtail Herons in hand; the copy should cease to exist.
-  `scenarios/unconfirmed/faces-open.scn`.
 
 ### Turn structure
 
