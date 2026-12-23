@@ -20764,6 +20764,10 @@ pub struct CardPool {
     /// (`AbilityDef::AttackCost`): declaring attackers may then ask which
     /// permanents pay it (`GameState::may_need_mid_decision`).
     pub attack_costs: bool,
+    /// Whether some card has a mana ability activated by exiling it from
+    /// the hand (Simian Spirit Guide): payment then looks in the hand for
+    /// mana abilities (`GameState::ability_mana`).
+    pub hand_mana: bool,
     /// Whether some card has an optional ("you may") replacement
     /// (`ReplacementAbility::may`): any replaceable event may then ask
     /// mid-event (`GameState::may_need_mid_decision`).
@@ -20953,6 +20957,7 @@ impl CardPool {
             search_bans: false,
             draw_effects: false,
             attack_costs: false,
+            hand_mana: false,
             may_replacements: false,
             enters_attacking: false,
             static_player_grants: false,
@@ -21984,6 +21989,9 @@ impl CardPool {
             .abilities
             .iter()
             .any(|a| matches!(a, AbilityDef::AttackCost(_)));
+        self.hand_mana |= def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Activated(ab) if ab.from_hand && ab.cost.exile_hand && ab.is_mana_ability())
+        });
         self.draw_effects |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::DrawEffects { .. }))
         });

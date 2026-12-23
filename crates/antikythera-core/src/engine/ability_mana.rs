@@ -237,6 +237,7 @@ impl GameState {
     pub(super) fn ability_mana_possible(&self) -> bool {
         (self.activated_sources | self.grant_sources | self.eot_grants | self.mana_trigger_sources)
             != 0
+            || self.pool.hand_mana
     }
 
     /// The activated mana abilities of `p`'s permanents (other than
@@ -272,11 +273,31 @@ impl GameState {
                 let AbilityDef::Activated(ab) = self.pool.ability(*a) else {
                     continue;
                 };
-                if ab.cost.tap && (o.tapped || sick) || ab.cost.untap {
+                if ab.cost.tap && (o.tapped || sick) || ab.cost.untap || ab.from_hand {
                     continue;
                 }
                 if let Some(m) = self.usable_mana_ability(p, id, *a, ab) {
                     out.push(m);
+                }
+            }
+        }
+        // "Exile this card from your hand: Add {R}." (Simian Spirit Guide,
+        // CR 605.1a): a mana ability of a card in the hand, not of the
+        // card being paid for (`exclude`).
+        if self.pool.hand_mana {
+            for &id in &self.player(p).hand {
+                if Some(id) == exclude {
+                    continue;
+                }
+                let def = self.pool.get(self.objects[id].def);
+                for a in &def.ability_ids {
+                    if let AbilityDef::Activated(ab) = self.pool.ability(*a)
+                        && ab.from_hand
+                        && ab.cost.exile_hand
+                        && let Some(m) = self.usable_mana_ability(p, id, *a, ab)
+                    {
+                        out.push(m);
+                    }
                 }
             }
         }
@@ -819,7 +840,7 @@ impl GameState {
     ) -> Option<AbilityMana> {
         let cost = &ab.cost;
         if !ab.is_mana_ability()
-            || ab.from_hand
+            || (ab.from_hand && !(cost.exile_hand && self.objects[id].zone == crate::state::Zone::Hand))
             || ab.from_graveyard
             || ab.from_exile
             || ab.sorcery_speed
@@ -939,7 +960,7 @@ impl GameState {
             out.extend(extra);
         }
         let weight = 1
-            + if sac { 4 } else { 0 }
+            + if sac || cost.exile_hand { 4 } else { 0 }
             + 3 * req.total()
             + 2 * cost.life
             + u32::from(!cost.tap && !sac && req.total() == 0)

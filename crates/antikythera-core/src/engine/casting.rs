@@ -17081,6 +17081,15 @@ impl GameState {
             if act.exile {
                 self.exile_for_cost(p, act.id, act.ability);
             }
+            // "Exile this card from your hand" (Simian Spirit Guide).
+            if self
+                .objects
+                .get(act.id)
+                .is_some_and(|o| o.zone == Zone::Hand)
+                && matches!(self.pool.ability(act.ability), AbilityDef::Activated(ab) if ab.cost.exile_hand)
+            {
+                self.move_object(act.id, Zone::Exile, false);
+            }
             // "{T}, Mill a card: Add {C}." (CR 701.17a).
             if act.mill > 0 {
                 self.mill(p, act.mill);

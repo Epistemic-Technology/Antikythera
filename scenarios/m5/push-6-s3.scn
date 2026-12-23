@@ -52,3 +52,35 @@ scenario "Cavern of Souls: declined, a cost the other lands can't pay still taps
   assert graveyard A contains "Grizzly Bears"
   assert tapped "Cavern of Souls"
 }
+
+# A mana ability activated from the hand ("Exile this card from your
+# hand: Add {R}.", Simian Spirit Guide) is a mana ability like any other
+# (CR 605.1a): payment may activate it, after the lands.
+scenario "Simian Spirit Guide pays for a spell without being activated first" {
+  battlefield A: "Mountain"
+  hand A: "Simian Spirit Guide", "Searing Spear"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Searing Spear" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert exile A contains "Simian Spirit Guide"
+}
+
+scenario "Simian Spirit Guide stays in the hand while lands pay" {
+  battlefield A: 2 "Mountain"
+  hand A: "Simian Spirit Guide", "Searing Spear"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Searing Spear" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert hand A contains "Simian Spirit Guide"
+}
+
+scenario "Simian Spirit Guide can't pay for itself" {
+  battlefield A: 2 "Mountain"
+  hand A: "Simian Spirit Guide"
+  start turn 2 A precombat_main
+  illegal turn 2 A: cast "Simian Spirit Guide"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Simian Spirit Guide"
+}

@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 134 |
-| 3. The engine chooses for the player | 20 |
+| 3. The engine chooses for the player | 19 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
@@ -770,9 +770,6 @@ hand first.
   Nykthos, Shrine to Nyx and Nyx Lotus, payment offers only the color with the
   most devotion; a lower color is available only when the ability resolves
   outside payment (the player activates it first).
-- **A mana ability activated from the hand or made by an effect is never used
-  by automatic payment.** Simian Spirit Guide: the player activates it by hand
-  first.
 - **Payment never activates Doubling Cube or Titans' Nest.** Doubling Cube and
   Titans' Nest's graveyard ability aren't used during payment; a player must
   activate them first.
@@ -782,7 +779,11 @@ hand first.
   ability makes restricted mana (a Powerstone token): a cast that needs the
   extra mana is not offered, though tapping by hand works.
 - **A mana ability's Phyrexian symbols are paid without asking.** The player
-  should choose mana or life.
+  should choose mana or life (an activated ability that isn't a mana ability
+  asks, `Flow::ChoosingPhyrexian`; `finish_activation` skips mana
+  abilities). No card has such a mana ability: none of the Oracle texts in
+  `data/scryfall/oracle_cards.jsonl.gz` has a Phyrexian symbol before ":
+  Add", so nothing can test or meet this.
 - **A triggering spell's payment isn't steered toward a mana-spent bonus.**
   Automatic payment doesn't prefer the mana that earns Inga and Esika's or
   Boreal Outrider's bonus.
