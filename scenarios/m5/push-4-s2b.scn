@@ -162,20 +162,6 @@ scenario "Mystic Reflection: only the next enters event becomes copies" {
   assert battlefield A contains 0 "Grizzly Bears"
 }
 
-# "Those creatures" are the creatures that attacked as the ability
-# triggered; one removed from combat in response still gets -1/-0.
-scenario "Sabotage Strategist: an attacker removed from combat in response still gets -1/-0" {
-  battlefield A: "Sabotage Strategist", 3 "Mountain"
-  hand A: "Disharmony"
-  battlefield B: "Hill Giant", "Grizzly Bears"
-  start turn 2 B
-  turn 2 B: attack "Hill Giant", "Grizzly Bears"
-  turn 2 declare_attackers A: cast "Disharmony" targeting "Hill Giant" in response to trigger "Sabotage Strategist"
-  run_to turn 2 declare_blockers
-  assert power "Hill Giant" 2
-  assert power "Grizzly Bears" 1
-}
-
 # ---- Zones and hidden information --------------------------------------------
 
 # CR 110.2a: "put all cards exiled with it onto the battlefield" puts them
@@ -235,4 +221,31 @@ scenario "Peace in Our Time: the draw stops an attack on a battle" {
   run_to turn 3 postcombat_main
   assert counters "Peace in Our Time" peace 1
   assert counters "Invasion of Ulgrotha" defense 2
+}
+
+# "Those creatures" are the creatures that attacked as the ability
+# triggered; one removed from combat in response still gets -1/-0.
+scenario "Sabotage Strategist: an attacker removed from combat in response still gets -1/-0" {
+  battlefield A: "Sabotage Strategist", 3 "Mountain"
+  hand A: "Disharmony"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant", "Grizzly Bears"
+  turn 2 declare_attackers A: cast "Disharmony" targeting "Hill Giant" in response to trigger "Sabotage Strategist"
+  run_to turn 2 declare_blockers
+  assert power "Hill Giant" 2
+  assert power "Grizzly Bears" 1
+}
+
+# "They" likewise: an attacker taken in response still gains
+# indestructible.
+scenario "Angelic Guardian: an attacker removed from combat in response still gains indestructible" {
+  battlefield A: "Angelic Guardian", "Hill Giant"
+  battlefield B: 3 "Mountain"
+  hand B: "Disharmony"
+  start turn 2 A
+  turn 2 A: attack "Hill Giant"
+  turn 2 declare_attackers B: cast "Disharmony" targeting "Hill Giant" in response to trigger "Angelic Guardian"
+  run_to turn 2 declare_blockers
+  assert has "Hill Giant" indestructible
 }

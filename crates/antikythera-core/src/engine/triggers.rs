@@ -4899,11 +4899,21 @@ impl GameState {
         let Some(c) = &self.combat else {
             return Vec::new();
         };
+        // An attacker removed from combat since is still one of them (CR
+        // 603.2, 506.4), judged as controlled by the attacking player, who
+        // controlled it as it attacked (a control change removes it).
         c.attackers
             .iter()
-            .filter(|a| {
+            .map(|a| (a, false))
+            .chain(c.left_attackers.iter().map(|a| (a, true)))
+            .filter(|(a, left)| {
                 let Some(o) = self.objects.get(a.id) else {
                     return false;
+                };
+                let by = if *left {
+                    self.active_player
+                } else {
+                    o.controller
                 };
                 match trigger {
                     // The filter says whose (see `trigger_matches`).
@@ -4911,14 +4921,14 @@ impl GameState {
                         (!*player
                             || matches!(a.attacking, Target::Player(q) if Some(q) == attacked))
                             && self.characteristics(a.id).is_some_and(|ch| {
-                                filter.matches(a.id, o.controller, &ch, None, Some(controller))
+                                filter.matches(a.id, by, &ch, None, Some(controller))
                             })
                             && self.status_ok(filter, a.id)
                     }
-                    _ => o.controller == controller,
+                    _ => by == controller,
                 }
             })
-            .map(|a| a.id)
+            .map(|(a, _)| a.id)
             .collect()
     }
 
