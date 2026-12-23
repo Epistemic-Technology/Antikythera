@@ -1772,80 +1772,117 @@ impl GameState {
         }
     }
 
-    /// Whether battlefield object `id` matches `f`, judged for `source`.
-    /// What counters `by` gives a player are multiplied by: twice for each
-    /// "If you would put one or more counters on a permanent or player,
-    /// put twice that many ..." (Innkeeper's Talent) `by` controls. Poison
-    /// and energy counters are kept as numbers, not proposed events, so
-    /// they are scaled here as they are given.
-    /// How many of `n` counters `by` puts on a player arrive: doubled for
+    /// How many of `n` counters `by` (if a player puts them) gives `p`
+    /// arrive, after the replacements of the event (CR 616.1), in the
+    /// order `p`, the affected player, chooses, one at a time
+    /// (`Choice::Replacement`, `apply` in a scenario): twice that many for
     /// each "If you would put one or more counters on a permanent or
-    /// player, put twice that many ..." `by` controls (Innkeeper's
-    /// Talent), then halved, rounded down, for each "If an opponent would
-    /// put one or more counters on a permanent or player, they put half
-    /// that many ..." an opponent of `by` controls (Vorinclex, Monstrous
-    /// Raider).
-    pub(super) fn player_counters(&self, by: PlayerId, n: u32) -> u32 {
-        let mut n = n.saturating_mul(self.player_counter_factor(by));
-        let granted = self.grant_sources > 0;
-        for id in &self.battlefield {
-            let o = &self.objects[*id];
-            if o.controller == by || (!granted && !self.flags_of(o).has_replacements()) {
-                continue;
-            }
-            let Some(c) = self.characteristics(*id) else {
-                continue;
-            };
-            for ability in c.abilities.iter().copied() {
-                if let AbilityDef::Replacement(r) = self.pool.ability(ability)
-                    && matches!(
-                        r.replaces,
-                        Replaces::AnyCounters {
-                            by: crate::card::CountersBy::OpponentsOrPlayers,
-                            ..
-                        }
-                    )
-                    && matches!(r.replacement, Replacement::HalfDown)
-                {
-                    n /= 2;
+    /// player, put twice that many ..." `by` controls (Innkeeper's Talent,
+    /// Vorinclex, Monstrous Raider); half that many, rounded down, for
+    /// each such halving an opponent of `by` controls (Vorinclex); one
+    /// more for each "If you would get one or more counters, you get that
+    /// many plus one ..." of `p`'s (Winding Constrictor), and for `energy`
+    /// each "one more {E}" (Izzet Generatorium). The first option, the
+    /// default: the doublings, then the halvings, then the additions.
+    /// Poison and energy counters are kept as numbers, not proposed
+    /// events, so they are scaled here as they are given.
+    pub(super) fn counters_to_player(
+        &mut self,
+        by: Option<PlayerId>,
+        p: PlayerId,
+        n: u32,
+        energy: bool,
+    ) -> u32 {
+        if n == 0 || (self.replacement_sources == 0 && self.player_static_sources == 0) {
+            return n;
+        }
+        // Each replacement that applies, by kind: 0 doubles, 1 halves, 2
+        // adds one.
+        let mut each: SmallVec<[(u8, CardRef); 4]> = SmallVec::new();
+        if let Some(by) = by
+            && self.replacement_sources > 0
+        {
+            let granted = self.grant_sources > 0;
+            for id in &self.battlefield {
+                let o = &self.objects[*id];
+                if !granted && !self.flags_of(o).has_replacements() {
+                    continue;
+                }
+                let Some(c) = self.characteristics(*id) else {
+                    continue;
+                };
+                for ability in c.abilities.iter().copied() {
+                    let AbilityDef::Replacement(r) = self.pool.ability(ability) else {
+                        continue;
+                    };
+                    match (&r.replaces, r.replacement) {
+                        (
+                            Replaces::AnyCounters {
+                                by: crate::card::CountersBy::YouOrPlayers,
+                                ..
+                            },
+                            Replacement::Double,
+                        ) if o.controller == by => each.push((0, o.def)),
+                        (
+                            Replaces::AnyCounters {
+                                by: crate::card::CountersBy::OpponentsOrPlayers,
+                                ..
+                            },
+                            Replacement::HalfDown,
+                        ) if o.controller != by => each.push((1, o.def)),
+                        _ => {}
+                    }
                 }
             }
+        }
+        if self.player_static_sources > 0 {
+            for (who, kind, src) in self.player_statics_of() {
+                if who == p
+                    && (kind == crate::card::PlayerStaticKind::GetCountersPlusOne
+                        || (energy && kind == crate::card::PlayerStaticKind::EnergyPlusOne))
+                {
+                    let def = self.objects.get(src).map_or(CardRef(0), |o| o.def);
+                    each.push((2, def));
+                }
+            }
+        }
+        each.sort_by_key(|(k, _)| *k);
+        let mut n = n;
+        while n > 0 && !each.is_empty() {
+            // One option for each kind left: two of a kind give one
+            // result in either order.
+            let mut kinds: SmallVec<[usize; 3]> = SmallVec::new();
+            for (i, (k, _)) in each.iter().enumerate() {
+                if kinds.iter().all(|j| each[*j].0 != *k) {
+                    kinds.push(i);
+                }
+            }
+            let pick = if kinds.len() > 1 {
+                let options = kinds
+                    .iter()
+                    .enumerate()
+                    .map(|(index, i)| Choice::Replacement {
+                        index,
+                        def: each[*i].1,
+                    })
+                    .collect();
+                let k = self.choose_mid(p, DecisionKind::ChooseReplacement, options);
+                kinds.get(k).copied().unwrap_or(kinds[0])
+            } else {
+                kinds[0]
+            };
+            let (kind, by) = each.remove(pick);
+            n = match kind {
+                0 => n.saturating_mul(2),
+                1 => n / 2,
+                _ => n.saturating_add(1),
+            };
+            self.emit(Event::Replaced { by });
         }
         n
     }
 
-    pub(super) fn player_counter_factor(&self, by: PlayerId) -> u32 {
-        if self.replacement_sources == 0 {
-            return 1;
-        }
-        let granted = self.grant_sources > 0;
-        let mut factor = 1u32;
-        for id in &self.battlefield {
-            let o = &self.objects[*id];
-            if o.controller != by || (!granted && !self.flags_of(o).has_replacements()) {
-                continue;
-            }
-            let Some(c) = self.characteristics(*id) else {
-                continue;
-            };
-            for ability in c.abilities.iter().copied() {
-                if let AbilityDef::Replacement(r) = self.pool.ability(ability)
-                    && matches!(
-                        r.replaces,
-                        Replaces::AnyCounters {
-                            by: crate::card::CountersBy::YouOrPlayers,
-                            ..
-                        }
-                    )
-                    && matches!(r.replacement, Replacement::Double)
-                {
-                    factor = factor.saturating_mul(2);
-                }
-            }
-        }
-        factor
-    }
-
+    /// Whether battlefield object `id` matches `f`, judged for `source`.
     pub(super) fn filter_matches(
         &self,
         f: &ObjFilter,

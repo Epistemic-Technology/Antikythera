@@ -24842,8 +24842,7 @@ impl GameState {
                         if !energy_chosen {
                             self.add_poison_by(p, 1, Some(ctx.controller));
                         } else if !self.player_cant_get_counters(p) {
-                            let n = self.player_counters(ctx.controller, 1);
-                            let n = self.player_energy_plus(p, n);
+                            let n = self.counters_to_player(Some(ctx.controller), p, 1, true);
                             self.player_mut(p).energy += n;
                             self.bump();
                         }
@@ -31866,16 +31865,17 @@ impl GameState {
             }
             Effect::AddEnergy { count, who } => {
                 let n = self.eval_num(*count, ctx);
-                // "If you would put one or more counters on a permanent or
-                // player, put twice that many ..." (Innkeeper's Talent).
-                let n = self.player_counters(ctx.controller, n);
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
                         // "Players can't get counters." (Solemnity).
+                        // "If you would put one or more counters on a
+                        // permanent or player, put twice that many ..."
+                        // (Innkeeper's Talent) and the rest, in the
+                        // player's order.
                         let n = if self.player_cant_get_counters(p) {
                             0
                         } else {
-                            self.player_energy_plus(p, n)
+                            self.counters_to_player(Some(ctx.controller), p, n, true)
                         };
                         self.player_mut(p).energy += n;
                         self.bump();
@@ -33831,8 +33831,7 @@ impl GameState {
                             self.add_poison_by(p, 1, Some(ctx.controller));
                         }
                         if self.player(p).energy > 0 && !self.player_cant_get_counters(p) {
-                            let n = self.player_counters(ctx.controller, 1);
-                            let n = self.player_energy_plus(p, n);
+                            let n = self.counters_to_player(Some(ctx.controller), p, 1, true);
                             self.player_mut(p).energy += n;
                             self.bump();
                         }
@@ -36096,8 +36095,7 @@ impl GameState {
                         self.add_poison_by(q, 1, Some(p));
                     }
                     if self.player(q).energy > 0 && !self.player_cant_get_counters(q) {
-                        let n = self.player_counters(p, 1);
-                        let n = self.player_energy_plus(q, n);
+                        let n = self.counters_to_player(Some(p), q, 1, true);
                         if n > 0 {
                             self.player_mut(q).energy += n;
                             self.bump();

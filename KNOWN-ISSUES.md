@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 190 |
-| 3. The engine chooses for the player | 24 |
+| 3. The engine chooses for the player | 22 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -960,14 +960,6 @@ hand first.
   applied when the zone change is performed, so another effect that moves a
   dying permanent elsewhere always wins; CR 616.1 gives the affected player
   the choice.
-- **Counter doubling and halving are applied in a fixed order.** Vorinclex,
-  Monstrous Raider's doubling and an opponent's halving on the same event: CR
-  616.1 lets the affected player choose the order.
-- **One more energy is added after doubling, not before.** Izzet
-  Generatorium's (and Winding Constrictor's) "that many plus one" applies
-  after "twice that many" from the player giving the counters (Innkeeper's
-  Talent), never the order the affected player would choose (CR 616.1;
-  `player_energy_plus`).
 
 ### Copying
 

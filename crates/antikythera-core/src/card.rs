@@ -20614,6 +20614,11 @@ pub struct CardPool {
     /// ..." (Lich's Mirror): a check of state-based actions may then ask
     /// whether a creature dying in it dies first.
     pub loss_shufflers: bool,
+    /// Whether some card doubles, halves or adds to counters a player
+    /// gets (Vorinclex, Monstrous Raider; Winding Constrictor; Izzet
+    /// Generatorium): two of them then ask their order as counters are
+    /// given to a player (`GameState::counters_to_player`).
+    pub player_counter_mods: bool,
     /// Whether some card lets cards be played from outside the game
     /// (`GraveRider::outside`): only then are sideboard cards made into
     /// objects as the game begins (`PlayerState::outside`).
@@ -20782,6 +20787,7 @@ impl CardPool {
             static_player_grants: false,
             coin_ignorers: false,
             loss_shufflers: false,
+            player_counter_mods: false,
             outside_play: false,
             each_type_grants: false,
             spend_grants: false,
@@ -21808,6 +21814,17 @@ impl CardPool {
         });
         self.enters_attacking |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::EnterTappedAttacking))
+        });
+        self.player_counter_mods |= def.abilities.iter().any(|a| match a {
+            AbilityDef::PlayerStatic { kind, .. } => matches!(
+                kind,
+                PlayerStaticKind::GetCountersPlusOne | PlayerStaticKind::EnergyPlusOne
+            ),
+            AbilityDef::Replacement(r) => {
+                matches!(r.replaces, Replaces::AnyCounters { .. })
+                    && matches!(r.replacement, Replacement::Double | Replacement::HalfDown)
+            }
+            _ => false,
         });
         self.loss_shufflers |= def.abilities.iter().any(|a| {
             matches!(

@@ -6686,6 +6686,11 @@ impl GameState {
             // A merged permanent's owner orders its cards as they go to
             // a library or graveyard (CR 730.3), at whatever moves it.
             || !self.merged.is_empty()
+            // Counters given to a player with two replacements of them
+            // (Vorinclex and Winding Constrictor) ask their order.
+            || (self.pool.player_counter_mods
+                && ((self.replacement_sources >= 1 && self.player_static_sources >= 1)
+                    || self.replacement_sources >= 2))
             // Lich's Mirror: a loss replaced as a creature its player
             // owns dies in the same check asks which happens.
             || (self.pool.loss_shufflers && self.player_static_sources > 0)
