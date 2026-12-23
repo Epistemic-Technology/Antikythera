@@ -13900,6 +13900,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "Proliferate twice." (Contagion Engine); "proliferate, then
         // proliferate again" (Roalesk, Apex Hybrid).
         // Release.
+        Effect::SacrificeUnlessLifeEach { filter, amount } => {
+            Clause::imperative(format!(
+                "for each {}, its controller sacrifices it unless they pay {} life",
+                filter_phrase(filter, ctx.card, false),
+                digits(*amount)
+            ))
+        }
         Effect::SacrificeOneEach(types) => {
             let names: Vec<String> = types
                 .iter()

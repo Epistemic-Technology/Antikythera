@@ -12431,6 +12431,12 @@ pub struct ChooseFor {
     /// for a slot only if the slots after it can still be filled as fully.
     #[serde(default)]
     pub distinct: bool,
+    /// "For each creature, its controller sacrifices it unless they pay X
+    /// life." (Killing Wave): each permanent chosen costs its chooser X
+    /// life (the spell's X), so no more than they can pay (CR 119.4); the
+    /// choices made, each player pays for theirs together.
+    #[serde(default)]
+    pub life_each: bool,
 }
 
 /// One kind of permanent `Effect::ChooseFor` chooses.

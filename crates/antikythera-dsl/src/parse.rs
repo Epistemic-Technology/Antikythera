@@ -15585,6 +15585,15 @@ impl P {
         }
         // `each player sacrifices in chosen order artifact, creature, land`
         // (Rite of Ruin).
+        // `each controller sacrifices creature unless pays X life` (Killing
+        // Wave).
+        if self.eat_words(&["each", "controller", "sacrifices"]) {
+            let filter = self.filter()?;
+            self.expect_words(&["unless", "pays"])?;
+            let amount = self.num()?;
+            self.expect_word("life")?;
+            return Ok(Effect::SacrificeUnlessLifeEach { filter, amount });
+        }
         let one_each = self.eat_words(&["each", "player", "sacrifices", "one", "each"]);
         if one_each || self.eat_words(&["each", "player", "sacrifices", "in", "chosen", "order"]) {
             use antikythera_core::card::CardType;

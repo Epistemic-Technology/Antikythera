@@ -73,7 +73,7 @@ open faults are in `KNOWN-ISSUES.md`.
   their hand, then discards each card with the same name as a card spliced
   onto that spell." needs the record of what was spliced onto a spell.
   Cards: Minamo's Meddling.
-- **One-off cost parts, each needing a cost form of its own.** [20] Cost
+- **One-off cost parts, each needing a cost form of its own.** [19] Cost
   components the language lacks; the variant is given after the card where the
   backlog names it. Cards: Nivmagus Elemental (exile a spell from the stack);
   Void Maw (put a card exiled with this into a graveyard); Heart of Kiran
@@ -89,7 +89,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Weight of Conscience; Back from the Brink; Emrakul's
   Evangel ("sacrifice this creature and any number of other" creatures: a cost
   sacrifices permanents of one filter only, so the source and the others can't
-  be one cost); Killing Wave; Emrakul, the World Anew.
+  be one cost); Emrakul, the World Anew.
 - **Cost changes by a count, a target or a property the cost modifier can't
   take.** [14] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on

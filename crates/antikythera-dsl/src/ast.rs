@@ -11805,6 +11805,13 @@ pub enum Effect {
     /// choice." (Release): a different permanent for each type, as many
     /// as can be.
     SacrificeOneEach(Vec<antikythera_core::card::CardType>),
+    /// `each controller sacrifices creature unless pays X life`: "For each
+    /// creature, its controller sacrifices it unless they pay X life."
+    /// (Killing Wave).
+    SacrificeUnlessLifeEach {
+        filter: Filter,
+        amount: Num,
+    },
     /// `proliferate` (CR 701.27); `proliferate X times`: "Proliferate X
     /// times." (`count where ...` for X).
     Proliferate {

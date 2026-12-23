@@ -6865,6 +6865,7 @@ impl Compiler<'_> {
                             total_power: None,
                             starting_with_you: false,
                             distinct: false,
+                            life_each: false,
                         },
                     )));
                     out.push(CoreEffect::AddCounters {
@@ -8355,6 +8356,7 @@ impl Compiler<'_> {
                         total_power: None,
                         starting_with_you: false,
                         distinct: false,
+                        life_each: false,
                     },
                 )));
             }
@@ -8418,6 +8420,7 @@ impl Compiler<'_> {
                         total_power: *total_power,
                         starting_with_you: *by == crate::ast::ChooseBy::StartingWithYou,
                         distinct: false,
+                        life_each: false,
                     },
                 )));
                 // "For each player, destroy up to one nonbasic land that
@@ -10345,6 +10348,35 @@ impl Compiler<'_> {
             Effect::TeammatesCopyThis => {}
             // "Each player sacrifices an artifact, a creature, ... of their
             // choice." (Release): one permanent for each type, then those.
+            // "For each creature, its controller sacrifices it unless they
+            // pay X life." (Killing Wave): each player chooses those they
+            // keep, paying X life for each, then the rest are sacrificed.
+            Effect::SacrificeUnlessLifeEach { filter, amount } => {
+                if *amount != Num::X {
+                    return self.err("`unless pays ... life` for each permanent takes X");
+                }
+                let mut f = self.filter(filter);
+                f.who = None;
+                out.push(CoreEffect::ChooseFor(Box::new(
+                    antikythera_core::card::ChooseFor {
+                        who: Some(CoreRecipient::EachPlayer),
+                        by_you: false,
+                        slots: vec![antikythera_core::card::ChooseSlot {
+                            filter: f,
+                            count: u8::MAX,
+                        }],
+                        among: None,
+                        up_to: true,
+                        total_power: None,
+                        starting_with_you: false,
+                        distinct: false,
+                        life_each: true,
+                    },
+                )));
+                out.push(CoreEffect::Sacrifice {
+                    what: CoreRecipient::Rest,
+                });
+            }
             Effect::SacrificeOneEach(types) => {
                 let slots = types
                     .iter()
@@ -10366,6 +10398,7 @@ impl Compiler<'_> {
                         total_power: None,
                         starting_with_you: false,
                         distinct: true,
+                        life_each: false,
                     },
                 )));
                 out.push(CoreEffect::Sacrifice {

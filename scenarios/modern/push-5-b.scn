@@ -298,3 +298,53 @@ scenario "Joyful Stormsculptor enters with two Elementals" {
   run_to turn 1 end
   assert battlefield A count 8
 }
+
+# Killing Wave: each player in turn order keeps the creatures they pay X
+# life for (no more than they can pay), then the rest are sacrificed.
+
+scenario "Killing Wave: each player keeps one creature for X life" {
+  battlefield A: 4 "Swamp", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  hand A: "Killing Wave"
+  turn 1 A: cast "Killing Wave" x 3
+  answer A: "Hill Giant"
+  answer A: done
+  answer B: "Serra Angel"
+  answer B: done
+  run_to turn 1 end
+  assert life A 17
+  assert life B 17
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Killing Wave: a player can't pay more life than they have" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  life B 4
+  hand A: "Killing Wave"
+  turn 1 A: cast "Killing Wave" x 3
+  answer B: "Serra Angel"
+  run_to turn 1 end
+  assert life B 1
+  assert battlefield B contains "Serra Angel"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Killing Wave: with X of 0 every creature may be kept for free" {
+  battlefield A: "Swamp", "Grizzly Bears"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  hand A: "Killing Wave"
+  turn 1 A: cast "Killing Wave" x 0
+  answer A: "Grizzly Bears"
+  answer B: "Serra Angel"
+  answer B: "Grizzly Bears"
+  run_to turn 1 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+  assert battlefield B contains "Grizzly Bears"
+}

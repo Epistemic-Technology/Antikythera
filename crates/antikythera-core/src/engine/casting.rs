@@ -4280,11 +4280,23 @@ impl GameState {
         let from_you = spec.starting_with_you;
         let mut chosen: Vec<(PlayerId, ObjId)> = Vec::new();
         let mut unchosen: Vec<ObjId> = Vec::new();
+        // "unless they pay X life" (`ChooseFor::life_each`): what each
+        // chooser owes, paid once every choice is made.
+        let mut owed: SmallVec<[(PlayerId, i32); 2]> = SmallVec::new();
+        let x = i32::try_from(ctx.x).unwrap_or(i32::MAX);
         for p in players {
             let chooser = match p {
                 Some(p) if !spec.by_you => p,
                 _ => ctx.controller,
             };
+            // CR 119.4: no more than the chooser can pay; X of 0 is free.
+            let afford: Option<usize> = (spec.life_each && x > 0).then(|| {
+                if self.life_cant_change(chooser) {
+                    0
+                } else {
+                    usize::try_from(self.player(chooser).life.max(0) / x).unwrap_or(0)
+                }
+            });
             // "from among permanents your opponents control": judged for
             // the controller, whoever chooses.
             let you = if from_you { ctx.controller } else { chooser };
@@ -4349,7 +4361,7 @@ impl GameState {
                             1 + max_matching(&units[u + 1..], &without) == best
                         });
                     }
-                    if cands.is_empty() {
+                    if cands.is_empty() || afford.is_some_and(|a| picked.len() >= a) {
                         break;
                     }
                     // A candidate may be chosen if the negative powers
@@ -4396,9 +4408,16 @@ impl GameState {
                 }
                 chosen.push((p.unwrap_or(self.objects[*id].controller), *id));
             }
+            if afford.is_some() && !picked.is_empty() {
+                let n = i32::try_from(picked.len()).unwrap_or(i32::MAX);
+                owed.push((chooser, n.saturating_mul(x)));
+            }
             if !from_you {
                 unchosen.extend(pool.into_iter().filter(|id| !picked.contains(id)));
             }
+        }
+        for (p, life) in owed {
+            self.pay_life(p, life);
         }
         ctx.did = !chosen.is_empty();
         ctx.created = chosen.last().map(|(_, id)| *id);

@@ -1643,6 +1643,11 @@ impl Fmt {
                 format!("{} {v} {} life", self.recipient(*who, t), num(*amount))
             }
             Effect::TeammatesCopyThis => "each teammate creates token copy of this".to_string(),
+            Effect::SacrificeUnlessLifeEach { filter: f, amount } => format!(
+                "each controller sacrifices {} unless pays {} life",
+                filter(f),
+                num(*amount)
+            ),
             Effect::SacrificeOneEach(types) => format!(
                 "each player sacrifices one each {}",
                 types
