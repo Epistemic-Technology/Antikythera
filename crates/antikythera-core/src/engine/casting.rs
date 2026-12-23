@@ -24866,6 +24866,37 @@ impl GameState {
                     }
                 }
             }
+            Effect::DistributeOne(kind) => {
+                let found = ctx.created.filter(|id| {
+                    self.objects
+                        .get(*id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                });
+                ctx.did = found.is_some();
+                if let Some(id) = found {
+                    match self
+                        .distributing
+                        .iter_mut()
+                        .find(|(o, k, _)| *o == id && k == kind)
+                    {
+                        Some(d) => d.2 += 1,
+                        None => self.distributing.push((id, *kind, 1)),
+                    }
+                }
+            }
+            // CR 608.2d: the division is made, then the counters are put
+            // on each object at once.
+            Effect::DistributeFlush => {
+                for (id, kind, n) in std::mem::take(&mut self.distributing) {
+                    if self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        self.add_counters(id, kind, n);
+                    }
+                }
+            }
             Effect::ReturnToHand { what } => {
                 if *what == crate::card::Recipient::Source && self.source_left_graveyard(ctx) {
                     return;

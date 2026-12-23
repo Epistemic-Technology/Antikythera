@@ -6860,11 +6860,8 @@ impl Compiler<'_> {
                             distinct: false,
                         },
                     )));
-                    out.push(CoreEffect::AddCounters {
-                        kind: *kind,
-                        count: Num::N(1),
-                        to: CoreRecipient::CreatedObject,
-                    });
+                    // Held back, then put as one division (CR 608.2d).
+                    out.push(CoreEffect::DistributeOne(*kind));
                 }
                 if let Some(extra) = repeat {
                     let effects = out.split_off(start);
@@ -6874,6 +6871,7 @@ impl Compiler<'_> {
                         exact: true,
                     });
                 }
+                out.push(CoreEffect::DistributeFlush);
             }
             Effect::DistributeCounters { kind, count, to } => {
                 out.push(CoreEffect::DistributeCounters {

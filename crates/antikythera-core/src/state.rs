@@ -3766,6 +3766,10 @@ pub struct GameState {
     /// it became ("each creature that convoked it", CR 702.51c); kept
     /// until the turn ends.
     pub convoked: Vec<(ObjId, SmallVec<[ObjId; 4]>)>,
+    /// The counters an untargeted distribution has chosen so far
+    /// (`Effect::DistributeOne`), put at once by `Effect::DistributeFlush`.
+    /// Empty outside one.
+    pub distributing: Vec<(ObjId, CounterKind, u32)>,
     /// Activated abilities on the stack whose source their own costs
     /// moved ("{T}, Sacrifice this: draw a card at the beginning of the
     /// next upkeep"): `Recipient::Source` still follows it, as before
