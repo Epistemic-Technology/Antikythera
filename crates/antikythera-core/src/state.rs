@@ -3380,7 +3380,9 @@ pub struct GameState {
     /// you control this turn").
     pub attacked_this_turn: Vec<(PlayerId, PlayerId)>,
     /// "They can't attack you or planeswalkers you control this turn.":
-    /// (attacking player, protected player) pairs until end of turn.
+    /// (attacking player, protected player) pairs until end of turn; a
+    /// player paired with itself can't attack at all ("they can't attack
+    /// this turn").
     pub attack_bans: Vec<(PlayerId, PlayerId)>,
     /// "Until your next turn, creatures can't attack you.": the protected
     /// players, each until their next turn begins.
@@ -5095,6 +5097,11 @@ impl GameState {
         if !self.attack_bans.is_empty()
             && let Some(a) = self.objects.get(attacker)
         {
+            // "They can't attack this turn" (Peace in Our Time): the pair
+            // (p, p) bans every attack, a battle's too.
+            if self.attack_bans.contains(&(a.controller, a.controller)) {
+                return true;
+            }
             let protected = match at {
                 Target::Player(p) => Some(p),
                 Target::Object(pw) => self

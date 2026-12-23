@@ -33110,18 +33110,14 @@ impl GameState {
                 self.change_life(loser, -diff);
                 self.gain_life(gainer, diff.unsigned_abs());
             }
-            // Peace in Our Time: every other player (and so their
-            // planeswalkers, `attack_banned`).
+            // Peace in Our Time: nothing at all (CR 508.1c).
             Effect::CantAttackThisTurn { who } => {
                 for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        let others: SmallVec<[PlayerId; 4]> =
-                            self.players_in_game().filter(|q| *q != p).collect();
-                        for q in others {
-                            if !self.attack_bans.contains(&(p, q)) {
-                                self.attack_bans.push((p, q));
-                            }
-                        }
+                    // Any player, planeswalker or battle (`attack_banned`).
+                    if let Target::Player(p) = t
+                        && !self.attack_bans.contains(&(p, p))
+                    {
+                        self.attack_bans.push((p, p));
                     }
                 }
             }

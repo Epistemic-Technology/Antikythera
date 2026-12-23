@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 188 |
+| 2. Wrong in a specific interaction | 187 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -629,8 +629,6 @@ touch the most played cards come first.
   combat phase" applies through `GameState::pending_combat_attackers` to the
   next additional combat phase, which may be another effect's, queued before
   Bumi's.
-- **"They can't attack this turn" doesn't stop an attack on a battle.** Peace
-  in Our Time.
 - **Silent Arbiter's limit isn't reconciled with block requirements.** The
   one-attacker limit is reconciled with "attacks each combat if able" only; a
   one-blocker limit against "blocks if able" is not (CR 509.1c).

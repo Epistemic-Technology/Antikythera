@@ -47,7 +47,9 @@ impl GameState {
             || self
                 .planeswalkers_of(defender)
                 .any(|pw| !self.attack_banned(id, Target::Object(pw)))
-            || self.attackable_battles(defender).next().is_some()
+            || self
+                .attackable_battles(defender)
+                .any(|b| !self.attack_banned(id, Target::Object(b)))
     }
 
     /// "Can't attack unless ..." / "can't block unless ..." (CR 508.1c,

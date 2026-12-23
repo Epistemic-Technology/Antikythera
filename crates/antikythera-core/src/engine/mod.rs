@@ -2575,7 +2575,7 @@ impl GameState {
                     // "Creatures with flying can't attack you" (CR 508.1c).
                     // (A goaded creature left nothing to attack keeps
                     // the player, the requirement it can't escape.)
-                    if self.player_static_sources > 0
+                    if (self.player_static_sources > 0 || !self.attack_bans.is_empty())
                         && options.iter().any(|c| {
                             matches!(c, Choice::AttackTarget(t) if !self.attack_banned(attacker, *t))
                         })

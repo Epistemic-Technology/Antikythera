@@ -18,3 +18,15 @@ scenario "Rings of Brighthearth: a copy of a countered X ability keeps X" {
   assert life A 18
   assert damage "Hill Giant" 2
 }
+
+# ---- Combat ------------------------------------------------------------------
+
+# "They can't attack this turn": not a battle either (CR 508.1).
+scenario "Peace in Our Time: the draw stops an attack on a battle" {
+  battlefield A: "Peace in Our Time", "Invasion of Ulgrotha" with 2 defense, "Hill Giant"
+  start turn 3 A
+  illegal turn 3 A: attack "Hill Giant" at "Invasion of Ulgrotha"
+  run_to turn 3 postcombat_main
+  assert counters "Peace in Our Time" peace 1
+  assert counters "Invasion of Ulgrotha" defense 2
+}

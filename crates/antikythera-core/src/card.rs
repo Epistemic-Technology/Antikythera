@@ -9653,7 +9653,7 @@ pub enum Effect {
     },
     /// "If they do, they can't attack this turn" (Peace in Our Time; CR
     /// 508.1c): until end of turn, creatures the players `who` names
-    /// control can't attack any player or planeswalker (not a battle).
+    /// control can't attack (a player, planeswalker or battle).
     CantAttackThisTurn {
         who: Recipient,
     },
