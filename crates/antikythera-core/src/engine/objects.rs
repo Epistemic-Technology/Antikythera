@@ -3153,6 +3153,7 @@ impl GameState {
                         self.objects
                             .get(source)
                             .is_some_and(|s| s.zone == Zone::Stack && s.ability.is_none()),
+                        self.stack_x_mana(source),
                     ) || self.cast_this_turn_protected(&c, source))
                     && !self.damage_unpreventable(combat, source)
                 {

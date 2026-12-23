@@ -28899,6 +28899,7 @@ impl GameState {
                                         st.objects[h].controller != ctx.controller,
                                         &st.pool,
                                         false,
+                                        0,
                                     )
                                 })
                             };

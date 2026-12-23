@@ -46,6 +46,32 @@ scenario "eon hub: obeka's additional upkeep steps are skipped (CR 500.11)" {
   assert hand A count 0
 }
 
+# CR 202.3e: on the stack a spell's mana value counts X as chosen, so
+# Mistmeadow Skulk's protection from mana value 3 or greater covers an
+# Earthquake or Blaze with X 2.
+
+scenario "mistmeadow skulk: earthquake with x 2 is mana value 3, its damage prevented (CR 202.3e)" {
+  battlefield A: "Mistmeadow Skulk"
+  battlefield B: 3 "Mountain"
+  hand B: "Earthquake"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Earthquake" x 2
+  run_to turn 2 end
+  assert battlefield A contains "Mistmeadow Skulk"
+  assert life B 18
+}
+
+scenario "mistmeadow skulk: blaze with x 2 can't target it, with x 1 it can (CR 202.3e)" {
+  battlefield A: "Mistmeadow Skulk"
+  battlefield B: 3 "Mountain"
+  hand B: "Blaze"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Blaze" x 2 targeting "Mistmeadow Skulk"
+  turn 2 postcombat_main B: cast "Blaze" x 1 targeting "Mistmeadow Skulk"
+  run_to turn 2 end
+  assert graveyard A contains "Mistmeadow Skulk"
+}
+
 # CR 500.8, 500.11: a skipped additional combat phase is passed over; the
 # main phase added with it still comes, and no other. Relentless Assault
 # adds a combat and a main phase; Moment of Silence skips that combat, so

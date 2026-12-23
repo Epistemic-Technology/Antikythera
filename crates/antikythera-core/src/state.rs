@@ -1954,6 +1954,7 @@ impl Characteristics {
         opposing: bool,
         pool: &crate::card::CardPool,
         spell: bool,
+        source_x: u32,
     ) -> bool {
         self.keywords
             .intersects(crate::card::KeywordSet::PROTECTION)
@@ -1971,11 +1972,12 @@ impl Characteristics {
                             && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing)
                             // "protection from mana value 3 or greater"
                             // (Mistmeadow Skulk): the source's printed
-                            // mana value (CR 202.3; X as 0). "each mana
+                            // mana value, with X as chosen for a spell on
+                            // the stack (`source_x`, CR 202.3e). "each mana
                             // value other than the chosen number" (Haktos
                             // the Unscarred): below it or (`or`) above it.
                             && {
-                                let mv = pool.get(source.def).mana_cost.mana_value();
+                                let mv = pool.get(source.def).mana_cost.mana_value() + source_x;
                                 let ok = |g: &crate::card::ObjFilter| {
                                     g.mana_value
                                         .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
@@ -4079,6 +4081,20 @@ impl GameState {
             (Some(k), false) => self.cast_as[k] = (at, chars, mv),
             (None, false) => self.cast_as.push((at, chars, mv)),
             (None, true) => {}
+        }
+    }
+
+    /// What X adds to the mana value of `id` as a spell on the stack (CR
+    /// 202.3e); 0 for anything else.
+    pub fn stack_x_mana(&self, id: ObjId) -> u32 {
+        if self.x_values.is_empty() {
+            return 0;
+        }
+        match self.objects.get(id) {
+            Some(o) if o.zone == Zone::Stack && o.ability.is_none() => {
+                self.spell_mana_value(id).saturating_sub(self.mana_value(o))
+            }
+            _ => 0,
         }
     }
 
@@ -8542,6 +8558,7 @@ impl GameState {
                     self.objects[attachment].controller != self.objects[target].controller,
                     &self.pool,
                     false,
+                    0,
                 ) || self.cast_this_turn_protected(&t, attachment)
             }
             _ => false,
@@ -12263,8 +12280,13 @@ impl GameState {
                             let spell = source
                                 .and_then(|s| self.objects.get(s))
                                 .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none());
-                            c.protected_from(&sc, caster != obj.controller, &self.pool, spell)
-                                || source.is_some_and(|s| self.cast_this_turn_protected(&c, s))
+                            c.protected_from(
+                                &sc,
+                                caster != obj.controller,
+                                &self.pool,
+                                spell,
+                                source.map_or(0, |s| self.stack_x_mana(s)),
+                            ) || source.is_some_and(|s| self.cast_this_turn_protected(&c, s))
                         });
                 type_ok && hexproof_ok && protection_ok && self.target_ban_ok(id, caster, source)
             }

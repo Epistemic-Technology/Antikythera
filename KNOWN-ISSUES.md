@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 185 |
+| 2. Wrong in a specific interaction | 184 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -784,9 +784,6 @@ touch the most played cards come first.
   convoked it" (Venerated Loxodon) leaves out creatures with mana abilities,
   and is recorded only for spells with convoke of their own, not a granted
   one.
-- **Protection from a mana value counts a stack spell's X as 0.** Mistmeadow
-  Skulk's and Haktos the Unscarred's protection read a spell with X in its
-  cost as though X were 0.
 - **A card given suspend by an effect isn't a "suspended card" to effects that
   look for one.** `SuspendSpell` sets the exiled card suspended whatever its
   definition says, but `GameState::is_suspended` (for "target suspended card")
