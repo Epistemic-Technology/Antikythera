@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 173 |
+| 2. Wrong in a specific interaction | 172 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -281,10 +281,6 @@ touch the most played cards come first.
   permanents payment tapped for the spell.** `SpellFrom::ManaFromThis`
   (Tecutlan, Barracks of the Thousand): mana made with it earlier (by hand, or
   kept in the pool) and then spent doesn't count. `BarracksOfTheThousandTest`.
-- **Geralf, the Fleshwright counts one too few if the triggering Zombie
-  stopped being a Zombie.** "For each other Zombie that entered this turn" is
-  the filtered entered count less one, whether or not the triggering creature
-  is still in that count at resolution.
 - **Molten Firebird sets "you skip your next draw step" at the end step, not
   as the dies trigger resolves.** The only form that gates Match puts the skip
   inside the delayed return (`delayed this: return this to battlefield at

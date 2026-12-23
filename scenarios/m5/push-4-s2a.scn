@@ -336,3 +336,22 @@ scenario "the earth king: an attacker killed in response still counts" {
   assert graveyard A contains "Craw Wurm"
   assert battlefield A contains 2 "Forest"
 }
+
+# Geralf, the Fleshwright: "for each other Zombie that entered the battlefield
+# under your control this turn". Scathe Zombies, turned into a Frog in
+# response to its trigger, gets a counter for each of the three others
+# (Walking Corpse and two Zombie Rogue tokens), not one less.
+scenario "geralf, the fleshwright: a triggering zombie that stops being a zombie still counts the others" {
+  battlefield A: "Geralf, the Fleshwright", 5 "Swamp", 2 "Island"
+  hand A: "Walking Corpse", "Scathe Zombies", "Turn to Frog"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Walking Corpse"
+  turn 1 A: wait
+  turn 1 A: cast "Scathe Zombies"
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: wait one
+  turn 1 A: cast "Turn to Frog" targeting "Scathe Zombies"
+  run_to turn 1 postcombat_main
+  assert counters "Scathe Zombies" +1/+1 3
+}

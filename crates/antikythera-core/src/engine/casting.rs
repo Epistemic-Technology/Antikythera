@@ -2043,6 +2043,35 @@ impl GameState {
             CountExpr::Difference(k, inner) => {
                 return k.saturating_sub(self.eval_count(inner, ctx));
             }
+            // "for each other Zombie that entered the battlefield under
+            // your control this turn" (Geralf, the Fleshwright): the
+            // filtered entered count less the triggering permanent, only
+            // while it still matches the filter (it may have stopped being
+            // a Zombie).
+            CountExpr::Less(1, inner)
+                if ctx.trigger_obj.is_some()
+                    && matches!(&**inner, CountExpr::Happened(tc)
+                        if tc.kind == crate::card::TurnEvent::Entered && tc.filter.is_some()) =>
+            {
+                let n = self.eval_count(inner, ctx);
+                let (Some(t), CountExpr::Happened(tc)) = (ctx.trigger_obj, &**inner) else {
+                    return n;
+                };
+                let f = tc.filter.as_deref().expect("a filter");
+                // As `turn_count` judges each entered permanent: as it is
+                // now, or as it last existed.
+                let counted = self.entered_this_turn.iter().any(|&(controller, id)| {
+                    id == t
+                        && match self.objects.get(id) {
+                            Some(_) => self.characteristics(id),
+                            None => self.lki.get(&id).map(|l| l.characteristics),
+                        }
+                        .is_some_and(|ch| {
+                            f.matches(id, controller, &ch, Some(ctx.source), Some(you))
+                        })
+                });
+                return if counted { n.saturating_sub(1) } else { n };
+            }
             CountExpr::Less(k, inner) => return self.eval_count(inner, ctx).saturating_sub(*k),
             // A turn count of the target player's or the triggering
             // player's events, judged as if they controlled the ability.
