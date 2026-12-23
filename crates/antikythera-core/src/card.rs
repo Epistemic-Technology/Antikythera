@@ -5346,6 +5346,12 @@ pub struct SearchMore {
     /// may find go onto the battlefield, not one.
     #[serde(default)]
     pub field_all_but_one: bool,
+    /// "Search your library for up to two basic land cards, reveal those
+    /// cards, put one onto the battlefield tapped and the other into your
+    /// hand. Shuffle, then scry 1." (Peregrination): the search doesn't
+    /// shuffle; a later instruction does.
+    #[serde(default)]
+    pub no_shuffle: bool,
 }
 
 /// `SearchMore::pick`: `by` (an opponent of the searcher's choice with

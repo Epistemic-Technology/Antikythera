@@ -2921,6 +2921,8 @@ impl Decompiler<'_> {
                         split: m.split.as_ref().map(|(f, to)| (self.filter(f), *to)),
                         wording: if m.field_all_but_one {
                             crate::ast::SearchWording::OfThem
+                        } else if m.no_shuffle {
+                            crate::ast::SearchWording::Unshuffled
                         } else {
                             crate::ast::SearchWording::Plain
                         },

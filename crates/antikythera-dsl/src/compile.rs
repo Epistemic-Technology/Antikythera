@@ -6041,7 +6041,21 @@ impl Compiler<'_> {
                 } else {
                     start
                 };
-                let base = out.split_off(start);
+                let mut base = out.split_off(start);
+                // "Search your library for a card and put that card into
+                // your hand. If ..., instead search ... Then shuffle."
+                // (Increasing Ambition): the closing shuffle is the first
+                // search's too.
+                for e in &mut base {
+                    if let CoreEffect::Search { more, .. } = e
+                        && let Some(m) = more
+                    {
+                        m.no_shuffle = false;
+                        if **m == antikythera_core::card::SearchMore::default() {
+                            *more = None;
+                        }
+                    }
+                }
                 // A kicked spell's own targets replace the others (CR
                 // 601.2c): numbered from 0 among the kicked spell's.
                 let drops = matches!(
@@ -8789,6 +8803,7 @@ impl Compiler<'_> {
                         field_all_but_one: m.wording == crate::ast::SearchWording::OfThem
                             && *to == antikythera_core::card::SearchTo::BattlefieldAndHand
                             && matches!(count, Num::N(n) if *n > 2),
+                        no_shuffle: m.wording == crate::ast::SearchWording::Unshuffled,
                     })
                 });
                 out.push(CoreEffect::Search {

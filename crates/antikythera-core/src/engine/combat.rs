@@ -291,7 +291,7 @@ impl GameState {
             return false;
         }
         // "can't attack unless you sacrifice two Islands" (CR 508.1h).
-        if self.pool.attack_costs && !set.iter().all(|id| self.attack_costs_payable(*id)) {
+        if self.pool.attack_costs && !self.attack_costs_payable_together(set) {
             return false;
         }
         // CR 508.1f comes before 508.1i: the attackers are tapped before
@@ -378,6 +378,37 @@ impl GameState {
             let ctx = self.attack_cost_ctx(id, a);
             act.iter().all(|e| self.can_do(&ctx, e))
         })
+    }
+
+    /// Whether the non-mana costs to attack with every creature of `set`
+    /// can be paid together (CR 508.1d): two Leviathans with three
+    /// Islands can each pay alone, not both. With two or more such
+    /// costs, they are paid in order on a copy of the game, each choice
+    /// its first option.
+    fn attack_costs_payable_together(&self, set: &[ObjId]) -> bool {
+        let costed: SmallVec<[ObjId; 4]> = set
+            .iter()
+            .copied()
+            .filter(|id| !self.attack_costs_of(*id).is_empty())
+            .collect();
+        if !costed.iter().all(|id| self.attack_costs_payable(*id)) {
+            return false;
+        }
+        if costed.len() < 2 {
+            return true;
+        }
+        let mut after = self.clone();
+        after.mid = crate::state::MidDecision {
+            armed: true,
+            ..Default::default()
+        };
+        for id in costed {
+            if !after.attack_costs_payable(id) {
+                return false;
+            }
+            after.pay_attack_costs(id);
+        }
+        true
     }
 
     /// Pay the non-mana costs to attack with `id` (CR 508.1h), the

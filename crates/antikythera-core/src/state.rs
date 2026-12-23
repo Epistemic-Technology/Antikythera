@@ -1524,8 +1524,8 @@ pub enum Duration {
     /// "For as long as you control this creature" (CR 611.2b): while that
     /// object is on the battlefield under that player's control.
     WhileControlled(ObjId, PlayerId),
-    /// "Until this card is cast from exile": while that object is in
-    /// exile (it leaves exile as it is cast, CR 601.2a).
+    /// "Until this card is cast from exile": until that object leaves
+    /// exile as it is cast (CR 601.2a); left another way, for good.
     WhileInExile(ObjId),
     /// "Until end of combat", "this combat" (CR 500.5a, 511.2): ends as
     /// the combat phase ends; at the cleanup step if no combat phase
@@ -1666,6 +1666,10 @@ pub struct RuleEffect {
 #[derive(Copy, Clone, Debug)]
 pub struct NameRule {
     pub name: crate::card::CardRef,
+    /// The name itself when it isn't `name`'s card's: the one an object
+    /// had as it last existed (`Effect::BanOwnerName`; an effect may have
+    /// renamed it, CR 201.1). `NameId::NONE`: `name`'s.
+    pub named: crate::card::NameId,
     pub until: PlayerId,
     pub opponents: bool,
     pub lands: bool,
@@ -2409,6 +2413,11 @@ pub struct LinkedExile {
     /// and the source's definition, triggering as the card returns
     /// under that player's control.
     pub on_return: Option<(AbilityId, PlayerId, CardRef)>,
+    /// Exiled until this other permanent leaves the battlefield ("until
+    /// target enchantment you control leaves the battlefield", Calix,
+    /// Destiny's Hand; CR 610.3): it returns as that one leaves, and is
+    /// exiled with `source`, not with it (CR 607.2a).
+    pub host: Option<ObjId>,
 }
 
 impl Moved {
@@ -3041,6 +3050,16 @@ pub struct GameState {
     /// this turn ("a creature dealt damage by this creature this turn"),
     /// each once.
     pub damaged_by_this_turn: Vec<(ObjId, ObjId)>,
+    /// How much damage each permanent was dealt this turn, marked or not
+    /// (wither and infect damage is dealt as -1/-1 counters, CR
+    /// 120.3d): "the amount of damage dealt to it this turn" (Tangled
+    /// Colony).
+    pub damage_dealt_to_this_turn: Vec<(ObjId, u32)>,
+    /// The tokens being created are copies of this permanent instead, of
+    /// this definition, its copiable values ("that many tokens that are
+    /// copies of enchanted permanent", Moonlit Meditation): set by
+    /// `tokens_to_create` for the creation that follows it.
+    pub token_copy_host: Option<(crate::card::CardRef, ObjId)>,
     /// (player, permanent) pairs: a source that player controlled dealt
     /// damage to the permanent this turn ("a creature dealt damage this
     /// turn by a source you controlled", Etching of Kumano), each once.
@@ -3963,9 +3982,10 @@ pub struct GameState {
     /// `PostcombatMain`, CR 505.1a), in the order they come.
     pub extra_phases: Vec<Step>,
     /// "Only land creatures can attack during that combat phase": the
-    /// restriction waiting for the next additional combat phase, and the
-    /// one on the combat phase under way (CR 508.1c).
-    pub pending_combat_attackers: Option<crate::card::ObjFilter>,
+    /// restriction waiting for its additional combat phase, the one with
+    /// this many queued phases after it, and the one on the combat phase
+    /// under way (CR 508.1c).
+    pub pending_combat_attackers: Option<(crate::card::ObjFilter, usize)>,
     pub combat_attackers: Option<crate::card::ObjFilter>,
     /// While additional phases run: the step the turn goes on with after
     /// them (what would have followed the phase they were added after).
@@ -6114,7 +6134,11 @@ impl GameState {
             || self.name_rules.iter().any(|r| {
                 (!r.opponents || r.until != p)
                     && r.only.is_none_or(|o| o == p)
-                    && self.pool.get(r.name).name == *name
+                    && if r.named == crate::card::NameId::NONE {
+                        self.pool.get(r.name).name == *name
+                    } else {
+                        self.pool.name_text(r.named) == name.as_str()
+                    }
             })
     }
 

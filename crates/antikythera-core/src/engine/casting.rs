@@ -2717,17 +2717,16 @@ impl GameState {
             }
             // "where X is the amount of damage dealt" (Kotis).
             CountExpr::TriggerAmount => return ctx.trigger_amount,
-            // CR 608.2h: as the source last existed on the battlefield.
+            // "The amount of damage dealt to it this turn": dealt to the
+            // source as the permanent it is or last was (CR 608.2h),
+            // whether marked or dealt as counters (wither, CR 120.3d), and
+            // whatever damage has been removed since.
             CountExpr::SourceDamage => {
-                return match self.objects.get(ctx.source) {
-                    Some(o) if o.zone == Zone::Battlefield => o.damage,
-                    o => self
-                        .lki
-                        .get(&ctx.source)
-                        .map(|l| l.object.damage)
-                        .or_else(|| o.map(|o| o.damage))
-                        .unwrap_or(0),
-                };
+                return self
+                    .damage_dealt_to_this_turn
+                    .iter()
+                    .find(|(x, _)| *x == ctx.source)
+                    .map_or(0, |(_, n)| *n);
             }
             CountExpr::TargetSpent(n) => match ctx.targets.get(*n) {
                 Some(Target::Object(id)) => {
@@ -9296,6 +9295,7 @@ impl GameState {
                         chosen: false,
                         turn: self.turn_number,
                         on_return: None,
+                        host: None,
                     });
                 }
             }
@@ -16737,6 +16737,7 @@ impl GameState {
                     chosen: false,
                     turn: self.turn_number,
                     on_return: None,
+                    host: None,
                 });
             }
         }
@@ -24252,7 +24253,7 @@ impl GameState {
                 }
             }
         }
-        if from_library {
+        if from_library && !more.no_shuffle {
             self.shuffle_library(lp);
         }
         for id in top {
@@ -26070,8 +26071,12 @@ impl GameState {
                             Target::Object(_) => None,
                         })
                     });
-                    for p in searchers {
-                        self.shuffle_library(owner.unwrap_or(p));
+                    // (A search that prints no shuffle leaves it to the
+                    // instruction that does.)
+                    if !more.as_ref().is_some_and(|m| m.no_shuffle) {
+                        for p in searchers {
+                            self.shuffle_library(owner.unwrap_or(p));
+                        }
                     }
                     return;
                 }
@@ -26095,7 +26100,7 @@ impl GameState {
                     {
                         if *may {
                             ctx.did = false;
-                        } else {
+                        } else if !more.as_ref().is_some_and(|m| m.no_shuffle) {
                             self.shuffle_library(p);
                         }
                         continue;
@@ -27564,6 +27569,7 @@ impl GameState {
                 if let Some(name) = self.resolution_chosen(ctx).card_ref() {
                     self.name_rules.push(crate::state::NameRule {
                         name,
+                        named: crate::card::NameId::NONE,
                         until: ctx.controller,
                         opponents: *opponents,
                         lands: *lands,
@@ -27579,16 +27585,28 @@ impl GameState {
                     let Target::Object(id) = t else {
                         continue;
                     };
-                    let Some((owner, def)) = self
+                    // Its name then, which an effect may have given it
+                    // (Witness Protection, CR 201.1).
+                    let Some((owner, def, named)) = self
                         .objects
                         .get(id)
-                        .map(|o| (o.owner, o.def))
-                        .or_else(|| self.lki.get(&id).map(|l| (l.object.owner, l.object.def)))
+                        .map(|o| {
+                            let named = self
+                                .characteristics(id)
+                                .map_or(crate::card::NameId::NONE, |c| c.name);
+                            (o.owner, o.def, named)
+                        })
+                        .or_else(|| {
+                            self.lki
+                                .get(&id)
+                                .map(|l| (l.object.owner, l.object.def, l.characteristics.name))
+                        })
                     else {
                         continue;
                     };
                     let rule = crate::state::NameRule {
                         name: def,
+                        named,
                         until: ctx.controller,
                         opponents: false,
                         lands: false,
@@ -28085,8 +28103,13 @@ impl GameState {
                 }
                 self.extra_phases.splice(0..0, added);
             }
+            // The restriction is on the combat phase this resolution
+            // added (at the front of the queue): kept with how many
+            // queued phases come after it, which phases added later
+            // (in front of it) don't change.
             Effect::AddedCombatAttackers(f) => {
-                self.pending_combat_attackers = Some(f.clone());
+                let after = self.extra_phases.len().saturating_sub(1);
+                self.pending_combat_attackers = Some((f.clone(), after));
             }
             // CR 500.8, 500.10: added directly after the current step or
             // phase, the most recently added first.
@@ -32126,10 +32149,20 @@ impl GameState {
                     if let Some(id) = on_battlefield(self, t) {
                         let new = self.move_object(id, Zone::Exile, true);
                         ctx.created = Some(new);
+                        // Exiled with the ability's source (CR 607.2a),
+                        // returning as the host leaves.
                         if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
-                            self.link_exile(h, new, true);
-                            for c in self.merged_siblings(&[], new) {
-                                self.link_exile(h, c, true);
+                            let mut cards = self.merged_siblings(&[], new);
+                            cards.push(new);
+                            for c in cards {
+                                self.link_exile(ctx.source, c, false);
+                                if let Some(l) = self
+                                    .linked_exiles
+                                    .iter_mut()
+                                    .find(|l| l.source == ctx.source && l.card == c)
+                                {
+                                    l.host = Some(h);
+                                }
                             }
                         }
                     }
@@ -32450,13 +32483,25 @@ impl GameState {
                 // Shapeshifters you control become copies of that creature"
                 // (Absorb Identity): a permanent that has left for a zone
                 // whose cards aren't copied, as it last existed on the
-                // battlefield (CR 608.2h).
+                // battlefield (CR 608.2h); likewise a spell ("becomes a
+                // copy of that spell", The Myriad Pools) returned to a
+                // hand, as it last existed on the stack (CR 707.2).
+                // (The triggering spell is followed to the card it became;
+                // its own last known information is the spell's.)
+                let triggering = (*of == crate::card::Recipient::TriggeringObject)
+                    .then_some(ctx.trigger_obj)
+                    .flatten()
+                    .map(Target::Object);
                 let left = if of_obj.is_none() {
-                    of_targets.iter().find_map(|t| match t {
+                    triggering.iter().chain(&of_targets).find_map(|t| match t {
                         Target::Object(o) => self
                             .lki
                             .get(o)
-                            .filter(|l| l.object.zone == Zone::Battlefield)
+                            .filter(|l| {
+                                l.object.zone == Zone::Battlefield
+                                    || (l.object.zone == Zone::Stack
+                                        && l.object.kind == ObjKind::Card)
+                            })
                             .map(|l| (l.object.def, l.object.except, l.object.sized)),
                         Target::Player(_) => None,
                     })
@@ -36704,6 +36749,9 @@ impl GameState {
             .iter()
             .copied()
             .filter(|h| self.is_legal_attachment_for(spec, *h, chooser))
+            // "Enchant creature with another Aura attached to it"
+            // (Daybreak Coronet) is a restriction too (CR 303.4f).
+            .filter(|h| self.other_aura_ok(spec, card, *h))
             .filter(|h| !together || !self.entered_together(*h))
             .filter(|h| !creatures_only || self.is_creature_on_battlefield(*h))
             .map(|h| Choice::Target(Target::Object(h)))

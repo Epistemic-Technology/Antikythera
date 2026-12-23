@@ -1632,6 +1632,7 @@ impl GameState {
                 chosen: false,
                 turn: self.turn_number,
                 on_return: None,
+                host: None,
             });
             // A static reading the cards exiled with its source (Mirror
             // Golem's protection, Urborg Scavengers' keywords): the link
@@ -1924,7 +1925,7 @@ impl GameState {
         type Back = (ObjId, bool, Option<(AbilityId, PlayerId, CardRef)>);
         let mut back: SmallVec<[Back; 2]> = SmallVec::new();
         self.linked_exiles.retain(|l| {
-            let mine = l.until && l.source == left;
+            let mine = (l.until && l.source == left) || l.host == Some(left);
             if mine {
                 back.push((l.card, l.to_hand, l.on_return));
             }
@@ -2094,6 +2095,17 @@ impl GameState {
         controller: PlayerId,
         enter: Enter,
     ) -> ObjId {
+        // Copies of a permanent instead (Moonlit Meditation): made from
+        // it, with its copy exceptions and size.
+        if let Some((d, host)) = self.token_copy_host
+            && d == def
+            && self
+                .objects
+                .get(host)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+        {
+            return self.create_token_copy(host, controller, None, enter.tapped);
+        }
         let id = self.new_object(def, controller, Zone::Command);
         self.objects[id].kind = ObjKind::Token;
         let new = self.put_onto_battlefield_with(id, controller, enter);
@@ -3449,6 +3461,16 @@ impl GameState {
                     }
                     if deathtouch {
                         o.deathtouch_damage = true;
+                    }
+                }
+                if amount > 0 {
+                    match self
+                        .damage_dealt_to_this_turn
+                        .iter_mut()
+                        .find(|(x, _)| *x == id)
+                    {
+                        Some((_, n)) => *n = n.saturating_add(amount),
+                        None => self.damage_dealt_to_this_turn.push((id, amount)),
                     }
                 }
                 // A planeswalker or battle was dealt damage too ("any

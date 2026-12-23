@@ -688,6 +688,7 @@ impl GameState {
         n: u32,
     ) -> SmallVec<[(CardRef, u32); 2]> {
         let mut out: SmallVec<[(CardRef, u32); 2]> = smallvec![(def, n)];
+        self.token_copy_host = None;
         if n == 0 {
             return out;
         }
@@ -862,9 +863,9 @@ impl GameState {
                     }
                 }
                 // "you may instead create that many tokens that are copies
-                // of enchanted permanent": the copies are of its copiable
-                // values' definition (CR 707.2; a copy exception it has is
-                // not carried over).
+                // of enchanted permanent": copies of its copiable values
+                // (CR 707.2), its copy exceptions and size too (CR
+                // 707.9b), made from it (`GameState::token_copy_host`).
                 Replacement::CopiesOfAttached { creature: needs } => {
                     let Some(host) = self.objects[source]
                         .attached_to
@@ -892,6 +893,7 @@ impl GameState {
                     for (d, _) in &mut out {
                         *d = copy;
                     }
+                    self.token_copy_host = Some((copy, host));
                 }
                 _ => continue,
             }

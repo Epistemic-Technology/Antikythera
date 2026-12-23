@@ -682,6 +682,8 @@ impl GameState {
             untap_locks: Vec::new(),
             entered_this_turn: Vec::new(),
             damaged_by_this_turn: Vec::new(),
+            damage_dealt_to_this_turn: Vec::new(),
+            token_copy_host: None,
             damaged_by_player_this_turn: Vec::new(),
             combat_damaged_creature_this_turn: Vec::new(),
             noncombat_damaged_this_turn: Vec::new(),
@@ -5422,8 +5424,13 @@ impl GameState {
             self.combat_attackers = None;
         }
         if self.extra_phases.first() == Some(&next) {
-            if next == Step::BeginningOfCombat && self.pending_combat_attackers.is_some() {
-                self.combat_attackers = self.pending_combat_attackers.take();
+            if next == Step::BeginningOfCombat
+                && self
+                    .pending_combat_attackers
+                    .as_ref()
+                    .is_some_and(|(_, after)| *after + 1 == self.extra_phases.len())
+            {
+                self.combat_attackers = self.pending_combat_attackers.take().map(|(f, _)| f);
             }
             self.extra_phases.remove(0);
             if self.resume_step.is_none() {
@@ -5853,6 +5860,7 @@ impl GameState {
             self.object_events.clear();
             self.entered_this_turn.clear();
             self.damaged_by_this_turn.clear();
+            self.damage_dealt_to_this_turn.clear();
             self.damaged_by_player_this_turn.clear();
             self.combat_damaged_creature_this_turn.clear();
             self.noncombat_damaged_this_turn.clear();

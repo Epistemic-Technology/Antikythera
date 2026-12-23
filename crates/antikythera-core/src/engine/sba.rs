@@ -35,8 +35,19 @@ impl GameState {
                                     .is_some_and(|c| c.has_subtype(crate::card::Subtype::AURA))
                         })
                 }
+                // "Until this card is cast from exile": over once it has
+                // gone from exile to the stack (it may have resolved since
+                // the last check); a card that left exile another way can
+                // never be (CR 400.7), so the effect lasts (Masked
+                // Bandits's ruling).
                 Duration::WhileInExile(id) => {
                     st.objects.get(id).is_some_and(|o| o.zone == Zone::Exile)
+                        || !st.lki.get(&id).and_then(|l| l.moved_to).is_some_and(|n| {
+                            st.objects
+                                .get(n)
+                                .or_else(|| st.lki.get(&n).map(|l| &l.object))
+                                .is_some_and(|o| o.zone == Zone::Stack)
+                        })
                 }
                 _ => true,
             }
@@ -353,6 +364,8 @@ impl GameState {
                 // 704.5m: an Aura not legally attached goes to its owner's
                 // graveyard.
                 if let Some(spec) = enchant
+                    // "Enchant creature you control" (Spirit Loop) is
+                    // judged against the Aura's controller (CR 303.4c).
                     && !o.attached_to.is_some_and(|t| {
                         self.is_legal_attachment_for(spec, t, o.controller)
                             && self.other_aura_ok(spec, id, t)

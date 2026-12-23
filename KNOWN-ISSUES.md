@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 113 |
+| 2. Wrong in a specific interaction | 97 |
 | 3. The engine chooses for the player | 21 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -281,24 +281,35 @@ touch the most played cards come first.
   applied last, as the permanent enters, so another replacement reading it
   as it enters (none known) sees none. Offering the order needs the choice
   modelled as a replacement candidate (`propose_with`).
-- **The order of a doubling and a "plus one" counter replacement is fixed.**
-  "Twice that many" (Innkeeper's Talent, Doubling Season) always applies
-  before "that many plus one" (Winding Constrictor, Hardened Scales);
-  CR 616.1 lets the affected player or controller choose. When the event
-  and a permanent's own entering counters are of one kind, the two parts are
-  doubled or increased separately.
+- **The order of a doubling and a "plus one" counter replacement is fixed
+  when other entering counters join them.** On one event, or a permanent's
+  own entering counters, the player orders Doubling Season and Hardened
+  Scales (`apply`; Walking Ballista for X=1 gets 4 or 3). With a third
+  replacement adding counters of the same kind as it enters (Grumgully,
+  the Generous), Walking Ballista for X=1 gets 5 whichever order is
+  scripted, where Grumgully, then Hardened Scales, then Doubling Season
+  gives 6 (CR 616.1): only two `Replaced` events are logged, so
+  Grumgully's counter seems to be added outside the order chosen, and the
+  parts (`Enter::counters`, `more`, `own_kind_plus`,
+  `own_kind_doubled`) are doubled or increased separately. Player
+  counters (Innkeeper's Talent on poison) are scaled in a fixed order
+  (`player_counters`).
 - **Choosing the order of two "enters" replacements of one permanent panics.**
   "choice Replacement ... does not fit flow Priority" as the permanent spell
   resolves. "Enters with counters" replacements commute and skip the choice;
   "as this enters, <effects>" asks as the permanent enters and does not
   commute with a second enters replacement of the same permanent, so the pair
   would hit the panic. No such pair is known in the corpus.
-- **Essence of the Wild's "enter as a copy" applies after a Clone has
-  chosen.** It is applied in the pipeline like any other entering replacement,
-  so a Clone picks its copy first.
 - **Vraska, the Silencer's returned card enters as a creature.** It becomes a
   Treasure after it has entered, so "whenever another creature enters"
-  triggers. `VraskaTheSilencerTest`.
+  triggers. `VraskaTheSilencerTest`. Same cause as Assimilate below: the
+  `Animate` (or `Assimilated`) after the `ReturnToBattlefield` is a
+  separate effect, applied once the card is on the battlefield and its
+  enters event has been seen. A fix needs the return to know the
+  characteristics it enters with: the compiler folding the following
+  "it's a ..." into the return (decompile splitting it back), and
+  `move_object_now` putting the effect on the new object before the
+  enters event, as `copy_eot_pending` does for Cursed Mirror.
 - **Back for Seconds's bargained card passes through the hand.** "put one of
   those cards ... onto the battlefield instead of putting it into your hand"
   is applied after the return (`ChooseAct::ThisWayHandToBattlefield`), not as
@@ -324,12 +335,6 @@ touch the most played cards come first.
   (`GameState::dredge`), not a static ability the layers apply: under
   Humility or Dress Down the land cards still have dredge 2 (CR 613.1f
   should remove it).
-- **An Aura whose enchant restriction has a game-state condition can be put
-  onto the battlefield attached illegally.** `is_legal_attachment` checks
-  characteristics only, not `StatusQuals` ("enchant creature with another
-  Aura"): Daybreak Coronet put onto the battlefield without being cast may
-  attach to a creature with no other Aura; the state-based check then
-  removes it.
 - **"Until end of combat" made outside combat lasts to the end of the turn's
   next combat.**
 - **A card off the battlefield gets its characteristic-defining power and
@@ -367,18 +372,13 @@ touch the most played cards come first.
   abilities.** It is modelled as the Equipment's own `TriggerAgain` on the
   equipped creature (as Wizard's Staff is), so a creature that loses all
   abilities still has its death triggers doubled while equipped.
-- **A spell still on the stack as the turn ends loses Hall of the Bandit
-  Lord's haste.** The grant is kept in `spell_grants` and ends with the turn,
-  so the permanent enters without haste.
-- **Party in a static ignores a control change being applied.** Archpriest of
-  Iona and Ravager's Mace read controllers from the object, not from a layer-2
-  change in the same pass.
 - **Maximum hand size effects aren't ordered by timestamp.** A later "no
   maximum hand size" and Inspired Idea's reduction are applied in a fixed
   order.
 - **Assimilate makes the card a Borg artifact creature only once it is on the
   battlefield.** "Enters" abilities see the plain card (Borg Cube, Death Is
-  Irrelevant). It also acts on one card at a time.
+  Irrelevant). It also acts on one card at a time. Same cause and fix as
+  Vraska, the Silencer's Treasure above.
 - **"Card types among spells you've cast this turn" reads the cast cards'
   printed types.** April O'Neil, Hacktivist: it should read the spells as they
   were on the stack. Only an effect changing a spell's types would differ.
@@ -387,14 +387,6 @@ touch the most played cards come first.
 
 ### Copying
 
-- **Reflector Mage's ban is the definition's name, not the permanent's.**
-  `Effect::BanOwnerName` records the returned permanent's definition (a
-  `NameRule`), so a name an effect gave it (Witness Protection's "Legitimate
-  Businessperson", `Modification::SetName`) or a copy keeping its own name
-  (CR 707.9b) is missed. A copy's definition is the copied card's, so a
-  Clone copying Grizzly Bears bans Grizzly Bears (`exiled-name.scn`). The
-  chosen-name bans (Meddling Mage's static, Conjurer's Ban) choose a name and
-  are right.
 - **A copy of a face-down creature counts as face down.** Face-down status is
   modelled as the definition, which a Clone copies (CR 707.2: status isn't
   copied). `CloneTest`.
@@ -406,10 +398,6 @@ touch the most played cards come first.
 - **A copy of a copy drops the first copy's exceptions.** Irma copying Synth
   Infiltrator (a Craw Wurm "except it's a Synth artifact") is not a Synth or
   an artifact (CR 707.9b). `IrmaPartTimeMutantTest`.
-- **Token copies from Moonlit Meditation and Mirrormind Crown drop the
-  permanent's copy exceptions and X/X size.** The tokens are made from the
-  copiable definition (`GameObject::def`); an `except` exception or a `sized`
-  size is not carried over (`tokens_to_create` returns definitions only).
 - **A copy of a token sized by `created pt` is 0/0.** The token (Ritual of the
   Returned, Gemini Engine) has no copiable power and toughness. The fix
   needs copiable power and toughness on the object apart from the one
@@ -418,10 +406,6 @@ touch the most played cards come first.
   value.** Primal Plasma, Corrupted Shapeshifter, Primal Clay, Aquamorph
   Entity: a copy doesn't get the chosen values (CR 707.2 says it should), and
   a copy entering doesn't get to choose. `IdentityThiefTest`.
-- **A permanent that "becomes a copy of that spell" copies nothing once the
-  spell has left the stack.** It should use the spell's last known copiable
-  values (CR 707.2, 608.2h). Only when the spell is countered or exiled in
-  response to the trigger. The Everflowing Well // The Myriad Pools.
 - **"For each of them" skips a batch member that has left the battlefield by
   resolution.** `Recipient::Batch` should copy it as it last existed (CR
   707.2, 111.4). The batch is found by entry timestamps from the triggering
@@ -448,13 +432,6 @@ touch the most played cards come first.
 - **Mill moves its cards one at a time.** A card whose own replacement
   shuffles it into the library (Nexus of Fate) changes which other cards the
   same mill takes (CR 701.17a: the cards are one event).
-- **An `unshuffled` search still shuffles, so the library is shuffled twice.**
-  `unshuffled` changes the wording only; the `shuffle` after it shuffles again
-  (Peregrination, Stonehewer Giant, Verdant Crescendo), and shuffle triggers
-  fire on every `shuffle_library`. The fix needs a no-shuffle flag on core
-  `Effect::Search` set from `SearchWording::Unshuffled`; Increasing Ambition
-  and the Vehicle search whose `instead ... then` sentence carries the
-  shuffle for both branches need checking.
 - **A filter's mana value sees a face-down exiled card's printed value.** CR
   406.3a says 0. Beseech the Mirror and Discover the Impossible go through the
   same check and need the printed value (CR 406.3b); a fix has to tell those
@@ -464,10 +441,6 @@ touch the most played cards come first.
   others) matches any linked card, and a card links its exiles by a text test
   ("as the exiled card", "with the exiled card") rather than by the linked
   ability.
-- **Abilities that work from exile see only face-up cards.** A face-down
-  exiled card's ability that functions in exile is not found.
-- **"Until this card is cast from exile" ends when the card leaves exile by
-  any route.** The Masked cycle.
 - **"Each player puts any number ... from hand onto the battlefield" enters
   player by player.** Worlds Within Worlds: each player's cards enter as that
   player finishes choosing, in turn order, not all together after the choices
@@ -480,17 +453,9 @@ touch the most played cards come first.
 - **Salt Vampire's look at the hand is logged as a reveal.** Every "look at
   target player's hand" is modelled as `reveal_hand`, so the fix is a look
   that only the looking player learns from, for all of them.
-- **Calix, Destiny's Hand links its exiled card to the enchantment.** The
-  exile until a second target leaves links the card to the enchantment, which
-  CR 607.2a would not, so "exiled with" relations on that enchantment see it.
 
 ### Combat
 
-- **Two attack costs that draw on the same permanents are judged one at a
-  time.** Two Leviathans with three Islands: each can pay alone, so both may
-  be declared; the second's cost then can't be paid in full and is skipped
-  (`GameState::finish_attackers_with`), where CR 508.1d makes that
-  declaration illegal. Mana attack taxes are summed correctly.
 - **Maximum Carnage's chapter I misses creatures that enter after it
   resolves.** Its ruling: it "affects all creatures until your next turn,
   regardless of whether or not they were on the battlefield at the time the
@@ -503,20 +468,6 @@ touch the most played cards come first.
   things. The fix: `enter_sneaking` should enter with `attacking_at` set in
   its `Enter`, as `EnterAttacking` does, not call `enter_attacking` after.
   No card is known to show it.
-- **"Damage dealt to it this turn" reads the damage still marked.** Damage
-  that has been removed (or was never marked) is not counted.
-- **`DefenderControls` holds for a creature that stayed home.** It holds for a
-  source that isn't attacking while another creature you control attacks, so
-  "this gets +N/+0 as long as defending player controls ..." on a creature
-  that isn't attacking applies during your combat.
-- **Bumi's attack restriction lands on the next additional combat phase to
-  begin, whoever queued it.** "Only land creatures can attack during that
-  combat phase" applies through `GameState::pending_combat_attackers` to the
-  next additional combat phase, which may be another effect's, queued before
-  Bumi's.
-- **Silent Arbiter's limit isn't reconciled with block requirements.** The
-  one-attacker limit is reconciled with "attacks each combat if able" only; a
-  one-blocker limit against "blocks if able" is not (CR 509.1c).
 
 ### Counters and tokens
 

@@ -1,0 +1,312 @@
+# Faults from KNOWN-ISSUES.md section 2 (replacement and prevention,
+# continuous effects, copying, zones, combat), each shown failing before
+# its fix.
+
+# ---- Zones and hidden information ------------------------------------------
+
+# CR 303.4c, 704.5m: "enchant creature you control" is judged against the
+# Aura's controller, so Spirit Loop falls off a creature another player
+# takes (and returns to its owner's hand).
+scenario "Spirit Loop: it goes to the graveyard when its creature is taken" {
+  battlefield A: "Grizzly Bears", "Spirit Loop" on "Grizzly Bears"
+  battlefield B: 3 "Mountain"
+  hand B: "Act of Treason"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert hand A contains "Spirit Loop"
+}
+
+scenario "Spirit Loop: it stays on its controller's creature" {
+  battlefield A: "Grizzly Bears", "Spirit Loop" on "Grizzly Bears", 3 "Mountain"
+  hand A: "Act of Treason"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Act of Treason" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert attached "Spirit Loop" to "Grizzly Bears"
+}
+
+# CR 303.4f: an Aura put onto the battlefield goes only on something it
+# could enchant; Daybreak Coronet needs another Aura on the creature, so
+# with none it stays in the graveyard (and no enchantment enters).
+scenario "Daybreak Coronet: Retether can't put it on a creature with no other Aura" {
+  battlefield A: "Eidolon of Blossoms", 4 "Plains"
+  graveyard A: "Daybreak Coronet"
+  hand A: "Retether"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Retether"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Daybreak Coronet"
+  assert hand A count 0
+}
+
+# ---- Combat ------------------------------------------------------------------
+
+# CR 508.1d: the attack costs of a declaration are paid together, so two
+# Leviathans with three Islands can't both attack (each alone can); the
+# lenient declaration leaves the second out.
+scenario "Leviathan: two can't attack with three Islands" {
+  lenient combat
+  battlefield A: 2 "Leviathan", 3 "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Leviathan", "Leviathan"
+  run_to turn 2 postcombat_main
+  assert life B 10
+  assert battlefield A contains 1 "Island"
+}
+
+scenario "Leviathan: one attacks with three Islands" {
+  battlefield A: 2 "Leviathan", 3 "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Leviathan"
+  run_to turn 2 postcombat_main
+  assert life B 10
+  assert battlefield A contains 1 "Island"
+}
+
+scenario "Leviathan: two attack with four Islands" {
+  battlefield A: 2 "Leviathan", 4 "Island"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Leviathan", "Leviathan"
+  run_to turn 2 postcombat_main
+  assert life B 0
+}
+
+# CR 509.1c: the most requirements a declaration can obey within the
+# one-blocker restriction (stale entry: the engine was right).
+scenario "Silent Arbiter: one of two Spirespines blocks" {
+  battlefield A: "Hill Giant", "Silent Arbiter"
+  battlefield B: 2 "Spirespine"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant"
+  turn 2 B: block "Hill Giant" with "Spirespine"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains 1 "Spirespine"
+  assert battlefield B contains 1 "Spirespine"
+  assert life B 20
+}
+scenario "Silent Arbiter: no Spirespine may stay home" {
+  battlefield A: "Hill Giant", "Silent Arbiter"
+  battlefield B: 2 "Spirespine"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life B 20
+}
+scenario "Silent Arbiter: lure, one blocks" {
+  battlefield A: "Hill Giant", "Lure" on "Hill Giant", "Silent Arbiter"
+  battlefield B: 2 "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life B 20
+  assert graveyard B contains 1 "Grizzly Bears"
+}
+
+# Bumi's "only land creatures can attack during that combat phase" is on
+# the phase its trigger added, not the next additional combat to begin:
+# Breath of Fury's, added after it, comes first and is unrestricted.
+scenario "Bumi, Unleashed: another combat added after Bumi's is unrestricted" {
+  battlefield A: "Bumi, Unleashed", "Grizzly Bears", "Breath of Fury" on "Grizzly Bears", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Bumi, Unleashed", "Grizzly Bears"
+  turn 2 combat_damage A: trigger "Breath of Fury"
+  turn 2 declare_attackers combat 2 A: attack "Hill Giant"
+  run_to turn 2 end
+  assert life B 10
+}
+
+# Masked Bandits's ruling: removed from exile without being cast, the
+# land keeps the mana ability.
+scenario "Masked Bandits: put into the graveyard from exile, the land keeps the ability" {
+  battlefield A: 2 "Plains", "Island"
+  battlefield B: "Plains"
+  hand A: "Masked Bandits", "Raging Goblin"
+  hand B: "Pull from Eternity"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Masked Bandits" targeting "Island"
+  turn 2 A: wait
+  turn 2 B: wait
+  turn 2 B: cast "Pull from Eternity" targeting "Masked Bandits"
+  turn 2 A: wait
+  turn 4 A: cast "Raging Goblin"
+  run_to turn 4 postcombat_main
+  assert graveyard A contains "Masked Bandits"
+  assert battlefield A contains "Raging Goblin"
+}
+
+# Reflector Mage bans the name the creature had as it last existed (CR
+# 608.2h): under Witness Protection that is "Legitimate Businessperson",
+# so its owner may still cast Grizzly Bears.
+scenario "Reflector Mage: a renamed creature's printed name isn't banned" {
+  battlefield A: 3 "Plains", 3 "Island"
+  battlefield B: "Grizzly Bears", "Witness Protection" on "Grizzly Bears", 2 "Forest"
+  hand A: "Reflector Mage"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Reflector Mage"
+  target A: "Legitimate Businessperson"
+  turn 3 B: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Reflector Mage: the creature's name is banned" {
+  battlefield A: 3 "Plains", 3 "Island"
+  battlefield B: "Grizzly Bears", 2 "Forest"
+  hand A: "Reflector Mage"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Reflector Mage"
+  target A: "Grizzly Bears"
+  illegal turn 3 B: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert hand B contains "Grizzly Bears"
+}
+
+# CR 607.2a: the card Calix exiles until an enchantment leaves isn't
+# "exiled with" that enchantment, so Ixalan's Binding names only its own.
+scenario "Calix, Destiny's Hand: its card isn't Ixalan's Binding's exiled card" {
+  battlefield A: "Calix, Destiny's Hand" with 4 loyalty, "Ixalan's Binding", "Plains"
+  battlefield B: "Grizzly Bears", 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Calix, Destiny's Hand" ability 2 targeting "Grizzly Bears", "Ixalan's Binding"
+  turn 3 B: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Calix, Destiny's Hand: the card returns when the enchantment leaves" {
+  battlefield A: "Calix, Destiny's Hand" with 4 loyalty, "Ixalan's Binding"
+  battlefield B: "Grizzly Bears", 2 "Plains"
+  hand B: "Disenchant"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Calix, Destiny's Hand" ability 2 targeting "Grizzly Bears", "Ixalan's Binding"
+  turn 3 B: cast "Disenchant" targeting "Ixalan's Binding"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# Peregrination's search prints no shuffle: its library is shuffled once,
+# by the "Shuffle" after it, so Cosi's Trickster triggers once.
+scenario "Peregrination: the library is shuffled once" {
+  battlefield A: 4 "Forest"
+  library A: "Forest", "Plains", "Island", "Swamp", "Mountain"
+  battlefield B: "Cosi's Trickster"
+  hand A: "Peregrination"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Peregrination"
+  run_to turn 2 postcombat_main
+  assert counters "Cosi's Trickster" +1/+1 1
+  assert hand A count 1
+}
+
+# Increasing Ambition's "Then shuffle." follows its instead sentence and
+# covers both searches: cast from the hand, it still shuffles.
+scenario "Increasing Ambition: cast from the hand, the library is shuffled" {
+  battlefield A: 5 "Swamp"
+  library A: "Forest", "Plains", "Island"
+  battlefield B: "Cosi's Trickster"
+  hand A: "Increasing Ambition"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Increasing Ambition"
+  run_to turn 2 postcombat_main
+  assert counters "Cosi's Trickster" +1/+1 1
+}
+
+# CR 120.3d: wither damage is dealt though it is no damage marked: Tangled
+# Colony blocked by Boggart Ram-Gang was dealt 3 damage this turn.
+scenario "Tangled Colony: wither damage dealt to it counts" {
+  battlefield A: "Tangled Colony"
+  battlefield B: "Boggart Ram-Gang"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Tangled Colony"
+  turn 2 B: block "Tangled Colony" with "Boggart Ram-Gang"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Tangled Colony"
+  assert battlefield A contains 3 "Rat"
+}
+
+scenario "Tangled Colony: marked damage counts" {
+  battlefield A: "Tangled Colony"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Tangled Colony"
+  turn 2 B: block "Tangled Colony" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 3 "Rat"
+}
+
+# CR 707.2, 608.2h: the spell returned to its owner's hand in response to the trigger, the
+# permanent becomes a copy of it as it last existed on the stack.
+scenario "The Myriad Pools: the spell returned to hand first, the copy still happens" {
+  battlefield A: "The Myriad Pools", "Forest", "Ornithopter"
+  battlefield B: 2 "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Remand"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Grizzly Bears"
+  turn 2 A: trigger "The Myriad Pools" targeting "Ornithopter"
+  turn 2 B: cast "Remand" targeting "Grizzly Bears" in response to trigger "The Myriad Pools"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A lacks "Ornithopter"
+}
+
+# CR 707.9b: Phyrexian Metamorph's exception is part of its copiable values,
+# so Moonlit Meditation's token copies of it are artifacts too.
+scenario "Moonlit Meditation: token copies keep the enchanted permanent's copy exception" {
+  battlefield A: "Grizzly Bears", 6 "Island", 3 "Plains"
+  hand A: "Phyrexian Metamorph", "Moonlit Meditation", "Raise the Alarm"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Phyrexian Metamorph"
+  turn 2 A: copy "Grizzly Bears"
+  turn 2 A: wait
+  turn 2 A: cast "Moonlit Meditation" targeting newest A "Grizzly Bears"
+  turn 2 A: wait
+  turn 2 A: cast "Raise the Alarm"
+  turn 2 A: accept "Moonlit Meditation"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 4 "Grizzly Bears"
+  assert is newest A "Grizzly Bears" artifact
+}
+
+# Essence of the Wild's rulings: whatever the order of the two copy
+# effects, a Clone entering is a copy of Essence, with no counters from
+# what it might have copied (stale entry: the engine was right).
+scenario "Essence of the Wild: a Clone copying Spike Feeder is Essence with no counters" {
+  battlefield A: "Essence of the Wild", "Spike Feeder", 4 "Island"
+  hand A: "Clone"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Clone"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Essence of the Wild"
+  assert pt newest A "Essence of the Wild" 6 6
+  assert counters newest A "Essence of the Wild" +1/+1 0
+}
+scenario "Essence of the Wild: a Clone copying nothing, is still Essence" {
+  battlefield A: "Essence of the Wild", "Spike Feeder", 4 "Island"
+  hand A: "Clone"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Clone"
+  turn 2 A: copy nothing
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Essence of the Wild"
+  assert pt newest A "Essence of the Wild" 6 6
+  assert counters newest A "Essence of the Wild" +1/+1 0
+}
+
+# A creature another player took counts in its new controller's party: the
+# control change is settled before the party is counted (stale entry).
+scenario "Archpriest of Iona: a taken Wizard joins the party" {
+  battlefield A: "Archpriest of Iona", 3 "Mountain"
+  battlefield B: "Goblin Electromancer"
+  hand A: "Act of Treason"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Act of Treason" targeting "Goblin Electromancer"
+  turn 2 A: wait
+  turn 2 A: check power "Archpriest of Iona" 2
+  run_to turn 2 end
+}
