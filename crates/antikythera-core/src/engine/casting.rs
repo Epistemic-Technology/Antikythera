@@ -9991,6 +9991,11 @@ impl GameState {
             .get(new)
             .is_some_and(|o| o.zone == Zone::Battlefield)
         {
+            // The other card is part of the permanent, in no zone (as a
+            // merged permanent's components are, `Zone::PhasedOut` with no
+            // `phased_out` entry): not a card in exile.
+            self.remove_from_zone_list(b);
+            self.objects[b].zone = Zone::PhasedOut;
             self.melded.push((new, b));
         }
     }

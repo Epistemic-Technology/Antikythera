@@ -145,3 +145,34 @@ scenario "cackling counterpart: a token copy of a merged permanent gets the ente
   turn 3 A: check hand A count 2
   run_to turn 3 end
 }
+
+# CR 712.4a, 712.21c: a melded permanent's second card is part of the
+# permanent, not a card in exile, so Pull from Eternity can't target it;
+# and an effect that follows a melded permanent to exile finds both cards:
+# Vanish into Memory returns Brisela as Bruna and Gisela.
+
+scenario "hanweir: the melded permanent's other card is not a card in exile (CR 712.4a)" {
+  battlefield A: 6 "Mountain", "Plains", "Hanweir Battlements", "Hanweir Garrison"
+  hand A: "Pull from Eternity"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Hanweir Battlements" ability 2
+  turn 3 A: wait
+  turn 3 A: check battlefield A contains "Hanweir, the Writhing Township"
+  turn 3 A: check exile A lacks "Hanweir Garrison"
+  illegal turn 3 A: cast "Pull from Eternity" targeting "Hanweir Garrison"
+  run_to turn 3 end
+}
+
+scenario "vanish into memory: a melded permanent exiled and returned comes back as both cards (CR 712.21c)" {
+  battlefield A: "Bruna, the Fading Light", "Gisela, the Broken Blade"
+  battlefield B: 2 "Plains", 2 "Island"
+  hand B: "Vanish into Memory"
+  start turn 3 A end
+  run_to turn 4 precombat_main
+  turn 4 B: check battlefield A contains "Brisela, Voice of Nightmares"
+  turn 4 B: cast "Vanish into Memory" targeting "Brisela, Voice of Nightmares"
+  run_to turn 6 draw
+  assert battlefield A contains "Bruna, the Fading Light"
+  assert battlefield A contains "Gisela, the Broken Blade"
+  assert exile A count 0
+}

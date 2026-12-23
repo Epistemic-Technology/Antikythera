@@ -7,8 +7,6 @@
 #           cites the rule
 #   engine  our bug; the note names its KNOWN-ISSUES.md entry
 MultiversalPassageTest.testMultiversalPassage	engine	Multiversal Passage asks for the life payment before the land type
-MeldTest.testMeld3	engine	A melded permanent that is exiled and returned comes back as one card
-SalvationSwanTest.test_Meld	engine	A melded permanent that is exiled and returned comes back as one card
 TaigamMasterOpportunistTest.testMDFC2	engine	Suspend never plays a modal double-faced card's land face
 TaigamMasterOpportunistTest.testMDFC	engine	Suspend never plays a modal double-faced card's land face
 SpendOnlyManaProducedByTest.castMyrSuperion	engine	Myr Superion can't be cast with {C}{C} from one creature

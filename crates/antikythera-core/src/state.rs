@@ -3716,7 +3716,8 @@ pub struct GameState {
     /// except during a delve payment.
     pub delve_exiled: Vec<ObjId>,
     /// Melded permanents (CR 712.4a) and the other card that represents
-    /// each, kept in exile while melded; it goes where the permanent goes
+    /// each, held out of every zone while melded (`Zone::PhasedOut`, as a
+    /// merged permanent's components are); it goes where the permanent goes
     /// as it leaves the battlefield (CR 712.21). Empty on most boards:
     /// zone changes check it only when it isn't.
     pub melded: Vec<(ObjId, ObjId)>,

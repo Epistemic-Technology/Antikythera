@@ -1468,10 +1468,21 @@ impl GameState {
             if self
                 .objects
                 .get(other)
-                .is_some_and(|o| o.zone == Zone::Exile)
+                .is_some_and(|o| o.zone == Zone::PhasedOut)
             {
                 let owner = self.objects[other].owner;
-                self.move_object_now(other, to, to_top, owner, Enter::default());
+                let sibling = self.move_object_now(other, to, to_top, owner, Enter::default());
+                // CR 712.21c: an effect that finds the new object finds
+                // both cards (`merged_siblings`).
+                if to != Zone::Battlefield {
+                    let objects = &self.objects;
+                    self.merged_left.retain(|(top, _)| {
+                        objects
+                            .get(*top)
+                            .is_some_and(|o| o.zone != Zone::Battlefield)
+                    });
+                    self.merged_left.push((new, smallvec::smallvec![sibling]));
+                }
             }
         }
         new
