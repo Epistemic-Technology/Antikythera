@@ -1564,7 +1564,7 @@ impl GameState {
             if !c.keywords.intersects(want.intersection(markers)) {
                 continue;
             }
-            for a in c.abilities.iter() {
+            for a in &c.abilities {
                 let keep = match self.pool.ability(*a) {
                     AbilityDef::Landwalk(_) => want.contains(Keyword::LandwalkFilter),
                     AbilityDef::Protection(_) => want.contains(Keyword::ProtectionFromFilter),

@@ -27283,14 +27283,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 // "if a creature card in your graveyard has flying"
                 // (Bleeding Effect).
-                const LEAD: &str = "if there is a creature with ";
-                const TAIL: &str = " card in your graveyard";
-                if let Some(i) = c.text.find(LEAD)
-                    && let Some(j) = c.text[i..].find(TAIL)
+                let lead = "if there is a creature with ";
+                let tail = " card in your graveyard";
+                if let Some(i) = c.text.find(lead)
+                    && let Some(j) = c.text[i..].find(tail)
                 {
-                    let k = c.text[i + LEAD.len()..i + j].to_string();
+                    let k = c.text[i + lead.len()..i + j].to_string();
                     let new = format!("if a creature card in your graveyard has {k}");
-                    c.text.replace_range(i..i + j + TAIL.len(), &new);
+                    c.text.replace_range(i..i + j + tail.len(), &new);
                 }
             }
             let _ = write!(
@@ -32301,8 +32301,7 @@ fn sentence_wordings(out: &str) -> Option<String> {
     // toughness equal to this creature's power and toughness. It's still a
     // land." (Woodcaller Automaton): the becomes and the base power and
     // toughness one sentence.
-    const STILL_LAND_BASE: &str =
-        ". It's still a land. Its base power and toughness become equal to ";
+    let still_land_base = ". It's still a land. Its base power and toughness become equal to ";
     // "Search your library for up to two Forest cards, put them onto the
     // battlefield tapped, then shuffle.\nIf this spell was kicked, untap
     // all Forests put onto the battlefield this way. They become 3/3 green
@@ -32317,7 +32316,7 @@ fn sentence_wordings(out: &str) -> Option<String> {
             "{head} untap all {noun}s put onto the battlefield this way. They become {becomes} that are still lands.{tail}"
         ));
     }
-    if let Some((head, rest)) = out.split_once(STILL_LAND_BASE)
+    if let Some((head, rest)) = out.split_once(still_land_base)
         && let Some((amount, tail)) = rest.split_once('.')
         && let Some((lead, becomes)) = head.rsplit_once(". It becomes ")
         && becomes.contains(" creature with ")
@@ -32326,17 +32325,13 @@ fn sentence_wordings(out: &str) -> Option<String> {
             "{lead}. It becomes {becomes} and base power and toughness equal to {amount}. It's still a land.{tail}"
         ));
     }
-    // "you may choose any number of target lands you control and put an
-    // awakening counter on each of them. Each of those lands is an 8/8
-    // green Elemental creature for as long as it has an awakening counter
-    // on it. They're still lands." (Liege of the Tangle).
     // "Spells you control can't be countered by blue or black spells this
     // turn, and creatures you control can't be the targets of blue or
     // black spells this turn." (Autumn's Veil): two rules, a comma.
-    const VEIL: &str = " spells this turn and creatures you control can't be the targets of ";
-    if out.contains(VEIL) {
+    let veil = " spells this turn and creatures you control can't be the targets of ";
+    if out.contains(veil) {
         return Some(out.replacen(
-            VEIL,
+            veil,
             " spells this turn, and creatures you control can't be the targets of ",
             1,
         ));
@@ -32344,8 +32339,8 @@ fn sentence_wordings(out: &str) -> Option<String> {
     // "That land becomes a 0/0 green and blue Fractal creature that's
     // still a land. Put a +1/+1 counter on it for each land you had enter
     // the battlefield under your control this turn." (Emergent Sequence).
-    const SEQUENCE: &str = " creature. Put a +1/+1 counter on that land for each land that entered the battlefield under your control this turn.";
-    if let Some((head, tail)) = out.split_once(SEQUENCE)
+    let sequence = " creature. Put a +1/+1 counter on that land for each land that entered the battlefield under your control this turn.";
+    if let Some((head, tail)) = out.split_once(sequence)
         && head.rsplit_once(". That land becomes ").is_some()
     {
         return Some(format!(
@@ -32367,8 +32362,12 @@ fn sentence_wordings(out: &str) -> Option<String> {
             "{head}. Until end of turn, that creature gets {pump}, gains {k1} if it's {c1}, and gains {k2} if it's {c2}.{tail}"
         ));
     }
-    const CHOSEN_LANDS: &str = "choose any number of target lands you control. Put ";
-    if let Some((head, rest)) = out.split_once(CHOSEN_LANDS)
+    // "you may choose any number of target lands you control and put an
+    // awakening counter on each of them. Each of those lands is an 8/8
+    // green Elemental creature for as long as it has an awakening counter
+    // on it. They're still lands." (Liege of the Tangle).
+    let chosen_lands = "choose any number of target lands you control. Put ";
+    if let Some((head, rest)) = out.split_once(chosen_lands)
         && let Some((counter, rest)) =
             rest.split_once(" on each of those lands you control. Those lands you control become ")
         && let Some((what, tail)) = rest.split_once(" for as long as it has ")
