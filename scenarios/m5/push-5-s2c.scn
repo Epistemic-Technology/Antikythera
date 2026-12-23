@@ -1,0 +1,30 @@
+# Faults from KNOWN-ISSUES.md section 2 (counters and tokens, faces, turn
+# structure, players and life, keyword mechanics, choices), each shown
+# failing before its fix.
+
+# CR 303.4c, 704.5m: "Enchant creature you control" is judged against the
+# Aura's controller; Spirit Loop on a creature B takes with Act of Treason
+# is put into the graveyard (and returns to A's hand).
+
+scenario "spirit loop: falls off a creature another player gains control of (CR 704.5m)" {
+  battlefield A: "Grizzly Bears", "Spirit Loop" on "Grizzly Bears"
+  battlefield B: 3 "Mountain"
+  hand B: "Act of Treason"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Act of Treason" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert hand A contains "Spirit Loop"
+  assert battlefield A lacks "Spirit Loop"
+}
+
+# The same for a filtered enchant ability: "Enchant land you control".
+
+scenario "enchant land you control: falls off a land another player gains control of (CR 704.5m)" {
+  battlefield A: "Mountain", "Crackling Emergence" on "Mountain"
+  battlefield B: 4 "Island"
+  hand B: "Annex"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Annex" targeting "Mountain"
+  run_to turn 2 end
+  assert graveyard A contains "Crackling Emergence"
+}

@@ -8719,23 +8719,36 @@ impl GameState {
         })
     }
 
-    /// `is_legal_attachment` for an Aura that `controller` will control:
-    /// "Enchant creature you control" also wants the host to be theirs
-    /// (CR 303.4f, an Aura put onto the battlefield).
+    /// `is_legal_attachment` for an Aura that `controller` controls or will
+    /// control: "Enchant creature you control" and a filter's "you control"
+    /// or "an opponent controls" are judged against that player (CR 303.4c,
+    /// 303.4f an Aura put onto the battlefield, 704.5m the state-based
+    /// check).
     pub fn is_legal_attachment_for(
         &self,
         spec: TargetSpec,
         target: ObjId,
         controller: PlayerId,
     ) -> bool {
-        self.is_legal_attachment(spec, target)
+        self.legal_attachment(spec, target, Some(controller))
             && (!matches!(
                 spec,
                 TargetSpec::CreatureYouControl | TargetSpec::NonlegendaryCreatureYouControl
             ) || self.objects[target].controller == controller)
     }
 
+    /// Whether `target` is something `spec` may enchant or be attached to,
+    /// leaving out who controls it ("you control": `is_legal_attachment_for`).
     pub fn is_legal_attachment(&self, spec: TargetSpec, target: ObjId) -> bool {
+        self.legal_attachment(spec, target, None)
+    }
+
+    fn legal_attachment(
+        &self,
+        spec: TargetSpec,
+        target: ObjId,
+        controller: Option<PlayerId>,
+    ) -> bool {
         let Some(obj) = self.objects.get(target) else {
             return false;
         };
@@ -8778,7 +8791,7 @@ impl GameState {
             TargetSpec::Filtered(f) => {
                 self.pool
                     .filter(f)
-                    .matches(target, obj.controller, &c, None, None)
+                    .matches(target, obj.controller, &c, None, controller)
             }
             TargetSpec::Player
             | TargetSpec::OtherPlayer

@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 153 |
+| 2. Wrong in a specific interaction | 152 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -564,13 +564,6 @@ touch the most played cards come first.
   "Put all cards exiled with it onto the battlefield" should put them under
   the Sentinel's controller's control (CR 110.2a); it differs only if control
   of the Sentinel changed.
-
-- **An Aura with "enchant creature you control" stays on a creature another
-  player gains control of.** The state-based check of an Aura's attachment
-  (`is_legal_attachment`, sba.rs) reads the enchant ability's card type only,
-  not "you control" (CR 303.4c, 704.5m): Spirit Loop on a creature taken by
-  Act of Treason stays attached. Choosing a host for an Aura put onto the
-  battlefield does check it (`is_legal_attachment_for`).
 
 ### Combat
 
