@@ -4031,6 +4031,9 @@ pub enum CountExpr {
         filter: Option<ObjFilter>,
         graveyard: bool,
     },
+    /// Different mana values among the cards in your hand (Atemsis,
+    /// All-Seeing: a land's 0 is one of them). Resolving effects only.
+    DifferentManaValuesInHand,
     /// A count of the player a per-player effect is acting on ("each
     /// player discards half the cards in their hand", "any number of
     /// target players each mill half their library"): that player's hand,
@@ -4622,6 +4625,7 @@ impl CountExpr {
             | CountExpr::HappenedTo { .. }
             | CountExpr::HappenedToEnchanted(_)
             | CountExpr::DifferentManaValues { .. }
+            | CountExpr::DifferentManaValuesInHand
             | CountExpr::GreatestManaValueInExile
             | CountExpr::TriggerPtDifference
             | CountExpr::PowerOverBase

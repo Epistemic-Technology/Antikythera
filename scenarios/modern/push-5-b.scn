@@ -237,3 +237,64 @@ scenario "Herald of Leshrac: as it leaves, the lands go back to their owners" {
   assert battlefield B contains "Forest"
   assert battlefield B contains "Mountain"
 }
+
+# Atemsis, All-Seeing: a revealed hand with six different mana values (a
+# land's 0 among them) makes the damaged opponent lose.
+
+scenario "Atemsis: six different mana values in the revealed hand, the opponent loses" {
+  battlefield A: "Atemsis, All-Seeing"
+  hand A: "Island", "Lightning Bolt", "Grizzly Bears", "Hill Giant", "Serra Angel", "Shivan Dragon"
+  turn 3 A: attack "Atemsis, All-Seeing"
+  run_to turn 3 end
+  assert winner A
+}
+
+scenario "Atemsis: five different mana values aren't enough" {
+  battlefield A: "Atemsis, All-Seeing"
+  hand A: "Island", "Forest", "Lightning Bolt", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  turn 3 A: attack "Atemsis, All-Seeing"
+  run_to turn 3 end
+  assert not game_over
+  assert life B 16
+}
+
+scenario "Atemsis: not revealing, the opponent doesn't lose" {
+  battlefield A: "Atemsis, All-Seeing"
+  hand A: "Island", "Lightning Bolt", "Grizzly Bears", "Hill Giant", "Serra Angel", "Shivan Dragon"
+  turn 3 A: attack "Atemsis, All-Seeing"
+  turn 3 A: decline "Atemsis, All-Seeing"
+  run_to turn 3 end
+  assert not game_over
+}
+
+# Joyful Stormsculptor: a spell with convoke deals 1 damage to each
+# opponent and each battle they protect (a Siege you control), not a
+# battle you protect (a Siege they control).
+
+scenario "Joyful Stormsculptor: a convoke spell damages the opponent and the battle they protect" {
+  battlefield A: "Joyful Stormsculptor", 3 "Forest", "Invasion of Eldraine" with 4 defense
+  battlefield B: "Ornithopter", "Invasion of Tolvada" with 5 defense
+  hand A: "Sundering Vitae"
+  turn 1 A: cast "Sundering Vitae" targeting "Ornithopter"
+  run_to turn 1 end
+  assert life B 19
+  assert counters "Invasion of Eldraine" defense 3
+  assert counters "Invasion of Tolvada" defense 5
+  assert graveyard B contains "Ornithopter"
+}
+
+scenario "Joyful Stormsculptor: a spell without convoke doesn't trigger it" {
+  battlefield A: "Joyful Stormsculptor", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert life B 18
+}
+
+scenario "Joyful Stormsculptor enters with two Elementals" {
+  battlefield A: 4 "Island", "Mountain"
+  hand A: "Joyful Stormsculptor"
+  turn 1 A: cast "Joyful Stormsculptor"
+  run_to turn 1 end
+  assert battlefield A count 8
+}

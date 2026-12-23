@@ -6311,6 +6311,10 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         // "each player sacrifices all other nonland permanents they
         // control": each their own.
         None if f.they_control && f.that_player.is_none() => s.push_str(" they control"),
+        // "each battle they protect" (Joyful Stormsculptor).
+        None if f.status.protector == Some(Who::Opponents) && !f.types.is_empty() => {
+            s.push_str(" they protect");
+        }
         Some(Who::You | Who::Any) | None => {}
     }
     if f.status.except_your_tokens {
@@ -27649,6 +27653,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ))
         }
         Effect::IfYouDo(inner) => {
+            // "You may reveal your hand. If cards with at least six
+            // different mana values are revealed this way, ..." (Atemsis,
+            // All-Seeing): the condition says "this way" itself.
+            if let [s] = inner.as_slice()
+                && let [Effect::IfCondition(StaticCond::RevealedManaValuesAtLeast(_), ..)] =
+                    s.effects.as_slice()
+            {
+                let body = lowercase_first(&sentences(inner, ctx));
+                return Clause::imperative(body.trim_end_matches('.').to_string());
+            }
             // "Counter target spell unless its controller pays {2}. If they
             // do, ...".
             // "Target opponent sacrifices a green or white creature of
@@ -42721,6 +42735,10 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             "you control {} differently named {}",
             or_more(*n),
             filter_phrase(f, card, true)
+        ),
+        StaticCond::RevealedManaValuesAtLeast(n) => format!(
+            "cards with at least {} different mana values are revealed this way",
+            number_word(*n)
         ),
         StaticCond::XWhereAtLeast(_, n) => format!("X is {n} or more"),
         StaticCond::XWhereAtLeastLibrary(_) => {

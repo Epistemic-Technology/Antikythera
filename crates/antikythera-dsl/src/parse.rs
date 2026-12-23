@@ -11874,6 +11874,16 @@ impl P {
         if self.eat_words(&["team", "controls"]) {
             return Ok(StaticCond::TeamControls(self.filter()?));
         }
+        // `revealed 6 different mana values` (Atemsis, All-Seeing).
+        if self.at_word("revealed")
+            && matches!(self.peek_at(1), Some(Tok::Num(_)))
+            && self.word_at(2).as_deref() == Some("different")
+        {
+            self.pos += 1;
+            let n = self.number()?;
+            self.expect_words(&["different", "mana", "values"])?;
+            return Ok(StaticCond::RevealedManaValuesAtLeast(n));
+        }
         if self.eat_words(&["you", "control"]) {
             // `you control 5 differently named land`.
             if matches!(self.peek(), Some(Tok::Num(_)))
@@ -33891,6 +33901,13 @@ impl P {
                 "they" if self.at_words(&["they", "control"]) => {
                     f.who = Some(Who::Opponents);
                     f.they_control = true;
+                    self.pos += 2;
+                }
+                // "each opponent and each battle they protect" (Joyful
+                // Stormsculptor): a battle an opponent protects (CR 310.8),
+                // whoever controls it.
+                "they" if self.at_words(&["they", "protect"]) => {
+                    f.status.protector = Some(Who::Opponents);
                     self.pos += 2;
                 }
                 // "for each opponent, ... that player controls".

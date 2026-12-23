@@ -6929,6 +6929,11 @@ pub enum StaticCond {
     /// differently named lands" (Seven of Nine, Unassimilated; the filter
     /// without its controller).
     DifferentlyNamedAtLeast(Filter, u32),
+    /// `revealed 6 different mana values`: "cards with at least six
+    /// different mana values are revealed this way" (Atemsis, All-Seeing),
+    /// inside `if you do` after `you may you reveals hand`: the cards in
+    /// your hand.
+    RevealedManaValuesAtLeast(u32),
     /// `x where differently named land you control 6 or more`: "X is 6 or
     /// more", where an earlier sentence said "where X is the number of
     /// ..." (The Destruction of Praxis): the count again, as it resolves.

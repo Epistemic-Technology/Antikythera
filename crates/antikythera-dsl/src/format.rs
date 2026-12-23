@@ -10368,6 +10368,9 @@ fn filter_one(f: &Filter) -> String {
         None if f.they_control && f.that_player.is_none() => {
             words.push("they control".to_string());
         }
+        None if f.status.protector == Some(Who::Opponents) && !f.types.is_empty() => {
+            words.push("they protect".to_string());
+        }
         Some(Who::Any) | None => {}
     }
     if f.control_late && f.who.is_some() {
@@ -14173,6 +14176,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::FirstSpellThisGame => "first spell this game".to_string(),
         StaticCond::DifferentlyNamedAtLeast(f, n) => {
             format!("you control {n} differently named {}", filter(f))
+        }
+        StaticCond::RevealedManaValuesAtLeast(n) => {
+            format!("revealed {n} different mana values")
         }
         StaticCond::XWhereAtLeast(c, n) => {
             format!("x where {} {n} or more", count_expr_text(c))

@@ -2090,6 +2090,17 @@ impl GameState {
                 v.dedup();
                 v.len()
             }
+            CountExpr::DifferentManaValuesInHand => {
+                let mut v: SmallVec<[u32; 16]> = self
+                    .player(you)
+                    .hand
+                    .iter()
+                    .map(|id| self.mana_value(&self.objects[*id]))
+                    .collect();
+                v.sort_unstable();
+                v.dedup();
+                v.len()
+            }
             CountExpr::CardsInGraveyard(f) => {
                 let f = f.as_ref().map(|f| self.chosen_filter(f, ctx));
                 // "for each other creature card in your graveyard" (Risen
@@ -21903,6 +21914,17 @@ impl GameState {
                 // "all Auras you own".
                 .filter(|id| !filter.status.you_own || self.objects[*id].owner == ctx.controller)
                 .filter(|id| !filter.status.not_own || self.objects[*id].owner != ctx.controller)
+                // "each battle they protect" (Joyful Stormsculptor; CR
+                // 310.8): the protector judged from the effect's controller.
+                .filter(|id| {
+                    filter.status.protector.is_none_or(|w| {
+                        self.protector(*id).is_some_and(|p| match w {
+                            crate::card::Who::You => p == ctx.controller,
+                            crate::card::Who::Opponents => p != ctx.controller,
+                            crate::card::Who::Any => true,
+                        })
+                    })
+                })
                 .filter(|id| {
                     let o = &self.objects[*id];
                     self.characteristics(*id).is_some_and(|c| {

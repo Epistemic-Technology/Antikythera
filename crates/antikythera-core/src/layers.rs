@@ -2791,6 +2791,7 @@ fn per_count(
         | CountExpr::HappenedTo { .. }
         | CountExpr::HappenedToEnchanted(_)
         | CountExpr::DifferentManaValues { .. }
+        | CountExpr::DifferentManaValuesInHand
         | CountExpr::GreatestManaValueInExile
         | CountExpr::TriggerPtDifference
         | CountExpr::PowerOverBase

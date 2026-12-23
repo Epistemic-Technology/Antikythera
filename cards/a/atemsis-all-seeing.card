@@ -1,0 +1,9 @@
+card "Atemsis, All-Seeing" {
+  oracle_id f557aa26-8b79-4116-9249-a067b21b88ef
+  cost {3}{U}{U}{U}
+  type Legendary Creature — Sphinx
+  pt 4/5
+  keywords flying
+  activated {2}{U}, {T}: draw 2 cards, then discard 1 card
+  triggered whenever this deals damage to an opponent: you may you reveals hand; if you do, if revealed 6 different mana values, that player loses game
+}

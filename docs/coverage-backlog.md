@@ -165,7 +165,9 @@ open faults are in `KNOWN-ISSUES.md`.
   permanent's own mana cost: `unless you pay its mana cost` now parses (the
   source's mana cost, `Cost::own_mana` in `UnlessPaysCost`; Disruption Aura),
   so Essence Leak may need only its conditional grant. Cards: Tornado;
-  Hand of Vecna; Skeleton Scavengers; Extravagant Spirit; Phyrexian Purge;
+  Hand of Vecna (`equip pay count each card in your hand life` doesn't
+  parse; its trigger's "equipped creature or a creature you control named
+  Vecna" is also missing: one recipient of either kind); Skeleton Scavengers; Extravagant Spirit; Phyrexian Purge;
   Overencumbered; Magnetic Mountain; Essence Leak.
 - **Several or all permanents sacrificed in one cost.** [6] A cost that
   sacrifices named permanents together, or a bounded or computed number of
@@ -1352,8 +1354,6 @@ open faults are in `KNOWN-ISSUES.md`.
   replacement.** [1] The card also replaces a countered spell's fate. Cards:
   Guile.
 - **Attacking two or more opponents.** [1] Cards: Nemesis Phoenix.
-- **"Each battle they protect".** [1] A reference to the battles a player
-  protects. Cards: Joyful Stormsculptor.
 - **A conditional attack requirement on a whole declaration.** [1] A
   requirement that applies to the declaration of attackers as a whole, under a
   condition. Cards: War's Toll.
@@ -1493,7 +1493,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Seven land cards in hand.** [1] A flip condition revealing seven land
   cards from hand. Cards: Sasaya, Orochi Ascendant // Sasaya's Essence.
 - **A "double-faced card" filter.** [1] Cards: Overgrown Pest.
-- **"Each battle they protect".** [1] Cards: Joyful Stormsculptor.
 - **A granted cast ability.** [1] Cards: Monk Class.
 - **"Transforms into" triggers.** Cards: none named.
 
@@ -1578,9 +1577,8 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Win, loss and life one-offs.** [2] Each needs a rule of its own; which one
   is recorded only for Lolth, Spider Queen. Cards: Lolth, Spider Queen ("the
   difference"); Pain's Reward.
-- **Win and lose conditions the card language lacks.** [3] "You win the game"
-  or "loses the game" tied to a condition of the card's own. Cards: Atemsis,
-  All-Seeing (a revealed hand with six or more different mana values); Hedron
+- **Win and lose conditions the card language lacks.** [2] "You win the game"
+  or "loses the game" tied to a condition of the card's own. Cards: Hedron
   Alignment (a card named this in your hand, graveyard, battlefield and
   exile); Lich's Mastery
   (another "lose the game" form).
@@ -1915,14 +1913,13 @@ open faults are in `KNOWN-ISSUES.md`.
   what they are attached to. Cards: Bronzehide Lion; Daybreak Coronet; Nettlevine
   Blight; Umbra Mystic; Miracle Worker (an Aura attached to
   a creature you control).
-- **Conditions the language lacks, one per card.** [7] Also named without a
+- **Conditions the language lacks, one per card.** [6] Also named without a
   card: a condition on X ("if X is 10 or more"). Cards: Monument to Perfection
   ("nine or more lands with different names"); Acererak the Archlich ("if you
   haven't completed Tomb of Annihilation"); Isildur's Fateful Strike ("if its
   controller has more than four cards in hand"); Happily Ever After (six card
   types among permanents and graveyard); Creeping Dread (whether cards
-  discarded by different players share a type); Atemsis, All-Seeing (different
-  mana values among revealed cards); Equinox (an "if it ..." check on the
+  discarded by different players share a type); Equinox (an "if it ..." check on the
   spell to be countered).
 - **A total or count over the things an effect just handled.** [6] An amount
   read from the objects the effect exiled, tapped, sacrificed, discarded,

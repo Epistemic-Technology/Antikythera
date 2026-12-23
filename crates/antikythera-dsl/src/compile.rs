@@ -4512,6 +4512,10 @@ impl Compiler<'_> {
             )),
             StaticCond::WasCast | StaticCond::WasCastPassive => StaticCondition::WasCast,
             StaticCond::FirstSpellThisGame => StaticCondition::FirstSpellThisGame,
+            StaticCond::RevealedManaValuesAtLeast(n) => StaticCondition::CountAtLeast(
+                Box::new(antikythera_core::card::CountExpr::DifferentManaValuesInHand),
+                *n,
+            ),
             StaticCond::DifferentlyNamedAtLeast(f, n) => {
                 let mut f = self.filter(f);
                 f.who = Some(antikythera_core::card::Who::You);
