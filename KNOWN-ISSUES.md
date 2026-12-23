@@ -73,7 +73,11 @@ touch the most played cards come first.
 - **"A cost that contains {C}" or "{X}" is judged on the printed cost.** It
   should be judged on the cost as paid.
 - **A card cast by a granted retrace or jump-start skips its own mandatory
-  additional cost.**
+  additional cost.** Six granting retrace to Sparkhunter Masticore ("As an
+  additional cost, discard a card"): it is cast discarding the land alone.
+  A fix needs `additional_of` to join the two costs, but a `Cost` holds one
+  discard with one filter (a land, and another card), and the offer in
+  `grants.rs` judges only the granted one.
 - **Two permissions for the top card of the library: only one is used.** With
   Vivien, Monsters' Advocate and Bolas's Citadel, the top creature card is
   cast for mana only; the player isn't offered the life payment (CR 601.2b). A
