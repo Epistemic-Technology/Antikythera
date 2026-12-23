@@ -174,9 +174,12 @@ touch the most played cards come first.
   Lightning Bolt unpayable though both fit the lands (the casts pop
   last-offered first and the mana solver doesn't look ahead). A cast the mana
   left can't pay is skipped (CR 707.12).
-- **Payment foresees `add produced` mana only when the permanent makes one
-  kind.** A spell that needs "one mana of any type that land produced" from a
-  permanent making several kinds isn't seen as payable with it.
+- **Payment foresees `add produced` mana only when each mana the permanent
+  makes is of one known kind.** A spell that needs "one mana of any type that
+  land produced" from a permanent whose ability lets each mana be one of
+  several kinds ("Add two mana in any combination of colors"), or one under a
+  multiplier too, isn't seen as payable with it. Rakdos Carnarium's {B}{R} is
+  foreseen.
 - **Snow mana floating before the cast doesn't count as {S} spent.** The pool
   doesn't remember a mana's source, so "{S} spent" riders (Tundra Fumarole)
   miss snow mana already in the pool, as the `{S}` cost payment does.

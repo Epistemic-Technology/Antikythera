@@ -193,6 +193,11 @@ pub(super) struct AbilityMana {
     /// `out` includes the mana of the triggered mana abilities tapping it
     /// triggers (`boost_outs`).
     boosted: bool,
+    /// Where in `out` that mana begins when the ability makes several
+    /// kinds (Rakdos Carnarium's {B}{R}): if the plan spends none of it,
+    /// the triggered abilities resolve as by hand instead, asking which
+    /// kind ("one mana of any type that land produced").
+    ask_from: Option<u8>,
     /// Preference: lower first. Tapping costs least, then sacrificing,
     /// then paying mana or life.
     weight: u32,
@@ -223,6 +228,8 @@ pub(super) struct Activation {
     /// tap triggers (CR 605.1b); otherwise they resolve after it, as they
     /// do when it is activated by hand (`pay_with_abilities`).
     pub boosted: bool,
+    /// `AbilityMana::ask_from`.
+    ask_from: Option<u8>,
 }
 
 /// A payment that activates mana abilities: tap `taps` (as in the plain
@@ -334,6 +341,7 @@ impl GameState {
                 out: made,
                 tie,
                 boosted: true,
+                ask_from: None,
                 weight: 1,
             });
         }
@@ -604,9 +612,12 @@ impl GameState {
             }
             let effects = self.pool.ability(b.ability).effects();
             // "One mana of any type that land produced": of a permanent
-            // making one kind, that kind.
+            // making one kind, that kind; of one making mana each of one
+            // known kind (Rakdos Carnarium's {B}{R}), any of those kinds.
             if matches!(effects, [Effect::AddManaProduced]) {
-                if all.count_ones() != 1 {
+                if all.count_ones() != 1
+                    && !(times == 1 && own.len() > 1 && own.iter().all(|k| k.count_ones() == 1))
+                {
                     if own.len() != 1 || times > 1 {
                         return None;
                     }
@@ -938,12 +949,16 @@ impl GameState {
         // CR 605.1b: tapping it for mana triggers mana abilities that add
         // to what it makes.
         let mut boosted = false;
+        let mut ask_from = None;
         if cost.tap
             && self.mana_trigger_sources > 0
             && let Some((extra, extra_tie)) = self.boost_outs(p, id, &out)
         {
             if tie != Tie::Free || extra_tie != Tie::Free {
                 return None;
+            }
+            if out.iter().fold(0, |k, m| k | m).count_ones() > 1 {
+                ask_from = u8::try_from(out.len()).ok();
             }
             out.extend(extra);
             boosted = true;
@@ -972,6 +987,7 @@ impl GameState {
             out,
             tie,
             boosted,
+            ask_from,
             weight,
         })
     }
@@ -1697,8 +1713,11 @@ fn matching(
             mill: a.mill,
             mana: out.iter().map(|k| some_mana(*k)).collect(),
             boosted: a.boosted,
+            ask_from: a.ask_from,
         })
         .collect();
+    // The activations whose triggered abilities' mana the plan spends.
+    let mut spent_boost: SmallVec<[bool; 4]> = smallvec::smallvec![false; plan_acts.len()];
     for (ui, u) in units.iter().enumerate() {
         let Some(si) = owner[ui] else {
             continue;
@@ -1707,11 +1726,26 @@ fn matching(
         let m = made(u, s);
         match u.from {
             From::Plain(i) => taps.push((plain[i].id, m)),
-            From::Out(ai, k) => plan_acts[ai].mana[k] = m,
+            From::Out(ai, k) => {
+                plan_acts[ai].mana[k] = m;
+                if plan_acts[ai].ask_from.is_some_and(|f| k >= usize::from(f)) {
+                    spent_boost[ai] = true;
+                }
+            }
             From::Pool => {}
         }
         if let Some(ai) = s.act {
             plan_acts[ai].spend.add(m);
+        }
+    }
+    // Unspent, that mana is left to the triggered abilities, which ask
+    // its kind as they resolve (`pay_with_abilities`).
+    for (a, spent) in plan_acts.iter_mut().zip(spent_boost) {
+        if let Some(f) = a.ask_from
+            && !spent
+        {
+            a.mana.truncate(usize::from(f));
+            a.boosted = false;
         }
     }
     // Plain sources in their canonical order.

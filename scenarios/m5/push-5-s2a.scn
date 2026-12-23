@@ -135,3 +135,17 @@ scenario "mana flare: arid archway tapped by automatic payment adds one more {C}
   run_to turn 1 postcombat_main
   assert battlefield A contains "Sol Ring"
 }
+
+# Mana Flare's "one mana of any type that land produced" of Rakdos
+# Carnarium's {B}{R} is {B} or {R}: payment foresees it, so Carnarium alone
+# pays Blightning's {1}{B}{R}.
+scenario "mana flare: rakdos carnarium alone pays blightning" {
+  battlefield A: "Rakdos Carnarium", "Mana Flare"
+  hand A: "Blightning"
+  hand B: "Island", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blightning" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Island"
+}
