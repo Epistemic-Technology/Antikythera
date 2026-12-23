@@ -23,7 +23,6 @@ scenario "howling galefang: an adventurer exiled face down by hideaway is not a 
 # The engine's check wants the source on the battlefield.
 
 scenario "emrakul, the world anew: damage from a dies trigger of a permanent cast this turn is prevented" {
-  skip "Emrakul, the World Anew's protection misses damage from a permanent cast this turn that has left the battlefield. (KNOWN-ISSUES.md)"
   battlefield A: "Emrakul, the World Anew"
   battlefield B: 6 "Mountain"
   hand B: "Magma Phoenix", "Lightning Bolt"

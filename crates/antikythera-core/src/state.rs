@@ -5955,11 +5955,20 @@ impl GameState {
     /// a permanent on the battlefield that was cast and entered this turn.
     pub fn cast_this_turn_protected(&self, c: &Characteristics, source: ObjId) -> bool {
         c.has(Keyword::ProtectionFromSpellsAndCast)
+            && self.entered_this_turn.iter().any(|(_, id)| *id == source)
+            // As it is, or as it last existed on the battlefield (a dies
+            // trigger's source, CR 113.7a).
             && self
                 .objects
                 .get(source)
-                .is_some_and(|o| o.zone == Zone::Battlefield && o.cast.cast_from().is_some())
-            && self.entered_this_turn.iter().any(|(_, id)| *id == source)
+                .filter(|o| o.zone == Zone::Battlefield)
+                .or_else(|| {
+                    self.lki
+                        .get(&source)
+                        .map(|l| &l.object)
+                        .filter(|o| o.zone == Zone::Battlefield)
+                })
+                .is_some_and(|o| o.cast.cast_from().is_some())
     }
 
     /// The most life `p` can pay (CR 119.4): their life total, or none

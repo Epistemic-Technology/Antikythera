@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 179 |
+| 2. Wrong in a specific interaction | 178 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -745,11 +745,6 @@ touch the most played cards come first.
   only as Kolvori, never as The Ringhart Crest; the rulings allow either
   face, for that face's mana cost less {2}.
   `scenarios/unconfirmed/faces-open.scn`.
-- **Emrakul, the World Anew's protection misses damage from a permanent cast
-  this turn that has left the battlefield.** Magma Phoenix cast and then
-  Bolted deals 3 to Emrakul through its dies trigger. The protection is
-  checked in four places (targeting, blocking, damage, attachment), reading
-  the source as it is now. `scenarios/unconfirmed/faces-open.scn`.
 - **`with level up` is judged by the ability's shape.** Venerated Teacher puts
   level counters on a Student of Warfare that has lost all abilities: the
   filter reads the printed abilities. `scenarios/unconfirmed/faces-open.scn`.
