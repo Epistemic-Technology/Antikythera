@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 185 |
+| 2. Wrong in a specific interaction | 184 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -590,10 +590,6 @@ touch the most played cards come first.
 - **Calix, Destiny's Hand links its exiled card to the enchantment.** The
   exile until a second target leaves links the card to the enchantment, which
   CR 607.2a would not, so "exiled with" relations on that enchantment see it.
-- **Underworld Sentinel returns exiled cards under their owners' control.**
-  "Put all cards exiled with it onto the battlefield" should put them under
-  the Sentinel's controller's control (CR 110.2a); it differs only if control
-  of the Sentinel changed.
 
 ### Combat
 

@@ -46,6 +46,27 @@ scenario "Blood Sun: Thriving Grove chooses no color" {
   run_to turn 2 end
 }
 
+# ---- Zones and hidden information --------------------------------------------
+
+# CR 110.2a: "put all cards exiled with it onto the battlefield" puts them
+# under the control of the player who puts them: the Sentinel's controller.
+scenario "Underworld Sentinel: exiled cards enter under its controller's control" {
+  battlefield A: 4 "Island", 3 "Swamp"
+  battlefield B: "Underworld Sentinel"
+  graveyard B: "Grizzly Bears"
+  hand A: "Control Magic", "Murder"
+  start turn 2 B
+  turn 2 B: attack "Underworld Sentinel"
+  run_to turn 3 precombat_main
+  assert exile B contains "Grizzly Bears"
+  turn 3 A: cast "Control Magic" targeting "Underworld Sentinel"
+  turn 3 A: wait
+  turn 3 A: cast "Murder" targeting "Underworld Sentinel"
+  run_to turn 3 end
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+}
+
 # ---- Combat ------------------------------------------------------------------
 
 # "They can't attack this turn": not a battle either (CR 508.1).

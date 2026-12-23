@@ -6934,7 +6934,7 @@ impl Compiler<'_> {
                 under_you,
                 under_opponent,
                 attached,
-                put: _,
+                put,
                 attacking,
                 additional: _,
                 more,
@@ -6942,7 +6942,7 @@ impl Compiler<'_> {
                 if_creature_late: _,
                 if_creature_way: _,
                 transformed,
-                owners: _,
+                owners,
                 front_up: _,
                 first: _,
                 enters_attacking: _,
@@ -6964,6 +6964,21 @@ impl Compiler<'_> {
                         up_to: false,
                     });
                 }
+                // CR 110.2a: a card "put onto the battlefield" enters under
+                // the control of the player who puts it, unless the effect
+                // says otherwise: "Put all cards exiled with Underworld
+                // Sentinel onto the battlefield." (its controller's, which
+                // differs from the owner's once control of it changed).
+                let under_you = *under_you
+                    || (*put
+                        && !*owners
+                        && !*under_opponent
+                        && matches!(
+                            what,
+                            Recipient::ExiledWith(_)
+                                | Recipient::OneExiledWith(..)
+                                | Recipient::RandomExiledWith(_)
+                        ));
                 let whats: Vec<CoreRecipient> = match what {
                     Recipient::SourceAndTarget(a) => {
                         vec![CoreRecipient::Source, r(Recipient::Target(*a))]
@@ -6975,7 +6990,7 @@ impl Compiler<'_> {
                         what,
                         counters: *counters,
                         tapped: *tapped,
-                        under_you: *under_you,
+                        under_you,
                         under_opponent: *under_opponent,
                         attached: attached.map(r),
                         more: *more,
