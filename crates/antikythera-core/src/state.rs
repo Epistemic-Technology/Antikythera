@@ -3032,6 +3032,11 @@ pub struct GameState {
     /// this turn ("a creature dealt damage by this creature this turn"),
     /// each once.
     pub damaged_by_this_turn: Vec<(ObjId, ObjId)>,
+    /// How much damage each permanent was dealt this turn, marked or not
+    /// (wither and infect damage is dealt as -1/-1 counters, CR
+    /// 120.3d): "the amount of damage dealt to it this turn" (Tangled
+    /// Colony).
+    pub damage_dealt_to_this_turn: Vec<(ObjId, u32)>,
     /// (player, permanent) pairs: a source that player controlled dealt
     /// damage to the permanent this turn ("a creature dealt damage this
     /// turn by a source you controlled", Etching of Kumano), each once.

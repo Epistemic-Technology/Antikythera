@@ -2661,17 +2661,16 @@ impl GameState {
             }
             // "where X is the amount of damage dealt" (Kotis).
             CountExpr::TriggerAmount => return ctx.trigger_amount,
-            // CR 608.2h: as the source last existed on the battlefield.
+            // "The amount of damage dealt to it this turn": dealt to the
+            // source as the permanent it is or last was (CR 608.2h),
+            // whether marked or dealt as counters (wither, CR 120.3d), and
+            // whatever damage has been removed since.
             CountExpr::SourceDamage => {
-                return match self.objects.get(ctx.source) {
-                    Some(o) if o.zone == Zone::Battlefield => o.damage,
-                    o => self
-                        .lki
-                        .get(&ctx.source)
-                        .map(|l| l.object.damage)
-                        .or_else(|| o.map(|o| o.damage))
-                        .unwrap_or(0),
-                };
+                return self
+                    .damage_dealt_to_this_turn
+                    .iter()
+                    .find(|(x, _)| *x == ctx.source)
+                    .map_or(0, |(_, n)| *n);
             }
             CountExpr::TargetSpent(n) => match ctx.targets.get(*n) {
                 Some(Target::Object(id)) => {

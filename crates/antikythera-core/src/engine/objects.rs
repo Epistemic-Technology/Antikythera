@@ -3385,6 +3385,16 @@ impl GameState {
                         o.deathtouch_damage = true;
                     }
                 }
+                if amount > 0 {
+                    match self
+                        .damage_dealt_to_this_turn
+                        .iter_mut()
+                        .find(|(x, _)| *x == id)
+                    {
+                        Some((_, n)) => *n = n.saturating_add(amount),
+                        None => self.damage_dealt_to_this_turn.push((id, amount)),
+                    }
+                }
                 // A planeswalker or battle was dealt damage too ("any
                 // target that was dealt damage this turn").
                 if !self.damaged_by_this_turn.contains(&(source, id)) {

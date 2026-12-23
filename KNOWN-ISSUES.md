@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 123 |
+| 2. Wrong in a specific interaction | 122 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -496,8 +496,6 @@ touch the most played cards come first.
   things. The fix: `enter_sneaking` should enter with `attacking_at` set in
   its `Enter`, as `EnterAttacking` does, not call `enter_attacking` after.
   No card is known to show it.
-- **"Damage dealt to it this turn" reads the damage still marked.** Damage
-  that has been removed (or was never marked) is not counted.
 
 ### Counters and tokens
 

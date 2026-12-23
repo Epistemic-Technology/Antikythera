@@ -214,3 +214,26 @@ scenario "Increasing Ambition: cast from the hand, the library is shuffled" {
   run_to turn 2 postcombat_main
   assert counters "Cosi's Trickster" +1/+1 1
 }
+
+# CR 120.3d: wither damage is dealt though it is no damage marked: Tangled
+# Colony blocked by Boggart Ram-Gang was dealt 3 damage this turn.
+scenario "Tangled Colony: wither damage dealt to it counts" {
+  battlefield A: "Tangled Colony"
+  battlefield B: "Boggart Ram-Gang"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Tangled Colony"
+  turn 2 B: block "Tangled Colony" with "Boggart Ram-Gang"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Tangled Colony"
+  assert battlefield A contains 3 "Rat"
+}
+
+scenario "Tangled Colony: marked damage counts" {
+  battlefield A: "Tangled Colony"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Tangled Colony"
+  turn 2 B: block "Tangled Colony" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 3 "Rat"
+}
