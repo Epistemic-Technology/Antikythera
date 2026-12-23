@@ -1166,7 +1166,12 @@ fn spend_rule(card: &Card, r: &crate::ast::ManaRestriction) -> String {
             }
         }
         let s = format!("cast {s}");
-        if r.foretell {
+        // "Spend this mana only to foretell cards or cast spells that
+        // have foretell." (Niko Defies Destiny).
+        if r.foretell && plural {
+            let s = s.replace(" with foretell", " that have foretell");
+            format!("foretell cards or {s}")
+        } else if r.foretell {
             format!("foretell a card from your hand or {s}")
         } else if r.disturb {
             format!("pay a disturb cost or {s}")
@@ -6159,6 +6164,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if f.status.has_awaken {
         s.push_str(" with awaken");
+    }
+    if f.status.has_foretell {
+        s.push_str(" with foretell");
     }
     if f.status.enchant_creature {
         s.push_str(" with enchant creature");
@@ -16634,7 +16642,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     SplitDest::Graveyard => "into your graveyard",
                     SplitDest::Top => "on top of your library",
                     SplitDest::Bottom => "on the bottom of your library",
-                    SplitDest::Exile | SplitDest::ExileMay => "into exile",
+                    SplitDest::Exile | SplitDest::ExileMay | SplitDest::ExileWith(_) => {
+                        "into exile"
+                    }
                 };
                 let verb = if *reveal { "reveal" } else { "look at" };
                 let mut text = format!("{verb} the top {n} cards of your library");
@@ -16675,6 +16685,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 SplitDest::Top => format!("on top of {lib}"),
                 SplitDest::Bottom => format!("on the bottom of {lib}"),
                 SplitDest::Exile | SplitDest::ExileMay => "into exile".to_string(),
+                SplitDest::ExileWith(k) => {
+                    format!("into exile with {} on it", counters(Num::N(1), k))
+                }
             };
             // "exile one of them", "put one of them into your graveyard".
             let one = |d: SplitDest, them: &str| match d {
@@ -16696,6 +16709,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         "{head}. You may exile one of those cards. Then put the rest on top of {lib} in any order"
                     )
                 }
+                // "An opponent chooses one of them. Put that card into your
+                // hand and exile the other with a silver counter on it."
+                // (Karn, Scion of Urza).
+                ([d], Some(SplitDest::ExileWith(k)), true) => format!(
+                    "{head}. An opponent chooses one of them. Put that card {} and exile the {} with {} on it",
+                    dest(*d),
+                    if *count == Num::N(2) { "other" } else { "rest" },
+                    counters(Num::N(1), *k)
+                ),
                 // "An opponent chooses one of them. Put that card into your
                 // graveyard and the rest into your hand."
                 ([d], Some(r), true) => format!(
@@ -24893,6 +24915,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             cards_phrase(&rest, ctx.card, false)
                         ))
                     )
+                }
+                // "Put a card you own with a silver counter on it from exile
+                // into your hand." (Karn, Scion of Urza).
+                ChooseAct::ExileToHand => {
+                    let phrase = with_article(&cards_phrase(filter, ctx.card, !one));
+                    let phrase = match phrase.split_once(" card") {
+                        Some((head, tail)) if one => format!("{head} card you own{tail}"),
+                        Some((head, tail)) => format!("{head} cards you own{}", tail.trim_start_matches('s')),
+                        None => phrase,
+                    };
+                    format!("put {phrase} from exile into your hand")
                 }
                 ChooseAct::ExileToGraveyard => {
                     let mut rest = filter.clone();

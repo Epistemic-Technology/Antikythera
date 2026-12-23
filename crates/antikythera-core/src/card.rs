@@ -2421,6 +2421,10 @@ pub struct StatusQuals {
     /// "a card with awaken" (CR 702.113): judged on the card.
     #[serde(default)]
     pub has_awaken: bool,
+    /// "a card with foretell", "spells that have foretell" (CR 702.143):
+    /// judged on the card.
+    #[serde(default)]
+    pub has_foretell: bool,
     /// "an Aura card with enchant creature" (Tallowisp; CR 702.5a): its
     /// enchant ability is exactly "Enchant creature", as printed.
     #[serde(default)]
@@ -2637,6 +2641,7 @@ impl StatusQuals {
             || self.has_cycling
             || self.has_level_up
             || self.has_awaken
+            || self.has_foretell
             || self.enchant_creature
             || self.attacking_alone
             || self.attacking_battle
@@ -4801,6 +4806,9 @@ pub enum SplitDest {
     /// "You may exile one of those cards." (Psychic Surgery): the pick
     /// may be declined.
     ExileMay,
+    /// "exile the other with a silver counter on it" (Karn, Scion of
+    /// Urza): into exile with one counter of that kind (CR 122.6).
+    ExileWith(CounterKind),
 }
 
 /// What `Effect::Cloak` cloaks.
@@ -6973,6 +6981,8 @@ pub enum CounterKind {
     Theft,
     /// Geyadrone Dihada.
     Corruption,
+    /// Karn, Scion of Urza.
+    Silver,
     /// Not a kind: "remove a counter from this creature" (a cost), counters
     /// of every kind. `GameObject::counters` totals them; removing them
     /// takes -1/-1 counters first, then kinds that don't change power or
@@ -7050,7 +7060,7 @@ impl CounterKind {
     }
 
     /// Named kinds by their Oracle word ("stun", "first strike").
-    pub const NAMED: [(&'static str, CounterKind); 148] = [
+    pub const NAMED: [(&'static str, CounterKind); 149] = [
         ("stun", CounterKind::Stun),
         ("charge", CounterKind::Charge),
         ("oil", CounterKind::Oil),
@@ -7199,6 +7209,7 @@ impl CounterKind {
         ("valor", CounterKind::Valor),
         ("theft", CounterKind::Theft),
         ("corruption", CounterKind::Corruption),
+        ("silver", CounterKind::Silver),
     ];
 
     /// Power/toughness counters by their Oracle name, with what each adds
@@ -12680,6 +12691,10 @@ pub enum ChooseAct {
     /// graveyard" (a processor, CR 400.3: to its owner's graveyard): cards
     /// in exile whose owner the filter's `who` names.
     ExileToGraveyard,
+    /// "Put a card you own with a silver counter on it from exile into
+    /// your hand." (Karn, Scion of Urza): cards in exile the chooser owns,
+    /// face up or face down, into their hand.
+    ExileToHand,
     /// "you may put a face-up exiled card they own into their graveyard"
     /// (Binding Negotiation): as `ExileToGraveyard`, only cards exiled
     /// face up (CR 406.3).

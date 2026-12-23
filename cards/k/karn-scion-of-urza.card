@@ -1,0 +1,9 @@
+card "Karn, Scion of Urza" {
+  oracle_id 060209fa-4b7d-4e08-bf8b-8759bba5641b
+  cost {4}
+  type Legendary Planeswalker — Karn
+  loyalty 5
+  loyalty +1: split top 2 reveal opponent into hand rest exile with silver counter
+  loyalty -1: put 1 with silver counter card you own from exile into hand chosen
+  loyalty -2: create 1 "0/0 colorless Construct artifact creature with artifact pump"
+}

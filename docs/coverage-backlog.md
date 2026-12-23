@@ -1012,7 +1012,7 @@ open faults are in `KNOWN-ISSUES.md`.
   name as cast this turn` judges a card against every spell cast this turn,
   not against one player's). Cards: Grim Reminder.
 - **Digs, searches and reveals over another player's library, or performed by
-  another player.** [26] A dig, library search, reveal sequence or cast from a
+  another player.** [25] A dig, library search, reveal sequence or cast from a
   library that isn't the controller's, or one where an opponent or a chosen
   player looks, reveals, searches or chooses. Variants are named with their
   cards. Cards: Guild Feud; Lonis, Cryptozoologist; Talent of the Telepath;
@@ -1025,9 +1025,7 @@ open faults are in `KNOWN-ISSUES.md`.
   chooses the target as the trigger is put on the stack: "any target of their
   choice" has no chooser); Kozilek, the
   Broken Reality; Dichotomancy; Sphinx
-  Ambassador (a name the opponent chooses); Head Games; Karn, Scion of Urza (the other card
-  exiled "with a silver counter on it", and a −1 returning "a card you own
-  with a silver counter on it" from exile: no silver counter kind);
+  Ambassador (a name the opponent chooses); Head Games;
   Gollum, Scheming Guide; Timesifter; Nashi, Moon Sage's Scion (digging and
   using another player's library); Knowledge Exploitation; Denying Wind;
   Grinning Totem; Jester's Mask; Ransack; Ashnod's Cylix.
@@ -1159,10 +1157,9 @@ open faults are in `KNOWN-ISSUES.md`.
   counters); Uvilda, Dean of Perfection // Nassari, Dean of Expression (refine
   counters and granted triggers); The Dragon-Kami Reborn // Dragon-Kami's Egg
   (counters on exiled cards as a cast source).
-- **Cards in exile as a group, by owner or kind.** [2] "Cards you own in
-  exile" counted or chosen from. Cards: Niko Defies Destiny (a count of
-  foretold cards you own in exile); Mirror of Fate (choosing face-up exiled
-  cards).
+- **Cards in exile as a group, by owner or kind.** [1] "Cards you own in
+  exile" counted or chosen from. Cards: Mirror of Fate (choosing face-up
+  exiled cards).
 - **Exile-until variants.** [2] Cards: Out of Time (phasing); Idol of Endurance (from a graveyard).
 - **"Each player returns ... all cards they own exiled with it".** [3]
   *(wording)* Cards: Parallax Wave; Parallax Tide; Parallax Nexus.
@@ -1710,8 +1707,6 @@ open faults are in `KNOWN-ISSUES.md`.
   name have been cycled this game. Cards: Yidaro, Wandering Monster.
 - **Echo paid.** [1] A trigger or condition on the echo cost being paid.
   Cards: Shah of Naar Isle.
-- **Foretold counts and "card with foretell".** [1] Cards: Niko Defies
-  Destiny.
 - **Emerge from an artifact.** [1] Cards: Crabomination.
 - **Aura swap.** [1] Cards: Arcanum Wings.
 - **Join forces.** [1] Cards: Mana-Charged Dragon.

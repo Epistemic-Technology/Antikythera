@@ -14121,6 +14121,8 @@ impl P {
             "graveyard" => SplitDest::Graveyard,
             "top" => SplitDest::Top,
             "bottom" => SplitDest::Bottom,
+            // `exile with silver counter` (Karn, Scion of Urza).
+            "exile" if self.eat_word("with") => SplitDest::ExileWith(self.counter_kind()?),
             "exile" => SplitDest::Exile,
             "may" if self.eat_word("exile") => SplitDest::ExileMay,
             w => return self.fail(format!("`split`: unknown destination `{w}`")),
@@ -21638,6 +21640,21 @@ impl P {
                 self.expect_words(&["they", "own", "into", "their", "graveyard"])?;
                 f.who = Some(antikythera_core::card::Who::Opponents);
                 (ChooseAct::ExileFaceUpToGraveyard, f)
+            }
+            // `put 1 card with silver counter you own from exile into hand
+            // chosen` (Karn, Scion of Urza).
+            "put"
+                if {
+                    let at = self.pos;
+                    let ex = card_filter(self).is_ok()
+                        && self.at_words(&["you", "own", "from", "exile", "into", "hand"]);
+                    self.pos = at;
+                    ex
+                } =>
+            {
+                let f = card_filter(self)?;
+                self.pos += 6;
+                (ChooseAct::ExileToHand, f)
             }
             // `put 1 card an opponent owns from exile into graveyard
             // chosen` (a processor).
@@ -34800,6 +34817,11 @@ impl P {
                 // "a card with awaken" (CR 702.113).
                 "with" if self.at_words(&["with", "awaken"]) && !f.status.has_awaken => {
                     f.status.has_awaken = true;
+                    self.pos += 2;
+                }
+                // "a card with foretell" (CR 702.143).
+                "with" if self.at_words(&["with", "foretell"]) && !f.status.has_foretell => {
+                    f.status.has_foretell = true;
                     self.pos += 2;
                 }
                 // "an Aura card with enchant creature" (Tallowisp).

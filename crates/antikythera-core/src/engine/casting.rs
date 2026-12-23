@@ -3750,6 +3750,19 @@ impl GameState {
                 .copied()
                 .filter(|id| card_ok(*id))
                 .collect(),
+            // "a card you own ... from exile into your hand".
+            ChooseAct::ExileToHand => self
+                .players
+                .iter()
+                .flat_map(|ps| ps.exile.iter().copied())
+                .filter(|id| {
+                    let o = &self.objects[*id];
+                    let c = self.base_characteristics(o);
+                    o.owner == p
+                        && filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
+                        && self.status_ok(filter, *id)
+                })
+                .collect(),
             // "a card an opponent owns from exile": any exile, judged by
             // the card's owner.
             ChooseAct::ExileToGraveyard | ChooseAct::ExileFaceUpToGraveyard => self
@@ -4733,6 +4746,9 @@ impl GameState {
                 }
                 ChooseAct::ExileToGraveyard | ChooseAct::ExileFaceUpToGraveyard => {
                     ctx.created = Some(self.move_object(id, Zone::Graveyard, false));
+                }
+                ChooseAct::ExileToHand => {
+                    ctx.created = Some(self.move_object(id, Zone::Hand, false));
                 }
                 ChooseAct::ExileFromGraveyard
                 | ChooseAct::ExileRandomFromGraveyard
@@ -36696,6 +36712,14 @@ impl GameState {
             }
             SplitDest::Exile | SplitDest::ExileMay => {
                 s.move_object(id, Zone::Exile, false);
+            }
+            SplitDest::ExileWith(kind) => {
+                let new = s.move_object(id, Zone::Exile, false);
+                if let Some(n) = s.objects.get_mut(new)
+                    && n.zone == Zone::Exile
+                {
+                    n.add_counters(kind, 1);
+                }
             }
             SplitDest::Top => on_top.push(id),
         };

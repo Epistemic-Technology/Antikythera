@@ -8120,6 +8120,7 @@ impl GameState {
             && (!q.has_modular || def.modular > 0)
             && (!q.has_mutate || def.mutate.is_some())
             && (!q.has_awaken || def.awaken.is_some())
+            && (!q.has_foretell || def.foretell.is_some())
             // "an Aura card with enchant creature": "Enchant creature" as
             // printed, nothing narrower.
             && (!q.enchant_creature
@@ -8290,6 +8291,7 @@ impl GameState {
             || q.has_mutate
             || q.has_disturb
             || q.has_awaken
+            || q.has_foretell
             || q.enchant_creature
             || q.has_cycling
             || q.phyrexian_cost

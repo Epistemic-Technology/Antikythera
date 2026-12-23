@@ -1998,12 +1998,13 @@ impl Fmt {
                 let dest = |d: &antikythera_core::card::SplitDest| {
                     use antikythera_core::card::SplitDest;
                     match d {
-                        SplitDest::Hand => "hand",
-                        SplitDest::Graveyard => "graveyard",
-                        SplitDest::Top => "top",
-                        SplitDest::Bottom => "bottom",
-                        SplitDest::Exile => "exile",
-                        SplitDest::ExileMay => "may exile",
+                        SplitDest::Hand => "hand".to_string(),
+                        SplitDest::Graveyard => "graveyard".to_string(),
+                        SplitDest::Top => "top".to_string(),
+                        SplitDest::Bottom => "bottom".to_string(),
+                        SplitDest::Exile => "exile".to_string(),
+                        SplitDest::ExileMay => "may exile".to_string(),
+                        SplitDest::ExileWith(k) => format!("exile with {} counter", k.name()),
                     }
                 };
                 let mut s = format!("split top {}", num(*count));
@@ -7292,6 +7293,12 @@ impl Fmt {
                             )
                         }
                     }
+                    ChooseAct::ExileToHand if unfiltered => {
+                        format!("put {n} {cs} you own from exile into hand chosen")
+                    }
+                    ChooseAct::ExileToHand => {
+                        format!("put {n} {f} {cs} you own from exile into hand chosen")
+                    }
                     ChooseAct::ExileToGraveyard => {
                         let mut rest = filter_ref.clone();
                         rest.who = None;
@@ -10341,6 +10348,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.has_awaken {
         words.push("with awaken".to_string());
+    }
+    if f.status.has_foretell {
+        words.push("with foretell".to_string());
     }
     if f.status.enchant_creature {
         words.push("with enchant creature".to_string());
