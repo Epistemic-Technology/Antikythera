@@ -403,6 +403,10 @@ pub enum LibraryWording {
 /// `Effect::UnlessPays::energy` for "unless you pay an amount of {E}
 /// equal to ...": as much energy as the effect's `x`.
 pub const UNLESS_ENERGY_X: u32 = u32::MAX;
+/// `Effect::UnlessPays::energy` for `unless you pay its mana cost`
+/// ("sacrifice this artifact unless you pay its mana cost", Disruption
+/// Aura): the source's mana cost, X 0 (core `Cost::own_mana`).
+pub const UNLESS_OWN_MANA: u32 = u32::MAX - 1;
 
 use antikythera_core::mana::{Color, Mana, ManaCost};
 use antikythera_core::turn::Step;
@@ -474,6 +478,10 @@ pub struct Card {
     pub subtypes: Vec<String>,
     pub pt: Option<(i32, i32)>,
     pub loyalty: Option<u32>,
+    /// `loyalty X`: a starting loyalty of X (CR 306.5b, 107.3m; Nissa,
+    /// Steward of Elements): it enters with X loyalty counters, X the
+    /// spell's (0 if it wasn't cast).
+    pub loyalty_x: bool,
     /// A battle's printed defense (CR 310.4a): `defense 5`.
     pub defense: Option<u32>,
     /// In the order written, which is the order printed.
@@ -640,6 +648,7 @@ impl Card {
             subtypes: Vec::new(),
             pt: None,
             loyalty: None,
+            loyalty_x: false,
             defense: None,
             keywords: Vec::new(),
             additional: None,
@@ -1838,6 +1847,10 @@ pub struct Cost {
     /// `x can't be 0` (with the restrictions): "X can't be 0.", printed
     /// after the effects, before "Activate only ...".
     pub x_not_zero: bool,
+    /// `x is exiled mana value` (with the restrictions): "X is the mana
+    /// value of that card.", printed after the effects (Soul Foundry; core
+    /// `Cost::x_exiled_mv`).
+    pub x_exiled_mv: bool,
     /// `uncopyable` (with the restrictions): "This ability can't be
     /// copied." (joined with "X can't be 0": "This ability can't be copied
     /// and X can't be 0.", Gogo, Master of Mimicry).
@@ -7091,6 +7104,12 @@ pub enum IfWording {
     /// (CR 603.12, its own targets) on the `NthResolution` condition; the
     /// one sentence is a `WhenYouDo`.
     Reflexive,
+    /// `<sentence> if target 1 is <filter> or if <condition>`: "Destroy
+    /// target nonland permanent if it's a creature or if {G}{W} was spent
+    /// to cast this spell." (Mythos of Nethroi): the one sentence is a
+    /// trailing `IfTarget` check, and the sentence happens if either
+    /// holds as it resolves.
+    OrAfter,
 }
 
 /// How clauses of one sentence connect: "A and B", "A, then B".
@@ -12367,6 +12386,11 @@ pub enum Effect {
         /// as you control this creature" rather than the name (wording
         /// only).
         eot: bool,
+        /// `may cast it remains first if card is creature`: "For as long
+        /// as it remains exiled, you may cast it if it's a creature
+        /// spell." (Vivien, Champion of the Wilds): only a spell matching
+        /// the filter may be cast (core `MayPlayCard::spells`).
+        spells: Option<Filter>,
         /// `any type`: "..., and mana of any type can be spent to cast that
         /// spell"; `costs {2} more`: "A spell cast this way costs {2} more
         /// to cast." (`CastRider`).
@@ -12390,6 +12414,11 @@ pub enum Effect {
         owner: bool,
         /// `remains` for `forever`: "for as long as it remains exiled".
         remains: bool,
+        /// `may cast this card from graveyard this turn`: "you may cast it
+        /// from your graveyard this turn" (Skyclave Shade's landfall, from
+        /// the graveyard). Wording only: the permission is for the card
+        /// where it is.
+        from_graveyard: bool,
         rider: Option<Rider>,
     },
     /// `reveal until nonland card` ("reveal cards from the top of your

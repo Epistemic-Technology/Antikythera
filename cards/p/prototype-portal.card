@@ -1,0 +1,7 @@
+card "Prototype Portal" {
+  oracle_id 7f3b6c25-b855-4ea5-a8ad-d954a6cdffb7
+  cost {4}
+  type Artifact
+  label "Imprint" triggered when this enters: you may exile 1 artifact card from your hand chosen
+  activated {X}, {T}, x is exiled mana value: create token copy of exiled card
+}

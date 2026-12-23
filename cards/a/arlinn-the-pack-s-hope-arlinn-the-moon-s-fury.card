@@ -1,0 +1,18 @@
+card "Arlinn, the Pack's Hope // Arlinn, the Moon's Fury" {
+  oracle_id f227ce07-7e96-4a36-ab7c-9be6e777d649
+  layout transform
+  cost {2}{R}{G}
+  type Legendary Planeswalker — Arlinn
+  loyalty 4
+  daybound
+  loyalty +1: until your next turn, you gain ability { spells creature you cast have flash }, and replace each creature you control enters: with 1 +1/+1 counter
+  loyalty -3: create 2 "2/2 green Wolf creature"
+  face "Arlinn, the Moon's Fury" {
+    type Legendary Planeswalker — Arlinn
+    loyalty 4
+    color green red
+    nightbound
+    loyalty +2: add {R}{G}
+    loyalty 0: until end of turn, this becomes only 5/5 Werewolf creature with trample, indestructible, haste
+  }
+}

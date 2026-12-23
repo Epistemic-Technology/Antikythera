@@ -227,6 +227,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
             _ => None,
         },
         loyalty: (def.loyalty > 0).then_some(def.loyalty),
+        loyalty_x: def.loyalty_x,
         defense: (def.defense > 0).then_some(def.defense),
         keywords: keywords(def.keywords),
         additional: (def.additional != CoreCost::default()).then(|| d.cost(&def.additional)),
@@ -887,6 +888,7 @@ impl Decompiler<'_> {
         Cost {
             mana: c.mana.clone(),
             x_not_zero: c.x_not_zero,
+            x_exiled_mv: c.x_exiled_mv,
             uncopyable: c.uncopyable,
             discard_self: c.discard_self,
             per_turn: 0,
@@ -3865,6 +3867,7 @@ impl Decompiler<'_> {
                 adventure: *adventure,
                 owner: *owner,
                 remains: false,
+                from_graveyard: false,
                 rider: ast_rider(*rider, *more_opponents),
             },
             CoreEffect::MayPlayCard {
@@ -3874,8 +3877,10 @@ impl Decompiler<'_> {
                 rider,
                 owner,
                 more_opponents,
+                spells,
                 ..
             } => Effect::MayPlayCard {
+                spells: spells.as_deref().map(|f| self.filter(f)),
                 until: *until,
                 cast: *cast,
                 free: *free,

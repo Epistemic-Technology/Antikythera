@@ -4842,13 +4842,24 @@ impl GameState {
             }
             sources
         };
+        // "unless you pay its mana cost" (Disruption Aura's granted
+        // trigger): the source's mana cost, X 0 (CR 107.3).
+        let req_of = |s: &Self, a: &crate::card::UnlessCost| {
+            let mut req = a.cost.mana.requirements(0);
+            if a.cost.own_mana
+                && let Some(o) = s.objects.get(src)
+            {
+                req.add(&s.pool.get(o.def).mana_cost.requirements(0));
+            }
+            req
+        };
         let payable: Vec<usize> = alts
             .iter()
             .enumerate()
             .filter(|(_, a)| {
                 let life = life_of(self, a);
                 let ps = self.player(p);
-                let req = a.cost.mana.requirements(0);
+                let req = req_of(self, a);
                 (life == 0 || i64::from(ps.life) >= i64::from(life))
                     && ps.energy >= energy_of(self, a)
                     && self.additional_payable(p, &a.cost, src)
@@ -4887,7 +4898,8 @@ impl GameState {
         let life = life_of(self, a);
         let energy = energy_of(self, a);
         let sources = sources_of(self, a);
-        self.pay_from(p, &c.mana.requirements(0), &sources, None);
+        let req = req_of(self, a);
+        self.pay_from(p, &req, &sources, None);
         // CR 701.67c: paying a waterbend cost ("Ward—Waterbend {4}").
         if c.waterbend {
             self.note_bend(p, crate::card::KeywordAction::Waterbend);
@@ -10199,7 +10211,14 @@ impl GameState {
         you: PlayerId,
     ) -> Option<u8> {
         let o = &self.objects[id];
-        let c = self.zone_characteristics(id, o);
+        // A card exiled face down is judged as the spell it would be
+        // ("you may cast it if it's a creature spell", Vivien, Champion of
+        // the Wilds): its controller may look at it (CR 406.3).
+        let c = if o.exiled_face_down() {
+            self.printed(o.def)
+        } else {
+            self.zone_characteristics(id, o)
+        };
         let main_ok = f.matches(id, o.owner, &c, Some(source), Some(you));
         let def = self.pool.get(o.def);
         if def.faces.is_empty()
@@ -10638,6 +10657,10 @@ impl GameState {
                     continue;
                 }
                 if !self.activation_allowed(ab, *a, p, id) {
+                    continue;
+                }
+                // "X is the mana value of that card": none exiled, no X.
+                if ab.cost.x_exiled_mv && self.exiled_with(id).next().is_none() {
                     continue;
                 }
                 if ab.from_hand
@@ -11173,8 +11196,23 @@ impl GameState {
         ab: &ActivatedAbility,
         p: PlayerId,
     ) -> ManaRequirement {
-        // "X can't be 0": the least it may cost is with X 1.
-        self.activation_mana_x(source, ab, u32::from(ab.cost.x_not_zero), p)
+        // "X can't be 0": the least it may cost is with X 1; "X is the
+        // mana value of that card": X is that (Soul Foundry).
+        let x = if ab.cost.x_exiled_mv {
+            self.exiled_mv_x(source).unwrap_or(0)
+        } else {
+            u32::from(ab.cost.x_not_zero)
+        };
+        self.activation_mana_x(source, ab, x, p)
+    }
+
+    /// "X is the mana value of the exiled card" (Soul Foundry, Prototype
+    /// Portal; CR 107.3): the mana value of the first card exiled with
+    /// `source` still in exile, or `None` with none.
+    pub(super) fn exiled_mv_x(&self, source: ObjId) -> Option<u32> {
+        let card = self.exiled_with(source).next()?;
+        let o = self.objects.get(card)?;
+        Some(self.mana_value(o))
     }
 
     /// `activation_mana` with X as `x` (CR 107.3); "Spend only black mana
@@ -12121,6 +12159,16 @@ impl GameState {
             }
             _ => max_x,
         };
+        // "X is the mana value of that card" (Soul Foundry): X isn't
+        // chosen; with no card exiled the ability can't be activated.
+        if let Some((source, a)) = ability
+            && a.cost.x_exiled_mv
+        {
+            match self.exiled_mv_x(source) {
+                Some(mv) => all_x = Some(mv),
+                None => return Vec::new(),
+            }
+        }
         // "sacrifice any number of creatures": no more than there are.
         let max_x = match &add.sacrifice {
             Some(SacCost::Filter(f)) if add.sacrifice_any > 0 && ability.is_none() => {

@@ -1,0 +1,9 @@
+card "Vivien, Champion of the Wilds" {
+  oracle_id 146eb8c8-93d5-4dd5-af7a-46d5acd4a89d
+  cost {2}{G}
+  type Legendary Planeswalker — Vivien
+  loyalty 4
+  spells creature you cast have flash
+  loyalty +1: until your next turn, up to 1 target creature gains reach and vigilance
+  loyalty -2: dig face down 3 any order; may cast it remains first if card is creature
+}

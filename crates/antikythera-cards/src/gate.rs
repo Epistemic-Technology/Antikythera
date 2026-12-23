@@ -115,7 +115,11 @@ pub fn header_diff(card: &Card, s: &ScryCard) -> Option<String> {
     if pt != spt && !cda && !half {
         diffs.push(format!("P/T {pt:?} vs {spt:?}"));
     }
-    let loyalty = card.loyalty.map(|n| n.to_string());
+    let loyalty = if card.loyalty_x {
+        Some("X".to_string())
+    } else {
+        card.loyalty.map(|n| n.to_string())
+    };
     if loyalty != s.loyalty {
         diffs.push(format!("loyalty {loyalty:?} vs {:?}", s.loyalty));
     }
