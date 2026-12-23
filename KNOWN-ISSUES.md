@@ -418,14 +418,17 @@ touch the most played cards come first.
 - **A spell's conditional keyword is judged once, as it is cast.** Bloodbraid
   Marauder's and Molten Disaster's condition isn't re-read while the spell is
   on the stack.
-- **An effect that sets a permanent's card types keeps its old subtypes.**
-  `Effect::Animate` with its card types set (`becomes ... indefinitely`
-  without `in addition`, `is ... and loses other card types`, `is 3/3 Robot
-  artifact creature with flying`) keeps the old subtypes of the card types it
-  keeps: Bonesplitter returned by Brilliance Unleashed is a 3/3 Robot artifact
-  creature that is still an Equipment. The new subtypes should replace the old
-  unless the effect says they are kept (CR 205.1a, 205.1b). Mostly harmless
-  (CR 301.5c), but "is it an Equipment" reads wrong.
+- **An effect that sets a permanent's card types keeps the subtypes of a
+  card type it took away.** `Modification::BecomeTypes` (`becomes ...
+  indefinitely` without `in addition`) and `SetTypes` (`... and loses other
+  card types`) drop only creature types (and `SetTypes` basic land types)
+  with their card type: an Equipment made only a creature is still an
+  Equipment, and Vraska, the Silencer's Treasure keeps an artifact subtype
+  the card had, where CR 205.1a removes both. A "[creature type] artifact
+  creature" rightly keeps its other subtypes (CR 205.1b: Bonesplitter
+  returned by Brilliance Unleashed is still an Equipment). The fix needs a
+  subtype's card type; planeswalker types are interned among the creature
+  types.
 - **Teferi, Mage of Zhalfir's flash grant follows the controller, not the
   owner.** "Creature cards you own ... have flash" is the cost changer's spell
   grant: it covers spells its controller casts and owns, not a card its owner

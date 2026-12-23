@@ -19,6 +19,22 @@ scenario "Gideon, Champion of Justice: his size is fixed as the ability resolves
   run_to turn 2 end
 }
 
+# CR 205.1b: "a [creature type] artifact creature" keeps the object's other
+# card types and subtypes but its creature types: Bonesplitter is still an
+# Equipment.
+scenario "Brilliance Unleashed: Bonesplitter as a Robot artifact creature is still an Equipment" {
+  battlefield A: 3 "Island", 3 "Mountain"
+  graveyard A: "Bonesplitter"
+  hand A: "Brilliance Unleashed"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Brilliance Unleashed" mode 2 targeting "Bonesplitter"
+  run_to turn 2 end
+  assert pt "Bonesplitter" 3 3
+  assert is "Bonesplitter" robot
+  assert is "Bonesplitter" equipment
+  assert is "Bonesplitter" artifact
+}
+
 # ---- Copying -----------------------------------------------------------------
 
 # CR 707.10: the copy of a countered ability keeps the X chosen for it.
