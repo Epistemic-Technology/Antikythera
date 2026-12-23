@@ -12039,6 +12039,13 @@ impl Effect {
                 }
                 | Effect::ExileFromHand { .. }
                 | Effect::ExileFromGraveyardOrHand { .. }
+                // "any number of" / "up to four" cards with a name: which
+                // the searcher finds (CR 701.19b).
+                | Effect::ExileSameName { any: true, .. }
+                | Effect::ExileChosenName {
+                    limit: NameSearch::AnyNumber | NameSearch::UpTo(_),
+                    ..
+                }
                 // "You may exile a nonland card from their hand or the
                 // chosen creature" (Cloak and Dagger, Entwined).
                 | Effect::ExileHandOrTarget { .. }
@@ -12716,7 +12723,7 @@ pub enum ChoiceKind {
 pub enum NameSearch {
     /// "all cards with that name".
     All,
-    /// "any number of cards with that name" (the engine finds them all).
+    /// "any number of cards with that name" (the searcher chooses).
     AnyNumber,
     /// "up to four cards with that name".
     UpTo(u8),

@@ -10435,6 +10435,31 @@ impl GameState {
         removed
     }
 
+    /// Up to `cap` of the cards `cands` that a search found, chosen one
+    /// at a time by `searcher`, who may stop (`Choice::Done`, last) (CR
+    /// 701.19b: a search for cards with a stated quality may find fewer).
+    /// The first option, the default, takes the next card in `cands`'
+    /// order. Asks only when there is a card to choose.
+    fn find_some(&mut self, searcher: PlayerId, mut cands: Vec<ObjId>, cap: usize) -> Vec<ObjId> {
+        let mut out = Vec::new();
+        while out.len() < cap && !cands.is_empty() {
+            let mut options: Vec<Choice> = cands
+                .iter()
+                .map(|c| Choice::Discard {
+                    card: *c,
+                    def: self.objects[*c].def,
+                })
+                .collect();
+            options.push(Choice::Done);
+            let k = self.choose_mid(searcher, DecisionKind::ChooseCard, options);
+            if k >= cands.len() {
+                break;
+            }
+            out.push(cands.remove(k));
+        }
+        out
+    }
+
     /// A suspended card a resolving effect acts on ("Remove two time
     /// counters from target permanent or suspended card"), if `t` is one.
     fn suspended_target(&self, t: Target) -> Option<ObjId> {
@@ -26797,6 +26822,7 @@ impl GameState {
             }
             Effect::ExileSameName {
                 what,
+                any,
                 draw,
                 hand_graveyard,
                 hand,
@@ -26850,13 +26876,19 @@ impl GameState {
                     };
                     let ps = self.player(owner_ctl);
                     let graveyard: &[ObjId] = if *hand { &[] } else { &ps.graveyard };
-                    let cards: Vec<ObjId> = graveyard
+                    let mut cards: Vec<ObjId> = graveyard
                         .iter()
                         .chain(ps.hand.iter())
                         .chain(ps.library.iter().rev().take(top_limit))
                         .copied()
                         .filter(|c| self.pool.get(self.objects[*c].def).name == name)
                         .collect();
+                    // "any number of cards with the same name" (The End,
+                    // Pick the Brain): the searcher may find fewer (CR
+                    // 701.19b).
+                    if *any {
+                        cards = self.find_some(ctx.controller, cards, usize::MAX);
+                    }
                     let mut from_hand = 0u32;
                     for c in cards {
                         from_hand += u32::from(self.objects[c].zone == Zone::Hand);
@@ -26875,8 +26907,6 @@ impl GameState {
                     }
                 }
             }
-            // CR 701.19b: the searcher may fail to find cards; the engine
-            // finds as many as it may, the hand's first.
             Effect::BanChosenName { opponents, lands } => {
                 if let Some(name) = self.resolution_chosen(ctx).card_ref() {
                     self.name_rules.push(crate::state::NameRule {
@@ -26934,15 +26964,22 @@ impl GameState {
                         continue;
                     };
                     let ps = self.player(p);
-                    let cards: Vec<ObjId> = ps
+                    let mut cards: Vec<ObjId> = ps
                         .hand
                         .iter()
                         .chain(ps.library.iter().rev().take(top_limit))
                         .chain(ps.graveyard.iter())
                         .copied()
                         .filter(|c| self.pool.get(self.objects[*c].def).name == name)
-                        .take(cap)
                         .collect();
+                    // "up to four cards with that name" (Unmoored Ego):
+                    // which, and how many, the searcher chooses (CR
+                    // 701.19b); "all" finds every one.
+                    if *limit == crate::card::NameSearch::All {
+                        cards.truncate(cap);
+                    } else {
+                        cards = self.find_some(ctx.controller, cards, cap);
+                    }
                     let mut from_hand = 0u32;
                     for c in cards {
                         from_hand += u32::from(self.objects[c].zone == Zone::Hand);
