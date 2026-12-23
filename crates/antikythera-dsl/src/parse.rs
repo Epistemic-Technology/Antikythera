@@ -23269,7 +23269,7 @@ impl P {
                     "pays",
                 ]) =>
             {
-                let n = u32::try_from(self.number()?).unwrap_or(u32::MAX);
+                let n = self.number()?;
                 self.expect_words(&["each", "until", "your", "next", "turn"])?;
                 Ok(Effect::AttackTaxUntilYourNextTurn(n))
             }
