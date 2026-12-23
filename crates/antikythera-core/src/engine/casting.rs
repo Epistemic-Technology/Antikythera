@@ -19044,7 +19044,20 @@ impl GameState {
             let chosen = each.get(k).copied();
             each = chosen.into_iter().collect();
         }
-        for id in each {
+        while !each.is_empty() {
+            // The copier puts the copies on the stack in the order they
+            // choose (CR 707.10, 405.3): the next copy's target asked
+            // while two or more remain, battlefield order the default.
+            let k = if each.len() > 1 {
+                let options: Vec<Choice> = each
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options)
+            } else {
+                0
+            };
+            let id = each.remove(k);
             // "This spell can't be copied." (CR 101.2).
             if self
                 .copy_spell_object_with(spell, ctx.controller, false, None, Some((i, id)))

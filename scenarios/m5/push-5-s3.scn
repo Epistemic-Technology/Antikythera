@@ -56,3 +56,37 @@ scenario "Unmoored Ego: the searcher exiles fewer than four" {
   assert hand B contains "Shock"
   assert hand B count 3
 }
+
+# Zada, Hedron Grinder: "copy that spell for each other creature you
+# control that the spell could target": the copier orders the copies on
+# the stack (`choose` names the next copy's target; the last one put on
+# resolves first). Shock answers after the trigger and the top copy
+# resolve.
+scenario "Zada: the copier orders the copies" {
+  battlefield A: "Zada, Hedron Grinder", "Grizzly Bears", "Hill Giant", "Forest"
+  battlefield B: "Mountain"
+  hand A: "Giant Growth"
+  hand B: "Shock"
+  turn 1 A: cast "Giant Growth" targeting "Zada, Hedron Grinder"
+  turn 1 A: choose "Hill Giant"
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert power "Grizzly Bears" 5
+}
+
+scenario "Zada: unscripted, the copies go on in battlefield order" {
+  battlefield A: "Zada, Hedron Grinder", "Grizzly Bears", "Hill Giant", "Forest"
+  battlefield B: "Mountain"
+  hand A: "Giant Growth"
+  hand B: "Shock"
+  turn 1 A: cast "Giant Growth" targeting "Zada, Hedron Grinder"
+  turn 1 B: wait one
+  turn 1 B: wait one
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert power "Hill Giant" 6
+}

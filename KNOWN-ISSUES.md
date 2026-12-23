@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 190 |
-| 3. The engine chooses for the player | 32 |
+| 3. The engine chooses for the player | 31 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -987,10 +987,6 @@ hand first.
 
 ### Copying
 
-- **Copies "for each other creature the spell could target" are stacked in
-  battlefield order.** Zada, Hedron Grinder, Mirrorwing Dragon and Precursor
-  Golem put their copies on the stack in battlefield order, not an order the
-  copier picks.
 
 ### Zones and hidden information
 
