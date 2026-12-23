@@ -1,0 +1,8 @@
+card "Cairn Wanderer" {
+  oracle_id a549d54f-2640-455c-8a93-bef4df2f9e8b
+  cost {4}{B}
+  type Creature — Shapeshifter
+  pt 4/4
+  keywords changeling
+  static as long as graveyard creature has same, this: has flying, has fear, has first strike, has double strike, has deathtouch, has haste, has landwalk, has lifelink, has protection, has reach, has trample, has shroud, has vigilance
+}

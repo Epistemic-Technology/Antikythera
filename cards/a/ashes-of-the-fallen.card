@@ -1,0 +1,7 @@
+card "Ashes of the Fallen" {
+  oracle_id 6437867b-a658-4a71-a8a5-0c5a782d1f84
+  cost {2}
+  type Artifact
+  as this enters choose creature type
+  static creature: add chosen type, only in your graveyard
+}

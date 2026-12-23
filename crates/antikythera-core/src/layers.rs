@@ -1851,12 +1851,27 @@ fn exiled_keyword_parts(
     source: ObjId,
     mut parts: SmallVec<[Modification; 2]>,
 ) -> SmallVec<[Modification; 2]> {
+    let mut granted: SmallVec<[crate::card::AbilityId; 4]> = SmallVec::new();
     for p in &mut parts {
-        if let Modification::ExiledKeywords(set) = p {
-            let had = work.state.exiled_with_keywords(source);
-            *p = Modification::AddKeywords(set.difference(set.difference(had)));
-        }
+        let st = work.state;
+        let shared = match p {
+            Modification::ExiledKeywords(set) => {
+                st.shared_keywords(*set, st.exiled_with(source), false)
+            }
+            Modification::ExiledCreatureKeywords(set) => {
+                st.shared_keywords(*set, st.exiled_with(source), true)
+            }
+            Modification::GraveyardCreatureKeywords(set) => st.shared_keywords(
+                *set,
+                st.players.iter().flat_map(|p| p.graveyard.iter().copied()),
+                true,
+            ),
+            _ => continue,
+        };
+        *p = Modification::AddKeywords(shared.0);
+        granted.extend(shared.1);
     }
+    parts.extend(granted.into_iter().map(Modification::AddAbility));
     // "protection from each of the exiled card's card types" (Mirror
     // Golem): a protection per card type the exiled cards have.
     if let Some(k) = parts
@@ -1917,6 +1932,11 @@ fn live_parts(
             // "is the chosen type in addition to its other types".
             Modification::AddChosenType => match chosen {
                 crate::state::Chosen::Subtype(s) => Some(Modification::AddSubtype(s)),
+                _ => None,
+            },
+            // "are the chosen type" (Conspiracy).
+            Modification::SetChosenCreatureType => match chosen {
+                crate::state::Chosen::Subtype(s) => Some(Modification::SetCreatureType(s)),
                 _ => None,
             },
             Modification::CdaPt {
@@ -3034,6 +3054,8 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::AddNonmanaActivatedOf(_)
         | Modification::ChosenColor
         | Modification::ExiledKeywords(_)
+        | Modification::ExiledCreatureKeywords(_)
+        | Modification::GraveyardCreatureKeywords(_)
         | Modification::ProtectionFromChosen
         | Modification::ProtectionFromChosenParity(_)
         | Modification::ProtectionFromOtherNumbers(_)
@@ -3042,8 +3064,10 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::ProtectionFromColorsYouControl
         | Modification::ChosenLandType
         | Modification::AddChosenType
+        | Modification::SetChosenCreatureType
         // Off the battlefield only (`GameState::add_zone_types`).
-        | Modification::OffBattlefieldToo => {}
+        | Modification::OffBattlefieldToo
+        | Modification::GraveyardOnly => {}
         Modification::AddColors(cs) => c.colors = c.colors.union(*cs),
         Modification::SetColors(cs) | Modification::CdaColors(cs) => c.colors = *cs,
         Modification::AddKeywords(k) => c.keywords = c.keywords.union(*k),

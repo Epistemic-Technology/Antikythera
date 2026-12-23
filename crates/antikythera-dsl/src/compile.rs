@@ -2270,13 +2270,42 @@ impl Compiler<'_> {
                 }
                 continue;
             }
+            // "Land cards in your graveyard have dredge 2." (The Necrobloom;
+            // CR 702.52): `CardDef::land_dredge`.
+            if let Ability::CardGrant {
+                filter,
+                zone: antikythera_core::state::Zone::Graveyard,
+                players: false,
+                grant: crate::ast::Granted::Ability(inner),
+                cond: None,
+                ..
+            } = a
+                && let Ability::Mechanic(Mechanic::Dredge(n)) = &**inner
+            {
+                if filter.types != [antikythera_core::card::CardType::Land]
+                    || !filter.subtypes.is_empty()
+                    || filter.or.is_some()
+                {
+                    return self.err("a granted dredge is only for land cards in your graveyard");
+                }
+                let Ok(n) = u8::try_from(*n) else {
+                    return self.err("dredge is at most 255");
+                };
+                b = b.land_dredge(n);
+                continue;
+            }
             // "This creature has flying as long as a card exiled with it has
             // flying. The same is true for ..." (Urborg Scavengers): the
             // keywords among those the cards it exiled have.
             if let Ability::Static {
                 filter,
                 mods,
-                condition: Some(StaticCond::ExiledWithSameKeyword),
+                condition:
+                    Some(
+                        same @ (StaticCond::ExiledWithSameKeyword
+                        | StaticCond::DelveExiledSameKeyword
+                        | StaticCond::GraveyardCreatureSameKeyword),
+                    ),
                 ..
             } = a
             {
@@ -2297,9 +2326,17 @@ impl Compiler<'_> {
                     otherwise: Vec::new(),
                 })?;
                 if let AbilityDef::Static(sa) = &mut one {
-                    sa.parts = vec![antikythera_core::card::Modification::ExiledKeywords(
-                        antikythera_core::card::KeywordSet::of(ks),
-                    )];
+                    use antikythera_core::card::{KeywordSet, Modification};
+                    let set = KeywordSet::of(ks);
+                    sa.parts = vec![match same {
+                        StaticCond::DelveExiledSameKeyword => {
+                            Modification::ExiledCreatureKeywords(set)
+                        }
+                        StaticCond::GraveyardCreatureSameKeyword => {
+                            Modification::GraveyardCreatureKeywords(set)
+                        }
+                        _ => Modification::ExiledKeywords(set),
+                    }];
                 }
                 b = b.ability(one);
                 continue;
@@ -3255,7 +3292,9 @@ impl Compiler<'_> {
                     AttachedRef::TriggeringObject => AttachedTo::TriggeringObject,
                     AttachedRef::You => AttachedTo::Controller,
                     AttachedRef::Targets => AttachedTo::Targets,
-                    AttachedRef::Target(n) | AttachedRef::ThatTarget(n) => AttachedTo::Target(
+                    AttachedRef::Target(n)
+                    | AttachedRef::ThatTarget(n)
+                    | AttachedRef::WereTarget(n) => AttachedTo::Target(
                         u8::try_from(target_index(self.tmap, n)).unwrap_or(u8::MAX),
                     ),
                 }
@@ -4730,9 +4769,10 @@ impl Compiler<'_> {
             StaticCond::TypesExiledWith(n) => StaticCondition::TypesExiledWith(*n),
             // `ExiledWithSameKeyword` is compiled by the card loop
             // (`Modification::ExiledKeywords`).
-            StaticCond::ExiledWithShareType | StaticCond::ExiledWithSameKeyword => {
-                StaticCondition::ExiledWithShareType
-            }
+            StaticCond::ExiledWithShareType
+            | StaticCond::ExiledWithSameKeyword
+            | StaticCond::DelveExiledSameKeyword
+            | StaticCond::GraveyardCreatureSameKeyword => StaticCondition::ExiledWithShareType,
             StaticCond::Monarch => StaticCondition::Monarch,
             StaticCond::CompletedDungeon => StaticCondition::CompletedDungeon,
             StaticCond::RingTempted(n) => StaticCondition::RingTempted(*n),
@@ -9275,6 +9315,38 @@ impl Compiler<'_> {
                          that keyword>`",
                     );
                 };
+                // With a landwalk or protection family, or holders in a
+                // graveyard (whose "hexproof" takes in its variants,
+                // Bleeding Effect's ruling): one grant of what the holders
+                // have (`Effect::GrantShared`).
+                if let Effect::IfCondition(cond, inner, _) = &**base
+                    && let [s] = inner.as_slice()
+                    && let [Effect::Grant { to, .. }] = s.effects.as_slice()
+                    && (matches!(cond, StaticCond::GraveyardCards { .. })
+                        || keywords.iter().any(|k| {
+                            matches!(k, Keyword::LandwalkFilter | Keyword::ProtectionFromFilter)
+                        }))
+                {
+                    let (filter, graveyard) = match cond {
+                        StaticCond::YouControl { filter, .. } => (filter, false),
+                        StaticCond::GraveyardCards { filter, .. } => (filter, true),
+                        _ => return self.err("`same for`: an unexpected condition"),
+                    };
+                    let holders = Filter {
+                        keywords: Vec::new(),
+                        ..filter.clone()
+                    };
+                    let to = r(*to);
+                    out.push(CoreEffect::GrantShared {
+                        keywords: antikythera_core::card::KeywordSet::of(
+                            std::iter::once(first).chain(keywords.iter().copied()),
+                        ),
+                        holders: self.filter(&holders),
+                        graveyard,
+                        to,
+                    });
+                    return Ok(());
+                }
                 self.effect_match(base, out, r)?;
                 for k in keywords {
                     let e = same_for_swap(base, first, *k);
@@ -12562,6 +12634,7 @@ impl Compiler<'_> {
             }
             Mod::ChosenLandType => Modification::ChosenLandType,
             Mod::AddChosenType { .. } => Modification::AddChosenType,
+            Mod::SetChosenType => Modification::SetChosenCreatureType,
             Mod::AddSubtype(s) | Mod::AddCreatureSubtype(s) => {
                 Modification::AddSubtype(self.pool.subtype(s))
             }
@@ -12588,6 +12661,7 @@ impl Compiler<'_> {
             ),
             Mod::AllCreatureTypes { .. } => Modification::AllCreatureTypes,
             Mod::OffBattlefieldToo => Modification::OffBattlefieldToo,
+            Mod::GraveyardOnly => Modification::GraveyardOnly,
             Mod::NoCreatureTypes => Modification::NoCreatureTypes,
             Mod::NoLandTypes => Modification::NoLandTypes,
             Mod::SetTypes(t) => Modification::SetTypes(TypeSet::of(t.iter().copied())),
@@ -17767,7 +17841,7 @@ fn delayed_return_rider(ss: &[Sentence]) -> Option<Vec<Sentence>> {
 /// permanent with it.
 fn same_for_keyword(base: &Effect) -> Option<Keyword> {
     let Effect::IfCondition(
-        StaticCond::YouControl { filter, .. },
+        StaticCond::YouControl { filter, .. } | StaticCond::GraveyardCards { filter, .. },
         inner,
         crate::ast::IfWording::After,
     ) = base
@@ -17787,7 +17861,12 @@ fn same_for_keyword(base: &Effect) -> Option<Keyword> {
 /// `base` with `to` in place of `from` in its grant and its condition.
 fn same_for_swap(base: &Effect, from: Keyword, to: Keyword) -> Effect {
     let mut e = base.clone();
-    if let Effect::IfCondition(StaticCond::YouControl { filter, .. }, inner, _) = &mut e {
+    if let Effect::IfCondition(
+        StaticCond::YouControl { filter, .. } | StaticCond::GraveyardCards { filter, .. },
+        inner,
+        _,
+    ) = &mut e
+    {
         for k in &mut filter.keywords {
             if *k == from {
                 *k = to;

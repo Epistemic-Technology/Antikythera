@@ -1,0 +1,8 @@
+card "Death-Mask Duplicant" {
+  oracle_id 8bdaa661-861b-4f91-83ea-467e34e11cc3
+  cost {7}
+  type Artifact Creature — Shapeshifter
+  pt 5/5
+  label "Imprint" activated {1}: exile target creature card from your graveyard
+  static as long as exiled with this has same, this: has flying, has fear, has first strike, has double strike, has haste, has landwalk, has protection, has trample
+}

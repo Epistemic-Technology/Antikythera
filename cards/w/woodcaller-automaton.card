@@ -1,0 +1,8 @@
+card "Woodcaller Automaton" {
+  oracle_id 124c3af4-8545-479a-b44c-446da1c8b535
+  cost {10}
+  type Artifact Creature — Construct
+  pt 8/8
+  prototype {2}{G}{G} 3/3
+  triggered when this enters if you cast it: untap target land you control; target 1 becomes Treefolk creature with haste indefinitely; target 1 base pt becomes count equal power and count equal toughness indefinitely
+}

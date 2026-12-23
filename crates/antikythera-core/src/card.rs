@@ -445,6 +445,12 @@ pub enum Keyword {
     /// from each permanent that was cast and entered this turn
     /// (`GameState::cast_this_turn_permanent`).
     ProtectionFromSpellsAndCast,
+    /// 'If there are exactly two permanents named Brothers Yamazaki on
+    /// the battlefield, the "legend rule" doesn't apply to them.' (CR
+    /// 704.5j): with exactly two permanents of its name on the
+    /// battlefield, both having this, neither is put into the graveyard
+    /// by the legend rule.
+    LegendPair,
 }
 
 /// The pool's built-in triggered abilities that aren't keywords on a
@@ -683,6 +689,11 @@ impl KeywordSet {
         KeywordSet([self.0[0] & !other.0[0], self.0[1] & !other.0[1]])
     }
 
+    #[must_use]
+    pub const fn intersection(self, other: KeywordSet) -> Self {
+        KeywordSet([self.0[0] & other.0[0], self.0[1] & other.0[1]])
+    }
+
     pub const fn contains(self, k: Keyword) -> bool {
         let (w, b) = Self::bit(k);
         self.0[w] & b != 0
@@ -734,6 +745,26 @@ impl KeywordSet {
         self.0[0] & other.0[0] == other.0[0] && self.0[1] & other.0[1] == other.0[1]
     }
 
+    /// A "The same is true for ..." list as the keywords it shares: the
+    /// marker `LandwalkFilter` stands for every landwalk, the marker
+    /// `ProtectionFromFilter` for every protection, and hexproof for its
+    /// "hexproof from" variants too (Death-Mask Duplicant, Soulflayer
+    /// rulings: "gains those specific variants").
+    #[must_use]
+    pub const fn families(self) -> Self {
+        let mut out = self;
+        if self.contains(Keyword::LandwalkFilter) {
+            out = out.union(KeywordSet::LANDWALK);
+        }
+        if self.contains(Keyword::ProtectionFromFilter) {
+            out = out.union(KeywordSet::PROTECTION);
+        }
+        if self.contains(Keyword::Hexproof) {
+            out = out.with(Keyword::HexproofFromFilter);
+        }
+        out
+    }
+
     pub const fn is_empty(self) -> bool {
         self.0[0] == 0 && self.0[1] == 0
     }
@@ -778,7 +809,7 @@ impl KeywordSet {
 }
 
 impl Keyword {
-    pub const ALL: [Keyword; 91] = [
+    pub const ALL: [Keyword; 92] = [
         Keyword::Deathtouch,
         Keyword::Defender,
         Keyword::DoubleStrike,
@@ -870,6 +901,7 @@ impl Keyword {
         Keyword::TrampleOverPlaneswalkers,
         Keyword::ProtectionFromColoredSpells,
         Keyword::ProtectionFromSpellsAndCast,
+        Keyword::LegendPair,
     ];
 
     /// The keyword as Oracle prints it.
@@ -969,6 +1001,7 @@ impl Keyword {
             Keyword::CantBeSuspected => "can't become suspected",
             Keyword::CantBeAttacked => "can't be attacked",
             Keyword::CantBeBeamedUp => "can't be beamed up",
+            Keyword::LegendPair => "legend pair",
             Keyword::AssignsAsUnblocked => "may assign combat damage as though it weren't blocked",
             Keyword::AssignsToughness => {
                 "assigns combat damage equal to its toughness rather than its power"
@@ -3247,6 +3280,10 @@ pub enum Modification {
     /// "is the chosen type in addition to its other types" (layer 4): the
     /// creature or basic land type the source chose as it entered.
     AddChosenType,
+    /// "Creatures you control are the chosen type." (Conspiracy; layer 4):
+    /// the creature type the source chose replaces the others (CR
+    /// 205.1b), as `SetCreatureType`.
+    SetChosenCreatureType,
     /// "is the chosen color" (layer 5): the color the static ability's
     /// source chose as it entered (CR 607.2a).
     ChosenColor,
@@ -3290,6 +3327,16 @@ pub enum Modification {
     /// each keyword of the set that a card the source exiled has (as
     /// printed), while it stays exiled (layer 6).
     ExiledKeywords(KeywordSet),
+    /// "If a creature card with flying was exiled with this creature's
+    /// delve ability, this creature has flying. The same is true for ..."
+    /// (Soulflayer; CR 702.66a, 607.2a): as `ExiledKeywords`, from the
+    /// creature cards among them only.
+    ExiledCreatureKeywords(KeywordSet),
+    /// "As long as a creature card with flying is in a graveyard, this
+    /// creature has flying. The same is true for ..." (Cairn Wanderer):
+    /// each keyword of the set that a creature card in any graveyard has
+    /// (layer 6).
+    GraveyardCreatureKeywords(KeywordSet),
     /// "has '{T}: Add {G}.'": an ability granted (layer 6), registered in
     /// the pool.
     AddAbility(AbilityId),
@@ -3330,6 +3377,12 @@ pub enum Modification {
     /// zone but the battlefield, that match its filter's characteristics
     /// (`GameState::zone_types`). No effect on the battlefield.
     OffBattlefieldToo,
+    /// "Each creature card in your graveyard has the chosen creature type
+    /// in addition to its other types." (Ashes of the Fallen): as
+    /// `OffBattlefieldToo`, but only for the cards in its controller's
+    /// graveyard; the static applies to nothing on the battlefield (no
+    /// layers, `CardPool::static_layers`).
+    GraveyardOnly,
     /// "loses all creature types" (layer 4): no creature types, a
     /// changeling's included (as for `SetCreatureType`).
     NoCreatureTypes,
@@ -3412,8 +3465,10 @@ impl Modification {
             | Modification::SetCreatureType(_)
             | Modification::ChosenLandType
             | Modification::AddChosenType
+            | Modification::SetChosenCreatureType
             | Modification::AllCreatureTypes
             | Modification::OffBattlefieldToo
+            | Modification::GraveyardOnly
             | Modification::NoCreatureTypes
             | Modification::NoLandTypes
             | Modification::RemoveTypes(_)
@@ -3424,6 +3479,8 @@ impl Modification {
             | Modification::ChosenColor => Layer::L5Color,
             Modification::AddKeywords(_)
             | Modification::ExiledKeywords(_)
+            | Modification::ExiledCreatureKeywords(_)
+            | Modification::GraveyardCreatureKeywords(_)
             | Modification::ProtectionFromChosen
             | Modification::ProtectionFromChosenParity(_)
             | Modification::ProtectionFromOtherNumbers(_)
@@ -4687,6 +4744,9 @@ pub enum Lasting {
     YourNextTurn,
     /// "for as long as this creature remains on the battlefield".
     SourceOnBattlefield,
+    /// "until this creature leaves the battlefield" (Gaea's Liege): the
+    /// same duration as `SourceOnBattlefield`, worded so.
+    UntilSourceLeaves,
     /// "for as long as it remains tapped": each affected object, while it
     /// stays tapped.
     WhileTapped,
@@ -9030,6 +9090,21 @@ pub enum Effect {
     /// "gains haste until end of turn" (layer 6).
     Grant {
         keywords: KeywordSet,
+        to: Recipient,
+    },
+    /// "Creatures you control gain flying until end of turn if a creature
+    /// you control has flying. The same is true for ..., landwalk,
+    /// protection, ..." (Concerted Effort; "if a creature card in your
+    /// graveyard has flying", Bleeding Effect with `graveyard`): until end
+    /// of turn, each keyword of the list some holder has, with every
+    /// landwalk, protection and "hexproof from" ability the holders have
+    /// (`KeywordSet::families`), judged as it resolves. The holders are the
+    /// controller's permanents matching `holders`, or with `graveyard` the
+    /// cards in their graveyard.
+    GrantShared {
+        keywords: KeywordSet,
+        holders: ObjFilter,
+        graveyard: bool,
         to: Recipient,
     },
     /// "Gain control of target creature until end of turn" (layer 2,
@@ -18424,6 +18499,11 @@ pub struct CardDef {
     /// your hand." 0: none.
     #[serde(default)]
     pub dredge: u8,
+    /// "Land cards in your graveyard have dredge 2." (The Necrobloom; CR
+    /// 702.52): while this is on the battlefield, each land card in its
+    /// controller's graveyard has dredge N. 0: none.
+    #[serde(default)]
+    pub land_dredge: u8,
     /// Disturb (CR 702.146): on a transforming card's front face, the card
     /// may be cast transformed from its owner's graveyard for this cost.
     #[serde(default)]
@@ -19428,7 +19508,7 @@ impl DefFlags {
             DefFlags::ZONE_TYPES,
             abilities.iter().any(|a| {
                 matches!(a, AbilityDef::Static(s)
-                    if s.parts.iter().any(|m| matches!(m, Modification::OffBattlefieldToo)))
+                    if s.parts.iter().any(|m| matches!(m, Modification::OffBattlefieldToo | Modification::GraveyardOnly)))
             }),
         );
         flags.set(
@@ -19521,6 +19601,7 @@ impl DefFlags {
                                 | Modification::ModifyPtPer { count, .. } if count.reads_exile())
                             || matches!(m, Modification::AddActivatedOf(c) if c.reads_exile())
                             || matches!(m, Modification::ExiledKeywords(_)
+                                | Modification::ExiledCreatureKeywords(_)
                                 | Modification::ProtectionFromExiledTypes(_))))
             }),
         );
@@ -20636,6 +20717,15 @@ impl CardPool {
                     .is_some_and(|d| d.flags().has_enters_choice()))
         }));
         self.static_layers.push(match &a {
+            // Graveyard cards only: nothing on the battlefield.
+            AbilityDef::Static(sa)
+                if sa
+                    .parts
+                    .iter()
+                    .any(|p| matches!(p, Modification::GraveyardOnly)) =>
+            {
+                0
+            }
             AbilityDef::Static(sa) => sa.parts.iter().fold(0, |m, p| m | p.layer().bit()),
             _ => 0,
         });
@@ -22242,6 +22332,7 @@ impl Builder {
             casualty: 0,
             storm: false,
             dredge: 0,
+            land_dredge: 0,
             replicate: None,
             replicate_energy: 0,
             multikicker: None,
@@ -22838,6 +22929,13 @@ impl Builder {
     #[must_use]
     pub fn dredge(mut self, n: u8) -> Self {
         self.0.dredge = n;
+        self
+    }
+
+    /// "Land cards in your graveyard have dredge N." (The Necrobloom).
+    #[must_use]
+    pub fn land_dredge(mut self, n: u8) -> Self {
+        self.0.land_dredge = n;
         self
     }
 

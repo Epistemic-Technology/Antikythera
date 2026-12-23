@@ -1,0 +1,9 @@
+card "Nissa, Worldwaker" {
+  oracle_id 468f9b8e-4423-4131-8611-d34b0aa3d96f
+  cost {3}{G}{G}
+  type Legendary Planeswalker — Nissa
+  loyalty 3
+  loyalty +1: target land you control becomes 4/4 Elemental creature with trample indefinitely
+  loyalty +1: untap up to 4 target Forest
+  loyalty -7: search any number basic land card to battlefield; those lands become 4/4 Elemental creature with trample indefinitely
+}

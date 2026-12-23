@@ -23036,7 +23036,9 @@ impl GameState {
         }
         let d = match l {
             crate::card::Lasting::YourNextTurn => Duration::UntilYourNextTurn(ctx.controller),
-            crate::card::Lasting::SourceOnBattlefield => Duration::WhileOnBattlefield(ctx.source),
+            crate::card::Lasting::SourceOnBattlefield | crate::card::Lasting::UntilSourceLeaves => {
+                Duration::WhileOnBattlefield(ctx.source)
+            }
             crate::card::Lasting::WhileTapped => Duration::WhileTapped(id),
             crate::card::Lasting::YouControlSource => {
                 Duration::WhileControlled(ctx.source, ctx.controller)
@@ -23192,7 +23194,11 @@ impl GameState {
                 .is_some_and(|o| o.zone == Zone::Battlefield)
         };
         match lasting {
-            crate::card::Lasting::SourceOnBattlefield if !source_ok() => return,
+            crate::card::Lasting::SourceOnBattlefield | crate::card::Lasting::UntilSourceLeaves
+                if !source_ok() =>
+            {
+                return;
+            }
             // CR 611.2b: untapped already, the duration has ended.
             crate::card::Lasting::SourceTapped
                 if !source_ok() || !self.objects[ctx.source].tapped =>
@@ -26183,6 +26189,42 @@ impl GameState {
                             false,
                             None,
                         ));
+                    }
+                }
+            }
+            Effect::GrantShared {
+                keywords,
+                holders,
+                graveyard,
+                to,
+            } => {
+                let you = ctx.controller;
+                let chars: Vec<crate::state::Characteristics> = if *graveyard {
+                    self.player(you)
+                        .graveyard
+                        .iter()
+                        .filter_map(|id| {
+                            let c = self.base_characteristics(&self.objects[*id]);
+                            holders.matches(*id, you, &c, None, Some(you)).then_some(c)
+                        })
+                        .collect()
+                } else {
+                    self.permanents_of(you)
+                        .filter_map(|id| {
+                            self.characteristics(id).filter(|c| {
+                                holders.matches(id, you, c, Some(ctx.source), Some(you))
+                                    && self.status_ok(holders, id)
+                            })
+                        })
+                        .collect()
+                };
+                let (ks, abilities) = self.shared_keywords_of(*keywords, chars.into_iter());
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        let mut parts: SmallVec<[Modification; 2]> =
+                            smallvec::smallvec![Modification::AddKeywords(ks)];
+                        parts.extend(abilities.iter().map(|a| Modification::AddAbility(*a)));
+                        self.effect_until_end_of_turn(ctx, id, parts);
                     }
                 }
             }

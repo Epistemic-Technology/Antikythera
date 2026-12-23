@@ -1,0 +1,8 @@
+card "Gaea's Liege" {
+  oracle_id 8d134a60-e1e5-4163-8bdc-36af91567185
+  cost {3}{G}{G}{G}
+  type Creature — Avatar
+  static this: cda pt count Forest you control as long as not attacking
+  static this: cda pt count Forest defending player controls as long as attacking
+  activated {T}: target land becomes Forest until this leaves
+}

@@ -1,0 +1,9 @@
+card "Eater of Virtue" {
+  oracle_id b6f8cc3b-b8f1-4b1a-8768-eddcb0631d80
+  cost {1}
+  type Legendary Artifact — Equipment
+  triggered whenever equipped creature dies: exile it
+  static equipped creature: +2/+0
+  static as long as exiled with this has same, equipped creature: has flying, has first strike, has double strike, has deathtouch, has haste, has hexproof, has indestructible, has lifelink, has menace, has protection, has reach, has trample, has vigilance
+  equip {1}
+}

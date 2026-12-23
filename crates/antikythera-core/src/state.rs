@@ -7200,7 +7200,7 @@ impl GameState {
             (_, ObjKind::Card) => o.owner,
             _ => return,
         };
-        self.add_zone_types_for(who, c);
+        self.add_zone_types_in(who, c, o.zone == Zone::Graveyard);
     }
 
     /// Whether battlefield permanent `id` was put there by the event now
@@ -7231,6 +7231,14 @@ impl GameState {
     /// characteristics `c`: a spell about to be cast, judged before it is
     /// on the stack ("Zombie spells you cast cost {1} less", CR 601.2f).
     pub fn add_zone_types_for(&self, who: PlayerId, c: &mut Characteristics) {
+        self.add_zone_types_in(who, c, false);
+    }
+
+    /// `add_zone_types_for` a card in `who`'s graveyard (`graveyard`) or
+    /// elsewhere: "Each creature card in your graveyard has the chosen
+    /// creature type" (Ashes of the Fallen, `Modification::GraveyardOnly`)
+    /// only for the former.
+    pub fn add_zone_types_in(&self, who: PlayerId, c: &mut Characteristics, graveyard: bool) {
         if self.zone_type_sources == 0 {
             return;
         }
@@ -7248,12 +7256,12 @@ impl GameState {
                 let crate::card::AbilityDef::Static(sa) = a else {
                     continue;
                 };
-                if !sa
-                    .parts
-                    .iter()
-                    .any(|m| matches!(m, Modification::OffBattlefieldToo))
-                    || !sa.affected.matches_characteristics(&base)
-                {
+                let off = sa.parts.iter().any(|m| match m {
+                    Modification::OffBattlefieldToo => true,
+                    Modification::GraveyardOnly => graveyard,
+                    _ => false,
+                });
+                if !off || !sa.affected.matches_characteristics(&base) {
                     continue;
                 }
                 for m in &sa.parts {
@@ -7261,6 +7269,15 @@ impl GameState {
                         Modification::AddSubtype(t) => *t,
                         Modification::AddChosenType => match src.chosen {
                             Chosen::Subtype(t) => t,
+                            _ => continue,
+                        },
+                        // "are the chosen type" (Conspiracy): its creature
+                        // types replaced (CR 205.1b).
+                        Modification::SetChosenCreatureType => match src.chosen {
+                            Chosen::Subtype(t) => {
+                                c.subtypes.retain(|x| !x.is_creature_type());
+                                t
+                            }
                             _ => continue,
                         },
                         Modification::AllCreatureTypes => {

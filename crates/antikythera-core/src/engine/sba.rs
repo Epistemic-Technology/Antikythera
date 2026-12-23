@@ -637,6 +637,25 @@ impl GameState {
             // Deterministic order for the questions.
             groups.sort_by_key(|g| self.objects[g[0]].timestamp);
             for group in groups {
+                // "If there are exactly two permanents named Brothers
+                // Yamazaki on the battlefield, the legend rule doesn't apply
+                // to them."
+                if group.len() == 2
+                    && group.iter().all(|id| {
+                        self.characteristics(*id)
+                            .is_some_and(|c| c.has(crate::card::Keyword::LegendPair))
+                    })
+                {
+                    let name = self.name_of(group[0]);
+                    let named = self
+                        .battlefield
+                        .iter()
+                        .filter(|id| self.name_of(**id) == name)
+                        .count();
+                    if named == 2 {
+                        continue;
+                    }
+                }
                 let options = group
                     .iter()
                     .enumerate()

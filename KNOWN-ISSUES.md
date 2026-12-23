@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 185 |
+| 2. Wrong in a specific interaction | 186 |
 | 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -403,6 +403,12 @@ touch the most played cards come first.
 
 ### Continuous effects and characteristics
 
+- **The Necrobloom's dredge grant survives losing its abilities.** "Land
+  cards in your graveyard have dredge 2." is `CardDef::land_dredge`, read
+  from each of the player's permanents' definitions as a draw is replaced
+  (`GameState::dredge`), not a static ability the layers apply: under
+  Humility or Dress Down the land cards still have dredge 2 (CR 613.1f
+  should remove it).
 - **"It is ... and loses other card types" keeps the Land type.** Vraska, the
   Silencer's returned Dryad Arbor is still a land; the ruling makes it only a
   Treasure artifact. The form compiles to `BecomeTypes`, which keeps Land, and
