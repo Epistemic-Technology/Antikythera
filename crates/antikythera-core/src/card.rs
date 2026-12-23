@@ -18076,6 +18076,12 @@ pub enum AbilityDef {
         /// the restriction applies while the condition holds.
         negated: bool,
     },
+    /// "This creature can't attack unless you sacrifice two Islands. (This
+    /// cost is paid as attackers are declared.)" (CR 508.1d, 508.1h): a
+    /// cost to attack that isn't mana, done by the attacker's controller
+    /// as it is declared, with the attacker as the source. Declaring it is
+    /// choosing to pay; it is offered only while the cost can be paid.
+    AttackCost(Vec<Effect>),
     /// An attack or block tax (CR 508.1d, 508.1g-h, 509.1d, 509.1f-g):
     /// "Creatures can't attack you unless their controller pays {2} for
     /// each creature they control that's attacking you", "Enchanted
@@ -18366,6 +18372,7 @@ impl AbilityDef {
             | AbilityDef::CostChange(_)
             | AbilityDef::AttackUnless { .. }
             | AbilityDef::CombatTax(_)
+            | AbilityDef::AttackCost(_)
             | AbilityDef::AttackRequirement(_)
             | AbilityDef::Protection(_)
             | AbilityDef::Landwalk(_)
@@ -18419,6 +18426,7 @@ impl AbilityDef {
             | AbilityDef::CostChange(_)
             | AbilityDef::AttackUnless { .. }
             | AbilityDef::CombatTax(_)
+            | AbilityDef::AttackCost(_)
             | AbilityDef::AttackRequirement(_)
             | AbilityDef::Protection(_)
             | AbilityDef::Landwalk(_)
@@ -20007,6 +20015,7 @@ impl DefFlags {
                     a,
                     AbilityDef::AttackUnless { .. }
                         | AbilityDef::CombatTax(_)
+                        | AbilityDef::AttackCost(_)
                         | AbilityDef::AttackRequirement(_)
                 )
             }),
@@ -20547,6 +20556,10 @@ pub struct CardPool {
     /// (`Replacement::DrawEffects`): a draw may then ask mid-event
     /// (`GameState::may_need_mid_decision`).
     pub draw_effects: bool,
+    /// Whether some card has a non-mana cost to attack
+    /// (`AbilityDef::AttackCost`): declaring attackers may then ask which
+    /// permanents pay it (`GameState::may_need_mid_decision`).
+    pub attack_costs: bool,
     /// Whether some card has an optional ("you may") replacement
     /// (`ReplacementAbility::may`): any replaceable event may then ask
     /// mid-event (`GameState::may_need_mid_decision`).
@@ -20718,6 +20731,7 @@ impl CardPool {
             card_grants: false,
             search_bans: false,
             draw_effects: false,
+            attack_costs: false,
             may_replacements: false,
             static_player_grants: false,
             coin_ignorers: false,
@@ -21741,6 +21755,10 @@ impl CardPool {
             }),
             _ => false,
         });
+        self.attack_costs |= def
+            .abilities
+            .iter()
+            .any(|a| matches!(a, AbilityDef::AttackCost(_)));
         self.draw_effects |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::DrawEffects { .. }))
         });

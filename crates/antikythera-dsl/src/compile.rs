@@ -14095,6 +14095,11 @@ impl Compiler<'_> {
                     may: false,
                 })
             }
+            Ability::AttackCost(act) => {
+                let mut acts = Vec::new();
+                self.effect(act, &mut acts)?;
+                AbilityDef::AttackCost(acts)
+            }
             Ability::AttackUnless {
                 cond,
                 attack,

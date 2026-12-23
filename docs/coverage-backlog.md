@@ -69,12 +69,11 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Casting and costs
 
-- **One-off cost parts, each needing a cost form of its own.** [21] Cost
+- **One-off cost parts, each needing a cost form of its own.** [20] Cost
   components the language lacks; the variant is given after the card where the
   backlog names it. Cards: Nivmagus Elemental (exile a spell from the stack);
   Void Maw (put a card exiled with this into a graveyard); Heart of Kiran
-  (crew paid with loyalty counters); Leviathan (an attack cost of two
-  Islands); Hipparion (a block tax by power); Seasoned Tactician (exile the
+  (crew paid with loyalty counters); Hipparion (a block tax by power); Seasoned Tactician (exile the
   top N cards); Captain America, First Avenger (unattach an Equipment); Hidden
   Retreat (a hand card put on top); Tidal Control ("2 life or {2}"); Shelob,
   Dread Weaver (a card exiled with this); Caller of the Hunt (choose a
@@ -1277,9 +1276,11 @@ open faults are in `KNOWN-ISSUES.md`.
   Puppeteer's "exactly one other creature" also needs a reference to that
   creature ("that creature has base power and toughness ..."). Cards: Creepy
   Puppeteer.
-- **Non-mana attack costs.** [3] A cost to attack that is not mana: returning
-  an enchantment, paying life or Phyrexian mana, sacrificing lands. Cards:
-  Floodtide Serpent; Norn's Annex; Leviathan.
+- **Non-mana attack costs.** [1] A cost to attack that is not mana. One done
+  by the attacker's controller is in (`can't attack unless you sacrifice 2
+  Island chosen`, `AbilityDef::AttackCost`); missing is Phyrexian mana in an
+  attack tax on other players' creatures (`CombatTax::generic` is generic
+  mana only). Cards: Norn's Annex.
 - **Per-turn damage records.** [2] Three Pirates that dealt damage this turn
   (Admiral Beckett Brass), "dealt damage by a Spider" (Shelob, Child of
   Ungoliant); noncombat damage dealt to a permanent this turn is in

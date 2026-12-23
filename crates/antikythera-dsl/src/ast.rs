@@ -4258,6 +4258,11 @@ pub enum Ability {
         /// counters and a lifelink counter", Dust Animus).
         more: Option<(u32, CounterKind)>,
     },
+    /// `can't attack unless you sacrifice 2 Island chosen`: a cost to
+    /// attack that isn't mana, done as attackers are declared ("This
+    /// creature can't attack unless you sacrifice two Islands. (This cost
+    /// is paid as attackers are declared.)", CR 508.1d).
+    AttackCost(Box<Effect>),
     /// `can't attack unless defending player controls Island`, `can't
     /// block unless ...`, `can't attack or block unless ...`.
     AttackUnless {

@@ -165,3 +165,75 @@ scenario "Temporal Firestorm kicked once phases out only one" {
   assert graveyard A contains "Serra Angel"
   assert graveyard A lacks "Hill Giant"
 }
+
+scenario "Leviathan attacks by sacrificing two Islands of the player's choice" {
+  battlefield A: "Leviathan", 3 "Island"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: decline "Leviathan"
+  turn 1 A: attack "Leviathan"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert graveyard A count 2
+  assert battlefield A contains "Island"
+}
+
+scenario "Leviathan can't attack with one Island" {
+  battlefield A: "Leviathan", "Island", "Mountain", "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  illegal turn 1 A: attack "Leviathan"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+}
+
+scenario "Leviathan untaps at upkeep by sacrificing two Islands" {
+  battlefield A: "Leviathan" tapped, 2 "Island"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  run_to turn 1 draw
+  assert untapped A "Leviathan"
+  assert graveyard A count 2
+}
+
+scenario "Leviathan stays tapped with one Island" {
+  battlefield A: "Leviathan" tapped, "Island"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  run_to turn 1 draw
+  assert tapped A "Leviathan"
+  assert graveyard A count 0
+}
+
+scenario "Floodtide Serpent attacks by returning an enchantment" {
+  battlefield A: "Floodtide Serpent", "Glorious Anthem"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: attack "Floodtide Serpent"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand A contains "Glorious Anthem"
+}
+
+scenario "Floodtide Serpent can't attack without an enchantment" {
+  battlefield A: "Floodtide Serpent", "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  illegal turn 1 A: attack "Floodtide Serpent"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Exalted Dragon sacrifices a land to attack" {
+  battlefield A: "Exalted Dragon", "Plains"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: attack "Exalted Dragon"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard A contains "Plains"
+}

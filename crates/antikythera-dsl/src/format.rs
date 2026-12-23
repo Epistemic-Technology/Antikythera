@@ -16405,6 +16405,17 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 let _ = writeln!(out, "{indent}enters with {what} if {}", static_cond(cond));
             }
         }
+        Ability::AttackCost(act) => {
+            let mut f = Fmt {
+                mentioned: Vec::new(),
+                groups: groups.to_vec(),
+            };
+            let _ = writeln!(
+                out,
+                "{indent}can't attack unless you {}",
+                f.effect(act, &[])
+            );
+        }
         Ability::AttackUnless {
             cond,
             attack,

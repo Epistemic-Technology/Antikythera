@@ -8199,6 +8199,19 @@ impl P {
                 if !negated {
                     self.expect_word("unless")?;
                 }
+                // `can't attack unless you sacrifice 2 Island chosen`: a
+                // cost, not a condition.
+                if attack
+                    && !block
+                    && !negated
+                    && self.at_word("you")
+                    && matches!(self.word_at(1).as_deref(), Some("sacrifice" | "return"))
+                {
+                    self.pos += 1;
+                    let act = self.clause()?;
+                    self.end_stmt()?;
+                    return Ok(Ability::AttackCost(Box::new(act)));
+                }
                 let cond = self.static_cond()?;
                 self.end_stmt()?;
                 Ok(Ability::AttackUnless {

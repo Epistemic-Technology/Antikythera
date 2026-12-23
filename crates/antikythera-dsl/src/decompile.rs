@@ -5529,6 +5529,10 @@ impl Decompiler<'_> {
                 kind: *kind,
                 cond: condition.map(|c| self.static_cond(self.pool.condition(c))),
             },
+            AbilityDef::AttackCost(acts) => Ability::AttackCost(Box::new(
+                acts.first()
+                    .map_or(Effect::ExileAllGraveyards, |e| self.effect(e)),
+            )),
             AbilityDef::AttackUnless {
                 condition,
                 attack,

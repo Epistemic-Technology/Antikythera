@@ -48150,6 +48150,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 _ => "block",
             }
         ),
+        // "This creature can't attack unless you sacrifice two Islands.
+        // (This cost is paid as attackers are declared.)"
+        Ability::AttackCost(act) => {
+            let mut ctx = Ctx::new(card, lookup, &[]);
+            let act = clause(act, &mut ctx).text;
+            format!(
+                "{} can't attack unless you {act}. (This cost is paid as attackers are declared.)",
+                capitalize(&this_ref(card))
+            )
+        }
         Ability::AttackUnless { .. } if only_attacks_alone(a) => {
             format!("{} can only attack alone.", capitalize(&this_ref(card)))
         }

@@ -4921,7 +4921,7 @@ impl GameState {
 
     /// Whether the controller can do `e` now, for `Effect::OneOf`: a
     /// choice needs something to choose; anything else can be done.
-    fn can_do(&self, ctx: &EffectCtx, e: &Effect) -> bool {
+    pub(super) fn can_do(&self, ctx: &EffectCtx, e: &Effect) -> bool {
         match e {
             // "pay life equal to its power": only with that much life (CR
             // 119.4).
