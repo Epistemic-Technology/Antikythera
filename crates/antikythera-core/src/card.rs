@@ -2119,6 +2119,11 @@ pub struct StatusQuals {
     /// a permanent of this subtype is attached to it (CR 301.5, 303.4).
     #[serde(default)]
     pub attached_sub: Option<Subtype>,
+    /// With `attached_sub`, that permanent is legendary too: "a creature
+    /// you control with a legendary Equipment attached to it" (Kassandra,
+    /// Eagle Bearer).
+    #[serde(default)]
+    pub attached_legendary: bool,
     /// "If that creature was cast for its warp cost" (Full Bore, CR
     /// 702.185): a permanent that was a spell cast for its warp cost.
     /// Judged only by a check of a target (`Effect::IfTarget`); elsewhere
@@ -2143,6 +2148,11 @@ pub struct StatusQuals {
     /// cast, spree's too).
     #[serde(default)]
     pub modal: bool,
+    /// "a land or double-faced card" (Overgrown Pest, CR 712.1): a
+    /// nonmodal or modal double-faced card, or a meld card. Judged on the
+    /// card (`GameState::card_quals_ok`).
+    #[serde(default)]
+    pub double_faced: bool,
     /// "target spell that's the second spell cast this turn" (Second
     /// Guess): a spell on the stack that is the `n`th spell any player
     /// cast this turn (`GameState::cast_this_turn`, CR 601.2i).
@@ -2579,6 +2589,7 @@ impl StatusQuals {
             || self.controller_combat_damaged
             || self.prepared_spell
             || self.modal
+            || self.double_faced
             || self.nth_cast_this_turn.is_some()
             || self.not_cast
             || self.not_cast_from_hand
@@ -3283,6 +3294,11 @@ pub enum PtValue {
     Unchanged,
     /// The object's mana value (CR 202.3).
     ManaValue,
+    /// The number of counters of this kind on the object ("power and
+    /// toughness each equal to the number of loyalty counters on it",
+    /// Spark Rupture): read as the layers apply, so it follows the
+    /// counters (a change of counters bumps the characteristics cache).
+    Counters(CounterKind),
 }
 
 /// One part of a continuous effect. Each part applies in exactly one layer.
@@ -8178,6 +8194,11 @@ pub enum Effect {
         to: Recipient,
         #[serde(default = "Num::one")]
         count: Num,
+        /// "Put a +1/+1 counter and a counter from among flying, first
+        /// strike, lifelink, or vigilance on it." (Elspeth Resplendent): a
+        /// +1/+1 counter too, put with the chosen one.
+        #[serde(default)]
+        plus_one: bool,
     },
     /// "For as long as Lwaxana Troi remains tapped, if a triggered ability
     /// of that creature triggers, that ability triggers an additional
@@ -10450,6 +10471,12 @@ pub enum Effect {
         /// with `.1` +1/+1 counters (CR 122.6).
         #[serde(default)]
         onto_counters: Option<(u8, u32)>,
+        /// "You may put a permanent card ... onto the battlefield with a
+        /// shield counter on it." (Elspeth Resplendent): a card taken
+        /// onto the battlefield enters with one counter of this kind (CR
+        /// 122.6).
+        #[serde(default)]
+        onto_counter: Option<CounterKind>,
         /// "You may put a land card from among them onto the battlefield
         /// tapped. If you don't, put a card from among them into your
         /// hand." (Planar Genesis): with nothing taken, one card of any

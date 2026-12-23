@@ -2613,6 +2613,11 @@ pub struct Filter {
     /// printed "a creature with the greatest power among creatures on the
     /// battlefield" in `you control` (Primal Empathy). Wording only.
     pub greatest_on_battlefield: bool,
+    /// `with greatest mana value of all bare`: `status.greatest_all`
+    /// printed "with the greatest mana value" alone, every controller's
+    /// matching permanents compared ("Each creature with the greatest
+    /// mana value has ...", Favor of the Mighty). Wording only.
+    pub greatest_bare: bool,
     /// `controller of target creature controls`: the filter declared the
     /// creature target, printed "that creature's controller controls"
     /// (Weight of Spires).
@@ -9644,6 +9649,11 @@ pub enum Effect {
         kinds: Vec<CounterKind>,
         to: Recipient,
         count: Num,
+        /// `put plus choice flying, first strike, lifelink, vigilance
+        /// counter on it`: "Put a +1/+1 counter and a counter from among
+        /// flying, first strike, lifelink, or vigilance on it." (Elspeth
+        /// Resplendent).
+        plus_one: bool,
     },
     RandomCounterKind {
         kinds: Vec<CounterKind>,
@@ -12403,6 +12413,9 @@ pub enum Effect {
         /// card has mana value 3 or less, it enters with three additional
         /// +1/+1 counters on it." (Turntimber Symbiosis).
         onto_counters: Option<(u8, u32)>,
+        /// `onto battlefield with shield counter`: "onto the battlefield
+        /// with a shield counter on it" (Elspeth Resplendent).
+        onto_counter: Option<CounterKind>,
         /// `onto battlefield tapped else hand`: "If you don't, put a card
         /// from among them into your hand." (Planar Genesis).
         else_hand: bool,

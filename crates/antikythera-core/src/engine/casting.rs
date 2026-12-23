@@ -24762,7 +24762,12 @@ impl GameState {
                 }
             }
             // Invoke the Ancients: one choice for each permanent.
-            Effect::ChosenCounterKind { kinds, to, count } => {
+            Effect::ChosenCounterKind {
+                kinds,
+                to,
+                count,
+                plus_one,
+            } => {
                 let n = self.eval_num(*count, ctx);
                 let def = self
                     .objects
@@ -24791,6 +24796,11 @@ impl GameState {
                         ),
                         _ => 0,
                     };
+                    // "Put a +1/+1 counter and a counter from among ..."
+                    // (Elspeth Resplendent): both after the choice.
+                    if *plus_one {
+                        self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
+                    }
                     if let Some(k) = kinds.get(i) {
                         self.add_counters(id, *k, n);
                     }
@@ -34394,6 +34404,7 @@ impl GameState {
                 rest_hand,
                 rest_exile,
                 onto_counters,
+                onto_counter,
                 else_hand,
                 exile,
                 cast,
@@ -34451,21 +34462,32 @@ impl GameState {
                         .map(|b| self.eval_num(b.n, ctx))
                 };
                 let (bound, bound_also) = (bound_of(filter), bound_of(also));
+                // "land and/or legendary permanent cards with mana value X
+                // or less" (Kamahl's Druidic Vow): X filled in each
+                // alternative too.
+                fn any_x(f: &crate::card::ObjFilter) -> bool {
+                    f.status.mana_value_x || f.or.as_deref().is_some_and(any_x)
+                }
+                fn fill_mv_x(g: &mut crate::card::ObjFilter, x: usize) {
+                    if g.status.mana_value_x {
+                        g.status.mana_value_x = false;
+                        g.mana_value = g.mana_value.map(|(cmp, n)| {
+                            (cmp, u8::try_from(x).unwrap_or(u8::MAX).saturating_add(n))
+                        });
+                    }
+                    if let Some(alt) = g.or.as_deref_mut() {
+                        fill_mv_x(alt, x);
+                    }
+                }
                 let fill_x = |f: Option<&crate::card::ObjFilter>, bound: Option<u32>| {
-                    f.filter(|f| f.status.mana_value_x || bound.is_some())
-                        .map(|f| {
-                            let mut g = f.clone();
-                            if g.status.mana_value_x {
-                                g.status.mana_value_x = false;
-                                g.mana_value = g.mana_value.map(|(cmp, n)| {
-                                    (cmp, u8::try_from(x).unwrap_or(u8::MAX).saturating_add(n))
-                                });
-                            }
-                            if let Some(v) = bound {
-                                GameState::fill_bound(&mut g, v);
-                            }
-                            g
-                        })
+                    f.filter(|f| any_x(f) || bound.is_some()).map(|f| {
+                        let mut g = f.clone();
+                        fill_mv_x(&mut g, x);
+                        if let Some(v) = bound {
+                            GameState::fill_bound(&mut g, v);
+                        }
+                        g
+                    })
                 };
                 let filled = fill_x(filter.as_ref(), bound).map(Some);
                 let filled_also = fill_x(also.as_ref(), bound_also).map(Some);
@@ -34653,7 +34675,10 @@ impl GameState {
                         // (CR 122.6).
                         let counters = onto_counters
                             .filter(|(m, _)| self.mana_value(&self.objects[*id]) <= u32::from(*m))
-                            .map(|(_, n)| (CounterKind::PlusOnePlusOne, n));
+                            .map(|(_, n)| (CounterKind::PlusOnePlusOne, n))
+                            // "with a shield counter on it" (Elspeth
+                            // Resplendent).
+                            .or(onto_counter.map(|k| (k, 1)));
                         let new = self.put_onto_battlefield_with(
                             *id,
                             p,

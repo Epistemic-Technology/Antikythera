@@ -866,9 +866,10 @@ open faults are in `KNOWN-ISSUES.md`.
   lasts for this combat, and a sentence whose clauses each carry their own
   duration. Cards: Sizzling Soloist.
 - **Conditional or new-count characteristic-defining power and toughness.**
-  [2] New counts such as loyalty counters ("as long as attacking" switching
-  the count exists). Cards: Gutter Grime; Spark Rupture (count of loyalty
-  counters).
+  [1] New counts ("as long as attacking" switching the count exists; `base
+  <kind> counters` sets base power and toughness from the affected
+  permanent's own counters). Cards: Gutter Grime (the token's power and
+  toughness count the slime counters on the enchantment that made it).
 - **Statics that work only from the graveyard.** [2] Cards: Riftstone Portal;
   Brawn.
 - **Granted abilities that name the Aura or Equipment.** [2] An ability
@@ -903,10 +904,6 @@ open faults are in `KNOWN-ISSUES.md`.
   to their other colors. Cards: Painter's Servant.
 - **A count of one object's base power.** [1] Cards: Curie, Emergent
   Intelligence.
-- **The greatest mana value among all creatures.** [1] A static keyed to each
-  creature that has the greatest mana value on the battlefield; "with the
-  greatest mana value" in the static's subject may be a wording gap only.
-  Cards: Favor of the Mighty.
 - **Per-artifact equip {X}.** [1] Each artifact gains equip with X taken from
   that artifact. Cards: Bludgeon Brawl.
 - **Losing protection, shroud and ward.** [1] Cards: Shay Cormac.
@@ -1011,11 +1008,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Gollum, Scheming Guide; Timesifter; Nashi, Moon Sage's Scion (digging and
   using another player's library); Knowledge Exploitation; Denying Wind;
   Grinning Totem; Jester's Mask; Ransack; Ashnod's Cylix.
-- **Digs, reveals and impulses.** [7] *(wording)* Cards whose dig, reveal or
+- **Digs, reveals and impulses.** [5] *(wording)* Cards whose dig, reveal or
   impulse text renders differently from Oracle. Cards: Mirror-Mad Phantasm;
   Nashi, Moon Sage's Scion; Spell Queller (its owner casting
-  the exiled card); Quintorius, Loremaster; Kamahl's Druidic Vow; Elspeth
-  Resplendent; Goblin Charbelcher.
+  the exiled card); Quintorius, Loremaster; Goblin Charbelcher.
 - **A dig or search taking one card per kind, cards under several filters, or
   sending the found cards to several destinations.** [13] One card of each
   kind found, several differently-filtered cards (including cards "with
@@ -1037,12 +1033,8 @@ open faults are in `KNOWN-ISSUES.md`.
   more, those permanents are 4/4 creatures"); Eerie Ultimatum
   (untargeted, "different names"); Rescue from the Underworld (the creature
   sacrificed as a cost returned later along with the target).
-- **Dig take shapes.** [6] New shapes of what a dig takes from the cards
-  looked at or revealed, and where the rest go. Cards: Kamahl's Druidic Vow
-  (an "and/or" filter: `take any land with mana value X or less card or
-  legendary permanent with mana value X or less card` prints "land and/or
-  legendary cards with mana value X or less", the alternative's
-  "permanent" dropped by `card_filter_phrase`); Overgrown Pest (a double-faced filter); Eye of
+- **Dig take shapes.** [4] New shapes of what a dig takes from the cards
+  looked at or revealed, and where the rest go. Cards: Eye of
   Yawgmoth (the remaining cards exiled); Eivor, Wolf-Kissed ("You may put a
   Saga card and/or a land card from among them onto the battlefield": two
   milled-card puts printed as one); Birthing Ritual; Alrund, God of the Cosmos // Hakka, Whispering Raven
@@ -1068,12 +1060,11 @@ open faults are in `KNOWN-ISSUES.md`.
   player's graveyard` exile is; also needs `leaving exiles` on the land
   put this way, and "Praetor" as a search filter).
 - **Acting on every card with the same name, across hand, graveyard and
-  library.** [5] All cards with the same name as a revealed, chosen or exiled
+  library.** [4] All cards with the same name as a revealed, chosen or exiled
   card or a chosen permanent, and a search of a player's graveyard, hand and
   library for them. Cards: Legion's End; Moratorium
   Stone (every card and permanent with the same name exiled); Dichotomancy;
-  Clarion Ultimatum (per chosen permanent); Kassandra, Eagle Bearer (three
-  zones, a named card).
+  Clarion Ultimatum (per chosen permanent).
 - **Reveal-until per affected player or by another player, and riders on the
   found card or the rest.** [6] Who reveals, and what happens to the found
   card and the other revealed cards, in forms not yet expressible. Cards:
@@ -1311,8 +1302,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A conditional attack requirement on a whole declaration.** [1] A
   requirement that applies to the declaration of attackers as a whole, under a
   condition. Cards: War's Toll.
-- **"With a legendary Equipment attached".** [1] A filter on creatures by a
-  quality of the Equipment attached to them. Cards: Kassandra, Eagle Bearer.
 - **A joint subject "this and target Frog".** [1] One sentence whose subject
   is the source together with a target. Cards: Tatsunari, Toad Rider.
 - **An emblem's wording.** [1] *(wording)* The emblem's text does not render
@@ -1337,7 +1326,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Ideal (manifestation, on a manifested permanent); Bounty Board; Mathas,
   Fiend Seeker; Bounty Hunter; Staff of the Storyteller; The One Ring;
   Armageddon Clock; Lotus Blossom; Voodoo Doll.
-- **Counters of any kind moved, chosen, copied or counted by kind.** [16]
+- **Counters of any kind moved, chosen, copied or counted by kind.** [15]
   Moving a counter of any kind; a chosen kind; "the same number and kind";
   another counter of a kind already on the permanent or player; an effect that
   offers a choice among counter kinds to put; acting on each kind separately,
@@ -1349,7 +1338,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Contractual Safeguard (a chosen kind); The Caves of Androzani (a chosen
   kind); Bribe Taker (a chosen kind); Captain Marvel, Apex Avenger ("the same
   number and kind"); Goldberry, River-Daughter (moving a counter of any kind);
-  Exotic Pets ("for each kind of counter"); Elspeth Resplendent (a choice of kind to put); Animation Module
+  Exotic Pets ("for each kind of counter"); Animation Module
   (another counter of a kind already there); Aragorn, Company Leader; Storm of
   Forms (a count of kinds among permanents).
 - **Experience counters on players.** [8] Cards: Ezuri, Claw of Progress;
@@ -1450,7 +1439,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Flame.
 - **Seven land cards in hand.** [1] A flip condition revealing seven land
   cards from hand. Cards: Sasaya, Orochi Ascendant // Sasaya's Essence.
-- **A "double-faced card" filter.** [1] Cards: Overgrown Pest.
 - **"Each battle they protect".** [1] Cards: Joyful Stormsculptor.
 - **A granted cast ability.** [1] Cards: Monk Class.
 - **"Transforms into" triggers.** Cards: none named.
@@ -1642,7 +1630,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Soothsayer; Kang Prime; Doom's Time Platform; Suspended Sentence; Alaundo
   the Seer; Ertai's Meddling (delay counters); Uvilda, Dean of Perfection // Nassari, Dean of Expression;
   Cosima, God of the Voyage // The Omenkeel.
-- **Protection or hexproof from new qualities.** [6] "Protection from each
+- **Protection or hexproof from new qualities.** [5] "Protection from each
   color"; a chosen type; "this effect doesn't remove Auras" on a protection
   grant; corruption counters; hexproof from colors granted to
   the player and their permanents; protection from spells and permanents cast
@@ -1650,7 +1638,7 @@ open faults are in `KNOWN-ISSUES.md`.
   rulings let protection from another source still remove Spectra Ward,
   and protection is kept as keyword bits with no source, so `protection
   doesn't remove this` can't be widened to every Aura without that);
-  Favor of the Mighty ("from each color"); Riders of Gavony (a chosen type:
+  Riders of Gavony (a chosen type:
   `ProtectionFromChosenType` registers one ability for each of nine
   types, and there are hundreds of creature types, so it needs a
   per-object chosen-subtype protection slot in `Characteristics`); Geyadrone Dihada
@@ -1872,8 +1860,8 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Condition wordings.** [6] *(wording)* One condition each that the
   renderer does not print as Oracle does. Cards: Obscura Ascendancy ("if its mana value is equal to"); Lost Isle
   Calling (last-known verse counters); Invasion of Pyrulea // Gargantuan Slabhorn (a
-  double-faced card: the filter has no double-faced qualifier for a library
-  card); Colfenor's Urn (`if 3 cards exiled with this` prints "if there are
+  battle; `if top card of library is land or dfc card` may serve, `dfc`
+  being the double-faced qualifier); Colfenor's Urn (`if 3 cards exiled with this` prints "if there are
   three or more cards exiled with this artifact", Oracle "if three or more
   cards have been exiled with this artifact", and the rulings count every
   card exiled with it this game, not only those still in exile; also

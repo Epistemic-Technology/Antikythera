@@ -2853,6 +2853,7 @@ impl Fmt {
                 rest_hand,
                 rest_exile,
                 onto_counters,
+                onto_counter,
                 else_hand,
                 exile,
                 cast,
@@ -2976,6 +2977,9 @@ impl Fmt {
                     }
                     if *else_hand {
                         s.push_str(" else hand");
+                    }
+                    if let Some(k) = onto_counter {
+                        let _ = write!(s, " with {} counter", k.name());
                     }
                     if let Some((m, n)) = onto_counters {
                         let _ = write!(s, " counters {n} if mana value {m} or less");
@@ -3687,7 +3691,9 @@ impl Fmt {
             Effect::TriggerAgainWhileTapped { to } => {
                 format!("trigger again while tapped {}", self.recipient(*to, t))
             }
-            Effect::ChosenCounterKind { kinds, to, count } if *count != Num::N(1) => format!(
+            Effect::ChosenCounterKind {
+                kinds, to, count, ..
+            } if *count != Num::N(1) => format!(
                 "put either {} {} counters on {}",
                 num(*count),
                 kinds
@@ -3697,8 +3703,14 @@ impl Fmt {
                     .join(", "),
                 self.recipient(*to, t)
             ),
-            Effect::ChosenCounterKind { kinds, to, .. } => format!(
-                "put choice {} counter on {}",
+            Effect::ChosenCounterKind {
+                kinds,
+                to,
+                plus_one,
+                ..
+            } => format!(
+                "put {}choice {} counter on {}",
+                if *plus_one { "plus " } else { "" },
                 kinds
                     .iter()
                     .map(|k| k.name())
@@ -10027,6 +10039,9 @@ fn filter_one(f: &Filter) -> String {
     if f.status.modal {
         words.push("modal".to_string());
     }
+    if f.status.double_faced {
+        words.push("dfc".to_string());
+    }
     if let Some(cc) = f.color_count {
         words.push(if cc == antikythera_core::card::ColorCount::Colored {
             "colored".to_string()
@@ -10163,9 +10178,16 @@ fn filter_one(f: &Filter) -> String {
         if f.greatest_on_battlefield {
             words.push("on battlefield".to_string());
         }
+        if f.greatest_bare {
+            words.push("bare".to_string());
+        }
     }
     if let Some(s) = &f.attached_sub {
-        words.push(format!("with attached {s}"));
+        if f.status.attached_legendary {
+            words.push(format!("with attached legendary {s}"));
+        } else {
+            words.push(format!("with attached {s}"));
+        }
     }
     if let Some(e) = f.status.enchanted {
         words.push(
@@ -13427,6 +13449,10 @@ fn modification(m: &Mod) -> String {
             power: PtValue::Fixed(p),
             toughness: PtValue::Unchanged,
         } => format!("base power {p}"),
+        Mod::SetPt {
+            power: PtValue::Counters(k),
+            ..
+        } => format!("base {} counters", k.name()),
         Mod::SetPt { .. } => "base mv".to_string(),
         Mod::ModifyPt { power, toughness } => format!("{power:+}/{toughness:+}"),
         Mod::ModifyPtAdditional { power, toughness } => {

@@ -321,6 +321,37 @@ impl Work<'_> {
             g.status.on = None;
             return self.status_ok_working(&g, id, c);
         }
+        // "Each creature with the greatest mana value has protection from
+        // each color." (Favor of the Mighty): mana value isn't a layered
+        // characteristic (CR 202.3; a copy's comes from its definition),
+        // so it is compared among the permanents that match the rest of
+        // the filter by their working characteristics; ties all match.
+        if f.status.greatest == Some(crate::card::Stat::ManaValue) && f.or.is_none() {
+            let mut g = f.clone();
+            g.status.greatest = None;
+            g.status.greatest_all = false;
+            g.status.least = false;
+            g.who = None;
+            g.relation = crate::card::Relation::Any;
+            let mv = |x: ObjId| self.state.mana_value(&self.state.objects[x]);
+            let mine = mv(id);
+            let me = self.controller_of(id);
+            let beaten = self.ids.iter().any(|&x| {
+                x != id
+                    && self.on_battlefield(x)
+                    && (f.status.greatest_all || self.controller_of(x) == me)
+                    && self.get(x).is_some_and(|cx| {
+                        g.matches(x, self.controller_of(x), cx, None, None)
+                            && self.status_ok_working(&g, x, cx)
+                    })
+                    && if f.status.least {
+                        mv(x) < mine
+                    } else {
+                        mv(x) > mine
+                    }
+            });
+            return !beaten && self.status_ok_working(&g, id, c);
+        }
         let Some(alt) = &f.or else {
             return self.state.status_ok(f, id);
         };
@@ -3157,6 +3188,9 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             let v = |p: &PtValue, cur: i32| match p {
                 PtValue::Fixed(n) => *n,
                 PtValue::ManaValue => mv,
+                PtValue::Counters(k) => {
+                    i32::try_from(state.objects[id].counters(*k)).unwrap_or(i32::MAX)
+                }
                 PtValue::Unchanged => cur,
             };
             c.power = pt16(v(power, c.power()));

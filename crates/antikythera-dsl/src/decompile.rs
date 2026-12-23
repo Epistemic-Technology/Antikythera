@@ -709,6 +709,7 @@ impl Decompiler<'_> {
             basic_land_type: false,
             greatest_per_player: false,
             greatest_on_battlefield: false,
+            greatest_bare: false,
             creature_controller: false,
             its_controller: false,
             unchosen_wording: crate::ast::UnchosenWording::Other,
@@ -2080,10 +2081,16 @@ impl Decompiler<'_> {
             },
             CoreEffect::AddOrRemoveEachKind { to } => Effect::AddOrRemoveEachKind { to: r(*to) },
             CoreEffect::SacrificeInOrder { types, .. } => Effect::SacrificeInOrder(types.clone()),
-            CoreEffect::ChosenCounterKind { kinds, to, count } => Effect::ChosenCounterKind {
+            CoreEffect::ChosenCounterKind {
+                kinds,
+                to,
+                count,
+                plus_one,
+            } => Effect::ChosenCounterKind {
                 kinds: kinds.clone(),
                 to: r(*to),
                 count: *count,
+                plus_one: *plus_one,
             },
             CoreEffect::RandomCounterKind { kinds, to } => Effect::RandomCounterKind {
                 kinds: kinds.clone(),
@@ -4076,6 +4083,7 @@ impl Decompiler<'_> {
                 rest_hand,
                 rest_exile,
                 onto_counters,
+                onto_counter,
                 else_hand,
                 exile,
                 cast,
@@ -4094,6 +4102,7 @@ impl Decompiler<'_> {
                 rest_hand: *rest_hand,
                 rest_exile: *rest_exile,
                 onto_counters: *onto_counters,
+                onto_counter: *onto_counter,
                 else_hand: *else_hand,
                 exile: *exile,
                 cast: *cast,

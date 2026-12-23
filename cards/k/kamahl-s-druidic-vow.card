@@ -1,0 +1,6 @@
+card "Kamahl's Druidic Vow" {
+  oracle_id 7d012731-f921-47bf-a2da-ce494650cd4f
+  cost {X}{G}{G}
+  type Legendary Sorcery
+  spell: dig X take any land with mana value X or less card or legendary noninstant nonsorcery permanent with mana value X or less card may onto battlefield rest graveyard
+}

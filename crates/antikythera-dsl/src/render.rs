@@ -5813,6 +5813,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.modal {
         words.push("modal".to_string());
     }
+    if f.status.double_faced {
+        words.push("double-faced".to_string());
+    }
     // "Whenever you cast a kicked spell" (CR 702.33d).
     if f.status.kicked {
         words.push("kicked".to_string());
@@ -6478,6 +6481,11 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     // "another creature with a Communicator attached to it" (Combadge).
     if let Some(sub) = &f.attached_sub {
+        let sub = if f.status.attached_legendary {
+            format!("legendary {sub}")
+        } else {
+            sub.clone()
+        };
         let _ = write!(
             s,
             " with {} {sub} attached to {}",
@@ -6858,6 +6866,9 @@ fn greatest_phrase(f: &Filter, stat: antikythera_core::card::Stat) -> String {
         // Scales): among every such permanent, ties all match.
         if f.status.least {
             return format!("with the lowest {what}");
+        }
+        if f.greatest_bare {
+            return format!("with the greatest {what}");
         }
         return format!("with the greatest {what} among {group} on the battlefield");
     }
@@ -16683,6 +16694,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             rest_hand,
             rest_exile,
             onto_counters,
+            onto_counter,
             else_hand,
             exile,
             cast,
@@ -17243,7 +17255,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ));
             }
             if let Some(tapped) = onto {
-                let field = if *tapped {
+                let with_counter;
+                let field = if let Some(k) = onto_counter {
+                    // "onto the battlefield with a shield counter on it"
+                    // (Elspeth Resplendent).
+                    with_counter = format!(
+                        "onto the battlefield{} with {} counter on it",
+                        if *tapped { " tapped" } else { "" },
+                        with_article(counter_name(*k))
+                    );
+                    with_counter.as_str()
+                } else if *tapped {
                     "onto the battlefield tapped"
                 } else {
                     "onto the battlefield"
@@ -19174,7 +19196,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "If that artifact had counters on it, put that many +1/+1
         // counters or charge counters on an artifact you control."
         // (Dismantle).
-        Effect::ChosenCounterKind { kinds, to, count } if *count != Num::N(1) => {
+        Effect::ChosenCounterKind {
+                kinds, to, count, ..
+            } if *count != Num::N(1) => {
             let o = ctx.obj(*to);
             let had = match count {
                 Num::Count(i) => ctx.card.counts.get(usize::from(*i)).and_then(|c| match c.expr {
@@ -19206,6 +19230,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 None => Clause::imperative(format!("put {items} on {o}")),
             }
+        }
+        Effect::ChosenCounterKind {
+            kinds,
+            to,
+            plus_one: true,
+            ..
+        } => {
+            // "Put a +1/+1 counter and a counter from among flying, first
+            // strike, lifelink, or vigilance on it." (Elspeth Resplendent).
+            let names: Vec<String> = kinds.iter().map(|k| counter_name(*k).to_string()).collect();
+            Clause::imperative(format!(
+                "put a +1/+1 counter and a counter from among {} on {}",
+                or_list(&names),
+                ctx.obj(*to)
+            ))
         }
         Effect::ChosenCounterKind { kinds, to, .. } => {
             let names: Vec<String> = kinds
@@ -39158,6 +39197,14 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
             power: PtValue::Fixed(p),
             toughness: PtValue::Unchanged,
         } => format!("{} base power {p}", v("has", "have")),
+        Mod::SetPt {
+            power: PtValue::Counters(k),
+            ..
+        } => format!(
+            "{} base power and base toughness each equal to the number of {} counters on it",
+            v("has", "have"),
+            counter_name(*k)
+        ),
         Mod::SetPt { .. } => format!(
             "{} base power and base toughness each equal to its mana value",
             v("has", "have")
@@ -40662,12 +40709,13 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         if let (Mod::SetTypes(_), Mod::SetPt { .. }) = (&mods[i], &mods[i + 1])
             && !plural_form
             && parts[i].starts_with("is ")
-            && parts[i + 1].ends_with(" base power and base toughness each equal to its mana value")
+            && let Some(each) = parts[i + 1]
+                .split_once(" base power and base toughness each equal to ")
+                .map(|(_, e)| e.to_string())
         {
-            parts[i] = format!(
-                "{} with power and toughness each equal to its mana value",
-                parts[i]
-            );
+            // "... is a creature with power and toughness each equal to
+            // the number of loyalty counters on it." (Spark Rupture).
+            parts[i] = format!("{} with power and toughness each equal to {each}", parts[i]);
             parts[i + 1] = "\u{2}".to_string();
         }
     }

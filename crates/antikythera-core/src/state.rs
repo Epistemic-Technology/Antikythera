@@ -7991,6 +7991,12 @@ impl GameState {
                     > 0
             })
             && (!q.adventure || def.layout == crate::card::Layout::Adventure)
+            && (!q.double_faced
+                || matches!(
+                    def.layout,
+                    crate::card::Layout::Transform | crate::card::Layout::ModalDfc
+                )
+                || def.flags().has_meld())
             && (!q.has_warp || def.warp.is_some())
             && (!q.has_kicker
                 || def.kicker.is_some()
@@ -8160,6 +8166,7 @@ impl GameState {
         if (q.x_in_cost
             || q.cost_symbol.is_some()
             || q.adventure
+            || q.double_faced
             || q.has_warp
             || q.has_flashback
             || q.has_kicker
@@ -8231,7 +8238,11 @@ impl GameState {
             && !(o.zone == Zone::Battlefield
                 && self.battlefield.iter().any(|a| {
                     self.objects[*a].attached_to == Some(id)
-                        && self.characteristics(*a).is_some_and(|c| c.has_subtype(sub))
+                        && self.characteristics(*a).is_some_and(|c| {
+                            c.has_subtype(sub)
+                                && (!q.attached_legendary
+                                    || c.supertypes.contains(crate::card::Supertype::Legendary))
+                        })
                 }))
         {
             return false;

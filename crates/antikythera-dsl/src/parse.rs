@@ -15462,7 +15462,11 @@ impl P {
         }
         // `put choice reach, vigilance, trample counter on them` (Invoke
         // the Ancients): one of the kinds, the controller's choice.
-        if self.eat_words(&["put", "choice"]) {
+        // `put plus choice ...`: a +1/+1 counter too (Elspeth
+        // Resplendent).
+        let plus_one = self.at_words(&["put", "plus", "choice"]);
+        if plus_one || self.at_words(&["put", "choice"]) {
+            self.pos += if plus_one { 3 } else { 2 };
             let mut kinds = Vec::new();
             loop {
                 let k = if let Some(Tok::Pt {
@@ -15507,6 +15511,7 @@ impl P {
                 kinds,
                 to,
                 count: Num::N(1),
+                plus_one,
             });
         }
         // `each player sacrifices in chosen order artifact, creature, land`
@@ -15608,7 +15613,12 @@ impl P {
             } else {
                 self.recipient()?
             };
-            return Ok(Effect::ChosenCounterKind { kinds, to, count });
+            return Ok(Effect::ChosenCounterKind {
+                kinds,
+                to,
+                count,
+                plus_one: false,
+            });
         }
         // `add or remove counter of each kind on target permanent` (Quarry
         // Hauler).
@@ -25408,6 +25418,13 @@ impl P {
                 // `else hand`: "If you don't, put a card from among them into
                 // your hand." (Planar Genesis).
                 let else_hand = onto.is_some() && self.eat_words(&["else", "hand"]);
+                // `with shield counter`: "onto the battlefield with a
+                // shield counter on it" (Elspeth Resplendent).
+                let onto_counter = if onto.is_some() && self.eat_word("with") {
+                    Some(self.counter_kind()?)
+                } else {
+                    None
+                };
                 let onto_counters = if onto.is_some() && self.eat_word("counters") {
                     let n = self.number()?;
                     self.expect_words(&["if", "mana", "value"])?;
@@ -25564,6 +25581,7 @@ impl P {
                     rest_hand,
                     rest_exile,
                     onto_counters,
+                    onto_counter,
                     else_hand,
                     exile,
                     cast,
@@ -33989,6 +34007,9 @@ impl P {
                         && f.attached_sub.is_none() =>
                 {
                     self.pos += 2;
+                    // `with attached legendary Equipment` (Kassandra, Eagle
+                    // Bearer).
+                    f.status.attached_legendary = self.eat_word("legendary");
                     f.attached_sub = Some(self.word()?);
                 }
                 // "with a morph ability" (CR 702.37).
@@ -34587,6 +34608,10 @@ impl P {
                     // `of all on battlefield` (Primal Empathy): wording.
                     f.greatest_on_battlefield =
                         f.status.greatest_all && self.eat_words(&["on", "battlefield"]);
+                    // `of all bare` (Favor of the Mighty): wording.
+                    f.greatest_bare = f.status.greatest_all
+                        && !f.greatest_on_battlefield
+                        && self.eat_word("bare");
                 }
                 // "creature and/or Vehicle cards with different powers".
                 "with" if self.at_words(&["with", "different", "powers"]) => {
@@ -34812,6 +34837,12 @@ impl P {
                 // "Whenever you cast a modal spell" (CR 700.2).
                 "modal" if !f.status.modal => {
                     f.status.modal = true;
+                    self.pos += 1;
+                }
+                // `land or dfc card`: "a land or double-faced card"
+                // (Overgrown Pest, CR 712.1).
+                "dfc" if !f.status.double_faced => {
+                    f.status.double_faced = true;
                     self.pos += 1;
                 }
                 // CR 903.3: "commander creatures you own", "a commander".
@@ -41462,6 +41493,18 @@ impl P {
                         power: PtValue::ManaValue,
                         toughness: PtValue::ManaValue,
                     });
+                }
+                // `base loyalty counters`: "power and toughness each equal
+                // to the number of loyalty counters on it" (Spark Rupture).
+                if self.word_at(1).as_deref() == Some("counters") {
+                    let at = self.pos;
+                    if let Ok(k) = self.counter_kind() {
+                        return Ok(Mod::SetPt {
+                            power: PtValue::Counters(k),
+                            toughness: PtValue::Counters(k),
+                        });
+                    }
+                    self.pos = at;
                 }
                 // `base X your life`, `base each count creature you
                 // control` (CR 613.4b: set from a count).

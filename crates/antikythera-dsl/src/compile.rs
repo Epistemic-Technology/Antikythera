@@ -6869,7 +6869,12 @@ impl Compiler<'_> {
                 count: Num::N(antikythera_core::card::REMOVE_ALL),
                 to: r(*to),
             }),
-            Effect::ChosenCounterKind { kinds, to, count } => {
+            Effect::ChosenCounterKind {
+                kinds,
+                to,
+                count,
+                plus_one,
+            } => {
                 // "on an artifact you control": chosen as it resolves.
                 if let Recipient::ChosenOne(i) = to {
                     let f = self.card.groups[usize::from(*i)].clone();
@@ -6883,6 +6888,7 @@ impl Compiler<'_> {
                     kinds: kinds.clone(),
                     to: r(*to),
                     count: *count,
+                    plus_one: *plus_one,
                 });
             }
             Effect::RandomCounterKind { kinds, to } => {
@@ -11134,6 +11140,7 @@ impl Compiler<'_> {
                 rest_hand,
                 rest_exile,
                 onto_counters,
+                onto_counter,
                 else_hand,
                 exile,
                 cast,
@@ -11180,6 +11187,7 @@ impl Compiler<'_> {
                     rest_hand: *rest_hand,
                     rest_exile: *rest_exile,
                     onto_counters: *onto_counters,
+                    onto_counter: *onto_counter,
                     else_hand: *else_hand,
                     exile: *exile,
                     cast: *cast,
@@ -13880,11 +13888,18 @@ impl Compiler<'_> {
                 condition,
                 ..
             } => {
-                // "Each creature with the greatest mana value has ..."
-                // (Favor of the Mighty): the layers would judge the
-                // comparison by the characteristics they are computing
-                // (unbounded recursion), so the form is refused.
-                if filter.status.greatest.is_some() {
+                // "Each creature with the greatest power has ...": the
+                // layers would judge the comparison by the characteristics
+                // they are computing (unbounded recursion), so the form is
+                // refused. Mana value isn't layered: "Each creature with
+                // the greatest mana value" (Favor of the Mighty) is judged
+                // by the layers (`Work::status_ok_working`).
+                if filter
+                    .status
+                    .greatest
+                    .is_some_and(|s| s != antikythera_core::card::Stat::ManaValue)
+                    || (filter.status.greatest.is_some() && filter.or.is_some())
+                {
                     return self.err(
                         "a static ability's subject can't compare with `with greatest`".to_string(),
                     );

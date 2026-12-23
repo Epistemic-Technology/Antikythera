@@ -1,0 +1,6 @@
+card "Favor of the Mighty" {
+  oracle_id f2ad82e6-4669-4d87-bea3-f2ac6ebe5ba9
+  cost {1}{W}
+  type Kindred Enchantment — Giant
+  static each creature with greatest mana value of all bare: has protection from white, protection from blue, protection from black, protection from red, protection from green
+}
