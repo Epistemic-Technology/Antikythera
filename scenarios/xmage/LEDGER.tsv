@@ -7103,7 +7103,7 @@ uncovered	cards/triggers/TriggersOnlyOnceTest.java	TriggersOnlyOnceTest.testTrig
 uncovered	cards/triggers/TuvasaTheSunlitTest.java	TuvasaTheSunlitTest.testWithStriveSpell	uncovered card: Tuvasa the Sunlit
 pass	cards/triggers/UlamogTheInfiniteGyreTest.java	UlamogTheInfiniteGyreTest.testDisabledEffectOnChangeZone	
 pass	cards/triggers/UlamogTheInfiniteGyreTest.java	UlamogTheInfiniteGyreTest.testControlledByOtherPlayer	
-known-issue	cards/triggers/UlamogTheInfiniteGyreTest.java	UlamogTheInfiniteGyreTest.testFaceDownToGraveyard	A face-down permanent's "put into a graveyard from anywhere" doesn't trigger (ran: cards in A's Graveyard is 2, expected 0)
+pass	cards/triggers/UlamogTheInfiniteGyreTest.java	UlamogTheInfiniteGyreTest.testFaceDownToGraveyard	
 pass	cards/triggers/WoodlandChampionTest.java	WoodlandChampionTest.test_TriggerOnTwoTokens	
 uncovered	cards/triggers/WorldgorgerDragonTest.java	WorldgorgerDragonTest.testDisabledEffectOnChangeZone	uncovered card: Worldgorger Dragon
 uncovered	cards/triggers/WorldgorgerDragonTest.java	WorldgorgerDragonTest.testWithAnimateDead	uncovered card: Worldgorger Dragon; uncovered card: Animate Dead; expression: 20

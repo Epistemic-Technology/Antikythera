@@ -342,7 +342,10 @@ impl GameState {
             self.to_hand_triggers(new, def, &mut fired);
         }
         // "When Purity is put into a graveyard from anywhere": the card,
-        // now in the graveyard, sees its own arrival (CR 603.6a).
+        // now in the graveyard, sees its own arrival (CR 603.6a). It isn't
+        // a leaves-the-battlefield ability (CR 603.6c): the card as it is
+        // in the graveyard, face up, not the face-down permanent the
+        // event names.
         if let Event::ZoneChange {
             new,
             def,
@@ -350,9 +353,11 @@ impl GameState {
             to: Zone::Graveyard,
             ..
         } = *event
-            && self.pool.get(def).has_triggers()
         {
-            self.to_graveyard_triggers(new, def, from, &mut fired);
+            let def = self.objects.get(new).map_or(def, |o| o.def);
+            if self.pool.get(def).has_triggers() {
+                self.to_graveyard_triggers(new, def, from, &mut fired);
+            }
         }
 
         if matches!(event, Event::Cast { .. }) {
@@ -1499,6 +1504,12 @@ impl GameState {
             if self.pool.get(*def).has_triggers()
                 || self.pool.get(*def).flags().grants_triggers())
             || matches!(event, Event::Cast { def, .. } if self.pool.get(*def).may_watch(event))
+            // A face-down permanent put into a graveyard is its card there
+            // ("When Kozilek is put into a graveyard from anywhere", CR
+            // 603.6c).
+            || matches!(event, Event::ZoneChange { new, def, to: Zone::Graveyard, .. }
+                if self.pool.is_face_down(*def)
+                    && self.objects.get(*new).is_some_and(|o| self.pool.get(o.def).has_triggers()))
     }
 
     /// Permanents whose abilities see `event`, with the characteristics they

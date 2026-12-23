@@ -23,7 +23,6 @@ WizardsStaffTest.testWizard	engine	Printed and granted prowess trigger as one
 WizardsStaffTest.testTwoWizards	engine	Printed and granted prowess trigger as one
 VraskaTheSilencerTest.test_CorrectTypes	engine	Vraska, the Silencer's returned card enters as a creature
 IrmaPartTimeMutantTest.testCopySynthInfiltratorCopyingCreature	engine	A copy of a copy drops the first copy's exceptions
-UlamogTheInfiniteGyreTest.testFaceDownToGraveyard	engine	A face-down permanent's "put into a graveyard from anywhere" doesn't trigger
 SearchNameExileTests.testSearchAndExileSplitSpell	engine	same-name filters compare definitions (a split card's halves)
 RoomCardTest.testNameMatchOnStack	engine	same-name filters compare definitions (a split card's halves)
 MetallicMiminTest.testMetallicMimicBramblewoodParagon	engine	an as-enters choice isn't seen by other replacements of the same entry (Metallic Mimic)
