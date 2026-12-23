@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 165 |
+| 2. Wrong in a specific interaction | 164 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -225,10 +225,6 @@ touch the most played cards come first.
   grants, not at grants that left with it: Vampiric Sliver dying together with
   a creature another Sliver damaged gives no counter. Two Expedition Diviners
   dying together work. `scenarios/unconfirmed/triggers-open.scn`.
-- **A trigger granted by a static whose condition leaves in the same event is
-  missed.** CR 603.10a: sacrificing your only Cleric to Relic Vial's own
-  ability should still trigger the drain (its ruling); the card is drawn but
-  no life is lost or gained. `scenarios/unconfirmed/triggers-open.scn`.
 - **Which instructions are one event is judged by their kind, not by the
   card's wording.** Two instructions in a row that both create tokens, both
   exile or both return cards to hand are one event for "one or more" triggers,

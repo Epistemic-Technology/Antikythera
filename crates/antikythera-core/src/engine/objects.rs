@@ -563,6 +563,16 @@ impl GameState {
         } else {
             to
         };
+        // CR 603.10a: a permanent leaving alone is looked back at too,
+        // with the battlefield as it was, when a static may have granted a
+        // triggered ability on a condition the leaving permanent met
+        // (sacrificing the only Cleric to Relic Vial still drains).
+        let look = self.trigger_grant_sources > 0
+            && self.lookback.is_none()
+            && self.objects[id].zone == Zone::Battlefield;
+        if look {
+            self.lookback = Some(self.snapshot_battlefield());
+        }
         let characteristics = self
             .characteristics(id)
             .expect("moving an object that exists");
@@ -1352,6 +1362,9 @@ impl GameState {
             from: old.zone,
             to,
         });
+        if look {
+            self.lookback = None;
+        }
         self.merged_leaving = false;
         // A permanent that can't have counters put on it enters with none
         // (Tatterkite returned by undying; Solemnity).
