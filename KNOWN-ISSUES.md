@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 127 |
+| 2. Wrong in a specific interaction | 126 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -491,9 +491,6 @@ touch the most played cards come first.
 - **Salt Vampire's look at the hand is logged as a reveal.** Every "look at
   target player's hand" is modelled as `reveal_hand`, so the fix is a look
   that only the looking player learns from, for all of them.
-- **Calix, Destiny's Hand links its exiled card to the enchantment.** The
-  exile until a second target leaves links the card to the enchantment, which
-  CR 607.2a would not, so "exiled with" relations on that enchantment see it.
 
 ### Combat
 

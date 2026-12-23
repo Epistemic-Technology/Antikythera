@@ -9164,6 +9164,7 @@ impl GameState {
                         chosen: false,
                         turn: self.turn_number,
                         on_return: None,
+                        host: None,
                     });
                 }
             }
@@ -16510,6 +16511,7 @@ impl GameState {
                     chosen: false,
                     turn: self.turn_number,
                     on_return: None,
+                    host: None,
                 });
             }
         }
@@ -31683,10 +31685,20 @@ impl GameState {
                     if let Some(id) = on_battlefield(self, t) {
                         let new = self.move_object(id, Zone::Exile, true);
                         ctx.created = Some(new);
+                        // Exiled with the ability's source (CR 607.2a),
+                        // returning as the host leaves.
                         if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
-                            self.link_exile(h, new, true);
-                            for c in self.merged_siblings(&[], new) {
-                                self.link_exile(h, c, true);
+                            let mut cards = self.merged_siblings(&[], new);
+                            cards.push(new);
+                            for c in cards {
+                                self.link_exile(ctx.source, c, false);
+                                if let Some(l) = self
+                                    .linked_exiles
+                                    .iter_mut()
+                                    .find(|l| l.source == ctx.source && l.card == c)
+                                {
+                                    l.host = Some(h);
+                                }
                             }
                         }
                     }

@@ -2405,6 +2405,11 @@ pub struct LinkedExile {
     /// and the source's definition, triggering as the card returns
     /// under that player's control.
     pub on_return: Option<(AbilityId, PlayerId, CardRef)>,
+    /// Exiled until this other permanent leaves the battlefield ("until
+    /// target enchantment you control leaves the battlefield", Calix,
+    /// Destiny's Hand; CR 610.3): it returns as that one leaves, and is
+    /// exiled with `source`, not with it (CR 607.2a).
+    pub host: Option<ObjId>,
 }
 
 impl Moved {

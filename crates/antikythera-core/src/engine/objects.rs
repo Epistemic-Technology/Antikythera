@@ -1543,6 +1543,7 @@ impl GameState {
                 chosen: false,
                 turn: self.turn_number,
                 on_return: None,
+                host: None,
             });
             // A static reading the cards exiled with its source (Mirror
             // Golem's protection, Urborg Scavengers' keywords): the link
@@ -1821,7 +1822,7 @@ impl GameState {
         type Back = (ObjId, bool, Option<(AbilityId, PlayerId, CardRef)>);
         let mut back: SmallVec<[Back; 2]> = SmallVec::new();
         self.linked_exiles.retain(|l| {
-            let mine = l.until && l.source == left;
+            let mine = (l.until && l.source == left) || l.host == Some(left);
             if mine {
                 back.push((l.card, l.to_hand, l.on_return));
             }
