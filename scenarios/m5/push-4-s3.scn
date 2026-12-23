@@ -302,3 +302,55 @@ scenario "Ob Nixilis, the Adversary: casualty X chosen below the sacrificed crea
   assert counters oldest A "Ob Nixilis, the Adversary" loyalty 1
   assert counters newest A "Ob Nixilis, the Adversary" loyalty 3
 }
+
+# CR 508.4: a creature put onto the battlefield attacking attacks the
+# player, planeswalker, or battle its controller chooses. Geist of Saint
+# Traft attacks B; its Angel attacks Jace.
+scenario "Geist of Saint Traft: the Angel token attacks the chosen planeswalker" {
+  battlefield A: "Geist of Saint Traft"
+  battlefield B: "Jace Beleren"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Geist of Saint Traft"
+  turn 3 A: choose "Jace Beleren"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 18
+}
+
+scenario "Geist of Saint Traft: unasked, the Angel attacks what Geist attacks" {
+  battlefield A: "Geist of Saint Traft"
+  battlefield B: "Jace Beleren"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Geist of Saint Traft"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Jace Beleren"
+  assert life B 14
+}
+
+# Kira Nerys, Firebrand's ruling: a creature entering tapped and attacking
+# by its ability attacks the opponent, planeswalker, or battle its
+# controller chooses.
+scenario "Kira Nerys: the entering creature attacks the chosen planeswalker" {
+  battlefield A: "Kira Nerys, Firebrand", 2 "Forest"
+  battlefield B: "Jace Beleren"
+  hand A: "Ambush Viper"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Kira Nerys, Firebrand"
+  turn 3 declare_attackers A: cast "Ambush Viper"
+  turn 3 declare_attackers A: choose "Jace Beleren"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 16
+}
+
+scenario "Kira Nerys: unasked, the entering creature attacks what Kira attacks" {
+  battlefield A: "Kira Nerys, Firebrand", 2 "Forest"
+  battlefield B: "Jace Beleren"
+  hand A: "Ambush Viper"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Kira Nerys, Firebrand"
+  turn 3 declare_attackers A: cast "Ambush Viper"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Jace Beleren"
+  assert life B 13
+}

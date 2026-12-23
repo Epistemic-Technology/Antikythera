@@ -35659,6 +35659,14 @@ impl GameState {
                             .get(id)
                             .is_some_and(|o| o.zone == Zone::Battlefield)
                         {
+                            // CR 508.4: its controller chooses the player,
+                            // planeswalker, or battle it attacks ("that
+                            // opponent" fixes it), the default first.
+                            let d = if matches!(effect, Effect::CreatedAttackOpponent) {
+                                d
+                            } else {
+                                self.choose_entering_defender(ctx.controller, d)
+                            };
                             self.enter_attacking(id, d);
                         }
                     }
@@ -37114,6 +37122,34 @@ impl GameState {
                             || l.object.timestamp >= self.turn_started_at)
                         && self.lki_status_ok(filter, id, l)
                 })))
+    }
+
+    /// What a creature put onto the battlefield attacking under `p`'s
+    /// control attacks (CR 508.4): `default` (what its source attacks,
+    /// else an opponent) or another opponent, planeswalker, or battle
+    /// `p` could attack, `p`'s choice.
+    pub(super) fn choose_entering_defender(&mut self, p: PlayerId, default: Target) -> Target {
+        let mut options: Vec<Choice> = vec![Choice::Target(default)];
+        let opponents: SmallVec<[PlayerId; 4]> =
+            self.players_in_game().filter(|q| *q != p).collect();
+        for q in opponents {
+            let mut more: SmallVec<[Target; 4]> = smallvec::smallvec![Target::Player(q)];
+            more.extend(self.planeswalkers_of(q).map(Target::Object));
+            more.extend(self.attackable_battles(q).map(Target::Object));
+            for t in more {
+                if t != default {
+                    options.push(Choice::Target(t));
+                }
+            }
+        }
+        if options.len() == 1 {
+            return default;
+        }
+        let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+        match options.get(k) {
+            Some(Choice::Target(t)) => *t,
+            _ => default,
+        }
     }
 
     /// Whether `effect` is a fixed payment of mana and life ("pay

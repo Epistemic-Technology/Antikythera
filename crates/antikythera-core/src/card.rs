@@ -11925,6 +11925,9 @@ impl Effect {
                 | Effect::AddCounterChosen { .. }
                 // A creature planeswalker's kind (Elspeth Conquers Death).
                 | Effect::AddCounterByType { .. }
+                // What a creature entering attacking attacks (CR 508.4).
+                | Effect::CreatedAttack
+                | Effect::EnteredAttack
                 // "one of them" of a batch (Twilight Diviner).
                 | Effect::CreateTokenCopy {
                     of: Recipient::BatchOne { .. },
@@ -20559,6 +20562,10 @@ pub struct CardPool {
     /// (`ReplacementAbility::may`): any replaceable event may then ask
     /// mid-event (`GameState::may_need_mid_decision`).
     pub may_replacements: bool,
+    /// Whether some card makes a creature enter tapped and attacking by a
+    /// replacement (Kira Nerys, Firebrand): what it attacks is asked as it
+    /// enters (`GameState::may_need_mid_decision`).
+    pub enters_attacking: bool,
     /// Whether some card's static ability grants a player-level static
     /// ability to a permanent (Cloudsteel Kirin): the granted ones are
     /// then looked for (`GameState::player_statics_of`).
@@ -20727,6 +20734,7 @@ impl CardPool {
             search_bans: false,
             draw_effects: false,
             may_replacements: false,
+            enters_attacking: false,
             static_player_grants: false,
             coin_ignorers: false,
             outside_play: false,
@@ -21751,6 +21759,9 @@ impl CardPool {
         });
         self.draw_effects |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::DrawEffects { .. }))
+        });
+        self.enters_attacking |= def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::EnterTappedAttacking))
         });
         self.coin_ignorers |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::FlipTwoIgnoreOne))

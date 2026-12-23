@@ -6674,6 +6674,9 @@ impl GameState {
             // "you may prevent X of that damage" (Battletide Alchemist):
             // an optional replacement asks as it would apply.
             || (self.pool.may_replacements && replacers >= 1)
+            // Kira Nerys: a creature entering attacking asks what it
+            // attacks, during combat.
+            || (self.pool.enters_attacking && replacers >= 1 && self.combat.is_some())
             // "flip two coins and ignore one" (Krark's Thumb) asks which
             // as a coin is flipped, by whatever resolves.
             || (self.pool.coin_ignorers

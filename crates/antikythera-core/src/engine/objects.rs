@@ -1022,9 +1022,9 @@ impl GameState {
             self.entered_under.push((new, controller));
         }
         // "instead it enters tapped and attacking" (Kira Nerys, Firebrand;
-        // CR 506.3a): attacking what an attacking creature its controller
-        // controls attacks (the player's choice in the rules; the engine
-        // takes the first such creature's).
+        // CR 506.3a): attacking the opponent, planeswalker, or battle its
+        // controller chooses (its ruling), what the first attacking
+        // creature they control attacks first.
         if let Some(at) = enter.attacking_at
             && to == Zone::Battlefield
         {
@@ -1042,6 +1042,7 @@ impl GameState {
                 })
                 .map(|a| a.attacking)
         {
+            let at = self.choose_entering_defender(controller, at);
             self.enter_attacking(new, at);
         }
         // CR 714.3a: its controller put a lore counter on the Saga as it

@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 190 |
-| 3. The engine chooses for the player | 36 |
+| 3. The engine chooses for the player | 34 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -1005,12 +1005,6 @@ hand first.
 - **Attack and block taxes are paid automatically.** Propaganda, Ghostly
   Prison: a declaration is offered when each attacker could be paid for at its
   cheapest target, and the cost is then paid without asking.
-- **A creature put onto the battlefield attacking always attacks the player.**
-  Its controller should choose the player or a planeswalker (CR 508.4). That
-  it ignores "can't attack you" is the rule (CR 508.4c).
-- **Kira Nerys, Firebrand: the engine picks what the entering creature
-  attacks.** It takes whatever the controller's first attacker attacks; the
-  ruling lets the player choose.
 - **Trample over planeswalkers takes the engine's first division.** Thrasta,
   Tempest's Roar's division between the planeswalker and its controller isn't
   asked (and can't be scripted).
