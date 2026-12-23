@@ -2993,6 +2993,28 @@ impl GameState {
                 // "Whenever you cast a spell of the chosen color" (Diamond
                 // Mare): what the source chose as it entered.
                 let mut filter = self.with_source_chosen(filter, w.source);
+                // "Whenever enchanted player casts a spell with the chosen
+                // name" (Curse of Silence): cast by the player the source
+                // Aura is attached to (a spell's controller is its caster).
+                if filter.enchanted_player {
+                    let f = filter.with_enchanted_player(self.attached_player_of(w.source));
+                    filter = std::borrow::Cow::Owned(f);
+                }
+                // "Whenever you cast a creature spell that doesn't share a
+                // creature type with a creature you control or a creature
+                // card in your graveyard" (Volo, Guide to Monsters): as the
+                // spell is cast (it isn't yet a creature you control).
+                if let Some(s) = filter.same
+                    && matches!(
+                        s.of,
+                        crate::card::SameOf::YouControl(_)
+                            | crate::card::SameOf::YouControlOrGraveyard
+                    )
+                {
+                    let legendary = s.of == crate::card::SameOf::YouControl(true);
+                    let f = self.with_same_you_control(&filter, w.controller, legendary);
+                    filter = std::borrow::Cow::Owned(f);
+                }
                 // "a creature spell with mana value equal to Jackal's
                 // power": the source's count as the spell is cast.
                 if let Some(b) = filter.status.bound
@@ -3569,6 +3591,7 @@ impl GameState {
                     filter,
                     whose,
                     from,
+                    not_battlefield,
                 },
                 Event::ZoneChange {
                     new,
@@ -3577,7 +3600,7 @@ impl GameState {
                     ..
                 },
             ) => {
-                if from.is_some_and(|f| f != *z) {
+                if from.is_some_and(|f| f != *z) || (*not_battlefield && *z == Zone::Battlefield) {
                     return None;
                 }
                 let o = self.objects.get(*new)?;

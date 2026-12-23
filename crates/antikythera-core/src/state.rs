@@ -6619,6 +6619,12 @@ impl GameState {
                             || (replacers >= 1 && d.modifies_entering())
                             || d.flags().has_enters_choice())
                 }),
+            // "As this creature enters or is turned face up, it becomes
+            // your choice of ..." (Aquamorph Entity) asks as it turns up.
+            Some(crate::decision::Choice::TurnFaceUp(id)) => self
+                .objects
+                .get(*id)
+                .is_some_and(|o| self.pool.get(o.card).choose_face_up),
             // A mana ability resolves as it is activated and may ask for a
             // color (CR 605.3).
             // Or its cost takes several permanents of the player's choice
@@ -6639,6 +6645,12 @@ impl GameState {
             // The cards a restart left in exile enter as the first turn
             // begins (CR 727.4), at whatever pregame action ends it.
             || self.restart_return.is_some()
+            // A spell or ability that turns a face-down permanent face up
+            // as it resolves: one that chooses as it turns up asks then.
+            || (self.enters_choice_cards > 0
+                && self.face_down_count > 0
+                && !self.stack.is_empty()
+                && !self.stack_stays(action))
             // A mana-boost trigger (CR 605.1b) resolves while mana is paid
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0
@@ -7997,6 +8009,7 @@ impl GameState {
                 || def.kicker_cost.is_some()
                 || def.multikicker.is_some())
             && (!q.has_modular || def.modular > 0)
+            && (!q.has_mutate || def.mutate.is_some())
             && (!q.has_awaken || def.awaken.is_some())
             // "an Aura card with enchant creature": "Enchant creature" as
             // printed, nothing narrower.
@@ -8164,6 +8177,7 @@ impl GameState {
             || q.has_flashback
             || q.has_kicker
             || q.has_modular
+            || q.has_mutate
             || q.has_disturb
             || q.has_awaken
             || q.enchant_creature
@@ -8177,6 +8191,18 @@ impl GameState {
         }
         if q.has_activated && !self.has_activated_ability(id, o) {
             return false;
+        }
+        // "if it has the same name as a spell that was cast this turn"
+        // (Twinning Glass): any player's spell, as it was cast.
+        if q.same_name_cast_this_turn {
+            let Some(name) = self.characteristics(id).map(|c| c.name) else {
+                return false;
+            };
+            if name == crate::card::NameId::NONE
+                || !(0..self.cast_this_turn.len()).any(|i| self.cast_seen(i).chars.name == name)
+            {
+                return false;
+            }
         }
         if q.has_tap_activated && !self.has_tap_ability(id, o) {
             return false;
@@ -10849,7 +10875,7 @@ impl GameState {
         you: PlayerId,
         legendary: bool,
     ) -> crate::card::ObjFilter {
-        let cs: Vec<Characteristics> = self
+        let mut cs: Vec<Characteristics> = self
             .battlefield
             .iter()
             .filter(|id| self.objects.get(**id).is_some_and(|o| o.controller == you))
@@ -10859,6 +10885,20 @@ impl GameState {
                     && (!legendary || c.supertypes.contains(crate::card::Supertype::Legendary))
             })
             .collect();
+        // "... or a creature card in your graveyard" (Volo, Guide to
+        // Monsters): those cards as they are there.
+        if f.same
+            .is_some_and(|s| s.of == crate::card::SameOf::YouControlOrGraveyard)
+        {
+            cs.extend(
+                self.player(you)
+                    .graveyard
+                    .iter()
+                    .filter_map(|id| self.objects.get(*id))
+                    .map(|o| self.base_characteristics(o))
+                    .filter(Characteristics::is_creature),
+            );
+        }
         let mut colors = crate::mana::ColorSet::default();
         let mut types = crate::card::TypeSet::default();
         for c in &cs {

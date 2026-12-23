@@ -1,0 +1,8 @@
+card "Reins of the Vinesteed" {
+  oracle_id db616096-ce15-4c32-b8ff-0fda4dd3b0de
+  cost {3}{G}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +2/+2
+  triggered when enchanted creature dies: you may return this to battlefield attached to chosen creature that shares creature type with that creature
+}

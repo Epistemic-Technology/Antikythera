@@ -6116,6 +6116,12 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.has_modular {
         s.push_str(" with modular");
     }
+    if f.status.has_mutate {
+        s.push_str(" with mutate");
+    }
+    if f.status.same_name_cast_this_turn {
+        s.push_str(" with the same name as a spell that was cast this turn");
+    }
     if f.status.different_powers {
         s.push_str(" with different powers");
     }
@@ -7087,6 +7093,9 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
                 ShareObj::ThatCreature => "that creature".to_string(),
                 ShareObj::YouControl(false) => "a creature you control".to_string(),
                 ShareObj::YouControl(true) => "a legendary creature you control".to_string(),
+                ShareObj::YouControlOrGraveyard => {
+                    "a creature you control or a creature card in your graveyard".to_string()
+                }
                 ShareObj::TopCard => "that card".to_string(),
             };
             let verb = match (neg, plural_form) {
@@ -8028,6 +8037,16 @@ fn block_hist_text(b: &crate::ast::BlockHist, other: &str, plural: bool) -> Stri
 }
 
 fn filter_a(f: &Filter, card: &Card) -> String {
+    // "Whenever your commander enters or attacks" (Tome of Legends): a
+    // commander you own (CR 903.3), of no type named.
+    if f.status.commander.is_some() && (f.status.commander == Some(true) || f.status.you_own) {
+        let mut bare = f.clone();
+        bare.status.commander = None;
+        bare.status.you_own = false;
+        if bare == Filter::default() {
+            return "your commander".to_string();
+        }
+    }
     // "a black or artifact creature" (Soldevi Adnate): a colored creature
     // or an artifact creature, sharing the noun.
     if let Some(alt) = &f.or
@@ -13109,6 +13128,36 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
 #[allow(clippy::too_many_lines, clippy::many_single_char_names)] // one arm per effect kind
 fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
     match e {
+        // "You may cast a spell from your hand without paying its mana cost
+        // if it has the same name as a spell that was cast this turn."
+        // (Twinning Glass): the quality after the permission.
+        Effect::CastFree {
+            what,
+            filter: Some(f),
+            max,
+            exile,
+            play,
+            more,
+            exile_words,
+            among,
+        } if f.status.same_name_cast_this_turn => {
+            let mut g = f.clone();
+            g.status.same_name_cast_this_turn = false;
+            let inner = Effect::CastFree {
+                what: *what,
+                filter: (g != Filter::default()).then_some(g),
+                max: *max,
+                exile: *exile,
+                play: *play,
+                more: *more,
+                exile_words: *exile_words,
+                among: *among,
+            };
+            let mut c = clause_inner(&inner, ctx);
+            c.text
+                .push_str(" if it has the same name as a spell that was cast this turn");
+            c
+        }
         // "until end of turn, you may look at the top card of your library
         // any time, and you may play lands and cast spells from the top of
         // your library".
@@ -16597,6 +16646,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "put those cards on the bottom of your library in any order"
         // (Petals of Insight); "reveal the top seven cards of your library,
         // then put those cards on the bottom ..." (Stomping Slabs).
+        // "Put the top card of your library on the bottom of your library."
+        // (Crown of Convergence).
+        Effect::TopToBottom {
+            count: Num::N(1),
+            reveal: false,
+        } => Clause::imperative(
+            "put the top card of your library on the bottom of your library".to_string(),
+        ),
         Effect::TopToBottom { count, reveal } => {
             let bottom = "put those cards on the bottom of your library in any order";
             if *reveal {
@@ -19901,6 +19958,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "this card".to_string()
                 };
                 format!("return {this} from your graveyard to the battlefield{tapped}")
+            } else if *what == Recipient::Source
+                && !*put
+                && !*under_you
+                && ctx.trigger.is_some_and(|t| {
+                    let t = match t {
+                        Trigger::When(inner) => &**inner,
+                        t => t,
+                    };
+                    matches!(t, Trigger::Dies(TriggerObj::Filter(f)) if f.enchanted)
+                })
+            {
+                // "When enchanted creature dies, you may return this card
+                // from your graveyard to the battlefield attached to ..."
+                // (Reins of the Vinesteed): the Aura, put into its owner's
+                // graveyard with the creature (CR 704.5m).
+                format!("return this card from your graveyard to the battlefield{tapped}")
             } else if let Recipient::TargetAnd(t, _) = what
                 && matches!(
                     ctx.targets[*t].base(),
@@ -30051,6 +30124,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "each other player copies that spell. Each of those players
             // may choose new targets for their copy." (Hive Mind): the
             // copies are theirs, CR 707.10c.
+            // "each other player may copy that spell and may choose new
+            // targets for the copy they control" (Curse of Echoes).
+            if let Some(head) = text.strip_suffix(". You may choose new targets for the copy")
+                && head.starts_with("may copy ")
+            {
+                text = format!("{head} and may choose new targets for the copy they control");
+            }
             if let Some(head) = text.strip_suffix(". You may choose new targets for the copy")
                 && head.starts_with("copies ")
             {
@@ -34138,10 +34218,12 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 filter: f,
                 whose,
                 from,
+                not_battlefield,
             } => crate::format::graveyard_from_words(
                 f,
                 *whose,
                 *from,
+                *not_battlefield,
                 true,
                 &if *f == Filter::default() {
                     String::new()
@@ -34341,6 +34423,25 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 "whenever you cycle this card or cycle another card while {} is on the battlefield",
                 this_ref(ctx.card)
             )
+        }
+        // "Whenever another creature dies, or a creature card is put into a
+        // graveyard from anywhere other than the battlefield, or a creature
+        // card leaves your graveyard" (Syr Konrad, the Grim): three events,
+        // each after a comma.
+        Trigger::EitherOr(a, bc) if matches!(&**bc, Trigger::EitherOr(..)) => {
+            let Trigger::EitherOr(b, c) = &**bc else {
+                unreachable!("matched")
+            };
+            let texts = [
+                trigger_text(a, ctx, next),
+                trigger_text(b, ctx, next),
+                trigger_text(c, ctx, next),
+            ];
+            let rest: Vec<&str> = texts
+                .iter()
+                .map(|t| t.split_once(' ').map_or(t.as_str(), |(_, r)| r))
+                .collect();
+            format!("whenever {}, or {}, or {}", rest[0], rest[1], rest[2])
         }
         Trigger::EitherOr(a, b) => {
             let a = trigger_text(a, ctx, next);
@@ -34850,10 +34951,12 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             filter: f,
             whose,
             from,
+            not_battlefield,
         } => crate::format::graveyard_from_words(
             f,
             *whose,
             *from,
+            *not_battlefield,
             false,
             &if *f == Filter::default() {
                 String::new()
@@ -35899,13 +36002,41 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             }
             format!("{base}{}", spell_from_text(*from))
         }
+        // "Whenever you cast a creature spell that doesn't share a creature
+        // type with a creature you control or a creature card in your
+        // graveyard" (Volo, Guide to Monsters): the relation after the noun.
+        Trigger::CastsFiltered {
+            whose,
+            filter,
+            from,
+        } if matches!(filter.same, Some(SameRef::Shares(..))) && filter.or.is_none() => {
+            let mut g = filter.clone();
+            let rel = Filter {
+                same: g.same.take(),
+                ..Filter::default()
+            };
+            let t = trigger_text(
+                &Trigger::CastsFiltered {
+                    whose: *whose,
+                    filter: g,
+                    from: *from,
+                },
+                ctx,
+                next,
+            );
+            format!("{t}{}", same_phrase(&rel, ctx.card, false))
+        }
         Trigger::CastsFiltered { whose, filter, .. } => {
+            let mut base = filter.clone();
+            // "Whenever enchanted player casts a spell with the chosen
+            // name" (Curse of Silence).
+            let enchanted = *whose == Who::Any && std::mem::take(&mut base.enchanted_player);
             let who = match whose {
                 Who::You => "you cast",
                 Who::Opponents => "an opponent casts",
+                Who::Any if enchanted => "enchanted player casts",
                 Who::Any => "a player casts",
             };
-            let mut base = filter.clone();
             let targeting = base.targeting.take();
             // "a spell with mana value, power, or toughness equal to the
             // chosen number" (Talion): after the noun.
@@ -44642,7 +44773,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             )
         }
         Ability::BecomesChoice {
-            forms, in_addition, ..
+            forms,
+            in_addition,
+            face_up,
+            ..
         } => {
             let forms: Vec<String> = forms
                 .iter()
@@ -44654,6 +44788,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     } else {
                         "a"
                     };
+                    // "your choice of 5/1 or 1/5" (Aquamorph Entity).
+                    if f.types.is_empty() && f.subtypes.is_empty() && f.keywords.is_empty() {
+                        return pt;
+                    }
                     let mut s = format!("{a} {pt}");
                     for t in &f.subtypes {
                         let _ = write!(s, " {t}");
@@ -44668,8 +44806,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 })
                 .collect();
             format!(
-                "As {} enters, it becomes your choice of {}{}.",
+                "As {} enters{}, it becomes your choice of {}{}.",
                 this_ref(card),
+                if *face_up { " or is turned face up" } else { "" },
                 or_list(&forms),
                 if *in_addition {
                     " in addition to its other types"
@@ -45329,6 +45468,20 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                             }) =>
                     {
                         out.push_str(", if that creature entered this turn");
+                    }
+                    // "Whenever you cast a creature spell, if it has
+                    // mutate, ..." (Pollywog Symbiote).
+                    crate::ast::ItIs::Filter(f)
+                        if **f
+                            == (Filter {
+                                status: antikythera_core::card::StatusQuals {
+                                    has_mutate: true,
+                                    ..Default::default()
+                                },
+                                ..Filter::default()
+                            }) =>
+                    {
+                        out.push_str(", if it has mutate");
                     }
                     crate::ast::ItIs::Filter(f) => {
                         let _ = write!(
@@ -46824,6 +46977,19 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     generic.unsigned_abs()
                 );
             }
+            // "Each creature spell you cast costs {1} less to cast if it has
+            // mutate." (Pollywog Symbiote).
+            if filter.each && filter.status.has_mutate && per.is_none() {
+                let mut g = filter.clone();
+                g.each = false;
+                g.status.has_mutate = false;
+                let subject =
+                    lowercase_first(&cost_spells_subject(&g, card)).replacen("spells", "spell", 1);
+                return format!(
+                    "{head}Each {subject}{whose} costs {{{}}} {more} to cast if it has mutate.",
+                    generic.unsigned_abs()
+                );
+            }
             // "Each creature spell you cast with toughness greater than its
             // power costs {1} less to cast." (Doran, Besieged by Time).
             if filter.each && filter.status.toughness_over_power && per.is_none() {
@@ -46868,6 +47034,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             {
                 let _ = write!(mv, " with power {n}{}", cmp_words(cmp));
             }
+            // "Spells with the chosen name enchanted player casts cost {2}
+            // more to cast." (Curse of Silence).
+            let whose = if std::mem::take(&mut f.enchanted_player) && whose.is_empty() {
+                " enchanted player casts"
+            } else {
+                whose
+            };
             // "Permanent spells you cast that have an Adventure cost {1}
             // less to cast." (Beluna Grandsquall, CR 715.2a).
             if std::mem::take(&mut f.status.adventure) {
@@ -46927,7 +47100,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // them; but "Spells with the chosen name you cast cost {2} less
             // to cast." (Council of the Absolute, Brago's Favor).
             let mut subject = cost_spells_subject(&f, card);
-            if subject == "Spells with the chosen name" && !whose.is_empty() && whose != " you cast"
+            if subject == "Spells with the chosen name"
+                && !whose.is_empty()
+                && whose != " you cast"
+                && whose != " enchanted player casts"
             {
                 subject = "Spells".to_string();
                 mv.insert_str(0, " with the chosen name");

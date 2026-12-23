@@ -2367,6 +2367,16 @@ pub struct StatusQuals {
     /// the card.
     #[serde(default)]
     pub has_modular: bool,
+    /// "if it has mutate" (CR 702.140; Pollywog Symbiote): the card has a
+    /// mutate ability, whether or not it is cast for its mutate cost.
+    /// Judged on the card.
+    #[serde(default)]
+    pub has_mutate: bool,
+    /// "if it has the same name as a spell that was cast this turn"
+    /// (Twinning Glass): a spell any player cast this turn has its name
+    /// (CR 201.2), as that spell last existed on the stack.
+    #[serde(default)]
+    pub same_name_cast_this_turn: bool,
     /// "a card with flashback or disturb" (CR 702.146): the card has
     /// disturb, or, with `has_flashback` also set, either. Judged on the
     /// card.
@@ -2589,6 +2599,8 @@ impl StatusQuals {
             || self.cost_symbol.is_some()
             || self.has_kicker
             || self.has_modular
+            || self.has_mutate
+            || self.same_name_cast_this_turn
             || self.has_disturb
             || self.has_cycling
             || self.has_level_up
@@ -2685,6 +2697,11 @@ pub enum SameOf {
     /// a legendary creature you control"): the union of their colors and
     /// creature types, as they are now; with none, nothing shares.
     YouControl(bool),
+    /// As `YouControl(false)`, and the creature cards in the source's
+    /// controller's graveyard too ("that doesn't share a creature type
+    /// with a creature you control or a creature card in your graveyard",
+    /// Volo, Guide to Monsters).
+    YouControlOrGraveyard,
     /// The triggering object, as for `Triggering`, and the object must not
     /// be it: "another permanent you control that shares a permanent type
     /// with it" (Cloudstone Curio). Filled in for an effect's choices and
@@ -15492,6 +15509,10 @@ pub enum TriggerSpec {
         filter: ObjFilter,
         whose: Who,
         from: Option<crate::state::Zone>,
+        /// "... from anywhere other than the battlefield" (Syr Konrad, the
+        /// Grim): from any zone but the battlefield (`from` is `None`).
+        #[serde(default)]
+        not_battlefield: bool,
     },
     /// "Whenever one or more cards are put into exile during your turn"
     /// (Stonebinder's Familiar, as a `Batch`): a card (not a token, CR
@@ -19131,6 +19152,12 @@ pub struct CardDef {
     /// made by another player's resolving spell or ability.
     #[serde(default)]
     pub opponent_discard_top: bool,
+    /// "As this creature enters or is turned face up, it becomes your
+    /// choice of 5/1 or 1/5." (Aquamorph Entity, CR 708.8): its "As this
+    /// enters, choose" (`AsEntersChoose`) is made again as the permanent
+    /// is turned face up.
+    #[serde(default)]
+    pub choose_face_up: bool,
     /// "secretly choose" (CR 607.2a, A Killer Among Us): the choices its
     /// `Effect::ChooseKept` keeps on the permanent are hidden from the
     /// other players (`OBJ_SECRET_CHOICE`).
@@ -22857,6 +22884,7 @@ impl Builder {
             opponent_discard_enters: false,
             opponent_discard_counters: 0,
             opponent_discard_top: false,
+            choose_face_up: false,
             secret_choice: false,
             flash_with_additional: false,
             unkicked_targets: None,
@@ -23126,6 +23154,12 @@ impl Builder {
     #[must_use]
     pub fn opponent_discard_top(mut self) -> Self {
         self.0.opponent_discard_top = true;
+        self
+    }
+
+    #[must_use]
+    pub fn choose_face_up(mut self) -> Self {
+        self.0.choose_face_up = true;
         self
     }
 

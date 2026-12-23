@@ -559,6 +559,7 @@ impl Decompiler<'_> {
                     (
                         SameOf::Host
                         | SameOf::YouControl(_)
+                        | SameOf::YouControlOrGraveyard
                         | SameOf::Sacrificed
                         | SameOf::TopOfLibrary,
                         w,
@@ -568,6 +569,7 @@ impl Decompiler<'_> {
                             SameOf::Host => ShareObj::Equipped,
                             SameOf::TopOfLibrary => ShareObj::TopCard,
                             SameOf::YouControl(l) => ShareObj::YouControl(l),
+                            SameOf::YouControlOrGraveyard => ShareObj::YouControlOrGraveyard,
                             _ => ShareObj::SacrificedCreature,
                         };
                         let (what, neg) = match w {
@@ -4881,10 +4883,12 @@ impl Decompiler<'_> {
                 filter,
                 whose,
                 from,
+                not_battlefield,
             } => Trigger::PutIntoGraveyardFrom {
                 filter: self.filter(filter),
                 whose: *whose,
                 from: *from,
+                not_battlefield: *not_battlefield,
             },
             TriggerSpec::PutIntoExile {
                 battlefield,

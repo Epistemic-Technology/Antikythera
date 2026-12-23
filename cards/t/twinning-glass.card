@@ -1,0 +1,6 @@
+card "Twinning Glass" {
+  oracle_id 907baed5-499b-4f20-bbb9-8f5bead37c30
+  cost {4}
+  type Artifact
+  activated {1}, {T}: cast free with same name as cast this turn spell from hand
+}

@@ -1,0 +1,482 @@
+# Modern cards from the card-faces and wording-family backlog, second pass.
+
+# ----- Crown of Convergence: the top card's colors, the top card to the bottom -----
+
+scenario "Crown of Convergence: a creature on top pumps creatures sharing a color with it" {
+  battlefield A: "Crown of Convergence", "Llanowar Elves", "Raging Goblin"
+  library A: "Grizzly Bears", "Mountain"
+  start turn 1 A precombat_main
+  assert pt "Llanowar Elves" 2 2
+  assert pt "Raging Goblin" 1 1
+  assert known B "Grizzly Bears"
+}
+
+scenario "Crown of Convergence: a land on top pumps nothing" {
+  battlefield A: "Crown of Convergence", "Llanowar Elves"
+  library A: "Forest", "Grizzly Bears"
+  start turn 1 A precombat_main
+  assert pt "Llanowar Elves" 1 1
+}
+
+scenario "Crown of Convergence: {G}{W} puts the top card on the bottom, and the new top card counts" {
+  battlefield A: "Crown of Convergence", "Llanowar Elves", "Raging Goblin", "Forest", "Plains"
+  library A: "Grizzly Bears", "Goblin Piker", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Crown of Convergence"
+  run_to turn 1 postcombat_main
+  assert pt "Llanowar Elves" 1 1
+  assert pt "Raging Goblin" 2 2
+  assert hand A count 0
+  assert library A count 3
+}
+
+# ----- Curse of Silence: the chosen name costs the enchanted player {2} more -----
+
+scenario "Curse of Silence: the enchanted player's spell with the chosen name costs {2} more" {
+  battlefield A: "Plains"
+  battlefield B: 2 "Mountain"
+  hand A: "Curse of Silence"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Silence" targeting player B
+  turn 1 A: choose "Lightning Bolt"
+  illegal turn 2 precombat_main B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert battlefield A contains "Curse of Silence"
+  assert life A 20
+}
+
+scenario "Curse of Silence: paid, the cast lets you sacrifice the Curse and draw" {
+  battlefield A: "Plains"
+  battlefield B: 3 "Mountain"
+  hand A: "Curse of Silence"
+  hand B: "Lightning Bolt"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Silence" targeting player B
+  turn 1 A: choose "Lightning Bolt"
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: accept "Curse of Silence"
+  run_to turn 2 end
+  assert life A 17
+  assert tapped all "Mountain"
+  assert graveyard A contains "Curse of Silence"
+  assert hand A count 1
+  assert library A count 1
+}
+
+scenario "Curse of Silence: other names, and the Curse's controller, pay the normal cost" {
+  battlefield A: "Plains", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Curse of Silence", "Lightning Bolt"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Silence" targeting player B
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 end
+  assert life B 17
+  assert life A 18
+  assert battlefield A contains "Curse of Silence"
+}
+
+# ----- Reins of the Vinesteed: back onto a creature sharing a type -----
+
+scenario "Reins of the Vinesteed: when the creature dies, the Aura returns attached to one that shares a creature type" {
+  battlefield A: 4 "Forest", "Grizzly Bears", "Llanowar Elves", "Runeclaw Bear"
+  battlefield B: 2 "Swamp"
+  hand A: "Reins of the Vinesteed"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reins of the Vinesteed" targeting "Grizzly Bears"
+  turn 1 B: wait
+  turn 1 B: cast "Doom Blade" targeting "Grizzly Bears"
+  turn 1 A: accept "Reins of the Vinesteed"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert attached "Reins of the Vinesteed" to "Runeclaw Bear"
+  assert pt "Runeclaw Bear" 4 4
+}
+
+scenario "Reins of the Vinesteed: no creature shares a type, the Aura stays in the graveyard" {
+  battlefield A: 4 "Forest", "Grizzly Bears", "Llanowar Elves"
+  battlefield B: 2 "Swamp"
+  hand A: "Reins of the Vinesteed"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reins of the Vinesteed" targeting "Grizzly Bears"
+  turn 1 B: wait
+  turn 1 B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Reins of the Vinesteed"
+  assert pt "Llanowar Elves" 1 1
+}
+
+scenario "Reins of the Vinesteed: exiled with the creature's death, the Aura can't come back" {
+  battlefield A: 4 "Forest", "Grizzly Bears", "Runeclaw Bear"
+  battlefield B: 2 "Swamp", "Rest in Peace"
+  hand A: "Reins of the Vinesteed"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reins of the Vinesteed" targeting "Grizzly Bears"
+  turn 1 B: wait
+  turn 1 B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert exile A contains "Reins of the Vinesteed"
+  assert pt "Runeclaw Bear" 2 2
+}
+
+# ----- Sensei Golden-Tail: a training counter, bushido and Samurai for good -----
+
+scenario "Sensei Golden-Tail: the creature gains bushido 1 and becomes a Samurai, past the turn" {
+  battlefield A: "Sensei Golden-Tail", 2 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sensei Golden-Tail" targeting "Grizzly Bears"
+  run_to turn 2 precombat_main
+  assert counters "Grizzly Bears" training 1
+  assert is "Grizzly Bears" Samurai
+  assert is "Grizzly Bears" Bear
+}
+
+scenario "Sensei Golden-Tail: the granted bushido pumps the creature when it blocks" {
+  battlefield A: "Sensei Golden-Tail", 2 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Sensei Golden-Tail" targeting "Grizzly Bears"
+  turn 2 B: attack "Hill Giant"
+  turn 2 A: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Sensei Golden-Tail: only as a sorcery" {
+  battlefield A: "Sensei Golden-Tail", 2 "Plains", "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 begin_combat A: activate "Sensei Golden-Tail" targeting "Grizzly Bears"
+  run_to turn 1 end
+}
+
+# ----- Tome of Legends: no commanders, one page counter -----
+
+scenario "Tome of Legends: enters with a page counter, spent to draw a card" {
+  battlefield A: 3 "Plains"
+  hand A: "Tome of Legends"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Tome of Legends"
+  turn 1 A: wait
+  turn 1 A: activate "Tome of Legends"
+  run_to turn 1 postcombat_main
+  assert counters "Tome of Legends" page 0
+  assert hand A count 1
+}
+
+scenario "Tome of Legends: with no page counter left, it can't draw" {
+  battlefield A: "Tome of Legends" with 0 page, 2 "Plains", "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 precombat_main A: activate "Tome of Legends"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Tome of Legends" page 0
+}
+
+# ----- Pollywog Symbiote: creature spells with mutate -----
+
+scenario "Pollywog Symbiote: a mutate creature cast normally costs {1} less and loots" {
+  battlefield A: "Pollywog Symbiote", 4 "Island"
+  hand A: "Dreamtail Heron", "Forest"
+  library A: "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron"
+  turn 1 precombat_main A: discard "Plains"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dreamtail Heron"
+  assert tapped all "Island"
+  assert graveyard A contains "Plains"
+  assert hand A contains "Forest"
+}
+
+scenario "Pollywog Symbiote: cast for its mutate cost, it costs {1} less too" {
+  battlefield A: "Pollywog Symbiote", 3 "Island", "Grizzly Bears"
+  hand A: "Dreamtail Heron", "Forest"
+  library A: "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dreamtail Heron" mutated targeting "Grizzly Bears"
+  turn 1 precombat_main A: discard "Forest"
+  run_to turn 1 postcombat_main
+  assert tapped all "Island"
+  assert graveyard A contains "Forest"
+  assert pt "Dreamtail Heron" 3 4
+}
+
+scenario "Pollywog Symbiote: a creature spell without mutate pays full and doesn't loot" {
+  battlefield A: "Pollywog Symbiote", 2 "Forest"
+  hand A: "Grizzly Bears", "Island"
+  library A: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped all "Forest"
+  assert hand A count 1
+  assert graveyard A count 0
+}
+
+scenario "Pollywog Symbiote: no cost reduction for a creature without mutate" {
+  battlefield A: "Pollywog Symbiote", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 precombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+}
+
+# ----- Twinning Glass: free if a spell of the same name was cast this turn -----
+
+scenario "Twinning Glass: casts a spell from hand free when a spell with its name was cast this turn" {
+  battlefield A: "Twinning Glass", 2 "Mountain"
+  hand A: "Lightning Bolt", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Twinning Glass"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert hand A count 0
+  assert untapped_count "Mountain" 0
+}
+
+scenario "Twinning Glass: an opponent's spell counts too" {
+  battlefield A: "Twinning Glass", "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Lightning Bolt"
+  hand B: "Lightning Bolt"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 A: activate "Twinning Glass" in response to "Lightning Bolt"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert life A 17
+}
+
+scenario "Twinning Glass: with no spell of that name cast this turn, nothing is cast" {
+  battlefield A: "Twinning Glass", 2 "Mountain"
+  hand A: "Lightning Bolt", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Twinning Glass"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A contains "Lightning Bolt"
+}
+
+# ----- Syr Konrad, the Grim: three events, one damage each -----
+
+scenario "Syr Konrad: another creature dying deals 1 damage once, not again for the card reaching the graveyard" {
+  battlefield A: "Syr Konrad, the Grim", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 19
+}
+
+scenario "Syr Konrad: each player mills a creature card, two damage" {
+  battlefield A: "Syr Konrad, the Grim", 2 "Swamp"
+  library A: "Grizzly Bears", "Swamp"
+  library B: "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Syr Konrad, the Grim"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+  assert life B 18
+}
+
+scenario "Syr Konrad: milled noncreature cards deal nothing" {
+  battlefield A: "Syr Konrad, the Grim", 2 "Swamp"
+  library A: "Swamp", "Swamp"
+  library B: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Syr Konrad, the Grim"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Syr Konrad: a creature card leaving your graveyard deals 1 damage" {
+  battlefield A: "Syr Konrad, the Grim", "Swamp"
+  graveyard A: "Grizzly Bears"
+  hand A: "Raise Dead"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise Dead" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert life B 19
+}
+
+scenario "Syr Konrad: a countered creature spell is put into a graveyard from the stack" {
+  battlefield A: "Syr Konrad, the Grim", 2 "Island", 2 "Forest"
+  battlefield B: 2 "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 19
+}
+
+scenario "Syr Konrad: its own death doesn't trigger it" {
+  battlefield A: "Syr Konrad, the Grim"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 1 A precombat_main
+  turn 1 B: cast "Murder" targeting "Syr Konrad, the Grim"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Syr Konrad, the Grim"
+  assert life B 20
+}
+
+# ----- Volo, Guide to Monsters: a creature type new to you is copied -----
+
+scenario "Volo: a creature spell sharing no type with your creatures or graveyard is copied" {
+  battlefield A: "Volo, Guide to Monsters", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+}
+
+scenario "Volo: a type shared with a creature you control, no copy" {
+  battlefield A: "Volo, Guide to Monsters", 2 "Forest", "Runeclaw Bear"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "Volo: a type shared with a creature card in your graveyard, no copy" {
+  battlefield A: "Volo, Guide to Monsters", 2 "Forest"
+  graveyard A: "Runeclaw Bear"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "Volo: Volo itself is a Human, so a Human spell isn't copied" {
+  battlefield A: "Volo, Guide to Monsters", "Plains"
+  hand A: "Elite Vanguard"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Elite Vanguard"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Elite Vanguard"
+}
+
+# ----- Curse of Echoes: the other player may copy the enchanted player's spells -----
+
+scenario "Curse of Echoes: the enchanted player's instant is copied by the Curse's controller" {
+  battlefield A: 5 "Island"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "Curse of Echoes"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Echoes" targeting player B
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: accept "Curse of Echoes"
+  target A: "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Curse of Echoes: the copy may be declined" {
+  battlefield A: 5 "Island"
+  battlefield B: "Mountain", "Grizzly Bears"
+  hand A: "Curse of Echoes"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Echoes" targeting player B
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  turn 2 A: decline "Curse of Echoes"
+  run_to turn 2 postcombat_main
+  assert life A 17
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Curse of Echoes: the Curse's controller's own spells aren't copied" {
+  battlefield A: 6 "Island", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Curse of Echoes", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Curse of Echoes" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# ----- Aquamorph Entity: the choice as it enters, or as it turns face up -----
+
+scenario "Aquamorph Entity: cast face up, it enters as the chosen 5/1" {
+  battlefield A: 4 "Island"
+  hand A: "Aquamorph Entity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aquamorph Entity"
+  turn 1 A: choose "1"
+  run_to turn 1 postcombat_main
+  assert pt "Aquamorph Entity" 5 1
+}
+
+scenario "Aquamorph Entity: cast face up, it enters as the chosen 1/5" {
+  battlefield A: 4 "Island"
+  hand A: "Aquamorph Entity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aquamorph Entity"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert pt "Aquamorph Entity" 1 5
+}
+
+scenario "Aquamorph Entity: face down it is a 2/2; turned face up, the choice is made then" {
+  battlefield A: 6 "Island"
+  hand A: "Aquamorph Entity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aquamorph Entity" face_down
+  turn 1 postcombat_main A: unmorph "Aquamorph Entity"
+  turn 1 postcombat_main A: choose "2"
+  run_to turn 1 end
+  assert pt "Aquamorph Entity" 1 5
+}
+
+scenario "Aquamorph Entity: turned face up as a 5/1, it survives a Shock aimed at the 2/2" {
+  battlefield A: 6 "Island"
+  battlefield B: "Mountain"
+  hand A: "Aquamorph Entity"
+  hand B: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Aquamorph Entity" face_down
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Shock" targeting "Aquamorph Entity"
+  turn 2 A: unmorph "Aquamorph Entity"
+  turn 2 A: choose "2"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Aquamorph Entity"
+  assert pt "Aquamorph Entity" 1 5
+}

@@ -7826,10 +7826,20 @@ impl P {
             // CR 614.12: "As this creature enters, it becomes your choice
             // of a 3/3 creature, a 2/2 creature with flying, or ...".
             "as" if self.at_words(&["as", "this", "enters", "becomes", "choice"])
-                || self.at_words(&["as", "this", "enters", "flip", "coin", "becomes"]) =>
+                || self.at_words(&["as", "this", "enters", "flip", "coin", "becomes"])
+                || self.at_words(&[
+                    "as", "this", "enters", "or", "turned", "face", "up", "becomes", "choice",
+                ]) =>
             {
                 let coin = self.word_at(3).as_deref() == Some("flip");
-                self.pos += if coin { 6 } else { 5 };
+                let face_up = self.word_at(3).as_deref() == Some("or");
+                self.pos += if coin {
+                    6
+                } else if face_up {
+                    9
+                } else {
+                    5
+                };
                 let mut forms = Vec::new();
                 loop {
                     let Some(Tok::Pt {
@@ -7847,7 +7857,12 @@ impl P {
                         types: Vec::new(),
                         keywords: Vec::new(),
                     };
-                    loop {
+                    // `5/1 or 1/5`: a bare power and toughness.
+                    while !(face_up
+                        && form.types.is_empty()
+                        && form.subtypes.is_empty()
+                        && (self.at_word("or") || self.at_stmt_end()))
+                    {
                         let w = self.word()?;
                         if let Some(t) = card_type(&w) {
                             form.types.push(t);
@@ -7881,6 +7896,7 @@ impl P {
                     forms,
                     in_addition,
                     coin,
+                    face_up,
                 })
             }
             "as" if self.at_words(&["as", "this", "enters", "choose"])
@@ -8507,6 +8523,12 @@ impl P {
         } else if self.eat_words(&["your", "opponents", "cast"]) {
             Who::Opponents
         } else {
+            // `spells with chosen name enchanted player casts cost {2}
+            // more` (Curse of Silence): cast by the player the Aura
+            // enchants.
+            if self.eat_words(&["enchanted", "player", "casts"]) {
+                filter.enchanted_player = true;
+            }
             Who::Any
         };
         // "Spells your opponents cast that target this creature cost an
@@ -22666,6 +22688,21 @@ impl P {
                     reveal: false,
                 })
             }
+            // `put top card on bottom of library`: "Put the top card of
+            // your library on the bottom of your library." (Crown of
+            // Convergence).
+            "put"
+                if self.at_word("top")
+                    && self.word_at(1).as_deref() == Some("card")
+                    && self.word_at(2).as_deref() == Some("on")
+                    && self.word_at(3).as_deref() == Some("bottom") =>
+            {
+                self.expect_words(&["top", "card", "on", "bottom", "of", "library"])?;
+                Ok(Effect::TopToBottom {
+                    count: Num::N(1),
+                    reveal: false,
+                })
+            }
             "reveal"
                 if self.at_word("top")
                     && matches!(self.peek_at(1), Some(Tok::Num(_)))
@@ -32420,6 +32457,16 @@ impl P {
                 n += 2;
                 ShareObj::ThatCreature
             }
+            (Some("creature"), Some("you"), Some("control"), Some("or"))
+                if w(n + 4).as_deref() == Some("creature")
+                    && w(n + 5).as_deref() == Some("card")
+                    && w(n + 6).as_deref() == Some("in")
+                    && w(n + 7).as_deref() == Some("your")
+                    && w(n + 8).as_deref() == Some("graveyard") =>
+            {
+                n += 9;
+                ShareObj::YouControlOrGraveyard
+            }
             (Some("creature"), Some("you"), Some("control"), _) => {
                 n += 3;
                 ShareObj::YouControl(false)
@@ -33647,6 +33694,10 @@ impl P {
                     f.enchanted_player = true;
                     self.pos += 3;
                 }
+                // `spells with chosen name enchanted player casts cost ...`
+                // (Curse of Silence): who casts them, read by the cost
+                // change.
+                "enchanted" if self.at_words(&["enchanted", "player", "casts"]) => break,
                 "enchanted" | "equipped" => {
                     f.enchanted = true;
                     // "Equipped permanent isn't a planeswalker ..." (Luxior,
@@ -34418,7 +34469,7 @@ impl P {
                         // `with same name as target 1` names a target.
                         && !matches!(
                             self.word_at(4).as_deref(),
-                            Some("target" | "that" | "it" | "this" | "triggering")
+                            Some("target" | "that" | "it" | "this" | "triggering" | "cast")
                         )
                         && self.at_exiled_relation().is_none() =>
                 {
@@ -34430,6 +34481,19 @@ impl P {
                 // or disturb": judged on the card.
                 "with" if self.at_words(&["with", "modular"]) && !f.status.has_modular => {
                     f.status.has_modular = true;
+                    self.pos += 2;
+                }
+                // `spell with same name as cast this turn` (Twinning Glass).
+                "with"
+                    if self.at_words(&["with", "same", "name", "as", "cast", "this", "turn"])
+                        && !f.status.same_name_cast_this_turn =>
+                {
+                    f.status.same_name_cast_this_turn = true;
+                    self.pos += 7;
+                }
+                // `creature with mutate spell` (Pollywog Symbiote).
+                "with" if self.at_words(&["with", "mutate"]) && !f.status.has_mutate => {
+                    f.status.has_mutate = true;
                     self.pos += 2;
                 }
                 // "a card with {X} in its mana cost" (Paradox Surveyor).
@@ -35979,6 +36043,15 @@ impl P {
             if when && !crate::format::natural_when(&second) {
                 second = Trigger::When(Box::new(second));
             }
+            // A third event: "Whenever another creature dies, or a creature
+            // card is put into a graveyard from anywhere other than the
+            // battlefield, or a creature card leaves your graveyard" (Syr
+            // Konrad, the Grim): `or whenever` again.
+            if self.at_words(&["or", "whenever"]) {
+                self.pos += 1;
+                let third = self.trigger_one()?;
+                second = Trigger::EitherOr(Box::new(second), Box::new(third));
+            }
             return Ok(Trigger::EitherOr(Box::new(first), Box::new(second)));
         }
         // "Whenever this creature transforms into Ashling, Rimebound and at
@@ -37232,6 +37305,26 @@ impl P {
         // Minister): that player is the caster.
         if self.eat_words(&["a", "player", "casts", "a", "spell", "they", "don't", "own"]) {
             return Ok(Trigger::CastsNotOwned { whose: Who::Any });
+        }
+        // `enchanted player casts with chosen name spell`: "Whenever
+        // enchanted player casts a spell with the chosen name" (Curse of
+        // Silence): the caster is the player the source Aura enchants.
+        if self.at_words(&["enchanted", "player", "casts"])
+            && self.word_at(3).as_deref() != Some("later")
+        {
+            self.pos += 3;
+            let mut filter = if self.at_word("spell") {
+                Filter::default()
+            } else {
+                self.filter()?
+            };
+            self.expect_word("spell")?;
+            filter.enchanted_player = true;
+            return Ok(Trigger::CastsFiltered {
+                whose: Who::Any,
+                filter,
+                from: antikythera_core::card::SpellFrom::Anywhere,
+            });
         }
         // Curse of Shaken Faith.
         if self.eat_words(&[
@@ -38544,7 +38637,12 @@ impl P {
             self.pos = at;
             return None;
         };
-        let from = if whose != Who::Any && self.eat_words(&["from", "anywhere"]) {
+        // "a creature card is put into a graveyard from anywhere other than
+        // the battlefield" (Syr Konrad, the Grim).
+        let not_battlefield = whose == Who::Any
+            && self.eat_words(&["from", "anywhere", "other", "than", "the", "battlefield"]);
+        let from = if not_battlefield || whose != Who::Any && self.eat_words(&["from", "anywhere"])
+        {
             None
         } else if (whose == Who::You && self.eat_words(&["from", "your", "library"]))
             // "a creature card is put into an opponent's graveyard from
@@ -38565,6 +38663,7 @@ impl P {
             filter,
             whose,
             from,
+            not_battlefield,
         };
         Some(if batch {
             Trigger::Batch(Box::new(t))

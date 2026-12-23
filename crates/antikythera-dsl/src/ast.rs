@@ -3089,6 +3089,10 @@ pub enum ShareObj {
     /// `creature you control`: "a creature you control" (any of them);
     /// with `true`, `legendary creature you control`.
     YouControl(bool),
+    /// `creature you control or creature card in your graveyard`: "a
+    /// creature you control or a creature card in your graveyard" (Volo,
+    /// Guide to Monsters).
+    YouControlOrGraveyard,
     /// `top card`: "that card", the top card of your library (after "As
     /// long as the top card of your library is ...").
     TopCard,
@@ -3719,6 +3723,11 @@ pub enum Ability {
         /// creature with haste. If it comes up tails, ..." (Molten Sentry):
         /// two forms, heads then tails, picked by the coin (no call).
         coin: bool,
+        /// `as this enters or turned face up becomes choice 5/1 or 1/5`:
+        /// "As this creature enters or is turned face up, it becomes your
+        /// choice of 5/1 or 1/5." (Aquamorph Entity); a form may be a
+        /// bare power and toughness.
+        face_up: bool,
     },
     /// `can't be blocked by Wall`, `can't be blocked except by creature
     /// with flying`, `can't be blocked by more than one creature`, `can
@@ -8488,6 +8497,9 @@ pub enum Trigger {
         filter: Filter,
         whose: Who,
         from: Option<antikythera_core::state::Zone>,
+        /// `... put into a graveyard from anywhere other than the
+        /// battlefield` (Syr Konrad, the Grim).
+        not_battlefield: bool,
     },
     /// `whenever one or more cards are put into exile from graveyards andor
     /// the battlefield` (`cards`, either filter the default), `whenever one

@@ -1,0 +1,8 @@
+card "Syr Konrad, the Grim" {
+  oracle_id 14c3ff84-1e82-4606-a433-869fc52cc382
+  cost {3}{B}{B}
+  type Legendary Creature — Human Knight
+  pt 5/4
+  triggered whenever another creature dies or whenever a creature card is put into a graveyard from anywhere other than the battlefield or whenever a creature card leaves your graveyard: this deals 1 damage to each opponent
+  activated {1}{B}: each player mills 1 card
+}

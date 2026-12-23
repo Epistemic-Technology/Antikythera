@@ -3290,9 +3290,20 @@ impl GameState {
                     s.of,
                     crate::card::SameOf::Host
                         | crate::card::SameOf::YouControl(_)
+                        | crate::card::SameOf::YouControlOrGraveyard
                         | crate::card::SameOf::TopOfLibrary
                         | crate::card::SameOf::TriggeringOther
-                )
+                ) || (s.of == crate::card::SameOf::Triggering
+                    // "attached to a creature that shares a creature type
+                    // with that creature" (Reins of the Vinesteed): the
+                    // triggering object, as it last existed (CR 608.2h).
+                    && matches!(
+                        s.what,
+                        crate::card::SameWhat::Color
+                            | crate::card::SameWhat::SharesType
+                            | crate::card::SameWhat::SharesPermanentType
+                            | crate::card::SameWhat::SharesCreatureType
+                    ))
             }) {
             chosen_filled = self.chosen_filter_chain(filter, ctx);
             &chosen_filled
@@ -8178,6 +8189,16 @@ impl GameState {
         } else {
             &cc.spells
         };
+        // "Spells with the chosen name enchanted player casts cost {2} more
+        // to cast." (Curse of Silence, CR 303.4): cast by the player the
+        // source Aura is attached to (a spell's controller is its caster).
+        let enchanted;
+        let spells = if spells.enchanted_player {
+            enchanted = spells.with_enchanted_player(self.attached_player_of(src));
+            &enchanted
+        } else {
+            spells
+        };
         let whose = match cc.whose {
             crate::card::Who::Any => true,
             crate::card::Who::You => p == o.controller,
@@ -8231,7 +8252,11 @@ impl GameState {
                         .is_none_or(|(cmp, n)| cmp.holds(s.mana_value, u32::from(n)))
             });
         // "Permanent spells you cast that have an Adventure".
-        let card_ok = !(cc.spells.status.x_in_cost || cc.spells.status.adventure)
+        // "Each creature spell you cast costs {1} less to cast if it has
+        // mutate." (Pollywog Symbiote).
+        let card_ok = !(cc.spells.status.x_in_cost
+            || cc.spells.status.adventure
+            || cc.spells.status.has_mutate)
             || GameState::card_quals_ok(&cc.spells.status, def);
         // "Face-down creature spells you cast cost {1} less to cast."
         // (Obscuring Aether, CR 708.2): only a spell cast face down.
@@ -21988,6 +22013,13 @@ impl GameState {
                     legendary,
                 ));
             }
+            if same.of == crate::card::SameOf::YouControlOrGraveyard {
+                return std::borrow::Cow::Owned(self.with_same_you_control(
+                    &g,
+                    ctx.controller,
+                    false,
+                ));
+            }
             let of = match same.of {
                 // The cards exiled with the source (`with_same_exiled`).
                 crate::card::SameOf::Source | crate::card::SameOf::Exiled(_) => Some(ctx.source),
@@ -22035,7 +22067,9 @@ impl GameState {
                 }
                 // Judged for targets only (`trigger_rel_ok`).
                 // `YouControl`: filled in above.
-                crate::card::SameOf::YouControl(_) | crate::card::SameOf::Triggering => None,
+                crate::card::SameOf::YouControl(_)
+                | crate::card::SameOf::YouControlOrGraveyard
+                | crate::card::SameOf::Triggering => None,
             };
             // "deals X damage to target creature and 1 damage to each other
             // creature with the same controller" (Fear, Fire, Foes!): a
@@ -22238,8 +22272,11 @@ impl GameState {
                 {
                     return false;
                 }
-                // "with dream counters on them".
-                if more.from == CastFreeFrom::Exile && !st.status_ok(f, id) {
+                // "with dream counters on them"; "if it has the same name
+                // as a spell that was cast this turn" (Twinning Glass).
+                if (more.from == CastFreeFrom::Exile || f.status.same_name_cast_this_turn)
+                    && !st.status_ok(f, id)
+                {
                     return false;
                 }
             }
@@ -22275,7 +22312,11 @@ impl GameState {
                 {
                     return false;
                 }
-                if more.from == CastFreeFrom::Exile && !st.status_ok(f, id) {
+                // "with dream counters on them"; "if it has the same name
+                // as a spell that was cast this turn" (Twinning Glass).
+                if (more.from == CastFreeFrom::Exile || f.status.same_name_cast_this_turn)
+                    && !st.status_ok(f, id)
+                {
                     return false;
                 }
             }
@@ -36788,6 +36829,7 @@ impl GameState {
                     s.of,
                     crate::card::SameOf::Host
                         | crate::card::SameOf::YouControl(_)
+                        | crate::card::SameOf::YouControlOrGraveyard
                         | crate::card::SameOf::TopOfLibrary
                         | crate::card::SameOf::TriggeringOther
                 )

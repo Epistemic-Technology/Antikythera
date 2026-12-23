@@ -514,9 +514,9 @@ touch the most played cards come first.
 - **A copy of a token sized by `created pt` is 0/0.** The token (Ritual of the
   Returned, Gemini Engine) has no copiable power and toughness.
 - **"As this creature enters, it becomes your choice of ..." isn't a copiable
-  value.** Primal Plasma, Corrupted Shapeshifter, Primal Clay: a copy doesn't
-  get the chosen values (CR 707.2 says it should), and a copy entering doesn't
-  get to choose. `IdentityThiefTest`.
+  value.** Primal Plasma, Corrupted Shapeshifter, Primal Clay, Aquamorph
+  Entity: a copy doesn't get the chosen values (CR 707.2 says it should), and
+  a copy entering doesn't get to choose. `IdentityThiefTest`.
 - **A permanent that "becomes a copy of that spell" copies nothing once the
   spell has left the stack.** It should use the spell's last known copiable
   values (CR 707.2, 608.2h). Only when the spell is countered or exiled in

@@ -1895,6 +1895,10 @@ impl Fmt {
                 format!("{} becomes saddled", self.recipient(*what, t))
             }
             Effect::TopToBottom {
+                count: Num::N(1),
+                reveal: false,
+            } => "put top card on bottom of library".to_string(),
+            Effect::TopToBottom {
                 count,
                 reveal: false,
             } => format!("put those {} cards on bottom of library", num(*count)),
@@ -10238,6 +10242,12 @@ fn filter_one(f: &Filter) -> String {
     if f.status.has_modular {
         words.push("with modular".to_string());
     }
+    if f.status.has_mutate {
+        words.push("with mutate".to_string());
+    }
+    if f.status.same_name_cast_this_turn {
+        words.push("with same name as cast this turn".to_string());
+    }
     if f.status.different_powers {
         words.push("with different powers".to_string());
     }
@@ -10709,6 +10719,9 @@ pub fn same_ref(r: crate::ast::SameRef) -> String {
                 ShareObj::ThatCreature => "that creature",
                 ShareObj::YouControl(false) => "creature you control",
                 ShareObj::YouControl(true) => "legendary creature you control",
+                ShareObj::YouControlOrGraveyard => {
+                    "creature you control or creature card in your graveyard"
+                }
                 ShareObj::TopCard => "top card",
             };
             format!(
@@ -11356,6 +11369,7 @@ pub fn graveyard_from_words(
     f: &Filter,
     whose: Who,
     from: Option<antikythera_core::state::Zone>,
+    not_battlefield: bool,
     batch: bool,
     words: &str,
 ) -> String {
@@ -11388,6 +11402,7 @@ pub fn graveyard_from_words(
             (Some(_), Who::Any) => "a library",
             (Some(_), Who::Opponents) => "their library",
             (Some(_), _) => "your library",
+            (None, _) if not_battlefield => "anywhere other than the battlefield",
             (None, _) => "anywhere",
         }
     )
@@ -11750,7 +11765,8 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 filter: f,
                 whose,
                 from,
-            } => graveyard_from_words(f, *whose, *from, true, &card_words(f)),
+                not_battlefield,
+            } => graveyard_from_words(f, *whose, *from, *not_battlefield, true, &card_words(f)),
             Trigger::LeavesWithoutDying(TriggerObj::Filter(f)) => format!(
                 "whenever one or more {} leave the battlefield without dying",
                 filter(f)
@@ -12374,6 +12390,8 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         } => {
             let mut g = f.clone();
             let t = g.targeting.take();
+            // `enchanted player casts ... spell` (Curse of Silence).
+            let enchanted = *whose == Who::Any && std::mem::take(&mut g.enchanted_player);
             // `spell with X cost`, `spell that has adventure`: after the noun.
             let x_cost = std::mem::take(&mut g.status.x_in_cost);
             let adventure = std::mem::take(&mut g.status.adventure);
@@ -12411,6 +12429,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 match whose {
                     Who::You => "you cast",
                     Who::Opponents => "an opponent casts",
+                    Who::Any if enchanted => "enchanted player casts",
                     Who::Any => "a player casts",
                 },
                 if base.is_empty() { "a" } else { &base }
@@ -12744,7 +12763,8 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             filter: f,
             whose,
             from,
-        } => graveyard_from_words(f, *whose, *from, false, &card_words(f)),
+            not_battlefield,
+        } => graveyard_from_words(f, *whose, *from, *not_battlefield, false, &card_words(f)),
         Trigger::ThisAttachment { attached: true } => {
             "whenever this becomes attached to creature".to_string()
         }
@@ -15725,6 +15745,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             forms,
             in_addition,
             coin,
+            face_up,
         } => {
             let forms: Vec<String> = forms
                 .iter()
@@ -15744,7 +15765,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 .collect();
             let _ = writeln!(
                 out,
-                "{indent}as this enters {}{}{}",
+                "{indent}as this enters {}{}{}{}",
+                if *face_up { "or turned face up " } else { "" },
                 if *coin {
                     "flip coin becomes "
                 } else {
@@ -15823,6 +15845,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 );
                 return;
             }
+            // `spells with chosen name enchanted player casts cost {2}
+            // more` (Curse of Silence).
+            let enchanted = f.enchanted_player && *whose == Who::Any;
+            let mut f = f.clone();
+            if enchanted {
+                f.enchanted_player = false;
+            }
+            let f = &f;
             let subject = if *f == Filter::default() {
                 String::new()
             } else {
@@ -15831,6 +15861,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             let whose = match whose {
                 Who::You => " you cast",
                 Who::Opponents => " your opponents cast",
+                Who::Any if enchanted => " enchanted player casts",
                 Who::Any => "",
             };
             let more = if *generic > 0 { "more" } else { "less" };
