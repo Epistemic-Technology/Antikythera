@@ -74,6 +74,10 @@ pub(crate) struct Enter {
     pub own_kind_plus: u8,
     /// Then this many taken away ("prevent": all of them).
     pub own_kind_less: u32,
+    /// Sent to its zone by another source's replacement effect (Rest in
+    /// Peace), not by the resolving ability's instruction: a card exiled
+    /// so isn't "exiled with" that ability's source (CR 607.2a).
+    pub redirected: bool,
 }
 
 impl Enter {
@@ -2814,11 +2818,12 @@ impl GameState {
                     obj,
                     to_top,
                     controller,
-                    enter,
+                    mut enter,
                     ..
                 },
             ) => {
                 self.emit(Event::Replaced { by: c.def });
+                enter.redirected |= self.linking.is_some_and(|l| l != c.source);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to: zone,
@@ -2844,7 +2849,11 @@ impl GameState {
                     to: Zone::Exile,
                     to_top,
                     controller,
-                    enter: Enter::default().add_counters(kind, 1),
+                    enter: Enter {
+                        redirected: self.linking.is_some_and(|l| l != c.source),
+                        ..Enter::default()
+                    }
+                    .add_counters(kind, 1),
                 })
             }
             (

@@ -1095,10 +1095,13 @@ impl GameState {
             self.lore_put_this_turn.push(new);
         }
         // CR 607.2a: a card the resolving ability of a permanent that
-        // refers to "cards exiled with" it exiles is linked to it.
+        // refers to "cards exiled with" it exiles is linked to it (not
+        // one another source's replacement sent there: Toluz's connive
+        // discarding under Rest in Peace).
         if let Some(src) = self.linking
             && to == Zone::Exile
             && old.zone != Zone::Exile
+            && !enter.redirected
         {
             self.link_exile(src, new, false);
         }

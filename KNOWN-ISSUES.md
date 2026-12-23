@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 178 |
+| 2. Wrong in a specific interaction | 177 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -531,10 +531,6 @@ touch the most played cards come first.
   the hand's card is already in exile when the graveyard choice is made, so
   an ability that watches for exiled cards sees two events, not one. The
   cards exiled are the same.
-- **"Exiled with" links whatever its ability moves to exile.** CR 607.2a:
-  under Rest in Peace, the card Toluz, Clever Conductor's connive discards is
-  exiled by the replacement, linked to Toluz, and returned to hand when Toluz
-  dies. `scenarios/unconfirmed/zones-open.scn`.
 - **"A card exiled with this" copies every linked card.** CR 607.3: with
   Strionic Resonator copying The Cloning of Shredder's chapter I, two cards
   are exiled, and chapter II makes a token of each instead of one.
