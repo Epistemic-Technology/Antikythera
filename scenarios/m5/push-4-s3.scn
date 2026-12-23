@@ -222,3 +222,20 @@ scenario "Abandoned Sarcophagus: a permanent with cycling is exiled" {
   run_to turn 2 postcombat_main
   assert exile A contains "Krosan Tusker"
 }
+
+# Mana Flare: "that player adds one mana of any type that land produced"
+# (CR 106.12): of a land that made {B}{R}, the player chooses the kind.
+scenario "Mana Flare: the player chooses which kind the land made" {
+  battlefield A: "Rakdos Carnarium", "Mana Flare"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Terminate", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rakdos Carnarium"
+  turn 1 A: choose red
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Terminate" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}

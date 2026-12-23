@@ -25429,8 +25429,9 @@ impl GameState {
                 }
             }
             Effect::AddManaProduced => {
-                // CR 106.12: a kind of mana the tapped permanent made; of
-                // several, the one it made most of.
+                // CR 106.12: a kind of mana the tapped permanent made, the
+                // player's choice of several (the one it made most of
+                // first).
                 let made = self.tapped_produced;
                 let mut best = (made.colorless, Mana::Colorless);
                 for c in Color::ALL {
@@ -25439,7 +25440,47 @@ impl GameState {
                     }
                 }
                 if best.0 > 0 {
-                    self.player_mut(ctx.controller).mana_pool.add(best.1);
+                    let mut kinds: SmallVec<[Mana; 6]> = smallvec::smallvec![best.1];
+                    if made.colorless > 0 && best.1 != Mana::Colorless {
+                        kinds.push(Mana::Colorless);
+                    }
+                    for c in Color::ALL {
+                        if made.colored[c as usize] > 0 && best.1 != Mana::Colored(c) {
+                            kinds.push(Mana::Colored(c));
+                        }
+                    }
+                    let p = ctx.controller;
+                    let m = if kinds.len() == 1 {
+                        best.1
+                    } else if !kinds.contains(&Mana::Colorless) {
+                        let options: Vec<Choice> = kinds
+                            .iter()
+                            .map(|m| match m {
+                                Mana::Colored(c) => Choice::Color(*c),
+                                _ => Choice::Color(Color::White),
+                            })
+                            .collect();
+                        let k = self.choose_mid(p, DecisionKind::ChooseColor, options);
+                        kinds[k.min(kinds.len() - 1)]
+                    } else {
+                        let def = self.source_def(ctx);
+                        let labels = kinds
+                            .iter()
+                            .map(|m| match m {
+                                Mana::Colored(c) => crate::decision::words(&format!("{c:?}")),
+                                _ => "colorless".to_string(),
+                            })
+                            .collect();
+                        let options = (0..kinds.len()).map(Choice::Mode).collect();
+                        let k = self.choose_mid_labeled(
+                            p,
+                            DecisionKind::ChooseOption { def },
+                            options,
+                            labels,
+                        );
+                        kinds[k.min(kinds.len() - 1)]
+                    };
+                    self.player_mut(p).mana_pool.add(m);
                     self.bump();
                 }
             }

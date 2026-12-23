@@ -16,8 +16,8 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 189 |
-| 3. The engine chooses for the player | 40 |
+| 2. Wrong in a specific interaction | 190 |
+| 3. The engine chooses for the player | 39 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -220,6 +220,11 @@ touch the most played cards come first.
   this`, so Grizzly Bears wearing the Ring sacrifices itself for three mana;
   by Oracle the cost cannot be paid unless the creature is an artifact.
   `cards/l/lotus-ring.card`.
+- **Mana Flare doesn't trigger for a land tapped for two mana by automatic
+  payment.** Rakdos Carnarium tapped to pay for Terminate under Mana Flare
+  (or Zendikar Resurgent, Heartbeat of Spring) adds no extra mana; activated
+  by hand first, it does. The payment of a multi-mana ability doesn't fire
+  the triggered mana abilities (CR 605.1b, 605.4a).
 
 ### Targets
 
@@ -950,9 +955,6 @@ hand first.
   that artifact token produced" is not counted for a permanent whose mana
   ability makes restricted mana (a Powerstone token): a cast that needs the
   extra mana is not offered, though tapping by hand works.
-- **`add produced` picks the kind of mana itself.** "One mana of any type that
-  land produced" adds the kind the tapped permanent made most of; the player
-  should choose.
 - **A mana ability's Phyrexian symbols are paid without asking.** The player
   should choose mana or life.
 - **A triggering spell's payment isn't steered toward a mana-spent bonus.**
