@@ -1994,6 +1994,17 @@ impl GameState {
         controller: PlayerId,
         enter: Enter,
     ) -> ObjId {
+        // Copies of a permanent instead (Moonlit Meditation): made from
+        // it, with its copy exceptions and size.
+        if let Some((d, host)) = self.token_copy_host
+            && d == def
+            && self
+                .objects
+                .get(host)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+        {
+            return self.create_token_copy(host, controller, None, enter.tapped);
+        }
         let id = self.new_object(def, controller, Zone::Command);
         self.objects[id].kind = ObjKind::Token;
         let new = self.put_onto_battlefield_with(id, controller, enter);

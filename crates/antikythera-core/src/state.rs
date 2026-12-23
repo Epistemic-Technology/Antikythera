@@ -3037,6 +3037,11 @@ pub struct GameState {
     /// 120.3d): "the amount of damage dealt to it this turn" (Tangled
     /// Colony).
     pub damage_dealt_to_this_turn: Vec<(ObjId, u32)>,
+    /// The tokens being created are copies of this permanent instead, of
+    /// this definition, its copiable values ("that many tokens that are
+    /// copies of enchanted permanent", Moonlit Meditation): set by
+    /// `tokens_to_create` for the creation that follows it.
+    pub token_copy_host: Option<(crate::card::CardRef, ObjId)>,
     /// (player, permanent) pairs: a source that player controlled dealt
     /// damage to the permanent this turn ("a creature dealt damage this
     /// turn by a source you controlled", Etching of Kumano), each once.

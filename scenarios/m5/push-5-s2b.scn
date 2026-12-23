@@ -254,3 +254,21 @@ scenario "The Myriad Pools: the spell returned to hand first, the copy still hap
   assert battlefield A contains 1 "Grizzly Bears"
   assert battlefield A lacks "Ornithopter"
 }
+
+# CR 707.9b: Phyrexian Metamorph's exception is part of its copiable values,
+# so Moonlit Meditation's token copies of it are artifacts too.
+scenario "Moonlit Meditation: token copies keep the enchanted permanent's copy exception" {
+  battlefield A: "Grizzly Bears", 6 "Island", 3 "Plains"
+  hand A: "Phyrexian Metamorph", "Moonlit Meditation", "Raise the Alarm"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Phyrexian Metamorph"
+  turn 2 A: copy "Grizzly Bears"
+  turn 2 A: wait
+  turn 2 A: cast "Moonlit Meditation" targeting newest A "Grizzly Bears"
+  turn 2 A: wait
+  turn 2 A: cast "Raise the Alarm"
+  turn 2 A: accept "Moonlit Meditation"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 4 "Grizzly Bears"
+  assert is newest A "Grizzly Bears" artifact
+}

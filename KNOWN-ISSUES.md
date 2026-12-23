@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 121 |
+| 2. Wrong in a specific interaction | 120 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -416,10 +416,6 @@ touch the most played cards come first.
 - **A copy of a copy drops the first copy's exceptions.** Irma copying Synth
   Infiltrator (a Craw Wurm "except it's a Synth artifact") is not a Synth or
   an artifact (CR 707.9b). `IrmaPartTimeMutantTest`.
-- **Token copies from Moonlit Meditation and Mirrormind Crown drop the
-  permanent's copy exceptions and X/X size.** The tokens are made from the
-  copiable definition (`GameObject::def`); an `except` exception or a `sized`
-  size is not carried over (`tokens_to_create` returns definitions only).
 - **A copy of a token sized by `created pt` is 0/0.** The token (Ritual of the
   Returned, Gemini Engine) has no copiable power and toughness. The fix
   needs copiable power and toughness on the object apart from the one

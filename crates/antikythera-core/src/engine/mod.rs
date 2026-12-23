@@ -683,6 +683,7 @@ impl GameState {
             entered_this_turn: Vec::new(),
             damaged_by_this_turn: Vec::new(),
             damage_dealt_to_this_turn: Vec::new(),
+            token_copy_host: None,
             damaged_by_player_this_turn: Vec::new(),
             combat_damaged_creature_this_turn: Vec::new(),
             noncombat_damaged_this_turn: Vec::new(),
