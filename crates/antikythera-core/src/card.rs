@@ -11910,6 +11910,8 @@ impl Effect {
                 | Effect::Surveil { .. }
                 | Effect::RemoveCounterChosen { .. }
                 | Effect::AddCounterChosen { .. }
+                // A creature planeswalker's kind (Elspeth Conquers Death).
+                | Effect::AddCounterByType { .. }
                 | Effect::AddOrRemoveEachKind { .. }
                 // "Remove X counters from target permanent": each kind
                 // chosen (Thornmantle Striker).

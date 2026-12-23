@@ -32213,9 +32213,26 @@ impl GameState {
                     if let Some(id) = on_battlefield(self, t)
                         && let Some(c) = self.characteristics(id)
                     {
-                        if c.is_creature() {
+                        let walker = c.types.contains(crate::card::CardType::Planeswalker);
+                        if c.is_creature() && walker {
+                            // A creature planeswalker: its controller
+                            // chooses the kind (Elspeth Conquers Death),
+                            // the creature's first.
+                            let def = self.source_def(ctx);
+                            let labels = [*creature, *other]
+                                .iter()
+                                .map(|k| format!("{} counter", crate::decision::counter_label(*k)))
+                                .collect();
+                            let k = self.choose_mid_labeled(
+                                ctx.controller,
+                                DecisionKind::ChooseOption { def },
+                                vec![Choice::Mode(0), Choice::Mode(1)],
+                                labels,
+                            );
+                            self.add_counters(id, if k == 1 { *other } else { *creature }, 1);
+                        } else if c.is_creature() {
                             self.add_counters(id, *creature, 1);
-                        } else if c.types.contains(crate::card::CardType::Planeswalker) {
+                        } else if walker {
                             self.add_counters(id, *other, 1);
                         }
                     }

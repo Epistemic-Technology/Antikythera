@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 189 |
-| 3. The engine chooses for the player | 49 |
+| 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -1029,9 +1029,6 @@ hand first.
 
 ### Counters and tokens
 
-- **Elspeth Conquers Death puts a +1/+1 counter on a creature planeswalker
-  without asking which.** A returned permanent that is both gets the +1/+1
-  counter; the player should choose +1/+1 or loyalty.
 - **"Remove a counter from this creature" of any kind is picked by the
   engine.** It takes -1/-1 counters first, then kinds that don't change power
   or toughness, then the rest. The same holds for an effect's "remove X

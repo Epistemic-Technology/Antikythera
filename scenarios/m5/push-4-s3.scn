@@ -46,3 +46,27 @@ scenario "Game Trail: the player chooses the card revealed" {
   assert known B "Forest"
   assert unknown B "Mountain"
 }
+
+# Elspeth Conquers Death III: "Put a +1/+1 counter or a loyalty counter on
+# it." A creature planeswalker (Gideon Blackblade on its controller's
+# turn) gets the kind its controller chooses.
+scenario "Elspeth Conquers Death: a creature planeswalker gets the chosen counter" {
+  battlefield A: "Elspeth Conquers Death" with 2 lore
+  graveyard A: "Gideon Blackblade"
+  start turn 3 A untap
+  turn 3 precombat_main A: trigger "Elspeth Conquers Death" targeting "Gideon Blackblade"
+  turn 3 precombat_main A: choose "2"
+  run_to turn 3 postcombat_main
+  assert counters "Gideon Blackblade" loyalty 5
+  assert counters "Gideon Blackblade" +1/+1 0
+}
+
+scenario "Elspeth Conquers Death: a creature planeswalker gets a +1/+1 counter by default" {
+  battlefield A: "Elspeth Conquers Death" with 2 lore
+  graveyard A: "Gideon Blackblade"
+  start turn 3 A untap
+  turn 3 precombat_main A: trigger "Elspeth Conquers Death" targeting "Gideon Blackblade"
+  run_to turn 3 postcombat_main
+  assert counters "Gideon Blackblade" loyalty 4
+  assert counters "Gideon Blackblade" +1/+1 1
+}
