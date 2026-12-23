@@ -22,7 +22,6 @@ scenario "WizardsStaffTest.testNonWizard" {
 }
 
 scenario "WizardsStaffTest.testWizard" {
-  skip "known issue: Printed and granted prowess trigger as one (ran: power/toughness of 'Sanguinary Mage' is [(4, 6)], expected 6/8)"
   # from cards/single/hob/WizardsStaffTest.java
   battlefield A: "Sanguinary Mage"
   battlefield A: "Wizard's Staff"
@@ -71,7 +70,6 @@ scenario "WizardsStaffTest.testOtherTrigger" {
 }
 
 scenario "WizardsStaffTest.testTwoWizards" {
-  skip "known issue: Printed and granted prowess trigger as one (ran: power/toughness of 'Sanguinary Mage' is [(3, 5), (2, 4)], expected 5/7)"
   # from cards/single/hob/WizardsStaffTest.java
   battlefield A: "Sanguinary Mage"
   battlefield A: "Sanguinary Mage"

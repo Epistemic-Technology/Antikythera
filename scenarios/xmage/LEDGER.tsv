@@ -4733,9 +4733,9 @@ fail	cards/single/hob/StingBilbosSwordTest.java	StingBilbosSwordTest.testEtbAdds
 pass	cards/single/hob/StingBilbosSwordTest.java	StingBilbosSwordTest.testEtbAddsHoneEvenIfNoAttachTarget	
 pass	cards/single/hob/TheEaglesAreComingTest.java	TheEaglesAreComingTest.testKicked	
 pass	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testNonWizard	
-known-issue	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testWizard	Printed and granted prowess trigger as one (ran: power/toughness of "Sanguinary Mage" is [(4, 6)], expected 6/8)
+pass	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testWizard	
 pass	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testOtherTrigger	
-known-issue	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testTwoWizards	Printed and granted prowess trigger as one (ran: power/toughness of "Sanguinary Mage" is [(3, 5), (2, 4)], expected 5/7)
+pass	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testTwoWizards	
 pass	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testDeathTrigger	
 pass	cards/single/hob/WizardsStaffTest.java	WizardsStaffTest.testSimultateousDeathTrigger	
 untranslated	cards/single/hob/WoodlandWeavemasterTest.java	WoodlandWeavemasterTest.test_ManaByPower_AnotherElfEnters	unsupported: activateManaAbility

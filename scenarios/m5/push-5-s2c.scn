@@ -100,3 +100,29 @@ scenario "dominion saboteur: enters with three kinds of the copied creature's co
   assert counters A "Grizzly Bears" flying 1
   assert counters A "Grizzly Bears" shield 1
 }
+
+# CR 702.108b, 702.25b: each instance of a triggered keyword triggers
+# separately. Sanguinary Mage has prowess and is given prowess by Bria,
+# so a noncreature spell gives it +2/+2; Benalish Cavalry given flanking
+# by Cavalry Master gives its blocker -2/-2.
+
+scenario "bria: a creature with two instances of prowess gets +2/+2 (CR 702.108b)" {
+  battlefield A: "Bria, Riptide Rogue", "Sanguinary Mage", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  turn 3 A: wait
+  turn 3 A: check pt "Sanguinary Mage" 3 5
+  run_to turn 3 end
+}
+
+scenario "cavalry master: a creature with two instances of flanking gives -2/-2 (CR 702.25b)" {
+  battlefield A: "Cavalry Master", "Benalish Cavalry"
+  battlefield B: "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Benalish Cavalry"
+  turn 3 B: block "Benalish Cavalry" with "Hill Giant"
+  turn 3 declare_blockers A: wait
+  turn 3 declare_blockers A: check pt "Hill Giant" 1 1
+  run_to turn 3 end
+}

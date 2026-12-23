@@ -11,7 +11,8 @@
 use smallvec::SmallVec;
 
 use crate::card::{
-    AbilityDef, AbilityId, Layer, Modification, ObjFilter, PtValue, StaticCondition, Subtype,
+    AbilityDef, AbilityId, KeywordSet, Layer, Modification, ObjFilter, PtValue, StaticCondition,
+    Subtype,
 };
 use crate::ids::{ObjId, PlayerId, Timestamp};
 use crate::state::{Affected, Characteristics, Derived, GameState, Zone, pt16};
@@ -3108,7 +3109,20 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         | Modification::GraveyardOnly => {}
         Modification::AddColors(cs) => c.colors = c.colors.union(*cs),
         Modification::SetColors(cs) | Modification::CdaColors(cs) => c.colors = *cs,
-        Modification::AddKeywords(k) => c.keywords = c.keywords.union(*k),
+        Modification::AddKeywords(k) => {
+            // CR 702.108b, 702.25b: a triggered keyword it has already
+            // (prowess, flanking, exalted) is another instance, which
+            // triggers separately: its ability once more.
+            let again = c.keywords.intersection(*k).intersection(KeywordSet::TRIGGERED);
+            if !again.is_empty() {
+                for kw in again.iter() {
+                    if let Some(a) = state.pool.keyword_trigger(kw) {
+                        c.abilities.push(a);
+                    }
+                }
+            }
+            c.keywords = c.keywords.union(*k);
+        }
         Modification::AddAbility(a) => {
             if granted_twice(state, *a) || !c.abilities.contains(a) {
                 c.abilities.push(*a);
@@ -3132,6 +3146,13 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             }
         }
         Modification::RemoveKeywords(k) | Modification::CantHaveKeywords(k) => {
+            // Every instance of it (the extra ones are abilities).
+            if k.intersects(KeywordSet::TRIGGERED) {
+                c.abilities.retain(|a| {
+                    !k.iter()
+                        .any(|kw| state.pool.keyword_trigger(kw) == Some(*a))
+                });
+            }
             c.keywords = c.keywords.difference(*k);
         }
         Modification::RemoveAllAbilities => {
