@@ -15983,10 +15983,12 @@ impl P {
         // "If you win, ..." after "clash with an opponent" (CR 701.23).
         if self.at_words(&["if", "you", "win"]) && self.peek_at(3) == Some(&Tok::Comma) {
             self.pos += 4;
-            let saved = self.subject.take();
-            let s = self.sentence()?;
-            self.subject = saved;
-            return Ok(Effect::IfWonClash(vec![s]));
+            // "If you win, you may put that creature on top of its owner's
+            // library instead." (Whirlpool Whelm).
+            return match self.instead_body(InsteadCond::WonClash)? {
+                Ok(e) => Ok(e),
+                Err(s) => Ok(Effect::IfWonClash(vec![s])),
+            };
         }
         // `if target attacking creature token is of chosen type, ...`: a
         // check that declares its target (A Killer Among Us).
@@ -17010,6 +17012,15 @@ impl P {
                 })
             }
             "gain" | "gains" => {
+                // "If that player or that planeswalker's controller would gain
+                // life this turn, that player gains no life instead." (Flames
+                // of the Blood Hand).
+                if self.eat_words(&["no", "life", "this", "turn"]) {
+                    return Ok(Effect::PlayerRule {
+                        who: subject,
+                        kind: antikythera_core::card::PlayerRuleKind::GainsNoLife,
+                    });
+                }
                 if self.at_word("control") {
                     self.pos += 1;
                     self.expect_word("of")?;
@@ -33199,6 +33210,11 @@ impl P {
                     f.status.attacking_alone = true;
                     self.pos += 3;
                 }
+                // "that's attacking a battle" (Rampaging Geoderm).
+                "that's" if self.at_words(&["that's", "attacking", "battle"]) => {
+                    f.status.attacking_battle = true;
+                    self.pos += 3;
+                }
                 // "that's attacking you or a planeswalker you control".
                 "that's"
                     if self.at_words(&[
@@ -34823,6 +34839,7 @@ impl P {
             return match self.recipient()? {
                 Recipient::Target(i) => Ok(Affects::Target(i)),
                 Recipient::ThatTarget(i) => Ok(Affects::ThatTarget(i)),
+                Recipient::TargetAnd(t, g) => Ok(Affects::TargetAnd(t, g)),
                 _ => self.fail("expected a target".to_string()),
             };
         }

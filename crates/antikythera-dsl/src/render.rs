@@ -6538,6 +6538,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.attacking_alone {
         s.push_str(" that's attacking alone");
     }
+    if f.status.attacking_battle {
+        s.push_str(" that's attacking a battle");
+    }
     if f.status.attacking_you {
         s.push_str(" that's attacking you or a planeswalker you control");
     }
@@ -28276,6 +28279,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let cond = match cond {
                 InsteadCond::Kicked => kicked_text(ctx.card),
                 InsteadCond::KickedIt => "it was kicked".to_string(),
+                InsteadCond::WonClash => "you win".to_string(),
                 InsteadCond::Target { filter, .. } if that_target => {
                     let p = target_predicate(filter, ctx.card);
                     let p = if filter.and_or {
@@ -30068,6 +30072,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ),
             )
         }
+        // "If that player or that planeswalker's controller would gain life
+        // this turn, that player gains no life instead." (Flames of the
+        // Blood Hand).
+        Effect::PlayerRule {
+            who,
+            kind: antikythera_core::card::PlayerRuleKind::GainsNoLife,
+        } => {
+            let s = ctx.subj(*who);
+            let who_text = if s == "that player or planeswalker" || s == "it" || s.starts_with("that player or") {
+                "that player or that planeswalker's controller".to_string()
+            } else {
+                s
+            };
+            Clause::imperative(format!(
+                "if {who_text} would gain life this turn, that player gains no life instead"
+            ))
+        }
         Effect::PlayerRule {
             who,
             kind: antikythera_core::card::PlayerRuleKind::CantGainLifeForGame,
@@ -30178,6 +30199,7 @@ fn instead_cond_phrase(cond: &crate::ast::InsteadCond, ctx: &Ctx) -> String {
     match cond {
         InsteadCond::Kicked => kicked_text(ctx.card),
         InsteadCond::KickedIt => "it was kicked".to_string(),
+        InsteadCond::WonClash => "you win".to_string(),
         InsteadCond::Static(c) => static_cond_text(c, ctx.card),
         InsteadCond::ThisWay(c) => this_way_text(c, ctx.card),
         InsteadCond::Target { filter, .. } => format!("it's {}", filter_a(filter, ctx.card)),
@@ -30803,6 +30825,21 @@ fn target_predicate(f: &Filter, card: &Card) -> String {
         }) == Filter::default()
     {
         return "historic".to_string();
+    }
+    // "If it's attacking a battle" (Rampaging Geoderm).
+    if f.types.iter().all(|t| *t == CardType::Creature)
+        && f.status.attacking_battle
+        && (Filter {
+            types: Vec::new(),
+            status: antikythera_core::card::StatusQuals::default(),
+            ..f.clone()
+        }) == Filter::default()
+        && (antikythera_core::card::StatusQuals {
+            attacking_battle: false,
+            ..f.status
+        }) == antikythera_core::card::StatusQuals::default()
+    {
+        return "attacking a battle".to_string();
     }
     // "If that creature is attacking" (Sweep Away).
     if f.types.iter().all(|t| *t == CardType::Creature)
@@ -35475,6 +35512,7 @@ fn affects_to(a: &Affects, ctx: &mut Ctx) -> String {
         Affects::Target(i) => ctx.obj(Recipient::Target(*i)),
         Affects::ThatTarget(i) => ctx.obj(Recipient::ThatTarget(*i)),
         Affects::Targets(a, n) => ctx.obj(Recipient::Targets(*a, *n)),
+        Affects::TargetAnd(t, g) => ctx.target_and(*t, *g),
         Affects::OtherThanTarget(f, i) => format!(
             "{} other than {}",
             filter_phrase(f, ctx.card, true),

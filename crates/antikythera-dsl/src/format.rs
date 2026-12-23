@@ -1031,6 +1031,7 @@ impl Fmt {
             Affects::Target(i) => self.recipient(Recipient::Target(*i), targets),
             Affects::ThatTarget(i) => self.recipient(Recipient::ThatTarget(*i), targets),
             Affects::Targets(a, n) => self.recipient(Recipient::Targets(*a, *n), targets),
+            Affects::TargetAnd(t, g) => self.recipient(Recipient::TargetAnd(*t, *g), targets),
             Affects::OtherThanTarget(f, i) => format!(
                 "{} except {}",
                 filter(f),
@@ -7383,6 +7384,7 @@ impl Fmt {
                 let cond = match cond {
                     crate::ast::InsteadCond::Kicked => "kicked".to_string(),
                     crate::ast::InsteadCond::KickedIt => "it was kicked".to_string(),
+                    crate::ast::InsteadCond::WonClash => "you win".to_string(),
                     crate::ast::InsteadCond::Static(c) => static_cond(c),
                     crate::ast::InsteadCond::Target { n, that, filter: f } => format!(
                         "{}target {} is {}",
@@ -7877,6 +7879,10 @@ impl Fmt {
             ),
             Effect::PlayerRule {
                 who,
+                kind: antikythera_core::card::PlayerRuleKind::GainsNoLife,
+            } => format!("{} gains no life this turn", self.recipient(*who, t)),
+            Effect::PlayerRule {
+                who,
                 kind: antikythera_core::card::PlayerRuleKind::LifeFloorOne,
             } => format!("{} life floor this turn", self.recipient(*who, t)),
             Effect::PlayerRule {
@@ -7938,6 +7944,7 @@ fn instead_cond_text(c: &crate::ast::InsteadCond) -> String {
     match c {
         crate::ast::InsteadCond::Kicked => "kicked".to_string(),
         crate::ast::InsteadCond::KickedIt => "it was kicked".to_string(),
+        crate::ast::InsteadCond::WonClash => "you win".to_string(),
         crate::ast::InsteadCond::Static(c) => static_cond(c),
         crate::ast::InsteadCond::Target { n, that, filter: f } => format!(
             "{}target {} is {}",
@@ -10266,6 +10273,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.attacking_alone {
         words.push("that's attacking alone".to_string());
+    }
+    if f.status.attacking_battle {
+        words.push("that's attacking battle".to_string());
     }
     if f.status.attacking_you {
         words.push("that's attacking you or planeswalker you control".to_string());
@@ -17529,7 +17539,8 @@ pub fn player_rule_words(kind: antikythera_core::card::PlayerRuleKind) -> &'stat
         antikythera_core::card::PlayerRuleKind::CantPlayLands => "play lands",
         antikythera_core::card::PlayerRuleKind::CantCastCreatureSpells => "cast creature spells",
         antikythera_core::card::PlayerRuleKind::CantGainLife
-        | antikythera_core::card::PlayerRuleKind::CantGainLifeForGame => "gain life",
+        | antikythera_core::card::PlayerRuleKind::CantGainLifeForGame
+        | antikythera_core::card::PlayerRuleKind::GainsNoLife => "gain life",
         antikythera_core::card::PlayerRuleKind::LifeFloorOne => "have life floor",
         antikythera_core::card::PlayerRuleKind::CantLose => "lose the game",
         antikythera_core::card::PlayerRuleKind::LifeCantChange => "change life",

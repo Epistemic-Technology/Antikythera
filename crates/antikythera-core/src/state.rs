@@ -4752,7 +4752,8 @@ impl GameState {
         self.rule_in_force(RuleKind::NoLifeGain)
             || !self.player_rules.is_empty()
                 && (self.player_rule(p, PlayerRuleKind::CantGainLife)
-                    || self.player_rule(p, PlayerRuleKind::CantGainLifeForGame))
+                    || self.player_rule(p, PlayerRuleKind::CantGainLifeForGame)
+                    || self.player_rule(p, PlayerRuleKind::GainsNoLife))
             || self.player_static_sources > 0
                 && self.player_statics_of().any(|(who, kind, src)| {
                     matches!(kind, crate::card::PlayerStaticKind::CantGainLife(ps)
@@ -8070,6 +8071,18 @@ impl GameState {
                 .combat
                 .as_ref()
                 .is_some_and(|c| c.attackers.len() == 1 && c.attackers[0].id == id)
+        {
+            return false;
+        }
+        // "If it's attacking a battle" (CR 310.5, 508.1).
+        if q.attacking_battle
+            && !self.combat.as_ref().is_some_and(|c| {
+                c.attackers.iter().any(|a| {
+                    a.id == id
+                        && matches!(a.attacking, Target::Object(b)
+                            if self.characteristics(b).is_some_and(|c| c.is_battle()))
+                })
+            })
         {
             return false;
         }

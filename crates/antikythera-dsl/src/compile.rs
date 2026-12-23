@@ -5779,6 +5779,7 @@ impl Compiler<'_> {
     fn instead_cond(&mut self, cond: &InsteadCond) -> EffectCond {
         match cond {
             InsteadCond::Kicked | InsteadCond::KickedIt => EffectCond::Kicked,
+            InsteadCond::WonClash => EffectCond::WonClash,
             InsteadCond::Static(c) => {
                 let c = self.static_cond(c);
                 EffectCond::Static(self.pool.intern_condition(c))
@@ -5933,6 +5934,22 @@ impl Compiler<'_> {
                     alt = vec![modified];
                 }
                 instead_reads_base(&base, &mut alt);
+                // "Clash with an opponent, then return target creature to
+                // its owner's hand. If you win, ... instead." (Whirlpool
+                // Whelm): the clash happens first and only what follows it
+                // is replaced.
+                let mut base = base;
+                if matches!(cond, InsteadCond::WonClash) {
+                    let Some(at) = base
+                        .iter()
+                        .position(|e| matches!(e, CoreEffect::Clash { won } if won.is_empty()))
+                    else {
+                        return self.err("`if you win, ... instead` follows a clash");
+                    };
+                    let rest = base.split_off(at + 1);
+                    out.append(&mut base);
+                    base = rest;
+                }
                 let cond = self.instead_cond(cond);
                 out.push(CoreEffect::Instead { cond, base, alt });
                 continue;
@@ -12246,6 +12263,10 @@ impl Compiler<'_> {
             Affects::OtherThanTarget(f, i) => {
                 CoreAffects::OtherThanTarget(self.filter(f), target_index(self.tmap, *i))
             }
+            Affects::TargetAnd(t, g) => CoreAffects::TargetAndGroup(
+                target_index(self.tmap, *t),
+                self.groups[usize::from(*g)],
+            ),
             Affects::Chosen(f) => CoreAffects::Chosen(self.filter(f)),
             Affects::DamagedThisWay | Affects::PermanentDamagedThisWay => {
                 CoreAffects::DamagedThisWay

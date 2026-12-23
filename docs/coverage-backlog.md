@@ -756,27 +756,17 @@ open faults are in `KNOWN-ISSUES.md`.
   graveyard cards). Cards:
   Abandoned Sarcophagus; Sanctifier en-Vec; Dauthi
   Voidwalker; Kumano Faces Kakkazan // Etching of Kumano; Dearly Departed.
-- **Prevention shields on groups and new targets.** [4] A radiance group
-  sharing a color (Wojek Apothecary), "player, planeswalker, or Sliver
-  creature" (Cautery Sliver), one-shot shields for players (Ria Ivor, Bane of
-  Bladehold). Cards: Wojek Apothecary; Cautery Sliver; Cover of Winter; Ria
-  Ivor, Bane of Bladehold.
-- **"Instead" in new settings.** [4] Over divided targets or a revolt
-  (Shatterskull Smashing, Fatal Push); after a clash (Whirlpool Whelm:
-  `if you win, ...` wraps only effects, so "you may put that creature on top
-  of its owner's library instead" needs a won-clash `EffectCond` for
-  `Effect::Instead`); with an attacked battle (Rampaging Geoderm: `attacking
-  battle` renders "an attacking battle"; it needs an "attacking a battle"
-  status of the creature itself). Cards: Shatterskull Smashing //
-  Shatterskull, the Hammer Pass; Fatal Push; Whirlpool Whelm; Rampaging
-  Geoderm.
-- **Damage replaced by effects or redirected.** [3] Includes a redirection
+- **Prevention shields on groups and new targets.** [3] "Player,
+  planeswalker, or Sliver creature" (Cautery Sliver), one-shot shields for
+  players (Ria Ivor, Bane of Bladehold). Cards: Cautery Sliver; Cover of
+  Winter; Ria Ivor, Bane of Bladehold.
+- **"Instead" in new settings.** [2] Over divided targets or a revolt
+  (Shatterskull Smashing, Fatal Push). Cards: Shatterskull Smashing //
+  Shatterskull, the Hammer Pass; Fatal Push.
+- **Damage replaced by effects or redirected.** [2] Includes a redirection
   that lasts until your next turn to a creature chosen as the Saga chapter
-  resolves (Ascent of the Worthy), and Flames of the Blood Hand's created
-  "if that player or that planeswalker's controller would gain life this
-  turn, that player gains no life instead" (a created life-gain replacement
-  locked to the target or its controller). Cards: Ascent of the Worthy; Sokrates, Athenian
-  Teacher; Flames of the Blood Hand.
+  resolves (Ascent of the Worthy). Cards: Ascent of the Worthy; Sokrates,
+  Athenian Teacher.
 - **As-enters exiles from graveyards with links.** [3] Cards exiled from
   graveyards as the permanent enters, linked to its other abilities. Cards:
   Living Lore; Sutured Ghoul; Dermotaxi.
@@ -1376,8 +1366,6 @@ open faults are in `KNOWN-ISSUES.md`.
   keyed on which player is the monarch. Cards: Azure Fleet Admiral.
 - **A count of the times this creature has attacked this turn.** [1] Cards:
   Moraug, Fury of Akoum.
-- **A condition that a creature is attacking a battle.** [1] "If it's
-  attacking a battle." Cards: Rampaging Geoderm.
 - **"Can't be blocked except by three or more creatures" with a counter
   replacement.** [1] The card also replaces a countered spell's fate. Cards:
   Guile.

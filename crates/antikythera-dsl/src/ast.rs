@@ -6911,6 +6911,9 @@ pub enum InsteadCond {
     /// `if it was kicked, ... instead`: the same, printed "If it was
     /// kicked" (Desolation Giant's enters trigger, Cinderclasm).
     KickedIt,
+    /// `clash ...; if you win, ... instead`: "If you win, ... instead."
+    /// (Whirlpool Whelm, CR 701.23): the clash before it was won.
+    WonClash,
     Static(StaticCond),
     /// `target 1 is Human` ("it's a Human"), `that target 1 is Human`
     /// ("that creature is a Human"): the target as it resolves.
@@ -7461,6 +7464,10 @@ pub enum Affects {
     Target(usize),
     /// `that target 1`: the same target named again, "that creature".
     ThatTarget(usize),
+    /// `target creature and each other creature that shares color with
+    /// target 1` (Wojek Apothecary's radiance): the target and the effect
+    /// group (`Recipient::TargetAnd`), a shield for each.
+    TargetAnd(usize, u16),
     /// `up to 2 target creature`: several targets, each locked by an
     /// effect of its own.
     Targets(usize, usize),

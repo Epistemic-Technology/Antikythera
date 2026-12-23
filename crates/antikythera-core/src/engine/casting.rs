@@ -5388,7 +5388,7 @@ impl GameState {
             },
             EffectCond::Target { n, filter } => self.nth_target_matches(ctx, *n, filter, false),
             EffectCond::ThisWay(c) => self.this_way_holds(ctx, c),
-            EffectCond::Did => ctx.did,
+            EffectCond::Did | EffectCond::WonClash => ctx.did,
             EffectCond::DamageSource(f) => ctx
                 .trigger_other
                 .is_some_and(|src| self.source_matches(f, src, ctx.source, ctx.controller)),
@@ -25712,6 +25712,17 @@ impl GameState {
             }
             Effect::PlayerRule { who, kind } => {
                 for t in self.recipients(ctx, *who) {
+                    // "that player or that planeswalker's controller"
+                    // (Flames of the Blood Hand).
+                    let t = match t {
+                        Target::Object(id) if *kind == crate::card::PlayerRuleKind::GainsNoLife => {
+                            match self.objects.get(id) {
+                                Some(o) => Target::Player(o.controller),
+                                None => continue,
+                            }
+                        }
+                        t => t,
+                    };
                     if let Target::Player(p) = t {
                         self.player_rules.push(crate::state::PlayerRuleEffect {
                             player: p,
@@ -36277,6 +36288,21 @@ impl GameState {
             };
             for id in locked {
                 self.store_replacement(ctx, &each, Some(Target::Object(id)), None);
+            }
+            return;
+        }
+        // "Prevent the next 1 damage that would be dealt to target creature
+        // and each other creature that shares a color with it this turn."
+        // (Wojek Apothecary): a shield for the target and one for each
+        // object of the group as it resolves, each locked to it (CR 615.7,
+        // 611.2c).
+        if let Replaces::Damage {
+            to: Affects::TargetAndGroup(t, g),
+            ..
+        } = r.replaces
+        {
+            for x in self.recipients(ctx, crate::card::Recipient::TargetAndGroup(t, g)) {
+                self.store_replacement(ctx, r, Some(x), None);
             }
             return;
         }

@@ -2343,6 +2343,10 @@ pub struct StatusQuals {
     /// "that's attacking alone" (CR 506.5): the only attacking creature.
     #[serde(default)]
     pub attacking_alone: bool,
+    /// "If it's attacking a battle" (Rampaging Geoderm; CR 310.5, 508.1):
+    /// an attacking creature whose attack is aimed at a battle.
+    #[serde(default)]
+    pub attacking_battle: bool,
     /// "that's attacking you or a planeswalker you control": attacking
     /// the player judging (the caster of a spell or ability choosing
     /// targets, an effect's controller for its groups) or a planeswalker
@@ -2522,6 +2526,7 @@ impl StatusQuals {
             || self.has_level_up
             || self.has_awaken
             || self.attacking_alone
+            || self.attacking_battle
             || self.attacking_you
             || self.attacking_opponent
             || self.attacking_you_player
@@ -11726,6 +11731,9 @@ pub enum EffectCond {
     /// "If you do": the optional action before happened (the
     /// resolution's `did`, CR 608.2c); only in `Effect::IfAny`.
     Did,
+    /// "If you win, ... instead" right after a clash (Whirlpool Whelm, CR
+    /// 701.23): the resolution's `did`, which `Effect::Clash` sets.
+    WonClash,
     /// "If damage from a red source is prevented this way" (Honorable
     /// Passage; CR 615.5): in what a damage prevention does as it applies,
     /// the damage's source (`EffectCtx::trigger_other`) matches, as it is
@@ -13300,6 +13308,12 @@ pub enum PlayerRuleKind {
     /// "that player can't gain life for the rest of the game" (Stigma
     /// Lasher; CR 119.7): not ended by the turn's end.
     CantGainLifeForGame,
+    /// "If that player or that planeswalker's controller would gain life
+    /// this turn, that player gains no life instead." (Flames of the Blood
+    /// Hand; CR 614.1a): the target player, or a planeswalker target's
+    /// controller, locked in as it resolves; as `CantGainLife` (no life
+    /// is gained, and so no other life-gain replacement applies).
+    GainsNoLife,
     /// "Until end of turn, damage that would reduce your life total to
     /// less than 1 reduces it to 1 instead." (Angel's Grace; as
     /// `PlayerStaticKind::LifeFloor` with 1).
@@ -13389,6 +13403,12 @@ pub enum Affects {
     /// "a permanent dealt damage by Torch the Tower" (CR 608.2c, 700.4): as
     /// `DamagedThisWay`, a planeswalker dying too.
     PermanentsDamagedThisWay,
+    /// The spell's `n`th chosen target and each object of its effect group
+    /// (`Recipient::TargetAndGroup`): "target creature and each other
+    /// creature that shares a color with it" (Wojek Apothecary's
+    /// radiance). One effect is stored per object, locked to it as the
+    /// effect is created (CR 611.2c; stored effects only).
+    TargetAndGroup(usize, u16),
     /// Anything but objects matching the filter: as a damage source,
     /// "Prevent all combat damage that would be dealt this turn except
     /// combat damage that would be dealt by enchanted creatures and

@@ -1636,6 +1636,7 @@ impl GameState {
             },
             Affects::Target(_)
             | Affects::Targets(..)
+            | Affects::TargetAndGroup(..)
             | Affects::DamagedThisWay
             | Affects::PermanentsDamagedThisWay => locked == Some(target),
             Affects::TriggerPlayerAnd => {
@@ -1676,6 +1677,7 @@ impl GameState {
             | Affects::PlayersAnd(f) => self.source_matches(f, src, source, controller),
             Affects::Target(_)
             | Affects::Targets(..)
+            | Affects::TargetAndGroup(..)
             | Affects::DamagedThisWay
             | Affects::PermanentsDamagedThisWay => locked == Some(Target::Object(src)),
             Affects::OtherThanTarget(f, _) => {
