@@ -216,7 +216,7 @@ scenario "Storage Matrix applies to its controller too, with Stoic Angel's limit
   battlefield A: "Storage Matrix", "Stoic Angel", "Grizzly Bears" tapped, "Hill Giant" tapped, "Forest" tapped
   start turn 3 A untap
   turn 3 untap A: choose "creature"
-  turn 3 untap A: decline "Grizzly Bears"
+  turn 3 untap A: choose "Grizzly Bears"
   run_to turn 3 upkeep
   assert untapped "Grizzly Bears"
   assert tapped "Hill Giant"

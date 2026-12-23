@@ -2594,6 +2594,12 @@ pub enum Flow {
     ChoosingCasualty {
         spell: ObjId,
     },
+    /// "Casualty X" (Ob Nixilis, the Adversary; CR 702.153a): X chosen,
+    /// up to `max`, the power of the creature sacrificed for it.
+    ChoosingCasualtyX {
+        spell: ObjId,
+        max: u32,
+    },
     /// Choosing how many times to pay a spell's multikicker cost (CR
     /// 702.33c), where a kicker is chosen.
     ChoosingMultikicker {
@@ -6680,6 +6686,9 @@ impl GameState {
             // "you may prevent X of that damage" (Battletide Alchemist):
             // an optional replacement asks as it would apply.
             || (self.pool.may_replacements && replacers >= 1)
+            // Kira Nerys: a creature entering attacking asks what it
+            // attacks, during combat.
+            || (self.pool.enters_attacking && replacers >= 1 && self.combat.is_some())
             // "flip two coins and ignore one" (Krark's Thumb) asks which
             // as a coin is flipped, by whatever resolves.
             || (self.pool.coin_ignorers
@@ -8203,6 +8212,18 @@ impl GameState {
             {
                 return false;
             }
+        }
+        // A permanent's cycling is the one it has now: one that lost it on
+        // the battlefield has none (Abandoned Sarcophagus's rulings).
+        if q.has_cycling
+            && o.zone == Zone::Battlefield
+            && !self.characteristics(id).is_some_and(|c| {
+                c.abilities.iter().any(|a| {
+                    matches!(self.pool.ability(*a), crate::card::AbilityDef::Activated(x) if x.cycling)
+                })
+            })
+        {
+            return false;
         }
         if q.has_tap_activated && !self.has_tap_ability(id, o) {
             return false;

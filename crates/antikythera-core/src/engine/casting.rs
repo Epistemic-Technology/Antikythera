@@ -9190,6 +9190,48 @@ impl GameState {
     /// player's choice of each of the rest among `cands`, asked one at a
     /// time as the cost is paid. Nothing is asked when every candidate is
     /// needed.
+    /// "Remove a counter from this creature" as a cost: `n` counters of
+    /// any kind from `from`, the paying player choosing each one's kind
+    /// (the engine's old pick first: -1/-1, then kinds that don't change
+    /// power or toughness, then the rest).
+    fn remove_any_counters_chosen(&mut self, p: PlayerId, from: ObjId, n: u32) {
+        for _ in 0..n {
+            let Some(o) = self.objects.get(from) else {
+                return;
+            };
+            let mut kinds: SmallVec<[CounterKind; 4]> = o
+                .counters
+                .iter()
+                .filter(|(_, c)| *c > 0)
+                .map(|(k, _)| *k)
+                .collect();
+            if kinds.is_empty() {
+                return;
+            }
+            kinds.sort_by_key(|k| {
+                (
+                    *k != CounterKind::MinusOneMinusOne,
+                    k.pt().is_some(),
+                    *k == CounterKind::PlusOnePlusOne,
+                )
+            });
+            let k = if kinds.len() == 1 {
+                kinds[0]
+            } else {
+                let def = o.def;
+                let labels = kinds
+                    .iter()
+                    .map(|k| format!("remove a {}", crate::decision::counter_label(*k)))
+                    .collect();
+                let options = (0..kinds.len()).map(Choice::Mode).collect();
+                let i =
+                    self.choose_mid_labeled(p, DecisionKind::ChooseOption { def }, options, labels);
+                kinds[i.min(kinds.len() - 1)]
+            };
+            self.remove_counters(from, k, 1);
+        }
+    }
+
     pub(super) fn choose_cost_picks(
         &mut self,
         p: PlayerId,
@@ -15328,7 +15370,11 @@ impl GameState {
             } else {
                 Some(this)
             } {
-                self.remove_counters(from, k, n);
+                if k == CounterKind::Any {
+                    self.remove_any_counters_chosen(p, from, n);
+                } else {
+                    self.remove_counters(from, k, n);
+                }
             }
         }
         // CR 701.43a: an exerted permanent won't untap during its
@@ -21074,6 +21120,47 @@ impl GameState {
                     );
                 }
             }
+            // "a copy of one of them", "suspect one of the other
+            // creatures": one of the batch still on the battlefield, the
+            // controller's choice (the first, the triggering object, as
+            // unasked); without a kept batch, the triggering object.
+            Recipient::BatchOne { .. } => {
+                let mut batch: Vec<ObjId> = self
+                    .recipients(ctx, Recipient::BatchKept)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Object(id)
+                            if self
+                                .objects
+                                .get(id)
+                                .is_some_and(|o| o.zone == Zone::Battlefield) =>
+                        {
+                            Some(id)
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                if batch.is_empty() {
+                    out.extend(ctx.trigger_obj.map(Target::Object));
+                } else {
+                    if let Some(first) = ctx.trigger_obj
+                        && let Some(i) = batch.iter().position(|id| *id == first)
+                    {
+                        batch.swap(0, i);
+                        batch[1..].sort_by_key(|id| self.objects[*id].timestamp);
+                    }
+                    let k = if batch.len() == 1 {
+                        0
+                    } else {
+                        let options: Vec<Choice> = batch
+                            .iter()
+                            .map(|id| Choice::Target(Target::Object(*id)))
+                            .collect();
+                        self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options)
+                    };
+                    out.push(Target::Object(batch[k.min(batch.len() - 1)]));
+                }
+            }
             Recipient::YouAndGroup(f) => {
                 out.push(Target::Player(ctx.controller));
                 self.group_into(ctx, f, &mut out);
@@ -22809,14 +22896,12 @@ impl GameState {
                     DigPer::CardType => {
                         let def = self.objects[id].def;
                         let opts: Vec<Choice> = (0..bits.len()).map(Choice::Mode).collect();
+                        // Each option names its type ("artifact"), as the
+                        // color question's do.
                         let labels = bits
                             .iter()
                             .map(|i| {
-                                let t = crate::decision::words(&format!(
-                                    "{:?}",
-                                    TYPES[usize::from(*i)]
-                                ));
-                                format!("take it as the {t} card")
+                                crate::decision::words(&format!("{:?}", TYPES[usize::from(*i)]))
                             })
                             .collect();
                         bits[self.choose_mid_labeled(
@@ -23602,7 +23687,20 @@ impl GameState {
         }
         let life_n = i32::from(life);
         let mut rest = Vec::new();
-        for id in top {
+        // The caster chooses the order the cards are offered in (its
+        // ruling), the top card first as unasked.
+        let mut left = top;
+        while !left.is_empty() {
+            let k = if left.len() == 1 {
+                0
+            } else {
+                let options: Vec<Choice> = left
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                self.choose_mid(p, DecisionKind::ChooseCard, options)
+            };
+            let id = left.remove(k.min(left.len() - 1));
             let mut opp = self.next_player(p);
             let mut paid = false;
             for _ in 1..self.num_players() {
@@ -25472,8 +25570,9 @@ impl GameState {
                 }
             }
             Effect::AddManaProduced => {
-                // CR 106.12: a kind of mana the tapped permanent made; of
-                // several, the one it made most of.
+                // CR 106.12: a kind of mana the tapped permanent made, the
+                // player's choice of several (the one it made most of
+                // first).
                 let made = self.tapped_produced;
                 let mut best = (made.colorless, Mana::Colorless);
                 for c in Color::ALL {
@@ -25482,7 +25581,47 @@ impl GameState {
                     }
                 }
                 if best.0 > 0 {
-                    self.player_mut(ctx.controller).mana_pool.add(best.1);
+                    let mut kinds: SmallVec<[Mana; 6]> = smallvec::smallvec![best.1];
+                    if made.colorless > 0 && best.1 != Mana::Colorless {
+                        kinds.push(Mana::Colorless);
+                    }
+                    for c in Color::ALL {
+                        if made.colored[c as usize] > 0 && best.1 != Mana::Colored(c) {
+                            kinds.push(Mana::Colored(c));
+                        }
+                    }
+                    let p = ctx.controller;
+                    let m = if kinds.len() == 1 {
+                        best.1
+                    } else if !kinds.contains(&Mana::Colorless) {
+                        let options: Vec<Choice> = kinds
+                            .iter()
+                            .map(|m| match m {
+                                Mana::Colored(c) => Choice::Color(*c),
+                                _ => Choice::Color(Color::White),
+                            })
+                            .collect();
+                        let k = self.choose_mid(p, DecisionKind::ChooseColor, options);
+                        kinds[k.min(kinds.len() - 1)]
+                    } else {
+                        let def = self.source_def(ctx);
+                        let labels = kinds
+                            .iter()
+                            .map(|m| match m {
+                                Mana::Colored(c) => crate::decision::words(&format!("{c:?}")),
+                                _ => "colorless".to_string(),
+                            })
+                            .collect();
+                        let options = (0..kinds.len()).map(Choice::Mode).collect();
+                        let k = self.choose_mid_labeled(
+                            p,
+                            DecisionKind::ChooseOption { def },
+                            options,
+                            labels,
+                        );
+                        kinds[k.min(kinds.len() - 1)]
+                    };
+                    self.player_mut(p).mana_pool.add(m);
                     self.bump();
                 }
             }
@@ -32254,9 +32393,26 @@ impl GameState {
                     if let Some(id) = on_battlefield(self, t)
                         && let Some(c) = self.characteristics(id)
                     {
-                        if c.is_creature() {
+                        let walker = c.types.contains(crate::card::CardType::Planeswalker);
+                        if c.is_creature() && walker {
+                            // A creature planeswalker: its controller
+                            // chooses the kind (Elspeth Conquers Death),
+                            // the creature's first.
+                            let def = self.source_def(ctx);
+                            let labels = [*creature, *other]
+                                .iter()
+                                .map(|k| crate::decision::counter_label(*k))
+                                .collect();
+                            let k = self.choose_mid_labeled(
+                                ctx.controller,
+                                DecisionKind::ChooseOption { def },
+                                vec![Choice::Mode(0), Choice::Mode(1)],
+                                labels,
+                            );
+                            self.add_counters(id, if k == 1 { *other } else { *creature }, 1);
+                        } else if c.is_creature() {
                             self.add_counters(id, *creature, 1);
-                        } else if c.types.contains(crate::card::CardType::Planeswalker) {
+                        } else if walker {
                             self.add_counters(id, *other, 1);
                         }
                     }
@@ -34887,6 +35043,33 @@ impl GameState {
                         }
                     }
                 }
+                // "put up to two of them back on top of your library in any
+                // order" (Rowan's Grim Search): once the rest have gone,
+                // the kept cards are the library's top; the player picks
+                // each next card from the top down, as they lie first.
+                if *back_on_top && taken.len() > 1 {
+                    let lib = &self.player(p).library;
+                    let m = taken.len();
+                    if lib.len() >= m && lib[lib.len() - m..].iter().all(|id| taken.contains(id)) {
+                        let mut left: Vec<ObjId> =
+                            lib[lib.len() - m..].iter().rev().copied().collect();
+                        let mut order = Vec::with_capacity(m);
+                        while left.len() > 1 {
+                            let options: Vec<Choice> = left
+                                .iter()
+                                .map(|id| Choice::Target(Target::Object(*id)))
+                                .collect();
+                            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+                            order.push(left.remove(k.min(left.len() - 1)));
+                        }
+                        order.extend(left);
+                        let lib = &mut self.player_mut(p).library;
+                        let len = lib.len();
+                        for (i, id) in order.into_iter().enumerate() {
+                            lib[len - 1 - i] = id;
+                        }
+                    }
+                }
             }
             Effect::DigSplit {
                 count,
@@ -35563,6 +35746,14 @@ impl GameState {
                             .get(id)
                             .is_some_and(|o| o.zone == Zone::Battlefield)
                         {
+                            // CR 508.4: its controller chooses the player,
+                            // planeswalker, or battle it attacks ("that
+                            // opponent" fixes it), the default first.
+                            let d = if matches!(effect, Effect::CreatedAttackOpponent) {
+                                d
+                            } else {
+                                self.choose_entering_defender(ctx.controller, d)
+                            };
                             self.enter_attacking(id, d);
                         }
                     }
@@ -37021,6 +37212,53 @@ impl GameState {
                 })))
     }
 
+    /// What a creature put onto the battlefield attacking under `p`'s
+    /// control attacks (CR 508.4): `default` (what its source attacks,
+    /// else an opponent) or another opponent, planeswalker, or battle
+    /// `p` could attack, `p`'s choice.
+    pub(super) fn choose_entering_defender(&mut self, p: PlayerId, default: Target) -> Target {
+        let mut options: Vec<Choice> = vec![Choice::Target(default)];
+        let opponents: SmallVec<[PlayerId; 4]> =
+            self.players_in_game().filter(|q| *q != p).collect();
+        for q in opponents {
+            let mut more: SmallVec<[Target; 4]> = smallvec::smallvec![Target::Player(q)];
+            more.extend(self.planeswalkers_of(q).map(Target::Object));
+            more.extend(self.attackable_battles(q).map(Target::Object));
+            for t in more {
+                if t != default {
+                    options.push(Choice::Target(t));
+                }
+            }
+        }
+        if options.len() == 1 {
+            return default;
+        }
+        let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+        match options.get(k) {
+            Some(Choice::Target(t)) => *t,
+            _ => default,
+        }
+    }
+
+    /// Whether `effect` is a fixed payment of mana and life ("pay
+    /// {2}{U}{U}") its controller can make now.
+    fn bare_pay_payable(&self, ctx: &EffectCtx, effect: &Effect) -> bool {
+        let Effect::Pay {
+            mana,
+            life,
+            life_count: None,
+            any_times: false,
+            ..
+        } = effect
+        else {
+            return false;
+        };
+        let p = ctx.controller;
+        !mana.has_x()
+            && (*life == 0 || self.payable_life(p) >= i32::try_from(*life).unwrap_or(i32::MAX))
+            && self.can_pay(p, &mana.requirements(0))
+    }
+
     /// Apply a resolving object's effects in order. For a "both" mode
     /// (CR 700.2), the second mode's effects see their own targets.
     pub(super) fn apply_effects(
@@ -37085,6 +37323,14 @@ impl GameState {
                     // amount paid reaches the mode's next instruction.
                     ctx.trigger_amount = second.trigger_amount;
                     ctx.x = second.x;
+                }
+                // "Pay {2}{U}{U}. If you don't, you lose the game." (the
+                // Pacts): paying is the player's choice, asked once it can
+                // be paid (paying first, as unasked).
+                _ if matches!(effects.get(i + 1), Some(Effect::Otherwise(_)))
+                    && self.bare_pay_payable(ctx, effect) =>
+                {
+                    self.apply_effect(ctx, &Effect::YouMay(vec![effect.clone()]));
                 }
                 _ => self.apply_effect(ctx, effect),
             }

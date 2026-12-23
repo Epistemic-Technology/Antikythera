@@ -1,0 +1,395 @@
+# The engine chooses for the player (KNOWN-ISSUES.md section 3): choices
+# the rules give a player, asked.
+
+# Innocent Traveler: "any opponent may sacrifice a creature. If no one
+# does, transform Innocent Traveler."
+scenario "Innocent Traveler: the opponent may decline the sacrifice" {
+  battlefield A: "Innocent Traveler"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A untap
+  turn 3 upkeep B: decline "Innocent Traveler"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Malicious Invader"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Innocent Traveler: the opponent sacrifices, and it stays" {
+  battlefield A: "Innocent Traveler"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A untap
+  turn 3 upkeep B: accept "Innocent Traveler"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Innocent Traveler"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# Glorious Protector: "you may exile any number of non-Angel creatures you
+# control": with one candidate, none may still be chosen.
+scenario "Glorious Protector: one candidate, none exiled" {
+  battlefield A: 4 "Plains", "Grizzly Bears", "Serra Angel"
+  hand A: "Glorious Protector"
+  turn 1 A: cast "Glorious Protector"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# Game Trail: "you may reveal a Mountain or Forest card from your hand":
+# the player chooses which.
+scenario "Game Trail: the player chooses the card revealed" {
+  hand A: "Game Trail", "Mountain", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Game Trail"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert untapped "Game Trail"
+  assert known B "Forest"
+  assert unknown B "Mountain"
+}
+
+# Elspeth Conquers Death III: "Put a +1/+1 counter or a loyalty counter on
+# it." A creature planeswalker (Gideon Blackblade on its controller's
+# turn) gets the kind its controller chooses.
+scenario "Elspeth Conquers Death: a creature planeswalker gets the chosen counter" {
+  battlefield A: "Elspeth Conquers Death" with 2 lore
+  graveyard A: "Gideon Blackblade"
+  start turn 3 A untap
+  turn 3 precombat_main A: trigger "Elspeth Conquers Death" targeting "Gideon Blackblade"
+  turn 3 precombat_main A: choose "2"
+  run_to turn 3 postcombat_main
+  assert counters "Gideon Blackblade" loyalty 5
+  assert counters "Gideon Blackblade" +1/+1 0
+}
+
+scenario "Elspeth Conquers Death: a creature planeswalker gets a +1/+1 counter by default" {
+  battlefield A: "Elspeth Conquers Death" with 2 lore
+  graveyard A: "Gideon Blackblade"
+  start turn 3 A untap
+  turn 3 precombat_main A: trigger "Elspeth Conquers Death" targeting "Gideon Blackblade"
+  run_to turn 3 postcombat_main
+  assert counters "Gideon Blackblade" loyalty 4
+  assert counters "Gideon Blackblade" +1/+1 1
+}
+
+# Rowan's Grim Search bargained: "look at the top four cards of your
+# library, then put up to two of them back on top of your library in any
+# order": the order is asked (the first chosen goes on top).
+scenario "Rowan's Grim Search: the kept cards go back in the chosen order" {
+  battlefield A: 3 "Swamp", "Food"
+  hand A: "Rowan's Grim Search"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel", "Ornithopter", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rowan's Grim Search" sacrificing "Food"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains "Serra Angel"
+  assert graveyard A contains "Ornithopter"
+  assert life A 18
+}
+
+# The Pacts: "pay {3}{U}{U}. If you don't, you lose the game." The player
+# may choose not to pay.
+scenario "Pact of Negation: the player may decline to pay" {
+  battlefield A: 5 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Pact of Negation"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Pact of Negation" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 3 upkeep A: decline "Pact of Negation"
+  run_to turn 3 precombat_main
+  assert winner B
+}
+
+scenario "Pact of Negation: unasked, the player pays" {
+  battlefield A: 5 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Pact of Negation"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Pact of Negation" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert not game_over
+  assert tapped all "Island"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# Stoic Angel: "Players can't untap more than one creature during their
+# untap steps." The player chooses which (CR 502.3).
+scenario "Stoic Angel: the player chooses which creature untaps" {
+  battlefield A: "Grizzly Bears" tapped, "Hill Giant" tapped
+  battlefield B: "Stoic Angel"
+  turn 1 untap A: choose "Hill Giant"
+  run_to turn 1 upkeep
+  assert tapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+}
+
+scenario "Stoic Angel: unasked, the first creature untaps" {
+  battlefield A: "Grizzly Bears" tapped, "Hill Giant" tapped
+  battlefield B: "Stoic Angel"
+  run_to turn 1 upkeep
+  assert untapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+}
+
+# Portent of Calamity ("For each card type, you may exile a card of that
+# type"): which type Ornithopter counts as is asked by naming the types.
+scenario "Portent of Calamity asks which type an artifact creature counts as by naming the types" {
+  battlefield A: 4 "Island"
+  hand A: "Portent of Calamity"
+  library A: "Ornithopter", "Grizzly Bears", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Portent of Calamity" x 3
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose artifact
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ornithopter"
+  assert hand A contains "Grizzly Bears"
+}
+
+# "As this land enters, choose a basic land type. Then you may pay 2
+# life." The queued answers are taken in decision order: the type first.
+scenario "Multiversal Passage asks for the land type before the life payment" {
+  hand A: "Multiversal Passage"
+  start turn 1 A precombat_main
+  turn 1 A: play "Multiversal Passage"
+  answer A: "Island"
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert is "Multiversal Passage" Island
+  assert tapped "Multiversal Passage"
+  assert life A 20
+}
+
+# Malevolent Witchkite: "sacrifice any number of artifacts, enchantments,
+# and/or tokens, then draw that many cards": the player chooses which.
+scenario "Malevolent Witchkite: only the chosen permanents are sacrificed" {
+  battlefield A: 6 "Swamp", "Ornithopter", "Food"
+  hand A: "Malevolent Witchkite"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Malevolent Witchkite"
+  turn 1 A: choose "Ornithopter"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert battlefield A contains "Food"
+  assert hand A count 1
+}
+
+# Hideaway (CR 702.75): "you may play the exiled card": declined, it stays
+# exiled.
+scenario "Mosswort Bridge: the player may decline to play the hidden card" {
+  battlefield A: 2 "Craw Wurm", "Forest"
+  hand A: "Mosswort Bridge"
+  library A: "Grizzly Bears", "Island", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Mosswort Bridge"
+  turn 1 A: choose "Grizzly Bears"
+  turn 3 A: activate "Mosswort Bridge"
+  turn 3 A: decline "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert exile A contains "Grizzly Bears"
+}
+
+# Abandoned Sarcophagus's rulings: "a nontoken permanent that lost cycling
+# while it was on the battlefield will also go to your graveyard."
+scenario "Abandoned Sarcophagus: a permanent that lost cycling goes to the graveyard" {
+  battlefield A: "Abandoned Sarcophagus", "Krosan Tusker", "Humility"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Krosan Tusker"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Krosan Tusker"
+}
+
+scenario "Abandoned Sarcophagus: a permanent with cycling is exiled" {
+  battlefield A: "Abandoned Sarcophagus", "Krosan Tusker"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Doom Blade" targeting "Krosan Tusker"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Krosan Tusker"
+}
+
+# Mana Flare: "that player adds one mana of any type that land produced"
+# (CR 106.12): of a land that made {B}{R}, the player chooses the kind.
+scenario "Mana Flare: the player chooses which kind the land made" {
+  battlefield A: "Rakdos Carnarium", "Mana Flare"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Terminate", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rakdos Carnarium"
+  turn 1 A: choose red
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Terminate" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+
+# Sword-Point Diplomacy's ruling: the caster chooses the order in which the
+# revealed cards are offered. B can pay 3 life only once.
+scenario "Sword-Point Diplomacy: the caster orders the revealed cards" {
+  battlefield A: 3 "Swamp"
+  hand A: "Sword-Point Diplomacy"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel", "Island"
+  life B 5
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sword-Point Diplomacy"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Serra Angel"
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert life B 2
+}
+
+# A batch trigger's "one of them" is the player's choice of the batch.
+# Twilight Diviner: "Whenever one or more other creatures you control
+# enter, if they entered or were cast from your graveyard, create a token
+# that's a copy of one of them."
+scenario "Twilight Diviner: the player chooses which of the creatures to copy" {
+  battlefield A: "Twilight Diviner", 4 "Plains"
+  graveyard A: "Grizzly Bears", "Savannah Lions"
+  hand A: "Raise the Past"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise the Past"
+  turn 1 A: choose "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Savannah Lions"
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+# Frantic Scapegoat: "you may suspect one of the other creatures."
+scenario "Frantic Scapegoat: the player chooses which entering creature to suspect" {
+  battlefield A: 5 "Plains", "Mountain"
+  graveyard A: "Grizzly Bears", "Savannah Lions"
+  hand A: "Frantic Scapegoat", "Raise the Past"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frantic Scapegoat"
+  turn 1 A: wait
+  turn 1 A: cast "Raise the Past"
+  turn 1 A: choose "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert has "Savannah Lions" menace
+  assert has not "Grizzly Bears" menace
+  assert has not "Frantic Scapegoat" menace
+}
+
+# "Casualty X" (CR 702.153a): X is chosen, the creature sacrificed having
+# power X or greater. Ob Nixilis's copy has starting loyalty X.
+scenario "Ob Nixilis, the Adversary: casualty X chosen below the sacrificed creature's power" {
+  battlefield A: "Swamp", "Mountain", "Mountain", "Hill Giant"
+  hand A: "Ob Nixilis, the Adversary"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ob Nixilis, the Adversary" x 1 sacrificing "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains 2 "Ob Nixilis, the Adversary"
+  assert counters oldest A "Ob Nixilis, the Adversary" loyalty 1
+  assert counters newest A "Ob Nixilis, the Adversary" loyalty 3
+}
+
+# CR 508.4: a creature put onto the battlefield attacking attacks the
+# player, planeswalker, or battle its controller chooses. Geist of Saint
+# Traft attacks B; its Angel attacks Jace.
+scenario "Geist of Saint Traft: the Angel token attacks the chosen planeswalker" {
+  battlefield A: "Geist of Saint Traft"
+  battlefield B: "Jace Beleren"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Geist of Saint Traft"
+  turn 3 A: choose "Jace Beleren"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 18
+}
+
+scenario "Geist of Saint Traft: unasked, the Angel attacks what Geist attacks" {
+  battlefield A: "Geist of Saint Traft"
+  battlefield B: "Jace Beleren"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Geist of Saint Traft"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Jace Beleren"
+  assert life B 14
+}
+
+# Kira Nerys, Firebrand's ruling: a creature entering tapped and attacking
+# by its ability attacks the opponent, planeswalker, or battle its
+# controller chooses.
+scenario "Kira Nerys: the entering creature attacks the chosen planeswalker" {
+  battlefield A: "Kira Nerys, Firebrand", 2 "Forest"
+  battlefield B: "Jace Beleren"
+  hand A: "Ambush Viper"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Kira Nerys, Firebrand"
+  turn 3 declare_attackers A: cast "Ambush Viper"
+  turn 3 declare_attackers A: choose "Jace Beleren"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life B 16
+}
+
+scenario "Kira Nerys: unasked, the entering creature attacks what Kira attacks" {
+  battlefield A: "Kira Nerys, Firebrand", 2 "Forest"
+  battlefield B: "Jace Beleren"
+  hand A: "Ambush Viper"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Kira Nerys, Firebrand"
+  turn 3 declare_attackers A: cast "Ambush Viper"
+  run_to turn 3 postcombat_main
+  assert battlefield B contains "Jace Beleren"
+  assert life B 13
+}
+
+# "Remove a counter from this creature" as a cost: the player chooses the
+# kind (Loch Mare).
+scenario "Loch Mare: the player chooses which kind of counter the cost removes" {
+  battlefield A: "Loch Mare" with 2 -1/-1 and 1 oil, 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Loch Mare" ability 1
+  turn 1 A: choose "remove a oil counter"
+  run_to turn 1 postcombat_main
+  assert counters "Loch Mare" oil 0
+  assert counters "Loch Mare" -1/-1 2
+  assert hand A count 1
+}
+
+scenario "Loch Mare: unasked, the cost removes a -1/-1 counter" {
+  battlefield A: "Loch Mare" with 2 -1/-1 and 1 oil, 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Loch Mare" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Loch Mare" oil 1
+  assert counters "Loch Mare" -1/-1 1
+}
+
+# Cemetery Desecrator's ruling: its controller chooses which counters
+# "remove X counters from target permanent" removes.
+scenario "Cemetery Desecrator: the controller chooses the kinds of counters removed" {
+  battlefield A: 6 "Swamp"
+  graveyard A: "Grizzly Bears"
+  battlefield B: "Hill Giant" with 1 -1/-1 and 2 oil
+  hand A: "Cemetery Desecrator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cemetery Desecrator"
+  turn 1 A: trigger "Cemetery Desecrator" mode 1 targeting "Hill Giant"
+  turn 1 A: choose "remove a oil counter"
+  turn 1 A: choose "remove a oil counter"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" oil 0
+  assert counters "Hill Giant" -1/-1 1
+}

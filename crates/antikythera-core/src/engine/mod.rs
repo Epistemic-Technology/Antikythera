@@ -1166,6 +1166,21 @@ impl GameState {
                 }
                 Flow::ChoosingUntap { asked, keep } => {
                     let active = self.active_player;
+                    // CR 502.3: under an untap limit the player chooses
+                    // which untaps, the first in order first (as unasked).
+                    if self.next_may_not_untap_kw(active, &asked).is_none()
+                        && let Some(cands) = self.untap_limit_choice(active, &asked, &keep)
+                    {
+                        return StepResult::Decision(Decision {
+                            player: active,
+                            kind: DecisionKind::ChooseCard,
+                            options: cands
+                                .into_iter()
+                                .map(|id| Choice::Target(crate::state::Target::Object(id)))
+                                .collect(),
+                            labels: Vec::new(),
+                        });
+                    }
                     if let Some(id) = self.next_may_not_untap(active, &asked, &keep) {
                         // "Unscripted" (the first option) untaps it.
                         return StepResult::Decision(Decision {
@@ -1535,6 +1550,18 @@ impl GameState {
                         player,
                         kind: DecisionKind::Casualty { spell },
                         options,
+                        labels: Vec::new(),
+                    });
+                }
+                Flow::ChoosingCasualtyX { spell, max } => {
+                    let Some(obj) = self.objects.get(spell) else {
+                        self.flow = Flow::Priority;
+                        continue;
+                    };
+                    return StepResult::Decision(Decision {
+                        player: obj.controller,
+                        kind: DecisionKind::ChooseX { spell },
+                        options: (0..=max).rev().map(Choice::X).collect(),
                         labels: Vec::new(),
                     });
                 }
@@ -2954,6 +2981,14 @@ impl GameState {
                 }
                 self.flow = Flow::ChoosingUntap { asked, keep };
             }
+            // Under an untap limit, the permanent chosen to untap.
+            (
+                Flow::ChoosingUntap { mut asked, keep },
+                Choice::Target(crate::state::Target::Object(id)),
+            ) => {
+                asked.push(id);
+                self.flow = Flow::ChoosingUntap { asked, keep };
+            }
             (Flow::OpeningHand { mut asked }, c @ (Choice::Accept | Choice::Decline)) => {
                 if let Some((p, card)) = self.next_opening_hand_card(&asked) {
                     asked.push(card);
@@ -3381,17 +3416,26 @@ impl GameState {
             // the others (kept with bargain's).
             (Flow::ChoosingCasualty { spell }, Choice::Sacrifice(s)) => {
                 self.objects[spell].cast.set_casualty(true);
-                // "Casualty X" (Ob Nixilis, the Adversary): X is the
-                // sacrificed creature's power, the greatest X it pays for
-                // (a smaller X is never better for its caster).
+                // "Casualty X" (Ob Nixilis, the Adversary): X is chosen,
+                // at most the sacrificed creature's power (CR 702.153a),
+                // the greatest first.
+                let mut next = None;
                 if self.spell_casualty(spell) == crate::card::CASUALTY_X {
                     let x = self
                         .characteristics(s)
                         .map_or(0, |c| u32::try_from(c.power).unwrap_or(0));
                     self.x_values.retain(|(id, _)| *id != spell);
                     self.x_values.push((spell, x));
+                    if x > 0 {
+                        next = Some(Flow::ChoosingCasualtyX { spell, max: x });
+                    }
                 }
                 self.bargains.push((spell, s));
+                self.flow = next.unwrap_or_else(|| self.after_casualty(spell));
+            }
+            (Flow::ChoosingCasualtyX { spell, max }, Choice::X(x)) => {
+                self.x_values.retain(|(id, _)| *id != spell);
+                self.x_values.push((spell, x.min(max)));
                 self.flow = self.after_casualty(spell);
             }
             (Flow::ChoosingCasualty { spell }, Choice::Decline) => {
@@ -4568,6 +4612,34 @@ impl GameState {
                 && let Some(id) = cands.iter().find(|id| !asked.contains(id))
             {
                 return Some(*id);
+            }
+        }
+        None
+    }
+
+    /// Under an untap limit still to be chosen (CR 502.3,
+    /// `next_untap_limited`), the permanents that may be chosen to untap.
+    fn untap_limit_choice(
+        &self,
+        active: PlayerId,
+        asked: &[ObjId],
+        keep: &[ObjId],
+    ) -> Option<Vec<ObjId>> {
+        for (n, filter, src, who) in self.untap_limits(active) {
+            let cands = self.untap_limited(active, filter, src, who);
+            let left = cands.iter().filter(|id| !keep.contains(id)).count();
+            let chosen = cands
+                .iter()
+                .filter(|id| asked.contains(id) && !keep.contains(id))
+                .count();
+            if left > usize::from(n) && chosen < usize::from(n) {
+                let open: Vec<ObjId> = cands
+                    .into_iter()
+                    .filter(|id| !asked.contains(id) && !keep.contains(id))
+                    .collect();
+                if !open.is_empty() {
+                    return Some(open);
+                }
             }
         }
         None

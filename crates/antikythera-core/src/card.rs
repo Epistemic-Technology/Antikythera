@@ -7861,6 +7861,11 @@ pub enum Recipient {
     /// land cards are put into your graveyard from your library, put them
     /// onto the battlefield tapped." (Hedge Shredder).
     BatchKept,
+    /// One object of that batch (`BatchKept`), its controller's choice as
+    /// the ability resolves: "create a token that's a copy of one of them"
+    /// (Twilight Diviner), "suspect one of the other creatures" (`others`,
+    /// Frantic Scapegoat).
+    BatchOne { others: bool },
     /// The objects the most recent group of this resolution denoted
     /// (`Group`, `EachCreature`, `EachCreatureYouControl`,
     /// `EachPermanentYouControl`), those still on the battlefield: "Gain
@@ -11849,6 +11854,14 @@ impl Effect {
                 act: ChooseAct::FromBatch,
                 ..
             } => true,
+            Effect::Suspect {
+                what: Recipient::BatchOne { .. },
+                ..
+            }
+            | Effect::CreateTokenCopy {
+                of: Recipient::BatchOne { .. },
+                ..
+            } => true,
             _ => false,
         }
     }
@@ -11927,6 +11940,20 @@ impl Effect {
                 | Effect::Surveil { .. }
                 | Effect::RemoveCounterChosen { .. }
                 | Effect::AddCounterChosen { .. }
+                // A creature planeswalker's kind (Elspeth Conquers Death).
+                | Effect::AddCounterByType { .. }
+                // What a creature entering attacking attacks (CR 508.4).
+                | Effect::CreatedAttack
+                | Effect::EnteredAttack
+                // "one of them" of a batch (Twilight Diviner).
+                | Effect::CreateTokenCopy {
+                    of: Recipient::BatchOne { .. },
+                    ..
+                }
+                | Effect::Suspect {
+                    what: Recipient::BatchOne { .. },
+                    ..
+                }
                 | Effect::AddOrRemoveEachKind { .. }
                 // "Remove X counters from target permanent": each kind
                 // chosen (Thornmantle Striker).
@@ -16993,6 +17020,8 @@ impl Cost {
             // "Remove a +1/+1 counter from a creature you control": which
             // creature is asked as the cost is paid.
             || (self.remove_from_creature && self.remove_among.is_none())
+            // "Remove a counter from this creature": which kind is asked.
+            || matches!(self.remove_counters, Some((CounterKind::Any, _)))
             // Craft's materials among permanents (`GameState::craft_picks`).
             || self.craft.is_some()
             // "Exile any number of black cards ...": each asked.
@@ -20562,6 +20591,10 @@ pub struct CardPool {
     /// (`ReplacementAbility::may`): any replaceable event may then ask
     /// mid-event (`GameState::may_need_mid_decision`).
     pub may_replacements: bool,
+    /// Whether some card makes a creature enter tapped and attacking by a
+    /// replacement (Kira Nerys, Firebrand): what it attacks is asked as it
+    /// enters (`GameState::may_need_mid_decision`).
+    pub enters_attacking: bool,
     /// Whether some card's static ability grants a player-level static
     /// ability to a permanent (Cloudsteel Kirin): the granted ones are
     /// then looked for (`GameState::player_statics_of`).
@@ -20730,6 +20763,7 @@ impl CardPool {
             search_bans: false,
             draw_effects: false,
             may_replacements: false,
+            enters_attacking: false,
             static_player_grants: false,
             coin_ignorers: false,
             outside_play: false,
@@ -21754,6 +21788,9 @@ impl CardPool {
         });
         self.draw_effects |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::DrawEffects { .. }))
+        });
+        self.enters_attacking |= def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::EnterTappedAttacking))
         });
         self.coin_ignorers |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::FlipTwoIgnoreOne))

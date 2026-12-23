@@ -1616,6 +1616,8 @@ impl Decompiler<'_> {
             CoreRecipient::ExiledWith(i) => Recipient::ExiledWith(i),
             CoreRecipient::Batch(i) => Recipient::Batch(i),
             CoreRecipient::BatchKept => Recipient::BatchKept,
+            CoreRecipient::BatchOne { others: false } => Recipient::TriggeringOneOfThem,
+            CoreRecipient::BatchOne { others: true } => Recipient::TriggeringOneOfOthers,
             CoreRecipient::OpponentsWithout(i) => Recipient::OpponentsWithout(i),
             CoreRecipient::PlayersWhere { opponents, test } => {
                 Recipient::PlayersWhere { opponents, test }

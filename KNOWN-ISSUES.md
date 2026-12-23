@@ -16,8 +16,8 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 189 |
-| 3. The engine chooses for the player | 52 |
+| 2. Wrong in a specific interaction | 190 |
+| 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -220,6 +220,11 @@ touch the most played cards come first.
   this`, so Grizzly Bears wearing the Ring sacrifices itself for three mana;
   by Oracle the cost cannot be paid unless the creature is an artifact.
   `cards/l/lotus-ring.card`.
+- **Mana Flare doesn't trigger for a land tapped for two mana by automatic
+  payment.** Rakdos Carnarium tapped to pay for Terminate under Mana Flare
+  (or Zendikar Resurgent, Heartbeat of Spring) adds no extra mana; activated
+  by hand first, it does. The payment of a multi-mana ability doesn't fire
+  the triggered mana abilities (CR 605.1b, 605.4a).
 
 ### Targets
 
@@ -867,11 +872,6 @@ hand first.
   once-each-turn permission (`GraveRider::once`) ranks after a second source's
   unlimited one. A card's own sneak cost is likewise used ahead of a granted
   one. CR 601.3 lets the player choose.
-- **"Casualty X" sets X to the sacrificed creature's power.** CR 702.153a
-  lets the caster choose any X up to that power; the engine takes the
-  greatest (Ob Nixilis, the Adversary: the copy's starting loyalty), never
-  worse for the player except where they want the copy to die (`Flow::
-  ChoosingCasualty`, `CASUALTY_X`).
 - **A tap-cost pick isn't asked when the engine's first pick leaves the mana
   unpayable among more than twelve candidates.** For "tap N untapped
   <filter> you control" with a mana cost too, `tap_picks_where` searches for
@@ -895,7 +895,10 @@ hand first.
   the cards castable now.** "From your graveyard" or "from each opponent's
   graveyard" (Bilbo, Thief in the Night; Flotsam // Jetsam).
 - **"Pay {0} for the first equip each turn" is always taken.** Kíli: the
-  player may choose to pay the normal cost.
+  player may choose to pay the normal cost. `static_activation_cost` zeroes
+  the cost before the activation is offered, so a fix offers both
+  activations (or asks as the cost is paid); paying the full cost matters
+  only for "if you paid" checks, so the entry is minor.
 - **Muldrotha's permission picks the permanent type for a spell of several
   types.** "A permanent spell of each permanent type" takes the first type
   still open in the order artifact, enchantment, planeswalker, battle,
@@ -950,9 +953,6 @@ hand first.
   that artifact token produced" is not counted for a permanent whose mana
   ability makes restricted mana (a Powerstone token): a cast that needs the
   extra mana is not offered, though tapping by hand works.
-- **`add produced` picks the kind of mana itself.** "One mana of any type that
-  land produced" adds the kind the tapped permanent made most of; the player
-  should choose.
 - **A mana ability's Phyrexian symbols are paid without asking.** The player
   should choose mana or life.
 - **A triggering spell's payment isn't steered toward a mana-spent bonus.**
@@ -974,10 +974,6 @@ hand first.
 - **Counter doubling and halving are applied in a fixed order.** Vorinclex,
   Monstrous Raider's doubling and an opponent's halving on the same event: CR
   616.1 lets the affected player choose the order.
-- **Abandoned Sarcophagus exiles a permanent that lost cycling.** Its
-  replacement reads the printed card (`StatusQuals::has_cycling` judges the
-  definition), so a nontoken permanent that lost its abilities on the
-  battlefield is exiled; its rulings send it to the graveyard.
 - **Lich's Mirror always shuffles away a creature dying in the same check.**
   When its player would lose the game as a creature they own would be put
   into a graveyard by the same check of state-based actions, the loss is
@@ -995,13 +991,9 @@ hand first.
   battlefield order.** Zada, Hedron Grinder, Mirrorwing Dragon and Precursor
   Golem put their copies on the stack in battlefield order, not an order the
   copier picks.
-- **The creature copied by "a copy of one of them" is chosen by the engine.**
-  Twilight Diviner.
 
 ### Zones and hidden information
 
-- **A reveal land reveals the first matching card.** The player should choose
-  which card in hand to reveal.
 - **A search of a player's zones for cards with a name takes the engine's
   pick.** "Search their graveyard, hand, and library for any number of cards
   with that name" finds every such card (The End, Deadly Cover-Up, Invasive
@@ -1010,46 +1002,24 @@ hand first.
   of target opponent` (Unmoored Ego, The Rise of Sozin) exiles the first four
   found, hand, then library, then graveyard; the player should choose which,
   and may choose fewer.
-- **Rowan's Grim Search puts the two cards back on top in the order they
-  were.** The player should choose the order, as in the other "any order"
-  digs.
 
 ### Combat
 
 - **Attack and block taxes are paid automatically.** Propaganda, Ghostly
   Prison: a declaration is offered when each attacker could be paid for at its
   cheapest target, and the cost is then paid without asking.
-- **A creature put onto the battlefield attacking always attacks the player.**
-  Its controller should choose the player or a planeswalker (CR 508.4). That
-  it ignores "can't attack you" is the rule (CR 508.4c).
-- **Kira Nerys, Firebrand: the engine picks what the entering creature
-  attacks.** It takes whatever the controller's first attacker attacks; the
-  ruling lets the player choose.
 - **Trample over planeswalkers takes the engine's first division.** Thrasta,
   Tempest's Roar's division between the planeswalker and its controller isn't
   asked (and can't be scripted).
 
 ### Counters and tokens
 
-- **Elspeth Conquers Death puts a +1/+1 counter on a creature planeswalker
-  without asking which.** A returned permanent that is both gets the +1/+1
-  counter; the player should choose +1/+1 or loyalty.
-- **"Remove a counter from this creature" of any kind is picked by the
-  engine.** It takes -1/-1 counters first, then kinds that don't change power
-  or toughness, then the rest. The same holds for an effect's "remove X
-  counters from target permanent" (Cemetery Desecrator, whose ruling lets
-  its controller choose which counters, of more than one kind).
 
 ### Card faces, face-down and merged permanents
 
 - **Mutate: the owner does not order a merged permanent's cards in a library
   or graveyard.** When a merged permanent goes to a library or graveyard its
   owner may arrange the cards (CR 730.3); the engine orders them.
-
-### Keyword mechanics
-
-- **The controller of a hideaway permanent can't decline to play the exiled
-  card once the condition holds.**
 
 ### Choices and prompts
 
@@ -1058,38 +1028,6 @@ hand first.
   (`Effect::OpponentChoosesGraveyardRepeat`); its ruling lets the player
   keep paying with nothing left to choose, which matters only to effects
   that watch mana being spent.
-- **Sword-Point Diplomacy's cards are offered in library order.** The
-  opponents decide whether to pay 3 life card by card from the top
-  (`reveal_each_unless_life`); its ruling lets the caster choose the order
-  in which the revealed cards are offered.
-- **A dig by type asks which type a multi-type card counts as with numbers
-  only.** Portent of Calamity and Sanar, Innovative First-Year offer "mode 1;
-  mode 2" (`DecisionKind::ChooseOption`, `Mode(i)` indexing the card's types
-  in `CardType` order); the options should name the types, as the color
-  question does. `scenarios/unconfirmed/choices-open.scn`.
-- **Untap limits ask through the "you may" decision.** Stoic Angel and Dovin
-  Baan's emblem ask "You may choose not to untap" for each permanent where
-  the player is choosing which one untaps. Every outcome can be reached.
-  `scenarios/unconfirmed/choices-open.scn`.
-- **Multiversal Passage asks for the life payment before the land type.** Its
-  text chooses the type first. The result is the same.
-  `scenarios/unconfirmed/choices-open.scn`.
-- **A bare `pay {..}` outside `you may` is paid automatically whenever the
-  player can.** The Pacts ("pay {2}{B}. If you don't, you lose the game"): the
-  player is never asked (`Effect::Pay` outside `YouMay`).
-- **A chosen act with one candidate takes it without asking.** The engine
-  makes the pick when only one candidate exists; `any number ... chosen` with
-  one candidate takes it without offering zero (Glorious Protector exiles the
-  only candidate).
-- **"Sacrifice any number" as a trigger's effect sacrifices every matching
-  permanent.** Malevolent Witchkite: the player should choose how many and
-  which.
-- **"Suspect one of the other creatures" suspects the first creature of the
-  batch.** `TriggeringOneOfOthers` compiles to the triggering object, not the
-  player's choice. Frantic Scapegoat.
-- **Innocent Traveler // Malicious Invader: the opponent can't decline the
-  sacrifice.** The sacrifice is taken with no choice, so the +2/+0 branch is
-  never reached and has no scenario.
 
 ## 4. Multiplayer only
 
