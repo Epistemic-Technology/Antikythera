@@ -16,11 +16,11 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 186 |
+| 2. Wrong in a specific interaction | 185 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
-| 6. Card-language traps | 130 |
+| 6. Card-language traps | 131 |
 | 7. Tools and performance | 56 |
 
 ## 1. Wrong in ordinary play
@@ -216,10 +216,6 @@ touch the most played cards come first.
 
 ### Targets
 
-- **`all Aura attached to target 1` after `any number of target creature`
-  takes only the first target's Auras.** Silence the Believers exiles its
-  targets "and all Auras attached to them", but an Aura on its second target
-  stays. `scenarios/unconfirmed/choices-open.scn`.
 - **"Choose new targets" doesn't refuse a change that makes a kept target
   illegal.** CR 115.7d: Redirect may change Run Away Together's target to one
   that makes the other target illegal, and the spell then fizzles; the change
@@ -1227,6 +1223,11 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Targets
 
+- **`all Aura attached to target 1` after a variable target group takes
+  only the group's first target's Auras.** `AttachedTo::Target` names one
+  target; write `attached to them` (`AttachedTo::Targets`), as Silence the
+  Believers is written. The compiler should refuse the `target N` form for a
+  group.
 - **`except for artifact, land, or Phyrexian` with commas excepts only the
   first.** `destroy all other permanent except for artifact, land, or
   Phyrexian` gates Match ("except for artifacts, lands, and Phyrexians") but

@@ -88,3 +88,28 @@ scenario "reflecting pool activated by hand with a forest and a wastes may add {
   run_to turn 1 postcombat_main
   assert graveyard A contains "Warping Wail"
 }
+
+# "Exile any number of target creatures and all Auras attached to them."
+# Every target's Auras are exiled (`attached to them`).
+scenario "silence the believers exiles the aura on its second target" {
+  battlefield A: 7 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Flight" on "Hill Giant", "Island"
+  hand A: "Silence the Believers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silence the Believers" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Flight"
+}
+
+scenario "silence the believers exiles the auras on both targets" {
+  battlefield A: 7 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Flight" on "Grizzly Bears", "Holy Strength" on "Hill Giant", "Island"
+  hand A: "Silence the Believers"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silence the Believers" targeting "Grizzly Bears", "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert exile B contains "Flight"
+  assert exile B contains "Holy Strength"
+}
