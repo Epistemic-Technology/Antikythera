@@ -8812,6 +8812,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ItsColors => "its colors".to_string(),
         CountExpr::ItsManaValue => "its mana value".to_string(),
         CountExpr::ItsCounters(kind) => format!("{} counters on them", kind.name()),
+        CountExpr::ItsBushido => "its bushido".to_string(),
         CountExpr::ItsAllCounters => "counters on affected".to_string(),
         CountExpr::ItsSymbols(c) => {
             format!("its {} mana symbols", crate::render::color_name(*c))
@@ -9039,6 +9040,10 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::TriggerPtDifference => "difference of power and toughness".to_string(),
         CountExpr::PowerOverBase => "power over base".to_string(),
         CountExpr::ChosenPowerDifference => "chosen power difference".to_string(),
+        CountExpr::ChosenToxic => "chosen total toxic".to_string(),
+        CountExpr::RingBearerPower => "ring-bearer power".to_string(),
+        CountExpr::DungeonsCompletedNames => "differently named dungeons completed".to_string(),
+        CountExpr::TheirGraveyard(f) => format!("their graveyard {}", filter(f)),
         CountExpr::CoinsHeads => "coins heads".to_string(),
         CountExpr::FlipsWon => "flip you win".to_string(),
         CountExpr::FlipsYouWon => "flip you won".to_string(),
@@ -10150,6 +10155,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.has_awaken {
         words.push("with awaken".to_string());
+    }
+    if f.status.enchant_creature {
+        words.push("with enchant creature".to_string());
     }
     if f.status.has_disturb && !f.status.has_flashback {
         words.push("with disturb".to_string());
@@ -14451,6 +14459,11 @@ fn static_cond(c: &StaticCond) -> String {
         }
         StaticCond::Monarch => "you are monarch".to_string(),
         StaticCond::CompletedDungeon => "completed dungeon".to_string(),
+        StaticCond::CompletedDungeonNamed { dungeon, negated } => format!(
+            "{}completed {}",
+            if *negated { "not " } else { "" },
+            antikythera_core::dungeons::DUNGEON_NAMES[usize::from(*dungeon & 3)]
+        ),
         StaticCond::RingTempted(n) => format!("ring tempted you {n}"),
         StaticCond::CityBlessing => "city's blessing".to_string(),
         StaticCond::NoExtraTurnBegun => "not begun extra turn this game".to_string(),
@@ -16455,6 +16468,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Granted::Escape(n) => format!("escape exile {n}"),
                 crate::ast::Granted::Warp(c) => format!("warp {c}"),
                 crate::ast::Granted::Miracle(c) => format!("miracle {c}"),
+                crate::ast::Granted::Madness => "madness".to_string(),
                 crate::ast::Granted::Retrace => "retrace".to_string(),
                 crate::ast::Granted::Scavenge => "scavenge".to_string(),
                 crate::ast::Granted::Foretell => "foretell".to_string(),
@@ -16472,9 +16486,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     tmp.trim_end().to_string()
                 }
             };
+            let place = if matches!(grant, crate::ast::Granted::Madness) {
+                "you own not on battlefield".to_string()
+            } else {
+                format!("in {place}")
+            };
             let _ = writeln!(
                 out,
-                "{indent}static {cond}{}{} in {place}: has {what}",
+                "{indent}static {cond}{}{} {place}: has {what}",
                 if *each { "each " } else { "" },
                 cards.trim_start()
             );
@@ -17158,6 +17177,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::LethalByPower => "lethal damage by power".to_string(),
                 K::GetCountersPlusOne => "you get counters plus one".to_string(),
                 K::EnergyPlusOne => "you get energy plus one".to_string(),
+                K::OpponentsVentureOnce => {
+                    "opponents can't venture more than once each turn".to_string()
+                }
                 K::SurveilExtra(n) => format!("you surveil additional {n}"),
                 K::ForetellCheaperAnyTurn => "foretelling cheaper any turn".to_string(),
                 K::ProtectionFromOpponents => "you have protection from opponents".to_string(),

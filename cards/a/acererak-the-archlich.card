@@ -1,0 +1,9 @@
+card "Acererak the Archlich" {
+  oracle_id 31b4e85d-89fc-4712-8f05-7ec097b1d3b6
+  cost {2}{B}
+  type Legendary Creature — Zombie Wizard
+  pt 5/5
+  short_name "Acererak"
+  triggered when this enters if not completed Tomb of Annihilation: return this to owner's hand and venture
+  triggered whenever this attacks: for each opponent, you create 1 "2/2 black Zombie creature" unless that player sacrifices creature
+}

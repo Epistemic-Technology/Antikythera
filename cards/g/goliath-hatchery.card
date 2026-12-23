@@ -1,0 +1,7 @@
+card "Goliath Hatchery" {
+  oracle_id c4d65bcd-f6c5-40c3-825d-06b5183e7dbe
+  cost {4}{G}{G}
+  type Enchantment
+  triggered when this enters: create 2 "3/3 green Phyrexian Beast creature with toxic 1"
+  label "Corrupted" triggered at beginning of your upkeep if opponent poison 3 or more: choose 1 creature you control chosen then draw count equal chosen total toxic cards
+}

@@ -1,0 +1,8 @@
+card "Keen-Eared Sentry" {
+  oracle_id a5575201-0d73-43c4-9290-940bbaefc61b
+  cost {1}{W}
+  type Creature — Human Soldier
+  pt 2/1
+  you have hexproof
+  opponents can't venture more than once each turn
+}

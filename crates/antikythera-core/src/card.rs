@@ -2384,6 +2384,10 @@ pub struct StatusQuals {
     /// "a card with awaken" (CR 702.113): judged on the card.
     #[serde(default)]
     pub has_awaken: bool,
+    /// "an Aura card with enchant creature" (Tallowisp; CR 702.5a): its
+    /// enchant ability is exactly "Enchant creature", as printed.
+    #[serde(default)]
+    pub enchant_creature: bool,
     /// "that's attacking alone" (CR 506.5): the only attacking creature.
     #[serde(default)]
     pub attacking_alone: bool,
@@ -2589,6 +2593,7 @@ impl StatusQuals {
             || self.has_cycling
             || self.has_level_up
             || self.has_awaken
+            || self.enchant_creature
             || self.attacking_alone
             || self.attacking_battle
             || self.noncombat_damaged
@@ -4099,6 +4104,22 @@ pub enum CountExpr {
     /// Mighty): of the first two permanents the resolution chose
     /// (`ThisWayLog::chosen`), as they are now; 0 with fewer.
     ChosenPowerDifference,
+    /// "its total toxic value" after "choose a creature you control"
+    /// (Goliath Hatchery, CR 702.164c): the sum of the toxic values of the
+    /// first permanent the resolution chose (`ThisWayLog::chosen`), as it
+    /// is now; 0 with none.
+    ChosenToxic,
+    /// "your Ring-bearer's power" (One Ring to Rule Them All, CR 701.54a):
+    /// the power of the controller's Ring-bearer, 0 with none.
+    RingBearerPower,
+    /// "for each differently named dungeon you've completed" (Ellywick
+    /// Tumblestrum's emblem, CR 309.7): the distinct dungeon cards the
+    /// player has completed this game.
+    DungeonsCompletedNames,
+    /// "for each creature card in that player's graveyard" (One Ring to
+    /// Rule Them All): cards matching the filter in the graveyard of the
+    /// player a per-player effect is acting on; 0 outside such an effect.
+    TheirGraveyard(ObjFilter),
     /// "the number of coins that came up heads" after "Flip five coins."
     /// (`Effect::FlipCoins`, CR 705) in the same resolution.
     CoinsHeads,
@@ -4158,6 +4179,11 @@ pub enum CountExpr {
     /// control get -1/-1 for each slime counter on them", Toxrill, the
     /// Corrosive), as `ItsColors`.
     ItsCounters(CounterKind),
+    /// The points of bushido of each affected object ("Each other Samurai
+    /// creature you control gets +1/+1 for each point of bushido it has.",
+    /// Takeno, Samurai General; CR 702.45b: its bushido abilities' N added
+    /// up), as `ItsColors`.
+    ItsBushido,
     /// The mana symbols of these colors in each affected object's mana
     /// cost ("Each creature you control gets +1/+1 for each white mana
     /// symbol in its mana cost", Light from Within; CR 107.4, a hybrid
@@ -4451,9 +4477,11 @@ impl CountExpr {
             | CountExpr::CounterKindsAmong(_)
             | CountExpr::SharingCreatureType(_)
             | CountExpr::OpponentsPoison
+            | CountExpr::DungeonsCompletedNames
             | CountExpr::ItsColors
             | CountExpr::ItsManaValue
             | CountExpr::ItsCounters(_)
+            | CountExpr::ItsBushido
             | CountExpr::ItsSymbols(_)
             | CountExpr::SharesTypeWithIt(_)
             | CountExpr::OpponentMostCards
@@ -4548,6 +4576,9 @@ impl CountExpr {
             | CountExpr::TriggerPtDifference
             | CountExpr::PowerOverBase
             | CountExpr::ChosenPowerDifference
+            | CountExpr::ChosenToxic
+            | CountExpr::RingBearerPower
+            | CountExpr::TheirGraveyard(_)
             | CountExpr::CoinsHeads
             | CountExpr::X
             | CountExpr::TargetPlayerCards { .. }
@@ -6060,6 +6091,9 @@ pub enum StaticCondition {
     Monarch,
     /// "you've completed a dungeon" (CR 309.7).
     CompletedDungeon,
+    /// "you've completed Tomb of Annihilation" (Acererak the Archlich, CR
+    /// 309.7): the dungeon at this index of `dungeons::DUNGEON_NAMES`.
+    CompletedDungeonNamed(u8),
     /// "the Ring has tempted you four or more times this game" (Frodo,
     /// Sauron's Bane; CR 701.54c).
     RingTempted(u8),
@@ -12595,6 +12629,10 @@ pub enum PlayerStaticKind {
     /// "You have hexproof." (CR 702.11c): the controller can't be the
     /// target of spells or abilities their opponents control.
     Hexproof,
+    /// "Each opponent can't venture into the dungeon more than once each
+    /// turn." (Keen-Eared Sentry, CR 701.49): a venture by an opponent of
+    /// the controller who has already ventured this turn does nothing.
+    OpponentsVentureOnce,
     /// "You have shroud." (CR 702.18c): the controller can't be the target
     /// of spells or abilities.
     Shroud,
@@ -13290,6 +13328,12 @@ pub enum GrantedWay {
     Escape(u32),
     /// Warp (CR 702.185a), cast from the hand for this cost.
     Warp(crate::mana::ManaCost),
+    /// Madness (CR 702.35a) for the card's mana cost, to cards that aren't
+    /// on the battlefield ("Each Vampire creature card you own that isn't
+    /// on the battlefield has madness. The madness cost is equal to its
+    /// mana cost.", Falkenrath Gorger): held with `zone` `Zone::Hand`, it
+    /// applies in every zone but the battlefield.
+    Madness,
     /// Miracle (CR 702.94a) for this cost, in a hand: the card is revealed
     /// as it is drawn, if it is the first card its owner drew this turn.
     Miracle(crate::mana::ManaCost),
@@ -22434,6 +22478,35 @@ impl CardPool {
     /// Every registered ability's id.
     pub fn ability_ids(&self) -> impl Iterator<Item = AbilityId> + '_ {
         (0..self.abilities.len()).map(|i| AbilityId(u32::try_from(i).expect("few abilities")))
+    }
+
+    /// The points of bushido among these abilities (CR 702.45b): each
+    /// bushido N is a blocks-or-becomes-blocked trigger pumping its source
+    /// +1/+1 N times (`Mechanic::Bushido` compiles so; a printed "it gets
+    /// +1/+1", Jukai Trainee, is a plain pump and no bushido).
+    pub fn bushido_points(&self, abilities: impl IntoIterator<Item = AbilityId>) -> u32 {
+        abilities
+            .into_iter()
+            .map(|a| match self.ability(a) {
+                AbilityDef::Triggered(t)
+                    if matches!(t.trigger, TriggerSpec::BlocksOrBlocked(TriggerObj::This))
+                        && t.condition.is_none() =>
+                {
+                    match t.effects.as_slice() {
+                        [
+                            Effect::PumpVar {
+                                power: 1,
+                                toughness: 1,
+                                times: Num::N(n),
+                                to: Recipient::Source,
+                            },
+                        ] => *n,
+                        _ => 0,
+                    }
+                }
+                _ => 0,
+            })
+            .sum()
     }
 
     pub fn ability(&self, id: AbilityId) -> &AbilityDef {

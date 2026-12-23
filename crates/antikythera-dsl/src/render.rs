@@ -6103,6 +6103,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.has_awaken {
         s.push_str(" with awaken");
     }
+    if f.status.enchant_creature {
+        s.push_str(" with enchant creature");
+    }
     if f.status.has_level_up {
         s.push_str(" with level up");
     }
@@ -7096,6 +7099,16 @@ fn same_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
 /// (in a library or graveyard) as a noun phrase, the name after the noun.
 #[allow(clippy::too_many_lines)] // one clause per quality after the noun
 fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
+    // "an Aura card with enchant creature" (Tallowisp): the quality after
+    // the noun.
+    if f.status.enchant_creature {
+        let mut base = f.clone();
+        base.status.enchant_creature = false;
+        return format!(
+            "{} with enchant creature",
+            cards_phrase(&base, card, plural_form)
+        );
+    }
     // "a creature card that shares a creature type with the sacrificed
     // creature and has mana value equal to 1 plus that creature's mana
     // value" (Pyre of Heroes).
@@ -10453,6 +10466,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::ItsColors => ("of its colors".to_string(), "its colors".to_string()),
         CountExpr::ItsManaValue => return "its mana value".to_string(),
         CountExpr::ItsAllCounters => ("counter on it".to_string(), "counters on it".to_string()),
+        CountExpr::ItsBushido => (
+            "point of bushido it has".to_string(),
+            "points of bushido it has".to_string(),
+        ),
         CountExpr::ItsCounters(kind) => (
             format!("{} counter on them", counter_name(*kind)),
             format!("{} counters on them", counter_name(*kind)),
@@ -11490,6 +11507,19 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::ChosenPowerDifference => {
             return "the difference between the chosen creatures' powers".to_string();
         }
+        CountExpr::ChosenToxic => return "its total toxic value".to_string(),
+        CountExpr::RingBearerPower => return "your Ring-bearer's power".to_string(),
+        CountExpr::DungeonsCompletedNames => (
+            "differently named dungeon you've completed".to_string(),
+            "differently named dungeons you've completed".to_string(),
+        ),
+        CountExpr::TheirGraveyard(f) => (
+            format!(
+                "{} in that player's graveyard",
+                cards_phrase(f, card, false)
+            ),
+            format!("{} in that player's graveyard", cards_phrase(f, card, true)),
+        ),
         CountExpr::FlipsWon => ("flip you win".to_string(), "flips you win".to_string()),
         CountExpr::FlipsYouWon => ("flip you won".to_string(), "flips you won".to_string()),
         CountExpr::CoinHeads => (
@@ -31029,6 +31059,21 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         }
         ThisWayWording::ThatCardIs => format!("that card is {what}"),
         // "If it's an Equipment" (The Invincible Iron Man).
+        // "If it's legendary" (Ellywick Tumblestrum): a supertype alone is
+        // an adjective.
+        ThisWayWording::ItIs
+            if let Some(f) = c.filter.as_ref()
+                && !c.card
+                && f.types.is_empty()
+                && f.subtypes.is_empty()
+                && f.any_types.is_empty()
+                && !f.supertypes.is_empty() =>
+        {
+            format!(
+                "it's {}",
+                filter_phrase(f, card, false).trim_end_matches(" permanent")
+            )
+        }
         ThisWayWording::ItIs => format!("it's {what}"),
         // "If that artifact is put into a graveyard this way" (Tuktuk
         // Scrapper).
@@ -31510,6 +31555,20 @@ fn card_grant_text(
         (false, antikythera_core::state::Zone::Hand) => "your hand",
         (false, _) => "your graveyard",
     };
+    // "Each Vampire creature card you own that isn't on the battlefield
+    // has madness." (Falkenrath Gorger).
+    if matches!(grant, Granted::Madness) {
+        let s = if each {
+            format!(
+                "each {subject} you own that isn't on the battlefield has madness. The madness cost is equal to its mana cost."
+            )
+        } else {
+            format!(
+                "{subject} you own that aren't on the battlefield have madness. The madness cost is equal to its mana cost."
+            )
+        };
+        return capitalize(&s);
+    }
     let what = match grant {
         Granted::Flashback(None) => {
             "flashback. The flashback cost is equal to that card's mana cost".to_string()
@@ -31523,6 +31582,7 @@ fn card_grant_text(
         ),
         Granted::Warp(c) => format!("warp {c}"),
         Granted::Miracle(c) => format!("miracle {c}"),
+        Granted::Madness => "madness. The madness cost is equal to its mana cost".to_string(),
         Granted::Retrace => "retrace".to_string(),
         Granted::Scavenge => "scavenge. The scavenge cost is equal to its mana cost".to_string(),
         Granted::Foretell => {
@@ -43192,6 +43252,12 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         }
         StaticCond::Monarch => "you're the monarch".to_string(),
         StaticCond::CompletedDungeon => "you've completed a dungeon".to_string(),
+        StaticCond::CompletedDungeonNamed { dungeon, negated } => format!(
+            "you {} completed {}",
+            if *negated { "haven't" } else { "'ve" },
+            antikythera_core::dungeons::DUNGEON_NAMES[usize::from(*dungeon & 3)]
+        )
+        .replace("you 've", "you've"),
         StaticCond::RingTempted(n) => format!(
             "the Ring has tempted you {} or more times this game",
             number_word(u32::from(*n))
@@ -43697,6 +43763,25 @@ const X_CAP_LIFE_GAINED: &str = "\u{1}";
 /// Whole-ability wordings Oracle uses for one card's phrasing, applied
 /// after the ability is rendered (wave 27, wording-13).
 fn wording_fixups(card: &Card, mut text: String) -> String {
+    const REST: &str = " Put the rest on the bottom of your library in a random order.";
+    // "Creatures you control have trample and haste and get +2/+2 for each
+    // ..." (Ellywick Tumblestrum's emblem): two keywords before a pump.
+    text = text.replace(
+        " have trample, haste, and get +",
+        " have trample and haste and get +",
+    );
+    // "You may reveal a creature card from among them and put it into
+    // your hand. If it's legendary, you gain 3 life. Put the rest on the
+    // bottom ..." (Ellywick Tumblestrum): a check on the card taken comes
+    // before the rest is put back.
+    if let Some(i) = text.find(&format!("{REST} If it's "))
+        && let Some(end) = text[i + REST.len() + 1..].find('.')
+    {
+        let start = i + REST.len() + 1;
+        let cond = text[start..=start + end].to_string();
+        let tail = text[start + end + 1..].to_string();
+        text = format!("{} {cond}{REST}{tail}", &text[..i]);
+    }
     // "X can't be greater than the amount of life you gained this turn."
     // (Shanna, Purifying Blade): a `pay {X} at most life gained this turn`
     // bound, after the rest of the ability.
@@ -48970,6 +49055,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 ),
                 K::GetCountersPlusOne => "if you would get one or more counters, you get that many plus one of each of those kinds of counters instead".to_string(),
                 K::EnergyPlusOne => "if you would get one or more {E}, you get that many plus one {E} instead".to_string(),
+                K::OpponentsVentureOnce => "each opponent can't venture into the dungeon more than once each turn".to_string(),
                 K::ForetellCheaperAnyTurn => "foretelling cards from your hand costs {1} less and can be done on any player's turn".to_string(),
                 K::ProtectionFromOpponents => {
                     "you have protection from each of your opponents".to_string()

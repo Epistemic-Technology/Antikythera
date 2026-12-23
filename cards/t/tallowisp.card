@@ -1,0 +1,7 @@
+card "Tallowisp" {
+  oracle_id 25187c05-ed6a-4690-b92b-89c532fdb780
+  cost {1}{W}
+  type Creature — Spirit
+  pt 1/3
+  triggered whenever you cast Spirit or Arcane spell: you may search Aura with enchant creature card reveal to hand
+}

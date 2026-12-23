@@ -1996,6 +1996,11 @@ impl GameState {
                     .get(ctx.source)
                     .map_or(0, |o| o.counters(*kind));
             }
+            CountExpr::ItsBushido => {
+                return self
+                    .characteristics(ctx.source)
+                    .map_or(0, |c| self.pool.bushido_points(c.abilities.iter().copied()));
+            }
             CountExpr::ItsSymbols(colors) => self
                 .objects
                 .get(ctx.source)
@@ -3029,6 +3034,48 @@ impl GameState {
                 });
             }
             CountExpr::CoinsHeads => return u32::from(self.coins_heads),
+            // "its total toxic value" (CR 702.164c: toxic values add up).
+            CountExpr::ChosenToxic => {
+                let chosen = self.this_way.as_ref().map_or(&[][..], |l| &l.chosen[..]);
+                return chosen.first().map_or(0, |(_, id)| {
+                    self.characteristics(*id).map_or(0, |c| {
+                        c.abilities
+                            .iter()
+                            .map(|a| match self.pool.ability(*a) {
+                                crate::card::AbilityDef::Toxic(n) => *n,
+                                _ => 0,
+                            })
+                            .sum()
+                    })
+                });
+            }
+            // "your Ring-bearer's power" (CR 701.54a).
+            CountExpr::RingBearerPower => {
+                return self
+                    .ring_bearer(you)
+                    .and_then(|b| self.characteristics(b))
+                    .map_or(0, |c| u32::try_from(c.power.max(0)).unwrap_or(0));
+            }
+            CountExpr::DungeonsCompletedNames => {
+                return self.desig.completed_names(you).count_ones();
+            }
+            // "for each creature card in that player's graveyard": the
+            // player a per-player effect is acting on.
+            CountExpr::TheirGraveyard(f) => {
+                let Some(p) = self.acting() else {
+                    return 0;
+                };
+                let f = &*self.chosen_filter(f, ctx);
+                self.player(p)
+                    .graveyard
+                    .iter()
+                    .filter(|id| {
+                        let o = &self.objects[**id];
+                        let c = self.zone_characteristics(**id, o);
+                        f.matches(**id, o.owner, &c, None, Some(you)) && self.status_ok(f, **id)
+                    })
+                    .count()
+            }
             CountExpr::ChosenPowerDifference => {
                 let chosen = self.this_way.as_ref().map_or(&[][..], |l| &l.chosen[..]);
                 let power = |id: ObjId| self.characteristics(id).map_or(0, |c| i32::from(c.power));
@@ -10058,7 +10105,13 @@ impl GameState {
         }
         // A cost the card doesn't have can't be paid (CR 118.6).
         let has_cost = match alt {
-            AltCast::Madness => def.madness.is_some(),
+            AltCast::Madness => {
+                def.madness.is_some()
+                    || self
+                        .exile_casts
+                        .as_ref()
+                        .is_some_and(|e| e.madness_granted.contains(&card))
+            }
             AltCast::Miracle => {
                 def.miracle.is_some()
                     || self.card_grants_live() && self.granted_miracle(card).is_some()

@@ -1,0 +1,3 @@
+emblem "Ellywick Tumblestrum emblem" {
+  static creature you control: has trample, has haste, +2/+2 count each differently named dungeons completed
+}

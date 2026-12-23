@@ -4798,6 +4798,14 @@ impl Compiler<'_> {
             | StaticCond::GraveyardCreatureSameKeyword => StaticCondition::ExiledWithShareType,
             StaticCond::Monarch => StaticCondition::Monarch,
             StaticCond::CompletedDungeon => StaticCondition::CompletedDungeon,
+            StaticCond::CompletedDungeonNamed { dungeon, negated } => {
+                let c = StaticCondition::CompletedDungeonNamed(*dungeon);
+                if *negated {
+                    StaticCondition::Not(Box::new(c))
+                } else {
+                    c
+                }
+            }
             StaticCond::RingTempted(n) => StaticCondition::RingTempted(*n),
             StaticCond::CityBlessing => StaticCondition::CityBlessing,
             StaticCond::NoExtraTurnBegun => StaticCondition::NoExtraTurnBegun,
@@ -5043,6 +5051,7 @@ impl Compiler<'_> {
             A::ItsColors => C::ItsColors,
             A::ItsManaValue => C::ItsManaValue,
             A::ItsCounters(k) => C::ItsCounters(*k),
+            A::ItsBushido => C::ItsBushido,
             A::ItsAllCounters => C::ItsCounters(antikythera_core::card::CounterKind::Any),
             A::ItsSymbols(c) => C::ItsSymbols(ColorSet::of([*c])),
             A::SharesTypeWithIt { filter, .. } => C::SharesTypeWithIt(self.filter(filter)),
@@ -5271,6 +5280,10 @@ impl Compiler<'_> {
             A::TriggerPtDifference => C::TriggerPtDifference,
             A::PowerOverBase => C::PowerOverBase,
             A::ChosenPowerDifference => C::ChosenPowerDifference,
+            A::ChosenToxic => C::ChosenToxic,
+            A::RingBearerPower => C::RingBearerPower,
+            A::DungeonsCompletedNames => C::DungeonsCompletedNames,
+            A::TheirGraveyard(f) => C::TheirGraveyard(self.filter(f)),
             A::CoinsHeads | A::FlipsWon | A::FlipsYouWon | A::CoinHeads => C::CoinsHeads,
             A::X | A::RemovedThisWay(_) | A::Removed(_) => C::X,
         }
@@ -15552,6 +15565,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     crate::ast::Granted::Escape(n) if !hand => GrantedWay::Escape(*n),
                     crate::ast::Granted::Warp(c) if hand => GrantedWay::Warp(c.clone()),
                     crate::ast::Granted::Miracle(c) if hand => GrantedWay::Miracle(c.clone()),
+                    crate::ast::Granted::Madness if hand => GrantedWay::Madness,
                     crate::ast::Granted::Retrace if !hand => GrantedWay::Retrace,
                     // CR 702.97a with the card's own mana cost as the
                     // scavenge cost (Varolz, the Scar-Striped).
@@ -16098,6 +16112,8 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 to: Recipient::Source,
             }),
         },
+        // "+1/+1 N times" rather than a plain "+N/+N", so that the
+        // bushido can be counted (`CardPool::bushido_points`, CR 702.45b).
         Mechanic::Bushido(n) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
@@ -16105,9 +16121,10 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             trigger: Trigger::BlocksOrBlocked(TriggerObj::This),
             condition: None,
             targets: Vec::new(),
-            effects: one(E::Pump {
-                power: i32::try_from(*n).unwrap_or(0),
-                toughness: i32::try_from(*n).unwrap_or(0),
+            effects: one(E::PumpVar {
+                power: 1,
+                toughness: 1,
+                times: Num::N(*n),
                 to: Recipient::Source,
             }),
         },

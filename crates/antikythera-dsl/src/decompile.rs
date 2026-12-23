@@ -393,6 +393,7 @@ impl Decompiler<'_> {
             C::Life => A::Life,
             C::LifeBelowStarting => A::LifeBelowStarting,
             C::Speed => A::Speed,
+            C::DungeonsCompletedNames => A::DungeonsCompletedNames,
             C::ThoseStillExiled => A::ThoseStillExiled,
             C::CardsInHand => A::CardsInHand,
             C::CardsInGraveyard(f) => A::CardsInGraveyard(f.as_ref().map(|f| self.filter(f))),
@@ -1324,6 +1325,10 @@ impl Decompiler<'_> {
                     not: true,
                 },
                 StaticCondition::Saddled => StaticCond::NotSaddled,
+                StaticCondition::CompletedDungeonNamed(d) => StaticCond::CompletedDungeonNamed {
+                    dungeon: *d,
+                    negated: true,
+                },
                 _ => StaticCond::Not(Box::new(self.static_cond(a))),
             },
             StaticCondition::SharedCreatureType(n) => StaticCond::SharedCreatureType(*n),
@@ -1515,6 +1520,10 @@ impl Decompiler<'_> {
             StaticCondition::ExiledWithShareType => StaticCond::ExiledWithShareType,
             StaticCondition::Monarch => StaticCond::Monarch,
             StaticCondition::CompletedDungeon => StaticCond::CompletedDungeon,
+            StaticCondition::CompletedDungeonNamed(d) => StaticCond::CompletedDungeonNamed {
+                dungeon: *d,
+                negated: false,
+            },
             StaticCondition::RingTempted(n) => StaticCond::RingTempted(*n),
             StaticCondition::CityBlessing => StaticCond::CityBlessing,
             StaticCondition::NoExtraTurnBegun => StaticCond::NoExtraTurnBegun,
@@ -5541,6 +5550,7 @@ impl Decompiler<'_> {
                     antikythera_core::card::GrantedWay::Miracle(c) => {
                         crate::ast::Granted::Miracle(c.clone())
                     }
+                    antikythera_core::card::GrantedWay::Madness => crate::ast::Granted::Madness,
                     antikythera_core::card::GrantedWay::Retrace => crate::ast::Granted::Retrace,
                     antikythera_core::card::GrantedWay::Foretell => crate::ast::Granted::Foretell,
                     antikythera_core::card::GrantedWay::Sneak(c) => {

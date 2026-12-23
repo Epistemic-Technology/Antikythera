@@ -1053,6 +1053,9 @@ pub enum CountExpr {
     /// `slime counters on them`: "for each slime counter on them" (each
     /// affected creature's own, as `ItsColors`; Toxrill, the Corrosive).
     ItsCounters(antikythera_core::card::CounterKind),
+    /// `its bushido`: "for each point of bushido it has" (each affected
+    /// creature's own; Takeno, Samurai General).
+    ItsBushido,
     /// `counters on affected`: "for each counter on it" (the counters of
     /// every kind on each affected object, Luxior, Giada's Gift's equipped
     /// creature; as `ItsCounters`).
@@ -1470,6 +1473,18 @@ pub enum CountExpr {
     /// `chosen power difference`: "the difference between the chosen
     /// creatures' powers" (Spry and Mighty).
     ChosenPowerDifference,
+    /// `chosen total toxic`: "its total toxic value" after `choose 1 ...
+    /// chosen` (Goliath Hatchery).
+    ChosenToxic,
+    /// `ring-bearer power`: "your Ring-bearer's power" (One Ring to Rule
+    /// Them All).
+    RingBearerPower,
+    /// `differently named dungeons completed`: "differently named dungeon
+    /// you've completed" (Ellywick Tumblestrum's emblem).
+    DungeonsCompletedNames,
+    /// `their graveyard <filter>`: "creature card in that player's
+    /// graveyard", the player a per-player effect acts on.
+    TheirGraveyard(Filter),
     /// `coins heads`: "the number of coins that came up heads" (after
     /// `flip 5 coins`).
     CoinsHeads,
@@ -3443,6 +3458,10 @@ pub enum Granted {
     Sneak(ManaCost),
     /// `miracle {2}`.
     Miracle(ManaCost),
+    /// `madness`, after `card you own not on battlefield`: "Each Vampire
+    /// creature card you own that isn't on the battlefield has madness.
+    /// The madness cost is equal to its mana cost." (Falkenrath Gorger).
+    Madness,
     /// An activated keyword ability, activated from the cards' zone:
     /// `slivercycling {3}`, `cycling {2}`, `unearth {2}`.
     Ability(Box<Ability>),
@@ -6594,6 +6613,13 @@ pub enum StaticCond {
     Monarch,
     /// `completed dungeon`: "you've completed a dungeon" (CR 309.7).
     CompletedDungeon,
+    /// `completed Tomb of Annihilation`, `not completed Tomb of
+    /// Annihilation`: "you've completed Tomb of Annihilation", "you haven't
+    /// completed ..." (an index of `dungeons::DUNGEON_NAMES`).
+    CompletedDungeonNamed {
+        dungeon: u8,
+        negated: bool,
+    },
     /// `ring tempted you 4`: "the Ring has tempted you four or more times
     /// this game" (CR 701.54c).
     RingTempted(u8),

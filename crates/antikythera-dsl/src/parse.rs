@@ -2631,6 +2631,22 @@ impl P {
     ) -> R<Ability> {
         filter.each = false;
         self.expect_word("card")?;
+        // "Each Vampire creature card you own that isn't on the
+        // battlefield has madness. The madness cost is equal to its mana
+        // cost." (Falkenrath Gorger).
+        if self.eat_words(&["you", "own", "not", "on", "battlefield"]) {
+            self.expect(&Tok::Colon)?;
+            self.expect_words(&["has", "madness"])?;
+            self.end_stmt()?;
+            return Ok(Ability::CardGrant {
+                filter,
+                zone: antikythera_core::state::Zone::Hand,
+                players: false,
+                each,
+                grant: crate::ast::Granted::Madness,
+                cond,
+            });
+        }
         if self.eat_word("or") {
             let alt = self.filter()?;
             self.expect_word("card")?;
@@ -4674,6 +4690,23 @@ impl P {
             "lethal" if self.at_words(&["lethal", "damage", "by", "power"]) => {
                 self.pos += 4;
                 self.player_static(antikythera_core::card::PlayerStaticKind::LethalByPower)
+            }
+            // "Each opponent can't venture into the dungeon more than once
+            // each turn." (Keen-Eared Sentry).
+            "opponents"
+                if self.at_words(&[
+                    "opponents",
+                    "can't",
+                    "venture",
+                    "more",
+                    "than",
+                    "once",
+                    "each",
+                    "turn",
+                ]) =>
+            {
+                self.pos += 8;
+                self.player_static(antikythera_core::card::PlayerStaticKind::OpponentsVentureOnce)
             }
             "you" if self.at_words(&["you", "can't", "get", "poison", "counters"]) => {
                 self.pos += 5;
@@ -8302,7 +8335,8 @@ impl P {
                 // flashback." (CR 113.6b).
                 if !plural
                     && self.at_word("card")
-                    && matches!(self.word_at(1).as_deref(), Some("in" | "or"))
+                    && (matches!(self.word_at(1).as_deref(), Some("in" | "or"))
+                        || self.at_words(&["card", "you", "own", "not", "on", "battlefield"]))
                 {
                     return self.card_grant(filter, each, condition);
                 }
@@ -10811,6 +10845,26 @@ impl P {
         }
         if self.eat_words(&["completed", "dungeon"]) {
             return Ok(StaticCond::CompletedDungeon);
+        }
+        // `completed Tomb of Annihilation`, `not completed ...`.
+        {
+            let negated = self.at_words(&["not", "completed"]);
+            if negated || self.at_word("completed") {
+                let skip = if negated { 2 } else { 1 };
+                for (i, name) in antikythera_core::dungeons::DUNGEON_NAMES.iter().enumerate() {
+                    let words: Vec<String> = name.split(' ').map(str::to_ascii_lowercase).collect();
+                    if (0..words.len()).all(|k| {
+                        self.word_at(skip + k)
+                            .is_some_and(|w| w.eq_ignore_ascii_case(&words[k]))
+                    }) {
+                        self.pos += skip + words.len();
+                        return Ok(StaticCond::CompletedDungeonNamed {
+                            dungeon: u8::try_from(i).expect("four dungeons"),
+                            negated,
+                        });
+                    }
+                }
+            }
         }
         // `ring tempted you 4`: "the Ring has tempted you four or more
         // times this game" (Frodo, Sauron's Bane).
@@ -28621,6 +28675,15 @@ impl P {
         if self.eat_words(&["chosen", "power", "difference"]) {
             return Ok(CountExpr::ChosenPowerDifference);
         }
+        if self.eat_words(&["chosen", "total", "toxic"]) {
+            return Ok(CountExpr::ChosenToxic);
+        }
+        if self.eat_words(&["ring-bearer", "power"]) {
+            return Ok(CountExpr::RingBearerPower);
+        }
+        if self.eat_words(&["differently", "named", "dungeons", "completed"]) {
+            return Ok(CountExpr::DungeonsCompletedNames);
+        }
         if self.eat_words(&["flip", "you", "win"]) {
             return Ok(CountExpr::FlipsWon);
         }
@@ -28793,6 +28856,16 @@ impl P {
             return Ok(CountExpr::Their(
                 antikythera_core::card::PlayerCount::Poison,
             ));
+        }
+        // `their graveyard creature`: "creature card in that player's
+        // graveyard".
+        if self.at_words(&["their", "graveyard"])
+            && self
+                .word_at(2)
+                .is_some_and(|w| card_type(&w).is_some() || w.starts_with("non"))
+        {
+            self.pos += 2;
+            return Ok(CountExpr::TheirGraveyard(self.filter()?));
         }
         if self.at_word("their")
             && matches!(
@@ -29508,6 +29581,9 @@ impl P {
         }
         if self.eat_words(&["its", "colors"]) {
             return Ok(CountExpr::ItsColors);
+        }
+        if self.eat_words(&["its", "bushido"]) {
+            return Ok(CountExpr::ItsBushido);
         }
         if !self.revealed && self.eat_words(&["its", "mana", "value"]) {
             return Ok(CountExpr::ItsManaValue);
@@ -34032,6 +34108,14 @@ impl P {
                 "with" if self.at_words(&["with", "awaken"]) && !f.status.has_awaken => {
                     f.status.has_awaken = true;
                     self.pos += 2;
+                }
+                // "an Aura card with enchant creature" (Tallowisp).
+                "with"
+                    if self.at_words(&["with", "enchant", "creature"])
+                        && !f.status.enchant_creature =>
+                {
+                    f.status.enchant_creature = true;
+                    self.pos += 3;
                 }
                 // "a creature with disturb" (CR 702.146).
                 "with"

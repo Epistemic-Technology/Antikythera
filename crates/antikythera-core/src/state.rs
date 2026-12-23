@@ -439,6 +439,10 @@ pub struct ExileCasts {
     /// Cards foretold or plotted this turn (CR 702.143a, 702.170d:
     /// castable on a later turn).
     pub foretold_this_turn: Vec<ObjId>,
+    /// Cards discarded into exile by a granted madness (Falkenrath
+    /// Gorger): still castable for their mana cost if the grant has gone
+    /// before the madness trigger resolves (its ruling).
+    pub madness_granted: Vec<ObjId>,
     /// Cards exiled by impulse effects that a player may play.
     pub playable: Vec<PlayableExile>,
     /// Whether some `playable` entry ever had a `CastRider`: until one
@@ -2723,6 +2727,13 @@ pub struct Designations {
     pub dungeon: [Option<DungeonMarker>; 4],
     /// Dungeons each player has completed (CR 309.7).
     pub completed: [u8; 4],
+    /// Which dungeons each player has completed, one bit per index of
+    /// `dungeons::DUNGEON_NAMES` ("you've completed Tomb of Annihilation",
+    /// "differently named dungeons you've completed").
+    pub completed_names: [u8; 4],
+    /// Players who have ventured into the dungeon this turn, one bit each
+    /// (Keen-Eared Sentry).
+    pub ventured: u8,
     /// The command-zone objects standing for the monarch's, the
     /// initiative's, and speed's sourceless triggered abilities (CR 725.2,
     /// 726.2, 702.179d), each made the first time one is needed.
@@ -2748,6 +2759,11 @@ impl Designations {
 
     pub fn completed(&self, p: PlayerId) -> u8 {
         self.completed[p.index().min(3)]
+    }
+
+    /// The bits of the dungeons `p` has completed (`completed_names`).
+    pub fn completed_names(&self, p: PlayerId) -> u8 {
+        self.completed_names[p.index().min(3)]
     }
 
     pub fn dungeon(&self, p: PlayerId) -> Option<DungeonMarker> {
@@ -7909,6 +7925,10 @@ impl GameState {
                 || def.multikicker.is_some())
             && (!q.has_modular || def.modular > 0)
             && (!q.has_awaken || def.awaken.is_some())
+            // "an Aura card with enchant creature": "Enchant creature" as
+            // printed, nothing narrower.
+            && (!q.enchant_creature
+                || matches!(def.enchant(), Some(crate::card::TargetSpec::Creature)))
             // CR 702.29: cycling or typecycling, as printed.
             && (!q.has_cycling
                 || def.abilities.iter().any(
@@ -8073,6 +8093,7 @@ impl GameState {
             || q.has_modular
             || q.has_disturb
             || q.has_awaken
+            || q.enchant_creature
             || q.has_cycling
             || q.phyrexian_cost
             || q.no_x_cost
@@ -10273,6 +10294,7 @@ impl GameState {
             C::ExiledWithShareType => self.exiled_with_share_type(source),
             C::Monarch => self.desig.monarch == Some(you),
             C::CompletedDungeon => self.desig.completed(you) > 0,
+            C::CompletedDungeonNamed(i) => self.desig.completed_names(you) & (1 << (i & 7)) != 0,
             C::RingTempted(n) => self.desig.tempted(you) >= *n,
             C::CityBlessing => self.desig.blessed(you),
             C::NoExtraTurnBegun => !self.player(you).began_extra_turn,

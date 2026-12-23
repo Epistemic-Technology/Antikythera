@@ -1,0 +1,7 @@
+card "Falkenrath Gorger" {
+  oracle_id 26aba6fa-830f-4a7f-8618-488d8e00215a
+  cost {R}
+  type Creature — Vampire Berserker
+  pt 2/1
+  static each Vampire creature card you own not on battlefield: has madness
+}

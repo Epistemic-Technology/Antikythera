@@ -1,0 +1,9 @@
+card "Ellywick Tumblestrum" {
+  oracle_id d0375311-b0ea-4870-bc2c-4894da088dc3
+  cost {2}{G}{G}
+  type Legendary Planeswalker — Ellywick
+  loyalty 4
+  loyalty +1: venture
+  loyalty -2: dig 6 take creature card may revealing rest bottom random; if it returned is legendary, you gain 3 life
+  loyalty -7: emblem "Ellywick Tumblestrum emblem"
+}

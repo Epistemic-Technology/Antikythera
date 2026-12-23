@@ -1620,15 +1620,16 @@ open faults are in `KNOWN-ISSUES.md`.
   Nature; Solar Array; Lux Artillery; Võx, Child of the Collective; Anhelo,
   the Painter; Hugh, First of Many; Henzie "Toolbox" Torre; Ashling, the
   Limitless; Shadow the Hedgehog; Rain of Riches; Ride the Avalanche; Ezio
-  Auditore da Firenze (freerunning).
-- **Keywords granted to cards in a graveyard or hand.** [12] Escape; encore;
+  Auditore da Firenze (freerunning to Assassin spells, a `SpellGrant`
+  alternative cost whose condition is `TurnEvent::AssassinDamage`; its
+  "if that player has 10 or less life" has no `that player life` form).
+- **Keywords granted to cards in a graveyard or hand.** [11] Escape; encore;
   jump-start to a target; flashback to all until end of turn; a reduced
-  miracle cost; madness; with no card named, flashback or warp
+  miracle cost; with no card named, flashback or warp
   granted to cards in a hand or graveyard. Cards: Underworld Breach; The Grim
   Captain's Locker; The Master of Keys; Desdemona, Freedom's Edge; Sliver
   Gravemother; Wire Surgeons; Graywater's Fixer; Filigree Racer; Backdraft
-  Hellkite; Will of the Jeskai; Aminatou, Veil Piercer; Falkenrath Gorger
-  (madness, to cards in every zone but the battlefield).
+  Hellkite; Will of the Jeskai; Aminatou, Veil Piercer.
 - **Keywords that `has`, `gains` and a granting static don't take.** [11]
   Myriad; dethrone; melee; riot; annihilator; "bands with other"; "toxic 9"
   in a becomes effect. (`has extort` is granted only by a card that has
@@ -1639,7 +1640,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Perfection (toxic 9 in a becomes).
 - **Keyword costs that are variable or not mana.** [5] Echo, evoke, kicker,
   recover, buyback and madness take only a fixed mana cost. With no card
-  named: recover accepts only a mana cost or half your life. Cards: Volcano Hellion (echo {X}); Thick-Skinned Goblin (echo);
+  named: recover accepts only a mana cost or half your life. Cards: Volcano Hellion (echo {X}
+  with X your life total, and "an amount of damage of your choice", both
+  missing); Thick-Skinned Goblin (echo);
   Endurance (evoke by exiling a card from the hand); Temporal Firestorm ("Kicker {A} and/or {B}");
   Emrakul, the
   World Anew (madness for a non-mana cost).
@@ -1656,7 +1659,10 @@ open faults are in `KNOWN-ISSUES.md`.
   rulings let protection from another source still remove Spectra Ward,
   and protection is kept as keyword bits with no source, so `protection
   doesn't remove this` can't be widened to every Aura without that);
-  Favor of the Mighty ("from each color"); Riders of Gavony (a chosen type); Geyadrone Dihada
+  Favor of the Mighty ("from each color"); Riders of Gavony (a chosen type:
+  `ProtectionFromChosenType` registers one ability for each of nine
+  types, and there are hundreds of creature types, so it needs a
+  per-object chosen-subtype protection slot in `Characteristics`); Geyadrone Dihada
   ("protection from permanents with corruption counters on them": the kind
   exists, but `protection from permanent with corruption counter` is refused
   as a game-state quality, since `Characteristics::protected_from` judges a
@@ -1676,33 +1682,32 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Villainous choice.** [5] Cards: Genesis of the Daleks; Damocles Base;
   Sword of Kang; Sycorax Commander; Dr. Eggman.
 - **"For each time this spell was kicked".** [1] A kicker count used for
-  the number of non-targeted choices. Cards: Temporal Firestorm.
+  the number of non-targeted choices. Cards: Temporal Firestorm (`kicker
+  {1}{W} and {1}{U}` and `times kicked` exist; "choose up to X creatures
+  and/or planeswalkers you control" with a count for X, then "Those
+  permanents phase out", has no form).
 - **"Suspended card" in choices, costs and groups.** [4] Cards: Clockspinning;
   Jhoira's Timebug; Rift Elemental; Dust of Moments.
 - **Cumulative upkeep whose cost is an effect.** [3] A cumulative upkeep cost
   that flips a coin or gives away control instead of paying mana or a simple
   cost (a counter on a chosen permanent exists). Cards: Jötun Grunt; Herald of
   Leshrac; Karplusan Minotaur.
-- **Dungeons.** [4] Venturing into and completing dungeons, and a limit of one
-  venture each turn for each opponent. Cards: Acererak the Archlich; Ellywick
-  Tumblestrum; Hama Pashar, Ruin Seeker; Keen-Eared Sentry (one venture each
-  turn for opponents).
+- **Dungeons.** [1] Cards: Hama Pashar, Ruin Seeker.
 - **Keyword designations read as conditions or references.** [1] Whether a
   creature was embalmed. Cards: Vizier of Many Faces (embalmed).
-- **The Ring.** [2] "The Ring tempts you" and Ring-bearers. Cards: One Ring
-  to Rule Them All; Aragorn, Company Leader.
+- **The Ring.** [1] "The Ring tempts you" and Ring-bearers. Cards: Aragorn,
+  Company Leader.
 - **Tempting offer.** [3] Cards: Tempt with Immortality; Tempt with
   Reflections; Tempt with Mayhem.
 - **A full party condition.** [3] Cards: Nalia de'Arnise; The Destined Black
   Mage; Multiclass Baldric.
 - **Attach restrictions.** [1] Limits on what an Equipment or Aura can be
   attached to. Cards: Consecrate Land.
-- **A total of a keyword's amount.** [2] "For each point of bushido", an
-  amount equal to a creature's total bushido; a total toxic value. Cards:
-  Takeno, Samurai General (bushido); Goliath Hatchery (toxic).
-- **Filters "with unearth" and "Aura card with enchant creature".** [2] Cards:
-  Meticulous Excavation ("with unearth"); Tallowisp ("Aura card with enchant
-  creature").
+- **Filters "with unearth".** [1] Cards: Meticulous Excavation ("If it has
+  unearth, instead exile it, then return that card to its owner's hand": a
+  check that the target permanent has unearth and an "instead" that exiles
+  it and returns the card from exile to the hand; the filter quality
+  `StatusQuals::enchant_creature` beside it is the pattern to follow).
 - **Contraptions.** [1] Cards: Steamflogger Boss.
 - **Loyalty abilities shared between permanents.** [1] Each other planeswalker
   you control having this one's loyalty abilities. Cards: Kasmina, Enigma
