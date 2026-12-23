@@ -2988,14 +2988,21 @@ impl GameState {
             ) => {
                 // CR 701.20a: a matching card in the hand (not the land
                 // itself, still there while it is played), judged as
-                // printed; the engine picks the first such card.
+                // printed; the player chooses which, once they reveal.
                 let f = self.pool.filter(filter).clone();
-                let card = self.player(controller).hand.iter().copied().find(|&id| {
-                    id != obj && {
-                        let c = self.base_characteristics(&self.objects[id]);
-                        f.matches(id, controller, &c, Some(obj), Some(controller))
+                let mut cards: Vec<ObjId> = Vec::new();
+                for &id in &self.player(controller).hand {
+                    if id != obj
+                        && !cards.iter().any(|&c| self.objects[c].def == self.objects[id].def)
+                        && {
+                            let c = self.base_characteristics(&self.objects[id]);
+                            f.matches(id, controller, &c, Some(obj), Some(controller))
+                        }
+                    {
+                        cards.push(id);
                     }
-                });
+                }
+                let card = cards.first().copied();
                 // "you may behold a Jace": a Jace they control will do
                 // (chosen, not revealed).
                 let permanent = behold && card.is_none() && {
@@ -3013,7 +3020,19 @@ impl GameState {
                         DecisionKind::YouMay { def },
                         vec![Choice::Accept, Choice::Decline],
                     ) == 0;
-                if revealed && let Some(id) = card {
+                if revealed && let Some(first) = card {
+                    // Which card: one of each name is offered, the first
+                    // in hand first.
+                    let id = if cards.len() > 1 {
+                        let options: Vec<Choice> = cards
+                            .iter()
+                            .map(|id| Choice::Target(Target::Object(*id)))
+                            .collect();
+                        let k = self.choose_mid(controller, DecisionKind::ChooseCard, options);
+                        cards[k.min(cards.len() - 1)]
+                    } else {
+                        first
+                    };
                     self.reveal_in_hand(id);
                 }
                 // "unless you revealed a Dragon card this way or you

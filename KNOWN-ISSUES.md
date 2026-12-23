@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 189 |
-| 3. The engine chooses for the player | 50 |
+| 3. The engine chooses for the player | 49 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -1000,8 +1000,6 @@ hand first.
 
 ### Zones and hidden information
 
-- **A reveal land reveals the first matching card.** The player should choose
-  which card in hand to reveal.
 - **A search of a player's zones for cards with a name takes the engine's
   pick.** "Search their graveyard, hand, and library for any number of cards
   with that name" finds every such card (The End, Deadly Cover-Up, Invasive

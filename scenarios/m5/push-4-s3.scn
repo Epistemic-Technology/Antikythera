@@ -33,3 +33,16 @@ scenario "Glorious Protector: one candidate, none exiled" {
   run_to turn 1 postcombat_main
   assert battlefield A contains "Grizzly Bears"
 }
+
+# Game Trail: "you may reveal a Mountain or Forest card from your hand":
+# the player chooses which.
+scenario "Game Trail: the player chooses the card revealed" {
+  hand A: "Game Trail", "Mountain", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Game Trail"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert untapped "Game Trail"
+  assert known B "Forest"
+  assert unknown B "Mountain"
+}
