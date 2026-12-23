@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 152 |
+| 2. Wrong in a specific interaction | 151 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -647,11 +647,6 @@ touch the most played cards come first.
 - **Expose the Culprit's shuffled face-down pile is not hidden.** "in a
   face-down pile, shuffle that pile" doesn't hide the order: an agent can tell
   which cloaked permanent was which card from the order.
-- **"You turned a permanent face up this turn" credits an effect's controller,
-  not the permanent's controller.** `TurnEvent::TurnedFaceUp` counts the
-  special action for its player and an effect for the effect's controller, so
-  Yarus, Roar of the Old Gods's "then turn it face up" counts for Yarus's
-  controller though the permanent is its owner's.
 - **A Clone that a mutating spell goes over loses its copy effect.** The
   merged permanent becomes the spell's card with the copy effect gone; CR
   730.2c keeps the copy effect on the merged permanent.

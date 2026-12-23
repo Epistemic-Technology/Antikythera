@@ -28,3 +28,24 @@ scenario "enchant land you control: falls off a land another player gains contro
   run_to turn 2 end
   assert graveyard A contains "Crackling Emergence"
 }
+
+# CR 608.2c: the controller of an ability follows its instructions, so
+# Yarus's "then turn it face up" is turned face up by Yarus's controller,
+# though the creature returns under its owner's control: A turned a
+# permanent face up this turn, and Oblivious Bookworm's draw has no discard.
+# (The engine already does this.)
+
+scenario "yarus: its controller turned the permanent face up (CR 608.2c)" {
+  battlefield A: "Yarus, Roar of the Old Gods", "Oblivious Bookworm", 4 "Mountain"
+  battlefield B: 3 "Island"
+  hand A: "Act of Treason", "Shock"
+  hand B: "Snowhorn Rider"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Snowhorn Rider" face_down
+  turn 3 A: cast "Act of Treason" targeting "face-down creature"
+  turn 3 A: wait
+  turn 3 A: cast "Shock" targeting "face-down creature"
+  run_to turn 3 cleanup
+  assert battlefield B contains "Snowhorn Rider"
+  assert hand A count 2
+}
