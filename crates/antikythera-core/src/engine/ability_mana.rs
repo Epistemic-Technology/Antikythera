@@ -251,7 +251,7 @@ impl GameState {
     pub(super) fn ability_mana_possible(&self) -> bool {
         (self.activated_sources | self.grant_sources | self.eot_grants | self.mana_trigger_sources)
             != 0
-            || self.pool.hand_mana
+            || self.hand_mana_cards > 0
     }
 
     /// The activated mana abilities of `p`'s permanents (other than
@@ -300,7 +300,7 @@ impl GameState {
         // "Exile this card from your hand: Add {R}." (Simian Spirit Guide,
         // CR 605.1a): a mana ability of a card in the hand, not of the
         // card being paid for (`exclude`).
-        if self.pool.hand_mana {
+        if self.hand_mana_cards > 0 {
             for &id in &self.player(p).hand {
                 if Some(id) == exclude {
                     continue;

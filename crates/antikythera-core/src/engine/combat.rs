@@ -286,7 +286,7 @@ impl GameState {
             return false;
         }
         // "can't attack unless you sacrifice two Islands" (CR 508.1h).
-        if self.pool.attack_costs && !self.attack_costs_payable_together(set) {
+        if self.attack_cost_cards > 0 && !self.attack_costs_payable_together(set) {
             return false;
         }
         // CR 508.1f comes before 508.1i: the attackers are tapped before
@@ -324,7 +324,7 @@ impl GameState {
     /// The non-mana costs to attack with `id` (`AbilityDef::AttackCost`,
     /// CR 508.1d): each one's effects and its ability.
     fn attack_costs_of(&self, id: ObjId) -> SmallVec<[crate::card::AbilityId; 1]> {
-        if !self.pool.attack_costs {
+        if self.attack_cost_cards == 0 {
             return SmallVec::new();
         }
         self.characteristics(id).map_or_else(SmallVec::new, |c| {
@@ -1104,7 +1104,7 @@ impl GameState {
         // legal; the last-declared attackers stay home until they can.
         // CR 508.1d: an attacker whose non-mana cost can't be paid stays
         // home.
-        if self.pool.attack_costs {
+        if self.attack_cost_cards > 0 {
             set.retain(|(id, _)| self.attack_costs_payable(*id));
         }
         let mut tax = self.attack_tax(&set);
@@ -1117,7 +1117,7 @@ impl GameState {
             self.log_event(crate::card::TurnEvent::Attacked, self.active_player, n);
         }
         let mut attackers = Vec::new();
-        let costs: SmallVec<[ObjId; 2]> = if self.pool.attack_costs {
+        let costs: SmallVec<[ObjId; 2]> = if self.attack_cost_cards > 0 {
             set.iter()
                 .map(|(id, _)| *id)
                 .filter(|id| !self.attack_costs_of(*id).is_empty())

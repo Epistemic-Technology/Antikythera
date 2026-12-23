@@ -151,6 +151,24 @@ impl GameState {
         if self.pool.get(def).pick_cost {
             self.pick_cost_cards += 1;
         }
+        // Per game, not per pool: a flag on the pool made every game
+        // snapshot at each attack and plan hand abilities at each payment.
+        if self.pool.attack_costs || self.pool.hand_mana {
+            let (mut attack, mut hand) = (0, 0);
+            for a in &self.pool.get(def).abilities {
+                match a {
+                    crate::card::AbilityDef::AttackCost(_) => attack += 1,
+                    crate::card::AbilityDef::Activated(ab)
+                        if ab.from_hand && ab.cost.exile_hand && ab.is_mana_ability() =>
+                    {
+                        hand += 1;
+                    }
+                    _ => {}
+                }
+            }
+            self.attack_cost_cards += attack;
+            self.hand_mana_cards += hand;
+        }
         // "If the amount of mana spent to cast that spell was less than its
         // mana value" (Unravel): from now on every cast records what was
         // spent, the spell it checks being cast before it.

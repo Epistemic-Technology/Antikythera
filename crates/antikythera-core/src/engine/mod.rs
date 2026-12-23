@@ -766,6 +766,8 @@ impl GameState {
             dredge_cards: 0,
             cycling_now: None,
             pick_cost_cards: 0,
+            attack_cost_cards: 0,
+            hand_mana_cards: 0,
             enters_choice_cards: 0,
             own_graveyard_replacers: 0,
             discard_top_cards: 0,

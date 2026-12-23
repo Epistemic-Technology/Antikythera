@@ -3386,6 +3386,13 @@ pub struct GameState {
     /// (`CardDef::picks_many_cost`): casting one asks which as it is
     /// paid.
     pub pick_cost_cards: u32,
+    /// Cards in the game, in any zone, with a non-mana cost to attack
+    /// (`AbilityDef::AttackCost`). Only such a card, or a copy of one,
+    /// can have the cost, so combat looks for it only when this is set.
+    pub attack_cost_cards: u32,
+    /// Cards in the game, in any zone, with a mana ability activated from
+    /// the hand (Simian Spirit Guide): payment looks at hands only then.
+    pub hand_mana_cards: u32,
     /// Cards in the game with an "As this enters, choose ..." ability, or
     /// Auras (CR 303.4f: one put onto the battlefield without resolving
     /// asks what it enchants): with any, every way onto the battlefield
@@ -6833,7 +6840,7 @@ impl GameState {
             || self.dredge_cards > 0
             // "can't attack unless you sacrifice two Islands": which ones
             // is asked as the attackers are declared (CR 508.1h).
-            || (self.pool.attack_costs
+            || (self.attack_cost_cards > 0
                 && matches!(
                     self.flow,
                     Flow::DeclareAttackers { .. } | Flow::AttackTargets { .. }

@@ -164,6 +164,12 @@ already hold.
   `may_need_mid_decision` reads global counts, so one card can make
   every action snapshot; check the snapshot count after adding a
   condition there.
+- A flag on `CardPool` is true in every game once one card has the
+  ability. Two such flags (a non-mana attack cost, a mana ability used
+  from the hand) cost 18% on the mirror in one push: one armed a
+  snapshot at every attack, the other sent every failed payability
+  check through the ability planner. Gate hot paths on a count of
+  cards in the game, kept in `new_object`, and say so in agent briefs.
 - A flat instruction count with a slower binary means cache misses and
   branch mispredicts from hot functions carrying rarely used code, or
   a bigger start-up heap. Callgrind will not show it.
