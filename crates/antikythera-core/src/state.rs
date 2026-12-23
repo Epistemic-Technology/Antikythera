@@ -6631,28 +6631,10 @@ impl GameState {
                 .objects
                 .get(*id)
                 .is_some_and(|o| self.pool.get(o.card).choose_face_up),
-            // A permanent spell of several types cast from a graveyard
-            // by an "each permanent type" permission (Muldrotha) asks
-            // which it counts as, as the cast begins.
             Some(
                 crate::decision::Choice::Cast(id) | crate::decision::Choice::CastPermitted(id),
             ) if self.pool.each_type_grants && self.player_static_sources > 0 => {
-                self.objects.get(*id).is_some_and(|o| {
-                    o.zone == Zone::Graveyard && {
-                        let d = self.pool.get(o.def);
-                        !d.is_land()
-                            && d.types
-                                .intersection(crate::card::TypeSet::of([
-                                    crate::card::CardType::Artifact,
-                                    crate::card::CardType::Enchantment,
-                                    crate::card::CardType::Planeswalker,
-                                    crate::card::CardType::Battle,
-                                    crate::card::CardType::Creature,
-                                ]))
-                                .len()
-                                > 1
-                    }
-                })
+                self.grave_type_may_ask(*id)
             }
             // A mana ability resolves as it is activated and may ask for a
             // color (CR 605.3).
@@ -6683,17 +6665,7 @@ impl GameState {
             // A mana-boost trigger (CR 605.1b) resolves while mana is paid
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0
-            // A merged permanent's owner orders its cards as they go to
-            // a library or graveyard (CR 730.3), at whatever moves it.
-            || !self.merged.is_empty()
-            // Counters given to a player with two replacements of them
-            // (Vorinclex and Winding Constrictor) ask their order.
-            || (self.pool.player_counter_mods
-                && ((self.replacement_sources >= 1 && self.player_static_sources >= 1)
-                    || self.replacement_sources >= 2))
-            // Lich's Mirror: a loss replaced as a creature its player
-            // owns dies in the same check asks which happens.
-            || (self.pool.loss_shufflers && self.player_static_sources > 0)
+            || self.rare_mid_choices()
             || self.dredge_cards > 0
             // Nephalia Academy asks as a discard happens.
             || self.discard_top_cards > 0
@@ -6804,6 +6776,45 @@ impl GameState {
                     }
                 }
             }))
+    }
+
+    /// For `may_need_mid_decision`: whether `card`, cast from a graveyard
+    /// by an "each permanent type" permission (Muldrotha), is a spell of
+    /// several permanent types, asking which it counts as as the cast
+    /// begins.
+    #[cold]
+    #[inline(never)]
+    fn grave_type_may_ask(&self, card: ObjId) -> bool {
+        use crate::card::{CardType, TypeSet};
+        self.objects.get(card).is_some_and(|o| {
+            let d = self.pool.get(o.def);
+            o.zone == Zone::Graveyard
+                && !d.is_land()
+                && d.types
+                    .intersection(TypeSet::of([
+                        CardType::Artifact,
+                        CardType::Enchantment,
+                        CardType::Planeswalker,
+                        CardType::Battle,
+                        CardType::Creature,
+                    ]))
+                    .len()
+                    > 1
+        })
+    }
+
+    /// For `may_need_mid_decision`, questions any action may bring with a
+    /// rare card in the game: a merged permanent's owner orders its cards
+    /// as they go to a library or graveyard (CR 730.3); counters given to
+    /// a player with two replacements of them (Vorinclex and Winding
+    /// Constrictor) ask their order; Lich's Mirror replacing a loss as a
+    /// creature its player owns dies in the same check asks which happens.
+    fn rare_mid_choices(&self) -> bool {
+        !self.merged.is_empty()
+            || (self.pool.player_counter_mods
+                && ((self.replacement_sources >= 1 && self.player_static_sources >= 1)
+                    || self.replacement_sources >= 2))
+            || (self.pool.loss_shufflers && self.player_static_sources > 0)
     }
 
     /// Whether a permanent on the battlefield has a "you may" replacement

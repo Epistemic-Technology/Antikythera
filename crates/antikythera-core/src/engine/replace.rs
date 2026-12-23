@@ -1772,16 +1772,16 @@ impl GameState {
         }
     }
 
-    /// How many of `n` counters `by` (if a player puts them) gives `p`
+    /// How many of `count` counters `by` (if a player puts them) gives `to`
     /// arrive, after the replacements of the event (CR 616.1), in the
-    /// order `p`, the affected player, chooses, one at a time
+    /// order `to`, the affected player, chooses, one at a time
     /// (`Choice::Replacement`, `apply` in a scenario): twice that many for
     /// each "If you would put one or more counters on a permanent or
     /// player, put twice that many ..." `by` controls (Innkeeper's Talent,
     /// Vorinclex, Monstrous Raider); half that many, rounded down, for
     /// each such halving an opponent of `by` controls (Vorinclex); one
     /// more for each "If you would get one or more counters, you get that
-    /// many plus one ..." of `p`'s (Winding Constrictor), and for `energy`
+    /// many plus one ..." of `to`'s (Winding Constrictor), and for `energy`
     /// each "one more {E}" (Izzet Generatorium). The first option, the
     /// default: the doublings, then the halvings, then the additions.
     /// Poison and energy counters are kept as numbers, not proposed
@@ -1789,12 +1789,12 @@ impl GameState {
     pub(super) fn counters_to_player(
         &mut self,
         by: Option<PlayerId>,
-        p: PlayerId,
-        n: u32,
+        to: PlayerId,
+        count: u32,
         energy: bool,
     ) -> u32 {
-        if n == 0 || (self.replacement_sources == 0 && self.player_static_sources == 0) {
-            return n;
+        if count == 0 || (self.replacement_sources == 0 && self.player_static_sources == 0) {
+            return count;
         }
         // Each replacement that applies, by kind: 0 doubles, 1 halves, 2
         // adds one.
@@ -1804,14 +1804,14 @@ impl GameState {
         {
             let granted = self.grant_sources > 0;
             for id in &self.battlefield {
-                let o = &self.objects[*id];
-                if !granted && !self.flags_of(o).has_replacements() {
+                let obj = &self.objects[*id];
+                if !granted && !self.flags_of(obj).has_replacements() {
                     continue;
                 }
-                let Some(c) = self.characteristics(*id) else {
+                let Some(chars) = self.characteristics(*id) else {
                     continue;
                 };
-                for ability in c.abilities.iter().copied() {
+                for ability in chars.abilities.iter().copied() {
                     let AbilityDef::Replacement(r) = self.pool.ability(ability) else {
                         continue;
                     };
@@ -1822,14 +1822,14 @@ impl GameState {
                                 ..
                             },
                             Replacement::Double,
-                        ) if o.controller == by => each.push((0, o.def)),
+                        ) if obj.controller == by => each.push((0, obj.def)),
                         (
                             Replaces::AnyCounters {
                                 by: crate::card::CountersBy::OpponentsOrPlayers,
                                 ..
                             },
                             Replacement::HalfDown,
-                        ) if o.controller != by => each.push((1, o.def)),
+                        ) if obj.controller != by => each.push((1, obj.def)),
                         _ => {}
                     }
                 }
@@ -1837,7 +1837,7 @@ impl GameState {
         }
         if self.player_static_sources > 0 {
             for (who, kind, src) in self.player_statics_of() {
-                if who == p
+                if who == to
                     && (kind == crate::card::PlayerStaticKind::GetCountersPlusOne
                         || (energy && kind == crate::card::PlayerStaticKind::EnergyPlusOne))
                 {
@@ -1846,40 +1846,40 @@ impl GameState {
                 }
             }
         }
-        each.sort_by_key(|(k, _)| *k);
-        let mut n = n;
-        while n > 0 && !each.is_empty() {
+        each.sort_by_key(|(kind, _)| *kind);
+        let mut got = count;
+        while got > 0 && !each.is_empty() {
             // One option for each kind left: two of a kind give one
             // result in either order.
             let mut kinds: SmallVec<[usize; 3]> = SmallVec::new();
-            for (i, (k, _)) in each.iter().enumerate() {
-                if kinds.iter().all(|j| each[*j].0 != *k) {
-                    kinds.push(i);
+            for (at, (kind, _)) in each.iter().enumerate() {
+                if kinds.iter().all(|seen| each[*seen].0 != *kind) {
+                    kinds.push(at);
                 }
             }
             let pick = if kinds.len() > 1 {
                 let options = kinds
                     .iter()
                     .enumerate()
-                    .map(|(index, i)| Choice::Replacement {
+                    .map(|(index, at)| Choice::Replacement {
                         index,
-                        def: each[*i].1,
+                        def: each[*at].1,
                     })
                     .collect();
-                let k = self.choose_mid(p, DecisionKind::ChooseReplacement, options);
-                kinds.get(k).copied().unwrap_or(kinds[0])
+                let answer = self.choose_mid(to, DecisionKind::ChooseReplacement, options);
+                kinds.get(answer).copied().unwrap_or(kinds[0])
             } else {
                 kinds[0]
             };
             let (kind, by) = each.remove(pick);
-            n = match kind {
-                0 => n.saturating_mul(2),
-                1 => n / 2,
-                _ => n.saturating_add(1),
+            got = match kind {
+                0 => got.saturating_mul(2),
+                1 => got / 2,
+                _ => got.saturating_add(1),
             };
             self.emit(Event::Replaced { by });
         }
-        n
+        got
     }
 
     /// Whether battlefield object `id` matches `f`, judged for `source`.
@@ -4183,7 +4183,7 @@ impl GameState {
             // the player owns (tokens too, which then cease to exist),
             // whoever controls it; then seven cards and a life total of
             // 20, gained or lost (CR 119.5). Spells and exiled cards stay.
-            let mut cards: Vec<ObjId> = self.player(p).hand.to_vec();
+            let mut cards: Vec<ObjId> = self.player(p).hand.clone();
             cards.extend(self.player(p).graveyard.iter().copied());
             cards.extend(
                 self.battlefield
