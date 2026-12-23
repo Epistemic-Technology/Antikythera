@@ -275,3 +275,26 @@ scenario "Teferi's -12 returns the permanent the opponent chooses and shuffles a
   assert graveyard B lacks "Grizzly Bears"
   assert battlefield B contains "Forest"
 }
+
+scenario "Call to the Kindred puts a creature card sharing a creature type with the enchanted creature onto the battlefield" {
+  battlefield A: "Grizzly Bears", "Call to the Kindred" on "Grizzly Bears"
+  library A: "Island", "Hill Giant", "Runeclaw Bear", "Island", "Island", "Forest"
+  start turn 1 A upkeep
+  answer A: yes
+  answer A: "Runeclaw Bear"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Runeclaw Bear"
+  assert battlefield A lacks "Hill Giant"
+  assert library A count 5
+}
+
+scenario "Call to the Kindred can't put a creature card sharing no creature type" {
+  battlefield A: "Grizzly Bears", "Call to the Kindred" on "Grizzly Bears"
+  library A: "Island", "Hill Giant", "Island", "Island", "Island", "Forest"
+  start turn 1 A upkeep
+  answer A: yes
+  answer A: "Hill Giant"
+  run_to turn 1 precombat_main
+  assert battlefield A lacks "Hill Giant"
+  assert library A count 6
+}

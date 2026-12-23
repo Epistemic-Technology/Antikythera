@@ -1210,12 +1210,9 @@ open faults are in `KNOWN-ISSUES.md`.
   returns the cards they exiled).
 - **"From among them" and "the nonland card" in a dig.** [3] *(wording)*
   Cards: Muxus, Goblin Grandee; Intuition; Duelist's Flame.
-- **A take or search filtered by a type shared with another object.** [2]
-  Cards: Call to the Kindred (the relation is in, `that shares creature type
-  with enchanted`; the dig's wording isn't: "If you do, you may put ... onto
-  the battlefield, then you put the rest of those cards on the bottom of
-  your library in any order"); Hiveheart Shaman ("doesn't share a land type
-  with a land you control").
+- **A take or search filtered by a type shared with another object.** [1]
+  Cards: Hiveheart Shaman ("doesn't share a land type with a land you
+  control").
 - **A card from a dig or search put onto the battlefield tapped and
   attacking.** [2] Cards: Jet, Rebel Leader; Arthur,
   Marigold Knight.

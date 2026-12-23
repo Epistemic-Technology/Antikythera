@@ -1,0 +1,7 @@
+card "Call to the Kindred" {
+  oracle_id c2fb8d4c-b973-42a0-9e9c-7abd5cc2c22e
+  cost {3}{U}
+  type Enchantment — Aura
+  enchant creature
+  triggered at beginning of your upkeep: you may dig 5 take creature that shares creature type with enchanted card may onto battlefield rest bottom
+}

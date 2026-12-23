@@ -29325,6 +29325,42 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 return search_more_text(&e, ctx);
             }
             // "you may look at the top five cards of your library. If you
+            // do, you may put a creature card that shares a creature type
+            // with enchanted creature from among them onto the battlefield,
+            // then you put the rest of those cards on the bottom of your
+            // library in any order." (Call to the Kindred).
+            if let [one] = inner.as_slice()
+                && let [
+                    Effect::Dig {
+                        count: count @ Num::N(_),
+                        filter: Some(f),
+                        optional: true,
+                        all: false,
+                        take: 1,
+                        take_num: None,
+                        total_mv: None,
+                        also: None,
+                        top: false,
+                        onto: Some(false),
+                        revealing: false,
+                        then: false,
+                        shuffle: false,
+                        rest_graveyard: false,
+                        random: false,
+                        reveal_top: false,
+                        alt: None,
+                        ..
+                    },
+                ] = one.effects.as_slice()
+                && f.same.is_some()
+            {
+                return Clause::imperative(format!(
+                    "you may look at the top {} cards of your library. If you do, you may put {} from among them onto the battlefield, then you put the rest of those cards on the bottom of your library in any order",
+                    count_words(*count, "one"),
+                    with_article(&cards_phrase(f, ctx.card, false))
+                ));
+            }
+            // "you may look at the top five cards of your library. If you
             // do, reveal up to one basic land card from among them, then
             // put that card on top of your library and the rest on the
             // bottom in any order." (Fertile Thicket; Munda, Ambush Leader;
