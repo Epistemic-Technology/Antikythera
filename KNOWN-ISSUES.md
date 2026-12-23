@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 166 |
+| 2. Wrong in a specific interaction | 165 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -55,11 +55,6 @@ touch the most played cards come first.
   from among cards exiled with this") read the card's printed
   characteristics, not those of the face being cast (CR 715.3a-b). The
   "from among them" impulse permission is right.
-- **The offer for "costs {1} less for each creature tapped this way" may come
-  with no payable X.** It counts every untapped creature as tappable without
-  checking that the mana stays payable: with only six Birds of Paradise,
-  Explosive Singularity is offered, but every X rewinds the cast to the hand.
-  `scenarios/unconfirmed/casting-open.scn`.
 - **A cast is offered at the cost the card has before it leaves its zone.**
   The cost is fixed with the card on the stack (CR 601.2f). When it is higher
   there than the offer assumed and can't be paid, the cast is reversed (CR

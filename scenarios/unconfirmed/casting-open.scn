@@ -20,21 +20,6 @@ scenario "soulless jailer: stomp (an instant adventure) can't be cast from exile
   assert life B 20
 }
 
-# Explosive Singularity costs {8}{R}{R}, {1} less for each creature tapped
-# for its additional cost. With only six Birds of Paradise, tapping k of them
-# leaves 6-k mana for a cost of 10-k: never payable. The engine offers the
-# cast anyway; taking it (any X) puts the spell on the stack and rewinds it
-# to the hand.
-scenario "explosive singularity: six birds alone can't cast it" {
-  skip "The offer for \"costs {1} less for each creature tapped this way\" may come with no payable X. (KNOWN-ISSUES.md)"
-  battlefield A: 6 "Birds of Paradise"
-  hand A: "Explosive Singularity"
-  start turn 1 A precombat_main
-  turn 1 A: check cannot_cast "Explosive Singularity"
-  run_to turn 1 postcombat_main
-  assert life B 20
-}
-
 # Narset: "you may cast noncreature spells from among those cards". Stomp
 # cast as an Adventure is an instant spell (CR 715.3a), so it may be cast
 # free. The engine judges the exiled card (a creature card) and offers nothing.

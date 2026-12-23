@@ -207,3 +207,26 @@ scenario "bolt bend can't target a spell with two targets" {
   run_to turn 1 postcombat_main
   assert hand A contains "Grizzly Bears"
 }
+
+# Explosive Singularity costs {8}{R}{R}, {1} less for each creature tapped
+# for its additional cost. With only six Birds of Paradise, tapping k of
+# them leaves 6-k mana for a cost of 10-k: never payable, so it isn't
+# offered.
+scenario "explosive singularity: six birds alone can't cast it" {
+  battlefield A: 6 "Birds of Paradise"
+  hand A: "Explosive Singularity"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Explosive Singularity"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+# Control: four Birds tapped for the cost, six Mountains for {4}{R}{R}.
+scenario "explosive singularity: four birds tapped and six mountains cast it" {
+  battlefield A: 4 "Birds of Paradise", 6 "Mountain"
+  hand A: "Explosive Singularity"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Explosive Singularity" x 4 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 10
+}
