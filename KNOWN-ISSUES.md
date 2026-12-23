@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 176 |
+| 2. Wrong in a specific interaction | 175 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -290,9 +290,6 @@ touch the most played cards come first.
 - **"If this ability has been activated four or more times this turn" counts
   every counted ability of the source.** It should count only that ability's
   activations.
-- **Thousand-Year Storm miscounts in an edge case.** The "cast before it this
-  turn" count has an edge case with spells cast while its trigger is on the
-  stack.
 
 ### Replacement and prevention
 

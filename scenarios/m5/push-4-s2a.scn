@@ -291,3 +291,31 @@ scenario "conduit of ruin: a bestowed creature card isn't the first creature spe
   run_to turn 1 postcombat_main
   assert battlefield A contains "Grizzly Bears"
 }
+
+# Thousand-Year Storm: "copy it for each other instant and sorcery spell
+# you've cast before it this turn", counted for each spell as it was cast.
+# The second Shock, cast while the first one's trigger waits on the stack,
+# is copied once; the first is copied for none: 2 + 2 + 2.
+scenario "thousand-year storm: a spell cast while the first one's trigger waits doesn't add to it" {
+  battlefield A: 2 "Mountain", "Thousand-Year Storm"
+  hand A: 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+# A Shock cast while Thousand-Year Storm itself is on the stack counts for
+# the next one: 2 + 2 + 2.
+scenario "thousand-year storm: a spell cast while the storm is on the stack counts" {
+  battlefield A: 5 "Island", "Mountain", "Island", 2 "Mountain"
+  hand A: "Thousand-Year Storm", 2 "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thousand-Year Storm"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
