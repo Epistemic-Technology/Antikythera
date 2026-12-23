@@ -897,6 +897,7 @@ impl Decompiler<'_> {
         })
     }
 
+    #[allow(clippy::too_many_lines)] // one field per cost part
     fn cost(&self, c: &CoreCost) -> Cost {
         Cost {
             mana: c.mana.clone(),

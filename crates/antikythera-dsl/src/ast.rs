@@ -2177,6 +2177,7 @@ pub struct Behold {
 /// A cost exiling cards from the graveyard: `n` (or X) cards matching
 /// `filter`.
 #[derive(Clone, Eq, PartialEq, Debug)]
+#[allow(clippy::struct_excessive_bools)] // independent cost options
 pub struct ExileCards {
     pub n: u32,
     pub x: bool,

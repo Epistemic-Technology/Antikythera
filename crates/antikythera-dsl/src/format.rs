@@ -9711,6 +9711,7 @@ fn block_hist(b: &crate::ast::BlockHist) -> String {
     }
 }
 
+#[allow(clippy::too_many_lines)] // one clause per filter part
 pub fn filter(f: &Filter) -> String {
     if f.each_on_battlefield {
         let g = Filter {
