@@ -52,3 +52,13 @@ must_use_candidate = "allow"
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+# For iterating on cards and rules: release speed at run time, without the
+# link-time optimisation and single codegen unit that make each release
+# rebuild slow. Binaries land in target/iter/. Final checks still use
+# --release.
+[profile.iter]
+inherits = "release"
+lto = false
+codegen-units = 16
+incremental = true
