@@ -33154,7 +33154,19 @@ impl GameState {
                 let n = self.objects[id].counters(CounterKind::Age);
                 // CR 118.3: "Put a +1/+1 counter on a creature an opponent
                 // controls" can't be paid with none there.
-                let payable = effects.iter().all(|e| self.can_do(ctx, e));
+                // "Gain control of a land you don't control" (Herald of
+                // Leshrac): a different land for each age counter, each
+                // one gained being one you then control (the ruling), so
+                // as many lands as age counters.
+                let distinct = effects
+                    .iter()
+                    .any(|e| matches!(e, Effect::GainControl { .. }));
+                let payable = effects.iter().all(|e| match e {
+                    Effect::ChooseAct { act, filter, .. } if distinct => {
+                        self.act_candidates(ctx, *act, filter).len() >= n as usize
+                    }
+                    _ => self.can_do(ctx, e),
+                });
                 let paid = payable
                     && self.choose_mid(
                         ctx.controller,

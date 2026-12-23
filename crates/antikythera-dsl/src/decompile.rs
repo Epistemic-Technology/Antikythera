@@ -4562,6 +4562,7 @@ impl Decompiler<'_> {
                 whose: *whose,
             },
             TriggerSpec::WinsFlip { whose } => Trigger::WinsFlip { whose: *whose },
+            TriggerSpec::LosesFlip { whose } => Trigger::LosesFlip { whose: *whose },
             TriggerSpec::LosesGame { whose } => Trigger::LosesGame { whose: *whose },
             TriggerSpec::CastsSpell {
                 whose,

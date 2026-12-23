@@ -2378,6 +2378,11 @@ impl GameState {
                     // "target creature of an opponent's choice they
                     // control" (Evangelize): another player chooses.
                     let mut chooser = caster;
+                    // "any target of an opponent's choice" (Karplusan
+                    // Minotaur).
+                    if self.pool.base_spec(spec) == TargetSpec::AnyOpponentChooses {
+                        chooser = self.next_player_in_game(caster);
+                    }
                     if let TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. } =
                         self.pool.base_spec(spec)
                         && let Some(by) = self.pool.filter(f).chooser

@@ -145,3 +145,95 @@ scenario "Sigarda's Splendor: casting a white spell gains 1 life" {
   run_to turn 1 postcombat_main
   assert life A 21
 }
+
+# Karplusan Minotaur: cumulative upkeep paid by flipping a coin for each
+# age counter; a won flip is the controller's 1 damage, a lost one 1
+# damage to a target the opponent chooses.
+
+scenario "Karplusan Minotaur: each lost flip deals 1 damage to a target the opponent chooses" {
+  seed 2
+  battlefield A: "Karplusan Minotaur" with 1 age
+  library A: 3 "Island"
+  library B: 3 "Island"
+  start turn 3 A upkeep
+  turn 3 A: accept "Karplusan Minotaur"
+  target B: player A
+  target B: player A
+  run_to turn 3 precombat_main
+  assert counters "Karplusan Minotaur" age 2
+  assert life A 18
+  assert life B 20
+}
+
+scenario "Karplusan Minotaur: each won flip deals 1 damage to a target you choose" {
+  seed 1
+  battlefield A: "Karplusan Minotaur" with 1 age
+  library A: 3 "Island"
+  library B: 3 "Island"
+  start turn 3 A upkeep
+  turn 3 A: accept "Karplusan Minotaur"
+  turn 3 upkeep A: trigger "Karplusan Minotaur" targeting player B
+  turn 3 upkeep A: trigger "Karplusan Minotaur" targeting player B
+  run_to turn 3 precombat_main
+  assert life A 20
+  assert life B 18
+}
+
+scenario "Karplusan Minotaur: unpaid cumulative upkeep sacrifices it" {
+  battlefield A: "Karplusan Minotaur"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  start turn 3 A upkeep
+  turn 3 A: decline "Karplusan Minotaur"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Karplusan Minotaur"
+}
+
+# Herald of Leshrac: a different land for each age counter (the ruling);
+# with fewer lands than age counters it can't be paid; leaving, each
+# player gets back the lands they own that its controller controls.
+
+scenario "Herald of Leshrac takes a land for each age counter and grows" {
+  battlefield A: "Herald of Leshrac" with 1 age
+  battlefield B: "Forest", "Island", "Mountain"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  start turn 3 A upkeep
+  turn 3 A: accept "Herald of Leshrac"
+  turn 3 A: choose "Forest"
+  turn 3 A: choose "Mountain"
+  run_to turn 3 precombat_main
+  assert counters "Herald of Leshrac" age 2
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Mountain"
+  assert battlefield B contains "Island"
+  assert pt "Herald of Leshrac" 4 6
+}
+
+scenario "Herald of Leshrac: fewer lands than age counters, so it is sacrificed" {
+  battlefield A: "Herald of Leshrac" with 1 age
+  battlefield B: "Forest"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Herald of Leshrac"
+  assert battlefield B contains "Forest"
+}
+
+scenario "Herald of Leshrac: as it leaves, the lands go back to their owners" {
+  battlefield A: "Herald of Leshrac" with 1 age, 3 "Swamp"
+  battlefield B: "Forest", "Island", "Mountain"
+  hand A: "Murder"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  start turn 3 A upkeep
+  turn 3 A: accept "Herald of Leshrac"
+  turn 3 A: choose "Forest"
+  turn 3 A: choose "Mountain"
+  turn 3 A: cast "Murder" targeting "Herald of Leshrac"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Herald of Leshrac"
+  assert battlefield B contains "Forest"
+  assert battlefield B contains "Mountain"
+}

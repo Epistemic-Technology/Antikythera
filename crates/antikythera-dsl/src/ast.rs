@@ -7917,6 +7917,10 @@ pub enum Trigger {
     WinsFlip {
         whose: Who,
     },
+    /// `whenever you lose a coin flip`.
+    LosesFlip {
+        whose: Who,
+    },
     /// `whenever a player loses the game`.
     LosesGame {
         whose: Who,

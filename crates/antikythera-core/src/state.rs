@@ -8656,6 +8656,7 @@ impl GameState {
             | TargetSpec::AnyOtherHost
             | TargetSpec::AnyDamaged
             | TargetSpec::AnyNotTriggering
+            | TargetSpec::AnyOpponentChooses
             | TargetSpec::Creature
             | TargetSpec::CreatureOrPlayer
             | TargetSpec::CreatureYouControl
@@ -11857,6 +11858,7 @@ impl GameState {
                         | TargetSpec::AnyOther
                         | TargetSpec::AnyOtherHost
                         | TargetSpec::AnyNotTriggering
+                        | TargetSpec::AnyOpponentChooses
                         | TargetSpec::Player
                         | TargetSpec::OtherPlayer
                         | TargetSpec::PlayerOrPlaneswalker
@@ -12179,7 +12181,9 @@ impl GameState {
                 let type_ok = match spec {
                     // CR 115.4: "any target" is a creature, player,
                     // planeswalker, or battle.
-                    TargetSpec::Any | TargetSpec::AnyNotTriggering => {
+                    TargetSpec::Any
+                    | TargetSpec::AnyNotTriggering
+                    | TargetSpec::AnyOpponentChooses => {
                         c.is_creature() || c.is_planeswalker() || c.is_battle()
                     }
                     TargetSpec::AnyOther => {

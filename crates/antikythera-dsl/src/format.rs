@@ -12109,6 +12109,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             )
         }
         Trigger::WinsFlip { .. } => "whenever you win a coin flip".to_string(),
+        Trigger::LosesFlip { .. } => "whenever you lose a coin flip".to_string(),
         Trigger::LosesGame { .. } => "whenever a player loses the game".to_string(),
         Trigger::DayNight => "whenever day becomes night or night becomes day".to_string(),
         Trigger::Sacrificed { obj, whose } => {

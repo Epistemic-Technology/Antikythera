@@ -4824,6 +4824,7 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::AnyOther
             | TargetSpec::AnyOtherHost
             | TargetSpec::AnyDamaged
+            | TargetSpec::AnyOpponentChooses
             | TargetSpec::AnyNotTriggering => {
                 "permanent or player".to_string()
             }
@@ -4974,6 +4975,7 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::Any => "any target",
         TargetSpec::AnyOther | TargetSpec::AnyOtherHost => "any other target",
         TargetSpec::AnyDamaged => "any target that was dealt damage this turn",
+        TargetSpec::AnyOpponentChooses => "any target of an opponent's choice",
         TargetSpec::AnyNotTriggering => "any target other than that permanent",
         TargetSpec::Creature | TargetSpec::CreatureWithSubtype(_) => "target creature",
         TargetSpec::PlayerOrPlaneswalker => "target player or planeswalker",
@@ -14573,6 +14575,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let s = ctx.subj(*to);
             let v = ctx.verb(*to, "gains", "gain");
             if *they_own {
+                // "each player gains control of each land they own that
+                // you control" (Herald of Leshrac).
+                if let Recipient::Group(i) = *of
+                    && let Some(f) = ctx.card.groups.get(usize::from(i))
+                    && !f.all
+                    && f.who == Some(Who::You)
+                {
+                    let g = Filter {
+                        who: None,
+                        ..f.clone()
+                    };
+                    let p = filter_phrase(&g, ctx.card, false);
+                    return Clause::with_subject(
+                        *to,
+                        s,
+                        format!("{v} control of each {p} they own that you control"),
+                    );
+                }
                 let o = ctx.obj_flagged_all(*of);
                 return Clause::with_subject(*to, s, format!("{v} control of {o} they own"));
             }
@@ -35717,6 +35737,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             )
         }
         Trigger::WinsFlip { .. } => "whenever you win a coin flip".to_string(),
+        Trigger::LosesFlip { .. } => "whenever you lose a coin flip".to_string(),
         // "Whenever a player loses the game" (Blood Tyrant).
         Trigger::LosesGame { .. } => "whenever a player loses the game".to_string(),
         Trigger::DayNight => "whenever day becomes night or night becomes day".to_string(),

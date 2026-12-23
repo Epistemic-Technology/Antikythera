@@ -133,15 +133,16 @@ open faults are in `KNOWN-ISSUES.md`.
   Primordial (one instant or sorcery card from each opponent's graveyard,
   without paying); Ashiok, Nightmare Muse; Spellshift; Plargg and Nassari;
   Urabrask // The Great Work (casting from any graveyard).
-- **Keyword costs that are not mana.** [13] Evoke, cumulative upkeep,
+- **Keyword costs that are not mana.** [11] Evoke, cumulative upkeep,
   replicate and buyback with a non-mana cost, and Heart of Bogardan's unpaid
   trigger. A kicker cost that isn't mana is also missing, with no card named.
-  Cards: Fury (evoke); Grief (evoke); Decomposition (cumulative upkeep);
-  Aboroth (cumulative upkeep); Glacial Chasm (cumulative upkeep); Psychic
-  Vortex (cumulative upkeep); Herald of Leshrac (cumulative upkeep); Morinfen
-  (cumulative upkeep); Polar Kraken (cumulative upkeep); Karplusan Minotaur
-  (cumulative upkeep, a coin flip); Psionic Ritual (replicate); Flowstone
-  Flood (buyback); Heart of Bogardan.
+  (`cumulative upkeep: <effect>` takes gaining life, adding mana, flipping a
+  coin, a counter on a chosen permanent and gaining control of one.) Cards:
+  Fury (evoke); Grief (evoke); Decomposition (cumulative upkeep); Aboroth
+  (cumulative upkeep); Glacial Chasm (cumulative upkeep); Psychic Vortex
+  (cumulative upkeep); Morinfen (cumulative upkeep); Polar Kraken (cumulative
+  upkeep); Psionic Ritual (replicate); Flowstone Flood (buyback); Heart of
+  Bogardan.
 - **Alternative costs with no form.** [7] Including the Shoal cycle's "you
   may exile a [color] card with mana value X from your hand rather than pay
   this spell's mana cost" (now `alternative cost exile green card with mana
@@ -1706,10 +1707,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Sword of Kang; Sycorax Commander; Dr. Eggman.
 - **"Suspended card" in choices, costs and groups.** [4] Cards: Clockspinning;
   Jhoira's Timebug; Rift Elemental; Dust of Moments.
-- **Cumulative upkeep whose cost is an effect.** [3] A cumulative upkeep cost
-  that flips a coin or gives away control instead of paying mana or a simple
-  cost (a counter on a chosen permanent exists). Cards: Jötun Grunt; Herald of
-  Leshrac; Karplusan Minotaur.
+- **Cumulative upkeep whose cost is an effect.** [1] A cumulative upkeep cost
+  of cards moved from a graveyard: "Put two cards from a single graveyard on
+  the bottom of their owner's library", a different graveyard allowed for
+  each age counter (the ruling). Cards: Jötun Grunt.
 - **Dungeons.** [1] Cards: Hama Pashar, Ruin Seeker.
 - **Keyword designations read as conditions or references.** [1] Whether a
   creature was embalmed. Cards: Vizier of Many Faces (embalmed).

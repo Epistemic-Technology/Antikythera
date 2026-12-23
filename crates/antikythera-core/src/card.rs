@@ -7438,6 +7438,9 @@ pub enum TargetSpec {
     /// "target player who lost life this turn" (Rix Maadi Guildmage; CR
     /// 119.3: `TurnEvent::LifeLost`).
     PlayerLostLife,
+    /// "any target of an opponent's choice" (Karplusan Minotaur): as
+    /// `Any`, chosen by the next opponent in turn order (CR 601.2c).
+    AnyOpponentChooses,
     /// "another target player" (Biomantic Mastery): a player no other
     /// "target" word of the spell or ability chose (CR 115.3).
     OtherPlayer,
@@ -14943,6 +14946,9 @@ pub enum TriggerSpec {
     RollsNatural { whose: Who, result: u8 },
     /// "Whenever you win a coin flip" (CR 705.2).
     WinsFlip { whose: Who },
+    /// "Whenever you lose a coin flip" (CR 705.2; Karplusan Minotaur): a
+    /// flip with no call is neither won nor lost.
+    LosesFlip { whose: Who },
     /// "Whenever a player loses the game" (CR 104.3; Blood Tyrant): the
     /// player who lost is the triggering player.
     LosesGame { whose: Who },
@@ -16145,7 +16151,8 @@ impl TriggerSpec {
             | TriggerSpec::GainsOrLosesLife { .. } => WATCH_LIFE_CHANGE,
             TriggerSpec::RollsDice { .. }
             | TriggerSpec::RollsNatural { .. }
-            | TriggerSpec::WinsFlip { .. } => WATCH_ROLL,
+            | TriggerSpec::WinsFlip { .. }
+            | TriggerSpec::LosesFlip { .. } => WATCH_ROLL,
             TriggerSpec::CastsSpell { .. }
             | TriggerSpec::CastsFiltered { .. }
             | TriggerSpec::CastsNth { .. }

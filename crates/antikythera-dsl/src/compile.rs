@@ -7587,10 +7587,22 @@ impl Compiler<'_> {
                 keywords: KeywordSet::of(keywords.iter().copied()),
                 to: r(*to),
             }),
-            Effect::GainControl { of, forever, .. } => out.push(CoreEffect::GainControl {
-                of: r(*of),
-                forever: *forever,
-            }),
+            Effect::GainControl { of, forever, .. } => {
+                // "Gain control of a land you don't control.": chosen as
+                // it resolves (CR 608.2d).
+                if let Recipient::ChosenOne(i) = of {
+                    let f = self.card.groups[usize::from(*i)].clone();
+                    let filter = self.filter(&f);
+                    out.push(CoreEffect::PlayerChooses {
+                        who: CoreRecipient::You,
+                        filter,
+                    });
+                }
+                out.push(CoreEffect::GainControl {
+                    of: r(*of),
+                    forever: *forever,
+                });
+            }
             Effect::Attach {
                 what,
                 to: to @ Recipient::ChosenOf(i),
@@ -10655,6 +10667,15 @@ impl Compiler<'_> {
                         CoreEffect::GainLife { .. }
                             | CoreEffect::AddMana(_)
                             | CoreEffect::ChooseAct { .. }
+                            // "Cumulative upkeep—Flip a coin." (Karplusan
+                            // Minotaur): always done.
+                            | CoreEffect::FlipCoin { .. }
+                            // "Gain control of a land you don't control."
+                            // (Herald of Leshrac).
+                            | CoreEffect::GainControl {
+                                of: CoreRecipient::CreatedObject,
+                                ..
+                            }
                             | CoreEffect::AddCounters {
                                 to: CoreRecipient::CreatedObject,
                                 ..
@@ -10662,7 +10683,7 @@ impl Compiler<'_> {
                     )
                 }) {
                     return self.err(
-                        "cumulative upkeep's effects gain life, add mana, or act on a chosen permanent",
+                        "cumulative upkeep's effects gain life, add mana, flip a coin, or act on (or gain control of) a chosen permanent",
                     );
                 }
                 out.push(CoreEffect::CumulativeUpkeepDo(inner));
@@ -12068,6 +12089,7 @@ impl Compiler<'_> {
                 whose: *whose,
             },
             Trigger::WinsFlip { whose } => TriggerSpec::WinsFlip { whose: *whose },
+            Trigger::LosesFlip { whose } => TriggerSpec::LosesFlip { whose: *whose },
             Trigger::LosesGame { whose } => TriggerSpec::LosesGame { whose: *whose },
             Trigger::CastsSpell {
                 whose,

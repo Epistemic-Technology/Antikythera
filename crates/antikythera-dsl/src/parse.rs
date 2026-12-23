@@ -26464,7 +26464,27 @@ impl P {
             "gain" => {
                 self.expect_word("control")?;
                 self.expect_word("of")?;
-                let of = self.recipient()?;
+                // `gain control of 1 chosen land you don't control`: one
+                // chosen as it resolves (Herald of Leshrac's cumulative
+                // upkeep).
+                let of = if matches!(self.peek(), Some(Tok::Num(1)))
+                    && self.word_at(1).as_deref() == Some("chosen")
+                {
+                    self.pos += 2;
+                    let f = self.filter()?;
+                    let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
+                        i
+                    } else {
+                        self.groups.push(f);
+                        self.groups.len() - 1
+                    };
+                    let Ok(i) = u16::try_from(i) else {
+                        return self.fail("too many groups");
+                    };
+                    Recipient::ChosenOne(i)
+                } else {
+                    self.recipient()?
+                };
                 let forever = self.eat_word("indefinitely");
                 if !forever {
                     self.until_end_of_turn();
@@ -31821,6 +31841,12 @@ impl P {
         }
         // "any target other than that permanent" (Toralf, God of Fury):
         // not the triggering object.
+        // "any target of an opponent's choice" (Karplusan Minotaur).
+        if self.eat_words(&["any", "target", "of", "an", "opponent's", "choice"]) {
+            self.targets
+                .push(Target::Spec(TargetSpec::AnyOpponentChooses));
+            return Ok(Recipient::Target(self.targets.len() - 1));
+        }
         if self.eat_words(&["any", "target", "other", "than", "that", "permanent"]) {
             self.targets
                 .push(Target::Spec(TargetSpec::AnyNotTriggering));
@@ -37075,6 +37101,10 @@ impl P {
             self.pos += 5;
             return Ok(Trigger::WinsFlip { whose: Who::You });
         }
+        if self.at_words(&["you", "lose", "a", "coin", "flip"]) {
+            self.pos += 5;
+            return Ok(Trigger::LosesFlip { whose: Who::You });
+        }
         if self.at_words(&["you", "roll", "dice"]) {
             self.pos += 3;
             return Ok(Trigger::RollsDice { whose: Who::You });
@@ -42206,6 +42236,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::RollsDice { .. }
         | Trigger::RollsNatural { .. }
         | Trigger::WinsFlip { .. }
+        | Trigger::LosesFlip { .. }
         | Trigger::LosesGame { .. }
         | Trigger::DrawsNth { .. }
         | Trigger::CollectsEvidence
