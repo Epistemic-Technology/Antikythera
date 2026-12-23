@@ -190,6 +190,9 @@ pub(super) struct AbilityMana {
     /// The kinds each mana it adds may be.
     out: SmallVec<[Kinds; 4]>,
     tie: Tie,
+    /// `out` includes the mana of the triggered mana abilities tapping it
+    /// triggers (`boost_outs`).
+    boosted: bool,
     /// Preference: lower first. Tapping costs least, then sacrificing,
     /// then paying mana or life.
     weight: u32,
@@ -214,8 +217,12 @@ pub(super) struct Activation {
     pub exile: bool,
     pub mill: u32,
     /// The mana it adds, colors chosen (CR 106.1b), triggered mana
-    /// abilities' included.
+    /// abilities' included when `boosted`.
     pub mana: SmallVec<[Mana; 4]>,
+    /// The planner foresaw the mana of the triggered mana abilities its
+    /// tap triggers (CR 605.1b); otherwise they resolve after it, as they
+    /// do when it is activated by hand (`pay_with_abilities`).
+    pub boosted: bool,
 }
 
 /// A payment that activates mana abilities: tap `taps` (as in the plain
@@ -326,6 +333,7 @@ impl GameState {
                 times: 1,
                 out: made,
                 tie,
+                boosted: true,
                 weight: 1,
             });
         }
@@ -929,6 +937,7 @@ impl GameState {
         }
         // CR 605.1b: tapping it for mana triggers mana abilities that add
         // to what it makes.
+        let mut boosted = false;
         if cost.tap
             && self.mana_trigger_sources > 0
             && let Some((extra, extra_tie)) = self.boost_outs(p, id, &out)
@@ -937,6 +946,7 @@ impl GameState {
                 return None;
             }
             out.extend(extra);
+            boosted = true;
         }
         let weight = 1
             + if sac { 4 } else { 0 }
@@ -961,6 +971,7 @@ impl GameState {
             times,
             out,
             tie,
+            boosted,
             weight,
         })
     }
@@ -1685,6 +1696,7 @@ fn matching(
             exile: a.exile,
             mill: a.mill,
             mana: out.iter().map(|k| some_mana(*k)).collect(),
+            boosted: a.boosted,
         })
         .collect();
     for (ui, u) in units.iter().enumerate() {

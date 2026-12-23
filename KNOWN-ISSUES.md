@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 169 |
+| 2. Wrong in a specific interaction | 168 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -200,11 +200,6 @@ touch the most played cards come first.
   by Oracle the cost cannot be paid unless the creature is an artifact.
   `cards/l/lotus-ring.card`. Needs a typed "sacrifice this artifact" cost in
   the DSL and core; no current cost form checks the source's type.
-- **Mana Flare doesn't trigger for a land tapped for two mana by automatic
-  payment.** Rakdos Carnarium tapped to pay for Terminate under Mana Flare
-  (or Zendikar Resurgent, Heartbeat of Spring) adds no extra mana; activated
-  by hand first, it does. The payment of a multi-mana ability doesn't fire
-  the triggered mana abilities (CR 605.1b, 605.4a).
 
 ### Targets
 

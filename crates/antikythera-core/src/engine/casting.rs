@@ -16928,6 +16928,8 @@ impl GameState {
                 self.add_counters(act.id, k, n);
             }
             let made = !act.mana.is_empty();
+            let before = self.player(p).mana_pool;
+            let restricted = self.restricted_pool.len();
             for &m in &act.mana {
                 self.player_mut(p).mana_pool.add(m);
             }
@@ -16942,6 +16944,25 @@ impl GameState {
                         }
                     }
                 }
+            }
+            // CR 605.1b, 605.4a: triggered mana abilities the planner
+            // didn't foresee ("one mana of any type that land produced"
+            // of Rakdos Carnarium's {B}{R}, under Mana Flare) resolve
+            // right after it, as when it is activated by hand.
+            if act.tap
+                && made
+                && !act.boosted
+                && self.mana_trigger_sources > 0
+                && self.mana_boosted(act.id)
+            {
+                let after = self.player(p).mana_pool;
+                let mut produced = crate::mana::ManaPool::default();
+                for c in 0..5 {
+                    produced.colored[c] = after.colored[c].saturating_sub(before.colored[c]);
+                }
+                produced.colorless = after.colorless.saturating_sub(before.colorless);
+                self.tapped_produced = produced;
+                self.fire_mana_triggers(act.id, restricted);
             }
             // CR 106.11a: "Whenever you tap this creature for mana".
             if act.tap && made && self.mana_trigger_sources > 0 {

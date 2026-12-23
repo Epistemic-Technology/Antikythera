@@ -105,3 +105,33 @@ scenario "redirect can't change run away together's target to one that makes the
   assert hand B contains "Serra Angel"
   assert battlefield B contains "Hill Giant"
 }
+
+# Mana Flare: "Whenever a player taps a land for mana, that player adds one
+# mana of any type that land produced." Rakdos Carnarium tapped by
+# automatic payment for Terminate triggers it too (CR 605.1b, 605.4a); the
+# {R} it adds pays for Lightning Bolt.
+scenario "mana flare: rakdos carnarium tapped by automatic payment adds one more" {
+  battlefield A: "Rakdos Carnarium", "Mana Flare"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Terminate", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Terminate" targeting "Grizzly Bears"
+  turn 1 A: choose red
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+
+# Control: a land making two of one kind (already foreseen by payment).
+scenario "mana flare: arid archway tapped by automatic payment adds one more {C}" {
+  battlefield A: "Arid Archway", "Mana Flare"
+  hand A: "Mind Stone", "Sol Ring"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mind Stone"
+  turn 1 A: wait
+  turn 1 A: cast "Sol Ring"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Sol Ring"
+}
