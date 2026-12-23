@@ -12459,7 +12459,13 @@ impl GameState {
                     .objects
                     .get(source)
                     .map_or(0, |o| o.counters(CounterKind::Loyalty));
-                max_x.min(n)
+                // Carth's additional [+1] nets against the -X (CR 606.4).
+                let add = if self.player_static_sources > 0 {
+                    u32::from(self.loyalty_cost_add(caster))
+                } else {
+                    0
+                };
+                max_x.min(n + add)
             }
             _ => max_x,
         };
@@ -13854,14 +13860,14 @@ impl GameState {
                 cycled = self.current_object(sa.source).map(|c| (c, card_def));
             }
         }
-        // Carth the Lion: "cost an additional [+1]" (CR 606.4): put on
-        // first, so a -N cost may use them.
-        if ab.is_loyalty() && self.player_static_sources > 0 {
-            let add = self.loyalty_cost_add(controller);
-            if add > 0 {
-                self.add_counters(sa.source, CounterKind::Loyalty, u32::from(add));
-            }
-        }
+        // Carth the Lion: "cost an additional [+1]" (CR 606.4): the total
+        // cost is netted before any counter moves (its ruling: [-2] with
+        // Carth removes one counter and puts none on).
+        let loyalty_add = if ab.is_loyalty() && self.player_static_sources > 0 {
+            i32::from(self.loyalty_cost_add(controller))
+        } else {
+            0
+        };
         self.pay_costs_recorded(obj, |s| {
             // "the tapped creature's power" (station, CR 702.184a).
             for c in tapped_paid {
@@ -13875,6 +13881,7 @@ impl GameState {
                 || ab.cost.remove_x
                 || ab.cost.sacrifice_any > 0
                 || ab.cost.loyalty_x
+                || loyalty_add != 0
                 || ab.cost.energy_x
                 || ab.cost.behold.as_ref().is_some_and(|b| b.x)
                 || ab.cost.exile_cards.as_ref().is_some_and(|g| g.x)
@@ -13897,6 +13904,7 @@ impl GameState {
                 if cost.loyalty_x {
                     cost.loyalty = -i32::try_from(s.x_of(obj)).unwrap_or(i32::MAX);
                 }
+                cost.loyalty = cost.loyalty.saturating_add(loyalty_add);
                 if cost.energy_x {
                     cost.energy_x = false;
                     cost.energy = cost.energy.saturating_add(s.x_of(obj));

@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 185 |
+| 2. Wrong in a specific interaction | 184 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -56,10 +56,6 @@ touch the most played cards come first.
   checking that the mana stays payable: with only six Birds of Paradise,
   Explosive Singularity is offered, but every X rewinds the cast to the hand.
   `scenarios/unconfirmed/casting-open.scn`.
-- **Carth the Lion's extra loyalty counter is put on before the rest of the
-  cost.** Its ruling nets the cost before counters move: with Carth and
-  Vorinclex, Monstrous Raider, Liliana of the Veil's -2 should leave loyalty
-  2; it leaves 3. `scenarios/unconfirmed/casting-open.scn`.
 - **Inferno Trap judges a source as a creature when it first dealt damage.**
   Chandra, Torch of Defiance pings as a planeswalker, then deals combat damage
   as a creature (Sarkhan the Masterless): two creatures have dealt damage, but
