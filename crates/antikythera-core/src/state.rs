@@ -2180,6 +2180,11 @@ pub struct ThisWayLog {
     pub damaged: Vec<ObjId>,
     /// The players dealt damage ("If a player is dealt damage this way").
     pub damaged_players: Vec<PlayerId>,
+    /// The cards the resolution revealed (`Effect::RevealCard`,
+    /// `Effect::RevealTop`): "If an instant or sorcery card is revealed
+    /// this way" (Delver of Secrets) isn't met by a card another effect
+    /// revealed.
+    pub revealed: Vec<ObjId>,
     /// The resolution searched its controller's library ("If you search
     /// your library this way", CR 701.19).
     pub searched: bool,

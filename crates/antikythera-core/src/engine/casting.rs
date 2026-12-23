@@ -32747,6 +32747,9 @@ impl GameState {
                     if *look {
                         self.objects[top].revealed |= 1 << ctx.controller.index().min(7);
                     } else {
+                        if let Some(l) = &mut self.this_way {
+                            l.revealed.push(top);
+                        }
                         self.reveal_in_library(top);
                     }
                 }
@@ -32944,8 +32947,16 @@ impl GameState {
                     .is_some_and(|id| {
                         let o = &self.objects[id];
                         // "If a creature card is revealed this way": a card
-                        // left unrevealed matches nothing (CR 701.20).
-                        if *revealed && o.revealed != u8::MAX {
+                        // left unrevealed matches nothing (CR 701.20), nor
+                        // one revealed by another effect (a second Delver of
+                        // Secrets' trigger whose reveal was declined).
+                        if *revealed
+                            && (o.revealed != u8::MAX
+                                || self
+                                    .this_way
+                                    .as_ref()
+                                    .is_some_and(|l| !l.revealed.contains(&id)))
+                        {
                             return false;
                         }
                         let c = self
@@ -32986,6 +32997,9 @@ impl GameState {
             Effect::PutCard { what, to, random } => self.put_card(ctx, *what, *to, *random),
             Effect::RevealCard => {
                 if let Some(id) = ctx.created.filter(|id| self.objects.contains_key(*id)) {
+                    if let Some(l) = &mut self.this_way {
+                        l.revealed.push(id);
+                    }
                     if self.objects[id].zone == Zone::Hand {
                         self.reveal_in_hand(id);
                     } else {

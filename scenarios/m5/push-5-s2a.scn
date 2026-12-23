@@ -63,3 +63,26 @@ scenario "silver scrutiny on an opponent's turn: X at most 3" {
   run_to turn 2 postcombat_main
   assert hand A contains "Silver Scrutiny"
 }
+
+# Delver of Secrets: "If an instant or sorcery card is revealed this way":
+# the second Delver's player declines to reveal the top card, so it doesn't
+# transform, though the first Delver's trigger revealed the card.
+scenario "two delvers: the one whose reveal is declined doesn't transform" {
+  battlefield A: 2 "Delver of Secrets"
+  library A: "Lightning Bolt", "Island"
+  start turn 3 A
+  answer A: yes
+  answer A: no
+  run_to turn 3 draw
+  assert battlefield A contains 1 "Insectile Aberration"
+  assert battlefield A contains 1 "Delver of Secrets"
+}
+
+# Control: both reveal; both transform.
+scenario "two delvers: both reveal and transform" {
+  battlefield A: 2 "Delver of Secrets"
+  library A: "Lightning Bolt", "Island"
+  start turn 3 A
+  run_to turn 3 draw
+  assert battlefield A contains 2 "Insectile Aberration"
+}

@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 171 |
+| 2. Wrong in a specific interaction | 170 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -250,10 +250,6 @@ touch the most played cards come first.
   events. Other kinds joined with "and" are still one event each. Life lost at
   once is one loss for "whenever you lose life"; "is dealt damage" triggers
   still see one event for each source.
-- **"If a ... card is revealed this way" counts a top card kept revealed by
-  another effect.** Delver of Secrets transforms even if its optional reveal
-  was declined, when another effect keeps the top card of the library
-  revealed.
 - **`CountersSpell` takes the top of the stack as the counterer.** A "whenever
   a spell or ability counters a spell" trigger names whatever is on top of the
   stack, which need not be the object that countered. Baral, Chief of
