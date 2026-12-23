@@ -354,3 +354,42 @@ scenario "Kira Nerys: unasked, the entering creature attacks what Kira attacks" 
   assert battlefield B contains "Jace Beleren"
   assert life B 13
 }
+
+# "Remove a counter from this creature" as a cost: the player chooses the
+# kind (Loch Mare).
+scenario "Loch Mare: the player chooses which kind of counter the cost removes" {
+  battlefield A: "Loch Mare" with 2 -1/-1 and 1 oil, 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Loch Mare" ability 1
+  turn 1 A: choose "remove a oil counter"
+  run_to turn 1 postcombat_main
+  assert counters "Loch Mare" oil 0
+  assert counters "Loch Mare" -1/-1 2
+  assert hand A count 1
+}
+
+scenario "Loch Mare: unasked, the cost removes a -1/-1 counter" {
+  battlefield A: "Loch Mare" with 2 -1/-1 and 1 oil, 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Loch Mare" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Loch Mare" oil 1
+  assert counters "Loch Mare" -1/-1 1
+}
+
+# Cemetery Desecrator's ruling: its controller chooses which counters
+# "remove X counters from target permanent" removes.
+scenario "Cemetery Desecrator: the controller chooses the kinds of counters removed" {
+  battlefield A: 6 "Swamp"
+  graveyard A: "Grizzly Bears"
+  battlefield B: "Hill Giant" with 1 -1/-1 and 2 oil
+  hand A: "Cemetery Desecrator"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cemetery Desecrator"
+  turn 1 A: trigger "Cemetery Desecrator" mode 1 targeting "Hill Giant"
+  turn 1 A: choose "remove a oil counter"
+  turn 1 A: choose "remove a oil counter"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" oil 0
+  assert counters "Hill Giant" -1/-1 1
+}

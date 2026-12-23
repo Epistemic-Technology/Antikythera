@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 190 |
-| 3. The engine chooses for the player | 34 |
+| 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -1011,11 +1011,6 @@ hand first.
 
 ### Counters and tokens
 
-- **"Remove a counter from this creature" of any kind is picked by the
-  engine.** It takes -1/-1 counters first, then kinds that don't change power
-  or toughness, then the rest. The same holds for an effect's "remove X
-  counters from target permanent" (Cemetery Desecrator, whose ruling lets
-  its controller choose which counters, of more than one kind).
 
 ### Card faces, face-down and merged permanents
 

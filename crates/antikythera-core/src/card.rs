@@ -16999,6 +16999,8 @@ impl Cost {
             // "Remove a +1/+1 counter from a creature you control": which
             // creature is asked as the cost is paid.
             || (self.remove_from_creature && self.remove_among.is_none())
+            // "Remove a counter from this creature": which kind is asked.
+            || matches!(self.remove_counters, Some((CounterKind::Any, _)))
             // Craft's materials among permanents (`GameState::craft_picks`).
             || self.craft.is_some()
             // "Exile any number of black cards ...": each asked.

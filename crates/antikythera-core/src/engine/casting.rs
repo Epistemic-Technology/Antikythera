@@ -9165,6 +9165,48 @@ impl GameState {
     /// player's choice of each of the rest among `cands`, asked one at a
     /// time as the cost is paid. Nothing is asked when every candidate is
     /// needed.
+    /// "Remove a counter from this creature" as a cost: `n` counters of
+    /// any kind from `from`, the paying player choosing each one's kind
+    /// (the engine's old pick first: -1/-1, then kinds that don't change
+    /// power or toughness, then the rest).
+    fn remove_any_counters_chosen(&mut self, p: PlayerId, from: ObjId, n: u32) {
+        for _ in 0..n {
+            let Some(o) = self.objects.get(from) else {
+                return;
+            };
+            let mut kinds: SmallVec<[CounterKind; 4]> = o
+                .counters
+                .iter()
+                .filter(|(_, c)| *c > 0)
+                .map(|(k, _)| *k)
+                .collect();
+            if kinds.is_empty() {
+                return;
+            }
+            kinds.sort_by_key(|k| {
+                (
+                    *k != CounterKind::MinusOneMinusOne,
+                    k.pt().is_some(),
+                    *k == CounterKind::PlusOnePlusOne,
+                )
+            });
+            let k = if kinds.len() == 1 {
+                kinds[0]
+            } else {
+                let def = o.def;
+                let labels = kinds
+                    .iter()
+                    .map(|k| format!("remove a {}", crate::decision::counter_label(*k)))
+                    .collect();
+                let options = (0..kinds.len()).map(Choice::Mode).collect();
+                let i =
+                    self.choose_mid_labeled(p, DecisionKind::ChooseOption { def }, options, labels);
+                kinds[i.min(kinds.len() - 1)]
+            };
+            self.remove_counters(from, k, 1);
+        }
+    }
+
     pub(super) fn choose_cost_picks(
         &mut self,
         p: PlayerId,
@@ -15303,7 +15345,11 @@ impl GameState {
             } else {
                 Some(this)
             } {
-                self.remove_counters(from, k, n);
+                if k == CounterKind::Any {
+                    self.remove_any_counters_chosen(p, from, n);
+                } else {
+                    self.remove_counters(from, k, n);
+                }
             }
         }
         // CR 701.43a: an exerted permanent won't untap during its
@@ -32314,7 +32360,7 @@ impl GameState {
                             let def = self.source_def(ctx);
                             let labels = [*creature, *other]
                                 .iter()
-                                .map(|k| format!("{} counter", crate::decision::counter_label(*k)))
+                                .map(|k| crate::decision::counter_label(*k))
                                 .collect();
                             let k = self.choose_mid_labeled(
                                 ctx.controller,
