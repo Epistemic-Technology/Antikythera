@@ -44,7 +44,6 @@ scenario "toluz under rest in peace: a card connive discards into exile is not e
 # so one token. The engine makes a token of each linked card.
 # CR 607.3: "a card exiled with this" with several linked cards: the controller chooses one.
 scenario "the cloning of shredder: with two cards exiled by a copied chapter I, chapter II copies only one of them" {
-  skip "\"A card exiled with this\" copies every linked card. (KNOWN-ISSUES.md)"
   battlefield A: 8 "Swamp", "Strionic Resonator"
   hand A: "The Cloning of Shredder"
   graveyard A: "Grizzly Bears", "Hill Giant"

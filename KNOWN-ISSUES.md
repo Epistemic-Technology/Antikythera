@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 177 |
+| 2. Wrong in a specific interaction | 176 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -531,10 +531,6 @@ touch the most played cards come first.
   the hand's card is already in exile when the graveyard choice is made, so
   an ability that watches for exiled cards sees two events, not one. The
   cards exiled are the same.
-- **"A card exiled with this" copies every linked card.** CR 607.3: with
-  Strionic Resonator copying The Cloning of Shredder's chapter I, two cards
-  are exiled, and chapter II makes a token of each instead of one.
-  `scenarios/unconfirmed/zones-open.scn`.
 - **Mill moves its cards one at a time.** A card whose own replacement
   shuffles it into the library (Nexus of Fate) changes which other cards the
   same mill takes (CR 701.17a: the cards are one event).

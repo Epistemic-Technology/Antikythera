@@ -7701,8 +7701,23 @@ impl Compiler<'_> {
                 } else {
                     None
                 };
+                // "a token that's a copy of a card exiled with this Saga"
+                // (The Cloning of Shredder, CR 607.3): one of the linked
+                // cards, chosen as the effect resolves (asked only with
+                // two or more), then its copy.
+                let of = if *of == Recipient::ACardExiledWith {
+                    out.push(CoreEffect::ChooseAct {
+                        act: antikythera_core::card::ChooseAct::ExiledWith,
+                        filter: antikythera_core::card::ObjFilter::default(),
+                        count: antikythera_core::card::Num::N(1),
+                        up_to: false,
+                    });
+                    CoreRecipient::CreatedObject
+                } else {
+                    r(*of)
+                };
                 out.push(CoreEffect::CreateTokenCopy {
-                    of: r(*of),
+                    of,
                     except: *except,
                     count: *count,
                     tapped: *tapped,
