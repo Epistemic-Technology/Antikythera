@@ -12307,10 +12307,12 @@ impl Compiler<'_> {
                 filter,
                 whose,
                 from,
+                not_battlefield,
             } => TriggerSpec::PutIntoGraveyardFrom {
                 filter: self.filter(filter),
                 whose: *whose,
                 from: *from,
+                not_battlefield: *not_battlefield,
             },
             Trigger::PutIntoExile {
                 battlefield,

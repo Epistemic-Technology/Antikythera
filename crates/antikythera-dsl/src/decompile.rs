@@ -4845,10 +4845,12 @@ impl Decompiler<'_> {
                 filter,
                 whose,
                 from,
+                not_battlefield,
             } => Trigger::PutIntoGraveyardFrom {
                 filter: self.filter(filter),
                 whose: *whose,
                 from: *from,
+                not_battlefield: *not_battlefield,
             },
             TriggerSpec::PutIntoExile {
                 battlefield,

@@ -2367,6 +2367,16 @@ pub struct StatusQuals {
     /// the card.
     #[serde(default)]
     pub has_modular: bool,
+    /// "if it has mutate" (CR 702.140; Pollywog Symbiote): the card has a
+    /// mutate ability, whether or not it is cast for its mutate cost.
+    /// Judged on the card.
+    #[serde(default)]
+    pub has_mutate: bool,
+    /// "if it has the same name as a spell that was cast this turn"
+    /// (Twinning Glass): a spell any player cast this turn has its name
+    /// (CR 201.2), as that spell last existed on the stack.
+    #[serde(default)]
+    pub same_name_cast_this_turn: bool,
     /// "a card with flashback or disturb" (CR 702.146): the card has
     /// disturb, or, with `has_flashback` also set, either. Judged on the
     /// card.
@@ -2589,6 +2599,8 @@ impl StatusQuals {
             || self.cost_symbol.is_some()
             || self.has_kicker
             || self.has_modular
+            || self.has_mutate
+            || self.same_name_cast_this_turn
             || self.has_disturb
             || self.has_cycling
             || self.has_level_up
@@ -15328,6 +15340,10 @@ pub enum TriggerSpec {
         filter: ObjFilter,
         whose: Who,
         from: Option<crate::state::Zone>,
+        /// "... from anywhere other than the battlefield" (Syr Konrad, the
+        /// Grim): from any zone but the battlefield (`from` is `None`).
+        #[serde(default)]
+        not_battlefield: bool,
     },
     /// "Whenever one or more cards are put into exile during your turn"
     /// (Stonebinder's Familiar, as a `Batch`): a card (not a token, CR

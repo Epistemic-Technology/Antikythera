@@ -8426,6 +8426,9 @@ pub enum Trigger {
         filter: Filter,
         whose: Who,
         from: Option<antikythera_core::state::Zone>,
+        /// `... put into a graveyard from anywhere other than the
+        /// battlefield` (Syr Konrad, the Grim).
+        not_battlefield: bool,
     },
     /// `whenever one or more cards are put into exile from graveyards andor
     /// the battlefield` (`cards`, either filter the default), `whenever one

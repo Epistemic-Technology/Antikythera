@@ -3560,6 +3560,7 @@ impl GameState {
                     filter,
                     whose,
                     from,
+                    not_battlefield,
                 },
                 Event::ZoneChange {
                     new,
@@ -3568,7 +3569,7 @@ impl GameState {
                     ..
                 },
             ) => {
-                if from.is_some_and(|f| f != *z) {
+                if from.is_some_and(|f| f != *z) || (*not_battlefield && *z == Zone::Battlefield) {
                     return None;
                 }
                 let o = self.objects.get(*new)?;

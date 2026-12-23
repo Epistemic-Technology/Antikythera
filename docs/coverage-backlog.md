@@ -1431,13 +1431,6 @@ open faults are in `KNOWN-ISSUES.md`.
   form a pile; Shared Fate's draw replacement. Cards: Apple of Eden, Isu
   Relic; The Dragon-Kami
   Reborn // Dragon-Kami's Egg; Shared Fate (draw replacement).
-- **Mutate: the remaining pieces.** [3] A "has mutate" quality that filters
-  spells (a `has_mutate` status quality on the card's `mutate`, like
-  `has_kicker`, plus the wording "costs {1} less to cast if it has mutate" and
-  "if it has mutate" after a cast trigger); and two mutate cards thought
-  writable now that were not tried, with no rule named as missing. Cards:
-  Pollywog Symbiote ("has mutate" spell quality); Mysterious Egg
-  (not tried); Zagoth Mamba (not tried).
 - **Meld with an attacking partner.** [1] A meld condition where both are
   attacking ("If Mishra and a creature named Phyrexian Dragon Engine are
   attacking, and you both own and control them"), the result entering tapped

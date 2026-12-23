@@ -8088,7 +8088,11 @@ impl GameState {
                         .is_none_or(|(cmp, n)| cmp.holds(s.mana_value, u32::from(n)))
             });
         // "Permanent spells you cast that have an Adventure".
-        let card_ok = !(cc.spells.status.x_in_cost || cc.spells.status.adventure)
+        // "Each creature spell you cast costs {1} less to cast if it has
+        // mutate." (Pollywog Symbiote).
+        let card_ok = !(cc.spells.status.x_in_cost
+            || cc.spells.status.adventure
+            || cc.spells.status.has_mutate)
             || GameState::card_quals_ok(&cc.spells.status, def);
         // "Face-down creature spells you cast cost {1} less to cast."
         // (Obscuring Aether, CR 708.2): only a spell cast face down.
@@ -22005,8 +22009,11 @@ impl GameState {
                 {
                     return false;
                 }
-                // "with dream counters on them".
-                if more.from == CastFreeFrom::Exile && !st.status_ok(f, id) {
+                // "with dream counters on them"; "if it has the same name
+                // as a spell that was cast this turn" (Twinning Glass).
+                if (more.from == CastFreeFrom::Exile || f.status.same_name_cast_this_turn)
+                    && !st.status_ok(f, id)
+                {
                     return false;
                 }
             }
@@ -22042,7 +22049,11 @@ impl GameState {
                 {
                     return false;
                 }
-                if more.from == CastFreeFrom::Exile && !st.status_ok(f, id) {
+                // "with dream counters on them"; "if it has the same name
+                // as a spell that was cast this turn" (Twinning Glass).
+                if (more.from == CastFreeFrom::Exile || f.status.same_name_cast_this_turn)
+                    && !st.status_ok(f, id)
+                {
                     return false;
                 }
             }

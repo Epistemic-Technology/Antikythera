@@ -7924,6 +7924,7 @@ impl GameState {
                 || def.kicker_cost.is_some()
                 || def.multikicker.is_some())
             && (!q.has_modular || def.modular > 0)
+            && (!q.has_mutate || def.mutate.is_some())
             && (!q.has_awaken || def.awaken.is_some())
             // "an Aura card with enchant creature": "Enchant creature" as
             // printed, nothing narrower.
@@ -8091,6 +8092,7 @@ impl GameState {
             || q.has_flashback
             || q.has_kicker
             || q.has_modular
+            || q.has_mutate
             || q.has_disturb
             || q.has_awaken
             || q.enchant_creature
@@ -8104,6 +8106,18 @@ impl GameState {
         }
         if q.has_activated && !self.has_activated_ability(id, o) {
             return false;
+        }
+        // "if it has the same name as a spell that was cast this turn"
+        // (Twinning Glass): any player's spell, as it was cast.
+        if q.same_name_cast_this_turn {
+            let Some(name) = self.characteristics(id).map(|c| c.name) else {
+                return false;
+            };
+            if name == crate::card::NameId::NONE
+                || !(0..self.cast_this_turn.len()).any(|i| self.cast_seen(i).chars.name == name)
+            {
+                return false;
+            }
         }
         if q.has_tap_activated && !self.has_tap_ability(id, o) {
             return false;

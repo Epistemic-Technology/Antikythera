@@ -34023,7 +34023,7 @@ impl P {
                         // `with same name as target 1` names a target.
                         && !matches!(
                             self.word_at(4).as_deref(),
-                            Some("target" | "that" | "it" | "this" | "triggering")
+                            Some("target" | "that" | "it" | "this" | "triggering" | "cast")
                         )
                         && self.at_exiled_relation().is_none() =>
                 {
@@ -34035,6 +34035,19 @@ impl P {
                 // or disturb": judged on the card.
                 "with" if self.at_words(&["with", "modular"]) && !f.status.has_modular => {
                     f.status.has_modular = true;
+                    self.pos += 2;
+                }
+                // `spell with same name as cast this turn` (Twinning Glass).
+                "with"
+                    if self.at_words(&["with", "same", "name", "as", "cast", "this", "turn"])
+                        && !f.status.same_name_cast_this_turn =>
+                {
+                    f.status.same_name_cast_this_turn = true;
+                    self.pos += 7;
+                }
+                // `creature with mutate spell` (Pollywog Symbiote).
+                "with" if self.at_words(&["with", "mutate"]) && !f.status.has_mutate => {
+                    f.status.has_mutate = true;
                     self.pos += 2;
                 }
                 // "a card with {X} in its mana cost" (Paradox Surveyor).
@@ -35583,6 +35596,15 @@ impl P {
             let mut second = self.trigger_one()?;
             if when && !crate::format::natural_when(&second) {
                 second = Trigger::When(Box::new(second));
+            }
+            // A third event: "Whenever another creature dies, or a creature
+            // card is put into a graveyard from anywhere other than the
+            // battlefield, or a creature card leaves your graveyard" (Syr
+            // Konrad, the Grim): `or whenever` again.
+            if self.at_words(&["or", "whenever"]) {
+                self.pos += 1;
+                let third = self.trigger_one()?;
+                second = Trigger::EitherOr(Box::new(second), Box::new(third));
             }
             return Ok(Trigger::EitherOr(Box::new(first), Box::new(second)));
         }
@@ -38165,7 +38187,12 @@ impl P {
             self.pos = at;
             return None;
         };
-        let from = if whose != Who::Any && self.eat_words(&["from", "anywhere"]) {
+        // "a creature card is put into a graveyard from anywhere other than
+        // the battlefield" (Syr Konrad, the Grim).
+        let not_battlefield = whose == Who::Any
+            && self.eat_words(&["from", "anywhere", "other", "than", "the", "battlefield"]);
+        let from = if not_battlefield || whose != Who::Any && self.eat_words(&["from", "anywhere"])
+        {
             None
         } else if (whose == Who::You && self.eat_words(&["from", "your", "library"]))
             // "a creature card is put into an opponent's graveyard from
@@ -38186,6 +38213,7 @@ impl P {
             filter,
             whose,
             from,
+            not_battlefield,
         };
         Some(if batch {
             Trigger::Batch(Box::new(t))

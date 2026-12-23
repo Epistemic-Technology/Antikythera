@@ -6081,6 +6081,12 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     if f.status.has_modular {
         s.push_str(" with modular");
     }
+    if f.status.has_mutate {
+        s.push_str(" with mutate");
+    }
+    if f.status.same_name_cast_this_turn {
+        s.push_str(" with the same name as a spell that was cast this turn");
+    }
     if f.status.different_powers {
         s.push_str(" with different powers");
     }
@@ -12979,6 +12985,36 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
 #[allow(clippy::too_many_lines, clippy::many_single_char_names)] // one arm per effect kind
 fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
     match e {
+        // "You may cast a spell from your hand without paying its mana cost
+        // if it has the same name as a spell that was cast this turn."
+        // (Twinning Glass): the quality after the permission.
+        Effect::CastFree {
+            what,
+            filter: Some(f),
+            max,
+            exile,
+            play,
+            more,
+            exile_words,
+            among,
+        } if f.status.same_name_cast_this_turn => {
+            let mut g = f.clone();
+            g.status.same_name_cast_this_turn = false;
+            let inner = Effect::CastFree {
+                what: *what,
+                filter: (g != Filter::default()).then_some(g),
+                max: *max,
+                exile: *exile,
+                play: *play,
+                more: *more,
+                exile_words: *exile_words,
+                among: *among,
+            };
+            let mut c = clause_inner(&inner, ctx);
+            c.text
+                .push_str(" if it has the same name as a spell that was cast this turn");
+            c
+        }
         // "until end of turn, you may look at the top card of your library
         // any time, and you may play lands and cast spells from the top of
         // your library".
@@ -33742,10 +33778,12 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 filter: f,
                 whose,
                 from,
+                not_battlefield,
             } => crate::format::graveyard_from_words(
                 f,
                 *whose,
                 *from,
+                *not_battlefield,
                 true,
                 &if *f == Filter::default() {
                     String::new()
@@ -33945,6 +33983,25 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 "whenever you cycle this card or cycle another card while {} is on the battlefield",
                 this_ref(ctx.card)
             )
+        }
+        // "Whenever another creature dies, or a creature card is put into a
+        // graveyard from anywhere other than the battlefield, or a creature
+        // card leaves your graveyard" (Syr Konrad, the Grim): three events,
+        // each after a comma.
+        Trigger::EitherOr(a, bc) if matches!(&**bc, Trigger::EitherOr(..)) => {
+            let Trigger::EitherOr(b, c) = &**bc else {
+                unreachable!("matched")
+            };
+            let texts = [
+                trigger_text(a, ctx, next),
+                trigger_text(b, ctx, next),
+                trigger_text(c, ctx, next),
+            ];
+            let rest: Vec<&str> = texts
+                .iter()
+                .map(|t| t.split_once(' ').map_or(t.as_str(), |(_, r)| r))
+                .collect();
+            format!("whenever {}, or {}, or {}", rest[0], rest[1], rest[2])
         }
         Trigger::EitherOr(a, b) => {
             let a = trigger_text(a, ctx, next);
@@ -34454,10 +34511,12 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             filter: f,
             whose,
             from,
+            not_battlefield,
         } => crate::format::graveyard_from_words(
             f,
             *whose,
             *from,
+            *not_battlefield,
             false,
             &if *f == Filter::default() {
                 String::new()
@@ -44910,6 +44969,20 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     {
                         out.push_str(", if that creature entered this turn");
                     }
+                    // "Whenever you cast a creature spell, if it has
+                    // mutate, ..." (Pollywog Symbiote).
+                    crate::ast::ItIs::Filter(f)
+                        if **f
+                            == (Filter {
+                                status: antikythera_core::card::StatusQuals {
+                                    has_mutate: true,
+                                    ..Default::default()
+                                },
+                                ..Filter::default()
+                            }) =>
+                    {
+                        out.push_str(", if it has mutate");
+                    }
                     crate::ast::ItIs::Filter(f) => {
                         let _ = write!(
                             out,
@@ -46401,6 +46474,19 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 return format!(
                     "{head}Each spell{whose} that's {} costs {{{}}} {more} to cast.",
                     or_list(&names),
+                    generic.unsigned_abs()
+                );
+            }
+            // "Each creature spell you cast costs {1} less to cast if it has
+            // mutate." (Pollywog Symbiote).
+            if filter.each && filter.status.has_mutate && per.is_none() {
+                let mut g = filter.clone();
+                g.each = false;
+                g.status.has_mutate = false;
+                let subject =
+                    lowercase_first(&cost_spells_subject(&g, card)).replacen("spells", "spell", 1);
+                return format!(
+                    "{head}Each {subject}{whose} costs {{{}}} {more} to cast if it has mutate.",
                     generic.unsigned_abs()
                 );
             }

@@ -10141,6 +10141,12 @@ fn filter_one(f: &Filter) -> String {
     if f.status.has_modular {
         words.push("with modular".to_string());
     }
+    if f.status.has_mutate {
+        words.push("with mutate".to_string());
+    }
+    if f.status.same_name_cast_this_turn {
+        words.push("with same name as cast this turn".to_string());
+    }
     if f.status.different_powers {
         words.push("with different powers".to_string());
     }
@@ -11259,6 +11265,7 @@ pub fn graveyard_from_words(
     f: &Filter,
     whose: Who,
     from: Option<antikythera_core::state::Zone>,
+    not_battlefield: bool,
     batch: bool,
     words: &str,
 ) -> String {
@@ -11291,6 +11298,7 @@ pub fn graveyard_from_words(
             (Some(_), Who::Any) => "a library",
             (Some(_), Who::Opponents) => "their library",
             (Some(_), _) => "your library",
+            (None, _) if not_battlefield => "anywhere other than the battlefield",
             (None, _) => "anywhere",
         }
     )
@@ -11652,7 +11660,8 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 filter: f,
                 whose,
                 from,
-            } => graveyard_from_words(f, *whose, *from, true, &card_words(f)),
+                not_battlefield,
+            } => graveyard_from_words(f, *whose, *from, *not_battlefield, true, &card_words(f)),
             Trigger::LeavesWithoutDying(TriggerObj::Filter(f)) => format!(
                 "whenever one or more {} leave the battlefield without dying",
                 filter(f)
@@ -12649,7 +12658,8 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             filter: f,
             whose,
             from,
-        } => graveyard_from_words(f, *whose, *from, false, &card_words(f)),
+            not_battlefield,
+        } => graveyard_from_words(f, *whose, *from, *not_battlefield, false, &card_words(f)),
         Trigger::ThisAttachment { attached: true } => {
             "whenever this becomes attached to creature".to_string()
         }
