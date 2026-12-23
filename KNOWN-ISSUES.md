@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 126 |
+| 2. Wrong in a specific interaction | 124 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -388,9 +388,6 @@ touch the most played cards come first.
   abilities.** It is modelled as the Equipment's own `TriggerAgain` on the
   equipped creature (as Wizard's Staff is), so a creature that loses all
   abilities still has its death triggers doubled while equipped.
-- **A spell still on the stack as the turn ends loses Hall of the Bandit
-  Lord's haste.** The grant is kept in `spell_grants` and ends with the turn,
-  so the permanent enters without haste.
 - **Party in a static ignores a control change being applied.** Archpriest of
   Iona and Ravager's Mace read controllers from the object, not from a layer-2
   change in the same pass.
@@ -508,10 +505,6 @@ touch the most played cards come first.
   No card is known to show it.
 - **"Damage dealt to it this turn" reads the damage still marked.** Damage
   that has been removed (or was never marked) is not counted.
-- **`DefenderControls` holds for a creature that stayed home.** It holds for a
-  source that isn't attacking while another creature you control attacks, so
-  "this gets +N/+0 as long as defending player controls ..." on a creature
-  that isn't attacking applies during your combat.
 
 ### Counters and tokens
 
