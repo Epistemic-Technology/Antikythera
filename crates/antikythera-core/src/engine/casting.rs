@@ -8562,6 +8562,16 @@ impl GameState {
         })
     }
 
+    /// Whether `p` may cast the spell `id` as though it had flash by
+    /// something other than its own "flash if" (`CardDef::flash_if`).
+    #[cold]
+    #[inline(never)]
+    fn flash_besides_own(&self, p: PlayerId, id: ObjId) -> bool {
+        let mut def = self.pool.get(self.objects[id].def).clone();
+        def.flash_if = None;
+        self.has_flash(p, &def, id)
+    }
+
     /// `has_flash`'s conditional ways, out of line: "This spell has flash
     /// as long as ...", and a static ability granting it.
     #[inline(never)]
@@ -12568,13 +12578,15 @@ impl GameState {
         };
         // "You may cast this spell as though it had flash if X is 3 or
         // less." (Silver Scrutiny, CR 601.3e): cast when only a sorcery
-        // couldn't be, X is at most that.
+        // couldn't be, X is at most that, unless flash from elsewhere
+        // (Leyline of Anticipation) lets it be cast then anyway.
         let max_x = match self.pool.get(self.objects[spell].def).flash_if {
             Some(c)
                 if ability.is_none()
                     && !(caster == self.active_player
                         && self.step.is_main()
-                        && self.stack.len() <= 1) =>
+                        && self.stack.len() <= 1)
+                    && !self.flash_besides_own(caster, spell) =>
             {
                 match self.pool.condition(c) {
                     crate::card::StaticCondition::XIs { n, at_least: false } => max_x.min(*n),

@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 172 |
+| 2. Wrong in a specific interaction | 171 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -131,9 +131,6 @@ touch the most played cards come first.
 - **An optional waterbend cost is offered without counting restricted mana.**
   The offer checks mana sources and tappers only; it should count restricted
   mana as kicker's check does.
-- **Silver Scrutiny's X cap also binds a flash granted by another source.**
-  Its "X is 3 or less" flash is enforced by capping X at instant speed, so
-  with flash from elsewhere a larger X is still refused.
 - **"Scotty can't be beamed up" excludes every permanent that grants beam me
   up.** It should exclude only the one that gave the spell its way of being
   cast.
