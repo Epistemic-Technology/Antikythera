@@ -860,7 +860,11 @@ hand first.
 - **A card with its own escape is offered only that escape beside Underworld
   Breach.** Kroxa or Uro under Breach can't use Breach's usually cheaper
   escape (`cast_way_of`, `alt_base_cost` take `def.escape` first); the
-  player chooses which applies.
+  player chooses which applies. A fix offers the granted one as its own
+  choice (as `Choice::CastPermitted` is beside a card's own way) and marks
+  the spell, since `AltCast::Escape` alone is read as the card's own
+  escape by `cast_way_of`, `alt_base_cost` (ways.rs) and the exile of
+  other cards as it is paid (casting.rs, "Escape a grant gives").
 - **Of several ways or permissions to cast one card from a graveyard, the
   engine picks one.** Of several granted graveyard ways one is offered
   (flashback, then jump-start, retrace, mayhem). A permission to cast from
@@ -882,7 +886,10 @@ hand first.
   should choose which flashback cost to pay.
 - **Of several permanents granting an alternative cost, the first is used.**
   Leyline of Mutation with Conspiracy Unraveler: the player should choose
-  which to use.
+  which to use. `granted_alt` returns the first that applies and the
+  choice isn't kept on the spell (`granted_alt_rest`, `granted_emerge`
+  look it up again), so a fix offers one `Choice::CastAlt` per grant and
+  records the grant used on the spell.
 - **An optional cost whose discount the offer assumed can't be declined unless
   the full cost is payable.**
 - **A card cast from a graveyard by an effect paying its costs is chosen from
@@ -953,7 +960,9 @@ hand first.
 - **A finality counter's exile is not offered as a replacement choice.** It is
   applied when the zone change is performed, so another effect that moves a
   dying permanent elsewhere always wins; CR 616.1 gives the affected player
-  the choice.
+  the choice. A fix makes it a candidate of `candidates` (replace.rs) for a
+  zone change from the battlefield to a graveyard, in place of the
+  redirect in `move_object_now`.
 
 ### Copying
 
