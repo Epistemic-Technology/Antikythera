@@ -2034,6 +2034,24 @@ impl GameState {
             ),
         );
         self.count_sources(flags, legend, true);
+        // "As this creature enters or is turned face up, it becomes your
+        // choice of 5/1 or 1/5." (Aquamorph Entity): chosen as it turns
+        // face up (CR 708.8).
+        let face_up_choice = {
+            let d = self.pool.get(card);
+            if d.choose_face_up {
+                d.enters_choice()
+            } else {
+                None
+            }
+        };
+        if let Some(k) = face_up_choice {
+            let p = self.objects[id].controller;
+            let ch = self.choose_kind(p, k, card);
+            if let Some(o) = self.objects.get_mut(id) {
+                o.chosen = ch;
+            }
+        }
         self.cbump();
         // CR 708.11: "As this creature is turned face up, put ... counters
         // on it", applied while it turns face up.

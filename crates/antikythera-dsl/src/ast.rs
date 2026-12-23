@@ -3685,6 +3685,11 @@ pub enum Ability {
         /// creature with haste. If it comes up tails, ..." (Molten Sentry):
         /// two forms, heads then tails, picked by the coin (no call).
         coin: bool,
+        /// `as this enters or turned face up becomes choice 5/1 or 1/5`:
+        /// "As this creature enters or is turned face up, it becomes your
+        /// choice of 5/1 or 1/5." (Aquamorph Entity); a form may be a
+        /// bare power and toughness.
+        face_up: bool,
     },
     /// `can't be blocked by Wall`, `can't be blocked except by creature
     /// with flying`, `can't be blocked by more than one creature`, `can

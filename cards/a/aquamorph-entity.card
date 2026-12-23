@@ -1,0 +1,7 @@
+card "Aquamorph Entity" {
+  oracle_id ed47dd31-f7cd-4ecb-960f-470cb8f4ed3c
+  cost {2}{U}{U}
+  type Creature — Shapeshifter
+  as this enters or turned face up becomes choice 5/1 or 1/5
+  morph {2}{U}
+}

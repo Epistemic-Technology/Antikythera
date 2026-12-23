@@ -15630,6 +15630,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             forms,
             in_addition,
             coin,
+            face_up,
         } => {
             let forms: Vec<String> = forms
                 .iter()
@@ -15649,7 +15650,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 .collect();
             let _ = writeln!(
                 out,
-                "{indent}as this enters {}{}{}",
+                "{indent}as this enters {}{}{}{}",
+                if *face_up { "or turned face up " } else { "" },
                 if *coin {
                     "flip coin becomes "
                 } else {

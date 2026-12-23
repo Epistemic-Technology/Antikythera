@@ -6552,6 +6552,12 @@ impl GameState {
                             || (replacers >= 1 && d.modifies_entering())
                             || d.flags().has_enters_choice())
                 }),
+            // "As this creature enters or is turned face up, it becomes
+            // your choice of ..." (Aquamorph Entity) asks as it turns up.
+            Some(crate::decision::Choice::TurnFaceUp(id)) => self
+                .objects
+                .get(*id)
+                .is_some_and(|o| self.pool.get(o.card).choose_face_up),
             // A mana ability resolves as it is activated and may ask for a
             // color (CR 605.3).
             // Or its cost takes several permanents of the player's choice
@@ -6572,6 +6578,12 @@ impl GameState {
             // The cards a restart left in exile enter as the first turn
             // begins (CR 727.4), at whatever pregame action ends it.
             || self.restart_return.is_some()
+            // A spell or ability that turns a face-down permanent face up
+            // as it resolves: one that chooses as it turns up asks then.
+            || (self.enters_choice_cards > 0
+                && self.face_down_count > 0
+                && !self.stack.is_empty()
+                && !self.stack_stays(action))
             // A mana-boost trigger (CR 605.1b) resolves while mana is paid
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0

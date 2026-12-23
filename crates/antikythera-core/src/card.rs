@@ -18975,6 +18975,12 @@ pub struct CardDef {
     /// made by another player's resolving spell or ability.
     #[serde(default)]
     pub opponent_discard_top: bool,
+    /// "As this creature enters or is turned face up, it becomes your
+    /// choice of 5/1 or 1/5." (Aquamorph Entity, CR 708.8): its "As this
+    /// enters, choose" (`AsEntersChoose`) is made again as the permanent
+    /// is turned face up.
+    #[serde(default)]
+    pub choose_face_up: bool,
     /// "secretly choose" (CR 607.2a, A Killer Among Us): the choices its
     /// `Effect::ChooseKept` keeps on the permanent are hidden from the
     /// other players (`OBJ_SECRET_CHOICE`).
@@ -22701,6 +22707,7 @@ impl Builder {
             opponent_discard_enters: false,
             opponent_discard_counters: 0,
             opponent_discard_top: false,
+            choose_face_up: false,
             secret_choice: false,
             flash_with_additional: false,
             unkicked_targets: None,
@@ -22970,6 +22977,12 @@ impl Builder {
     #[must_use]
     pub fn opponent_discard_top(mut self) -> Self {
         self.0.opponent_discard_top = true;
+        self
+    }
+
+    #[must_use]
+    pub fn choose_face_up(mut self) -> Self {
+        self.0.choose_face_up = true;
         self
     }
 

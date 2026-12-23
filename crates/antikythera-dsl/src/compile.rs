@@ -2112,7 +2112,16 @@ impl Compiler<'_> {
             // CR 614.12: "As this creature enters, it becomes your choice
             // of ...": a named choice as it enters, and for each choice
             // a static ability of the permanent's while it was chosen.
-            if let Ability::BecomesChoice { forms, coin, .. } = a {
+            if let Ability::BecomesChoice {
+                forms,
+                coin,
+                face_up,
+                ..
+            } = a
+            {
+                if *face_up {
+                    b = b.choose_face_up();
+                }
                 let n = u8::try_from(forms.len()).unwrap_or(u8::MAX);
                 self.choice_names = forms
                     .iter()

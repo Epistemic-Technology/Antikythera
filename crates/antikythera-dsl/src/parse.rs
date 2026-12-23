@@ -7768,10 +7768,20 @@ impl P {
             // CR 614.12: "As this creature enters, it becomes your choice
             // of a 3/3 creature, a 2/2 creature with flying, or ...".
             "as" if self.at_words(&["as", "this", "enters", "becomes", "choice"])
-                || self.at_words(&["as", "this", "enters", "flip", "coin", "becomes"]) =>
+                || self.at_words(&["as", "this", "enters", "flip", "coin", "becomes"])
+                || self.at_words(&[
+                    "as", "this", "enters", "or", "turned", "face", "up", "becomes", "choice",
+                ]) =>
             {
                 let coin = self.word_at(3).as_deref() == Some("flip");
-                self.pos += if coin { 6 } else { 5 };
+                let face_up = self.word_at(3).as_deref() == Some("or");
+                self.pos += if coin {
+                    6
+                } else if face_up {
+                    9
+                } else {
+                    5
+                };
                 let mut forms = Vec::new();
                 loop {
                     let Some(Tok::Pt {
@@ -7789,7 +7799,12 @@ impl P {
                         types: Vec::new(),
                         keywords: Vec::new(),
                     };
-                    loop {
+                    // `5/1 or 1/5`: a bare power and toughness.
+                    while !(face_up
+                        && form.types.is_empty()
+                        && form.subtypes.is_empty()
+                        && (self.at_word("or") || self.at_stmt_end()))
+                    {
                         let w = self.word()?;
                         if let Some(t) = card_type(&w) {
                             form.types.push(t);
@@ -7823,6 +7838,7 @@ impl P {
                     forms,
                     in_addition,
                     coin,
+                    face_up,
                 })
             }
             "as" if self.at_words(&["as", "this", "enters", "choose"])

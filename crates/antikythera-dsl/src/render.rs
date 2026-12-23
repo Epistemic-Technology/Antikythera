@@ -44315,7 +44315,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             )
         }
         Ability::BecomesChoice {
-            forms, in_addition, ..
+            forms,
+            in_addition,
+            face_up,
+            ..
         } => {
             let forms: Vec<String> = forms
                 .iter()
@@ -44327,6 +44330,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     } else {
                         "a"
                     };
+                    // "your choice of 5/1 or 1/5" (Aquamorph Entity).
+                    if f.types.is_empty() && f.subtypes.is_empty() && f.keywords.is_empty() {
+                        return pt;
+                    }
                     let mut s = format!("{a} {pt}");
                     for t in &f.subtypes {
                         let _ = write!(s, " {t}");
@@ -44341,8 +44348,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 })
                 .collect();
             format!(
-                "As {} enters, it becomes your choice of {}{}.",
+                "As {} enters{}, it becomes your choice of {}{}.",
                 this_ref(card),
+                if *face_up { " or is turned face up" } else { "" },
                 or_list(&forms),
                 if *in_addition {
                     " in addition to its other types"

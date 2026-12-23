@@ -1480,9 +1480,11 @@ open faults are in `KNOWN-ISSUES.md`.
   and attacking; the back face, Mishra, Lost to Phyrexia, has no card file.
   Artifact and land partners (`meld with artifact "..."`) are done. Cards:
   Mishra, Claimed by Gix.
-- **Choices "as this is turned face up".** [2] A choice or replacement made as
-  the permanent is turned face up. Cards: Aquamorph Entity; Vesuvan
-  Shapeshifter.
+- **Choices "as this is turned face up".** [1] A copy made as the permanent is
+  turned face up, until it is turned face down again, with a granted upkeep
+  trigger ("you may turn this creature face down"). A named choice made as it
+  enters or turns face up (`as this enters or turned face up becomes choice`)
+  is done. Cards: Vesuvan Shapeshifter.
 - **Cards put onto the battlefield face down as 5/5 artifact creatures.** [1]
   Cards put from the hand face down with given characteristics other than the
   2/2 default. Cards: Tezzeret, Cruel Machinist.
