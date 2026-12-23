@@ -1,0 +1,28 @@
+# Faults of KNOWN-ISSUES.md section 2 (casting and costs; mana and payment;
+# targets; triggered abilities), each shown here and fixed.
+
+# Karn's Sylex: "Players can't pay life to cast spells or to activate
+# abilities that aren't mana abilities." Cycling is an activated ability
+# (CR 702.29a) that is not a mana ability, so Street Wraith's "Cycling--Pay
+# 2 life" can't be activated while Sylex is on the battlefield (either
+# player's).
+scenario "karn's sylex: street wraith can't be cycled for 2 life" {
+  battlefield B: "Karn's Sylex"
+  hand A: "Street Wraith"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Street Wraith"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Street Wraith"
+  assert life A 20
+}
+
+# Control: without Sylex it cycles.
+scenario "street wraith cycles for 2 life without karn's sylex" {
+  hand A: "Street Wraith"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Street Wraith"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Street Wraith"
+  assert life A 18
+}
+

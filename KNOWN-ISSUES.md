@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 189 |
+| 2. Wrong in a specific interaction | 188 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -64,10 +64,6 @@ touch the most played cards come first.
   Chandra, Torch of Defiance pings as a planeswalker, then deals combat damage
   as a creature (Sarkhan the Masterless): two creatures have dealt damage, but
   the {R} cost isn't offered. `scenarios/unconfirmed/casting-open.scn`.
-- **Karn's Sylex doesn't stop paying life to cycle.** "Players can't pay life
-  to ... activate abilities that aren't mana abilities" stops spells and
-  fetchlands but not an activation from the hand: Street Wraith still cycles
-  for 2 life. `scenarios/modern/faults-open.scn`.
 - **A cast ban's mana value counts X as 0 except where an X cap is written
   for it.** Lurrus and Lavinia bound the X offered; other bans by mana value
   (`spell_cant_be_cast`, Sanctum Prelate-like statics) let an X spell

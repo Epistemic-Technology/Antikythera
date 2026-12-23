@@ -1102,8 +1102,11 @@ impl GameState {
                     .filter(|x| **x == (id, a))
                     .count()
                     < usize::from(ab.per_turn))
+            // CR 119.4, 602.2b: life the player can pay for this cost
+            // (none above 0 under Karn's Sylex).
             && (ab.cost.life == 0
-                || self.player(p).life >= i32::try_from(ab.cost.life).unwrap_or(i32::MAX))
+                || self.payable_ability_life(p, ab)
+                    >= i32::try_from(ab.cost.life).unwrap_or(i32::MAX))
             && self.payable_for(
                 p,
                 sources,

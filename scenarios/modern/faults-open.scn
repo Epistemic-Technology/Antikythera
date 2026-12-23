@@ -1,21 +1,2 @@
 # Faults found by testing Modern archetypes, still open. Each scenario is
 # skipped with the KNOWN-ISSUES.md entry it shows; remove the skip when fixed.
-
-# Karn's Sylex: "Players can't pay life to cast spells or to activate
-# abilities that aren't mana abilities." Cycling is an activated ability
-# (CR 702.29a) that is not a mana ability, so Street Wraith's "Cycling--Pay
-# 2 life" can't be activated while Sylex is on the battlefield (either
-# player's). The engine offers the cycling and A pays 2 life and draws.
-# (Spells' life costs are blocked correctly: Snuff Out, Dismember, Bitter
-# Triumph's "or pay 3 life"; fetchlands too.)
-scenario "karn's sylex: street wraith can't be cycled for 2 life" {
-  skip "Karn's Sylex doesn't stop paying life to cycle (KNOWN-ISSUES.md section 2)"
-  battlefield B: "Karn's Sylex"
-  hand A: "Street Wraith"
-  start turn 1 A precombat_main
-  illegal turn 1 A: activate "Street Wraith"
-  run_to turn 1 postcombat_main
-  assert hand A contains "Street Wraith"
-  assert life A 20
-}
-
