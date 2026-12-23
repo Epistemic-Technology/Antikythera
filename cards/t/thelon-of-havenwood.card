@@ -1,0 +1,8 @@
+card "Thelon of Havenwood" {
+  oracle_id c673b7b0-c1e7-4bcd-8fe0-66d83f22ecb9
+  cost {G}{G}
+  type Legendary Creature — Elf Druid
+  pt 2/2
+  static each Fungus creature: +1/+1 count each spore counters on affected
+  activated {B}{G}, exile Fungus card from a graveyard: put 1 spore counter on each Fungus on battlefield
+}

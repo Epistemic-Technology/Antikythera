@@ -709,6 +709,7 @@ impl Decompiler<'_> {
             basic_land_type: false,
             greatest_per_player: false,
             greatest_on_battlefield: false,
+            each_on_battlefield: false,
             creature_controller: false,
             its_controller: false,
             unchosen_wording: crate::ast::UnchosenWording::Other,
@@ -880,6 +881,7 @@ impl Decompiler<'_> {
                 top: false,
                 pips: Some(k),
                 one_or_more: false,
+                any: false,
             }));
         }
         c.exile_cards.as_ref().map(|g| {
@@ -890,6 +892,7 @@ impl Decompiler<'_> {
                 top: g.top,
                 pips: None,
                 one_or_more: false,
+                any: g.any,
             })
         })
     }

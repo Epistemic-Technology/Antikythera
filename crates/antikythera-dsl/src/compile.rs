@@ -5057,7 +5057,7 @@ impl Compiler<'_> {
             A::OpponentsPoison => C::OpponentsPoison,
             A::ItsColors => C::ItsColors,
             A::ItsManaValue => C::ItsManaValue,
-            A::ItsCounters(k) => C::ItsCounters(*k),
+            A::ItsCounters(k) | A::ItsCountersIt(k) => C::ItsCounters(*k),
             A::ItsBushido => C::ItsBushido,
             A::ItsAllCounters => C::ItsCounters(antikythera_core::card::CounterKind::Any),
             A::ItsSymbols(c) => C::ItsSymbols(ColorSet::of([*c])),
@@ -5604,6 +5604,7 @@ impl Compiler<'_> {
                         x: g.x,
                         filter: g.filter.as_ref().map(|f| self.filter(f)),
                         top: g.top,
+                        any: g.any,
                     })
                 }),
             exile_pips: c.exile_cards.as_ref().and_then(|g| {

@@ -1,0 +1,83 @@
+# Modern cards added by push-4-b.
+
+# Mindclaw Shaman, Mindleech Mass: a spell cast free from among the cards
+# of another player's hand (CR 608.2g); the card goes to its owner's
+# graveyard after it resolves (the ruling).
+
+scenario "Mindclaw Shaman casts a Lightning Bolt from the opponent's revealed hand" {
+  battlefield A: 5 "Mountain"
+  hand A: "Mindclaw Shaman"
+  hand B: "Lightning Bolt", "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Mindclaw Shaman"
+  turn 1 A: wait
+  turn 1 A: trigger "Mindclaw Shaman" targeting player B
+  turn 1 A: wait
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Lightning Bolt"
+  assert hand B contains "Grizzly Bears"
+  assert hand B count 1
+}
+
+scenario "Mindclaw Shaman: a creature card in the revealed hand can't be cast" {
+  battlefield A: 5 "Mountain"
+  hand A: "Mindclaw Shaman"
+  hand B: "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Mindclaw Shaman"
+  turn 1 A: wait
+  turn 1 A: trigger "Mindclaw Shaman" targeting player B
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Mindleech Mass casts a creature from the damaged player's hand under its caster's control" {
+  battlefield A: "Mindleech Mass"
+  hand B: "Grizzly Bears", "Island"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 declare_attackers A: attack "Mindleech Mass"
+  turn 1 combat_damage A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A contains "Grizzly Bears"
+  assert hand B count 1
+}
+
+# Thelon of Havenwood: a Fungus card exiled from any graveyard as a cost;
+# each Fungus on the battlefield, either player's, gets a spore counter
+# and +1/+1 for each spore counter on it.
+
+scenario "Thelon of Havenwood exiles a Fungus card from the opponent's graveyard and grows every Fungus" {
+  battlefield A: "Thelon of Havenwood", "Thallid", "Swamp", "Forest"
+  battlefield B: "Thallid"
+  graveyard B: "Thallid Devourer"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: activate "Thelon of Havenwood"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Thallid Devourer"
+  # A's Thallid got one more as A's upkeep began.
+  assert counters A "Thallid" spore 2
+  assert counters B "Thallid" spore 1
+  assert pt A "Thallid" 3 3
+  assert pt B "Thallid" 2 2
+}
+
+scenario "Thelon of Havenwood: with no Fungus card in any graveyard the ability can't be activated" {
+  battlefield A: "Thelon of Havenwood", "Thallid", "Swamp", "Forest"
+  graveyard A: "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  illegal turn 1 A: activate "Thelon of Havenwood"
+  run_to turn 1 postcombat_main
+  assert counters "Thallid" spore 1
+  assert pt "Thallid" 2 2
+}

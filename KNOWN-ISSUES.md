@@ -20,7 +20,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
-| 6. Card-language traps | 130 |
+| 6. Card-language traps | 131 |
 | 7. Tools and performance | 56 |
 
 ## 1. Wrong in ordinary play
@@ -1210,9 +1210,11 @@ same wording. The fix is usually for the compiler to refuse the form.
 - **`count that many land sacrificed this way` counts cost sacrifices too.**
   On Genesis Device only its `land` filter keeps the Device itself out of the
   count; a card whose cost sacrifice matches the filter would count it.
-- **Casting a card from a revealed hand gates and does not work.** Mindclaw
-  Shaman's cast of a card from the opponent's revealed hand; the card is not
-  written.
+- **A third `additional cost or` line on one card overwrites the second.**
+  `CardDef::additional_or` holds one alternative, so `additional cost
+  sacrifice creature` / `additional cost or discard 1 card` / `additional cost
+  or pay 4 life` renders (and pays) only the first and last. Dusk Mangler
+  ("sacrifice a creature, discard a card, or pay 4 life") is not written.
 - **`cast free it` from the graveyard gates and does not work.** Thunderblade
   Charge's trigger casting itself from the graveyard without paying its mana
   cost; the card is not written.
@@ -1434,6 +1436,12 @@ same wording. The fix is usually for the compiler to refuse the form.
   object to the first player.** `GiveControl` takes one player. No card.
 - **`you control N unowned permanent` in a static ability isn't judged by
   owner in the layers' count.** No card uses it.
+- **`count each spore counter on it` in a static over a group counts the
+  source's counters.** "Each Fungus creature gets +1/+1 for each spore counter
+  on it" renders right, but `it` there is the static's source; each affected
+  creature's own counters are `count each spore counters on affected`
+  (Thelon of Havenwood) or `... on them` ("on them"). The compiler doesn't
+  refuse `on it` in a group static.
 
 ### Copying
 

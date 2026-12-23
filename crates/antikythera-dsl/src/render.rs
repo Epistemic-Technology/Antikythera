@@ -4056,7 +4056,12 @@ impl<'a> Ctx<'a> {
             return "permanent".to_string();
         };
         let phrase = filter_phrase(f, self.card, plural_form);
-        self.attached_phrase(f, phrase)
+        let phrase = self.attached_phrase(f, phrase);
+        if f.each_on_battlefield {
+            format!("{phrase} on the battlefield")
+        } else {
+            phrase
+        }
     }
 
     /// `phrase` and the filter's "attached to ..." relation.
@@ -8515,14 +8520,15 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     } else {
                         format!("{} {kind}cards", count_words(n, "a"))
                     };
+                    let yours = if g.any { "a" } else { "your" };
                     if cost.exile_this_joined {
                         // "Exile two cards from your graveyard and this
                         // creature".
                         let src = ctx.source();
-                        parts.push(format!("Exile {what} from your graveyard and {src}"));
+                        parts.push(format!("Exile {what} from {yours} graveyard and {src}"));
                         continue;
                     }
-                    parts.push(format!("Exile {what} from your graveyard"));
+                    parts.push(format!("Exile {what} from {yours} graveyard"));
                 }
             }
             CostItem::Exile => {
@@ -10553,6 +10559,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::ItsCounters(kind) => (
             format!("{} counter on them", counter_name(*kind)),
             format!("{} counters on them", counter_name(*kind)),
+        ),
+        CountExpr::ItsCountersIt(kind) => (
+            format!("{} counter on it", counter_name(*kind)),
+            format!("{} counters on it", counter_name(*kind)),
         ),
         CountExpr::ItsSymbols(c) => (
             format!("{} mana symbol in its mana cost", color_name(*c)),
@@ -23259,6 +23269,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 antikythera_core::card::CastFreeFrom::OpponentGraveyards => {
                     "from each opponent's graveyard"
                 }
+                // After "target opponent reveals their hand", "you may look
+                // at that player's hand".
+                antikythera_core::card::CastFreeFrom::ThatPlayersHand => "from among those cards",
             };
             // "You may cast up to two instant and/or sorcery spells with
             // total mana value 6 or less from your graveyard and/or hand

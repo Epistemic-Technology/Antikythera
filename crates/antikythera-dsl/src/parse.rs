@@ -12626,6 +12626,12 @@ impl P {
                 };
             } else {
                 self.expect_word("hand")?;
+                // `from hand of that player`: "from among those cards"
+                // after the hand is revealed or looked at (Mindclaw
+                // Shaman, Mindleech Mass).
+                if self.eat_words(&["of", "that", "player"]) {
+                    more.from = CastFreeFrom::ThatPlayersHand;
+                }
             }
             let max = if more.up_to > 1
                 && self.eat_words(&["with", "total", "mana", "value", "up", "to"])
@@ -29396,6 +29402,11 @@ impl P {
             if self.eat_word("them") {
                 return Ok(CountExpr::ItsCounters(kind));
             }
+            // `spore counters on affected`: "on it", each affected
+            // creature's own (Thelon of Havenwood).
+            if self.eat_word("affected") {
+                return Ok(CountExpr::ItsCountersIt(kind));
+            }
             if self.eat_word("it") {
                 // In a triggered ability `it` is the triggering object
                 // ("for each +1/+1 counter on it" of the creature that
@@ -32250,6 +32261,11 @@ impl P {
             f.all |= all;
             f.all_word |= every;
             f.each = single;
+            // `each Fungus on battlefield`: wording (Thelon of Havenwood).
+            if f.who.is_none() && self.at_words(&["on", "battlefield"]) {
+                self.pos += 2;
+                f.each_on_battlefield = true;
+            }
             // `all card exiled with this`: the cards this permanent's
             // abilities exiled (CR 607.2a); `each card exiled with it`
             // prints "exiled with it".
@@ -39861,7 +39877,14 @@ impl P {
                             cost.discard_exile = true;
                             cost.order.push(CostItem::Discard);
                         } else {
-                            self.expect_words(&["from", "graveyard"])?;
+                            // `from a graveyard`: any player's (Thelon of
+                            // Havenwood).
+                            let any_grave = !top
+                                && !cost.exile_self_joined
+                                && self.eat_words(&["from", "a", "graveyard"]);
+                            if !any_grave {
+                                self.expect_words(&["from", "graveyard"])?;
+                            }
                             // `with 15 symbols`: of the filter's color.
                             let pips = if any {
                                 self.expect_word("with")?;
@@ -39878,6 +39901,7 @@ impl P {
                                 top,
                                 pips,
                                 one_or_more,
+                                any: any_grave,
                             }));
                             cost.order.push(CostItem::ExileCards);
                             // `and this`: "... and this creature".

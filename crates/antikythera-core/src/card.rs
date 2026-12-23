@@ -543,6 +543,12 @@ pub enum CastFreeFrom {
     Exile,
     /// "from your graveyard and/or hand" (Invoke Calamity).
     HandOrGraveyard,
+    /// "from among those cards" after "target opponent reveals their
+    /// hand" (Mindclaw Shaman), "you may look at that player's hand"
+    /// (Mindleech Mass): the hand of that player, whose cards the caster
+    /// may cast (CR 608.2g). "That player" is the ability's first player
+    /// target, or with none the player its trigger names.
+    ThatPlayersHand,
 }
 
 /// The rest of `Effect::CastFree`: "you may cast target instant card from
@@ -16763,6 +16769,10 @@ pub struct GraveExile {
     /// matching cards rather than the oldest.
     #[serde(default)]
     pub top: bool,
+    /// "Exile a Fungus card from a graveyard" (Thelon of Havenwood): a
+    /// card from any player's graveyard, not only the payer's.
+    #[serde(default)]
+    pub any: bool,
 }
 
 /// A card's permission to be cast from its owner's graveyard

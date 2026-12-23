@@ -839,7 +839,7 @@ impl GameState {
             || cost.discard > 0
             || cost.discard_x
             || cost.exile_cards.as_ref().is_some_and(|g| {
-                g.x || self.exile_candidates(p, g.filter.as_ref(), id).len() < g.n as usize
+                g.x || self.exile_candidates(p, g, id).len() < g.n as usize
             })
             // CR 701.61a: foraging exiles cards or sacrifices a Food, which
             // paying for a spell doesn't do on the way.
@@ -915,7 +915,7 @@ impl GameState {
         // Each activation exiles its own cards.
         let times = match &cost.exile_cards {
             Some(g) if g.n > 0 => {
-                let have = self.exile_candidates(p, g.filter.as_ref(), id).len() / g.n as usize;
+                let have = self.exile_candidates(p, g, id).len() / g.n as usize;
                 times.min(u8::try_from(have).unwrap_or(u8::MAX))
             }
             _ => times,
