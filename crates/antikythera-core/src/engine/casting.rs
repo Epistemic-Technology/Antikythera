@@ -5403,6 +5403,45 @@ impl GameState {
         }
     }
 
+    /// Whether a delayed triggered ability about to trigger meets its
+    /// intervening "if" (`Condition::LeadingIf`, CR 603.4): its one
+    /// `IfCondition`, judged as the ability would judge it resolving now.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn delayed_if_holds(&self, t: &crate::state::PendingTrigger) -> bool {
+        let sa = &t.ability;
+        let AbilityDef::Triggered(tr) = self.pool.ability(sa.ability) else {
+            return true;
+        };
+        let (Some(crate::card::Condition::LeadingIf), [Effect::IfCondition(cond, _)]) =
+            (tr.condition, tr.effects.as_slice())
+        else {
+            return true;
+        };
+        let ctx = EffectCtx {
+            source: sa.source,
+            controller: t.controller,
+            targets: Vec::new(),
+            division: Vec::new(),
+            legal: Vec::new(),
+            trigger_obj: sa.trigger_obj,
+            trigger_player: sa.trigger_player,
+            trigger_amount: sa.trigger_amount,
+            trigger_other: None,
+            created: None,
+            created_tokens: SmallVec::new(),
+            revealed: Vec::new(),
+            x: 0,
+            did: true,
+            chosen: Chosen::None,
+            couldnt: 0,
+            counts: self.pool.counts_owner(sa.ability),
+            source_left: false,
+            echo_free: false,
+        };
+        self.if_condition_holds(&ctx, *cond)
+    }
+
     #[allow(clippy::too_many_lines)] // one arm per condition judged with targets
     fn if_condition_holds(&self, ctx: &EffectCtx, cond: u16) -> bool {
         let c = self.pool.condition(cond).clone();

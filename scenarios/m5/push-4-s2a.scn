@@ -164,3 +164,63 @@ scenario "secure the wastes with x 32" {
   assert battlefield A contains 32 "Warrior"
 }
 
+# Glimpse the Impossible: "At the beginning of the next end step, if any of
+# those cards remain exiled, put them into your graveyard, then create a
+# 1/1 colorless Eldrazi Spawn creature token for each card put into your
+# graveyard this way." An intervening "if" (CR 603.4): with all three cards
+# cast, the ability doesn't trigger, so nothing is on the stack in the end
+# step.
+scenario "glimpse the impossible: nothing left in exile, the end step ability doesn't trigger" {
+  battlefield A: 3 "Mountain"
+  hand A: "Glimpse the Impossible"
+  library A: "Ornithopter", "Ornithopter", "Ornithopter", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse the Impossible"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 end A: check stack count 0
+  run_to turn 2 upkeep
+  assert battlefield A contains 3 "Ornithopter"
+}
+
+# Control: one card left in exile triggers it: the card goes to the
+# graveyard and a Spawn is made.
+scenario "glimpse the impossible: a card left in exile is put into the graveyard with a spawn" {
+  battlefield A: 3 "Mountain"
+  hand A: "Glimpse the Impossible"
+  library A: "Ornithopter", "Ornithopter", "Lightning Bolt", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Glimpse the Impossible"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 A: wait
+  turn 1 A: cast "Ornithopter"
+  turn 1 end A: check stack count 1
+  run_to turn 2 upkeep
+  assert graveyard A contains "Lightning Bolt"
+  assert battlefield A contains 1 "Eldrazi Spawn"
+}
+
+# Stolen Uniform: "When you lose control of that Equipment this turn, if
+# it's attached to a creature you control, unattach it." An intervening
+# "if" (CR 603.4): with the creature it was attached to dead, giving the
+# Equipment away with Harmless Offering doesn't trigger it.
+scenario "stolen uniform: losing control of the unattached equipment doesn't trigger" {
+  battlefield A: "Grizzly Bears", 2 "Island", 3 "Mountain"
+  battlefield B: "Bonesplitter"
+  hand A: "Stolen Uniform", "Lightning Bolt", "Harmless Offering"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stolen Uniform" targeting "Grizzly Bears", "Bonesplitter"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Harmless Offering" targeting player B, "Bonesplitter"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Bonesplitter"
+}

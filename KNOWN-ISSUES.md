@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 182 |
+| 2. Wrong in a specific interaction | 180 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -242,10 +242,6 @@ touch the most played cards come first.
   missed.** CR 603.10a: sacrificing your only Cleric to Relic Vial's own
   ability should still trigger the drain (its ruling); the card is drawn but
   no life is lost or gained. `scenarios/unconfirmed/triggers-open.scn`.
-- **A delayed trigger's "if any of those cards remain exiled" is checked only
-  on resolution.** Glimpse the Impossible's end-step ability goes on the stack
-  even when nothing remains exiled (CR 603.4 makes it an intervening "if");
-  delayed step triggers check no intervening "if" as they trigger.
 - **Which instructions are one event is judged by their kind, not by the
   card's wording.** Two instructions in a row that both create tokens, both
   exile or both return cards to hand are one event for "one or more" triggers,
@@ -305,13 +301,6 @@ touch the most played cards come first.
 - **"If this ability has been activated four or more times this turn" counts
   every counted ability of the source.** It should count only that ability's
   activations.
-- **An intervening "if" on a delayed trigger is compiled as an effect
-  condition.** Stolen Uniform's "When you lose control of that Equipment this
-  turn, if it's attached to a creature you control, unattach it" becomes an
-  `IfCondition` in the delayed ability's effects (the delayed builder sets
-  `condition: None`): the trigger goes on the stack when the Equipment isn't
-  attached to your creature and does nothing. It should not trigger. Same
-  outcome; only the trigger is visible.
 - **Thousand-Year Storm miscounts in an edge case.** The "cast before it this
   turn" count has an edge case with spells cast while its trigger is on the
   stack.

@@ -368,6 +368,7 @@ impl GameState {
             self.suspend_triggers(&mut fired);
         }
         // CR 603.7: delayed triggered abilities, each once.
+        let delayed_from = fired.len();
         if let Event::StepBegin { step } = event
             && !self.delayed_triggers.is_empty()
         {
@@ -392,6 +393,19 @@ impl GameState {
         }
         if !self.delayed_triggers.is_empty() {
             self.delayed_turn_triggers(event, event_amount, &mut fired);
+        }
+        // CR 603.4: a delayed ability's intervening "if" as it would
+        // trigger; one that fails doesn't trigger (and, triggering once,
+        // is gone).
+        if fired.len() > delayed_from {
+            let mut i = delayed_from;
+            while i < fired.len() {
+                if self.delayed_if_holds(&fired[i]) {
+                    i += 1;
+                } else {
+                    fired.remove(i);
+                }
+            }
         }
         for (i, mut t) in fired.into_iter().enumerate() {
             t.timestamp = self.tick();
@@ -4993,6 +5007,8 @@ impl GameState {
                     )
             }),
             Condition::TributeNotPaid => !self.tribute_paid(source),
+            // The `IfCondition` effect judges it again.
+            Condition::LeadingIf => true,
             // Judged only as the ability triggered.
             // `FirstTime`: a fact about the triggering event, judged as it
             // triggered.
@@ -5111,6 +5127,8 @@ impl GameState {
             Condition::Trains => self.trains(w),
             Condition::Blitzed => self.blitzed(w.source),
             Condition::TributeNotPaid => !self.tribute_paid(w.source),
+            // Only a delayed ability's (`delayed_if_holds`).
+            Condition::LeadingIf => true,
             Condition::Dethrones => self.dethrones(w.source),
             Condition::AttackedOpponent => self.attacked_opponent(w.controller),
             Condition::MeldPair => self.meld_partner(w.source, w.controller).is_some(),
