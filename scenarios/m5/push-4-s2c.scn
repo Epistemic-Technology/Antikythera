@@ -31,3 +31,38 @@ scenario "magus of the mirror: the exchange's loss is life lost, doubled by bloo
   assert life A 20
   assert life B 10
 }
+
+# CR 500.11: "Players skip their upkeep steps." skips the additional
+# upkeep steps Obeka, Splitter of Seconds gives too, so Phyrexian Arena
+# doesn't trigger in them.
+
+scenario "eon hub: obeka's additional upkeep steps are skipped (CR 500.11)" {
+  battlefield A: "Obeka, Splitter of Seconds", "Eon Hub", "Phyrexian Arena"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Obeka, Splitter of Seconds"
+  run_to turn 3 end
+  assert life B 18
+  assert life A 20
+  assert hand A count 0
+}
+
+# CR 500.8, 500.11: a skipped additional combat phase is passed over; the
+# main phase added with it still comes, and no other. Relentless Assault
+# adds a combat and a main phase; Moment of Silence skips that combat, so
+# the turn has three main phases, two of them postcombat, and Florian,
+# Voldaren Scion exiles a card in each.
+
+scenario "moment of silence: a skipped additional combat brings no main phase of its own (CR 500.11)" {
+  battlefield A: "Florian, Voldaren Scion", 5 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Lightning Bolt", "Relentless Assault"
+  hand B: "Moment of Silence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 B: cast "Moment of Silence" targeting player A
+  turn 1 A: cast "Relentless Assault"
+  run_to turn 1 end
+  assert life B 17
+  assert exile A contains 2 "Plains"
+}
