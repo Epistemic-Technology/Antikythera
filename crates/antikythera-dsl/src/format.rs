@@ -790,6 +790,8 @@ impl Fmt {
             Recipient::DamagedThisWay => "creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayEach => "each creature dealt damage this way".to_string(),
             Recipient::DamagedThisWayPlural => "creatures dealt damage this way".to_string(),
+            Recipient::PlayersDamagedThisWay => "players dealt damage this way".to_string(),
+            Recipient::CounteredObjsThisWay => "each creature given counter this way".to_string(),
             Recipient::TriggerSpellCreatures => "those targeted creatures".to_string(),
             Recipient::TheChosenCreatures => "the chosen creatures".to_string(),
             Recipient::Rest => "the rest".to_string(),
@@ -1545,6 +1547,10 @@ impl Fmt {
                 }
                 if *that_amount {
                     format!("{verb} that amount of damage to {}", self.recipients(to, t))
+                } else if to.is_empty()
+                    && let Some(expr) = equal_before(*amount)
+                {
+                    format!("{verb} damage equal {expr}")
                 } else if to.is_empty() {
                     format!("{verb} {} damage", num(*amount))
                 } else if let Some(expr) = equal_before(*amount) {
@@ -4415,6 +4421,11 @@ impl Fmt {
                 self.recipient(*to, t)
             ),
             Effect::Unattach { what } => format!("unattach {}", self.recipient(*what, t)),
+            Effect::ReattachSameController { what, auras_on } => format!(
+                "attach {}{} to another permanent with same controller",
+                if *auras_on { "auras of " } else { "" },
+                self.recipient(*what, t)
+            ),
             Effect::CreateToken {
                 token,
                 count,
@@ -8244,6 +8255,14 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::TwoShareTypeAre => {
             format!("two cards that share card type are {verb} this way")
         }
+        ThisWayWording::SameName => format!("two or more of those {verb} cards have same name"),
+        ThisWayWording::TheLast(noun) => format!(
+            "the last {verb} {noun} {} {}",
+            if c.negated { "isn't" } else { "is" },
+            c.filter
+                .as_ref()
+                .map_or_else(String::new, |f| format!("{} card", filter(f)))
+        ),
         ThisWayWording::TwoShareColor => format!(
             "two {}cards that share a color were {verb} this way",
             c.filter
@@ -8339,6 +8358,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
     match e {
         CountExpr::LibraryTop => "that card".to_string(),
         CountExpr::Times(n, inner) => format!("{n} {}", count_expr_text(inner)),
+        CountExpr::AsCast(inner) => format!("{} as cast", count_expr_text(inner)),
         CountExpr::Divided { by: 2, up, inner } => format!(
             "half {} {}",
             if *up { "up" } else { "down" },
@@ -8511,6 +8531,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
             verb: antikythera_core::card::ThisWay::PutInGraveyard,
             filter: Some(f),
         } if *f == Filter::default() => "card graveyarded this way".to_string(),
+        CountExpr::CardsPutInHandThisWay => "card returned this way".to_string(),
         CountExpr::ThisWay {
             verb: antikythera_core::card::ThisWay::PutOntoBattlefield,
             filter: Some(f),
@@ -9998,6 +10019,9 @@ fn filter_one(f: &Filter) -> String {
             words.push("attached to creature".to_string())
         }
         Some(antikythera_core::card::OnHost::Land) => words.push("attached to land".to_string()),
+        Some(antikythera_core::card::OnHost::Permanent) => {
+            words.push("attached to permanent".to_string());
+        }
         Some(antikythera_core::card::OnHost::CreatureYouControl) => {
             words.push("attached to your creature".to_string());
         }
@@ -12946,6 +12970,11 @@ fn cost_text(c: &Cost) -> String {
                     let mut s = String::new();
                     if b.optional {
                         s.push_str("may ");
+                    }
+                    if b.choose && b.optional {
+                        let _ = write!(s, "reveal or choose {}", filter(&b.filter));
+                        parts.push(s);
+                        continue;
                     }
                     if b.choose && b.warped {
                         let _ = write!(s, "choose or warped exiled {}", filter(&b.filter));

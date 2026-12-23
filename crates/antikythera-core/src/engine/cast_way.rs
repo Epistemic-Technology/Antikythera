@@ -604,6 +604,13 @@ impl GameState {
         {
             self.objects[spell].cast.set_as_cast();
         }
+        // "for each modified creature you controlled as you cast this
+        // spell" (Lethal Exploit): counted now, kept as the spell's X.
+        if let Some(i) = def.cast_count {
+            let n = self.cast_count_now(spell, player, i);
+            self.x_values.retain(|(id, _)| *id != spell);
+            self.x_values.push((spell, n));
+        }
         self.flow = if def.modes().is_some() {
             Flow::ChoosingMode {
                 spell,

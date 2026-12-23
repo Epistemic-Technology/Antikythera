@@ -1233,7 +1233,8 @@ struct P {
     /// The card revealed earlier was revealed at random from a hand
     /// (`reveals 1 card at random from hand`): `mana value of the revealed
     /// card` after it is that card's ("equal to the revealed card's mana
-    /// value", Friendly Fire), not a cost's.
+    /// value", Friendly Fire), not a cost's; likewise the top card another
+    /// player revealed (Cerebral Eruption).
     revealed_random: bool,
     /// One card put onto the battlefield from a hand (or graveyard) earlier
     /// in the ability (`put 1 creature card ... onto battlefield chosen`):
@@ -13197,6 +13198,7 @@ impl P {
             || self.at_words(&["creature", "dealt", "damage", "this", "way"])
             || self.at_words(&["each", "creature", "dealt", "damage", "this", "way"])
             || self.at_words(&["creatures", "dealt", "damage", "this", "way"])
+            || self.at_words(&["players", "dealt", "damage", "this", "way"])
         {
             return true;
         }
@@ -14133,6 +14135,19 @@ impl P {
         {
             return true;
         }
+        // `if the last exiled card isn't land card` (Rally the Horde), `if
+        // two or more of those exiled cards have same name` (Scalpelexis).
+        let verb_at = |k| {
+            self.word_at(k)
+                .is_some_and(|w| crate::ast::this_way_verb(&w).is_some())
+        };
+        if (self.word_at(1).as_deref() == Some("the")
+            && self.word_at(2).as_deref() == Some("last")
+            && verb_at(3))
+            || (self.at_words(&["if", "two", "or", "more", "of", "those"]) && verb_at(6))
+        {
+            return true;
+        }
         let mut k = 1;
         loop {
             match self.peek_at(k) {
@@ -14156,6 +14171,7 @@ impl P {
     fn this_way_cond(&mut self) -> R<crate::ast::ThisWayCond> {
         use crate::ast::{ThisWayCond, ThisWayWording, this_way_verb};
         let verb_at = |p: &Self| p.word_at(0).and_then(|w| this_way_verb(&w));
+        let verb_at_n = |p: &Self, n: usize| p.word_at(n).and_then(|w| this_way_verb(&w));
         // `that artifact is graveyarded this way` (Tuktuk Scrapper).
         if self.at_word("that")
             && self.word_at(2).as_deref() == Some("is")
@@ -14187,6 +14203,29 @@ impl P {
                 card: true,
                 negated: false,
                 wording: ThisWayWording::ThatDies(noun),
+            });
+        }
+        // `the last exiled card isn't land card`: "If the last card exiled
+        // isn't a land card" (Rally the Horde).
+        if self.at_words(&["the", "last"]) && verb_at_n(self, 2).is_some() {
+            self.pos += 2;
+            let verb = verb_at_n(self, 0).expect("checked");
+            self.pos += 1;
+            let noun = self.word()?;
+            let negated = if self.eat_word("isn't") {
+                true
+            } else {
+                self.expect_word("is")?;
+                false
+            };
+            let filter = self.filter()?;
+            self.cards_word()?;
+            return Ok(ThisWayCond {
+                verb,
+                filter: Some(filter),
+                card: true,
+                negated,
+                wording: ThisWayWording::TheLast(noun),
             });
         }
         if self.eat_word("the") {
@@ -14274,6 +14313,24 @@ impl P {
                 card: true,
                 negated: false,
                 wording: ThisWayWording::TwoShareColor,
+            });
+        }
+        // `two or more of those exiled cards have same name` (Scalpelexis).
+        if self.at_words(&["two", "or", "more", "of", "those"])
+            && self.word_at(6).as_deref() == Some("cards")
+        {
+            self.pos += 5;
+            let Some(verb) = verb_at(self) else {
+                return self.unexpected("`milled`, `exiled`, ...");
+            };
+            self.pos += 2;
+            self.expect_words(&["have", "same", "name"])?;
+            return Ok(ThisWayCond {
+                verb,
+                filter: None,
+                card: true,
+                negated: false,
+                wording: ThisWayWording::SameName,
             });
         }
         // `two cards that share card type were milled this way` (The Tale
@@ -17602,6 +17659,10 @@ impl P {
             "reveal" | "reveals" if self.at_words(&["top", "card"]) => {
                 self.pos += 2;
                 self.revealed = true;
+                // "Target opponent reveals the top card of their library.
+                // Cerebral Eruption deals damage equal to the revealed
+                // card's mana value ...": that card's.
+                self.revealed_random = true;
                 Ok(Effect::RevealTop {
                     who: Some(subject),
                     look: false,
@@ -22131,6 +22192,17 @@ impl P {
                     expr,
                     style: crate::ast::CountStyle::EqualBefore,
                 })?;
+                // `deal damage equal ... instead`: to what the sentence
+                // before dealt damage to (Dragon's Fire), as `deal 4 damage
+                // instead`.
+                if self.at_word("instead") {
+                    return Ok(Effect::DealDamage {
+                        amount,
+                        to: Vec::new(),
+                        by: Recipient::Source,
+                        that_amount: false,
+                    });
+                }
                 self.expect_word("to")?;
                 let to = self.recipients()?;
                 Ok(Effect::DealDamage {
@@ -26692,6 +26764,35 @@ impl P {
                     blocking,
                 })
             }
+            // `attach auras of target permanent to another permanent with
+            // same controller` (Glamer Spinners); `attach target Aura
+            // attached to permanent to another permanent with same
+            // controller` (Simic Guildmage).
+            "attach"
+                if self.at_words(&["auras", "of"])
+                    || (self.at_word("target") && {
+                        let end = (0..16)
+                            .find(|k| {
+                                matches!(
+                                    self.peek_at(*k),
+                                    None | Some(Tok::Comma | Tok::Semi | Tok::Newline)
+                                )
+                            })
+                            .unwrap_or(16);
+                        end >= 6
+                            && (0..end).any(|k| {
+                                self.word_at(k).as_deref() == Some("another")
+                                    && self.word_at(k + 1).as_deref() == Some("permanent")
+                                    && self.word_at(k + 3).as_deref() == Some("same")
+                                    && self.word_at(k + 4).as_deref() == Some("controller")
+                            })
+                    }) =>
+            {
+                let auras_on = self.eat_words(&["auras", "of"]);
+                let what = self.recipient()?;
+                self.expect_words(&["to", "another", "permanent", "with", "same", "controller"])?;
+                Ok(Effect::ReattachSameController { what, auras_on })
+            }
             "attach" => {
                 let what = if self.eat_word("to") || self.eat_words(&["this", "to"]) {
                     Recipient::Source
@@ -27148,7 +27249,7 @@ impl P {
                 }
                 Ok(e)
             }
-            "players" => {
+            "players" if !self.at_words(&["dealt", "damage", "this", "way"]) => {
                 self.expect_word("can't")?;
                 let kind = if self.eat_words(&["play", "cards", "from", "hand"]) {
                     RuleKind::NoPlayFromHand
@@ -27350,7 +27451,12 @@ impl P {
                 }
                 _ => crate::ast::CountStyle::Each,
             };
-            let expr = self.count_expr()?;
+            let mut expr = self.count_expr()?;
+            // `count each modified creature you control as cast`: judged as
+            // the spell is cast (Lethal Exploit).
+            if self.eat_words(&["as", "cast"]) {
+                expr = crate::ast::CountExpr::AsCast(Box::new(expr));
+            }
             return self.push_count(crate::ast::Count { expr, style });
         }
         // `half up x`: "half X, rounded up" (The Goose Mother's Food
@@ -27515,6 +27621,13 @@ impl P {
         }
         // `card graveyarded this way`: "card put into a graveyard this
         // way" (any player's; without `card`, "into your graveyard").
+        // `card returned this way`: "card put into your hand this way"
+        // (Demonlord Belzenlok; without `card`, "card you put into your
+        // hand this way").
+        if self.at_words(&["card", "returned", "this", "way"]) {
+            self.pos += 4;
+            return Ok(Some(CountExpr::CardsPutInHandThisWay));
+        }
         if self.at_words(&["card", "graveyarded", "this", "way"]) {
             self.pos += 4;
             return Ok(Some(CountExpr::ThisWay {
@@ -30106,6 +30219,12 @@ impl P {
         }
         if self.eat_words(&["creatures", "dealt", "damage", "this", "way"]) {
             return Ok(Recipient::DamagedThisWayPlural);
+        }
+        if self.eat_words(&["each", "creature", "given", "counter", "this", "way"]) {
+            return Ok(Recipient::CounteredObjsThisWay);
+        }
+        if self.eat_words(&["players", "dealt", "damage", "this", "way"]) {
+            return Ok(Recipient::PlayersDamagedThisWay);
         }
         if self.eat_words(&["the", "chosen", "creatures"]) {
             return Ok(Recipient::TheChosenCreatures);
@@ -34323,13 +34442,14 @@ impl P {
                 // creature" (any creature, CR 303.4).
                 "attached"
                     if (self.at_words(&["attached", "to", "creature"])
-                        || self.at_words(&["attached", "to", "land"]))
+                        || self.at_words(&["attached", "to", "land"])
+                        || self.at_words(&["attached", "to", "permanent"]))
                         && f.status.on.is_none() =>
                 {
-                    f.status.on = Some(if self.word_at(2).as_deref() == Some("land") {
-                        antikythera_core::card::OnHost::Land
-                    } else {
-                        antikythera_core::card::OnHost::Creature
+                    f.status.on = Some(match self.word_at(2).as_deref() {
+                        Some("land") => antikythera_core::card::OnHost::Land,
+                        Some("permanent") => antikythera_core::card::OnHost::Permanent,
+                        _ => antikythera_core::card::OnHost::Creature,
                     });
                     self.pos += 3;
                 }
@@ -39148,6 +39268,30 @@ impl P {
                     // `reveal Kithkin card`, `may reveal Dragon card`: "reveal
                     // a Kithkin card from your hand" (a behold from the hand
                     // only).
+                    // `may reveal or choose Dragon`: "you may reveal a
+                    // Dragon card from your hand or choose a Dragon you
+                    // control" (Dragon's Fire): behold's older wording as
+                    // an optional cost.
+                    "may"
+                        if self.word_at(1).as_deref() == Some("reveal")
+                            && self.word_at(2).as_deref() == Some("or")
+                            && self.word_at(3).as_deref() == Some("choose") =>
+                    {
+                        self.pos += 4;
+                        let filter = self.filter()?;
+                        cost.behold = Some(Box::new(crate::ast::Behold {
+                            filter,
+                            n: 1,
+                            exile: false,
+                            optional: true,
+                            reveal: false,
+                            x: false,
+                            in_hand: false,
+                            choose: true,
+                            warped: false,
+                        }));
+                        cost.order.push(CostItem::Behold);
+                    }
                     "reveal" | "may"
                         if self.word_at(0).as_deref() == Some("reveal")
                             || self.word_at(1).as_deref() == Some("reveal") =>

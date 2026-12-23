@@ -1,0 +1,8 @@
+card "Scalpelexis" {
+  oracle_id 99eb50ef-352f-47c4-91e3-32813cbe0649
+  cost {4}{U}
+  type Creature — Beast
+  pt 1/5
+  keywords flying
+  triggered whenever this deals combat damage to player: that player exiles top 4 cards; if two or more of those exiled cards have same name, repeat this process
+}

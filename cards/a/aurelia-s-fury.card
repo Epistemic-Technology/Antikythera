@@ -1,0 +1,6 @@
+card "Aurelia's Fury" {
+  oracle_id ceaa0e02-2dec-412d-86aa-c1129fd0fb08
+  cost {X}{R}{W}
+  type Instant
+  spell: deal X damage divided among any number of targets; tap each creature dealt damage this way; players dealt damage this way can't cast noncreature spell this turn
+}

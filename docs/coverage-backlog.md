@@ -415,10 +415,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A bound in a reflexive or cost-X target.** [3] *(fault)* The form is
   accepted but carries the wrong meaning. Cards: Argentum Masticore;
   Grishnákh, Brash Instigator; Scrap Welder.
-- **A count over a target named inside the count.** [1] The amount is counted
-  over something belonging to a target that is declared inside the count
-  expression itself (`power of target ...` and `mana value of target ...`
-  are in). Cards: Cerebral Eruption.
 - **Targets bounded by a total.** [1] Any number of targets with total power
   10 or less; a group bounded by its total mana value (no card named). Cards:
   Nethroi, Apex of Death (total power).
@@ -1928,7 +1924,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Counts, conditions and one-off effects
 
-- **Counts and amounts the language lacks, one per card.** [12] Each card
+- **Counts and amounts the language lacks, one per card.** [11] Each card
   needs a count or variable amount of its own. Also named without a card: "the
   number of times you descended" and a spell's number of colors. Cards: Curse
   of Surveillance (Curses attached to a player); Vraska, Betrayal's Sting
@@ -1939,8 +1935,8 @@ open faults are in `KNOWN-ISSUES.md`.
   graveyard); One Ring to Rule Them All (the Ring-bearer's power); Goliath
   Hatchery (a creature's total toxic value); Willowdusk, Essence Seer (the
   greater of two counts); Soul Separator (independent X and Y; a sized token
-  holds one number); Borborygmos and Fblthp ("twice that much"); Lethal
-  Exploit (a count taken as the spell was cast); Reckless Crew.
+  holds one number); Borborygmos and Fblthp ("twice that much"); Reckless
+  Crew.
 - **A filter that reads an earlier card's characteristics.** [8]
   Effects and
   filters that read the name, types or colors of a card exiled with the
@@ -1971,21 +1967,18 @@ open faults are in `KNOWN-ISSUES.md`.
   cards have been exiled with this artifact", and the rulings count every
   card exiled with it this game, not only those still in exile; also
   "sacrifice it" and "return those cards").
-- **Reflexive and "this way" references.** [5] *(wording)* The card is
+- **Reflexive and "this way" references.** [2] *(wording)* The card is
   expressible but the reference to what the effect just did is not printed as
-  Oracle prints it. Cards: Cerebral Eruption; Rally the
-  Horde; Plumb the Forbidden (also the engine: a
+  Oracle prints it. Cards: Plumb the Forbidden (also the engine: a
   cast trigger doesn't see what its spell's any-number sacrifice cost
-  sacrificed, and `if additional cost paid` is false for it);
-  Dragon's Fire; Shilgengar, Sire of Famine ("If you sacrificed an Angel this
+  sacrificed, and `if additional cost paid` is false for it); Shilgengar, Sire of Famine ("If you sacrificed an Angel this
   way, ... equal to its toughness" prints "If an Angel was sacrificed this
   way, ... the sacrificed creature's toughness"; a mass return can't put a
   finality counter "on it" for each card and has no following "Those
   creatures are Vampires in addition").
-- **Aura and Equipment attachments.** [9] Attaching, moving and reattaching
+- **Aura and Equipment attachments.** [7] Attaching, moving and reattaching
   Auras and Equipment in shapes the language lacks, and filters on Auras by
-  what they are attached to. Cards: Bronzehide Lion; Daybreak Coronet; Glamer Spinners (all Auras on a permanent
-  moved to another with the same controller); Simic Guildmage; Nettlevine
+  what they are attached to. Cards: Bronzehide Lion; Daybreak Coronet; Nettlevine
   Blight; Umbra Mystic; Murderous Spoils; Miracle Worker (an Aura attached to
   a creature you control).
 - **Conditions the language lacks, one per card.** [7] Also named without a
@@ -2009,22 +2002,21 @@ open faults are in `KNOWN-ISSUES.md`.
   recipient of an effect is not printed as Oracle names it. Cards: Bonecrusher
   Giant // Stomp;
   Nissa, Worldwaker (searched lands); Winds of Abandon (the overload batch).
-- **A later reference to the group an effect just handled.** [4] A follow-up
+- **A later reference to the group an effect just handled.** [1] A follow-up
   effect on, or damage dealt by, the objects an earlier part of the effect
-  affected. Cards: Fangs of Kalonia (the group affected this way under
-  overload); Aurelia's Fury (the creatures and players dealt damage this way);
-  Alpha Brawl (an earlier group as a damage source); Master of the Wild Hunt
-  (damage dealt by a tapped group).
+  affected. Cards: Master of the Wild Hunt (needs a "Wolf tapped this way"
+  group from a mass tap, each of them biting the target, and then the
+  target's damage divided among those Wolves by the target's controller as
+  the ability resolves, not as it is activated; the engine divides damage
+  only among targets, chosen by the caster).
 - **An "unless" whose way out is not a mana payment.** [3] "Unless its
   controller has ~ deal N damage to them". Cards: Grip of
   Amnesia (its controller does something other than pay); Blazing Salvo (has
   it deal damage to them); Dwarven Scorcher (has it deal damage to them).
-- **"Repeat this process" loops.** [4] An open "repeat this process",
-  repeating while a condition holds, and one process run again for each of
-  several card types. Cards: Grist, the Hunger Tide (open repeat); Scalpelexis
-  (while the exiled cards share a name); Linessa, Zephyr Mage ("then repeats
-  this process for an artifact, an enchantment, and a land"); Demonlord
-  Belzenlok (a count across the repeated passes).
+- **"Repeat this process" loops.** [2] An open "repeat this process", and
+  one process run again for each of several card types. Cards: Grist, the
+  Hunger Tide (open repeat); Linessa, Zephyr Mage ("then repeats this process
+  for an artifact, an enchantment, and a land").
 - **Conditions on this turn's or this game's history.** [2] Facts about
   earlier events that the engine does not record. Cards: Mindstorm Crown ("no
   cards in hand at the beginning of this turn"); Yidaro, Wandering Monster ("cycled a
@@ -2044,9 +2036,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **An `instead` amount that keeps divided targets.** [1] The larger amount
   replaces the smaller one while the damage stays divided among the same
   targets. Cards: Shatterskull Smashing // Shatterskull, the Hammer Pass.
-- **Damage to a player and each creature they control with a revealed-land
-  return.** [1] The amount comes from a revealed card, and the spell returns
-  to hand if a land was revealed. Cards: Cerebral Eruption.
 - **"Counter all spells with those names".** [1] Countering every spell that
   shares a name with any of a set of exiled cards. Cards: Grimoire Thief.
 - **An ability of a spell activated while it is on the stack.** [1] Cards:
@@ -2055,14 +2044,12 @@ open faults are in `KNOWN-ISSUES.md`.
   ability. Cards: Unbound Flourishing.
 - **The creature with the least power.** [1] A superlative choice among
   creatures on the battlefield. Cards: Porphyry Nodes.
-- **A negated condition on the last exiled card.** [1] Repeating a process
-  unless the last card exiled fails a test. Cards: Rally the Horde.
 
 ## Wording families and the rest
 
-- **One-off wordings.** [17]
+- **One-off wordings.** [16]
   *(wording)* Each card needs its own renderer rule
-  or a form that prints the Oracle text. Cards: Aurelia's Fury; Banish into Fable (no "When you cast this
+  or a form that prints the Oracle text. Cards: Banish into Fable (no "When you cast this
   spell from your hand" trigger, and "copy it if ..., then copy it if ...
   You may choose new targets for the copies." prints as separate
   sentences); Blood on the Snow; Curse of Leeches // Leeching Lurker; Defiant

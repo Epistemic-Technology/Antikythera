@@ -2177,6 +2177,9 @@ pub struct ThisWayLog {
     /// sacrifice, "may ... or ...") asked, for "for each opponent who
     /// didn't discard ...".
     pub asked: Vec<PlayerId>,
+    /// The permanents the resolution put counters on ("each creature that
+    /// had a +1/+1 counter put on it this way", Fangs of Kalonia).
+    pub countered_objs: Vec<ObjId>,
     /// Of those, the players who didn't or couldn't do it ("each opponent
     /// who didn't", "each opponent who can't"; `Recipient::Declined`).
     pub declined: Vec<PlayerId>,
@@ -8172,6 +8175,7 @@ impl GameState {
                 self.characteristics(h).is_some_and(|c| match on {
                     crate::card::OnHost::Creature => c.is_creature(),
                     crate::card::OnHost::Land => c.is_land(),
+                    crate::card::OnHost::Permanent => true,
                     crate::card::OnHost::CreatureYouControl => {
                         c.is_creature()
                             && self

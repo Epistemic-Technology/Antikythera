@@ -20,7 +20,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 3. The engine chooses for the player | 48 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
-| 6. Card-language traps | 131 |
+| 6. Card-language traps | 130 |
 | 7. Tools and performance | 56 |
 
 ## 1. Wrong in ordinary play
@@ -1537,9 +1537,6 @@ same wording. The fix is usually for the compiler to refuse the form.
   other Klingon or Warrior creature card from your graveyard` gates Match, but
   a sacrificed Skilled Battlecarver itself returns to the battlefield.
   Unchecked report.
-- **"The revealed card" after `reveals top card` reads a reveal cost's card.**
-  It should name the card the effect just revealed, not one revealed as a cost
-  (Cerebral Eruption).
 - **A status quality on an `or` alternative of a library card isn't judged.**
   "Land or double-faced card" (Overgrown Pest) does not test the double-faced
   half when looking at library cards.

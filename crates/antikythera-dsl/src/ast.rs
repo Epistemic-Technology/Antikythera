@@ -795,6 +795,10 @@ pub enum CountExpr {
     /// `count each 2 creature you control`: "2 life for each creature
     /// you control".
     Times(u32, Box<CountExpr>),
+    /// `count each modified creature you control as cast`: "for each
+    /// modified creature you controlled as you cast this spell" (Lethal
+    /// Exploit): counted as the spell is cast (the core `AsCast`).
+    AsCast(Box<CountExpr>),
     /// `those cards still exiled`: "of those cards that are still exiled"
     /// ("for each of those cards that are still exiled", in a delayed
     /// trigger: the cards the resolution that created it exiled,
@@ -1205,6 +1209,9 @@ pub enum CountExpr {
     /// `spell and ability countered this way`: "for each spell and
     /// ability countered this way" (Glen Elendra's Answer).
     CounteredThisWay,
+    /// `card returned this way`: "card put into your hand this way"
+    /// (Demonlord Belzenlok): the core `ThisWay(PutInHand)`, wording only.
+    CardsPutInHandThisWay,
     /// `spell countered this way`: "for each spell countered this way"
     /// after a counter of spells only (Swift Silence); the same count.
     CounteredSpellsThisWay,
@@ -8798,6 +8805,12 @@ pub enum Recipient {
     /// Warrior Poet; a plural subject).
     DamagedThisWayEach,
     DamagedThisWayPlural,
+    /// `players dealt damage this way`: "Players dealt damage this way"
+    /// (Aurelia's Fury), each player the resolution has dealt damage to.
+    PlayersDamagedThisWay,
+    /// `each creature given counter this way`: "each creature that had a
+    /// +1/+1 counter put on it this way" (Fangs of Kalonia).
+    CounteredObjsThisWay,
     /// `those targeted creatures`: "those creatures" after "Whenever you
     /// cast a spell that targets one or more creatures" (Storm,
     /// Windrider): the triggering spell's creature targets.
@@ -9966,6 +9979,14 @@ pub enum Effect {
     /// Equipment from target creature".
     Unattach {
         what: Recipient,
+    },
+    /// `attach auras of target permanent to another permanent with same
+    /// controller` (Glamer Spinners), `attach target Aura attached to
+    /// permanent to another permanent with same controller` (Simic
+    /// Guildmage): the core `ReattachSameController`.
+    ReattachSameController {
+        what: Recipient,
+        auras_on: bool,
     },
     /// `create 2 "Soldier"`; `create 1 tapped "Powerstone"`.
     CreateToken {
@@ -13322,6 +13343,14 @@ pub enum ThisWayWording {
     /// (Sphinx's Tutelage; `ThisWayCond::shared_color`): two of the
     /// objects moved so, each matching the filter, share a color.
     TwoShareColor,
+    /// `two or more of those exiled cards have same name`: "If two or more
+    /// of those cards have the same name" (Scalpelexis;
+    /// `ThisWayCond::shared_name`); no filter.
+    SameName,
+    /// `the last exiled card isn't land card`: "If the last card exiled
+    /// isn't a land card" (Rally the Horde; `ThisWayCond::last`): the
+    /// noun.
+    TheLast(String),
     /// `when many Equipment attached this way, ...`: "When one or more
     /// Equipment become attached to that creature this way, ..." (Thorin,
     /// Mountain-king), after `attach ... to target creature`.

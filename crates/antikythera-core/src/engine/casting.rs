@@ -1532,10 +1532,43 @@ impl GameState {
 
     /// A count's value as an effect happens, judged from its controller.
     #[allow(clippy::too_many_lines)] // one arm per count
+    /// The `i`th count of `spell`'s definition, a `CountExpr::AsCast`,
+    /// judged now as `player` casts it.
+    pub(super) fn cast_count_now(&self, spell: ObjId, player: PlayerId, i: u8) -> u32 {
+        let def = self.pool.get(self.objects[spell].def);
+        let Some(crate::card::CountExpr::AsCast(inner)) = def.counts.get(usize::from(i)) else {
+            return 0;
+        };
+        let ctx = EffectCtx {
+            source: spell,
+            controller: player,
+            targets: Vec::new(),
+            division: Vec::new(),
+            legal: Vec::new(),
+            trigger_obj: None,
+            trigger_player: None,
+            trigger_other: None,
+            trigger_amount: 0,
+            created: None,
+            revealed: Vec::new(),
+            x: 0,
+            did: true,
+            chosen: Chosen::None,
+            couldnt: 0,
+            created_tokens: SmallVec::new(),
+            counts: None,
+            echo_free: false,
+            source_left: false,
+        };
+        self.eval_count(inner, &ctx)
+    }
+
     fn eval_count(&self, expr: &crate::card::CountExpr, ctx: &EffectCtx) -> u32 {
         use crate::card::CountExpr;
         let you = ctx.controller;
         let n = match expr {
+            // Judged as the spell was cast and kept as its X.
+            CountExpr::AsCast(_) => return self.x_of(ctx.source),
             CountExpr::Times(k, inner) => return k.saturating_mul(self.eval_count(inner, ctx)),
             // "for each of those cards that are still exiled".
             CountExpr::ThoseStillExiled => {
@@ -5500,6 +5533,38 @@ impl GameState {
                 .iter()
                 .enumerate()
                 .any(|(i, a)| colors[i + 1..].iter().any(|b| a.intersects(*b)));
+            return shared != cond.negated;
+        }
+        // "If the last card exiled isn't a land card" (Rally the Horde).
+        if cond.last {
+            return log
+                .moved
+                .iter()
+                .rev()
+                .find(|m| m.is(cond.verb) && (!by_you || m.owner == ctx.controller))
+                .is_some_and(|m| {
+                    cond.filter
+                        .as_ref()
+                        .is_none_or(|f| self.moved_matches(ctx, m, &self.chosen_filter(f, ctx)))
+                        != cond.negated
+                });
+        }
+        // "If two or more of those cards have the same name" (Scalpelexis).
+        if cond.shared_name {
+            let names: SmallVec<[crate::card::NameId; 4]> = log
+                .moved
+                .iter()
+                .filter(|m| m.is(cond.verb) && (!by_you || m.owner == ctx.controller))
+                .filter_map(|m| {
+                    self.characteristics_or_lki(m.new)
+                        .or_else(|| self.characteristics_or_lki(m.old))
+                        .map(|c| c.name)
+                })
+                .collect();
+            let shared = names
+                .iter()
+                .enumerate()
+                .any(|(i, a)| names[i + 1..].contains(a));
             return shared != cond.negated;
         }
         if cond.shared_type {
@@ -18377,6 +18442,11 @@ impl GameState {
             ctx.legal = vec![true];
             ctx.created = None;
             ctx.did = true;
+            // "each creature that had a +1/+1 counter put on it this way"
+            // (Fangs of Kalonia): the object this pass acts on.
+            if let Some(log) = self.this_way.as_mut() {
+                log.countered_objs.clear();
+            }
             self.apply_effects(ctx, effects, &[]);
         }
     }
@@ -20793,8 +20863,27 @@ impl GameState {
             }
             Recipient::DamagedThisWay => {
                 if let Some(log) = &self.this_way {
+                    // "Tap each creature dealt damage this way." (Aurelia's
+                    // Fury): not a planeswalker the damage also hit.
                     out.extend(
                         log.damaged
+                            .iter()
+                            .filter(|id| {
+                                self.objects
+                                    .get(**id)
+                                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                                    && self
+                                        .characteristics(**id)
+                                        .is_some_and(|c| c.types.contains(CardType::Creature))
+                            })
+                            .map(|id| Target::Object(*id)),
+                    );
+                }
+            }
+            Recipient::CounteredObjsThisWay => {
+                if let Some(log) = &self.this_way {
+                    out.extend(
+                        log.countered_objs
                             .iter()
                             .filter(|id| {
                                 self.objects
@@ -20803,6 +20892,11 @@ impl GameState {
                             })
                             .map(|id| Target::Object(*id)),
                     );
+                }
+            }
+            Recipient::PlayersDamagedThisWay => {
+                if let Some(log) = &self.this_way {
+                    out.extend(log.damaged_players.iter().map(|p| Target::Player(*p)));
                 }
             }
             Recipient::WithoutMaxSpeed => {
@@ -21007,6 +21101,85 @@ impl GameState {
                     && matches!(ab.targets.first(), Some(TargetSpec::Filtered(f))
                         if self.pool.filter(*f).types.contains(crate::card::CardType::Planeswalker)))
         })
+    }
+
+    /// `Effect::ReattachSameController`.
+    #[cold]
+    #[inline(never)]
+    fn reattach_same_controller(&mut self, ctx: &mut EffectCtx, what: Recipient, auras_on: bool) {
+        let Some(first) = self
+            .recipients(ctx, what)
+            .into_iter()
+            .find_map(|t| match t {
+                Target::Object(id) => self
+                    .objects
+                    .get(id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                    .then_some(id),
+                Target::Player(_) => None,
+            })
+        else {
+            return;
+        };
+        let is_aura = |s: &Self, id: ObjId| {
+            s.characteristics(id)
+                .is_some_and(|c| c.has_subtype(crate::card::Subtype::AURA))
+        };
+        let (host, auras): (ObjId, Vec<ObjId>) = if auras_on {
+            let auras = self
+                .battlefield
+                .iter()
+                .copied()
+                .filter(|a| self.objects[*a].attached_to == Some(first) && is_aura(self, *a))
+                .collect();
+            (first, auras)
+        } else {
+            let Some(host) = self.objects[first].attached_to.filter(|h| {
+                self.objects
+                    .get(*h)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+            }) else {
+                return;
+            };
+            if !is_aura(self, first) {
+                return;
+            }
+            (host, vec![first])
+        };
+        if auras.is_empty() {
+            return;
+        }
+        let owner = self.objects[host].controller;
+        let cands: Vec<ObjId> = self
+            .battlefield
+            .iter()
+            .copied()
+            .filter(|p| {
+                *p != host
+                    && self.objects[*p].controller == owner
+                    && !auras.contains(p)
+                    && auras.iter().all(|a| {
+                        let spec = self
+                            .pool
+                            .get(self.objects[*a].def)
+                            .enchant()
+                            .unwrap_or(TargetSpec::Creature);
+                        self.is_legal_attachment(spec, *p)
+                    })
+            })
+            .collect();
+        let to = match cands.as_slice() {
+            [] => return,
+            [one] => *one,
+            _ => {
+                let options: Vec<Choice> = cands.iter().map(|id| Choice::Sacrifice(*id)).collect();
+                let k = self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options);
+                cands[k]
+            }
+        };
+        for a in auras {
+            self.attach(a, to);
+        }
     }
 
     pub(crate) fn attach(&mut self, obj: ObjId, host: ObjId) {
@@ -23200,12 +23373,19 @@ impl GameState {
     #[cold]
     #[inline(never)]
     fn apply_repeat_while(&mut self, ctx: &mut EffectCtx, effects: &[Effect]) {
+        // What the earlier passes moved: a sentence after the process
+        // counts every pass ("Create a 1/1 red Warrior creature token for
+        // each nonland card exiled this way.", Rally the Horde; "deals 1
+        // damage to you for each card put into your hand this way",
+        // Demonlord Belzenlok).
+        let mut earlier = Vec::new();
         for pass in 0..1000 {
             if pass > 0
                 && let Some(log) = &mut self.this_way
             {
                 let granter = log.granter;
                 let searched = log.searched;
+                earlier.append(&mut log.moved);
                 *log = crate::state::ThisWayLog::default();
                 log.granter = granter;
                 log.searched = searched;
@@ -23225,6 +23405,12 @@ impl GameState {
             if asked.is_none_or(|once| once && pass > 0) || self.result.is_some() {
                 break;
             }
+        }
+        if !earlier.is_empty()
+            && let Some(log) = &mut self.this_way
+        {
+            earlier.append(&mut log.moved);
+            log.moved = earlier;
         }
     }
 
@@ -23692,7 +23878,19 @@ impl GameState {
                 for (i, t) in self.recipients(ctx, *to).into_iter().enumerate() {
                     let n = per.as_ref().map_or(n, |v| v.get(i).copied().unwrap_or(0));
                     if let Some(id) = on_battlefield(self, t) {
+                        let before = self.objects[id].counters(*kind);
                         self.add_counters(id, *kind, n);
+                        // "each creature that had a +1/+1 counter put on it
+                        // this way" (Fangs of Kalonia).
+                        if self
+                            .objects
+                            .get(id)
+                            .is_some_and(|o| o.counters(*kind) > before)
+                            && let Some(log) = self.this_way.as_mut()
+                            && !log.countered_objs.contains(&id)
+                        {
+                            log.countered_objs.push(id);
+                        }
                     } else if let Some(id) = self.suspended_target(t) {
                         // "Put two time counters on target ... suspended
                         // card."
@@ -28148,6 +28346,9 @@ impl GameState {
                         log.attached.push((obj, host));
                     }
                 }
+            }
+            Effect::ReattachSameController { what, auras_on } => {
+                self.reattach_same_controller(ctx, *what, *auras_on);
             }
             Effect::Unattach { what } => {
                 for t in self.recipients(ctx, *what) {
@@ -33194,6 +33395,8 @@ impl GameState {
                             at_least: 0,
                             shared_type: false,
                             shared_color: false,
+                            shared_name: false,
+                            last: false,
                         },
                         then: vec![Effect::CreateToken {
                             token: *token,
