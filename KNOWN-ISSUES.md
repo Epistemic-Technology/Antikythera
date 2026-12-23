@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 134 |
-| 3. The engine chooses for the player | 13 |
+| 3. The engine chooses for the player | 12 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
@@ -767,9 +767,6 @@ hand first.
   abilities). No card has such a mana ability: none of the Oracle texts in
   `data/scryfall/oracle_cards.jsonl.gz` has a Phyrexian symbol before ":
   Add", so nothing can test or meet this.
-- **A triggering spell's payment isn't steered toward a mana-spent bonus.**
-  Automatic payment doesn't prefer the mana that earns Inga and Esika's or
-  Boreal Outrider's bonus.
 
 ### Replacement and prevention
 

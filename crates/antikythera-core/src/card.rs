@@ -6680,6 +6680,9 @@ pub struct SpentUse {
     /// "If {S} was spent", "the amount of {S} spent": snow permanents
     /// first.
     pub snow: bool,
+    /// "If three or more mana from creatures was spent" (Inga and Esika,
+    /// of the spell that triggered it): creatures first.
+    pub creature: bool,
     /// Anything is read, so the cast records what was spent.
     pub record: bool,
 }

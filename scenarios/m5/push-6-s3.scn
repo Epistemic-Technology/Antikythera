@@ -256,3 +256,30 @@ scenario "Mikey & Don with Bolas's Citadel: cast for its mana cost, the Ninja ge
   assert life A 20
   assert counters "Silver-Fur Master" +1/+1 1
 }
+
+# A trigger reading the mana spent on the spell that triggered it steers
+# payment toward that mana, as the spell's own "if {S} was spent" does:
+# Boreal Outrider ("if {S} of any of that spell's colors was spent"),
+# Inga and Esika ("if three or more mana from creatures was spent").
+scenario "Boreal Outrider: payment spends the snow land's mana" {
+  battlefield A: "Boreal Outrider", "Forest", "Mountain", "Snow-Covered Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert tapped "Snow-Covered Forest"
+}
+
+scenario "Inga and Esika: payment spends the creatures' mana" {
+  battlefield A: "Inga and Esika", 3 "Forest", 3 "Llanowar Elves"
+  hand A: "Leatherback Baloth"
+  library A: "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Leatherback Baloth"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Leatherback Baloth"
+  assert hand A count 1
+  assert untapped oldest "Forest"
+  assert untapped newest "Forest"
+}

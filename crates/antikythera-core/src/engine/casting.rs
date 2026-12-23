@@ -16088,6 +16088,85 @@ impl GameState {
         }
     }
 
+    /// `want` (what `spell`'s own text asks about the mana spent to cast
+    /// it) with what the triggered abilities of `caster`'s permanents ask
+    /// about it, those that trigger on its cast: "Whenever you cast a
+    /// creature spell, if {S} of any of that spell's colors was spent to
+    /// cast it" (Boreal Outrider), "if three or more mana from creatures
+    /// was spent" (Inga and Esika). Payment then spends that mana where it
+    /// can, as a player would.
+    #[cold]
+    #[inline(never)]
+    fn watched_spent_use(
+        &self,
+        caster: PlayerId,
+        spell: ObjId,
+        mut want: crate::card::SpentUse,
+    ) -> crate::card::SpentUse {
+        use crate::card::{Condition, SpentKind, StaticCondition, TriggerSpec, Who};
+        let Some(sc) = self.characteristics(spell) else {
+            return want;
+        };
+        for id in self.permanents_of(caster) {
+            if !self.flags_of(&self.objects[id]).watches_spent() {
+                continue;
+            }
+            let Some(c) = self.characteristics(id) else {
+                continue;
+            };
+            for a in &c.abilities {
+                let AbilityDef::Triggered(t) = self.pool.ability(*a) else {
+                    continue;
+                };
+                let Some(Condition::Static(i)) = t.condition else {
+                    continue;
+                };
+                let StaticCondition::ManaSpent {
+                    kind,
+                    at_least,
+                    that: true,
+                } = *self.pool.condition(i)
+                else {
+                    continue;
+                };
+                let fits = match &t.trigger {
+                    TriggerSpec::CastsFiltered {
+                        whose: Who::You,
+                        filter,
+                        ..
+                    } => filter.matches_characteristics(&sc),
+                    TriggerSpec::CastsSpell {
+                        whose: Who::You,
+                        noncreature,
+                        instant_or_sorcery,
+                        ..
+                    } => {
+                        (!*noncreature || !sc.is_creature())
+                            && (!*instant_or_sorcery
+                                || sc.types.contains(crate::card::CardType::Instant)
+                                || sc.types.contains(crate::card::CardType::Sorcery))
+                    }
+                    _ => false,
+                };
+                if !fits {
+                    continue;
+                }
+                match kind {
+                    SpentKind::Snow | SpentKind::SnowOfItsColors => want.snow = true,
+                    SpentKind::Creature => want.creature = true,
+                    SpentKind::Color(col) => {
+                        let w = &mut want.colors[col as usize];
+                        *w = (*w).max(at_least);
+                    }
+                    SpentKind::Treasure => want.treasure = want.treasure.max(1),
+                    SpentKind::Colors => want.converge = true,
+                    SpentKind::Total | SpentKind::Colorless | SpentKind::SameColor => {}
+                }
+            }
+        }
+        want
+    }
+
     /// Pay costs for the stack object `obj`, remembering what they
     /// sacrificed or discarded for "the sacrificed creature" and "If a
     /// Saproling was sacrificed this way" as it resolves.
@@ -16621,6 +16700,31 @@ impl GameState {
             sources.retain(|e| !first.contains(e));
             first.extend_from_slice(&sources);
             sources = first;
+        }
+        if want.creature && resolve_payment(&sources, &pool, req, life).is_some() {
+            // Creatures' mana where it can pay: each other permanent's
+            // left out while the cost stays payable without it (a Forest
+            // is a less flexible source than an Elf that also makes mana
+            // of any color, so ordering alone wouldn't do).
+            let creature = |id: ObjId| {
+                self.objects
+                    .get(id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                    && self.characteristics(id).is_some_and(|c| c.is_creature())
+            };
+            let others: SmallVec<[ObjId; 8]> = sources
+                .iter()
+                .map(|(id, _)| *id)
+                .filter(|id| {
+                    pool_unit_index(*id).is_none() && act_unit(*id).is_none() && !creature(*id)
+                })
+                .collect();
+            for id in others.into_iter().rev() {
+                let fewer = without(&sources, &[id]);
+                if resolve_payment(&fewer, &pool, req, life).is_some() {
+                    sources = fewer;
+                }
+            }
         }
         if want.treasure > 0 {
             // Treasures first, so generic mana is paid with them.
@@ -17587,7 +17691,12 @@ impl GameState {
             None => (sources, None),
         };
         if def.spent.record || self.spent_watchers > 0 {
-            self.pay_recorded(spell, caster, &req, &sources, def.spent, kept_out);
+            let want = if self.spent_watchers > 0 {
+                self.watched_spent_use(caster, spell, def.spent)
+            } else {
+                def.spent
+            };
+            self.pay_recorded(spell, caster, &req, &sources, want, kept_out);
         } else {
             self.pay_from(caster, &req, &sources, kept_out);
         }
