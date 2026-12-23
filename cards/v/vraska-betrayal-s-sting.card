@@ -1,0 +1,10 @@
+card "Vraska, Betrayal's Sting" {
+  oracle_id 05d09c55-f551-4cb4-a8d2-4811dccc848d
+  cost {4}{B}{B/P}
+  type Legendary Planeswalker — Vraska
+  loyalty 6
+  compleated
+  loyalty 0: you draw 1 card and lose 1 life; proliferate
+  loyalty -2: target creature becomes Treasure artifact with ability { activated {T}, sacrifice this: add any } and loses all other card types and abilities indefinitely
+  loyalty -9: if count below 9 poison of target player, target 1 gets count equal difference 9 poison of target 1 poison counters
+}

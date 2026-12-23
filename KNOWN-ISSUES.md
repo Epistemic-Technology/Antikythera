@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 188 |
+| 2. Wrong in a specific interaction | 189 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -483,6 +483,11 @@ touch the most played cards come first.
 
 ### Copying
 
+- **A copy of an ability countered before it is copied has X of 0.** Rings
+  of Brighthearth's trigger copies the ability as it last existed on the
+  stack (CR 707.10, the card's ruling), but the X chosen for the countered
+  ability is dropped with it (`remove_from_game` clears `x_values`), so a
+  copy of an {X} ability countered first (Stifle) resolves with X = 0.
 - **Reflector Mage's ban is the definition's name, not the permanent's.**
   `Effect::BanOwnerName` records the returned permanent's definition (a
   `NameRule`), so a name an effect gave it (Witness Protection's "Legitimate
@@ -920,7 +925,8 @@ hand first.
   ...` or `spent on ...` giving mana of any color, with a cost besides {T} or
   with a count; a mana ability with a rider the planner doesn't know
   (`rest_ok`: Twitching Doll, Pyramid of the Pantheon, Redshift, Rocketeer
-  Chief, Temple of Cyclical Time); "Tap three untapped Elves you control: Add
+  Chief, Temple of Cyclical Time); "Choose a player. That player adds ..."
+  (Spectral Searchlight, Valleymaker); "Tap three untapped Elves you control: Add
   {G}{G}{G}" (Heritage Druid); a granted `activated {T}: add {G}{G}`; a
   granted mana ability with a spend restriction (Clement, the Worrywort's
   Frogs). Authors: prefer the `mana {U} or {R} only to ...` line form over

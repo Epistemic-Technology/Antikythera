@@ -1506,6 +1506,7 @@ impl Decompiler<'_> {
                 by: *by,
             },
             StaticCondition::MoreThanEach(w) => StaticCond::MoreThanEach(*w),
+            StaticCondition::APlayerMoreThanEach(w) => StaticCond::APlayerMoreThanEach(*w),
             StaticCondition::YouDefending => StaticCond::YouDefending,
             StaticCondition::TargetControllerPoison { n, at_least } => {
                 StaticCond::TargetControllerPoison {
@@ -2078,9 +2079,11 @@ impl Decompiler<'_> {
                 give: false,
             },
             CoreEffect::AddOrRemoveEachKind { to } => Effect::AddOrRemoveEachKind { to: r(*to) },
-            CoreEffect::ChosenCounterKind { kinds, to } => Effect::ChosenCounterKind {
+            CoreEffect::SacrificeInOrder { types, .. } => Effect::SacrificeInOrder(types.clone()),
+            CoreEffect::ChosenCounterKind { kinds, to, count } => Effect::ChosenCounterKind {
                 kinds: kinds.clone(),
                 to: r(*to),
+                count: *count,
             },
             CoreEffect::RandomCounterKind { kinds, to } => Effect::RandomCounterKind {
                 kinds: kinds.clone(),

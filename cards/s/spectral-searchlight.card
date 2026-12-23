@@ -1,0 +1,6 @@
+card "Spectral Searchlight" {
+  oracle_id 511b1174-8ef7-4d17-93de-01b9b81bda6a
+  cost {3}
+  type Artifact
+  activated {T}: choose player; chosen player does add any
+}

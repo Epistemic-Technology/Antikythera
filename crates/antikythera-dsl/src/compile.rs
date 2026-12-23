@@ -4371,6 +4371,7 @@ impl Compiler<'_> {
                 by: *by,
             },
             StaticCond::MoreThanEach(w) => StaticCondition::MoreThanEach(*w),
+            StaticCond::APlayerMoreThanEach(w) => StaticCondition::APlayerMoreThanEach(*w),
             StaticCond::OnlyInGraveyard(f) => {
                 let f = self.filter(f);
                 StaticCondition::And(
@@ -5141,6 +5142,7 @@ impl Compiler<'_> {
                 greatest: false,
                 total: true,
             },
+            A::TargetPoison { n, .. } => C::TargetPoison(target_index(self.tmap, *n)),
             A::TargetHandDeclared { n, exile: true, .. } | A::TargetExile(n) => {
                 C::TargetExile(target_index(self.tmap, *n))
             }
@@ -6832,6 +6834,7 @@ impl Compiler<'_> {
                             up_to: false,
                             total_power: None,
                             starting_with_you: false,
+                            distinct: false,
                         },
                     )));
                     out.push(CoreEffect::AddCounters {
@@ -6866,10 +6869,20 @@ impl Compiler<'_> {
                 count: Num::N(antikythera_core::card::REMOVE_ALL),
                 to: r(*to),
             }),
-            Effect::ChosenCounterKind { kinds, to } => {
+            Effect::ChosenCounterKind { kinds, to, count } => {
+                // "on an artifact you control": chosen as it resolves.
+                if let Recipient::ChosenOne(i) = to {
+                    let f = self.card.groups[usize::from(*i)].clone();
+                    let filter = self.filter(&f);
+                    out.push(CoreEffect::PlayerChooses {
+                        who: CoreRecipient::You,
+                        filter,
+                    });
+                }
                 out.push(CoreEffect::ChosenCounterKind {
                     kinds: kinds.clone(),
                     to: r(*to),
+                    count: *count,
                 });
             }
             Effect::RandomCounterKind { kinds, to } => {
@@ -8299,6 +8312,7 @@ impl Compiler<'_> {
                         up_to: false,
                         total_power: None,
                         starting_with_you: false,
+                        distinct: false,
                     },
                 )));
             }
@@ -8361,6 +8375,7 @@ impl Compiler<'_> {
                         up_to: *up_to,
                         total_power: *total_power,
                         starting_with_you: *by == crate::ast::ChooseBy::StartingWithYou,
+                        distinct: false,
                     },
                 )));
                 // "For each player, destroy up to one nonbasic land that
@@ -10284,6 +10299,41 @@ impl Compiler<'_> {
                     until: *until,
                 });
             }
+            // No player has a teammate (two-player and free-for-all games).
+            Effect::TeammatesCopyThis => {}
+            // "Each player sacrifices an artifact, a creature, ... of their
+            // choice." (Release): one permanent for each type, then those.
+            Effect::SacrificeOneEach(types) => {
+                let slots = types
+                    .iter()
+                    .map(|t| antikythera_core::card::ChooseSlot {
+                        filter: antikythera_core::card::ObjFilter {
+                            types: antikythera_core::card::TypeSet::of([*t]),
+                            ..antikythera_core::card::ObjFilter::default()
+                        },
+                        count: 1,
+                    })
+                    .collect();
+                out.push(CoreEffect::ChooseFor(Box::new(
+                    antikythera_core::card::ChooseFor {
+                        who: Some(CoreRecipient::EachPlayer),
+                        by_you: false,
+                        slots,
+                        among: None,
+                        up_to: false,
+                        total_power: None,
+                        starting_with_you: false,
+                        distinct: true,
+                    },
+                )));
+                out.push(CoreEffect::Sacrifice {
+                    what: CoreRecipient::ThoseObjects,
+                });
+            }
+            Effect::SacrificeInOrder(types) => out.push(CoreEffect::SacrificeInOrder {
+                who: CoreRecipient::EachPlayer,
+                types: types.clone(),
+            }),
             Effect::Proliferate { times, .. } => out.push(CoreEffect::Proliferate {
                 times: times.unwrap_or(Num::N(1)),
             }),
@@ -15848,7 +15898,9 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         | StaticCondition::YouControlOtherThanTarget { .. }
         | StaticCondition::DiedOtherThanTarget { .. }
         | StaticCondition::TargetControllerPoison { .. } => Some("a static ability has no targets"),
-        StaticCondition::OpponentHasMoreBy { .. } | StaticCondition::MoreThanEach(_) => Some(
+        StaticCondition::OpponentHasMoreBy { .. }
+        | StaticCondition::MoreThanEach(_)
+        | StaticCondition::APlayerMoreThanEach(_) => Some(
             "a comparison with each player's count is judged where it is read, not by a static ability",
         ),
         StaticCondition::DefenderMostLife | StaticCondition::YouDefending => {

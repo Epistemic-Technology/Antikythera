@@ -2515,14 +2515,17 @@ fn per_count(
             .max()
             .unwrap_or(0),
         CountExpr::UnspentMana(c) => state.unspent_mana_of(you, *c) as usize,
-        CountExpr::Devotion(colors) => work
-            .ids
-            .iter()
-            .filter(|id| {
-                state.objects[**id].zone == Zone::Battlefield && work.controller_of(**id) == you
-            })
-            .map(|id| state.mana_cost_of(&state.objects[*id]).devotion(*colors) as usize)
-            .sum(),
+        CountExpr::Devotion(colors) => {
+            work.ids
+                .iter()
+                .filter(|id| {
+                    state.objects[**id].zone == Zone::Battlefield
+                        && work.controller_of(**id) == you
+                })
+                .map(|id| state.mana_cost_of(&state.objects[*id]).devotion(*colors) as usize)
+                .sum::<usize>()
+                + state.devotion_bonus(you, |id| work.controller_of(id)) as usize
+        }
         // From the characteristics worked out so far (colors, types and
         // creature types are set before power and toughness, CR 613.4).
         CountExpr::ColorsAmong(f)
@@ -2765,6 +2768,7 @@ fn per_count(
         | CountExpr::RevealedSymbols(_)
         | CountExpr::TargetHand(_)
         | CountExpr::TargetExile(_)
+        | CountExpr::TargetPoison(_)
         | CountExpr::GreatestToughness(_)
         | CountExpr::GreatestPowerOrToughness(_)
         | CountExpr::TargetLibrary(_)

@@ -1,0 +1,7 @@
+card "Loxodon Peacekeeper" {
+  oracle_id 89390fc2-17af-4754-bb1c-7af905d4a2a8
+  cost {1}{W}
+  type Creature — Elephant Soldier
+  pt 4/4
+  triggered at beginning of your upkeep: player with lowest life gains control of this
+}

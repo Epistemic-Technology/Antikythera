@@ -1,0 +1,16 @@
+card "Catch // Release" {
+  oracle_id a7df5dc0-2564-4288-bc53-59affd896f79
+  layout split
+  face "Catch" {
+    cost {1}{U}{R}
+    type Sorcery
+    keywords fuse
+    spell: gain control of target permanent until end of turn; untap target 1; target 1 gains haste until end of turn
+  }
+  face "Release" {
+    cost {4}{R}{W}
+    type Sorcery
+    keywords fuse
+    spell: each player sacrifices one each artifact, creature, enchantment, land, planeswalker
+  }
+}

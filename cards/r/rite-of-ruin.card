@@ -1,0 +1,6 @@
+card "Rite of Ruin" {
+  oracle_id d0dd0586-d89e-40e9-863d-9c390bee117a
+  cost {5}{R}{R}
+  type Sorcery
+  spell: each player sacrifices in chosen order artifact, creature, land
+}

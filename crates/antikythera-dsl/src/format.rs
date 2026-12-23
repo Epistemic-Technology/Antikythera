@@ -851,6 +851,12 @@ impl Fmt {
                     antikythera_core::card::PlayerTest::LifeExactly(n) => {
                         format!("{who} with life exactly {n}")
                     }
+                    antikythera_core::card::PlayerTest::MostHand => {
+                        "player with most cards in hand".to_string()
+                    }
+                    antikythera_core::card::PlayerTest::LowestLife => {
+                        "player with lowest life".to_string()
+                    }
                     antikythera_core::card::PlayerTest::DidntDiscard(i) => {
                         let f = self.groups.get(usize::from(i)).cloned().unwrap_or_default();
                         format!("{who} who didn't discard {} card this way", filter(&f))
@@ -1628,6 +1634,23 @@ impl Fmt {
                 };
                 format!("{} {v} {} life", self.recipient(*who, t), num(*amount))
             }
+            Effect::TeammatesCopyThis => "each teammate creates token copy of this".to_string(),
+            Effect::SacrificeOneEach(types) => format!(
+                "each player sacrifices one each {}",
+                types
+                    .iter()
+                    .map(|t| format!("{t:?}").to_lowercase())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            Effect::SacrificeInOrder(types) => format!(
+                "each player sacrifices in chosen order {}",
+                types
+                    .iter()
+                    .map(|t| format!("{t:?}").to_lowercase())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
             Effect::Proliferate { times, again } => match times {
                 Some(Num::N(2)) if *again => "proliferate twice again".to_string(),
                 Some(Num::N(2)) => "proliferate twice".to_string(),
@@ -2234,7 +2257,8 @@ impl Fmt {
                     | AmongWords::ThoseAll
                     | AmongWords::Those
                     | AmongWords::TheExiled
-                    | AmongWords::ThisWay => {
+                    | AmongWords::ThisWay
+                    | AmongWords::NonlandThisWay => {
                         match count {
                             Some(n) => {
                                 let _ = write!(s, "up to {n} ");
@@ -2253,6 +2277,7 @@ impl Fmt {
                             AmongWords::Them | AmongWords::ThemAll => "them",
                             AmongWords::Those | AmongWords::ThoseAll => "those cards",
                             AmongWords::ThisWay => "cards exiled this way",
+                            AmongWords::NonlandThisWay => "nonland cards exiled this way",
                             _ => "exiled cards",
                         });
                     }
@@ -3662,7 +3687,17 @@ impl Fmt {
             Effect::TriggerAgainWhileTapped { to } => {
                 format!("trigger again while tapped {}", self.recipient(*to, t))
             }
-            Effect::ChosenCounterKind { kinds, to } => format!(
+            Effect::ChosenCounterKind { kinds, to, count } if *count != Num::N(1) => format!(
+                "put either {} {} counters on {}",
+                num(*count),
+                kinds
+                    .iter()
+                    .map(|k| k.name())
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                self.recipient(*to, t)
+            ),
+            Effect::ChosenCounterKind { kinds, to, .. } => format!(
                 "put choice {} counter on {}",
                 kinds
                     .iter()
@@ -6484,7 +6519,9 @@ impl Fmt {
                 // `becomes Treasure artifact with ability { ... } and loses
                 // all other abilities` (Kitesail Larcenist).
                 let loses_other = *loses_abilities && ability.is_some();
-                if loses_other {
+                if loses_other && *types_only && !*in_addition {
+                    words.push("and loses all other card types and abilities".to_string());
+                } else if loses_other {
                     words.push("and loses all other abilities".to_string());
                 }
                 if every {
@@ -6500,9 +6537,9 @@ impl Fmt {
                 if *in_addition {
                     words.push("in addition".to_string());
                 }
-                if *types_only && colors.is_empty() {
+                if *in_addition && *types_only && colors.is_empty() {
                     words.push("creature types".to_string());
-                } else if *types_only {
+                } else if *in_addition && *types_only {
                     words.push("types".to_string());
                 }
                 if *indefinite {
@@ -6978,7 +7015,17 @@ impl Fmt {
             }
             Effect::IfCondition(c, inner, also) => format!(
                 "if {}, {}{}",
-                static_cond(c),
+                {
+                    // `if count below 9 poison of target player, target 1
+                    // ...`: the condition declares the target.
+                    if let StaticCond::CountBelow(e, _) | StaticCond::CountAtLeast(e, _) = c
+                        && let crate::ast::CountExpr::TargetPoison { n, declared: true } = **e
+                        && let Some(m) = self.mentioned.get_mut(n)
+                    {
+                        *m = true;
+                    }
+                    static_cond(c)
+                },
                 if *also == crate::ast::IfWording::Also {
                     "also "
                 } else {
@@ -8953,6 +9000,8 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         ),
         CountExpr::TargetHand(n) => format!("hand of target {}", n + 1),
         CountExpr::TargetExile(n) => format!("exile of target {}", n + 1),
+        CountExpr::TargetPoison { declared: true, .. } => "poison of target player".to_string(),
+        CountExpr::TargetPoison { n, .. } => format!("poison of target {}", n + 1),
         CountExpr::TargetHandTheir(n) => format!("their hand of target {}", n + 1),
         CountExpr::GreatestToughness(f) => format!("greatest toughness {}", filter(f)),
         CountExpr::GreatestPowerOrToughness(f) => {
@@ -11447,6 +11496,7 @@ pub fn activates_words(whose: Who, kind: antikythera_core::card::ActivationKind)
         K::TargetsCreatureOrPlayer => "an ability that targets a creature or player",
         K::ExhaustNonMana => "an exhaust ability that isn't a mana ability",
         K::NonMana => "an ability that isn't a mana ability",
+        K::NonManaIf => "an ability, if it isn't a mana ability",
         K::NonManaOf(mask) => {
             use antikythera_core::card as c;
             let mut names = Vec::new();
@@ -13894,6 +13944,7 @@ fn static_cond(c: &StaticCond) -> String {
                 format!("opponent has {by} more cards in hand")
             }
         },
+        StaticCond::APlayerMoreThanEach(w) => a_player_more_than_each(*w),
         StaticCond::MoreThanEach(w) => match w {
             antikythera_core::card::MoreWhat::Creatures => {
                 "you control more creatures than each other player"
@@ -17247,6 +17298,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::CantGetPoison => "you can't get poison counters".to_string(),
                 K::LethalByPower => "lethal damage by power".to_string(),
                 K::GetCountersPlusOne => "you get counters plus one".to_string(),
+                K::DevotionPlusOne => "your devotion plus one".to_string(),
                 K::EnergyPlusOne => "you get energy plus one".to_string(),
                 K::OpponentsVentureOnce => {
                     "opponents can't venture more than once each turn".to_string()
@@ -18035,6 +18087,18 @@ fn half_bounce(act: antikythera_core::card::ChooseAct, count: Num) -> Option<boo
     })
 }
 
+/// The DSL words of `StaticCond::APlayerMoreThanEach`, which are its Oracle
+/// words too.
+pub(crate) fn a_player_more_than_each(what: antikythera_core::card::MoreWhat) -> String {
+    use antikythera_core::card::MoreWhat;
+    match what {
+        MoreWhat::Creatures => "a player controls more creatures than each other player",
+        MoreWhat::Life => "a player has more life than each other player",
+        MoreWhat::CardsInHand => "a player has more cards in hand than each other player",
+    }
+    .to_string()
+}
+
 /// The DSL words of `StaticCond::ThatCompared`, which are its Oracle words
 /// too.
 pub(crate) fn that_compared(what: antikythera_core::card::MoreWhat, you_more: bool) -> String {
@@ -18044,6 +18108,9 @@ pub(crate) fn that_compared(what: antikythera_core::card::MoreWhat, you_more: bo
         (MoreWhat::Life, false) => {
             "that player or that planeswalker's controller has more life than you"
         }
+        // "Choose an opponent. If that player has more cards in hand than
+        // you" (Slithermuse).
+        (MoreWhat::CardsInHand, false) => "that player has more cards in hand than you",
         _ => unreachable!("no wording for {what:?} compared that way"),
     }
     .to_string()

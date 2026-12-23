@@ -357,6 +357,10 @@ pub enum AmongWords {
     /// `from among cards exiled this way`: "from among cards exiled this
     /// way" (Hellcarver Demon).
     ThisWay,
+    /// `from among nonland cards exiled this way`: "from among the
+    /// nonland cards exiled this way" (Etali, Primal Conqueror, after each
+    /// player exiled until a nonland card); wording only.
+    NonlandThisWay,
     /// `a spell from among exiled cards`: "a spell from among the exiled
     /// cards" (Portent of Calamity): one of the cards exiled.
     AExiled,
@@ -377,6 +381,7 @@ impl AmongWords {
                 | Self::Those
                 | Self::TheExiled
                 | Self::ThisWay
+                | Self::NonlandThisWay
                 | Self::AExiled
                 | Self::YourGraveyard
         )
@@ -1519,6 +1524,14 @@ pub enum CountExpr {
     /// `exile of target 1`: "the number of cards that player owns in
     /// exile", the `n`th target player's.
     TargetExile(usize),
+    /// `poison of target 1`: the poison counters of that target player;
+    /// `poison of target player` declares the target ("If target player
+    /// has fewer than nine poison counters", after `count below 9`,
+    /// Vraska, Betrayal's Sting).
+    TargetPoison {
+        n: usize,
+        declared: bool,
+    },
     /// `different mana values among nonland permanent you control`: "for
     /// each different mana value among nonland permanents you control";
     /// `different mana values among graveyard [nonland card]`: "... among
@@ -6140,6 +6153,9 @@ pub enum StaticCond {
     /// the Fae); `you have more life than each other player`, `you have
     /// more cards in hand than each other player`.
     MoreThanEach(antikythera_core::card::MoreWhat),
+    /// `a player has more cards in hand than each other player` (Sokenzan
+    /// Renegade).
+    APlayerMoreThanEach(antikythera_core::card::MoreWhat),
     /// `this is only creature card in your graveyard`: "this card is the
     /// only creature card in your graveyard" (Nether Spirit, a trigger
     /// that works from the graveyard): exactly one such card there, and
@@ -9620,9 +9636,14 @@ pub enum Effect {
     /// of them, put your choice of a reach counter, a vigilance counter,
     /// or a trample counter on it." (Invoke the Ancients); on `it`, "Put
     /// your choice of ... on it." (Vivien, Monsters' Advocate).
+    /// `put either count that many counters on target 1 +1/+1, charge
+    /// counters on 1 chosen artifact you control`: "If that artifact had
+    /// counters on it, put that many +1/+1 counters or charge counters on
+    /// an artifact you control." (Dismantle): `count` of the chosen kind.
     ChosenCounterKind {
         kinds: Vec<CounterKind>,
         to: Recipient,
+        count: Num,
     },
     RandomCounterKind {
         kinds: Vec<CounterKind>,
@@ -11708,6 +11729,23 @@ pub enum Effect {
     /// do, ..." (Conduit of Worlds): the spell the effect casts as it
     /// finishes is the last (`CoreEffect::OneMoreSpell`, wording only).
     NoAdditionalSpells,
+    /// `each teammate creates token copy of this`: "each of your teammates
+    /// creates a token that's a copy of this enchantment" (Imperial Mask;
+    /// CR 810.1): the engine plays no team games, so no player has a
+    /// teammate and it compiles to nothing.
+    TeammatesCopyThis,
+    /// `each player sacrifices in chosen order artifact, creature, land`:
+    /// "Choose an order for artifacts, creatures, and lands. Each player
+    /// sacrifices one permanent of their choice of the first type,
+    /// sacrifices two of their choice of the second type, then sacrifices
+    /// three of their choice of the third type." (Rite of Ruin).
+    SacrificeInOrder(Vec<antikythera_core::card::CardType>),
+    /// `each player sacrifices one each artifact, creature, enchantment,
+    /// land, planeswalker`: "Each player sacrifices an artifact, a
+    /// creature, an enchantment, a land, and a planeswalker of their
+    /// choice." (Release): a different permanent for each type, as many
+    /// as can be.
+    SacrificeOneEach(Vec<antikythera_core::card::CardType>),
     /// `proliferate` (CR 701.27); `proliferate X times`: "Proliferate X
     /// times." (`count where ...` for X).
     Proliferate {

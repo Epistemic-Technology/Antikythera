@@ -1463,7 +1463,8 @@ impl GameState {
         self.permanents_of(you)
             .filter(|id| self.characteristics(*id).is_some())
             .map(|id| self.mana_cost_of(&self.objects[id]).devotion(colors))
-            .sum()
+            .sum::<u32>()
+            + self.devotion_bonus(you, |id| self.objects[id].controller)
     }
 
     /// A count the source's own definition doesn't have, outside a
@@ -2235,6 +2236,12 @@ impl GameState {
                         u32::try_from(self.player(h.controller).hand.len()).unwrap_or(0)
                     });
             }
+            CountExpr::ChosenHand { .. } if ctx.chosen.player().is_some() => {
+                return ctx
+                    .chosen
+                    .player()
+                    .map_or(0, |p| u32::try_from(self.player(p).hand.len()).unwrap_or(0));
+            }
             CountExpr::ChosenHand { .. } => {
                 let chosen = match self.objects.get(ctx.source) {
                     Some(o) => o.chosen,
@@ -2805,6 +2812,10 @@ impl GameState {
             }
             CountExpr::TargetHand(n) => match ctx.targets.get(*n) {
                 Some(Target::Player(p)) => self.player(*p).hand.len(),
+                _ => 0,
+            },
+            CountExpr::TargetPoison(n) => match ctx.targets.get(*n) {
+                Some(Target::Player(p)) => return self.player(*p).poison,
                 _ => 0,
             },
             CountExpr::TargetExile(n) => match ctx.targets.get(*n) {
@@ -4272,6 +4283,25 @@ impl GameState {
                 })
                 .collect();
             let mut picked: Vec<ObjId> = Vec::new();
+            // "a different permanent for each slot, as many as can be"
+            // (`ChooseFor::distinct`): the permanents each slot unit may
+            // take, for the matchings below.
+            let units: Vec<Vec<ObjId>> = if spec.distinct {
+                spec.slots
+                    .iter()
+                    .flat_map(|s| {
+                        let fit: Vec<ObjId> = pool
+                            .iter()
+                            .copied()
+                            .filter(|id| fits(self, &s.filter, *id))
+                            .collect();
+                        std::iter::repeat_n(fit, usize::from(s.count))
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            let mut unit_base = 0usize;
             // "with total power 4 or less": the power chosen so far.
             let mut total = 0i32;
             let power =
@@ -4282,7 +4312,21 @@ impl GameState {
                     .copied()
                     .filter(|id| fits(self, &slot.filter, *id))
                     .collect();
-                for _ in 0..slot.count {
+                let base = unit_base;
+                unit_base += usize::from(slot.count);
+                for n in 0..usize::from(slot.count) {
+                    if spec.distinct {
+                        cands.retain(|c| !picked.contains(c));
+                        // Only a choice that leaves the rest as fillable
+                        // as they can be.
+                        let u = base + n;
+                        let best = max_matching(&units[u..], &picked);
+                        cands.retain(|c| {
+                            let mut without = picked.clone();
+                            without.push(*c);
+                            1 + max_matching(&units[u + 1..], &without) == best
+                        });
+                    }
                     if cands.is_empty() {
                         break;
                     }
@@ -5400,10 +5444,22 @@ impl GameState {
                 .is_some_and(|p| self.tallied(crate::card::TurnEvent::LifeLost, p) > 0),
             // "if any of those cards remain exiled" (Glimpse the
             // Impossible): the delayed ability's remembered group.
+            // "If target player has fewer than nine poison counters"
+            // (Vraska, Betrayal's Sting): the resolution's target.
             crate::card::StaticCondition::CountAtLeast(e, n)
-                if *e == crate::card::CountExpr::ThoseStillExiled =>
+                if *e == crate::card::CountExpr::ThoseStillExiled
+                    || matches!(*e, crate::card::CountExpr::TargetPoison(_)) =>
             {
                 self.eval_count(&e, ctx) >= n
+            }
+            crate::card::StaticCondition::Not(inner)
+                if matches!(&*inner, crate::card::StaticCondition::CountAtLeast(e, _)
+                    if matches!(**e, crate::card::CountExpr::TargetPoison(_))) =>
+            {
+                let crate::card::StaticCondition::CountAtLeast(e, n) = *inner else {
+                    unreachable!()
+                };
+                self.eval_count(&e, ctx) < n
             }
             // "If X is 10 or more": the resolution's X (CR 107.3).
             crate::card::StaticCondition::XIs { n, at_least } => {
@@ -5499,6 +5555,12 @@ impl GameState {
                         Target::Object(_) => None,
                     })
                     .or(ctx.trigger_player);
+                self.condition_about(&c, ctx.controller, ctx.source, ctx.trigger_obj, that)
+            }
+            // "Choose an opponent. If that player has more cards in hand
+            // than you" (Slithermuse): the player chosen as it resolves.
+            crate::card::StaticCondition::ThatCompared { .. } if ctx.chosen.player().is_some() => {
+                let that = ctx.chosen.player();
                 self.condition_about(&c, ctx.controller, ctx.source, ctx.trigger_obj, that)
             }
             crate::card::StaticCondition::ThatCompared { .. } if ctx.trigger_player.is_none() => {
@@ -17720,6 +17782,26 @@ impl GameState {
         })
     }
 
+    /// "They resolve even if that ability is countered." (Rings of
+    /// Brighthearth, CR 707.10): a trigger that copies a countered ability
+    /// reads it as it last existed on the stack (`copy_spell_object_with`).
+    fn remember_countered_ability(&mut self, id: ObjId) {
+        if let Some(characteristics) = self.characteristics(id) {
+            let object = self.objects[id].clone();
+            self.lki.insert(
+                id,
+                crate::state::LastKnown {
+                    object,
+                    characteristics,
+                    moved_to: None,
+                    attacking: false,
+                    blocking: false,
+                    attached: SmallVec::new(),
+                },
+            );
+        }
+    }
+
     pub(super) fn counter_spell(
         &mut self,
         id: ObjId,
@@ -17739,10 +17821,9 @@ impl GameState {
         }
         // CR 701.5a: a countered ability is removed from the stack.
         if o.kind == ObjKind::Ability {
-            self.emit(Event::Countered {
-                spell: id,
-                def: o.def,
-            });
+            let def = o.def;
+            self.remember_countered_ability(id);
+            self.emit(Event::Countered { spell: id, def });
             self.remove_from_game(id);
             return;
         }
@@ -18887,6 +18968,18 @@ impl GameState {
     #[inline(never)]
     fn copy_ability_object(&mut self, of: ObjId, controller: PlayerId, new_targets: bool) -> ObjId {
         let orig = self.objects[of].clone();
+        self.copy_ability_from(orig, of, controller, new_targets)
+    }
+
+    /// `copy_ability_object` of `orig`, the ability `of` as it is or as it
+    /// last existed on the stack.
+    fn copy_ability_from(
+        &mut self,
+        orig: crate::state::GameObject,
+        of: ObjId,
+        controller: PlayerId,
+        new_targets: bool,
+    ) -> ObjId {
         let timestamp = self.tick();
         let copy = self.objects.insert(crate::state::GameObject {
             controller,
@@ -19189,6 +19282,18 @@ impl GameState {
             None => match self.lki.get(&of) {
                 Some(l) if l.object.zone == Zone::Stack && l.object.kind == ObjKind::Card => {
                     l.object.clone()
+                }
+                // A countered ability (`counter_spell`): copied as it last
+                // existed on the stack.
+                Some(l) if l.object.zone == Zone::Stack && l.object.kind == ObjKind::Ability => {
+                    let orig = l.object.clone();
+                    if orig.ability.is_some_and(|sa| {
+                        matches!(self.pool.ability(sa.ability),
+                            crate::card::AbilityDef::Activated(ab) if ab.cost.uncopyable)
+                    }) {
+                        return None;
+                    }
+                    return Some(self.copy_ability_from(orig, of, controller, new_targets));
                 }
                 _ => return None,
             },
@@ -20787,6 +20892,14 @@ impl GameState {
                 }
             }
             // "the chosen player": the source's choice, as it last existed.
+            // "Choose a player. That player adds ..." (Spectral
+            // Searchlight): the player chosen as this resolves, else the
+            // source's.
+            Recipient::ChosenPlayer if ctx.chosen.player().is_some() => {
+                if let Some(p) = ctx.chosen.player() {
+                    out.push(Target::Player(p));
+                }
+            }
             Recipient::ChosenPlayer => {
                 let chosen = match self.objects.get(ctx.source) {
                     Some(o) => o.chosen,
@@ -21154,6 +21267,15 @@ impl GameState {
                         }
                         crate::card::PlayerTest::LifeExactly(n) => {
                             self.player(q).life == i32::from(n)
+                        }
+                        crate::card::PlayerTest::MostHand => {
+                            let mine = self.player(q).hand.len();
+                            self.players_in_game()
+                                .all(|p| p == q || self.player(p).hand.len() < mine)
+                        }
+                        crate::card::PlayerTest::LowestLife => {
+                            let mine = self.player(q).life;
+                            self.players_in_game().all(|p| self.player(p).life >= mine)
                         }
                         crate::card::PlayerTest::DidntDiscard(f) => {
                             let filter = self.pool.filter(f);
@@ -24640,13 +24762,20 @@ impl GameState {
                 }
             }
             // Invoke the Ancients: one choice for each permanent.
-            Effect::ChosenCounterKind { kinds, to } => {
+            Effect::ChosenCounterKind { kinds, to, count } => {
+                let n = self.eval_num(*count, ctx);
                 let def = self
                     .objects
                     .get(ctx.source)
                     .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
                     .map(|o| o.def);
-                for t in self.recipients(ctx, *to) {
+                // None, and nothing chosen, with no counters to put.
+                let to = if n == 0 {
+                    SmallVec::new()
+                } else {
+                    self.recipients(ctx, *to)
+                };
+                for t in to {
                     let Some(id) = on_battlefield(self, t) else {
                         continue;
                     };
@@ -24663,7 +24792,7 @@ impl GameState {
                         _ => 0,
                     };
                     if let Some(k) = kinds.get(i) {
-                        self.add_counters(id, *k, 1);
+                        self.add_counters(id, *k, n);
                     }
                 }
             }
@@ -27689,6 +27818,57 @@ impl GameState {
                             self.move_object(id, Zone::Exile, false);
                         }
                     }
+                }
+            }
+            Effect::SacrificeInOrder { who, types } => {
+                // Every order of the types (3! = 6 for Rite of Ruin).
+                let mut orders: Vec<Vec<usize>> = vec![Vec::new()];
+                for _ in 0..types.len() {
+                    let mut next = Vec::new();
+                    for o in &orders {
+                        for i in (0..types.len()).filter(|i| !o.contains(i)) {
+                            let mut o = o.clone();
+                            o.push(i);
+                            next.push(o);
+                        }
+                    }
+                    orders = next;
+                }
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+                    .map(|o| o.def);
+                let pick = match def {
+                    Some(def) if orders.len() > 1 => self.choose_mid_labeled(
+                        ctx.controller,
+                        DecisionKind::ChooseOption { def },
+                        (0..orders.len()).map(Choice::Mode).collect(),
+                        orders
+                            .iter()
+                            .map(|o| {
+                                o.iter()
+                                    .map(|i| format!("{:?}s", types[*i]).to_lowercase())
+                                    .collect::<Vec<_>>()
+                                    .join(", ")
+                            })
+                            .collect(),
+                    ),
+                    _ => 0,
+                };
+                let Some(order) = orders.get(pick) else {
+                    return;
+                };
+                for (k, i) in order.iter().enumerate() {
+                    let sacrifice = Effect::SacrificeChosen {
+                        who: *who,
+                        filter: crate::card::ObjFilter {
+                            types: crate::card::TypeSet::of([types[*i]]),
+                            ..crate::card::ObjFilter::default()
+                        },
+                        count: crate::card::Num::N(u32::try_from(k + 1).unwrap_or(u32::MAX)),
+                    };
+                    self.apply_effect_now(ctx, &sacrifice);
                 }
             }
             Effect::SacrificeChosen { who, filter, count }
@@ -33081,6 +33261,32 @@ impl GameState {
                 let Some(&first) = players.first() else {
                     return;
                 };
+                // "If two or more players are tied for lowest life total,
+                // you choose one of them, and that player gains control"
+                // (Loxodon Peacekeeper).
+                let first = if !*to_owners
+                    && players.len() > 1
+                    && matches!(
+                        to,
+                        Recipient::PlayersWhere {
+                            test: crate::card::PlayerTest::LowestLife,
+                            ..
+                        }
+                    ) {
+                    let def = self.source_def(ctx);
+                    let options: Vec<Choice> = players
+                        .iter()
+                        .map(|q| Choice::Target(Target::Player(*q)))
+                        .collect();
+                    let k = self.choose_mid(
+                        ctx.controller,
+                        DecisionKind::ChooseOption { def },
+                        options,
+                    );
+                    players.get(k).copied().unwrap_or(first)
+                } else {
+                    first
+                };
                 let mut given = false;
                 let mut gained: Vec<ObjId> = Vec::new();
                 for t in self.recipients(ctx, *of) {
@@ -37927,4 +38133,49 @@ fn mv_fits(f: &crate::card::ObjFilter, mv: u32) -> bool {
         && f.status.stat_span.is_none_or(|(stat, lo, hi)| {
             stat != crate::card::Stat::ManaValue || (u32::from(lo)..=u32::from(hi)).contains(&mv)
         })
+}
+
+/// The most slots of `units` (each the permanents it may take) filled with
+/// different permanents, none of `taken` (Kuhn's augmenting paths; a few
+/// slots, so cheap).
+fn max_matching(units: &[Vec<ObjId>], taken: &[ObjId]) -> usize {
+    fn augment(
+        u: usize,
+        units: &[Vec<ObjId>],
+        taken: &[ObjId],
+        seen: &mut Vec<ObjId>,
+        owner: &mut Vec<(ObjId, usize)>,
+    ) -> bool {
+        for id in &units[u] {
+            if taken.contains(id) || seen.contains(id) {
+                continue;
+            }
+            seen.push(*id);
+            let held = owner.iter().position(|(o, _)| o == id);
+            let free = match held {
+                None => true,
+                Some(k) => {
+                    let v = owner[k].1;
+                    augment(v, units, taken, seen, owner)
+                }
+            };
+            if free {
+                match owner.iter().position(|(o, _)| o == id) {
+                    Some(k) => owner[k].1 = u,
+                    None => owner.push((*id, u)),
+                }
+                return true;
+            }
+        }
+        false
+    }
+    let mut owner: Vec<(ObjId, usize)> = Vec::new();
+    let mut n = 0;
+    for u in 0..units.len() {
+        let mut seen = Vec::new();
+        if augment(u, units, taken, &mut seen, &mut owner) {
+            n += 1;
+        }
+    }
+    n
 }

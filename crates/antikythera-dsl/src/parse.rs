@@ -4714,6 +4714,12 @@ impl P {
             }
             // "If you would get one or more {E}, you get that many plus one
             // {E} instead." (Izzet Generatorium).
+            // "Your devotion to each color and each combination of colors
+            // is increased by one." (Altar of the Pantheon).
+            "your" if self.at_words(&["your", "devotion", "plus", "one"]) => {
+                self.pos += 4;
+                self.player_static(antikythera_core::card::PlayerStaticKind::DevotionPlusOne)
+            }
             "you" if self.at_words(&["you", "get", "energy", "plus", "one"]) => {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::EnergyPlusOne)
@@ -9645,6 +9651,21 @@ impl P {
             });
         }
         if self.eat_words(&[
+            "a", "player", "has", "more", "cards", "in", "hand", "than", "each", "other", "player",
+        ]) {
+            return Ok(StaticCond::APlayerMoreThanEach(
+                antikythera_core::card::MoreWhat::CardsInHand,
+            ));
+        }
+        if self.eat_words(&[
+            "that", "player", "has", "more", "cards", "in", "hand", "than", "you",
+        ]) {
+            return Ok(StaticCond::ThatCompared {
+                what: antikythera_core::card::MoreWhat::CardsInHand,
+                you_more: false,
+            });
+        }
+        if self.eat_words(&[
             "that",
             "player",
             "or",
@@ -12444,6 +12465,8 @@ impl P {
                 AmongWords::Those
             } else if self.eat_words(&["cards", "exiled", "this", "way"]) {
                 AmongWords::ThisWay
+            } else if self.eat_words(&["nonland", "cards", "exiled", "this", "way"]) {
+                AmongWords::NonlandThisWay
             } else {
                 self.expect_words(&["exiled", "cards"])?;
                 AmongWords::TheExiled
@@ -13550,6 +13573,19 @@ impl P {
         }
         // `partner of target 1 gets ...` (Joint Assault).
         if self.at_words(&["partner", "of", "target"]) {
+            return true;
+        }
+        // `chosen player does ...`: "That player adds ..." after "Choose
+        // a player." (Spectral Searchlight).
+        if self.at_words(&["chosen", "player", "does"]) {
+            return true;
+        }
+        // `player with lowest life gains control of this` (Loxodon
+        // Peacekeeper), `player with most cards in hand ...` (Sokenzan
+        // Renegade).
+        if self.at_words(&["player", "with", "lowest", "life"])
+            || self.at_words(&["player", "with", "most", "cards"])
+        {
             return true;
         }
         if w == "attached"
@@ -15467,7 +15503,112 @@ impl P {
             }
             self.expect_words(&["counter", "on"])?;
             let to = self.recipient()?;
-            return Ok(Effect::ChosenCounterKind { kinds, to });
+            return Ok(Effect::ChosenCounterKind {
+                kinds,
+                to,
+                count: Num::N(1),
+            });
+        }
+        // `each player sacrifices in chosen order artifact, creature, land`
+        // (Rite of Ruin).
+        let one_each = self.eat_words(&["each", "player", "sacrifices", "one", "each"]);
+        if one_each || self.eat_words(&["each", "player", "sacrifices", "in", "chosen", "order"]) {
+            use antikythera_core::card::CardType;
+            let mut types = Vec::new();
+            loop {
+                let t = match self.word()?.as_str() {
+                    "artifact" => CardType::Artifact,
+                    "creature" => CardType::Creature,
+                    "land" => CardType::Land,
+                    "enchantment" => CardType::Enchantment,
+                    "planeswalker" => CardType::Planeswalker,
+                    _ => return self.fail("a permanent card type"),
+                };
+                if types.contains(&t) {
+                    return self.fail("each type once");
+                }
+                types.push(t);
+                if self.peek() == Some(&Tok::Comma) {
+                    self.pos += 1;
+                } else {
+                    break;
+                }
+            }
+            if !(2..=5).contains(&types.len()) {
+                return self.fail("two to five types");
+            }
+            if one_each {
+                return Ok(Effect::SacrificeOneEach(types));
+            }
+            return Ok(Effect::SacrificeInOrder(types));
+        }
+        // `each teammate creates token copy of this` (Imperial Mask).
+        if self.eat_words(&["each", "teammate", "creates", "token", "copy", "of", "this"]) {
+            return Ok(Effect::TeammatesCopyThis);
+        }
+        // `put either count that many counters on target 1 +1/+1, charge
+        // counters on 1 chosen artifact you control` (Dismantle).
+        if self.eat_words(&["put", "either"]) {
+            let count = self.num()?;
+            let mut kinds = Vec::new();
+            loop {
+                let k = if let Some(Tok::Pt {
+                    power,
+                    toughness,
+                    signed: true,
+                }) = self.peek().cloned()
+                {
+                    self.pos += 1;
+                    match CounterKind::from_pt(power, toughness) {
+                        Some(k) => k,
+                        None => return self.fail("unknown counter kind"),
+                    }
+                } else {
+                    let mut words = Vec::new();
+                    while let Some(Tok::Word(w)) = self.peek().cloned() {
+                        if w == "counters" {
+                            break;
+                        }
+                        words.push(w);
+                        self.pos += 1;
+                    }
+                    let name = words.join(" ");
+                    match CounterKind::by_name(&name) {
+                        Some(k) => k,
+                        None => return self.fail(format!("unknown counter kind `{name}`")),
+                    }
+                };
+                kinds.push(k);
+                if self.peek() == Some(&Tok::Comma) {
+                    self.pos += 1;
+                } else {
+                    break;
+                }
+            }
+            if kinds.len() != 2 {
+                return self.fail("`put either` takes two kinds");
+            }
+            self.expect_words(&["counters", "on"])?;
+            // `on 1 chosen artifact you control`: one chosen as it resolves.
+            let to = if matches!(self.peek(), Some(Tok::Num(1)))
+                && self.word_at(1).as_deref() == Some("chosen")
+            {
+                self.pos += 2;
+                let f = self.filter()?;
+                let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
+                    i
+                } else {
+                    self.groups.push(f);
+                    self.groups.len() - 1
+                };
+                let Ok(i) = u16::try_from(i) else {
+                    return self.fail("too many groups");
+                };
+                Recipient::ChosenOne(i)
+            } else {
+                self.recipient()?
+            };
+            return Ok(Effect::ChosenCounterKind { kinds, to, count });
         }
         // `add or remove counter of each kind on target permanent` (Quarry
         // Hauler).
@@ -19809,6 +19950,24 @@ impl P {
                     who: subject,
                 })
             }
+            // `that player gets that much poison counters`: "they get that
+            // many poison counters" (Etali, Primal Sickness); `gets count
+            // ... poison counters`: "a number of poison counters equal to
+            // ..." (Vraska, Betrayal's Sting).
+            "get" | "gets"
+                if (self.at_words(&["that", "much", "poison"])
+                    || (self.at_word("count") && self.poison_ahead())) =>
+            {
+                let count = self.num()?;
+                self.expect_word("poison")?;
+                if !(self.eat_word("counters") || self.eat_word("counter")) {
+                    return self.unexpected("`counters`");
+                }
+                Ok(Effect::AddPoison {
+                    count,
+                    who: subject,
+                })
+            }
             "get" | "gets"
                 if matches!(self.peek(), Some(Tok::Num(_)))
                     && matches!(self.word_at(1).as_deref(), Some("poison")) =>
@@ -20333,9 +20492,25 @@ impl P {
                 // \"...\" and lose all other abilities" (Kitesail
                 // Larcenist): every ability but the quoted one goes (layer
                 // 6, the grant's later timestamp, CR 613.7).
-                let loses_other = ability.is_some()
-                    && (self.eat_words(&["and", "loses", "all", "other", "abilities"])
-                        || self.eat_words(&["and", "lose", "all", "other", "abilities"]));
+                // "becomes a Treasure artifact with \"...\" and loses all
+                // other card types and abilities" (Vraska, Betrayal's
+                // Sting): the same, its card types already replaced; the
+                // wording kept as `types_only` without `in addition`.
+                let card_types_word = ability.is_some()
+                    && self.eat_words(&[
+                        "and",
+                        "loses",
+                        "all",
+                        "other",
+                        "card",
+                        "types",
+                        "and",
+                        "abilities",
+                    ]);
+                let loses_other = card_types_word
+                    || (ability.is_some()
+                        && (self.eat_words(&["and", "loses", "all", "other", "abilities"])
+                            || self.eat_words(&["and", "lose", "all", "other", "abilities"])));
                 // "a black Demon in addition to its other colors and types".
                 let in_addition = self.eat_words(&["in", "addition"]);
                 // `in addition types`: "a 2/2 black Bat creature ... in
@@ -20344,12 +20519,13 @@ impl P {
                 // `in addition creature types`: "a Samurai in addition to its
                 // other creature types" (Sensei Golden-Tail; wording only,
                 // with subtypes alone).
-                let types_only = in_addition
-                    && ((!colors.is_empty() && self.eat_word("types"))
-                        || (colors.is_empty()
-                            && types.is_empty()
-                            && !subtypes.is_empty()
-                            && self.eat_words(&["creature", "types"])));
+                let types_only = card_types_word
+                    || in_addition
+                        && ((!colors.is_empty() && self.eat_word("types"))
+                            || (colors.is_empty()
+                                && types.is_empty()
+                                && !subtypes.is_empty()
+                                && self.eat_words(&["creature", "types"])));
                 let indefinite = self.eat_word("indefinitely");
                 if !indefinite {
                     self.until_end_of_turn();
@@ -22605,6 +22781,10 @@ impl P {
                     Some("color" | "creature" | "land")
                 ) && !self.at_words(&["creature", "card", "exiled", "with"]))
                     || self.at_words(&["odd", "or", "even"])
+                    // "Choose an opponent." / "Choose a player." as it
+                    // resolves (Slithermuse, Spectral Searchlight).
+                    || (matches!(self.word_at(0).as_deref(), Some("opponent" | "player"))
+                        && matches!(self.peek_at(1), None | Some(Tok::Semi | Tok::Newline | Tok::RBrace)))
                     || self.at_words(&["card", "name"])
                     || self.at_words(&["card", "type"])
                     || self.at_words(&["permanent", "type"])
@@ -27997,6 +28177,15 @@ impl P {
     #[allow(clippy::too_many_lines)] // one branch per wording
     /// Whether `energy` ends the clause ahead (`you get count each
     /// creature you control energy`).
+    /// Whether `poison` ends the count that starts here, before the
+    /// clause ends (`gets count ... poison counters`).
+    fn poison_ahead(&self) -> bool {
+        (0..40)
+            .map_while(|k| self.peek_at(k))
+            .take_while(|t| !matches!(t, Tok::Semi | Tok::Colon | Tok::Comma | Tok::Newline))
+            .any(|t| matches!(t, Tok::Word(w) if w == "poison"))
+    }
+
     fn energy_ahead(&self) -> bool {
         (0..40)
             .map_while(|k| self.peek_at(k))
@@ -29455,6 +29644,24 @@ impl P {
                 return self.fail(format!("target {n} has not been declared"));
             }
             return Ok(CountExpr::TargetHand(n - 1));
+        }
+        // `poison of target player` (declares it), `poison of target 1`.
+        if self.eat_words(&["poison", "of", "target", "player"]) {
+            self.targets.push(Target::Spec(TargetSpec::Player));
+            return Ok(CountExpr::TargetPoison {
+                n: self.targets.len() - 1,
+                declared: true,
+            });
+        }
+        if self.eat_words(&["poison", "of", "target"]) {
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            return Ok(CountExpr::TargetPoison {
+                n: n - 1,
+                declared: false,
+            });
         }
         if self.eat_words(&["exile", "of", "target"]) {
             let n = self.number()? as usize;
@@ -30969,6 +31176,20 @@ impl P {
                     message: "too many groups".to_string(),
                 })?,
             ));
+        }
+        // "the player who has the most cards in hand" (Sokenzan Renegade),
+        // "the player with the lowest life total" (Loxodon Peacekeeper).
+        if self.eat_words(&["player", "with", "most", "cards", "in", "hand"]) {
+            return Ok(Recipient::PlayersWhere {
+                opponents: false,
+                test: antikythera_core::card::PlayerTest::MostHand,
+            });
+        }
+        if self.eat_words(&["player", "with", "lowest", "life"]) {
+            return Ok(Recipient::PlayersWhere {
+                opponents: false,
+                test: antikythera_core::card::PlayerTest::LowestLife,
+            });
         }
         // "Each player who controls a multicolored creature", "each
         // opponent who has three or more poison counters", "each player
@@ -36647,6 +36868,10 @@ impl P {
                 ActivationKind::TargetsCreatureOrPlayer
             } else if self.eat_words(&["an", "ability", "that", "isn't", "a", "mana", "ability"]) {
                 ActivationKind::NonMana
+            } else if self.eat_words(&[
+                "an", "ability", ",", "if", "it", "isn't", "a", "mana", "ability",
+            ]) {
+                ActivationKind::NonManaIf
             } else {
                 return self.unexpected(
                     "`an ability of a creature`, `an exhaust ability`, `a loyalty ability`, or `a ninjutsu ability`",

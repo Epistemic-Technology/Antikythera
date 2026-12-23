@@ -3794,6 +3794,10 @@ pub enum CountExpr {
     /// Cards the `n`th target player owns in exile ("the number of cards
     /// that player owns in exile", Kaya, Orzhov Usurper).
     TargetExile(usize),
+    /// The poison counters of the `n`th target player ("If target player
+    /// has fewer than nine poison counters", Vraska, Betrayal's Sting; CR
+    /// 122.1f).
+    TargetPoison(usize),
     /// The greatest toughness among battlefield permanents matching the
     /// filter; 0 with none.
     GreatestToughness(ObjFilter),
@@ -4561,6 +4565,7 @@ impl CountExpr {
             | CountExpr::RevealedSymbols(_)
             | CountExpr::TargetHand(_)
             | CountExpr::TargetExile(_)
+            | CountExpr::TargetPoison(_)
             | CountExpr::GreatestToughness(_)
             | CountExpr::GreatestPowerOrToughness(_)
             | CountExpr::TargetLibrary(_)
@@ -5919,6 +5924,10 @@ pub enum StaticCondition {
     /// from the Fae): yours is greater than every other player's. Judged
     /// where it is read, not by a static ability's layers.
     MoreThanEach(MoreWhat),
+    /// "if a player has more cards in hand than each other player"
+    /// (Sokenzan Renegade): some player's count is greater than every
+    /// other player's. Judged where it is read.
+    APlayerMoreThanEach(MoreWhat),
     /// "if its controller has three or more poison counters" (Bring the
     /// Ending), "if its controller is poisoned" (Corrupted Resolve): the
     /// controller of the resolving effect's `n`th target (as it last
@@ -7556,6 +7565,13 @@ pub enum PlayerTest {
     /// Death's Hunger): no card matching the pool's `n`th interned filter
     /// went from their hand to their graveyard in this resolution.
     DidntDiscard(u16),
+    /// "the player who has the most cards in hand" (Sokenzan Renegade):
+    /// more than each other player; nobody when two are tied for most.
+    MostHand,
+    /// "the player with the lowest life total" (Loxodon Peacekeeper):
+    /// ties included (`Effect::GiveControl` then has its controller choose
+    /// one of them).
+    LowestLife,
 }
 
 /// Who or what an effect acts on.
@@ -8154,9 +8170,14 @@ pub enum Effect {
     /// trample counter on it" (Invoke the Ancients, Vivien, Monsters'
     /// Advocate): for each recipient in turn, a counter of one of `kinds`,
     /// the controller choosing which (CR 122.1b).
+    /// With `count` other than one, that many of the chosen kind: "put
+    /// that many +1/+1 counters or charge counters on an artifact you
+    /// control" (Dismantle); none, and nothing chosen, when it is 0.
     ChosenCounterKind {
         kinds: Vec<CounterKind>,
         to: Recipient,
+        #[serde(default = "Num::one")]
+        count: Num,
     },
     /// "For as long as Lwaxana Troi remains tapped, if a triggered ability
     /// of that creature triggers, that ability triggers an additional
@@ -8362,6 +8383,16 @@ pub enum Effect {
         who: Recipient,
         filter: ObjFilter,
         count: Num,
+    },
+    /// "Choose an order for artifacts, creatures, and lands. Each player
+    /// sacrifices one permanent of their choice of the first type,
+    /// sacrifices two of their choice of the second type, then sacrifices
+    /// three of their choice of the third type." (Rite of Ruin): the
+    /// controller orders `types` as it resolves, then `who` sacrifice one,
+    /// two, three ... of each in that order (`SacrificeChosen`).
+    SacrificeInOrder {
+        who: Recipient,
+        types: Vec<CardType>,
     },
     /// "Return a land you control to its owner's hand": the recipient
     /// player chooses `count` of their permanents matching the filter.
@@ -11760,6 +11791,9 @@ impl Effect {
             Effect::SpendOnly { effects, .. } | Effect::SpendRider { effects, .. } => {
                 effects.iter().any(Effect::adds_mana)
             }
+            // "Choose a player. That player adds {G}{G}{G}." (Valleymaker):
+            // mana for another player is still a mana ability (CR 605.1a).
+            Effect::PlayerDoes { effects, .. } => effects.iter().any(Effect::adds_mana),
             _ => false,
         }
     }
@@ -11920,10 +11954,20 @@ impl Effect {
                 | Effect::SpendOnly { .. }
                 | Effect::SpendRider { .. }
                 | Effect::SacrificeChosen { .. }
+                | Effect::SacrificeInOrder { .. }
                 | Effect::ReturnChosen { .. }
                 | Effect::ExileChosen { .. }
                 | Effect::PlayerChooses { .. }
                 | Effect::ChooseFor(_)
+                // "If two or more players are tied for lowest life total,
+                // you choose one of them" (Loxodon Peacekeeper).
+                | Effect::GiveControl {
+                    to: Recipient::PlayersWhere {
+                        test: PlayerTest::LowestLife,
+                        ..
+                    },
+                    ..
+                }
                 | Effect::Balance(_)
                 | Effect::PermanentPilesSacrifice { .. }
                 | Effect::SacrificeAllBut { .. }
@@ -12257,6 +12301,7 @@ pub enum BalanceKind {
 }
 
 /// `Effect::ChooseFor`: what is chosen, for whom, and by whom.
+#[allow(clippy::struct_excessive_bools)] // one flag per wording
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub struct ChooseFor {
     /// The players whose permanents are chosen among ("each player", "each
@@ -12292,6 +12337,13 @@ pub struct ChooseFor {
     /// the filters judged for the controller ("your opponents").
     #[serde(default)]
     pub starting_with_you: bool,
+    /// "Each player sacrifices an artifact, a creature, an enchantment, a
+    /// land, and a planeswalker of their choice." (Release): each slot a
+    /// different permanent, and as many slots filled as can be (the card's
+    /// ruling: "as close to five as possible"), so a permanent is offered
+    /// for a slot only if the slots after it can still be filled as fully.
+    #[serde(default)]
+    pub distinct: bool,
 }
 
 /// One kind of permanent `Effect::ChooseFor` chooses.
@@ -12763,6 +12815,11 @@ pub enum PlayerStaticKind {
     /// takes {1} off the foretell action's {2}, which may then be taken
     /// any time the player has priority.
     ForetellCheaperAnyTurn,
+    /// "Your devotion to each color and each combination of colors is
+    /// increased by one." (Altar of the Pantheon; CR 700.5): the
+    /// controller's devotion to any color or colors is one more
+    /// (`GameState::devotion_bonus`).
+    DevotionPlusOne,
     /// "You have protection from each of your opponents." (CR 702.16j,
     /// 702.16b-e): the controller can't be targeted, enchanted, or dealt
     /// damage by anything an opponent controls.
@@ -15698,6 +15755,9 @@ pub enum ActivationKind {
     /// "Whenever you activate an ability that isn't a mana ability, copy
     /// it."; CR 605.1a): the ability itself is the triggering object.
     NonMana,
+    /// "Whenever you activate an ability, if it isn't a mana ability"
+    /// (Rings of Brighthearth): `NonMana` worded so.
+    NonManaIf,
     /// "an ability of an artifact, creature, or land that isn't a mana
     /// ability" (Immolation Shaman): a non-mana ability whose source, on
     /// the battlefield as it is or as it last existed (sacrificed to pay

@@ -1350,6 +1350,22 @@ fn each_with_article(f: &Filter, card: &Card) -> String {
                 with_article(&filter_phrase(alt, card, false))
             )
         }
+        // "a God, a Demigod, or a legendary enchantment" (Altar of the
+        // Pantheon): three or more, each with its article.
+        Some(_) if f.alt_article => {
+            let mut names = Vec::new();
+            let mut g = Some(f);
+            while let Some(h) = g {
+                let base = Filter {
+                    or: None,
+                    alt_article: false,
+                    ..h.clone()
+                };
+                names.push(with_article(&filter_phrase(&base, card, false)));
+                g = h.or.as_deref();
+            }
+            or_list(&names)
+        }
         _ => with_article(&filter_phrase(f, card, false)),
     }
 }
@@ -2277,6 +2293,9 @@ struct Ctx<'a> {
     /// After "If they lost life this turn": a targeted player named again
     /// is "they".
     players_they: bool,
+    /// After "Choose a player." as the effect resolves: the chosen player
+    /// is "that player".
+    player_chosen_now: bool,
     /// What each target is now called after its first mention.
     target_noun: Vec<String>,
     groups_mentioned: HashSet<Recipient>,
@@ -2513,6 +2532,7 @@ impl<'a> Ctx<'a> {
             target_mentioned: vec![false; targets.len()],
             they_target: None,
             players_they: false,
+            player_chosen_now: false,
             target_noun: targets.iter().map(target_noun).collect(),
             groups_mentioned: HashSet::new(),
             in_delayed: false,
@@ -3636,6 +3656,9 @@ impl<'a> Ctx<'a> {
                 };
                 format!("each {phrase}")
             }
+            // "Choose an opponent. If that player ..." (Slithermuse): the
+            // player chosen as the effect resolves.
+            Recipient::ChosenPlayer if self.player_chosen_now => "that player".to_string(),
             Recipient::ChosenPlayer => "the chosen player".to_string(),
             Recipient::ChosenLinked => "the chosen creature".to_string(),
             // "another creature you control" (Wicked Guardian).
@@ -3733,6 +3756,12 @@ impl<'a> Ctx<'a> {
                     ),
                     antikythera_core::card::PlayerTest::LifeExactly(n) => {
                         format!("{who} with exactly {n} life")
+                    }
+                    antikythera_core::card::PlayerTest::MostHand => {
+                        "the player who has the most cards in hand".to_string()
+                    }
+                    antikythera_core::card::PlayerTest::LowestLife => {
+                        "the player with the lowest life total".to_string()
                     }
                     antikythera_core::card::PlayerTest::DidntDiscard(i) => {
                         let f = self
@@ -9720,6 +9749,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         | Effect::InvestigateCount { count, .. }
         | Effect::InvestigatesCount { count, .. }
         | Effect::AddEnergy { count, .. }
+        | Effect::AddPoison { count, .. }
         // "For each flip you won, create a token that's a copy of that
         // creature." (Mirror March).
         | Effect::CreateTokenCopy { count, .. }
@@ -11600,6 +11630,17 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             (
                 format!("card in target {who}'s hand"),
                 format!("cards in target {who}'s hand"),
+            )
+        }
+        CountExpr::TargetPoison { declared, .. } => {
+            let who = if *declared {
+                "target player"
+            } else {
+                "that player"
+            };
+            (
+                format!("poison counter {who} has"),
+                format!("poison counters {who} has"),
             )
         }
         CountExpr::TargetExile(_) => (
@@ -13752,6 +13793,47 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         // "Proliferate twice." (Contagion Engine); "proliferate, then
         // proliferate again" (Roalesk, Apex Hybrid).
+        // Release.
+        Effect::SacrificeOneEach(types) => {
+            let names: Vec<String> = types
+                .iter()
+                .map(|t| with_article(type_noun(*t)))
+                .collect();
+            Clause::imperative(format!(
+                "each player sacrifices {} of their choice",
+                list(&names)
+            ))
+        }
+        // Rite of Ruin.
+        Effect::SacrificeInOrder(types) => {
+            let names: Vec<String> = types
+                .iter()
+                .map(|t| format!("{}s", type_noun(*t)))
+                .collect();
+            let words = ["one permanent", "two", "three", "four", "five"];
+            let mut parts = Vec::new();
+            for (k, ord) in ["first", "second", "third", "fourth", "fifth"]
+                .iter()
+                .take(types.len())
+                .enumerate()
+            {
+                let then = if k + 1 == types.len() && k > 0 { "then " } else { "" };
+                parts.push(format!(
+                    "{then}sacrifices {} of their choice of the {ord} type",
+                    words[k]
+                ));
+            }
+            Clause::imperative(format!(
+                "choose an order for {}. Each player {}",
+                list(&names),
+                parts.join(", ")
+            ))
+        }
+        // Imperial Mask.
+        Effect::TeammatesCopyThis => Clause::imperative(format!(
+            "each of your teammates creates a token that's a copy of this {}",
+            self_noun(ctx.card)
+        )),
         Effect::Proliferate { times, again } => Clause::imperative(match times {
             Some(Num::N(2)) if *again => "proliferate, then proliferate again".to_string(),
             Some(Num::N(2)) => "proliferate twice".to_string(),
@@ -14417,6 +14499,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             let tail = if *untap {
                 format!(" and {} it", ctx.verb(*to, "untaps", "untap"))
+            } else if matches!(
+                to,
+                Recipient::PlayersWhere {
+                    test: antikythera_core::card::PlayerTest::LowestLife,
+                    ..
+                }
+            ) {
+                // "If two or more players are tied for lowest life total,
+                // you choose one of them, and that player gains control of
+                // this creature." (Loxodon Peacekeeper): the tie's chooser.
+                format!(
+                    ". If two or more players are tied for lowest life total, you choose one of them, and that player gains control of {o}"
+                )
             } else {
                 String::new()
             };
@@ -15484,7 +15579,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 | AmongWords::ThemAll
                 | AmongWords::Those
                 | AmongWords::TheExiled
-                | AmongWords::ThisWay => {
+                | AmongWords::ThisWay
+                | AmongWords::NonlandThisWay => {
                     let many = match count {
                         Some(n) => format!("up to {}", number_word(u32::from(*n))),
                         None => "any number of".to_string(),
@@ -15505,6 +15601,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         AmongWords::Them | AmongWords::ThemAll => "them",
                         AmongWords::Those => "those cards",
                         AmongWords::ThisWay => "cards exiled this way",
+                        AmongWords::NonlandThisWay => "the nonland cards exiled this way",
                         _ => "the exiled cards",
                     };
                     // "any number of spells with mana value X or less from
@@ -18607,6 +18704,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 );
             let what = if *count == Num::N(1) && additional {
                 "an additional poison counter".to_string()
+            } else if *count == Num::ThatMuch {
+                "that many poison counters".to_string()
+            } else if let Num::Count(i) = count {
+                match ctx.card.counts[usize::from(*i)].style {
+                    crate::ast::CountStyle::Each | crate::ast::CountStyle::EachFirst => {
+                        "a poison counter".to_string()
+                    }
+                    crate::ast::CountStyle::Equal => "a number of poison counters".to_string(),
+                    _ => "X poison counters".to_string(),
+                }
             } else if *count == Num::N(1) {
                 "a poison counter".to_string()
             } else {
@@ -19064,7 +19171,43 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "For each of them, put your choice of a reach counter, a
         // vigilance counter, or a trample counter on it." (Invoke the
         // Ancients).
-        Effect::ChosenCounterKind { kinds, to } => {
+        // "If that artifact had counters on it, put that many +1/+1
+        // counters or charge counters on an artifact you control."
+        // (Dismantle).
+        Effect::ChosenCounterKind { kinds, to, count } if *count != Num::N(1) => {
+            let o = ctx.obj(*to);
+            let had = match count {
+                Num::Count(i) => ctx.card.counts.get(usize::from(*i)).and_then(|c| match c.expr {
+                    crate::ast::CountExpr::TargetCounters(n)
+                        if c.style == crate::ast::CountStyle::ThatMany =>
+                    {
+                        Some(n)
+                    }
+                    _ => None,
+                }),
+                _ => None,
+            };
+            let names: Vec<String> = kinds
+                .iter()
+                .enumerate()
+                .map(|(i, k)| match (i, had) {
+                    (0, Some(_)) => format!("that many {} counters", counter_name(*k)),
+                    (0, None) => counters(*count, *k),
+                    _ => format!("{} counters", counter_name(*k)),
+                })
+                .collect();
+            let items = or_list(&names);
+            match had {
+                Some(n) => {
+                    let that = format!("that {}", ctx.target_noun[n]);
+                    Clause::imperative(format!(
+                        "if {that} had counters on it, put {items} on {o}"
+                    ))
+                }
+                None => Clause::imperative(format!("put {items} on {o}")),
+            }
+        }
+        Effect::ChosenCounterKind { kinds, to, .. } => {
             let names: Vec<String> = kinds
                 .iter()
                 .map(|k| format!("{} counter", with_article(counter_name(*k))))
@@ -22135,6 +22278,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             Trigger::Activates {
                                 kind: antikythera_core::card::ActivationKind::TargetsCreatureOrPlayer
                                     | antikythera_core::card::ActivationKind::NonManaOf(_)
+                                    | antikythera_core::card::ActivationKind::NonManaIf
                                     | antikythera_core::card::ActivationKind::OfEquippedNonMana,
                                 ..
                             } | Trigger::ActivatesOf { .. }
@@ -26709,9 +26853,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let join = if keywords.is_empty() { " with" } else { " and" };
                 let _ = write!(text, "{join} {q}");
                 if loses_other {
+                    // `types_only` without `in addition`: "and loses all
+                    // other card types and abilities" (Vraska, Betrayal's
+                    // Sting).
+                    let what = if *types_only && !*in_addition {
+                        "card types and abilities"
+                    } else {
+                        "abilities"
+                    };
                     let _ = write!(
                         text,
-                        " and {} all other abilities",
+                        " and {} all other {what}",
                         ctx.verb(*to, "loses", "lose")
                     );
                 }
@@ -27113,6 +27265,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChoiceKind::CardNameOf(antikythera_core::card::NameKind::Artifact)
             ) {
                 ctx.named_artifact = true;
+            }
+            if matches!(kind, ChoiceKind::Player { .. }) {
+                ctx.player_chosen_now = true;
             }
             Clause::imperative(format!("choose {}", choice_noun(kind)))
         }
@@ -27897,6 +28052,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && let Some(m) = ctx.target_mentioned.get_mut(*n)
             {
                 *m = true;
+            }
+            // "If target player has fewer than nine poison counters, they
+            // get ..." (Vraska, Betrayal's Sting): the player named again
+            // is "they".
+            if let StaticCond::CountBelow(e, _) = c
+                && let crate::ast::CountExpr::TargetPoison { n, declared: true } = **e
+                && let Some(m) = ctx.target_mentioned.get_mut(n)
+            {
+                *m = true;
+                ctx.players_they = true;
             }
             // "If this spell was kicked, those creatures also gain trample".
             let cond = if kicked {
@@ -29865,6 +30030,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && let Some(head) = rest.strip_suffix(" you control")
             {
                 text = format!("untaps {head} they control");
+            }
+            // "Choose a player. That player adds one mana of any color
+            // they choose." (Spectral Searchlight): the player chosen as
+            // it resolves picks the color.
+            if who == "that player" && text == "adds one mana of any color" {
+                text.push_str(" they choose");
             }
             // "..., then draws that many cards".
             // "..., then sacrifices all creatures they control, then
@@ -41336,6 +41507,21 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 filter_phrase(f, card, true)
             )
         }
+        // "If target player has fewer than nine poison counters" (Vraska,
+        // Betrayal's Sting).
+        StaticCond::CountBelow(e, n)
+            if matches!(**e, crate::ast::CountExpr::TargetPoison { .. }) =>
+        {
+            let crate::ast::CountExpr::TargetPoison { declared, .. } = **e else {
+                unreachable!()
+            };
+            let who = if declared {
+                "target player"
+            } else {
+                "that player"
+            };
+            format!("{who} has fewer than {} poison counters", number_word(*n))
+        }
         // "If no counters were removed this way" (Bounty of the Luxa).
         StaticCond::CountBelow(e, 1)
             if **e
@@ -42042,6 +42228,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 }
             }
         }
+        StaticCond::APlayerMoreThanEach(w) => crate::format::a_player_more_than_each(*w),
         StaticCond::MoreThanEach(w) => match w {
             antikythera_core::card::MoreWhat::Creatures => {
                 "you control more creatures than each other player"
@@ -49338,6 +49525,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "you may look at an additional {} cards each time you surveil",
                     number_word(*n)
                 ),
+                K::DevotionPlusOne => "your devotion to each color and each combination of colors is increased by one".to_string(),
                 K::GetCountersPlusOne => "if you would get one or more counters, you get that many plus one of each of those kinds of counters instead".to_string(),
                 K::EnergyPlusOne => "if you would get one or more {E}, you get that many plus one {E} instead".to_string(),
                 K::OpponentsVentureOnce => "each opponent can't venture into the dungeon more than once each turn".to_string(),
