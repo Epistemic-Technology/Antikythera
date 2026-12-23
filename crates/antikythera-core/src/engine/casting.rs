@@ -18585,7 +18585,10 @@ impl GameState {
                 // "exile that spell instead of putting it into your
                 // graveyard as it resolves. If you do, it becomes plotted."
                 self.plot(spell);
-            } else if obj.alt == AltCast::Hand
+            } else if (obj.alt == AltCast::Hand
+                // CR 702.88a: cast from the hand, however it was paid for
+                // (free, Omniscience; an alternative cost).
+                || obj.cast.cast_from() == Some(Zone::Hand))
                 && (def.keywords.contains(Keyword::Rebound)
                     || obj.marks & crate::state::OBJ_REBOUND != 0
                     // "Instant and sorcery spells you control have

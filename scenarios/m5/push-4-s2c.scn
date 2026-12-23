@@ -121,6 +121,21 @@ scenario "mythos of illuna: a token copy of a curse enters attached to a player 
   assert battlefield B contains "Curse of Death's Hold"
 }
 
+# CR 702.88a: a rebound spell cast from the hand rebounds however its cost
+# was paid; cast free through Omniscience, Staggershock is exiled and cast
+# again at the next upkeep.
+
+scenario "omniscience: staggershock cast free from the hand rebounds (CR 702.88a)" {
+  battlefield A: "Omniscience"
+  hand A: "Staggershock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Staggershock" free targeting player B
+  turn 3 upkeep A: cast "Staggershock" targeting player B
+  run_to turn 3 draw
+  assert life B 16
+  assert graveyard A contains "Staggershock"
+}
+
 # CR 500.8, 500.11: a skipped additional combat phase is passed over; the
 # main phase added with it still comes, and no other. Relentless Assault
 # adds a combat and a main phase; Moment of Silence skips that combat, so
