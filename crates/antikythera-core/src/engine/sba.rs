@@ -193,6 +193,11 @@ impl GameState {
                     || (ps.life <= 0 || ps.drew_from_empty_library || ps.poison >= 10)
                         && self.cant_lose(p)
                 {
+                    // CR 704.5b: only a draw since the last check counts;
+                    // this one is spent while the player can't lose.
+                    if ps.drew_from_empty_library && ps.lost.is_none() {
+                        self.player_mut(p).drew_from_empty_library = false;
+                    }
                     continue;
                 }
                 let reason = if ps.life <= 0 && !self.no_zero_life_loss(p) {
@@ -296,11 +301,10 @@ impl GameState {
                             || (spec == TargetSpec::Opponent && p != o.controller))
                             && self.player(p).lost.is_none()
                             // CR 702.16c: not enchanted by anything a
-                            // player it has protection from controls.
-                            && !self.protected_from_player(p, o.controller)
-                            // "You have protection from the chosen card
-                            // name." (Runed Halo).
-                            && !self.chosen_protected(p, id)
+                            // player it has protection from controls, nor
+                            // of a color (Seht's Tiger), name (Runed Halo)
+                            // or card type it has protection from.
+                            && !self.player_shielded_from_aura(p, id, o.controller)
                     })
                 {
                     // CR 702.103f: a bestowed Aura not attached (or

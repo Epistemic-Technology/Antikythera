@@ -1958,6 +1958,7 @@ impl Characteristics {
         opposing: bool,
         pool: &crate::card::CardPool,
         spell: bool,
+        source_x: u32,
     ) -> bool {
         self.keywords
             .intersects(crate::card::KeywordSet::PROTECTION)
@@ -1975,11 +1976,12 @@ impl Characteristics {
                             && f.who.is_none_or(|w| (w == crate::card::Who::Opponents) == opposing)
                             // "protection from mana value 3 or greater"
                             // (Mistmeadow Skulk): the source's printed
-                            // mana value (CR 202.3; X as 0). "each mana
+                            // mana value, with X as chosen for a spell on
+                            // the stack (`source_x`, CR 202.3e). "each mana
                             // value other than the chosen number" (Haktos
                             // the Unscarred): below it or (`or`) above it.
                             && {
-                                let mv = pool.get(source.def).mana_cost.mana_value();
+                                let mv = pool.get(source.def).mana_cost.mana_value() + source_x;
                                 let ok = |g: &crate::card::ObjFilter| {
                                     g.mana_value
                                         .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
@@ -4097,6 +4099,20 @@ impl GameState {
         }
     }
 
+    /// What X adds to the mana value of `id` as a spell on the stack (CR
+    /// 202.3e); 0 for anything else.
+    pub fn stack_x_mana(&self, id: ObjId) -> u32 {
+        if self.x_values.is_empty() {
+            return 0;
+        }
+        match self.objects.get(id) {
+            Some(o) if o.zone == Zone::Stack && o.ability.is_none() => {
+                self.spell_mana_value(id).saturating_sub(self.mana_value(o))
+            }
+            _ => 0,
+        }
+    }
+
     /// A spell's mana value on the stack: `mana_value`, with X as chosen
     /// (CR 202.3e).
     pub fn spell_mana_value(&self, spell: ObjId) -> u32 {
@@ -5645,6 +5661,20 @@ impl GameState {
             })
     }
 
+    /// Whether player `p` can't be enchanted by `aura`, which `controller`
+    /// controls, for protection (CR 702.16c): from that player, from a
+    /// color of the Aura, or from its chosen name or card type.
+    pub fn player_shielded_from_aura(
+        &self,
+        p: PlayerId,
+        aura: ObjId,
+        controller: PlayerId,
+    ) -> bool {
+        self.protected_from_player(p, controller)
+            || self.player_protected_from(p, aura)
+            || self.chosen_protected(p, aura)
+    }
+
     /// Whether a static ability gives player `p` protection from `source`
     /// by its own source's choice ("You have protection from the chosen
     /// card name.", Runed Halo; "... the chosen card type.", Serra's
@@ -5940,11 +5970,20 @@ impl GameState {
     /// a permanent on the battlefield that was cast and entered this turn.
     pub fn cast_this_turn_protected(&self, c: &Characteristics, source: ObjId) -> bool {
         c.has(Keyword::ProtectionFromSpellsAndCast)
+            && self.entered_this_turn.iter().any(|(_, id)| *id == source)
+            // As it is, or as it last existed on the battlefield (a dies
+            // trigger's source, CR 113.7a).
             && self
                 .objects
                 .get(source)
-                .is_some_and(|o| o.zone == Zone::Battlefield && o.cast.cast_from().is_some())
-            && self.entered_this_turn.iter().any(|(_, id)| *id == source)
+                .filter(|o| o.zone == Zone::Battlefield)
+                .or_else(|| {
+                    self.lki
+                        .get(&source)
+                        .map(|l| &l.object)
+                        .filter(|o| o.zone == Zone::Battlefield)
+                })
+                .is_some_and(|o| o.cast.cast_from().is_some())
     }
 
     /// The most life `p` can pay (CR 119.4): their life total, or none
@@ -8031,6 +8070,21 @@ impl GameState {
         })
     }
 
+    /// CR 702.87a: "Level up [cost]" is "[Cost]: Put a level counter on
+    /// this. Activate only as a sorcery."
+    pub fn is_level_up(a: &crate::card::AbilityDef) -> bool {
+        matches!(a, crate::card::AbilityDef::Activated(x)
+        if x.sorcery_speed
+            && matches!(
+                x.effects.as_slice(),
+                [crate::card::Effect::AddCounters {
+                    kind: crate::card::CounterKind::Level,
+                    to: crate::card::Recipient::Source,
+                    ..
+                }]
+            ))
+    }
+
     /// The qualifiers of `StatusQuals` about the card `o` itself: "with
     /// {X} in its mana cost" (CR 107.3), "that has an Adventure" (CR
     /// 715.2a; not an Adventure spell on the stack, whose definition is
@@ -8071,19 +8125,7 @@ impl GameState {
                 ))
             // CR 702.87a: "Level up [cost]" is "[Cost]: Put a level counter
             // on this. Activate only as a sorcery."
-            && (!q.has_level_up
-                || def.abilities.iter().any(|a| {
-                    matches!(a, crate::card::AbilityDef::Activated(x)
-                        if x.sorcery_speed
-                            && matches!(
-                                x.effects.as_slice(),
-                                [crate::card::Effect::AddCounters {
-                                    kind: crate::card::CounterKind::Level,
-                                    to: crate::card::Recipient::Source,
-                                    ..
-                                }]
-                            ))
-                }))
+            && (!q.has_level_up || def.abilities.iter().any(Self::is_level_up))
             // "with flashback or disturb": either.
             && match (q.has_flashback, q.has_disturb) {
                 (false, false) => true,
@@ -8218,7 +8260,19 @@ impl GameState {
 
     /// The qualifiers of `StatusQuals` for `id` (`status_ok`).
     #[allow(clippy::too_many_lines)] // one check per qualifier
-    fn status_quals_ok(&self, q: crate::card::StatusQuals, id: ObjId, o: &GameObject) -> bool {
+    fn status_quals_ok(&self, mut q: crate::card::StatusQuals, id: ObjId, o: &GameObject) -> bool {
+        // "each creature you control with level up": a permanent's own
+        // abilities as they are now (CR 613.1f), not its card's.
+        if q.has_level_up && o.zone == Zone::Battlefield {
+            if !self.characteristics(id).is_some_and(|c| {
+                c.abilities
+                    .iter()
+                    .any(|a| Self::is_level_up(self.pool.ability(*a)))
+            }) {
+                return false;
+            }
+            q.has_level_up = false;
+        }
         if (q.x_in_cost
             || q.cost_symbol.is_some()
             || q.adventure
@@ -8629,6 +8683,7 @@ impl GameState {
                     self.objects[attachment].controller != self.objects[target].controller,
                     &self.pool,
                     false,
+                    0,
                 ) || self.cast_this_turn_protected(&t, attachment)
             }
             _ => false,
@@ -8662,6 +8717,22 @@ impl GameState {
                     .characteristics(*a)
                     .is_some_and(|c| c.has_subtype(crate::card::Subtype::AURA))
         })
+    }
+
+    /// `is_legal_attachment` for an Aura that `controller` will control:
+    /// "Enchant creature you control" also wants the host to be theirs
+    /// (CR 303.4f, an Aura put onto the battlefield).
+    pub fn is_legal_attachment_for(
+        &self,
+        spec: TargetSpec,
+        target: ObjId,
+        controller: PlayerId,
+    ) -> bool {
+        self.is_legal_attachment(spec, target)
+            && (!matches!(
+                spec,
+                TargetSpec::CreatureYouControl | TargetSpec::NonlegendaryCreatureYouControl
+            ) || self.objects[target].controller == controller)
     }
 
     pub fn is_legal_attachment(&self, spec: TargetSpec, target: ObjId) -> bool {
@@ -12364,8 +12435,13 @@ impl GameState {
                             let spell = source
                                 .and_then(|s| self.objects.get(s))
                                 .is_some_and(|o| o.zone == Zone::Stack && o.ability.is_none());
-                            c.protected_from(&sc, caster != obj.controller, &self.pool, spell)
-                                || source.is_some_and(|s| self.cast_this_turn_protected(&c, s))
+                            c.protected_from(
+                                &sc,
+                                caster != obj.controller,
+                                &self.pool,
+                                spell,
+                                source.map_or(0, |s| self.stack_x_mana(s)),
+                            ) || source.is_some_and(|s| self.cast_this_turn_protected(&c, s))
                         });
                 type_ok && hexproof_ok && protection_ok && self.target_ban_ok(id, caster, source)
             }

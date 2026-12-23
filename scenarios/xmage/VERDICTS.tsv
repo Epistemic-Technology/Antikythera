@@ -13,7 +13,6 @@ TaigamMasterOpportunistTest.testMDFC2	engine	Suspend never plays a modal double-
 TaigamMasterOpportunistTest.testMDFC	engine	Suspend never plays a modal double-faced card's land face
 SpendOnlyManaProducedByTest.castMyrSuperion	engine	Myr Superion can't be cast with {C}{C} from one creature
 MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	engine	Two permissions for the top card of the library: only one is used
-RoomCardTest.testSakashimaCopiesRoomCard	engine	A copy of a Room enters with a door unlocked
 CloneTest.testCloningFaceDownCreature	engine	A copy of a face-down creature counts as face down
 TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 BruenorBattlehammerTest.testHauberk	engine	Bruenor Battlehammer's free equip waives only the mana

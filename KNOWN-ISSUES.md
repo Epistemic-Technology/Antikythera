@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 173 |
+| 2. Wrong in a specific interaction | 153 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -565,6 +565,13 @@ touch the most played cards come first.
   the Sentinel's controller's control (CR 110.2a); it differs only if control
   of the Sentinel changed.
 
+- **An Aura with "enchant creature you control" stays on a creature another
+  player gains control of.** The state-based check of an Aura's attachment
+  (`is_legal_attachment`, sba.rs) reads the enchant ability's card type only,
+  not "you control" (CR 303.4c, 704.5m): Spirit Loop on a creature taken by
+  Act of Treason stays attached. Choosing a host for an Aura put onto the
+  battlefield does check it (`is_legal_attachment_for`).
+
 ### Combat
 
 - **Two attack costs that draw on the same permanents are judged one at a
@@ -605,26 +612,19 @@ touch the most played cards come first.
 
 ### Counters and tokens
 
-- **Counters put on a player skip the halving and the order choice.** Poison
-  and energy are scaled only by "put twice that many"
-  (`player_counter_factor`; Innkeeper's Talent): with an opposing Vorinclex,
-  Monstrous Raider, B ends with 2 poison, not 1, and the affected player is
-  never asked to order the two (CR 616.1). The same setup on a permanent
-  works. `scenarios/unconfirmed/faces-open.scn`.
+- **Counters put on a player skip the order choice.** Poison and energy are
+  doubled ("put twice that many", Innkeeper's Talent) and then halved (an
+  opposing Vorinclex, Monstrous Raider) always in that order
+  (`player_counters`); the affected player should be asked to order the two
+  (CR 616.1). The same setup on a permanent asks. A fix needs a
+  `ChooseReplacement` question where both apply, which `player_counters`
+  (a `&self` count with five callers) can't ask, and a mid-decision
+  snapshot for it. `scenarios/unconfirmed/faces-open.scn`.
 - **An entering permanent carries counters of at most two kinds.**
   `Enter::more` holds one second kind, so a third kind from "enters with an
   additional counter" effects is dropped (Dragonstorm Globe, Gev, Giada).
   Dominion Saboteur likewise enters with at most two kinds of the copied
   permanent's counters.
-- **Doubling Season with Oath of Gideon gives twice 1 plus the printed
-  loyalty.** The printed loyalty joins the event's loyalty counter entry in
-  `entering_counters`, so the intrinsic doubling (`skip(given)`) skips it; a
-  planeswalker entering under both should get twice (printed + 1).
-- **A token copy of an Aura with nothing to enchant is created and then
-  dies.** `create_token_copy_of` has its controller choose something it could
-  enchant as it enters (CR 303.4f; Yenna, Redtooth Regent); with nothing it
-  could enchant it is still created and then goes to the graveyard (SBA
-  704.5m), where the rule says it isn't put onto the battlefield.
 - **Distributed counters are put one at a time, not as one division.**
   Crashing Wave's "distribute three stun counters among any number of tapped
   creatures your opponents control" makes three counter events, chosen in
@@ -638,25 +638,19 @@ touch the most played cards come first.
   (`face_up_cost`, casting.rs); a creature card cloaked or manifested may also
   be turned face up for its mana cost (CR 701.58b, 701.40b), and Expose the
   Culprit cloaks disguise cards. Fix: offer both costs (two
-  `Choice::TurnFaceUp` variants or a cost choice).
+  `Choice::TurnFaceUp` variants or a cost choice). The engine doesn't record
+  whether a face-down permanent was manifested or cloaked rather than cast
+  face down (only `turned_face_down`, for Ixidron), and one cast face down
+  turns up only for its morph cost, so that needs a mark too.
 - **Suspend never plays a modal double-faced card's land face.** "You may play
   it without paying its mana cost" offers the front face to cast (or a split
   half, an Adventure or an Omen), not the back face as a land (CR 712.12).
   `TaigamMasterOpportunistTest`.
-- **A copy of a Room enters with a door unlocked.** Sakashima copying a Room
-  unlocks door 1 and its trigger fires; a Room that enters without being cast
-  has neither door unlocked (CR 709.5d). `RoomCardTest`.
 - **A melded permanent that is exiled and returned comes back as one card.**
   An effect that follows a melded permanent to its new zone finds only one of
   its two cards (CR 712.21c): Brisela flickered returns Gisela alone;
   Salvation Swan returns one of Hanweir's cards. `MeldTest`,
   `SalvationSwanTest`.
-- **A back face cast from a defeated Siege ignores its enters-as-a-copy
-  replacement.** Invasion of Amonkhet // Lazotep Convert: Lazotep Convert cast
-  after the Siege is defeated enters without copying.
-- **The aftermath half of Reduce // Rubble cast from a graveyard takes no
-  targets.** Scripted or unscripted; the same text cast from the hand scripts
-  fine.
 - **Expose the Culprit's shuffled face-down pile is not hidden.** "in a
   face-down pile, shuffle that pile" doesn't hide the order: an agent can tell
   which cloaked permanent was which card from the order.
@@ -695,21 +689,6 @@ touch the most played cards come first.
   times a turn). Planned for v1 as loop
   shortcuts (docs/v1-requirements.md): the player names a number of
   repetitions up to 1,000 and each opponent may shorten it.
-- **Skip-a-step statics miss an additional upkeep-only phase.**
-  `PlayerStaticKind::SkipStep` (Dragon Appeasement, Eon Hub, Solitary
-  Confinement, Gibbering Descent) skips only the turn's own beginning phase,
-  not an additional upkeep-only one.
-- **A "skips their next draw step" one-shot isn't used up by a step a static
-  already skips.** The one-shot stays waiting when a skip static skips the
-  same draw step (CR 614.10b).
-- **A skipped additional combat phase is followed by one main phase too
-  many.** Skipping a combat phase (Fatespinner's choice, "skips their next
-  combat phase") goes on to the postcombat main step; when the skipped combat
-  was an additional one queued with its own main phase, that main phase still
-  follows, so the turn has an extra main phase.
-- **Chance for Glory's "that turn" is whichever extra turn is taken first.**
-  With another extra turn queued, the loss is tied to the first extra turn
-  taken, not the one Chance for Glory gave.
 
 ### Players and life
 
@@ -720,73 +699,29 @@ touch the most played cards come first.
   damage to target creature. ~ deals 2 damage to you.") gain life once for
   a lifelink source; dealt one after the other, they are two gains (CR
   120.3f, 608.2c). No card with a file is known to reach it.
-- **A long-ago draw from an empty library still loses the game.**
-  `drew_from_empty_library` is cleared only by `lose_instead` (Exquisite
-  Archangel), so once Platinum Angel is gone an old empty draw loses; CR
-  704.5b looks only at draws since the last check.
-- **The loss in an exchange of life totals bypasses `lose_life`.**
-  `Effect::ExchangeLife` and `ExchangeLifeBetween` set the loser's total
-  directly, so life floors and LoseLife replacements (Bloodletter of Aclazotz)
-  don't see the loss; CR 701.12c says the player loses that life. "Can't
-  change" does block it (CR 701.12b).
-- **An opponent's Aura can be put onto the battlefield attached to a player
-  with protection from that opponent.** Absolute Virtue ("You have protection
-  from each of your opponents"): the Aura falls off the player as a
-  state-based action but can still be put onto the battlefield attached to
-  them.
 
 ### Keyword mechanics
 
-- **A foretold modal double-faced card's back face can't be cast from
-  exile.** Kolvori, God of Kinship foretold under Dream Devourer is offered
-  only as Kolvori, never as The Ringhart Crest; the rulings allow either
-  face, for that face's mana cost less {2}.
-  `scenarios/unconfirmed/faces-open.scn`.
-- **Emrakul, the World Anew's protection misses damage from a permanent cast
-  this turn that has left the battlefield.** Magma Phoenix cast and then
-  Bolted deals 3 to Emrakul through its dies trigger. The protection is
-  checked in four places (targeting, blocking, damage, attachment), reading
-  the source as it is now. `scenarios/unconfirmed/faces-open.scn`.
-- **A player's protection from a color does not stop an Aura of that color
-  enchanting the player.** CR 702.16c: Curse of Death's Hold stays on a player
-  who gains protection from black through Seht's Tiger.
-  `scenarios/unconfirmed/faces-open.scn`.
-- **`with level up` is judged by the ability's shape.** Venerated Teacher puts
-  level counters on a Student of Warfare that has lost all abilities: the
-  filter reads the printed abilities. `scenarios/unconfirmed/faces-open.scn`.
 - **A triggered keyword granted to a creature that already has it triggers
   once, not once per instance.** Keyword sets don't count instances. A
   creature with prowess that is also given prowess triggers once (CR 702.108b;
   Sanguinary Mage with Wizard's Staff, `WizardsStaffTest`); flanking granted
   to a creature with flanking triggers once (CR 702.25b; Cavalry Master on
   Benalish Cavalry).
-- **A spell cast free from the hand does not rebound.**
 - **Convoke records leave out some creatures and spells.** "Creatures that
   convoked it" (Venerated Loxodon) leaves out creatures with mana abilities,
   and is recorded only for spells with convoke of their own, not a granted
   one.
-- **Protection from a mana value counts a stack spell's X as 0.** Mistmeadow
-  Skulk's and Haktos the Unscarred's protection read a spell with X in its
-  cost as though X were 0.
-- **A card given suspend by an effect isn't a "suspended card" to effects that
-  look for one.** `SuspendSpell` sets the exiled card suspended whatever its
-  definition says, but `GameState::is_suspended` (for "target suspended card")
-  still requires the definition's `suspend` (CR 702.62b). Taigam, Master
-  Opportunist.
 - **Suspend's triggers watch counter removal narrowly.** The time-counter
   trigger of a suspended card sees removals through `remove_exiled_counters`
   only, and the last-counter trigger is judged when triggers are detected
   rather than as the counter is removed.
-- **A behold of a chosen type offers only the types its candidates list.**
-  `may behold 2 creature of chosen type` (Celestial Reunion) builds its
-  options from `behold_types`: two changelings alone, or a changeling and a
-  card of a type no other candidate has, pay for no offered type. The list
-  should hold every creature type when a changeling is a candidate.
 - **Waterbend from an activated ability is counted before its costs are
   paid.** It is counted as the ability is announced (`activate`, like the
-  loyalty and exhaust tallies); a waterbend paid with X = 0 still counts.
-- **Epic's copy may keep a stale target and fizzle.** The upkeep copy can keep
-  the original's target instead of offering new ones.
+  loyalty and exhaust tallies), not once the cost is paid
+  (`finish_activation`, after `Event::Activated`). No scripted line shows a
+  difference: a cast is offered only when payable, and a waterbend paid with
+  X = 0 is still a waterbend cost paid (CR 701.67c).
 - **A granted embalm on a card with X in its mana cost pays X as 0.**
 
 ### Choices and prompts

@@ -352,16 +352,30 @@ impl GameState {
                 // foretell cost.
                 if o.alt == AltCast::Foretold {
                     let def = self.pool.get(o.def);
+                    let later = !self
+                        .exile_casts
+                        .as_ref()
+                        .is_some_and(|e| e.foretold_this_turn.contains(id));
                     let timing_ok =
                         sorcery_timing || def.is_instant() || self.has_flash(p, def, *id);
-                    if timing_ok
-                        && !self
-                            .exile_casts
-                            .as_ref()
-                            .is_some_and(|e| e.foretold_this_turn.contains(id))
-                        && self.exile_castable(p, *id, AltCast::Foretell)
-                    {
+                    if timing_ok && later && self.exile_castable(p, *id, AltCast::Foretell) {
                         options.push(Choice::Cast(*id));
+                    }
+                    // A foretold modal double-faced card may be cast as
+                    // either face, for that face's foretell cost (Dream
+                    // Devourer's rulings; CR 712.11b).
+                    if def.layout == Layout::ModalDfc
+                        && let Some(&back) = def.faces.first()
+                    {
+                        let bd = self.pool.get(back);
+                        let timing_ok =
+                            sorcery_timing || bd.is_instant() || self.has_flash(p, bd, *id);
+                        if timing_ok
+                            && later
+                            && self.exile_castable_as(p, *id, AltCast::Foretell, back)
+                        {
+                            options.push(Choice::CastFace { card: *id, face: 0 });
+                        }
                     }
                     continue;
                 }
@@ -9036,6 +9050,25 @@ impl GameState {
                 }
                 let n = chars.iter().filter(|d| d.has_subtype(t)).count();
                 if n >= b.n as usize {
+                    out.push((t, n));
+                }
+            }
+        }
+        // A changeling has every creature type (CR 702.73a): with enough
+        // of them, any type will do, listed or not.
+        let changelings = chars
+            .iter()
+            .filter(|c| {
+                c.has(Keyword::Changeling) || c.subtypes.contains(&Subtype::ALL_CREATURE_TYPES)
+            })
+            .count();
+        if changelings >= b.n as usize {
+            for t in (0..self.pool.subtype_count())
+                .filter_map(|i| u16::try_from(i).ok().map(Subtype))
+                .filter(|t| t.is_creature_type() && *t != Subtype::ALL_CREATURE_TYPES)
+            {
+                if !out.iter().any(|(s, _)| *s == t) {
+                    let n = chars.iter().filter(|d| d.has_subtype(t)).count();
                     out.push((t, n));
                 }
             }
@@ -18757,7 +18790,10 @@ impl GameState {
                 // "exile that spell instead of putting it into your
                 // graveyard as it resolves. If you do, it becomes plotted."
                 self.plot(spell);
-            } else if obj.alt == AltCast::Hand
+            } else if (obj.alt == AltCast::Hand
+                // CR 702.88a: cast from the hand, however it was paid for
+                // (free, Omniscience; an alternative cost).
+                || obj.cast.cast_from() == Some(Zone::Hand))
                 && (def.keywords.contains(Keyword::Rebound)
                     || obj.marks & crate::state::OBJ_REBOUND != 0
                     // "Instant and sorcery spells you control have
@@ -20151,7 +20187,18 @@ impl GameState {
     /// effects). Whether it copied something.
     #[allow(clippy::too_many_lines)] // the choice, then what it carries
     pub(super) fn choose_copy_on_entering(&mut self, obj: ObjId, controller: PlayerId) -> bool {
-        let card = self.objects[obj].card;
+        // The face it enters as: a back face cast transformed (Lazotep
+        // Convert cast from a defeated Siege) has its own.
+        let card = {
+            let o = &self.objects[obj];
+            if self.pool.get(o.card).enters_as_copy().is_none()
+                && self.pool.get(o.card).faces.contains(&o.def)
+            {
+                o.def
+            } else {
+                o.card
+            }
+        };
         let Some((filter, way)) = self
             .pool
             .get(card)
@@ -20223,6 +20270,7 @@ impl GameState {
             let t = &self.objects[of];
             (t.def, t.except, t.sized)
         };
+        let def = self.room_copy_def(def, self.objects[obj].def);
         // "If you do, it enters with additional counters on it equal to
         // the same number and kinds of counters the copied permanent has
         // on it." (Dominion Saboteur): taken up by
@@ -23637,7 +23685,11 @@ impl GameState {
                             }
                         }
                         let legal = match (spec, obj, host_player) {
-                            (Some(TargetSpec::Player), _, Some(_)) | (None, _, _) => true,
+                            // CR 303.4f, 702.16c: a player it could enchant.
+                            (Some(TargetSpec::Player), _, Some(q)) => {
+                                !self.player_shielded_from_aura(q, id, p)
+                            }
+                            (None, _, _) => true,
                             (Some(s), Some(h), _) => self.is_legal_attachment(s, h),
                             (Some(_), _, _) => false,
                         };
@@ -24245,6 +24297,11 @@ impl GameState {
             duration,
         });
         self.bump();
+        // Protection may leave an Aura on the player illegally attached
+        // (CR 702.16c, 704.5m).
+        if protection.is_some() || keywords.intersects(crate::card::KeywordSet::PROTECTION) {
+            self.sba_touch();
+        }
     }
 
     /// Store an effect on one object for `duration` (CR 611.2a, 611.2c):
@@ -29206,6 +29263,7 @@ impl GameState {
                                         st.objects[h].controller != ctx.controller,
                                         &st.pool,
                                         false,
+                                        0,
                                     )
                                 })
                             };
@@ -33346,7 +33404,9 @@ impl GameState {
                     std::cmp::Ordering::Greater => (me, them, mine - theirs),
                     std::cmp::Ordering::Less => (them, me, theirs - mine),
                 };
-                self.change_life(loser, -diff);
+                // The loss is life lost (CR 701.12c): its replacements and
+                // floors apply (Bloodletter of Aclazotz).
+                self.lose_life(loser, diff.unsigned_abs());
                 self.gain_life(gainer, diff.unsigned_abs());
                 ctx.did = loser == me;
             }
@@ -33424,7 +33484,9 @@ impl GameState {
                     std::cmp::Ordering::Greater => (a, b, la - lb),
                     std::cmp::Ordering::Less => (b, a, lb - la),
                 };
-                self.change_life(loser, -diff);
+                // The loss is life lost (CR 701.12c): its replacements and
+                // floors apply (Bloodletter of Aclazotz).
+                self.lose_life(loser, diff.unsigned_abs());
                 self.gain_life(gainer, diff.unsigned_abs());
             }
             // Peace in Our Time: every other player (and so their
@@ -36087,7 +36149,7 @@ impl GameState {
             .battlefield
             .iter()
             .copied()
-            .filter(|h| self.is_legal_attachment(spec, *h))
+            .filter(|h| self.is_legal_attachment_for(spec, *h, chooser))
             .filter(|h| !together || !self.entered_together(*h))
             .filter(|h| !creatures_only || self.is_creature_on_battlefield(*h))
             .map(|h| Choice::Target(Target::Object(h)))

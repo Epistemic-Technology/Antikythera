@@ -5351,6 +5351,12 @@ impl GameState {
         if !self.phase_ends() {
             return;
         }
+        self.begin_phase(next);
+    }
+
+    /// The phase that `next` begins starts: an additional one comes off
+    /// the queue, or the turn resumes after the last.
+    fn begin_phase(&mut self, next: Step) {
         self.upkeep_phase = false;
         // The restricted combat phase is over.
         if self.step == Step::EndOfCombat {
@@ -5370,6 +5376,25 @@ impl GameState {
         } else if self.resume_step == Some(next) {
             self.resume_step = None;
         }
+    }
+
+    /// What follows a skipped combat phase (CR 500.11): the postcombat
+    /// main phase, or for an additional combat phase (`queued`) the phase
+    /// that comes after it, an additional main phase only if one was
+    /// added with it. `queued` becomes whether that one is additional too.
+    fn after_skipped_combat(&mut self, queued: &mut bool) -> Step {
+        if !*queued {
+            return Step::PostcombatMain;
+        }
+        let Some(after) = self.extra_phases.first().copied().or(self.resume_step) else {
+            *queued = false;
+            return Step::PostcombatMain;
+        };
+        *queued = self.extra_phases.first() == Some(&after);
+        // The combat phase is over before it began.
+        self.combat_attackers = None;
+        self.begin_phase(after);
+        after
     }
 
     /// The player whose extra turn comes next, if one is in the game.
@@ -5612,6 +5637,10 @@ impl GameState {
             Some(self.extra_steps.remove(0))
         };
         if let Some(mut next) = added.or_else(|| self.next_step()) {
+            // An additional phase (CR 500.8), taken off the queue as it
+            // begins.
+            let mut queued =
+                added.is_none() && self.phase_ends() && self.extra_phases.first() == Some(&next);
             if added.is_none() {
                 self.take_extra_phase(next);
             }
@@ -5631,6 +5660,21 @@ impl GameState {
                     next = Step::PrecombatMain;
                 }
             }
+            // An additional beginning phase of only an upkeep step (Obeka,
+            // Splitter of Seconds) is skipped whole with its upkeep ("Players
+            // skip their upkeep steps.", CR 500.11); the turn goes on with
+            // the phase after it.
+            while added.is_none()
+                && self.upkeep_phase
+                && next == Step::Upkeep
+                && self.step_skipped(self.active_player, Step::Upkeep)
+            {
+                let Some(after) = self.extra_phases.first().copied().or(self.resume_step) else {
+                    break;
+                };
+                self.begin_phase(after);
+                next = after;
+            }
             if added.is_none() && next == Step::Draw && self.players[ap].skip_draw > 0 {
                 self.players[ap].skip_draw -= 1;
                 next = Step::PrecombatMain;
@@ -5644,7 +5688,7 @@ impl GameState {
                 } else {
                     p.skip_combat -= 1;
                 }
-                next = Step::PostcombatMain;
+                next = self.after_skipped_combat(&mut queued);
             }
             // "The player skips each instance of the chosen step or phase
             // this turn." (Fatespinner, CR 500.11).
@@ -5658,7 +5702,7 @@ impl GameState {
                             Step::BeginningOfCombat
                         }
                         Step::BeginningOfCombat if fate & FATE_SKIP_COMBAT != 0 => {
-                            Step::PostcombatMain
+                            self.after_skipped_combat(&mut queued)
                         }
                         Step::PostcombatMain if fate & FATE_SKIP_MAIN != 0 => Step::End,
                         _ => break,

@@ -1,0 +1,317 @@
+# Faults from KNOWN-ISSUES.md section 2 (counters and tokens, faces, turn
+# structure, players and life, keyword mechanics, choices), each shown
+# failing before its fix.
+
+# CR 704.5b: only a draw from an empty library since the last check of
+# state-based actions loses; one made while Platinum Angel kept its
+# controller in the game is over once the Angel is gone.
+
+scenario "an empty-library draw under Platinum Angel doesn't lose once the Angel is gone (CR 704.5b)" {
+  battlefield A: "Platinum Angel", 2 "Mountain"
+  hand A: "Shatter"
+  library A:
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  turn 3 A: cast "Shatter" targeting "Platinum Angel"
+  run_to turn 3 end
+  assert graveyard A contains "Platinum Angel"
+  assert not game_over
+}
+
+# CR 701.12c: in an exchange of life totals the player with the higher
+# total loses life, so a replacement of that loss applies (Bloodletter of
+# Aclazotz: twice that much during its controller's turn).
+
+scenario "magus of the mirror: the exchange's loss is life lost, doubled by bloodletter of aclazotz (CR 701.12c)" {
+  life A 15
+  battlefield A: "Magus of the Mirror", "Bloodletter of Aclazotz"
+  start turn 3 A upkeep
+  turn 3 upkeep A: activate "Magus of the Mirror" targeting player B
+  run_to turn 3 draw
+  assert life A 20
+  assert life B 10
+}
+
+# CR 702.62b: a card Taigam, Master Opportunist exiles with time counters is
+# suspended though it has no suspend, so "target suspended card" can target
+# it: Fury Charm takes two counters off, and it's cast two turns early.
+
+scenario "taigam: a spell it suspends is a suspended card to fury charm (CR 702.62b)" {
+  battlefield A: "Taigam, Master Opportunist", 4 "Mountain"
+  hand A: "Lightning Bolt", "Lightning Bolt", "Fury Charm"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Fury Charm" mode 3 targeting any "Lightning Bolt"
+  turn 5 upkeep A: cast "Lightning Bolt" targeting player B
+  run_to turn 5 end
+  assert life B 11
+}
+
+# CR 500.11: "Players skip their upkeep steps." skips the additional
+# upkeep steps Obeka, Splitter of Seconds gives too, so Phyrexian Arena
+# doesn't trigger in them.
+
+scenario "eon hub: obeka's additional upkeep steps are skipped (CR 500.11)" {
+  battlefield A: "Obeka, Splitter of Seconds", "Eon Hub", "Phyrexian Arena"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Obeka, Splitter of Seconds"
+  run_to turn 3 end
+  assert life B 18
+  assert life A 20
+  assert hand A count 0
+}
+
+# CR 614.10a and the rulings: a "skips their next draw step" one-shot
+# waits for a draw step that isn't skipped for another reason. With Dragon
+# Appeasement skipping A's draw steps, Fatigue's skip waits until the
+# Appeasement is gone. (The engine already does this.)
+
+scenario "fatigue: the skip waits for a draw step dragon appeasement doesn't skip (CR 614.10a)" {
+  battlefield A: "Dragon Appeasement", 2 "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Disenchant"
+  hand B: "Fatigue"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Fatigue" targeting player A
+  turn 3 A: check hand A count 1
+  turn 3 A: cast "Disenchant" targeting "Dragon Appeasement"
+  run_to turn 5 precombat_main
+  assert hand A count 0
+  run_to turn 7 precombat_main
+  assert hand A count 1
+}
+
+# CR 202.3e: on the stack a spell's mana value counts X as chosen, so
+# Mistmeadow Skulk's protection from mana value 3 or greater covers an
+# Earthquake or Blaze with X 2.
+
+scenario "mistmeadow skulk: earthquake with x 2 is mana value 3, its damage prevented (CR 202.3e)" {
+  battlefield A: "Mistmeadow Skulk"
+  battlefield B: 3 "Mountain"
+  hand B: "Earthquake"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Earthquake" x 2
+  run_to turn 2 end
+  assert battlefield A contains "Mistmeadow Skulk"
+  assert life B 18
+}
+
+scenario "mistmeadow skulk: blaze with x 2 can't target it, with x 1 it can (CR 202.3e)" {
+  battlefield A: "Mistmeadow Skulk"
+  battlefield B: 3 "Mountain"
+  hand B: "Blaze"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Blaze" x 2 targeting "Mistmeadow Skulk"
+  turn 2 postcombat_main B: cast "Blaze" x 1 targeting "Mistmeadow Skulk"
+  run_to turn 2 end
+  assert graveyard A contains "Mistmeadow Skulk"
+}
+
+# CR 303.4f, 702.16c: an Aura put onto the battlefield attaches only to a
+# player it could enchant; Absolute Virtue's protection from each opponent
+# keeps the copy of B's curse off A.
+
+scenario "absolute virtue: copy enchantment copying an opponent's curse can't be attached to its controller (CR 702.16c)" {
+  battlefield A: "Absolute Virtue"
+  battlefield B: 5 "Swamp", 3 "Island"
+  hand B: "Curse of Death's Hold", "Copy Enchantment"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Curse of Death's Hold" targeting player B
+  turn 2 B: wait
+  turn 2 B: cast "Copy Enchantment"
+  turn 2 B: copy "Curse of Death's Hold"
+  run_to turn 2 end
+  assert battlefield B contains 2 "Curse of Death's Hold"
+}
+
+# CR 303.4g: a token copy of an Aura with nothing its controller could
+# attach it to isn't created. A controls no creature for a copy of B's
+# Spirit Loop ("enchant creature you control"), so no token enters and
+# Caretaker's Talent doesn't draw.
+
+scenario "mythos of illuna: a token copy of an aura with nothing to enchant isn't created (CR 303.4g)" {
+  battlefield A: "Caretaker's Talent", 4 "Island"
+  battlefield B: "Grizzly Bears", "Spirit Loop" on "Grizzly Bears"
+  hand A: "Mythos of Illuna"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mythos of Illuna" targeting "Spirit Loop"
+  run_to turn 1 end
+  assert hand A count 0
+  assert battlefield A lacks "Spirit Loop"
+}
+
+# CR 303.4f: a token copy of an "enchant player" Aura enters attached to a
+# player its controller chooses.
+
+scenario "mythos of illuna: a token copy of a curse enters attached to a player (CR 303.4f)" {
+  battlefield A: 4 "Island"
+  battlefield B: 5 "Swamp"
+  hand A: "Mythos of Illuna"
+  hand B: "Curse of Death's Hold"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Curse of Death's Hold" targeting player A
+  turn 3 A: cast "Mythos of Illuna" targeting "Curse of Death's Hold"
+  run_to turn 3 end
+  assert battlefield A contains "Curse of Death's Hold"
+  assert battlefield B contains "Curse of Death's Hold"
+}
+
+# CR 616.1, 122.6: Oath of Gideon's additional loyalty counter and Doubling
+# Season both modify how Jace Beleren enters; its controller orders them.
+# Oath first: twice (3 + 1). Doubling Season first: twice 3, plus 1. (The
+# engine already does this.)
+
+scenario "doubling season and oath of gideon: oath applied first gives twice printed loyalty plus one (CR 616.1)" {
+  battlefield A: "Doubling Season", "Oath of Gideon", 4 "Island"
+  hand A: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jace Beleren"
+  turn 1 A: apply "Oath of Gideon"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 8
+}
+
+scenario "doubling season and oath of gideon: doubling season applied first gives twice printed loyalty, then one (CR 616.1)" {
+  battlefield A: "Oath of Gideon", "Doubling Season", 4 "Island"
+  hand A: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Jace Beleren"
+  turn 1 A: apply "Doubling Season"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 7
+}
+
+# CR 702.88a: a rebound spell cast from the hand rebounds however its cost
+# was paid; cast free through Omniscience, Staggershock is exiled and cast
+# again at the next upkeep.
+
+scenario "omniscience: staggershock cast free from the hand rebounds (CR 702.88a)" {
+  battlefield A: "Omniscience"
+  hand A: "Staggershock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Staggershock" free targeting player B
+  turn 3 upkeep A: cast "Staggershock" targeting player B
+  run_to turn 3 draw
+  assert life B 16
+  assert graveyard A contains "Staggershock"
+}
+
+# CR 702.50a, 707.10c: epic's upkeep copy may be given new targets; one
+# whose target has gone takes a new one (a target left unchanged may stay
+# though illegal, CR 707.10c). (The engine already does this.)
+
+scenario "undying flames: epic's copy takes a new target once the first is gone (CR 707.10c)" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Undying Flames"
+  library A: "Hill Giant", "Hill Giant", "Hill Giant", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Undying Flames" targeting "Grizzly Bears"
+  target A: player B
+  run_to turn 3 draw
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 16
+}
+
+# CR 702.73a: two changelings are two creatures of any type, so Celestial
+# Reunion's behold can name Elf with only changelings to behold.
+
+scenario "celestial reunion: two changelings behold for any chosen type (CR 702.73a)" {
+  battlefield A: 2 "Changeling Outcast", 3 "Forest"
+  hand A: "Celestial Reunion"
+  library A: "Llanowar Elves", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Celestial Reunion" kicked x 2
+  turn 1 A: choose Elf
+  turn 1 A: choose "Llanowar Elves"
+  run_to turn 1 end
+  assert battlefield A contains "Llanowar Elves"
+}
+
+# CR 500.7: the extra turn created last is taken first. Chance for Glory's
+# loss is at the end of the extra turn it gave, whichever comes first.
+# (The engine already does this.)
+
+scenario "chance for glory: with a later extra turn queued, the loss waits for its own extra turn (CR 500.7)" {
+  battlefield A: 2 "Mountain", 1 "Plains", 3 "Island"
+  hand A: "Chance for Glory", "Savor the Moment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Chance for Glory"
+  turn 1 A: wait
+  turn 1 A: cast "Savor the Moment"
+  run_to turn 3 precombat_main
+  assert not game_over
+  assert turn 3
+  run_to turn 4 upkeep
+  assert winner B
+  assert turn 3
+}
+
+scenario "chance for glory: with an earlier extra turn queued, the loss comes in the first extra turn (CR 500.7)" {
+  battlefield A: 2 "Mountain", 1 "Plains", 3 "Island"
+  hand A: "Chance for Glory", "Savor the Moment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Savor the Moment"
+  turn 1 A: wait
+  turn 1 A: cast "Chance for Glory"
+  run_to turn 2 cleanup
+  assert winner B
+  assert turn 2
+}
+
+# CR 500.8, 500.11: a skipped additional combat phase is passed over; the
+# main phase added with it still comes, and no other. Relentless Assault
+# adds a combat and a main phase; Moment of Silence skips that combat, so
+# the turn has three main phases, two of them postcombat, and Florian,
+# Voldaren Scion exiles a card in each.
+
+scenario "moment of silence: a skipped additional combat brings no main phase of its own (CR 500.11)" {
+  battlefield A: "Florian, Voldaren Scion", 5 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Lightning Bolt", "Relentless Assault"
+  hand B: "Moment of Silence"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 B: cast "Moment of Silence" targeting player A
+  turn 1 A: cast "Relentless Assault"
+  run_to turn 1 end
+  assert life B 17
+  assert exile A contains 2 "Plains"
+}
+
+# CR 702.127a: Rubble, the aftermath half, is cast from the graveyard with
+# its targets. (The engine already does this.)
+
+scenario "reduce // rubble: rubble cast from the graveyard takes its targets (CR 702.127a)" {
+  battlefield A: 3 "Mountain"
+  battlefield B: 3 "Forest" tapped
+  graveyard A: "Reduce // Rubble"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reduce // Rubble" from graveyard targeting oldest "Forest", newest "Forest"
+  run_to turn 2 precombat_main
+  assert tapped_count "Forest" 2
+  assert exile A contains "Reduce // Rubble"
+}
+
+# A back face cast transformed has its own enters-as-a-copy replacement:
+# Lazotep Convert, cast as Invasion of Amonkhet is defeated, may enter as a
+# copy of a creature card in a graveyard (with its exceptions).
+
+scenario "invasion of amonkhet: lazotep convert cast from the defeated siege enters as a copy" {
+  battlefield A: "Hill Giant", "Grizzly Bears", 3 "Island", "Swamp"
+  hand A: "Invasion of Amonkhet // Lazotep Convert"
+  graveyard A: "Serra Angel"
+  library A: "Plains", "Plains", "Plains", "Plains", "Plains"
+  library B: "Plains", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invasion of Amonkhet"
+  turn 1 A: attack "Hill Giant" at "Invasion of Amonkhet", "Grizzly Bears" at "Invasion of Amonkhet"
+  turn 1 combat_damage A: copy "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A lacks "Lazotep Convert"
+  assert has "Serra Angel" flying
+  assert pt "Serra Angel" 4 4
+}

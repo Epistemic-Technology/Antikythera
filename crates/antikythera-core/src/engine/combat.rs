@@ -485,6 +485,7 @@ impl GameState {
             self.objects[blocker].controller != self.objects[attacker].controller,
             &self.pool,
             false,
+            0,
         ) || self.cast_this_turn_protected(&a, blocker)
         {
             return false;
