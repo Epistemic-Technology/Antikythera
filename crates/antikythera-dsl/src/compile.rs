@@ -10564,7 +10564,9 @@ impl Compiler<'_> {
                     if_creature_late: false,
                     if_creature_way: false,
                     transformed: false,
-                    owners: false,
+                    // "each player ... puts": each the cards they own
+                    // (CR 110.2a).
+                    owners: true,
                     front_up: false,
                     first: false,
                     enters_attacking: false,
