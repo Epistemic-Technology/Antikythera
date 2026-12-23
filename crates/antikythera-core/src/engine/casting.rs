@@ -32022,13 +32022,25 @@ impl GameState {
                 // Shapeshifters you control become copies of that creature"
                 // (Absorb Identity): a permanent that has left for a zone
                 // whose cards aren't copied, as it last existed on the
-                // battlefield (CR 608.2h).
+                // battlefield (CR 608.2h); likewise a spell ("becomes a
+                // copy of that spell", The Myriad Pools) returned to a
+                // hand, as it last existed on the stack (CR 707.2).
+                // (The triggering spell is followed to the card it became;
+                // its own last known information is the spell's.)
+                let triggering = (*of == crate::card::Recipient::TriggeringObject)
+                    .then_some(ctx.trigger_obj)
+                    .flatten()
+                    .map(Target::Object);
                 let left = if of_obj.is_none() {
-                    of_targets.iter().find_map(|t| match t {
+                    triggering.iter().chain(&of_targets).find_map(|t| match t {
                         Target::Object(o) => self
                             .lki
                             .get(o)
-                            .filter(|l| l.object.zone == Zone::Battlefield)
+                            .filter(|l| {
+                                l.object.zone == Zone::Battlefield
+                                    || (l.object.zone == Zone::Stack
+                                        && l.object.kind == ObjKind::Card)
+                            })
                             .map(|l| (l.object.def, l.object.except, l.object.sized)),
                         Target::Player(_) => None,
                     })

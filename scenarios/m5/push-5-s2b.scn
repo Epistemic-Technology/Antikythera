@@ -237,3 +237,20 @@ scenario "Tangled Colony: marked damage counts" {
   run_to turn 2 postcombat_main
   assert battlefield A contains 3 "Rat"
 }
+
+# CR 707.2, 608.2h: the spell returned to its owner's hand in response to the trigger, the
+# permanent becomes a copy of it as it last existed on the stack.
+scenario "The Myriad Pools: the spell returned to hand first, the copy still happens" {
+  battlefield A: "The Myriad Pools", "Forest", "Ornithopter"
+  battlefield B: 2 "Island"
+  hand A: "Grizzly Bears"
+  hand B: "Remand"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Grizzly Bears"
+  turn 2 A: trigger "The Myriad Pools" targeting "Ornithopter"
+  turn 2 B: cast "Remand" targeting "Grizzly Bears" in response to trigger "The Myriad Pools"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A lacks "Ornithopter"
+}

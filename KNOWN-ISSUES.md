@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 122 |
+| 2. Wrong in a specific interaction | 121 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -428,10 +428,6 @@ touch the most played cards come first.
   value.** Primal Plasma, Corrupted Shapeshifter, Primal Clay, Aquamorph
   Entity: a copy doesn't get the chosen values (CR 707.2 says it should), and
   a copy entering doesn't get to choose. `IdentityThiefTest`.
-- **A permanent that "becomes a copy of that spell" copies nothing once the
-  spell has left the stack.** It should use the spell's last known copiable
-  values (CR 707.2, 608.2h). Only when the spell is countered or exiled in
-  response to the trigger. The Everflowing Well // The Myriad Pools.
 - **"For each of them" skips a batch member that has left the battlefield by
   resolution.** `Recipient::Batch` should copy it as it last existed (CR
   707.2, 111.4). The batch is found by entry timestamps from the triggering
