@@ -19338,6 +19338,22 @@ impl GameState {
             if current.is_none() {
                 continue;
             }
+            // CR 115.7d: a new target must be legal and must not make an
+            // unchanged target illegal ("two target creatures controlled by
+            // different players"); with one target there is nothing else
+            // to judge.
+            let several = self.objects[obj].targets.len() > 1;
+            let before_legal = several.then(|| {
+                self.targets_legal(
+                    controller,
+                    &specs,
+                    &self.objects[obj].targets,
+                    Some(source),
+                    None,
+                    None,
+                    0,
+                )
+            });
             let mut options = vec![Choice::Target(current)];
             options.extend(
                 self.legal_targets(controller, spec, Some(source))
@@ -19346,6 +19362,28 @@ impl GameState {
                         *t != current
                             && *t != Target::Object(obj)
                             && !self.objects[obj].targets.contains(t)
+                    })
+                    .filter(|t| {
+                        let Some(before) = &before_legal else {
+                            return true;
+                        };
+                        let mut trial = self.objects[obj].targets.clone();
+                        trial[i] = *t;
+                        let after = self.targets_legal(
+                            controller,
+                            &specs,
+                            &trial,
+                            Some(source),
+                            None,
+                            None,
+                            0,
+                        );
+                        after.get(i).copied().unwrap_or(true)
+                            && before
+                                .iter()
+                                .zip(&after)
+                                .enumerate()
+                                .all(|(j, (b, a))| j == i || !*b || *a)
                     })
                     .map(Choice::Target),
             );
