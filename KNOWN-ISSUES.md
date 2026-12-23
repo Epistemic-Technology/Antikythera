@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 189 |
-| 3. The engine chooses for the player | 41 |
+| 3. The engine chooses for the player | 40 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -974,10 +974,6 @@ hand first.
 - **Counter doubling and halving are applied in a fixed order.** Vorinclex,
   Monstrous Raider's doubling and an opponent's halving on the same event: CR
   616.1 lets the affected player choose the order.
-- **Abandoned Sarcophagus exiles a permanent that lost cycling.** Its
-  replacement reads the printed card (`StatusQuals::has_cycling` judges the
-  definition), so a nontoken permanent that lost its abilities on the
-  battlefield is exiled; its rulings send it to the graveyard.
 - **Lich's Mirror always shuffles away a creature dying in the same check.**
   When its player would lose the game as a creature they own would be put
   into a graveyard by the same check of state-based actions, the loss is

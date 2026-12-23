@@ -200,3 +200,25 @@ scenario "Mosswort Bridge: the player may decline to play the hidden card" {
   run_to turn 3 postcombat_main
   assert exile A contains "Grizzly Bears"
 }
+
+# Abandoned Sarcophagus's rulings: "a nontoken permanent that lost cycling
+# while it was on the battlefield will also go to your graveyard."
+scenario "Abandoned Sarcophagus: a permanent that lost cycling goes to the graveyard" {
+  battlefield A: "Abandoned Sarcophagus", "Krosan Tusker", "Humility"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Krosan Tusker"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Krosan Tusker"
+}
+
+scenario "Abandoned Sarcophagus: a permanent with cycling is exiled" {
+  battlefield A: "Abandoned Sarcophagus", "Krosan Tusker"
+  battlefield B: 2 "Swamp"
+  hand B: "Doom Blade"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Doom Blade" targeting "Krosan Tusker"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Krosan Tusker"
+}

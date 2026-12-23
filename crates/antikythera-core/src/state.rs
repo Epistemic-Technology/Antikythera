@@ -8178,6 +8178,18 @@ impl GameState {
         if q.has_activated && !self.has_activated_ability(id, o) {
             return false;
         }
+        // A permanent's cycling is the one it has now: one that lost it on
+        // the battlefield has none (Abandoned Sarcophagus's rulings).
+        if q.has_cycling
+            && o.zone == Zone::Battlefield
+            && !self.characteristics(id).is_some_and(|c| {
+                c.abilities.iter().any(|a| {
+                    matches!(self.pool.ability(*a), crate::card::AbilityDef::Activated(x) if x.cycling)
+                })
+            })
+        {
+            return false;
+        }
         if q.has_tap_activated && !self.has_tap_ability(id, o) {
             return false;
         }
