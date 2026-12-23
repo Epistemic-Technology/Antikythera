@@ -31478,8 +31478,12 @@ impl GameState {
                     // too; likewise "if it's a planeswalker".
                     let entering =
                         if_creature.then(|| crate::layers::compute_entering(self, id, controller));
-                    let with = entering.as_ref().is_none_or(|c| c.is_creature());
-                    let walker = entering.as_ref().is_none_or(|c| c.is_planeswalker());
+                    let with = entering
+                        .as_ref()
+                        .is_none_or(crate::state::Characteristics::is_creature);
+                    let walker = entering
+                        .as_ref()
+                        .is_none_or(crate::state::Characteristics::is_planeswalker);
                     // "with one fewer revival counter on it": the source's
                     // as it last existed on the battlefield, less one.
                     let counters = match counters {
