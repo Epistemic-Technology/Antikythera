@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 134 |
-| 3. The engine chooses for the player | 14 |
+| 3. The engine chooses for the player | 13 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
@@ -730,10 +730,6 @@ hand first.
   the cost before the activation is offered, so a fix offers both
   activations (or asks as the cost is paid); paying the full cost matters
   only for "if you paid" checks, so the entry is minor.
-- **Several permissions to cast the top card aren't told apart for a rider.**
-  Mikey & Don, Party Planners' counter is given when any permission that lets
-  the top card be cast has the rider; the player doesn't choose which
-  permission is used.
 
 ### Mana and payment
 

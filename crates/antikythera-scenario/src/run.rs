@@ -2390,11 +2390,17 @@ impl Runner {
                         // A card exiled with a permission to play it, cast
                         // for an alternative cost a permanent gives it
                         // ("... for a spell you cast from exile").
+                        // The top card of the library, cast by a permission
+                        // paying life (Bolas's Citadel) beside one for its
+                        // mana cost.
                         match self.in_hand(a.line, whose, name) {
                             Err(_) if self.playable_in_exile(whose, name, false).is_some() => {
                                 Choice::CastAlt(
                                     self.playable_in_exile(whose, name, false).expect("checked"),
                                 )
+                            }
+                            Err(_) if self.top_of_library(whose, name).is_some() => {
+                                Choice::CastAlt(self.top_of_library(whose, name).expect("checked"))
                             }
                             r => Choice::CastAlt(r?),
                         }

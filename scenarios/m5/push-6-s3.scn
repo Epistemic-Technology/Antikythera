@@ -229,3 +229,30 @@ scenario "Bilbo: the caster chooses which graveyard card to cast" {
   assert exile A contains "Searing Spear"
   assert graveyard A contains "Lightning Bolt"
 }
+
+# Two permissions to cast the top card of the library, one paying life
+# (Bolas's Citadel) and one for the mana cost with a rider (Mikey & Don,
+# Party Planners: "If you cast a creature spell this way, that creature
+# enters with an additional +1/+1 counter on it."): the caster chooses
+# which (CR 601.3). `cast "X"` uses the mana cost, `cast "X" alternative`
+# Citadel's life; only the first gives Mikey & Don's counter.
+scenario "Mikey & Don with Bolas's Citadel: the top Ninja may be cast for life, without the counter" {
+  battlefield A: "Mikey & Don, Party Planners", "Bolas's Citadel"
+  library A: "Silver-Fur Master", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silver-Fur Master" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Silver-Fur Master"
+  assert life A 18
+  assert counters "Silver-Fur Master" +1/+1 0
+}
+
+scenario "Mikey & Don with Bolas's Citadel: cast for its mana cost, the Ninja gets the counter" {
+  battlefield A: "Mikey & Don, Party Planners", "Bolas's Citadel", "Island", "Swamp"
+  library A: "Silver-Fur Master", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silver-Fur Master"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert counters "Silver-Fur Master" +1/+1 1
+}

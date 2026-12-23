@@ -755,6 +755,23 @@ impl GameState {
                 ) {
                     options.push(Choice::Cast(top));
                 }
+                // CR 601.3: beside a permission for its mana cost, one
+                // paying life (Bolas's Citadel) is its own choice.
+                if !def.is_land()
+                    && perms.iter().any(|t| t.life)
+                    && perms.iter().any(|t| !t.life)
+                    && self.top_life_castable(
+                        p,
+                        top,
+                        &perms,
+                        None,
+                        sorcery_timing,
+                        &sources,
+                        &changers,
+                    )
+                {
+                    options.push(Choice::CastAlt(top));
+                }
             }
             // CR 715.3, 709.3: its Adventure, Omen, or other half, when a
             // permission covers the spell that face would be.
@@ -7376,6 +7393,24 @@ impl GameState {
             let flash = perms.iter().any(|t| !t.life && t.flash);
             return self.castable(p, def, top, sorcery_timing || flash, sources, changers);
         }
+        self.top_life_castable(p, top, perms, face, sorcery_timing, sources, changers)
+    }
+
+    /// `top_castable` by the permissions among `perms` that pay life
+    /// equal to its mana value (CR 118.9, 119.4; `AltCast::PayLife`).
+    #[allow(clippy::too_many_arguments)] // the castable arguments and the face
+    pub(super) fn top_life_castable(
+        &self,
+        p: PlayerId,
+        top: ObjId,
+        perms: &[TopPerm],
+        face: Option<crate::card::CardRef>,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        let def = self.pool.get(face.unwrap_or(self.objects[top].def));
+        let perms: SmallVec<[&TopPerm; 2]> = perms.iter().filter(|t| t.life).collect();
         let instant_speed = def.is_instant() || self.has_flash(p, def, top);
         let mv = match face {
             Some(_) => def.mana_cost.mana_value(),
