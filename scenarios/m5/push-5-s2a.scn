@@ -1,0 +1,41 @@
+# Faults of KNOWN-ISSUES.md section 2 (casting and costs; mana and payment;
+# targets; triggered abilities), each shown here and fixed.
+
+# Altar of the Lost: "Spend this mana only to cast spells with flashback
+# from a graveyard." Gravecrawler's "You may cast this card from your
+# graveyard as long as you control a Zombie" is not flashback (CR 702.34a).
+scenario "altar of the lost's mana can't cast gravecrawler from the graveyard" {
+  battlefield A: "Altar of the Lost", "Walking Corpse"
+  graveyard A: "Gravecrawler"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Altar of the Lost"
+  turn 1 A: choose black
+  turn 1 A: choose black
+  illegal turn 1 A: cast "Gravecrawler" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Gravecrawler"
+}
+
+# Control: the Altar's mana pays a flashback cost.
+scenario "altar of the lost's mana pays deep analysis's flashback" {
+  battlefield A: "Altar of the Lost"
+  graveyard A: "Deep Analysis"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Altar of the Lost"
+  turn 1 A: choose blue
+  turn 1 A: choose blue
+  turn 1 A: cast "Deep Analysis" from graveyard targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A contains "Deep Analysis"
+  assert life A 17
+}
+
+# Control: Gravecrawler is cast from the graveyard with other mana.
+scenario "gravecrawler is cast from the graveyard with a swamp" {
+  battlefield A: "Altar of the Lost", "Walking Corpse", "Swamp"
+  graveyard A: "Gravecrawler"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gravecrawler" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Gravecrawler"
+}

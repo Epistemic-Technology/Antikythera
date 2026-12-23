@@ -20377,6 +20377,16 @@ impl CardDef {
         }
     }
 
+    /// Whether the card has flashback (CR 702.34a): not retrace, nor a
+    /// plain "You may cast this card from your graveyard" permission
+    /// (Gravecrawler), which `flashback` also holds the cost of; a
+    /// permission printed as flashback (Viral Spawning) has it.
+    pub fn has_flashback(&self) -> bool {
+        self.flashback.is_some()
+            && !self.retrace
+            && self.graveyard_cast.as_ref().is_none_or(|g| g.flashback)
+    }
+
     /// Whether the card does something from its owner's graveyard
     /// (flashback, unearth): such cards are counted per player
     /// (`flashback_in_graveyard`) so listing options skips the graveyard

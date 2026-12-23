@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 173 |
+| 2. Wrong in a specific interaction | 172 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -75,9 +75,6 @@ touch the most played cards come first.
   one.** Force of Will under Leyline of Mutation is offered only its own
   alternative cost. Same cause as Herigast's granted emerge above
   (`granted_alt_castable` refuses `def.alt_cost.is_some()`).
-- **A card cast by "You may cast this card from your graveyard" counts as cast
-  with flashback and as having a flashback cost.** Gravecrawler, Skaab
-  Ruinator.
 - **"A cost that contains {C}" or "{X}" is judged on the printed cost.** It
   should be judged on the cost as paid.
 - **A card cast by a granted retrace or jump-start skips its own mandatory

@@ -8087,17 +8087,10 @@ impl GameState {
             // "with flashback or disturb": either.
             && match (q.has_flashback, q.has_disturb) {
                 (false, false) => true,
-                (true, false) => {
-                    def.flashback.is_some()
-                        && !def.retrace
-                        && def.graveyard_cast.as_ref().is_none_or(|g| g.flashback)
-                }
+                (true, false) => def.has_flashback(),
                 (false, true) => def.disturb.is_some(),
                 (true, true) => {
-                    def.disturb.is_some()
-                        || (def.flashback.is_some()
-                            && !def.retrace
-                            && def.graveyard_cast.as_ref().is_none_or(|g| g.flashback))
+                    def.disturb.is_some() || def.has_flashback()
                 }
             }
     }

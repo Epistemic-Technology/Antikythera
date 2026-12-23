@@ -14892,7 +14892,14 @@ impl GameState {
             Some(Zone::Hand) => w.0 |= SpendWays::FROM_HAND,
             Some(Zone::Graveyard) => {
                 w.0 |= SpendWays::FROM_GRAVEYARD | SpendWays::NOT_FROM_HAND;
-                if def.flashback.is_some() || o.cast.flashback() {
+                // "Spend this mana only to cast spells with flashback from
+                // a graveyard." (Altar of the Lost): not a card cast by its
+                // own "You may cast this card from your graveyard"
+                // (Gravecrawler), which is cast as with flashback.
+                if def.has_flashback()
+                    || (o.cast.flashback()
+                        && def.graveyard_cast.as_ref().is_none_or(|g| g.flashback))
+                {
                     w.0 |= SpendWays::FLASHBACK;
                 }
             }
