@@ -85,11 +85,24 @@ impl GameState {
                 }) {
                     return None;
                 }
-                // "Lands you control enter untapped." (Spelunking).
+                // "Lands you control enter untapped." (Spelunking): over
+                // an instruction to put it onto the battlefield tapped;
+                // with a replacement that taps it (its own "enters
+                // tapped"), the player orders the two (CR 616.1; its
+                // ruling), untapped the first option.
                 if enter.tapped
                     && to == Zone::Battlefield
                     && self.replacement_sources > 0
-                    && self.enters_untapped(obj, controller)
+                    && let Some(def) = self.enters_untapped(obj, controller)
+                    && (!enter.tapped_replaced
+                        || self.choose_mid(
+                            controller,
+                            crate::decision::DecisionKind::YouMay { def },
+                            vec![
+                                crate::decision::Choice::Accept,
+                                crate::decision::Choice::Decline,
+                            ],
+                        ) == 0)
                 {
                     enter.tapped = false;
                 }
@@ -217,6 +230,55 @@ impl GameState {
             revealed: 0,
             sized: 0,
         })
+    }
+
+    /// CR 730.3: the cards of a merged permanent that went to a library
+    /// or graveyard together (`top`, its top card, and `siblings`), in
+    /// the order their owner chooses: asked from the top down while two
+    /// or more are left, the order they arrived in the first option.
+    #[cold]
+    #[inline(never)]
+    fn order_merged_cards(&mut self, top: ObjId, siblings: &[ObjId]) {
+        let Some((zone, owner)) = self.objects.get(top).map(|o| (o.zone, o.owner)) else {
+            return;
+        };
+        if !matches!(zone, Zone::Library | Zone::Graveyard) {
+            return;
+        }
+        let ps = self.player(owner);
+        let list: &[ObjId] = if zone == Zone::Library {
+            &ps.library
+        } else {
+            &ps.graveyard
+        };
+        // Their places in the zone, top (the end of the list) first.
+        let mut places: SmallVec<[usize; 4]> = std::iter::once(top)
+            .chain(siblings.iter().copied())
+            .filter_map(|c| list.iter().position(|x| *x == c))
+            .collect();
+        if places.len() < 2 {
+            return;
+        }
+        places.sort_unstable_by(|a, b| b.cmp(a));
+        let mut left: Vec<ObjId> = places.iter().map(|i| list[*i]).collect();
+        let mut order: SmallVec<[ObjId; 4]> = SmallVec::new();
+        while left.len() > 1 {
+            let options: Vec<crate::decision::Choice> = left
+                .iter()
+                .map(|c| crate::decision::Choice::Discard {
+                    card: *c,
+                    def: self.objects[*c].def,
+                })
+                .collect();
+            let k = self.choose_mid(owner, crate::decision::DecisionKind::ChooseCard, options);
+            order.push(left.remove(k.min(left.len() - 1)));
+        }
+        order.extend(left);
+        let list = self.player_mut(owner).zone_mut(zone);
+        for (i, c) in places.iter().zip(order) {
+            list[*i] = c;
+        }
+        self.cbump();
     }
 
     pub(super) fn remove_from_zone_list(&mut self, id: ObjId) {
@@ -1495,6 +1557,9 @@ impl GameState {
                     let owner = self.objects[c].owner;
                     siblings.push(self.move_object_now(c, to, to_top, owner, Enter::default()));
                 }
+            }
+            if matches!(to, Zone::Library | Zone::Graveyard) && !siblings.is_empty() {
+                self.order_merged_cards(new, &siblings);
             }
             if to != Zone::Battlefield && !siblings.is_empty() {
                 let objects = &self.objects;
@@ -2880,47 +2945,13 @@ impl GameState {
         {
             return;
         }
-        let n = by.map_or(n, |b| self.player_counters(b, n));
-        let n = self.player_counters_plus(p, n);
+        let n = self.counters_to_player(by, p, n, false);
         if n == 0 {
             return;
         }
         self.player_mut(p).poison += n;
         self.cbump();
         self.sba_touch();
-    }
-
-    /// How many of `n` counters given to `p` arrive after `p`'s "If you
-    /// would get one or more counters, you get that many plus one ...
-    /// instead." (Winding Constrictor): one more for each.
-    pub(super) fn player_counters_plus(&self, p: PlayerId, n: u32) -> u32 {
-        if n == 0 || self.player_static_sources == 0 {
-            return n;
-        }
-        let more = self
-            .player_statics()
-            .filter(|(who, kind)| {
-                *who == p && *kind == crate::card::PlayerStaticKind::GetCountersPlusOne
-            })
-            .count();
-        n.saturating_add(u32::try_from(more).unwrap_or(u32::MAX))
-    }
-
-    /// How many of `n` energy counters given to `p` arrive after `p`'s
-    /// counter replacements: Winding Constrictor's one more of each kind,
-    /// and Izzet Generatorium's one more {E}.
-    pub(super) fn player_energy_plus(&self, p: PlayerId, n: u32) -> u32 {
-        let n = self.player_counters_plus(p, n);
-        if n == 0 || self.player_static_sources == 0 {
-            return n;
-        }
-        let more = self
-            .player_statics()
-            .filter(|(who, kind)| {
-                *who == p && *kind == crate::card::PlayerStaticKind::EnergyPlusOne
-            })
-            .count();
-        n.saturating_add(u32::try_from(more).unwrap_or(u32::MAX))
     }
 
     /// Energy `p` paid or lost (CR 107.14): taken away and counted for the

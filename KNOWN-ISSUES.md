@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 134 |
-| 3. The engine chooses for the player | 33 |
+| 3. The engine chooses for the player | 21 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
@@ -695,7 +695,11 @@ hand first.
 - **A card with its own escape is offered only that escape beside Underworld
   Breach.** Kroxa or Uro under Breach can't use Breach's usually cheaper
   escape (`cast_way_of`, `alt_base_cost` take `def.escape` first); the
-  player chooses which applies.
+  player chooses which applies. A fix offers the granted one as its own
+  choice (as `Choice::CastPermitted` is beside a card's own way) and marks
+  the spell, since `AltCast::Escape` alone is read as the card's own
+  escape by `cast_way_of`, `alt_base_cost` (ways.rs) and the exile of
+  other cards as it is paid (casting.rs, "Escape a grant gives").
 - **Of several ways or permissions to cast one card from a graveyard, the
   engine picks one.** Of several granted graveyard ways one is offered
   (flashback, then jump-start, retrace, mayhem). A permission to cast from
@@ -713,17 +717,14 @@ hand first.
   a pick that leaves the mana payable over at most twelve candidates; with
   more, and its first pick tapping a source the mana needs, the cast or
   activation isn't offered a choice (`choose_tap_picks`).
-- **Spells cast "from among" exiled cards are cast in exile order, not the
-  player's order.** `Effect::CastAmong` (Etali, Improvisation Capstone, Doom
-  Reigns Supreme) offers one card at a time in exile order. Castability is
-  judged for all before the first is cast, so one that loses its only target
-  to an earlier one is dropped as its cast begins. The fix is a decision loop
-  in the middle of the resolution.
 - **The cheapest of several granted flashback costs is used.** The player
   should choose which flashback cost to pay.
 - **Of several permanents granting an alternative cost, the first is used.**
   Leyline of Mutation with Conspiracy Unraveler: the player should choose
-  which to use.
+  which to use. `granted_alt` returns the first that applies and the
+  choice isn't kept on the spell (`granted_alt_rest`, `granted_emerge`
+  look it up again), so a fix offers one `Choice::CastAlt` per grant and
+  records the grant used on the spell.
 - **An optional cost whose discount the offer assumed can't be declined unless
   the full cost is payable.**
 - **A card cast from a graveyard by an effect paying its costs is chosen from
@@ -734,11 +735,6 @@ hand first.
   the cost before the activation is offered, so a fix offers both
   activations (or asks as the cost is paid); paying the full cost matters
   only for "if you paid" checks, so the entry is minor.
-- **Muldrotha's permission picks the permanent type for a spell of several
-  types.** "A permanent spell of each permanent type" takes the first type
-  still open in the order artifact, enchantment, planeswalker, battle,
-  creature; CR 601.3 lets the player choose. Muldrotha, the Gravetide.
-  `MuldrothaTheGravetideTest`.
 - **A land played from the graveyard never uses Muldrotha's land permission
   while another permission also applies.** While "You may play lands from your
   graveyard" also applies, that permission is used; the player should choose
@@ -799,70 +795,29 @@ hand first.
 - **A finality counter's exile is not offered as a replacement choice.** It is
   applied when the zone change is performed, so another effect that moves a
   dying permanent elsewhere always wins; CR 616.1 gives the affected player
-  the choice.
-- **Token-creation replacements apply in a fixed order.** Tokens instead of
-  others, then added tokens, then doubling, rather than the order the affected
-  player chooses (CR 616.1).
-- **"Lands you control enter untapped" always wins over an enters-tapped
-  replacement.** The Wandering Minstrel, Warp Speed: the player can't order
-  the replacements (CR 616.1) to have a land enter tapped.
-- **Counter doubling and halving are applied in a fixed order.** Vorinclex,
-  Monstrous Raider's doubling and an opponent's halving on the same event: CR
-  616.1 lets the affected player choose the order.
-- **Lich's Mirror always shuffles away a creature dying in the same check.**
-  When its player would lose the game as a creature they own would be put
-  into a graveyard by the same check of state-based actions, the loss is
-  replaced first and the creature is shuffled into the library; its rulings
-  let the creature's controller choose which happens (`lose_instead`).
-- **One more energy is added after doubling, not before.** Izzet
-  Generatorium's (and Winding Constrictor's) "that many plus one" applies
-  after "twice that many" from the player giving the counters (Innkeeper's
-  Talent), never the order the affected player would choose (CR 616.1;
-  `player_energy_plus`).
+  the choice. A fix makes it a candidate of `candidates` (replace.rs) for a
+  zone change from the battlefield to a graveyard, in place of the
+  redirect in `move_object_now`.
 
 ### Copying
 
-- **Copies "for each other creature the spell could target" are stacked in
-  battlefield order.** Zada, Hedron Grinder, Mirrorwing Dragon and Precursor
-  Golem put their copies on the stack in battlefield order, not an order the
-  copier picks.
 
 ### Zones and hidden information
 
-- **A search of a player's zones for cards with a name takes the engine's
-  pick.** "Search their graveyard, hand, and library for any number of cards
-  with that name" finds every such card (The End, Deadly Cover-Up, Invasive
-  Surgery, Pick the Brain); CR 701.19b
-  lets the searcher choose fewer. `exile up to 4 with chosen name from zones
-  of target opponent` (Unmoored Ego, The Rise of Sozin) exiles the first four
-  found, hand, then library, then graveyard; the player should choose which,
-  and may choose fewer.
 
 ### Combat
 
 - **Attack and block taxes are paid automatically.** Propaganda, Ghostly
   Prison: a declaration is offered when each attacker could be paid for at its
   cheapest target, and the cost is then paid without asking.
-- **Trample over planeswalkers takes the engine's first division.** Thrasta,
-  Tempest's Roar's division between the planeswalker and its controller isn't
-  asked (and can't be scripted).
 
 ### Counters and tokens
 
 
 ### Card faces, face-down and merged permanents
 
-- **Mutate: the owner does not order a merged permanent's cards in a library
-  or graveyard.** When a merged permanent goes to a library or graveyard its
-  owner may arrange the cards (CR 730.3); the engine orders them.
 
 ### Choices and prompts
-
-- **Shrouded Lore's {B} can't be paid once every card has been chosen.**
-  The payment is offered only while an unchosen card remains
-  (`Effect::OpponentChoosesGraveyardRepeat`); its ruling lets the player
-  keep paying with nothing left to choose, which matters only to effects
-  that watch mana being spent.
 
 ## 4. Multiplayer only
 

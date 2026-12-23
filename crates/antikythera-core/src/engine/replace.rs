@@ -41,6 +41,11 @@ use crate::state::{Chosen, GameState, LossReason, Target, Zone};
 #[allow(clippy::struct_excessive_bools)] // independent ways of entering
 pub(crate) struct Enter {
     pub tapped: bool,
+    /// A replacement effect made it enter tapped ("This land enters
+    /// tapped."), not only an instruction to put it onto the battlefield
+    /// tapped: "Lands you control enter untapped." is then ordered with
+    /// it (CR 616.1).
+    pub tapped_replaced: bool,
     pub counters: Option<(CounterKind, u32)>,
     /// Counters of a second kind ("two +1/+1 counters and a trample
     /// counter", Voidpouncer).
@@ -744,22 +749,50 @@ impl GameState {
         {
             return out;
         }
-        // Tokens instead of others first, then added tokens, then doubling
-        // (the player's order, CR 616.1, is fixed here).
+        // CR 616.1: the creating player chooses which applies next, of
+        // those that apply to the event as it now is; each applies once.
+        // The first option (the default): tokens instead of others first,
+        // then added tokens, then doubling.
         found.sort_by_key(|(_, r, _, _, _)| match r {
             Replacement::TokensInstead { .. } | Replacement::CopiesOfAttached { .. } => 0,
             Replacement::Double | Replacement::Triple => 2,
             _ => 1,
         });
-        for (by, r, creature, artifact, source) in found {
+        loop {
+            let live: SmallVec<[usize; 2]> = found
+                .iter()
+                .enumerate()
+                .filter(|(_, (_, _, creature, artifact, _))| {
+                    out.iter()
+                        .any(|(d, k)| *k > 0 && covers(self, *d, *creature, *artifact))
+                })
+                .map(|(i, _)| i)
+                .collect();
+            let Some(&head) = live.first() else {
+                break;
+            };
+            // Two of one kind (two Doubling Seasons) give one result in
+            // either order: not asked.
+            let pick = if live.iter().any(|i| found[*i].1 != found[head].1) {
+                let options = live
+                    .iter()
+                    .enumerate()
+                    .map(|(index, i)| Choice::Replacement {
+                        index,
+                        def: found[*i].0,
+                    })
+                    .collect();
+                let k = self.choose_mid(p, DecisionKind::ChooseReplacement, options);
+                live.get(k).copied().unwrap_or(head)
+            } else {
+                head
+            };
+            let (by, r, creature, artifact, source) = found.remove(pick);
             let total: u32 = out
                 .iter()
                 .filter(|(d, _)| covers(self, *d, creature, artifact))
                 .map(|(_, k)| *k)
                 .sum();
-            if total == 0 {
-                continue;
-            }
             match r {
                 Replacement::Double | Replacement::Triple => {
                     let by = if r == Replacement::Triple { 3 } else { 2 };
@@ -1761,80 +1794,117 @@ impl GameState {
         }
     }
 
-    /// Whether battlefield object `id` matches `f`, judged for `source`.
-    /// What counters `by` gives a player are multiplied by: twice for each
-    /// "If you would put one or more counters on a permanent or player,
-    /// put twice that many ..." (Innkeeper's Talent) `by` controls. Poison
-    /// and energy counters are kept as numbers, not proposed events, so
-    /// they are scaled here as they are given.
-    /// How many of `n` counters `by` puts on a player arrive: doubled for
+    /// How many of `count` counters `by` (if a player puts them) gives `to`
+    /// arrive, after the replacements of the event (CR 616.1), in the
+    /// order `to`, the affected player, chooses, one at a time
+    /// (`Choice::Replacement`, `apply` in a scenario): twice that many for
     /// each "If you would put one or more counters on a permanent or
-    /// player, put twice that many ..." `by` controls (Innkeeper's
-    /// Talent), then halved, rounded down, for each "If an opponent would
-    /// put one or more counters on a permanent or player, they put half
-    /// that many ..." an opponent of `by` controls (Vorinclex, Monstrous
-    /// Raider).
-    pub(super) fn player_counters(&self, by: PlayerId, n: u32) -> u32 {
-        let mut n = n.saturating_mul(self.player_counter_factor(by));
-        let granted = self.grant_sources > 0;
-        for id in &self.battlefield {
-            let o = &self.objects[*id];
-            if o.controller == by || (!granted && !self.flags_of(o).has_replacements()) {
-                continue;
-            }
-            let Some(c) = self.characteristics(*id) else {
-                continue;
-            };
-            for ability in c.abilities.iter().copied() {
-                if let AbilityDef::Replacement(r) = self.pool.ability(ability)
-                    && matches!(
-                        r.replaces,
-                        Replaces::AnyCounters {
-                            by: crate::card::CountersBy::OpponentsOrPlayers,
-                            ..
-                        }
-                    )
-                    && matches!(r.replacement, Replacement::HalfDown)
-                {
-                    n /= 2;
+    /// player, put twice that many ..." `by` controls (Innkeeper's Talent,
+    /// Vorinclex, Monstrous Raider); half that many, rounded down, for
+    /// each such halving an opponent of `by` controls (Vorinclex); one
+    /// more for each "If you would get one or more counters, you get that
+    /// many plus one ..." of `to`'s (Winding Constrictor), and for `energy`
+    /// each "one more {E}" (Izzet Generatorium). The first option, the
+    /// default: the doublings, then the halvings, then the additions.
+    /// Poison and energy counters are kept as numbers, not proposed
+    /// events, so they are scaled here as they are given.
+    pub(super) fn counters_to_player(
+        &mut self,
+        by: Option<PlayerId>,
+        to: PlayerId,
+        count: u32,
+        energy: bool,
+    ) -> u32 {
+        if count == 0 || (self.replacement_sources == 0 && self.player_static_sources == 0) {
+            return count;
+        }
+        // Each replacement that applies, by kind: 0 doubles, 1 halves, 2
+        // adds one.
+        let mut each: SmallVec<[(u8, CardRef); 4]> = SmallVec::new();
+        if let Some(by) = by
+            && self.replacement_sources > 0
+        {
+            let granted = self.grant_sources > 0;
+            for id in &self.battlefield {
+                let obj = &self.objects[*id];
+                if !granted && !self.flags_of(obj).has_replacements() {
+                    continue;
+                }
+                let Some(chars) = self.characteristics(*id) else {
+                    continue;
+                };
+                for ability in chars.abilities.iter().copied() {
+                    let AbilityDef::Replacement(r) = self.pool.ability(ability) else {
+                        continue;
+                    };
+                    match (&r.replaces, r.replacement) {
+                        (
+                            Replaces::AnyCounters {
+                                by: crate::card::CountersBy::YouOrPlayers,
+                                ..
+                            },
+                            Replacement::Double,
+                        ) if obj.controller == by => each.push((0, obj.def)),
+                        (
+                            Replaces::AnyCounters {
+                                by: crate::card::CountersBy::OpponentsOrPlayers,
+                                ..
+                            },
+                            Replacement::HalfDown,
+                        ) if obj.controller != by => each.push((1, obj.def)),
+                        _ => {}
+                    }
                 }
             }
         }
-        n
-    }
-
-    pub(super) fn player_counter_factor(&self, by: PlayerId) -> u32 {
-        if self.replacement_sources == 0 {
-            return 1;
-        }
-        let granted = self.grant_sources > 0;
-        let mut factor = 1u32;
-        for id in &self.battlefield {
-            let o = &self.objects[*id];
-            if o.controller != by || (!granted && !self.flags_of(o).has_replacements()) {
-                continue;
-            }
-            let Some(c) = self.characteristics(*id) else {
-                continue;
-            };
-            for ability in c.abilities.iter().copied() {
-                if let AbilityDef::Replacement(r) = self.pool.ability(ability)
-                    && matches!(
-                        r.replaces,
-                        Replaces::AnyCounters {
-                            by: crate::card::CountersBy::YouOrPlayers,
-                            ..
-                        }
-                    )
-                    && matches!(r.replacement, Replacement::Double)
+        if self.player_static_sources > 0 {
+            for (who, kind, src) in self.player_statics_of() {
+                if who == to
+                    && (kind == crate::card::PlayerStaticKind::GetCountersPlusOne
+                        || (energy && kind == crate::card::PlayerStaticKind::EnergyPlusOne))
                 {
-                    factor = factor.saturating_mul(2);
+                    let def = self.objects.get(src).map_or(CardRef(0), |o| o.def);
+                    each.push((2, def));
                 }
             }
         }
-        factor
+        each.sort_by_key(|(kind, _)| *kind);
+        let mut got = count;
+        while got > 0 && !each.is_empty() {
+            // One option for each kind left: two of a kind give one
+            // result in either order.
+            let mut kinds: SmallVec<[usize; 3]> = SmallVec::new();
+            for (at, (kind, _)) in each.iter().enumerate() {
+                if kinds.iter().all(|seen| each[*seen].0 != *kind) {
+                    kinds.push(at);
+                }
+            }
+            let pick = if kinds.len() > 1 {
+                let options = kinds
+                    .iter()
+                    .enumerate()
+                    .map(|(index, at)| Choice::Replacement {
+                        index,
+                        def: each[*at].1,
+                    })
+                    .collect();
+                let answer = self.choose_mid(to, DecisionKind::ChooseReplacement, options);
+                kinds.get(answer).copied().unwrap_or(kinds[0])
+            } else {
+                kinds[0]
+            };
+            let (kind, by) = each.remove(pick);
+            got = match kind {
+                0 => got.saturating_mul(2),
+                1 => got / 2,
+                _ => got.saturating_add(1),
+            };
+            self.emit(Event::Replaced { by });
+        }
+        got
     }
 
+    /// Whether battlefield object `id` matches `f`, judged for `source`.
     pub(super) fn filter_matches(
         &self,
         f: &ObjFilter,
@@ -2973,14 +3043,17 @@ impl GameState {
                     enter,
                 },
             ) => {
-                let tapped =
-                    enter.tapped || !self.condition_now(self.pool.condition(cond), controller, obj);
+                let taps = !self.condition_now(self.pool.condition(cond), controller, obj);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
                     to_top,
                     controller,
-                    enter: Enter { tapped, ..enter },
+                    enter: Enter {
+                        tapped: enter.tapped || taps,
+                        tapped_replaced: enter.tapped_replaced || taps,
+                        ..enter
+                    },
                 })
             }
             (
@@ -3023,6 +3096,7 @@ impl GameState {
                     controller,
                     enter: Enter {
                         tapped: enter.tapped || !paid,
+                        tapped_replaced: enter.tapped_replaced || !paid,
                         ..enter
                     },
                 })
@@ -3099,6 +3173,7 @@ impl GameState {
                     controller,
                     enter: Enter {
                         tapped: enter.tapped || !untapped,
+                        tapped_replaced: enter.tapped_replaced || !untapped,
                         ..enter
                     },
                 })
@@ -3138,6 +3213,7 @@ impl GameState {
                 controller,
                 enter: Enter {
                     tapped: true,
+                    tapped_replaced: true,
                     ..enter
                 },
             }),
@@ -4138,6 +4214,43 @@ impl GameState {
     /// has that ability, it is exiled, their life total becomes the
     /// starting one (CR 119.5: gained or lost), and they don't lose.
     pub(super) fn lose_instead(&mut self, p: PlayerId) -> bool {
+        self.lose_instead_sparing(p, &[])
+    }
+
+    /// The `ShuffleInsteadOfLosing` (Lich's Mirror) replacement of `p`'s
+    /// loss, if one would apply: its source.
+    pub(super) fn loss_shuffler(&self, p: PlayerId) -> Option<ObjId> {
+        if self.player_static_sources == 0 || !self.pool.loss_shufflers {
+            return None;
+        }
+        let mut first = None;
+        for (who, kind, src) in self.player_statics_of() {
+            if who != p
+                || !self
+                    .objects
+                    .get(src)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+            {
+                continue;
+            }
+            match kind {
+                // `lose_instead` takes the first that applies.
+                crate::card::PlayerStaticKind::ExileInsteadOfLosing if first.is_none() => {
+                    return None;
+                }
+                crate::card::PlayerStaticKind::ShuffleInsteadOfLosing if first.is_none() => {
+                    first = Some(src);
+                }
+                _ => {}
+            }
+        }
+        first
+    }
+
+    /// `lose_instead`, leaving the permanents in `spared` where they are
+    /// (they are put into the graveyard by the same check of state-based
+    /// actions instead, the choice Lich's Mirror's ruling gives).
+    pub(super) fn lose_instead_sparing(&mut self, p: PlayerId, spared: &[ObjId]) -> bool {
         if self.player_static_sources == 0 {
             return false;
         }
@@ -4164,13 +4277,13 @@ impl GameState {
             // the player owns (tokens too, which then cease to exist),
             // whoever controls it; then seven cards and a life total of
             // 20, gained or lost (CR 119.5). Spells and exiled cards stay.
-            let mut cards: Vec<ObjId> = self.player(p).hand.to_vec();
+            let mut cards: Vec<ObjId> = self.player(p).hand.clone();
             cards.extend(self.player(p).graveyard.iter().copied());
             cards.extend(
                 self.battlefield
                     .iter()
                     .copied()
-                    .filter(|id| self.objects[*id].owner == p),
+                    .filter(|id| self.objects[*id].owner == p && !spared.contains(id)),
             );
             for id in cards {
                 if self.objects.get(id).is_some_and(|o| o.owner == p) {
@@ -4320,29 +4433,29 @@ impl GameState {
         }
     }
 
-    /// Whether a land `controller` controls would enter untapped however
-    /// it would enter ("Lands you control enter untapped.", Spelunking).
-    pub(super) fn enters_untapped(&self, obj: ObjId, controller: PlayerId) -> bool {
+    /// The source of "Lands you control enter untapped." (Spelunking)
+    /// that applies to a land `controller` controls entering, if any.
+    pub(super) fn enters_untapped(&self, obj: ObjId, controller: PlayerId) -> Option<CardRef> {
         if !self.objects.contains_key(obj) {
-            return false;
+            return None;
         }
         // The land it would be (CR 614.12), worked out once, if asked.
         let chars = std::cell::OnceCell::new();
         let together = self.entering_together();
-        !self
-            .event_replacements(|_, r, src, ctl| {
-                r.replacement == Replacement::EnterUntapped
-                    && !(together && self.entered_together(src))
-                    && matches!(&r.replaces, Replaces::OthersEnter { what }
-                    if self.with_source_chosen(what, src).matches(
-                        obj,
-                        controller,
-                        chars.get_or_init(|| self.entering_characteristics(obj, controller)),
-                        Some(src),
-                        Some(ctl),
-                    ))
-            })
-            .is_empty()
+        self.event_replacements(|_, r, src, ctl| {
+            r.replacement == Replacement::EnterUntapped
+                && !(together && self.entered_together(src))
+                && matches!(&r.replaces, Replaces::OthersEnter { what }
+                if self.with_source_chosen(what, src).matches(
+                    obj,
+                    controller,
+                    chars.get_or_init(|| self.entering_characteristics(obj, controller)),
+                    Some(src),
+                    Some(ctl),
+                ))
+        })
+        .first()
+        .map(|(_, _, def, _)| *def)
     }
 
     /// CR 614.12: the characteristics `obj` would have on the battlefield

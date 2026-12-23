@@ -160,7 +160,8 @@ impl GameState {
     /// during their own turn, one of the card's permanent types not used
     /// by that permission this turn. A land played is a land (CR 305.1);
     /// a spell of several types takes the first open of artifact,
-    /// enchantment, planeswalker, battle, creature (the engine's pick).
+    /// enchantment, planeswalker, battle, creature (`grave_types_open`
+    /// lists them all, for the caster to choose).
     fn grave_type_pick(
         &self,
         p: PlayerId,
@@ -168,14 +169,37 @@ impl GameState {
         a: crate::card::AbilityId,
         card: ObjId,
     ) -> Option<u16> {
-        if self.active_player != p {
-            return None;
+        if self
+            .objects
+            .get(card)
+            .is_some_and(|o| o.zone == Zone::Stack)
+        {
+            return (self.active_player == p).then_some(0);
         }
-        let o = self.objects.get(card)?;
+        self.grave_types_open(p, src, a, card).first().copied()
+    }
+
+    /// The permanent types (`CardType` bits) `card` could use of the
+    /// "each permanent type" permission `src`'s ability `a` gives `p`, in
+    /// the order artifact, enchantment, planeswalker, battle, creature (a
+    /// land: land). None off `p`'s turn or for a spell already cast.
+    fn grave_types_open(
+        &self,
+        p: PlayerId,
+        src: ObjId,
+        a: crate::card::AbilityId,
+        card: ObjId,
+    ) -> smallvec::SmallVec<[u16; 2]> {
+        if self.active_player != p {
+            return smallvec::SmallVec::new();
+        }
+        let Some(o) = self.objects.get(card) else {
+            return smallvec::SmallVec::new();
+        };
         // A spell already cast by it has used its type (recorded as the
         // cast began); its costs and rider are still this permission's.
         if o.zone == Zone::Stack {
-            return Some(0);
+            return smallvec::SmallVec::new();
         }
         let def = self.pool.get(o.def);
         let used = self
@@ -197,8 +221,9 @@ impl GameState {
         };
         order
             .iter()
-            .find(|t| def.types.contains(**t) && used & bit(**t) == 0)
+            .filter(|t| def.types.contains(**t) && used & bit(**t) == 0)
             .map(|t| bit(*t))
+            .collect()
     }
 
     /// Records the permanent type a card played or cast from the
@@ -216,13 +241,43 @@ impl GameState {
             .grants_with_source(card)
             .find_map(|(src, a, g)| match g {
                 GrantedWay::Cast(r) if r.each_type => {
-                    self.grave_type_pick(p, src, a, card).map(|t| (src, a, t))
+                    let open = self.grave_types_open(p, src, a, card);
+                    (!open.is_empty()).then_some((src, a, open))
                 }
                 _ => None,
             });
-        if let Some(e) = found {
-            self.grave_types_used.push(e);
-        }
+        let Some((src, a, open)) = found else {
+            return;
+        };
+        // A spell of several open types counts as the one its caster
+        // chooses (CR 601.3; the ruling: "an artifact creature spell as
+        // your artifact spell"), the first the default.
+        let k = if open.len() > 1 {
+            let labels = open
+                .iter()
+                .map(|t| {
+                    let name = match t.trailing_zeros() {
+                        n if n == CardType::Artifact as u32 => "artifact",
+                        n if n == CardType::Enchantment as u32 => "enchantment",
+                        n if n == CardType::Planeswalker as u32 => "planeswalker",
+                        n if n == CardType::Battle as u32 => "battle",
+                        _ => "creature",
+                    };
+                    name.to_string()
+                })
+                .collect();
+            let def = self.objects[src].def;
+            self.choose_mid_labeled(
+                p,
+                crate::decision::DecisionKind::ChooseOption { def },
+                (0..open.len()).map(crate::decision::Choice::Mode).collect(),
+                labels,
+            )
+        } else {
+            0
+        };
+        self.grave_types_used
+            .push((src, a, open[k.min(open.len() - 1)]));
     }
 
     /// The greatest X `spell`, being cast from its owner's graveyard by a

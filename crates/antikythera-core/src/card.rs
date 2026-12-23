@@ -12146,6 +12146,13 @@ impl Effect {
                 }
                 | Effect::ExileFromHand { .. }
                 | Effect::ExileFromGraveyardOrHand { .. }
+                // "any number of" / "up to four" cards with a name: which
+                // the searcher finds (CR 701.19b).
+                | Effect::ExileSameName { any: true, .. }
+                | Effect::ExileChosenName {
+                    limit: NameSearch::AnyNumber | NameSearch::UpTo(_),
+                    ..
+                }
                 // "You may exile a nonland card from their hand or the
                 // chosen creature" (Cloak and Dagger, Entwined).
                 | Effect::ExileHandOrTarget { .. }
@@ -12823,7 +12830,7 @@ pub enum ChoiceKind {
 pub enum NameSearch {
     /// "all cards with that name".
     All,
-    /// "any number of cards with that name" (the engine finds them all).
+    /// "any number of cards with that name" (the searcher chooses).
     AnyNumber,
     /// "up to four cards with that name".
     UpTo(u8),
@@ -20773,10 +20780,23 @@ pub struct CardPool {
     /// coins and ignore one." (Krark's Thumb): a coin flip may then ask
     /// which to ignore (`GameState::may_need_mid_decision`).
     pub coin_ignorers: bool,
+    /// Whether some card has "If you would lose the game, instead shuffle
+    /// ..." (Lich's Mirror): a check of state-based actions may then ask
+    /// whether a creature dying in it dies first.
+    pub loss_shufflers: bool,
+    /// Whether some card doubles, halves or adds to counters a player
+    /// gets (Vorinclex, Monstrous Raider; Winding Constrictor; Izzet
+    /// Generatorium): two of them then ask their order as counters are
+    /// given to a player (`GameState::counters_to_player`).
+    pub player_counter_mods: bool,
     /// Whether some card lets cards be played from outside the game
     /// (`GraveRider::outside`): only then are sideboard cards made into
     /// objects as the game begins (`PlayerState::outside`).
     pub outside_play: bool,
+    /// Whether some card lets a permanent spell of each permanent type be
+    /// cast from a graveyard (`GraveRider::each_type`, Muldrotha): casting
+    /// one of several types may then ask which it counts as.
+    pub each_type_grants: bool,
     /// Whether some card lets mana be spent as though it were of any color
     /// for a class of spells (`SpellGrant::spend`).
     pub spend_grants: bool,
@@ -20937,7 +20957,10 @@ impl CardPool {
             enters_attacking: false,
             static_player_grants: false,
             coin_ignorers: false,
+            loss_shufflers: false,
+            player_counter_mods: false,
             outside_play: false,
+            each_type_grants: false,
             spend_grants: false,
             cost_floors: false,
             alt_grants: false,
@@ -21967,8 +21990,31 @@ impl CardPool {
         self.enters_attacking |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::EnterTappedAttacking))
         });
+        self.player_counter_mods |= def.abilities.iter().any(|a| match a {
+            AbilityDef::PlayerStatic { kind, .. } => matches!(
+                kind,
+                PlayerStaticKind::GetCountersPlusOne | PlayerStaticKind::EnergyPlusOne
+            ),
+            AbilityDef::Replacement(r) => {
+                matches!(r.replaces, Replaces::AnyCounters { .. })
+                    && matches!(r.replacement, Replacement::Double | Replacement::HalfDown)
+            }
+            _ => false,
+        });
+        self.loss_shufflers |= def.abilities.iter().any(|a| {
+            matches!(
+                a,
+                AbilityDef::PlayerStatic {
+                    kind: PlayerStaticKind::ShuffleInsteadOfLosing,
+                    ..
+                }
+            )
+        });
         self.coin_ignorers |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::FlipTwoIgnoreOne))
+        });
+        self.each_type_grants |= def.abilities.iter().any(|a| {
+            matches!(a, AbilityDef::CardGrant(g) if matches!(&g.grant, GrantedWay::Cast(r) if r.each_type))
         });
         self.outside_play |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::CardGrant(g) if matches!(&g.grant, GrantedWay::Cast(r) if r.outside))
