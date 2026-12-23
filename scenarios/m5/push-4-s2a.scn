@@ -49,3 +49,42 @@ scenario "firemane angel on the battlefield: its upkeep trigger gains 1 life" {
   run_to turn 2 draw
   assert life A 21
 }
+
+# Reflecting Pool: "Add one mana of any type that a land you control could
+# produce." Types include colorless (CR 106.1b; ruling 2025-07-25: "The types
+# of mana are white, blue, black, red, green, and colorless."). With a Forest
+# and a Wastes, the Pool can add {C} and pay Warping Wail's {C} while the
+# Forest pays {1}.
+scenario "reflecting pool with a forest and a (tapped) wastes may add {C}: warping wail is cast" {
+  battlefield A: "Reflecting Pool", "Forest", "Wastes" tapped
+  hand A: "Warping Wail"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Warping Wail" mode 3
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Warping Wail"
+  assert tapped "Reflecting Pool"
+  assert tapped "Forest"
+}
+
+# Control: the Pool with only a Forest makes {G}, not {C}.
+scenario "reflecting pool with only a forest can't pay warping wail's {C}" {
+  battlefield A: "Reflecting Pool", "Forest"
+  hand A: "Warping Wail"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Warping Wail"
+  run_to turn 1 postcombat_main
+}
+
+# The same by hand: activated outside a payment, the Pool offers {C} beside
+# {G} (after it, so the default stays a color); the {C} it adds pays
+# Warping Wail's {C}.
+scenario "reflecting pool activated by hand with a forest and a wastes may add {C}" {
+  battlefield A: "Reflecting Pool", "Forest", "Wastes" tapped
+  hand A: "Warping Wail"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Reflecting Pool"
+  turn 1 A: choose colorless
+  turn 1 A: cast "Warping Wail" mode 3
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Warping Wail"
+}

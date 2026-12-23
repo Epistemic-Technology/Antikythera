@@ -88,21 +88,3 @@ scenario "inferno trap: chandra pings as a planeswalker, then deals combat damag
   assert life B 10
   assert graveyard B contains "Inferno Trap"
 }
-
-# Reflecting Pool: "Add one mana of any type that a land you control could
-# produce." Types include colorless (CR 106.1, ruling 2025-07-25: "The types
-# of mana are white, blue, black, red, green, and colorless."). With a Forest
-# and a Wastes, the Pool can add {C} and pay Warping Wail's {C} while the
-# Forest pays {1}. The engine offers the Pool's colors only once a color is
-# possible, so Warping Wail can't be cast. (Wastes alone: casting-pass.scn.)
-scenario "reflecting pool with a forest and a (tapped) wastes may add {C}: warping wail is cast" {
-  skip "\"One mana of any type\" offers colors only when a color is possible. (KNOWN-ISSUES.md)"
-  battlefield A: "Reflecting Pool", "Forest", "Wastes" tapped
-  hand A: "Warping Wail"
-  start turn 1 A precombat_main
-  turn 1 A: cast "Warping Wail" mode 3
-  run_to turn 1 postcombat_main
-  assert graveyard A contains "Warping Wail"
-  assert tapped "Reflecting Pool"
-  assert tapped "Forest"
-}

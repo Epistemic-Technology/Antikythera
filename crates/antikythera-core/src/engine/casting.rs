@@ -25492,21 +25492,16 @@ impl GameState {
                 let p = ctx.controller;
                 let n = (*times).max(1);
                 let k = self.lands_could_produce(p, *whose, *basic, *gate);
-                // "any type": {C} when no color is possible (the choice
-                // offers colors only).
-                // No color bit (the low five), the colorless one (bit 5).
-                let colorless = *any_type && k.trailing_zeros() == 5;
-                if colorless {
-                    for _ in 0..n {
-                        self.player_mut(p).mana_pool.add(Mana::Colorless);
-                    }
-                    self.bump();
-                }
-                let options: Vec<Choice> = Color::ALL
+                // "any type": colorless too (CR 106.1b; bit 5), offered
+                // after the colors so the first option stays a color.
+                let mut options: Vec<Choice> = Color::ALL
                     .into_iter()
                     .filter(|c| k & (1 << (*c as u8)) != 0)
                     .map(Choice::Color)
                     .collect();
+                if *any_type && k & (1 << 5) != 0 {
+                    options.push(Choice::Colorless);
+                }
                 let c = match options.len() {
                     0 => None,
                     1 => Some(options[0].clone()),
@@ -25515,9 +25510,14 @@ impl GameState {
                         Some(options[i.min(n - 1)].clone())
                     }
                 };
-                if let Some(Choice::Color(c)) = c {
+                let mana = match c {
+                    Some(Choice::Color(c)) => Some(Mana::Colored(c)),
+                    Some(Choice::Colorless) => Some(Mana::Colorless),
+                    _ => None,
+                };
+                if let Some(mana) = mana {
                     for _ in 0..n {
-                        self.player_mut(p).mana_pool.add(Mana::Colored(c));
+                        self.player_mut(p).mana_pool.add(mana);
                     }
                     self.bump();
                 }

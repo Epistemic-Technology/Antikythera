@@ -4595,6 +4595,7 @@ impl Runner {
             }
             Choice::Done => "done".into(),
             Choice::Color(c) => format!("{c:?}").to_lowercase(),
+            Choice::Colorless => "colorless".into(),
             Choice::Subtype(s) => self.state().pool.subtype_name(*s).to_string(),
             Choice::Division(div) => format!("assign {}", self.describe_division(div)),
             Choice::Divide(parts) => format!(
