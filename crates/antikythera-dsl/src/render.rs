@@ -43360,6 +43360,7 @@ const X_CAP_LIFE_GAINED: &str = "\u{1}";
 /// Whole-ability wordings Oracle uses for one card's phrasing, applied
 /// after the ability is rendered (wave 27, wording-13).
 fn wording_fixups(card: &Card, mut text: String) -> String {
+    const REST: &str = " Put the rest on the bottom of your library in a random order.";
     // "Creatures you control have trample and haste and get +2/+2 for each
     // ..." (Ellywick Tumblestrum's emblem): two keywords before a pump.
     text = text.replace(
@@ -43370,12 +43371,12 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // your hand. If it's legendary, you gain 3 life. Put the rest on the
     // bottom ..." (Ellywick Tumblestrum): a check on the card taken comes
     // before the rest is put back.
-    const REST: &str = " Put the rest on the bottom of your library in a random order.";
     if let Some(i) = text.find(&format!("{REST} If it's "))
         && let Some(end) = text[i + REST.len() + 1..].find('.')
     {
-        let cond = text[i + REST.len() + 1..i + REST.len() + 1 + end + 1].to_string();
-        let tail = text[i + REST.len() + 1 + end + 1..].to_string();
+        let start = i + REST.len() + 1;
+        let cond = text[start..=start + end].to_string();
+        let tail = text[start + end + 1..].to_string();
         text = format!("{} {cond}{REST}{tail}", &text[..i]);
     }
     // "X can't be greater than the amount of life you gained this turn."
