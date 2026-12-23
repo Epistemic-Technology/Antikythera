@@ -9347,7 +9347,8 @@ fn outcome(o: &Outcome) -> String {
         Outcome::EnterUnderYou => "under your control".to_string(),
         Outcome::EnterPrepared => "prepared".to_string(),
         Outcome::EnterTappedUnlessPay(n) => format!("tapped unless pay {n} life"),
-        Outcome::EnterWithCounters { kind, n } => {
+        Outcome::EnterWithCounters { kind, n }
+        | Outcome::EnterWithCountersAndType { kind, n, .. } => {
             format!("with {} {}", num(*n), counter(*kind, *n))
         }
         Outcome::Regenerate => "regenerate".to_string(),
@@ -12751,6 +12752,8 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::ThisAttachment { attached: false } => {
             "whenever this becomes unattached from permanent".to_string()
         }
+        Trigger::ThisEntersAttached => "whenever this enters attached to creature".to_string(),
+        Trigger::Evolves => "whenever this evolves".to_string(),
         Trigger::AttacksYou { obj, planeswalkers } => format!(
             "whenever {} attacks you{}",
             trigger_obj(obj),
@@ -15416,6 +15419,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                         ""
                     },
                     if *that_many { "that many " } else { "" },
+                    rep.token.as_deref().unwrap_or_default()
+                ),
+                (event, Outcome::EnterWithCountersAndType { kind, n, .. }) => format!(
+                    "replace {}: with {} {} and as {}",
+                    fmt.replaces(event, &[]),
+                    num(*n),
+                    counter(*kind, *n),
                     rep.token.as_deref().unwrap_or_default()
                 ),
                 (event, Outcome::OneOfEach { .. }) => format!(

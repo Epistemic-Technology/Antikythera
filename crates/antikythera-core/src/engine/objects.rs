@@ -918,6 +918,22 @@ impl GameState {
         if prepared {
             self.note_prepared(new);
         }
+        // "enters ... as a Mutant in addition to its other types" (Master
+        // Biomancer, CR 614.1c): an effect from the moment it enters.
+        if to == Zone::Battlefield
+            && let Some(t) = enter.subtype
+        {
+            let timestamp = self.tick();
+            self.effects.push(crate::state::ContinuousEffect {
+                source: Some(new),
+                controller,
+                timestamp,
+                duration: crate::state::Duration::Permanent,
+                affected: Affected::Objects(smallvec::smallvec![new]),
+                parts: smallvec::smallvec![crate::card::Modification::AddSubtype(t)],
+            });
+            self.cbump();
+        }
         if let Some(l) = self.lki.get_mut(&id) {
             l.moved_to = Some(new);
         }

@@ -1806,6 +1806,24 @@ impl GameState {
                 let p = on_battlefield(what, *new)?;
                 Some((Some(*new), Some(p)))
             }
+            // CR 303.4f: an Aura enters attached to the object it enchants;
+            // that creature is the triggering object.
+            (
+                TriggerSpec::ThisEntersAttached,
+                Event::ZoneChange {
+                    new,
+                    to: Zone::Battlefield,
+                    ..
+                },
+            ) => {
+                if *new != w.source {
+                    return None;
+                }
+                let o = self.objects.get(*new)?;
+                let host = o.attached_to?;
+                self.is_creature_on_battlefield(host)
+                    .then_some((Some(host), Some(o.controller)))
+            }
             (
                 TriggerSpec::Dies(what),
                 Event::ZoneChange {
@@ -2668,6 +2686,29 @@ impl GameState {
                 }
                 let p = on_battlefield(what, *obj)?;
                 Some((Some(*obj), Some(p)))
+            }
+            // CR 702.100d: a creature "evolves" when its evolve ability
+            // resolves and puts a +1/+1 counter on it.
+            (
+                TriggerSpec::Evolves,
+                Event::CountersAdded {
+                    obj,
+                    kind: crate::card::CounterKind::PlusOnePlusOne,
+                    ..
+                },
+            ) => {
+                if *obj != w.source {
+                    return None;
+                }
+                let by = self.this_way.as_ref()?.resolving?;
+                let a = self.objects.get(by)?.ability.as_ref()?;
+                let evolve = a.source == w.source
+                    && matches!(
+                        self.pool.ability(a.ability),
+                        AbilityDef::Triggered(tr)
+                            if tr.condition == Some(crate::card::Condition::Evolves)
+                    );
+                evolve.then_some((Some(*obj), Some(w.controller)))
             }
             // "When the last time counter is removed from this card while
             // it's exiled" (Riftmarked Knight): none left after.

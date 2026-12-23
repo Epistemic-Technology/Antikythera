@@ -4901,6 +4901,8 @@ impl Decompiler<'_> {
             TriggerSpec::ThisAttachment { attached } => Trigger::ThisAttachment {
                 attached: *attached,
             },
+            TriggerSpec::ThisEntersAttached => Trigger::ThisEntersAttached,
+            TriggerSpec::Evolves => Trigger::Evolves,
             TriggerSpec::AttacksYou {
                 what,
                 planeswalkers,
@@ -5174,6 +5176,9 @@ impl Decompiler<'_> {
                 | antikythera_core::card::Replacement::TokensInstead { token } => {
                     Some(self.pool.get(token).name.clone())
                 }
+                antikythera_core::card::Replacement::EnterWithCountersAndType {
+                    subtype, ..
+                } => Some(self.pool.subtype_name(subtype).to_string()),
                 antikythera_core::card::Replacement::OneOfEach { tokens } => Some(
                     tokens
                         .iter()

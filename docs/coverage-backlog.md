@@ -449,10 +449,10 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Triggered abilities
 
-- **Triggers on keyword actions and events that have no trigger.** [18] Each
+- **Triggers on keyword actions and events that have no trigger.** [17] Each
   card needs a trigger event the engine does not raise; the action is named
   after each card. Cards: Erdwal Illuminator (you investigate); Savior of
-  Ollenbock (a creature trains); Renegade Krasis (evolves); Grudge Keeper
+  Ollenbock (a creature trains); Grudge Keeper
   (players finish voting); Neyith of the Dire Hunt (a
   creature fights); Marvo, Deep Operative (clash); Rohirrim Chargers (exerting
   a creature); Aegis of the Legion (mentor); Lo and Li, Royal Advisors
@@ -662,8 +662,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **The triggering spell as a source.** [1] Cards: Sorcerer Class.
 - **Twice this turn with a choice among a damage batch.** [1] Cards: Kaito,
   Dancing Shadow.
-- **"When this Aura enters attached to a creature".** [1] Only this trigger is
-  missing. Cards: Infinite Reflection.
 - **A spell gaining a quoted trigger.** [1] Cards: Cherished Hatchling.
 - **Trigger conditions on characteristics outside the battlefield.** [1]
   Cards: Grist, the Hunger Tide.
@@ -787,12 +785,6 @@ open faults are in `KNOWN-ISSUES.md`.
   both prevention and redirection. Cards: Lava Burst.
 - **A chosen planeswalker type and a loyalty-damage replacement.** [1] Cards:
   Deification.
-- **A type granted by an entering replacement.** [1] "Each other creature
-  you control enters with ... and as a Mutant in addition to its other types"
-  needs an `Enter` type addition kept as a characteristic. A model: Tomb of
-  Aclazotz's `grave_cast_spells` subtype, pushed as a permanent
-  `Modification::AddSubtype` effect after the permanent enters
-  (`engine/casting.rs`, `added_type`). Cards: Master Biomancer.
 - **A granted leave replacement.** [1] "Until end of turn, it gains 'If
   this creature would leave the battlefield, exile it instead ...' and 'When
   this creature is put into exile, create ...'", each instance triggering
@@ -961,8 +953,8 @@ open faults are in `KNOWN-ISSUES.md`.
 - **"As this enters, exile cards" with a copy of them.** [2] The permanent
   enters as, or becomes, a copy of a card it exiled as it entered. Cards: The
   Mimeoplasm; Dermotaxi.
-- **Restricted or forced "enter as a copy".** [2] Cards: Ezri Dax, Newly
-  Joined; Infinite Reflection.
+- **Restricted or forced "enter as a copy".** [1] Cards: Ezri Dax, Newly
+  Joined.
 - **Copy riders in Oracle's order.** [2] *(wording)* Cards: Nalfeshnee;
   Malicious Affliction.
 - **Copy exceptions' order and wording.** [2] *(wording)* Cards: Irenicus's

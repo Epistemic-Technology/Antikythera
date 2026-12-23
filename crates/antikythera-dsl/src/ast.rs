@@ -8472,6 +8472,11 @@ pub enum Trigger {
     ThisAttachment {
         attached: bool,
     },
+    /// `whenever this evolves` (`TriggerSpec::Evolves`).
+    Evolves,
+    /// `whenever this enters attached to creature`
+    /// (`TriggerSpec::ThisEntersAttached`).
+    ThisEntersAttached,
     /// `when this is put into your graveyard from your library [named]`
     /// (`TriggerSpec::ThisToGraveyardFrom`).
     ThisToGraveyardFrom {

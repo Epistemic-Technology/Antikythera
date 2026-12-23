@@ -34861,6 +34861,10 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 card_filter_phrase(f, ctx.card)
             },
         ),
+        Trigger::Evolves => format!("whenever {} evolves", this_ref(ctx.card)),
+        Trigger::ThisEntersAttached => {
+            format!("whenever {} enters attached to a creature", this_ref(ctx.card))
+        }
         Trigger::ThisAttachment { attached } => format!(
             "whenever {} becomes {}",
             this_ref(ctx.card),
@@ -38554,6 +38558,32 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
         // "Each Dragon you control enters with an additional +1/+1 counter
         // on it", "Other creatures you control enter with an additional
         // +1/+1 counter on them for each opponent who lost life this turn".
+        // "Each other creature you control enters with a number of
+        // additional +1/+1 counters on it equal to this creature's power
+        // and as a Mutant in addition to its other types." (Master
+        // Biomancer).
+        (
+            Replaces::OthersEnter { what, each: true },
+            Outcome::EnterWithCountersAndType {
+                kind,
+                n: Num::Count(i),
+                ..
+            },
+        ) if ctx.card.counts.get(usize::from(*i)).is_some() => {
+            let count = &ctx.card.counts[usize::from(*i)];
+            let sub = r.token.as_deref().unwrap_or_default();
+            let a = if sub.starts_with(['A', 'E', 'I', 'O', 'U']) { "an" } else { "a" };
+            format!(
+                "Each {} enters with a number of additional {} counters on it equal to {} and as {a} {sub} in addition to its other types.",
+                controller_first(what, filter_phrase(what, ctx.card, false)),
+                counter_name(*kind),
+                match count.expr {
+                    // Another creature's "its" would be that creature.
+                    crate::ast::CountExpr::SourcePower => format!("{}'s power", this_ref(ctx.card)),
+                    _ => count_phrase(&count.expr, ctx.card, false),
+                }
+            )
+        }
         (Replaces::OthersEnter { what, each }, Outcome::EnterWithCounters { kind, n }) => {
             let (n, per) = match n {
                 Num::Count(i) => match ctx.card.counts.get(usize::from(*i)) {

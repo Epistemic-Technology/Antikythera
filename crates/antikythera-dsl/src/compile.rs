@@ -12424,6 +12424,8 @@ impl Compiler<'_> {
             Trigger::ThisAttachment { attached } => TriggerSpec::ThisAttachment {
                 attached: *attached,
             },
+            Trigger::ThisEntersAttached => TriggerSpec::ThisEntersAttached,
+            Trigger::Evolves => TriggerSpec::Evolves,
             Trigger::AttacksYou { obj, planeswalkers } => TriggerSpec::AttacksYou {
                 what: self.trigger_obj(obj),
                 planeswalkers: *planeswalkers,
@@ -12708,6 +12710,13 @@ impl Compiler<'_> {
                 };
                 *t = found;
             }
+        }
+        // `with count equal power +1/+1 counters and as Mutant` (Master
+        // Biomancer): the subtype's name.
+        if let antikythera_core::card::Replacement::EnterWithCountersAndType { subtype, .. } =
+            &mut replacement
+        {
+            *subtype = self.pool.subtype(r.token.as_deref().unwrap_or_default());
         }
         if let antikythera_core::card::Replacement::PlusToken { token, .. }
         | antikythera_core::card::Replacement::TokensInstead { token } = &mut replacement

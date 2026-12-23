@@ -38641,7 +38641,17 @@ impl P {
                 }
                 _ => self.fail("`enters transformed` takes a filter without `transformed`"),
             },
+            // "When this Aura enters attached to a creature" (Infinite
+            // Reflection).
+            "enters"
+                if obj == TriggerObj::This && self.at_words(&["attached", "to", "creature"]) =>
+            {
+                self.pos += 3;
+                Ok(Trigger::ThisEntersAttached)
+            }
             "enters" => Ok(Trigger::Enters(obj)),
+            // "Whenever this creature evolves" (Renegade Krasis).
+            "evolves" if obj == TriggerObj::This => Ok(Trigger::Evolves),
             "dies" if self.at_words(&["or", "is", "put", "into", "exile"]) => {
                 self.pos += 5;
                 let from_bf = self.eat_words(&["from", "battlefield"]);
@@ -40528,7 +40538,20 @@ impl P {
                 token: antikythera_core::card::CardRef::default(),
             }
         } else {
-            let o = self.outcome()?;
+            let mut o = self.outcome()?;
+            // `with count equal power +1/+1 counters and as Mutant`: "...
+            // and as a Mutant in addition to its other types" (Master
+            // Biomancer).
+            if let Outcome::EnterWithCounters { kind, n } = o
+                && self.eat_words(&["and", "as"])
+            {
+                token = Some(self.word()?);
+                o = Outcome::EnterWithCountersAndType {
+                    kind,
+                    n,
+                    subtype: antikythera_core::card::Subtype::default(),
+                };
+            }
             // `double on it`, `plus one on that creature`: the other
             // wording of the +1/+1 counters' recipient (rendering only).
             if let Replaces::PlusCounters { named, .. } = &mut event {

@@ -14372,6 +14372,16 @@ pub enum Replacement {
     },
     /// Enters with counters.
     EnterWithCounters { kind: CounterKind, n: Num },
+    /// "Each other creature you control enters with a number of
+    /// additional +1/+1 counters on it equal to this creature's power and
+    /// as a Mutant in addition to its other types." (Master Biomancer; CR
+    /// 614.1c, 614.12): the counters, and the subtype added as it enters
+    /// for as long as it remains on the battlefield.
+    EnterWithCountersAndType {
+        kind: CounterKind,
+        n: Num,
+        subtype: Subtype,
+    },
     /// Its controller may have it enter with N more counters (unleash, CR
     /// 702.98a); with `haste`, if they don't, it has haste (riot, CR
     /// 702.136a).
@@ -15465,6 +15475,15 @@ pub enum TriggerSpec {
     /// permanent is the triggering object ("that creature", "that
     /// permanent").
     ThisAttachment { attached: bool },
+    /// "When this Aura enters attached to a creature" (Infinite
+    /// Reflection; CR 303.4f, 603.6a): the source enters the battlefield
+    /// attached to a creature, which is the triggering object ("that
+    /// creature").
+    ThisEntersAttached,
+    /// "Whenever this creature evolves" (Renegade Krasis; CR 702.100d):
+    /// its evolve ability resolves and puts a +1/+1 counter on it, once
+    /// however many counters a replacement makes that.
+    Evolves,
     /// "When this card is put into your graveyard from your library"
     /// (Narcomoeba; `named`: "When Creeping Chill is put ...", wording
     /// only): the card itself goes to its owner's graveyard from that zone
@@ -15894,7 +15913,8 @@ impl TriggerSpec {
             TriggerSpec::Enters(_)
             | TriggerSpec::EntersBatch(_)
             | TriggerSpec::EntersFromGraveyard(_)
-            | TriggerSpec::EntersFrom { .. } => true,
+            | TriggerSpec::EntersFrom { .. }
+            | TriggerSpec::ThisEntersAttached => true,
             TriggerSpec::Either(pair) => pair.0.is_enters() || pair.1.is_enters(),
             _ => false,
         }
@@ -15960,6 +15980,7 @@ impl TriggerSpec {
     pub fn watch_mask(&self) -> u32 {
         match self {
             TriggerSpec::Enters(_)
+            | TriggerSpec::ThisEntersAttached
             | TriggerSpec::Dies(_)
             | TriggerSpec::DiesUnderYourControl
             | TriggerSpec::DiesToYourGraveyard
@@ -16115,6 +16136,7 @@ impl TriggerSpec {
             | TriggerSpec::SacrificesBatch(_)
             | TriggerSpec::CreatureExploits { .. } => WATCH_SACRIFICE,
             TriggerSpec::CountersPut { .. }
+            | TriggerSpec::Evolves
             | TriggerSpec::NthCounterPut { .. }
             | TriggerSpec::CountersRemoved { .. }
             | TriggerSpec::LastCounterRemoved { .. }
@@ -20098,6 +20120,7 @@ impl DefFlags {
                         | Replacement::EnterTappedUnless(_)
                         | Replacement::EnterPrepared
                         | Replacement::EnterWithCounters { .. }
+                        | Replacement::EnterWithCountersAndType { .. }
                         | Replacement::EnterWithCountersIf { .. }
                         | Replacement::EnterWithCountersMay { .. }
                 )

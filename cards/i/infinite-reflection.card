@@ -1,0 +1,8 @@
+card "Infinite Reflection" {
+  oracle_id 5bbcfb73-cccc-47b0-81ae-17eb7c33ff5e
+  cost {5}{U}
+  type Enchantment — Aura
+  enchant creature
+  triggered when this enters attached to creature: each single other nontoken creature you control becomes a copy of that creature indefinitely
+  replace nontoken creature you control enter: copy of attached
+}

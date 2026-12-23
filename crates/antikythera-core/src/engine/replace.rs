@@ -74,6 +74,9 @@ pub(crate) struct Enter {
     pub own_kind_plus: u8,
     /// Then this many taken away ("prevent": all of them).
     pub own_kind_less: u32,
+    /// "... and as a Mutant in addition to its other types" (Master
+    /// Biomancer): a subtype it has from the moment it enters.
+    pub subtype: Option<crate::card::Subtype>,
 }
 
 impl Enter {
@@ -3095,7 +3098,8 @@ impl GameState {
                 })
             }
             (
-                Replacement::EnterWithCounters { kind, n },
+                Replacement::EnterWithCounters { kind, n }
+                | Replacement::EnterWithCountersAndType { kind, n, .. },
                 Proposed::ZoneChange {
                     obj,
                     to,
@@ -3157,12 +3161,19 @@ impl GameState {
                     }
                     n => n.eval(self.x_of(obj)),
                 };
+                let subtype = match c.ability.replacement {
+                    Replacement::EnterWithCountersAndType { subtype, .. } => Some(subtype),
+                    _ => enter.subtype,
+                };
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
                     to_top,
                     controller,
-                    enter: enter.add_counters(kind, n),
+                    enter: Enter {
+                        subtype,
+                        ..enter.add_counters(kind, n)
+                    },
                 })
             }
             // CR 702.98a: "You may have this permanent enter with an
@@ -3872,6 +3883,7 @@ impl GameState {
                         | crate::card::Replacement::EnterTappedUnless(_)
                         | crate::card::Replacement::EnterPrepared
                         | crate::card::Replacement::EnterWithCounters { .. }
+                        | crate::card::Replacement::EnterWithCountersAndType { .. }
                         | crate::card::Replacement::EnterWithCountersIf { .. }
                         | crate::card::Replacement::EnterWithCountersMay { .. }
                 )
