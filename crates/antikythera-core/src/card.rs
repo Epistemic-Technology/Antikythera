@@ -9425,6 +9425,12 @@ pub enum Effect {
         /// place of `pt`.
         #[serde(default)]
         size: Option<Num>,
+        /// "It's a Treasure artifact ... and it loses all other card
+        /// types" (Vraska, the Silencer): `types` replace all its card
+        /// types, Land too (`Modification::SetTypes`); otherwise a land
+        /// stays a land (`Modification::BecomeTypes`).
+        #[serde(default)]
+        set_types: bool,
     },
     /// Assimilate's second half ("It's a Borg artifact creature and loses
     /// all other creature types.", the Star Trek set): the recipient is an
@@ -21908,6 +21914,7 @@ impl CardPool {
                         supertype: None,
                         name: None,
                         size: None,
+                        set_types: false,
                     });
                     break;
                 }

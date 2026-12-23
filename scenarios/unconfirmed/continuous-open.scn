@@ -14,7 +14,6 @@ scenario "maelstrom pulse destroys both creatures honest work names humble merch
 
 # Vraska, the Silencer ruling: the returned card is only a Treasure artifact; it loses its other card types and subtypes.
 scenario "vraska, the silencer returns dryad arbor as only a treasure artifact, not a land" {
-  skip "`it is <types> ... and loses other card types` keeps Land. (KNOWN-ISSUES.md)"
   battlefield A: "Vraska, the Silencer", 2 "Mountain"
   battlefield B: "Dryad Arbor"
   hand A: "Lightning Bolt"

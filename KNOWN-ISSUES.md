@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 179 |
+| 2. Wrong in a specific interaction | 178 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -396,11 +396,6 @@ touch the most played cards come first.
   (`GameState::dredge`), not a static ability the layers apply: under
   Humility or Dress Down the land cards still have dredge 2 (CR 613.1f
   should remove it).
-- **"It is ... and loses other card types" keeps the Land type.** Vraska, the
-  Silencer's returned Dryad Arbor is still a land; the ruling makes it only a
-  Treasure artifact. The form compiles to `BecomeTypes`, which keeps Land, and
-  `crates/antikythera-dsl/SYNTAX.md` documents that as intended.
-  `scenarios/unconfirmed/continuous-open.scn`.
 - **An Aura whose enchant restriction has a game-state condition can be put
   onto the battlefield attached illegally.** `is_legal_attachment` checks
   characteristics only, not `StatusQuals` ("enchant creature with another

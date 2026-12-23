@@ -8072,6 +8072,7 @@ impl Compiler<'_> {
                 supertype: None,
                 name: None,
                 size: None,
+                set_types: false,
             }),
             // Layer 6 alone: an animation that only removes abilities.
             Effect::LoseAllAbilities { to, indefinite } => out.push(CoreEffect::Animate {
@@ -8087,6 +8088,7 @@ impl Compiler<'_> {
                 supertype: None,
                 name: None,
                 size: None,
+                set_types: false,
             }),
             Effect::Strip { keywords, to } => out.push(CoreEffect::Strip {
                 keywords: KeywordSet::of(keywords.iter().copied()),
@@ -8889,6 +8891,7 @@ impl Compiler<'_> {
                 supertype,
                 name,
                 bare,
+                is_word,
                 ..
             } => {
                 let subtypes = self.subtypes(subtypes);
@@ -8943,6 +8946,10 @@ impl Compiler<'_> {
                     supertype: *supertype,
                     name,
                     size: None,
+                    // `and loses other card types`: "it loses all other
+                    // card types" (Vraska, the Silencer), a land's
+                    // too (CR 205.1a).
+                    set_types: *is_word && !*in_addition && !*bare,
                 });
                 // `in addition types` (Bloodbat Summoner): the colors set,
                 // for the same duration (CR 205.1b adds only the types).
@@ -11464,6 +11471,7 @@ impl Compiler<'_> {
                     supertype: None,
                     name: None,
                     size: None,
+                    set_types: false,
                 });
             }
             // Layer 4, then layer 6: the abilities removed, then the one
@@ -11484,6 +11492,7 @@ impl Compiler<'_> {
                         supertype: None,
                         name: None,
                         size: None,
+                        set_types: false,
                     });
                 }
                 if let Some(a) = has {
@@ -11633,6 +11642,7 @@ impl Compiler<'_> {
                     supertype: None,
                     name: None,
                     size: None,
+                    set_types: false,
                 }];
                 if *keeps {
                     effects.clear();

@@ -29055,6 +29055,7 @@ impl GameState {
                 supertype,
                 name,
                 size,
+                set_types,
             } => {
                 let mut parts: SmallVec<[Modification; 2]> = SmallVec::new();
                 // CR 205.4: "becomes a legendary ..." adds the supertype.
@@ -29069,6 +29070,8 @@ impl GameState {
                 if !types.is_empty() {
                     parts.push(if *in_addition {
                         Modification::AddTypes(*types)
+                    } else if *set_types {
+                        Modification::SetTypes(*types)
                     } else {
                         Modification::BecomeTypes(*types)
                     });
@@ -34270,6 +34273,7 @@ impl GameState {
                         supertype: None,
                         name: None,
                         size: None,
+                        set_types: false,
                     },
                     Effect::AddCounters {
                         kind: CounterKind::PlusOnePlusOne,
