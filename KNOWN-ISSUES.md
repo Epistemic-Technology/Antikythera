@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 188 |
+| 2. Wrong in a specific interaction | 187 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -757,11 +757,6 @@ touch the most played cards come first.
   damage to target creature. ~ deals 2 damage to you.") gain life once for
   a lifelink source; dealt one after the other, they are two gains (CR
   120.3f, 608.2c). No card with a file is known to reach it.
-- **The loss in an exchange of life totals bypasses `lose_life`.**
-  `Effect::ExchangeLife` and `ExchangeLifeBetween` set the loser's total
-  directly, so life floors and LoseLife replacements (Bloodletter of Aclazotz)
-  don't see the loss; CR 701.12c says the player loses that life. "Can't
-  change" does block it (CR 701.12b).
 - **An opponent's Aura can be put onto the battlefield attached to a player
   with protection from that opponent.** Absolute Virtue ("You have protection
   from each of your opponents"): the Aura falls off the player as a

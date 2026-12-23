@@ -33022,7 +33022,9 @@ impl GameState {
                     std::cmp::Ordering::Greater => (me, them, mine - theirs),
                     std::cmp::Ordering::Less => (them, me, theirs - mine),
                 };
-                self.change_life(loser, -diff);
+                // The loss is life lost (CR 701.12c): its replacements and
+                // floors apply (Bloodletter of Aclazotz).
+                self.lose_life(loser, diff.unsigned_abs());
                 self.gain_life(gainer, diff.unsigned_abs());
                 ctx.did = loser == me;
             }
@@ -33100,7 +33102,9 @@ impl GameState {
                     std::cmp::Ordering::Greater => (a, b, la - lb),
                     std::cmp::Ordering::Less => (b, a, lb - la),
                 };
-                self.change_life(loser, -diff);
+                // The loss is life lost (CR 701.12c): its replacements and
+                // floors apply (Bloodletter of Aclazotz).
+                self.lose_life(loser, diff.unsigned_abs());
                 self.gain_life(gainer, diff.unsigned_abs());
             }
             // Peace in Our Time: every other player (and so their

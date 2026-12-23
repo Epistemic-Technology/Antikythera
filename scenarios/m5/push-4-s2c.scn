@@ -17,3 +17,17 @@ scenario "an empty-library draw under Platinum Angel doesn't lose once the Angel
   assert graveyard A contains "Platinum Angel"
   assert not game_over
 }
+
+# CR 701.12c: in an exchange of life totals the player with the higher
+# total loses life, so a replacement of that loss applies (Bloodletter of
+# Aclazotz: twice that much during its controller's turn).
+
+scenario "magus of the mirror: the exchange's loss is life lost, doubled by bloodletter of aclazotz (CR 701.12c)" {
+  life A 15
+  battlefield A: "Magus of the Mirror", "Bloodletter of Aclazotz"
+  start turn 3 A upkeep
+  turn 3 upkeep A: activate "Magus of the Mirror" targeting player B
+  run_to turn 3 draw
+  assert life A 20
+  assert life B 10
+}
