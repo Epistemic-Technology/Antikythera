@@ -177,3 +177,33 @@ scenario "stalwart successor: the first counters this turn get one more" {
   run_to turn 1 postcombat_main
   assert counters "Grizzly Bears" +1/+1 2
 }
+
+# Bolt Bend: "Change the target of target spell or ability with a single
+# target." Its ruling: a spell that targets multiple things can't be
+# targeted. Kept as checks of a dropped entry ("Only a single target can
+# be changed"), which described this as a fault.
+scenario "bolt bend changes lightning bolt's single target" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  battlefield B: 4 "Mountain", "Hill Giant"
+  hand A: "Lightning Bolt"
+  hand B: "Bolt Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 B: cast "Bolt Bend" targeting "Lightning Bolt" in response to "Lightning Bolt"
+  answer B: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "bolt bend can't target a spell with two targets" {
+  battlefield A: "Grizzly Bears", 2 "Island"
+  battlefield B: "Hill Giant", 4 "Mountain"
+  hand A: "Run Away Together"
+  hand B: "Bolt Bend"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Run Away Together" targeting "Grizzly Bears", "Hill Giant"
+  illegal turn 1 B: cast "Bolt Bend" targeting "Run Away Together" in response to "Run Away Together"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}

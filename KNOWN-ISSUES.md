@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 167 |
+| 2. Wrong in a specific interaction | 166 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -206,8 +206,6 @@ touch the most played cards come first.
 
 ### Targets
 
-- **Only a single target can be changed.** Bolt Bend can't change the targets
-  of a spell or ability with more than one.
 - **The Flagbearer rule is approximated.** It forces only the last eligible
   target, a group of "any number of" targets counts as one, and a forced "up
   to one" target can't be declined.
