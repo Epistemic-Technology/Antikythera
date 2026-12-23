@@ -2954,8 +2954,20 @@ impl GameState {
                     enter,
                 },
             ) => {
-                // CR 119.4: only a player with that much life can pay it.
+                // "As this land enters, choose a basic land type. Then you
+                // may pay 2 life." (Multiversal Passage): its own choice
+                // comes first, kept for the zone change (not set on the
+                // card yet, whose land type would take this replacement
+                // away, CR 305.7).
                 let def = self.objects[obj].def;
+                if self.entering_chosen.is_none_or(|(o, _)| o != obj)
+                    && let Some(k @ crate::card::ChoiceKind::LandType(_)) =
+                        self.pool.get(def).enters_choice()
+                {
+                    let ch = self.choose_kind(controller, k, def);
+                    self.entering_chosen = Some((obj, ch));
+                }
+                // CR 119.4: only a player with that much life can pay it.
                 let paid = self.payable_life(controller) >= i32::try_from(life).unwrap_or(i32::MAX)
                     && self.choose_mid(
                         controller,

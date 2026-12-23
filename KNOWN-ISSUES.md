@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 189 |
-| 3. The engine chooses for the player | 44 |
+| 3. The engine chooses for the player | 43 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -1054,9 +1054,6 @@ hand first.
   opponents decide whether to pay 3 life card by card from the top
   (`reveal_each_unless_life`); its ruling lets the caster choose the order
   in which the revealed cards are offered.
-- **Multiversal Passage asks for the life payment before the land type.** Its
-  text chooses the type first. The result is the same.
-  `scenarios/unconfirmed/choices-open.scn`.
 - **"Sacrifice any number" as a trigger's effect sacrifices every matching
   permanent.** Malevolent Witchkite: the player should choose how many and
   which.

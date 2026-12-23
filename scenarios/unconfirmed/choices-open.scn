@@ -49,23 +49,6 @@ scenario "redirect can't change run away together's target to one that makes the
   assert battlefield B contains "Hill Giant"
 }
 
-# "As this land enters, choose a basic land type. Then you may pay 2
-# life." The queued answers are taken in decision order: the type first.
-# The engine asks the life payment first, so "Island" can't answer it, the
-# payment defaults to yes, and "no" is left over.
-scenario "multiversal passage asks for the land type before the life payment" {
-  skip "Multiversal Passage asks for the life payment before the land type. (KNOWN-ISSUES.md)"
-  hand A: "Multiversal Passage"
-  start turn 1 A precombat_main
-  turn 1 A: play "Multiversal Passage"
-  answer A: "Island"
-  answer A: no
-  run_to turn 1 postcombat_main
-  assert is "Multiversal Passage" Island
-  assert tapped "Multiversal Passage"
-  assert life A 20
-}
-
 # Maximum Carnage's ruling, "affects all
 # creatures until your next turn, regardless of whether or not they were on
 # the battlefield at the time the ability resolved." Compiled as goading

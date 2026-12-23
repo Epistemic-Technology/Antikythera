@@ -155,3 +155,17 @@ scenario "Portent of Calamity asks which type an artifact creature counts as by 
   assert hand A contains "Ornithopter"
   assert hand A contains "Grizzly Bears"
 }
+
+# "As this land enters, choose a basic land type. Then you may pay 2
+# life." The queued answers are taken in decision order: the type first.
+scenario "Multiversal Passage asks for the land type before the life payment" {
+  hand A: "Multiversal Passage"
+  start turn 1 A precombat_main
+  turn 1 A: play "Multiversal Passage"
+  answer A: "Island"
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert is "Multiversal Passage" Island
+  assert tapped "Multiversal Passage"
+  assert life A 20
+}
