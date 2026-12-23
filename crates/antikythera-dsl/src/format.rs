@@ -83,6 +83,9 @@ fn format_inner(card: &Card) -> String {
     if let Some(n) = card.loyalty {
         let _ = writeln!(out, "  loyalty {n}");
     }
+    if card.loyalty_x {
+        let _ = writeln!(out, "  loyalty X");
+    }
     if let Some(n) = card.defense {
         let _ = writeln!(out, "  defense {n}");
     }
@@ -2254,6 +2257,7 @@ impl Fmt {
                 adventure,
                 owner,
                 remains,
+                from_graveyard,
                 rider,
             } => format!(
                 "{}may {} {}{} {}{}",
@@ -2262,6 +2266,8 @@ impl Fmt {
                 self.recipient(*what, t),
                 if *adventure {
                     " from graveyard as adventure"
+                } else if *from_graveyard {
+                    " from graveyard"
                 } else {
                     ""
                 },
@@ -2292,6 +2298,7 @@ impl Fmt {
                 exiled,
                 nonland,
                 eot,
+                spells,
                 rider,
             } => {
                 let mut s = format!(
@@ -2331,6 +2338,10 @@ impl Fmt {
                 }
                 if *free {
                     s.push_str(" free");
+                }
+                if let Some(f) = spells {
+                    s.push_str(" if card is ");
+                    s.push_str(&filter(f));
                 }
                 s.push_str(&rider_text(rider.as_ref()));
                 s
@@ -6325,6 +6336,10 @@ impl Fmt {
                     );
                 }
                 let mut words: Vec<String> = Vec::new();
+                // `this becomes only ...`: no longer a planeswalker.
+                if *bare {
+                    words.push("only".to_string());
+                }
                 if supertype.is_some() {
                     words.push("legendary".to_string());
                 }
@@ -6838,6 +6853,9 @@ impl Fmt {
             }
             Effect::IfCondition(c, inner, crate::ast::IfWording::AlsoAfter) => {
                 format!("{} also if {}", self.line(inner, t), static_cond(c))
+            }
+            Effect::IfCondition(c, inner, crate::ast::IfWording::OrAfter) => {
+                format!("{} or if {}", self.line(inner, t), static_cond(c))
             }
             Effect::IfCondition(c, inner, crate::ast::IfWording::Unless) => {
                 format!("{} unless {}", self.line(inner, t), static_cond(c))
@@ -7556,7 +7574,9 @@ impl Fmt {
                 } else {
                     format!("{} pays", self.recipient(*payer, t))
                 };
-                let amount = if *energy == crate::ast::UNLESS_ENERGY_X {
+                let amount = if *energy == crate::ast::UNLESS_OWN_MANA {
+                    "its mana cost".to_string()
+                } else if *energy == crate::ast::UNLESS_ENERGY_X {
                     "energy".to_string()
                 } else if *energy > 0 {
                     format!("{energy} energy")
@@ -12980,6 +13000,9 @@ fn cost_text(c: &Cost) -> String {
     }
     if c.x_not_zero {
         parts.push("x can't be 0".to_string());
+    }
+    if c.x_exiled_mv {
+        parts.push("x is exiled mana value".to_string());
     }
     if c.convoke {
         parts.push("convoke".to_string());

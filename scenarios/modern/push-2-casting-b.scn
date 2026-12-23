@@ -1,0 +1,366 @@
+# Modern cards in casting and costs, second pass, part b (push-2-casting-b).
+
+# ---- Soul Foundry and Prototype Portal: X is the exiled card's mana value ----
+
+scenario "Soul Foundry: imprint a creature card, then make a copy for its mana value" {
+  battlefield A: 6 "Forest"
+  hand A: "Soul Foundry", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Foundry"
+  turn 1 A: accept "Soul Foundry"
+  turn 1 A: wait
+  turn 1 A: activate "Soul Foundry"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Soul Foundry"
+  assert untapped_count "Forest" 0
+}
+
+scenario "Soul Foundry: X is the exiled card's mana value, so six mana is needed for Craw Wurm" {
+  battlefield A: 9 "Forest"
+  hand A: "Soul Foundry", "Craw Wurm"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soul Foundry"
+  turn 1 A: accept "Soul Foundry"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Soul Foundry"
+  run_to turn 3 precombat_main
+  turn 3 A: activate "Soul Foundry"
+  run_to turn 3 end
+  assert battlefield A contains "Craw Wurm"
+  assert tapped_count "Forest" 6
+}
+
+scenario "Soul Foundry: with no card exiled the ability can't be activated" {
+  battlefield A: "Soul Foundry", 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Soul Foundry"
+  run_to turn 1 end
+  assert untapped "Soul Foundry"
+}
+
+scenario "Prototype Portal: an exiled card with {X} in its cost has mana value 0, so X is 0" {
+  battlefield A: 4 "Island"
+  hand A: "Prototype Portal", "Chalice of the Void"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Prototype Portal"
+  turn 1 A: accept "Prototype Portal"
+  turn 1 A: wait
+  turn 1 A: activate "Prototype Portal"
+  run_to turn 1 end
+  assert battlefield A contains "Chalice of the Void"
+  assert counters "Chalice of the Void" charge 0
+  assert tapped "Prototype Portal"
+}
+
+# ---- Mythos of Nethroi -------------------------------------------------------
+
+scenario "Mythos of Nethroi: a creature is destroyed for {2}{B}" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Mythos of Nethroi"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mythos of Nethroi" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Mythos of Nethroi: a noncreature permanent survives without {G}{W} spent" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Mind Stone"
+  hand A: "Mythos of Nethroi"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mythos of Nethroi" targeting "Mind Stone"
+  run_to turn 1 end
+  assert battlefield B contains "Mind Stone"
+  assert graveyard A contains "Mythos of Nethroi"
+}
+
+scenario "Mythos of Nethroi: with {G}{W} spent any nonland permanent is destroyed" {
+  battlefield A: "Swamp", "Forest", "Plains"
+  battlefield B: "Mind Stone"
+  hand A: "Mythos of Nethroi"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mythos of Nethroi" targeting "Mind Stone"
+  run_to turn 1 end
+  assert graveyard B contains "Mind Stone"
+}
+
+# ---- Disruption Aura -------------------------------------------------------------
+
+scenario "Disruption Aura: the artifact's controller pays its mana cost to keep it" {
+  battlefield A: "Disruption Aura" on "Juggernaut"
+  battlefield B: "Juggernaut", 4 "Mountain"
+  start turn 2 B untap
+  turn 2 B: accept "Juggernaut"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Juggernaut"
+  assert tapped_count "Mountain" 4
+}
+
+scenario "Disruption Aura: unpaid, the artifact is sacrificed" {
+  battlefield A: "Disruption Aura" on "Juggernaut"
+  battlefield B: "Juggernaut", 4 "Mountain"
+  start turn 2 B untap
+  turn 2 B: decline "Juggernaut"
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Juggernaut"
+  assert graveyard A contains "Disruption Aura"
+  assert untapped_count "Mountain" 4
+}
+
+scenario "Disruption Aura: without the mana to pay, it is sacrificed" {
+  battlefield A: "Disruption Aura" on "Juggernaut"
+  battlefield B: "Juggernaut", 3 "Mountain"
+  start turn 2 B untap
+  run_to turn 2 precombat_main
+  assert graveyard B contains "Juggernaut"
+}
+
+# ---- Arlinn, the Pack's Hope // Arlinn, the Moon's Fury ------------------------
+
+scenario "Arlinn, the Pack's Hope: until your next turn, creatures have flash and enter with a counter" {
+  battlefield A: "Arlinn, the Pack's Hope // Arlinn, the Moon's Fury", 2 "Forest"
+  hand A: "Grizzly Bears", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Arlinn, the Pack's Hope" ability 1
+  turn 2 A: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 1
+  # No spell on turn 1 made it night: she is the Moon's Fury now.
+  assert counters "Arlinn, the Moon's Fury" loyalty 5
+}
+
+scenario "Arlinn, the Pack's Hope: without the +1, creatures can't be cast on an opponent's turn" {
+  battlefield A: "Arlinn, the Pack's Hope // Arlinn, the Moon's Fury", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: check cannot_cast "Grizzly Bears"
+  run_to turn 2 end
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Arlinn, the Moon's Fury: her 0 makes her a 5/5 creature that is no longer a planeswalker" {
+  battlefield A: "Arlinn, the Pack's Hope // Arlinn, the Moon's Fury"
+  start turn 1 A precombat_main
+  run_to turn 3 precombat_main
+  assert daynight night
+  turn 3 A: activate "Arlinn, the Moon's Fury" ability 2
+  turn 3 A: attack "Arlinn, the Moon's Fury"
+  run_to turn 3 end
+  assert life B 15
+  assert counters "Arlinn, the Moon's Fury" loyalty 4
+}
+
+# ---- Vivien, Champion of the Wilds ---------------------------------------------
+
+scenario "Vivien, Champion of the Wilds: creature spells have flash" {
+  battlefield A: "Vivien, Champion of the Wilds", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Vivien, Champion of the Wilds: the card exiled face down may be cast if it's a creature" {
+  battlefield A: "Vivien, Champion of the Wilds", 2 "Forest"
+  library A: "Mountain", "Grizzly Bears", "Shock", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vivien, Champion of the Wilds" ability 2
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Vivien, Champion of the Wilds" loyalty 2
+}
+
+scenario "Vivien, Champion of the Wilds: an exiled noncreature card can't be cast" {
+  battlefield A: "Vivien, Champion of the Wilds", 2 "Mountain"
+  library A: "Forest", "Grizzly Bears", "Shock", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vivien, Champion of the Wilds" ability 2
+  turn 1 A: choose "Shock"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 end
+  assert exile A contains "Shock"
+  assert face_down "Shock"
+}
+
+scenario "Vivien, Champion of the Wilds: the permission outlasts Vivien" {
+  battlefield A: "Vivien, Champion of the Wilds", 2 "Forest"
+  battlefield B: "Hill Giant"
+  library A: "Mountain", "Grizzly Bears", "Shock", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Vivien, Champion of the Wilds" ability 2
+  turn 1 A: choose "Grizzly Bears"
+  turn 2 B: attack "Hill Giant" at "Vivien, Champion of the Wilds"
+  run_to turn 3 precombat_main
+  turn 3 A: cast "Grizzly Bears"
+  run_to turn 3 end
+  assert graveyard A contains "Vivien, Champion of the Wilds"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# ---- Skyclave Shade -----------------------------------------------------------
+
+scenario "Skyclave Shade: landfall on your turn lets you cast it from your graveyard" {
+  battlefield A: 2 "Swamp"
+  hand A: "Swamp"
+  graveyard A: "Skyclave Shade"
+  start turn 1 A precombat_main
+  turn 1 A: play "Swamp"
+  turn 1 A: wait
+  turn 1 A: cast "Skyclave Shade" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Skyclave Shade"
+  assert pt "Skyclave Shade" 3 1
+}
+
+scenario "Skyclave Shade: kicked from the graveyard it enters with two counters" {
+  battlefield A: 5 "Swamp"
+  hand A: "Swamp"
+  graveyard A: "Skyclave Shade"
+  start turn 1 A precombat_main
+  turn 1 A: play "Swamp"
+  turn 1 A: wait
+  turn 1 A: cast "Skyclave Shade" from graveyard kicked
+  run_to turn 1 end
+  assert counters "Skyclave Shade" +1/+1 2
+}
+
+scenario "Skyclave Shade: without a land entering it can't be cast from the graveyard" {
+  battlefield A: 2 "Swamp"
+  graveyard A: "Skyclave Shade"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Skyclave Shade"
+  run_to turn 1 end
+  assert graveyard A contains "Skyclave Shade"
+}
+
+scenario "Skyclave Shade: a land entering on an opponent's turn doesn't trigger it" {
+  battlefield A: 2 "Swamp"
+  battlefield B: "Forest"
+  hand B: "Explore"
+  library B: "Forest", "Forest"
+  graveyard A: "Skyclave Shade"
+  start turn 2 B precombat_main
+  run_to turn 2 end
+  assert graveyard A contains "Skyclave Shade"
+  assert stack count 0
+}
+
+# ---- Nissa, Steward of Elements ------------------------------------------------
+
+scenario "Nissa, Steward of Elements: she enters with X loyalty" {
+  battlefield A: 2 "Forest", 3 "Island"
+  hand A: "Nissa, Steward of Elements"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa, Steward of Elements" x 3
+  run_to turn 1 end
+  assert counters "Nissa, Steward of Elements" loyalty 3
+}
+
+scenario "Nissa, Steward of Elements: with X 0 she dies at once" {
+  battlefield A: "Forest", "Island"
+  hand A: "Nissa, Steward of Elements"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa, Steward of Elements" x 0
+  run_to turn 1 end
+  assert graveyard A contains "Nissa, Steward of Elements"
+}
+
+scenario "Nissa, Steward of Elements: her 0 puts a creature with mana value at most her loyalty onto the battlefield" {
+  battlefield A: 2 "Forest", 2 "Island"
+  hand A: "Nissa, Steward of Elements"
+  library A: "Grizzly Bears", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa, Steward of Elements" x 2
+  turn 1 A: wait
+  turn 1 A: activate "Nissa, Steward of Elements" ability 2
+  run_to turn 1 end
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Nissa, Steward of Elements: a creature with greater mana value stays on top" {
+  battlefield A: 2 "Forest", 2 "Island"
+  hand A: "Nissa, Steward of Elements"
+  library A: "Hill Giant", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Nissa, Steward of Elements" x 2
+  turn 1 A: wait
+  turn 1 A: activate "Nissa, Steward of Elements" ability 2
+  run_to turn 1 end
+  assert library A contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "Nissa, Steward of Elements: her -6 untaps two lands that become 5/5 fliers" {
+  battlefield A: "Nissa, Steward of Elements" with 6 loyalty, 2 "Forest" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nissa, Steward of Elements" ability 3 targeting oldest "Forest", newest "Forest"
+  run_to turn 1 postcombat_main
+  assert untapped_count "Forest" 2
+  assert pt all "Forest" 5 5
+  assert has oldest "Forest" flying
+  assert is newest "Forest" land
+}
+
+# ---- Unlucky Witness -------------------------------------------------------------
+
+scenario "Unlucky Witness: one of the two exiled cards may be played until your next end step" {
+  battlefield A: "Unlucky Witness", 2 "Mountain"
+  hand A: "Shock"
+  library A: "Lightning Bolt", "Mountain", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Unlucky Witness"
+  turn 1 A: wait
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 end
+  assert life B 17
+  assert exile A contains "Mountain"
+}
+
+scenario "Unlucky Witness: after one is played the other can't be" {
+  battlefield A: "Unlucky Witness", 2 "Mountain"
+  hand A: "Shock"
+  library A: "Lightning Bolt", "Mountain", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Unlucky Witness"
+  turn 1 A: wait
+  turn 1 A: wait
+  turn 1 A: play "Mountain"
+  turn 1 A: check cannot_cast "Lightning Bolt"
+  run_to turn 1 end
+  assert exile A contains "Lightning Bolt"
+}
+
+scenario "Unlucky Witness: dying on an opponent's turn, the cards may be played into your own turn" {
+  battlefield A: "Unlucky Witness", "Mountain"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock"
+  library A: "Lightning Bolt", "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting "Unlucky Witness"
+  run_to turn 3 precombat_main
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 17
+}
+
+scenario "Unlucky Witness: the permission ends at your next end step" {
+  battlefield A: "Unlucky Witness", 2 "Mountain"
+  hand A: "Shock"
+  library A: "Lightning Bolt", "Mountain", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Unlucky Witness"
+  run_to turn 3 precombat_main
+  turn 3 A: check cannot_cast "Lightning Bolt"
+  run_to turn 3 end
+  assert exile A contains "Lightning Bolt"
+}

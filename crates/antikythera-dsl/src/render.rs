@@ -15361,10 +15361,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             exiled,
             nonland,
             eot,
+            spells,
             rider,
         } => {
             use antikythera_core::card::PlayUntil;
-            let tail = rider_words(rider.as_ref(), false);
+            let mut tail = rider_words(rider.as_ref(), false);
+            // "you may cast it if it's a creature spell" (Vivien,
+            // Champion of the Wilds).
+            if let Some(f) = spells {
+                tail = format!(" if it's {}{tail}", a_spell(f, ctx.card));
+            }
             // "its owner may play it" (CR 108.3).
             let you = if *owner { "its owner" } else { "you" };
             let verb = if *cast { "cast" } else { "play" };
@@ -15377,9 +15383,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "For as long as that card remains exiled, you may cast it".
             if *remains && *until == PlayUntil::Forever {
                 let what = if *it { "it" } else { "that card" };
+                let lead = if spells.is_some() { "it" } else { "that card" };
                 return Clause::imperative(if *first {
                     format!(
-                        "for as long as that card remains exiled, {you} may {verb} {what}{free_text}{tail}"
+                        "for as long as {lead} remains exiled, {you} may {verb} {what}{free_text}{tail}"
                     )
                 } else {
                     format!(
@@ -15467,6 +15474,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             adventure,
             owner,
             remains,
+            from_graveyard,
             rider,
         } => {
             use antikythera_core::card::PlayUntil;
@@ -15499,6 +15507,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     o
                 };
                 format!("{o} from your graveyard as an Adventure")
+            } else if *from_graveyard {
+                // "you may cast it from your graveyard this turn".
+                let o = if o == "this card" { "it".to_string() } else { o };
+                format!("{o} from your graveyard")
             } else {
                 o
             };
@@ -15758,8 +15770,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // Dressed to Kill): a card of a color only.
                 color_name(*c).to_string()
             } else if *card {
-                keyword_alt_card(filter, ctx.card)
-                    .unwrap_or_else(|| card_filter_a(filter, ctx.card))
+                let a = keyword_alt_card(filter, ctx.card)
+                    .unwrap_or_else(|| card_filter_a(filter, ctx.card));
+                // "If it's a land card or a creature card with mana value
+                // less than or equal to ..." (Nissa, Steward of Elements):
+                // a land's mana value is 0, so the bound only matters to
+                // the creature.
+                match a.strip_prefix("a land or creature card with mana value less than or equal to ") {
+                    Some(rest) => format!(
+                        "a land card or a creature card with mana value less than or equal to {rest}"
+                    ),
+                    None => a,
+                }
             } else {
                 target_predicate(filter, ctx.card)
             };
@@ -26045,7 +26067,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && !*loses_abilities
                 && !*base
                 && ability.is_none()
-                && *indefinite
+                // Until end of turn only in an activated ability's later
+                // sentence (Nissa, Steward of Elements), not a trigger's
+                // "up to three target lands ... each become" (Anthousa,
+                // Setessan Hero).
+                && (*indefinite || ctx.trigger.is_none())
                 && let Some((p, q)) = pt
             {
                 let with = if keywords.is_empty() {
@@ -26054,8 +26080,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     format!(" with {}", keywords_list(keywords))
                 };
                 let subs = subtypes.iter().map(|s| format!("{s} ")).collect::<String>();
+                // "They become 5/5 Elemental creatures with flying and
+                // haste until end of turn." (Nissa, Steward of Elements).
+                let until = if *indefinite { "" } else { " until end of turn" };
                 return Clause::imperative(format!(
-                    "they become {p}/{q} {subs}creatures{with}. They're still lands"
+                    "they become {p}/{q} {subs}creatures{with}{until}. They're still lands"
                 ));
             }
             let chosen = matches!(to, Recipient::ChosenTargets(..));
@@ -26278,6 +26307,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // with flying, indestructible, and haste." (Sarkhan, the
                 // Dragonspeaker: no longer a planeswalker).
                 && supertype.is_none()
+                // `only` (Arlinn, the Moon's Fury): no longer one either.
+                && !*bare
             {
                 clause.text.push_str(" that's still a planeswalker");
                 return clause;
@@ -26973,7 +27004,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let _ = write!(c.tail, " unless {who} {what}{random}");
                 return c;
             }
-            let amount = if *energy_n == crate::ast::UNLESS_ENERGY_X {
+            let amount = if *energy_n == crate::ast::UNLESS_OWN_MANA {
+                "its mana cost".to_string()
+            } else if *energy_n == crate::ast::UNLESS_ENERGY_X {
                 // "an amount of {E} equal to its mana value": the count's
                 // "equal to ..." follows.
                 "an amount of {E}".to_string()
@@ -27228,6 +27261,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 keywords_list(keywords)
             );
             c
+        }
+        // "Destroy target nonland permanent if it's a creature or if
+        // {G}{W} was spent to cast this spell." (Mythos of Nethroi).
+        Effect::IfCondition(c, inner, crate::ast::IfWording::OrAfter) => {
+            let cond = static_cond_text(c, ctx.card);
+            let body = sentences(inner, ctx).trim_end_matches('.').to_string();
+            Clause::imperative(format!("{} or if {cond}", lowercase_first(&body)))
         }
         // "It also gets +1/+0 until end of turn if you control a Mouse."
         Effect::IfCondition(c, inner, crate::ast::IfWording::AlsoAfter) => {
@@ -31730,6 +31770,14 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                 // haste until end of turn" (Warren Weirding).
                 Some(Join::AndRepeat)
                     if matches!(c.subject, Some((Recipient::CreatedThose, _))) =>
+                {
+                    ", and "
+                }
+                // "you may cast creature spells as though they had flash,
+                // and each creature you control enters with an additional
+                // +1/+1 counter on it" (Arlinn, the Pack's Hope).
+                Some(Join::AndRepeat)
+                    if matches!(s.effects.get(i), Some(Effect::CreateReplacement(_))) =>
                 {
                     ", and "
                 }
@@ -39040,9 +39088,13 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                     // "Other enchantments have 'At the beginning of your
                     // upkeep, sacrifice this enchantment ...'".
                     CardType::Enchantment
-                } else if filter.types == [CardType::Artifact] {
+                } else if filter.types == [CardType::Artifact]
+                    || (filter.enchanted && enchanted_noun(card) == "artifact")
+                {
                     // "Artifacts you control have '{2}, Sacrifice this
-                    // artifact: ...'".
+                    // artifact: ...'"; "Enchanted artifact has \"At the
+                    // beginning of your upkeep, sacrifice this artifact
+                    // ...\"" (Disruption Aura).
                     CardType::Artifact
                 } else if filter.types == [CardType::Planeswalker] {
                     // "Planeswalkers you control have \"[−4]: This
@@ -42695,6 +42747,9 @@ fn restrictions_text(cost: &Cost, card: &Card) -> String {
         (true, false) => out.push_str(" This ability can't be copied."),
         (false, true) => out.push_str(" X can't be 0."),
         (false, false) => {}
+    }
+    if cost.x_exiled_mv {
+        out.push_str(" X is the mana value of that card.");
     }
     if cost.restrict.is_empty() {
         // Written without an order: each its own sentence.

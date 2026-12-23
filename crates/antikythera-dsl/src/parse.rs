@@ -1777,6 +1777,7 @@ impl P {
             subtypes: Vec::new(),
             pt: None,
             loyalty: None,
+            loyalty_x: false,
             defense: None,
             keywords: Vec::new(),
             additional: None,
@@ -1940,6 +1941,15 @@ impl P {
             {
                 self.pos += 1;
                 card.loyalty = Some(self.number()?);
+                self.end_stmt()
+            }
+            // `loyalty X` (CR 306.5b, 107.3m).
+            "loyalty"
+                if matches!(self.peek_at(1), Some(Tok::Word(w)) if w == "X")
+                    && !matches!(self.peek_at(2), Some(Tok::Colon | Tok::Comma)) =>
+            {
+                self.pos += 2;
+                card.loyalty_x = true;
                 self.end_stmt()
             }
             "defense" if matches!(self.peek_at(1), Some(Tok::Num(_))) => {
@@ -11942,6 +11952,19 @@ impl P {
             {
                 self.pos += 2;
                 joins.push(Join::AndRepeat);
+                // "Until your next turn, you may cast creature spells as
+                // though they had flash, and each creature you control
+                // enters with an additional +1/+1 counter on it." (Arlinn,
+                // the Pack's Hope): `, and replace <event>: <outcome>`.
+                if lasting == Some(antikythera_core::card::Lasting::YourNextTurn)
+                    && self.eat_word("replace")
+                {
+                    let mut r = self.replacement_inline()?;
+                    r.wording = self.then_wording_after(r.wording);
+                    r.then = self.created_then()?;
+                    clauses.push(Effect::CreateReplacement(r));
+                    continue;
+                }
             } else if self.at_word("then")
                 || (self.peek() == Some(&Tok::Comma) && self.word_at(1).as_deref() == Some("then"))
             {
@@ -12675,6 +12698,16 @@ impl P {
             if self.at_words(&["instead", "if"]) {
                 return self.condition_suffix(checked);
             }
+            // `... if that target 1 is creature or if spent {G}{W}`.
+            if self.at_words(&["or", "if"]) {
+                self.pos += 2;
+                let cond = self.static_cond()?;
+                return Ok(Sentence::new(vec![Effect::IfCondition(
+                    cond,
+                    vec![checked],
+                    crate::ast::IfWording::OrAfter,
+                )]));
+            }
             return Ok(checked);
         }
         // `<sentence> if it is <filter>` after a card is revealed: "You may
@@ -13043,6 +13076,21 @@ impl P {
             self.expect_word("pays")?;
             r
         };
+        // `unless you pay its mana cost` (Disruption Aura).
+        if self.eat_words(&["its", "mana", "cost"]) {
+            return Ok(Effect::UnlessPays {
+                payer,
+                mana: ManaCost::default(),
+                life: 0,
+                discard: 0,
+                waterbend: false,
+                discard_random: false,
+                both: false,
+                energy: crate::ast::UNLESS_OWN_MANA,
+                x: Num::X,
+                effect: Box::new(e),
+            });
+        }
         // `unless you pay energy count equal mana value of target 1`: "unless
         // you pay an amount of {E} equal to its mana value" (Volatile
         // Stormdrake).
@@ -19636,6 +19684,11 @@ impl P {
                         indefinite,
                     });
                 }
+                // `this becomes only 5/5 Werewolf creature ...`: a
+                // planeswalker that stops being one (CR 205.1a), printed
+                // without "that's still a planeswalker" (Arlinn, the
+                // Moon's Fury).
+                let only = self.eat_word("only");
                 // "becomes a legendary Spider Hero" (CR 205.4).
                 let supertype = if self.eat_word("legendary") {
                     Some(Supertype::Legendary)
@@ -19808,7 +19861,7 @@ impl P {
                     supertype,
                     name: name.clone(),
                     gains,
-                    bare: false,
+                    bare: only,
                 };
                 if let Some(subtype) = no_longer {
                     if size.is_some() || base_var.is_some() || indefinite {
@@ -19867,7 +19920,7 @@ impl P {
                     supertype,
                     name,
                     gains,
-                    bare: false,
+                    bare: only,
                 })
             }
             // "and you create a 1/1 ... token", "Its controller creates a
@@ -21738,6 +21791,9 @@ impl P {
         {
             let what = self.recipient()?;
             let adventure = self.eat_words(&["from", "graveyard", "as", "adventure"]);
+            let from_graveyard = !adventure
+                && what == Recipient::SourceCard
+                && self.eat_words(&["from", "graveyard"]);
             let remains = self.eat_word("remains");
             let until = if remains {
                 antikythera_core::card::PlayUntil::Forever
@@ -21746,6 +21802,7 @@ impl P {
             };
             let rider = self.cast_rider()?;
             return Ok(Effect::MayPlayTarget {
+                from_graveyard,
                 what,
                 until,
                 cast,
@@ -21778,8 +21835,15 @@ impl P {
         }
         let first = self.eat_word("first");
         let free = self.eat_word("free");
+        // `if card is creature`: "if it's a creature spell".
+        let spells = if cast && self.eat_words(&["if", "card", "is"]) {
+            Some(self.filter()?)
+        } else {
+            None
+        };
         let rider = self.cast_rider()?;
         Ok(Effect::MayPlayCard {
+            spells,
             until,
             cast,
             free,
@@ -39133,6 +39197,16 @@ impl P {
                     {
                         self.pos += 4;
                         cost.x_not_zero = true;
+                    }
+                    // `x is exiled mana value`: "X is the mana value of
+                    // that card." (Soul Foundry).
+                    "x" if self.word_at(1).as_deref() == Some("is")
+                        && self.word_at(2).as_deref() == Some("exiled")
+                        && self.word_at(3).as_deref() == Some("mana")
+                        && self.word_at(4).as_deref() == Some("value") =>
+                    {
+                        self.pos += 5;
+                        cost.x_exiled_mv = true;
                     }
                     // `uncopyable`: "This ability can't be copied." (CR
                     // 707.10).

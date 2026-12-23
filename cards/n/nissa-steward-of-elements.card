@@ -1,0 +1,9 @@
+card "Nissa, Steward of Elements" {
+  oracle_id fdb96b5c-ecac-4db3-8b9a-24f824149f91
+  cost {X}{G}{U}
+  type Legendary Planeswalker — Nissa
+  loyalty X
+  loyalty +2: scry 2
+  loyalty 0: look at top card; if it is land or creature with mana value at most count equal loyalty counters on this card, you may put that card onto battlefield
+  loyalty -6: untap up to 2 target land you control; targets 1 to 2 become 5/5 Elemental creature with flying, haste until end of turn
+}

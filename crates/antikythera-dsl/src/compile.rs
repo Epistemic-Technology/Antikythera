@@ -1672,6 +1672,9 @@ impl Compiler<'_> {
         if let Some(n) = card.loyalty {
             b = b.loyalty(n);
         }
+        if card.loyalty_x {
+            b = b.loyalty_x();
+        }
         // CR 701.15: "enchanted creature is goaded".
         if card
             .abilities
@@ -5433,6 +5436,7 @@ impl Compiler<'_> {
             exile_self: c.exile_self,
             bottom_self: c.bottom_self,
             own_mana: false,
+            x_exiled_mv: c.x_exiled_mv,
             exile_hand: c.exile_hand,
             exile_this: c.exile_this,
             crew: c.crew,
@@ -8725,6 +8729,7 @@ impl Compiler<'_> {
                 ability,
                 supertype,
                 name,
+                bare,
                 ..
             } => {
                 let subtypes = self.subtypes(subtypes);
@@ -8743,7 +8748,9 @@ impl Compiler<'_> {
                     // "Sarkhan becomes a legendary 4/4 red Dragon creature
                     // ..." (Sarkhan, the Dragonspeaker): no longer a
                     // planeswalker (CR 205.1a).
-                    && supertype.is_none();
+                    && supertype.is_none()
+                    // `only`: Arlinn, the Moon's Fury, likewise.
+                    && !*bare;
                 // Its planeswalker types stay with the card type (CR
                 // 205.1b): Gideon is still a Gideon (Gideon's Defeat).
                 let subtypes = if still_planeswalker
@@ -9179,6 +9186,20 @@ impl Compiler<'_> {
             }
             // "unless": nothing if the condition holds, otherwise the
             // effects.
+            // "... if it's a creature or if {G}{W} was spent to cast this
+            // spell": the effects if the condition holds, otherwise the
+            // target check (CR 608.2c, both judged as it resolves).
+            Effect::IfCondition(cond, inner, crate::ast::IfWording::OrAfter) => {
+                let checked = self.sentences(inner)?;
+                let [CoreEffect::IfTarget { then, .. }] = checked.as_slice() else {
+                    return self.err("`or if` follows a target check (`if target 1 is ...`)");
+                };
+                let then = then.clone();
+                let c = self.static_cond(cond);
+                let i = self.pool.intern_condition(c);
+                out.push(CoreEffect::IfCondition(i, then));
+                out.push(CoreEffect::Otherwise(checked));
+            }
             Effect::IfCondition(cond, inner, crate::ast::IfWording::Unless) => {
                 let effects = self.sentences(inner)?;
                 let c = self.static_cond(cond);
@@ -9661,12 +9682,15 @@ impl Compiler<'_> {
                 let mut effects = Vec::new();
                 self.effect(effect, &mut effects)?;
                 let x_energy = *energy == crate::ast::UNLESS_ENERGY_X;
+                // "unless you pay its mana cost" (Disruption Aura).
+                let own = *energy == crate::ast::UNLESS_OWN_MANA;
                 out.push(CoreEffect::UnlessPaysCost {
                     payer: r(*payer),
                     alts: vec![antikythera_core::card::UnlessCost {
                         cost: CoreCost {
                             mana: mana.clone(),
-                            energy: if x_energy { 0 } else { *energy },
+                            energy: if x_energy || own { 0 } else { *energy },
+                            own_mana: own,
                             ..CoreCost::default()
                         },
                         life_count: None,
@@ -10550,6 +10574,7 @@ impl Compiler<'_> {
                 free,
                 owner,
                 rider,
+                spells,
                 ..
             } => out.push(CoreEffect::MayPlayCard {
                 until: *until,
@@ -10560,7 +10585,7 @@ impl Compiler<'_> {
                 rider: core_rider(rider.as_ref()),
                 owner: *owner,
                 more_opponents: rider.is_some_and(|r| r.more_opponents),
-                spells: None,
+                spells: spells.as_ref().map(|f| Box::new(self.filter(f))),
                 one: false,
                 two: false,
             }),
@@ -16859,14 +16884,18 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
     if def.oracle_text.contains("the exiled card's owner") {
         def.links_exile = true;
     }
-    // "You may copy the exiled card." (Isochron Scepter): what its
-    // imprint ability exiles.
+    // "You may copy the exiled card." (Isochron Scepter), "Create a token
+    // that's a copy of the exiled card." (Soul Foundry): what its imprint
+    // ability exiles.
     if def.abilities.iter().any(|a| {
         a.all_effects().iter().any(|e| {
             matches!(
                 e,
                 CoreEffect::CastCopy {
                     what: CoreRecipient::ExiledCard,
+                    ..
+                } | CoreEffect::CreateTokenCopy {
+                    of: CoreRecipient::ExiledCard,
                     ..
                 }
             )

@@ -15934,6 +15934,13 @@ pub struct Cost {
     /// `mana`.
     #[serde(default)]
     pub own_mana: bool,
+    /// "{X}, {T}: ... X is the mana value of that card." (Soul Foundry,
+    /// Prototype Portal; CR 107.3): X isn't chosen but is the mana value
+    /// of the card exiled with the source (an {X} in that card's own cost
+    /// is 0, CR 107.3b), and with no card exiled with it the ability
+    /// can't be activated.
+    #[serde(default)]
+    pub x_exiled_mv: bool,
     /// "Exile this artifact": the permanent exiles itself from the
     /// battlefield as the cost is paid (CR 602.2b).
     #[serde(default)]
@@ -16406,6 +16413,7 @@ impl Cost {
             exile_self: false,
             bottom_self: false,
             own_mana: false,
+            x_exiled_mv: false,
             exile_this: false,
             exile_hand: false,
             crew: 0,
@@ -18127,6 +18135,11 @@ pub struct CardDef {
     pub emblem: bool,
     /// A planeswalker's printed loyalty (CR 306.5b).
     pub loyalty: u32,
+    /// A printed loyalty of X (CR 306.5b, 107.3m; Nissa, Steward of
+    /// Elements): it enters with X loyalty counters, X the spell's (0
+    /// if it wasn't cast).
+    #[serde(default)]
+    pub loyalty_x: bool,
     /// A battle's printed defense (CR 310.4a).
     pub defense: u32,
     /// A dungeon card's rooms (CR 309.4), topmost first; empty for any
@@ -22173,6 +22186,7 @@ impl Builder {
             token: false,
             emblem: false,
             loyalty: 0,
+            loyalty_x: false,
             defense: 0,
             rooms: Vec::new(),
             doors: None,
@@ -22368,6 +22382,12 @@ impl Builder {
     #[must_use]
     pub fn marks(mut self, m: Marks) -> Self {
         self.0.marks = Marks(self.0.marks.0 | m.0);
+        self
+    }
+
+    #[must_use]
+    pub fn loyalty_x(mut self) -> Self {
+        self.0.loyalty_x = true;
         self
     }
 

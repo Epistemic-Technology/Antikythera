@@ -1,0 +1,7 @@
+card "Disruption Aura" {
+  oracle_id af8fba92-f7e5-485d-a1da-a30c46a3992e
+  cost {2}{U}
+  type Enchantment — Aura
+  enchant artifact
+  static enchanted: has ability { triggered at beginning of your upkeep: sacrifice this unless you pay its mana cost }
+}

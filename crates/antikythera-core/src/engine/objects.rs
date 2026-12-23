@@ -401,7 +401,7 @@ impl GameState {
     /// modular, graft, vanishing, fading.
     pub(super) fn enters_with_own_counters(&self, def: CardRef) -> bool {
         let d = self.pool.get(def);
-        (d.types.contains(crate::card::CardType::Planeswalker) && d.loyalty > 0)
+        (d.types.contains(crate::card::CardType::Planeswalker) && (d.loyalty > 0 || d.loyalty_x))
             || (d.types.contains(crate::card::CardType::Battle) && d.defense > 0)
             || d.final_chapter > 0
             || d.modular + d.graft + d.vanishing + d.fading > 0
@@ -415,7 +415,8 @@ impl GameState {
         match kind {
             CounterKind::PlusOnePlusOne => d.modular + d.graft > 0,
             CounterKind::Loyalty => {
-                d.types.contains(crate::card::CardType::Planeswalker) && d.loyalty > 0
+                d.types.contains(crate::card::CardType::Planeswalker)
+                    && (d.loyalty > 0 || d.loyalty_x)
             }
             CounterKind::Defense => {
                 d.types.contains(crate::card::CardType::Battle) && d.defense > 0
@@ -711,6 +712,24 @@ impl GameState {
             0
         };
         let mut counters = self.entering_counters(def, to, enter, life_symbols);
+        // "loyalty X" (Nissa, Steward of Elements; CR 306.5b, 107.3m): X
+        // loyalty counters, the spell's X (0 if it wasn't cast).
+        if to == Zone::Battlefield && self.pool.get(def).loyalty_x {
+            let x = if old.zone == Zone::Stack {
+                self.x_of(id)
+            } else {
+                0
+            };
+            if x > 0 {
+                match counters
+                    .iter_mut()
+                    .find(|(k, _)| *k == CounterKind::Loyalty)
+                {
+                    Some((_, n)) => *n += x,
+                    None => counters.push((CounterKind::Loyalty, x)),
+                }
+            }
+        }
         // "The copy ... has starting loyalty X." (Ob Nixilis, the
         // Adversary; CR 306.5b): the spell's X in place of the printed
         // loyalty.

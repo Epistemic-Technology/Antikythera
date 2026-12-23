@@ -1,0 +1,6 @@
+card "Mythos of Nethroi" {
+  oracle_id 16da72a3-d980-4dd8-99f2-8191cce00978
+  cost {2}{B}
+  type Instant
+  spell: destroy target nonland if target 1 is creature or if spent {G}{W}
+}

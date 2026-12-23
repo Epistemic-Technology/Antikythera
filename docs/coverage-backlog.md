@@ -156,13 +156,12 @@ open faults are in `KNOWN-ISSUES.md`.
   emblem deals 1 damage to any target." is an activated ability of an
   emblem, which nothing activates); Chorus of the Conclave; Plague of
   Vermin.
-- **A life or mana cost scaled by a count.** [9] Including a cost equal to the
-  permanent's own mana cost (Essence Leak, Disruption Aura: `unless you pay its
-  mana cost` doesn't parse; `Effect::UnlessPays` has a fixed `ManaCost` and
-  about 40 construction sites, so a source-mana-cost flag there is the
-  change). Cards: Tornado;
+- **A life or mana cost scaled by a count.** [8] Including a cost equal to the
+  permanent's own mana cost: `unless you pay its mana cost` now parses (the
+  source's mana cost, `Cost::own_mana` in `UnlessPaysCost`; Disruption Aura),
+  so Essence Leak may need only its conditional grant. Cards: Tornado;
   Hand of Vecna; Skeleton Scavengers; Extravagant Spirit; Phyrexian Purge;
-  Overencumbered; Magnetic Mountain; Essence Leak; Disruption Aura.
+  Overencumbered; Magnetic Mountain; Essence Leak.
 - **Several or all permanents sacrificed in one cost.** [6] A cost that
   sacrifices named permanents together, or a bounded or computed number of
   them (`sacrifice all <filter>` is a cost part now). Cards: Urborg Panther (named creatures sacrificed together);
@@ -176,11 +175,10 @@ open faults are in `KNOWN-ISSUES.md`.
   to Hand (filtered, this turn); Mana Maze (sharing a color with the last
   spell); Brand of Ill Omen (on the enchanted creature's controller); Lavinia,
   Azorius Renegade (a ban comparing the spell with a counted number).
-- **A play permission over exiled cards with a limit or rider.** [7] The
+- **A play permission over exiled cards with a limit or rider.** [5] The
   permission to play or cast exiled cards carries a condition the permission
   can't hold. Cards: Robber of the Rich (only on "a turn you attacked with a
-  Rogue"); Unlucky Witness ("play one of those cards"); Vivien, Champion of
-  the Wilds (only cards of a given type from among those exiled); Jorn, God of
+  Rogue"); Jorn, God of
   Winter // Kaldring, the Rimestaff (the played card enters tapped); Monk
   Class (a quoted static granted to the exiled card permits its cast);
   Grinning Totem (a window that ends at the beginning of the player's next
@@ -197,7 +195,10 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Discard and reveal costs with a number or a relation.** [3] A discard or
   reveal cost whose cards are counted by X, chosen at random, or bound to each
   other (`discard 2 artifact cards` and `discard 2 with same name nonland
-  cards` exist). Cards: Gix, Yawgmoth Praetor ("discard X cards"); Devastating
+  cards` exist). Cards: Gix, Yawgmoth Praetor ("discard X cards" parses, as
+  `discard X cards`; the rest is "You may play lands and cast spells from
+  among cards exiled this way without paying their mana costs", which the
+  rulings make a play during the resolution, lands included); Devastating
   Dreams (X cards at random); Illuminated Folio (reveal two cards that share a
   color: no reveal-N cost exists).
 - **Graveyard-exile costs with a relation among the cards.** [5] Exiling
@@ -220,27 +221,18 @@ open faults are in `KNOWN-ISSUES.md`.
   Will; Bösium Strip.
 - **Casting from outside the game.** [3] Cards: Research // Development;
   Spawnsire of Ulamog; Invasion of Arcavios // Invocation of the Founders.
-- **Flash granted for a duration.** [2] Cards: Arlinn, the Pack's Hope //
-  Arlinn, the Moon's Fury (until your next turn); Cherished Hatchling
-  (Dinosaurs this turn, with a granted fight).
+- **Flash granted for a duration.** [1] Cards: Cherished Hatchling
+  (Dinosaurs this turn, with a granted fight; "until your next turn, you gain
+  ability { spells ... have flash }" works for a lasting grant, Arlinn).
 - **The March cycle's exile-from-hand cost reduction.** [1] "As an additional
   cost, you may exile any number of [color] cards from your hand. This spell
   costs {2} less for each card exiled this way": a second announced number
   beside the spell's X. Cards: March of Burgeoning Life.
-- **A card casting itself from the graveyard in its own trigger.** [1] A
-  trigger of the card in the graveyard that lets its owner cast it from there
-  for the rest of the turn (`cast free this` casts it as the trigger
-  resolves). Cards: Skyclave Shade.
 - **An exiled card cast by its owner.** [2] Another player, the card's owner,
   casts the exiled card without paying its mana cost. Cards: Omen Machine (a
   random or exiled card); Spell Queller (when the source leaves).
-- **X fixed by an imprinted or exiled card.** [2] An ability's X is set by the
-  card exiled with the permanent. Cards: Soul Foundry; Prototype Portal.
 - **"Spells you cast but don't own".** [1] A cost filter and a trigger for
   them. Cards: Gonti, Canny Acquisitor.
-- **A trailing "or if" mana-spent condition.** [1] "... or if {G}{W} was spent
-  to cast this spell": `either` has only the leading form. Cards: Mythos of
-  Nethroi.
 - **A graveyard cast paid for with a sacrifice.** [1] "By sacrificing a
   creature in addition to paying its other costs" on a once-each-turn
   graveyard permission: `GraveRider` has life and forage only. Cards: Maestros
@@ -251,8 +243,6 @@ open faults are in `KNOWN-ISSUES.md`.
   instant and sorcery cards from the graveyard, copies them and lets the
   copies be cast. Cards: Bloodthirsty Adversary.
 - **Riders on the next creature spell.** [1] Cards: Savage Summoning.
-- **`loyalty X`.** [1] A planeswalker whose starting loyalty is X. Cards:
-  Nissa, Steward of Elements.
 - **A conditional "this spell can't be countered".** Cards: none named.
 - **Phyrexian-hybrid activation costs.** Cards: none named.
 - **"Only you may activate this ability".** Cards: none named.
@@ -1020,8 +1010,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **"As this enters, exile cards" with a copy of them.** [2] The permanent
   enters as, or becomes, a copy of a card it exiled as it entered. Cards: The
   Mimeoplasm; Dermotaxi.
-- **Imprint forms that make token copies of the exiled card.** [2] Cards: Soul
-  Foundry; Prototype Portal.
 - **Restricted or forced "enter as a copy".** [2] Cards: Ezri Dax, Newly
   Joined; Infinite Reflection.
 - **Copy riders in Oracle's order.** [2] *(wording)* Cards: Nalfeshnee;
@@ -1073,10 +1061,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Gollum, Scheming Guide; Timesifter; Nashi, Moon Sage's Scion (digging and
   using another player's library); Knowledge Exploitation; Denying Wind;
   Grinning Totem; Jester's Mask; Ransack; Ashnod's Cylix.
-- **Digs, reveals and impulses.** [10] *(wording)* Cards whose dig, reveal or
+- **Digs, reveals and impulses.** [8] *(wording)* Cards whose dig, reveal or
   impulse text renders differently from Oracle. Cards: Mirror-Mad Phantasm;
-  Nashi, Moon Sage's Scion; Unlucky Witness; Spell Queller (its owner casting
-  the exiled card); Quintorius, Loremaster; Skyclave Shade; Kamahl's Druidic Vow; Elspeth
+  Nashi, Moon Sage's Scion; Spell Queller (its owner casting
+  the exiled card); Quintorius, Loremaster; Kamahl's Druidic Vow; Elspeth
   Resplendent; Emergent Sequence; Goblin Charbelcher.
 - **A dig or search taking one card per kind, cards under several filters, or
   sending the found cards to several destinations.** [13] One card of each
@@ -1511,10 +1499,10 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Card faces, face-down and merged permanents
 
-- **Face-down exiles with a look permission, a counter or a pile.** [5] Cards
+- **Face-down exiles with a look permission, a counter or a pile.** [4] Cards
   exiled face down that a player may look at, that carry a counter, or that
   form a pile; Shared Fate's draw replacement. Cards: Apple of Eden, Isu
-  Relic; Intet, the Dreamer; Vivien, Champion of the Wilds; The Dragon-Kami
+  Relic; Intet, the Dreamer; The Dragon-Kami
   Reborn // Dragon-Kami's Egg; Shared Fate (draw replacement).
 - **Mutate: the remaining pieces.** [3] A "has mutate" quality that filters
   spells (a `has_mutate` status quality on the card's `mutate`, like
@@ -1940,7 +1928,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Counts, conditions and one-off effects
 
-- **Counts and amounts the language lacks, one per card.** [13] Each card
+- **Counts and amounts the language lacks, one per card.** [12] Each card
   needs a count or variable amount of its own. Also named without a card: "the
   number of times you descended" and a spell's number of colors. Cards: Curse
   of Surveillance (Curses attached to a player); Vraska, Betrayal's Sting
@@ -1952,7 +1940,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Hatchery (a creature's total toxic value); Willowdusk, Essence Seer (the
   greater of two counts); Soul Separator (independent X and Y; a sized token
   holds one number); Borborygmos and Fblthp ("twice that much"); Lethal
-  Exploit (a count taken as the spell was cast); Soul Foundry; Reckless Crew.
+  Exploit (a count taken as the spell was cast); Reckless Crew.
 - **A filter that reads an earlier card's characteristics.** [8]
   Effects and
   filters that read the name, types or colors of a card exiled with the
@@ -2080,7 +2068,7 @@ open faults are in `KNOWN-ISSUES.md`.
   sentences); Blood on the Snow; Curse of Leeches // Leeching Lurker; Defiant
   Vanguard; Endbringer's Revel ("Any player may activate this ability but only
   as a sorcery"); Forsworn Paladin (mana spent to activate);
-  Liege of the Tangle; Mythos of Nethroi;
+  Liege of the Tangle;
   Mythos of Snapdax; Mythos of Vadrok;
   Ratonhnhaké꞉ton; Roar of Jukai (a splice cost paid by an
   opponent); Sensei Golden-Tail ("That creature gains bushido
@@ -2090,11 +2078,11 @@ open faults are in `KNOWN-ISSUES.md`.
   turn", and `gains bushido 1 indefinitely and becomes ...` doesn't parse);
   The Aesir Escape Valhalla; Vraska,
   Betrayal's Sting.
-- **Two statics, effects or durations in one sentence, or the reverse.** [14]
+- **Two statics, effects or durations in one sentence, or the reverse.** [13]
   *(wording)* Oracle joins two statics, effects or durations in one sentence
   where the renderer writes two, or splits what the renderer joins. Cards:
   Nahiri,
-  Storm of Stone; Arlinn, the Pack's Hope // Arlinn, the Moon's Fury; Liliana
+  Storm of Stone; Liliana
   of the Dark Realms; Grand Master of Flowers (also "without first strike,
   double strike, or vigilance", setting its types to creature so it stops
   being a planeswalker while its loyalty abilities stay activatable, and "on

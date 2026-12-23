@@ -1,0 +1,10 @@
+card "Skyclave Shade" {
+  oracle_id 2345b243-ed0d-4556-8017-d533db1fbc74
+  cost {1}{B}
+  type Creature — Shade
+  pt 3/1
+  kicker {2}{B}
+  keywords can't block
+  if kicked, enters with 2 +1/+1 counters
+  label "Landfall" triggered from graveyard whenever land you control enters if this in graveyard and your turn: may cast this card from graveyard this turn
+}

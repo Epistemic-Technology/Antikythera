@@ -1,0 +1,7 @@
+card "Unlucky Witness" {
+  oracle_id 8ff7c8af-de9a-45f8-a9ba-98209a746891
+  cost {R}
+  type Creature — Human Citizen
+  pt 1/1
+  triggered when this dies: exile top 2 cards; may play one of those cards next end step
+}

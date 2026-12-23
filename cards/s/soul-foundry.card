@@ -1,0 +1,7 @@
+card "Soul Foundry" {
+  oracle_id 47068c31-d07d-473c-aa89-6de8625f74df
+  cost {4}
+  type Artifact
+  label "Imprint" triggered when this enters: you may exile 1 creature card from your hand chosen
+  activated {X}, {T}, x is exiled mana value: create token copy of exiled card
+}
