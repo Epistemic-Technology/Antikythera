@@ -5352,6 +5352,9 @@ pub enum Tally {
     /// "red sources you controlled dealt 4 or more noncombat damage this
     /// turn" (in damage).
     RedNoncombatDamage,
+    /// "you've paid or lost four or more {E} this turn" (in counters;
+    /// Izzet Generatorium).
+    EnergyPaid,
     /// "dilemmas you've faced this turn".
     Dilemmas,
     /// "a permanent was returned to your hand from the battlefield this
@@ -5392,7 +5395,8 @@ pub enum Tally {
 }
 
 impl Tally {
-    pub const ALL: [Tally; 26] = [
+    pub const ALL: [Tally; 27] = [
+        Tally::EnergyPaid,
         Tally::PlayedFromExile,
         Tally::DamagedByCreatures,
         Tally::CreatureSpellCountered,
@@ -5517,6 +5521,7 @@ impl Tally {
                 "this",
                 "turn",
             ],
+            Tally::EnergyPaid => &["energy", "paid", "or", "lost", "this", "turn"],
             Tally::RedNoncombatDamage => &[
                 "noncombat",
                 "damage",
@@ -5560,6 +5565,7 @@ impl Tally {
             Tally::LibraryToGraveyard => TurnCount::of(E::LibraryToGraveyard, W::You),
             Tally::ArtifactsToGraveyards => TurnCount::of(E::ArtifactToGraveyard, W::Anyone),
             Tally::RedNoncombatDamage => TurnCount::of(E::RedNoncombatDamage, W::You),
+            Tally::EnergyPaid => TurnCount::of(E::EnergyPaid, W::You),
             Tally::Dilemmas => TurnCount::of(E::Dilemmas, W::You),
             Tally::ReturnedToHand | Tally::PutIntoHand => TurnCount::of(E::ReturnedToHand, W::You),
             Tally::OpponentsLifeLost => TurnCount::of(E::LifeLost, W::Opponents),

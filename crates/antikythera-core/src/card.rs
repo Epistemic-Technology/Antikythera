@@ -2343,6 +2343,11 @@ pub struct StatusQuals {
     /// "that's attacking alone" (CR 506.5): the only attacking creature.
     #[serde(default)]
     pub attacking_alone: bool,
+    /// "and it wasn't cycled" (Abandoned Sarcophagus; CR 702.29a): not
+    /// the card being discarded to pay its own cycling cost
+    /// (`GameState::cycling_now`).
+    #[serde(default)]
+    pub not_cycled: bool,
     /// "If it's attacking a battle" (Rampaging Geoderm; CR 310.5, 508.1):
     /// an attacking creature whose attack is aimed at a battle.
     #[serde(default)]
@@ -2527,6 +2532,7 @@ impl StatusQuals {
             || self.has_awaken
             || self.attacking_alone
             || self.attacking_battle
+            || self.not_cycled
             || self.attacking_you
             || self.attacking_opponent
             || self.attacking_you_player
@@ -5270,11 +5276,15 @@ pub enum TurnEvent {
     /// more land cards are put into your graveyard from anywhere for the
     /// first time each turn", Crawling Sensation).
     LandCardToGraveyard,
+    /// Energy counters the player paid or lost (CR 107.14, 122.1), in
+    /// counters ("Activate only if you've paid or lost four or more {E}
+    /// this turn.", Izzet Generatorium).
+    EnergyPaid,
 }
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 65;
+    pub const COUNT: usize = 66;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -5315,6 +5325,7 @@ impl TurnEvent {
             | TurnEvent::LegendaryCombatDamaged
             | TurnEvent::LibraryToGraveyard
             | TurnEvent::TurnedFaceUp
+            | TurnEvent::EnergyPaid
             | TurnEvent::Dilemmas => true,
             TurnEvent::TokenEvents
             | TurnEvent::Cycled
@@ -12378,6 +12389,9 @@ pub enum PlayerStaticKind {
     /// CR 122.1, 614.1a): each poison or energy counter instruction giving
     /// the controller counters gives one more.
     GetCountersPlusOne,
+    /// "If you would get one or more {E}, you get that many plus one {E}
+    /// instead." (Izzet Generatorium; CR 614.1a): energy only.
+    EnergyPlusOne,
     /// "You may look at an additional two cards each time you surveil."
     /// (Enhanced Surveillance; CR 701.25a): each surveil of one or more
     /// cards the controller does looks at `n` more (keeping them on top is
@@ -12512,6 +12526,12 @@ pub enum PlayerStaticKind {
     /// Archangel; CR 614.1a, 104.3): the controller's loss, for any
     /// reason, is replaced (`GameState::lose_instead`).
     ExileInsteadOfLosing,
+    /// "If you would lose the game, instead shuffle your hand, your
+    /// graveyard, and all permanents you own into your library, then draw
+    /// seven cards and your life total becomes 20." (Lich's Mirror; CR
+    /// 614.1a, 104.3): the controller's loss, for any reason, is replaced
+    /// (`GameState::lose_instead`).
+    ShuffleInsteadOfLosing,
     /// "Your life total can't change." (Platinum Emperion; CR 119.7,
     /// 119.8): the controller gains and loses no life, and can't pay life
     /// other than 0.
@@ -18810,7 +18830,9 @@ pub struct CardDef {
     /// Island, creatures you control have flying.", Wonder; CR 113.6b).
     /// Such cards are counted while there
     /// (`GameState::graveyard_static_cards`) and are sources in the layer
-    /// system, never affected.
+    /// system, never affected. A replacement ability with that condition
+    /// (Dearly Departed) counts too, and applies from there
+    /// (`GameState::candidates`).
     #[serde(default)]
     pub graveyard_statics: bool,
     /// "You may cast this card from your graveyard [as long as ...] [by
@@ -21203,10 +21225,18 @@ impl CardPool {
                 }
             )
         });
-        self.may_replacements |= def
-            .abilities
-            .iter()
-            .any(|a| matches!(a, AbilityDef::Replacement(r) if r.may));
+        self.may_replacements |= def.abilities.iter().any(|a| match a {
+            AbilityDef::Replacement(r) => r.may,
+            // "Each Sliver has 'If this permanent would be put into a
+            // graveyard, you may put it on top of its owner's library
+            // instead.'" (Pulmonic Sliver): a granted one asks too.
+            AbilityDef::Static(sa) => sa.parts.iter().any(|m| {
+                matches!(m, Modification::AddAbility(id) if matches!(
+                    self.abilities.get(id.0 as usize),
+                    Some(AbilityDef::Replacement(r)) if r.may))
+            }),
+            _ => false,
+        });
         self.draw_effects |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::DrawEffects { .. }))
         });
@@ -21765,9 +21795,18 @@ impl CardPool {
             AbilityDef::Activated(ab) => ab.from_exile,
             _ => false,
         });
-        def.graveyard_statics = def.abilities.iter().any(|a| {
-            matches!(a, AbilityDef::Static(sa)
-                if sa.condition.as_ref().is_some_and(StaticCondition::asks_graveyard))
+        // "As long as this creature is in your graveyard, each Human
+        // creature you control enters with an additional +1/+1 counter on
+        // it." (Dearly Departed): a replacement working there too.
+        def.graveyard_statics = def.abilities.iter().any(|a| match a {
+            AbilityDef::Static(sa) => sa
+                .condition
+                .as_ref()
+                .is_some_and(StaticCondition::asks_graveyard),
+            AbilityDef::Replacement(r) => r
+                .condition
+                .is_some_and(|k| self.conditions[usize::from(k)].asks_graveyard()),
+            _ => false,
         });
         def.other_casts = def.evoke.is_some()
             || def.alt_cost.is_some()

@@ -2665,6 +2665,34 @@ impl GameState {
         n.saturating_add(u32::try_from(more).unwrap_or(u32::MAX))
     }
 
+    /// How many of `n` energy counters given to `p` arrive after `p`'s
+    /// counter replacements: Winding Constrictor's one more of each kind,
+    /// and Izzet Generatorium's one more {E}.
+    pub(super) fn player_energy_plus(&self, p: PlayerId, n: u32) -> u32 {
+        let n = self.player_counters_plus(p, n);
+        if n == 0 || self.player_static_sources == 0 {
+            return n;
+        }
+        let more = self
+            .player_statics()
+            .filter(|(who, kind)| {
+                *who == p && *kind == crate::card::PlayerStaticKind::EnergyPlusOne
+            })
+            .count();
+        n.saturating_add(u32::try_from(more).unwrap_or(u32::MAX))
+    }
+
+    /// Energy `p` paid or lost (CR 107.14): taken away and counted for the
+    /// turn ("if you've paid or lost four or more {E} this turn").
+    pub(super) fn spend_energy(&mut self, p: PlayerId, n: u32) {
+        let e = &mut self.player_mut(p).energy;
+        let n = n.min(*e);
+        *e -= n;
+        if n > 0 {
+            self.log_event(crate::card::TurnEvent::EnergyPaid, p, n);
+        }
+    }
+
     /// Whether `p` can't get counters: "Players can't get counters."
     /// (Solemnity), or "That player can't get counters for as long as
     /// this creature remains on the battlefield." (Suncleanser).

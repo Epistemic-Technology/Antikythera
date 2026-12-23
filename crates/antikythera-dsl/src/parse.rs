@@ -4197,6 +4197,18 @@ impl P {
                 self.pos += 8;
                 self.player_static(antikythera_core::card::PlayerStaticKind::ExileInsteadOfLosing)
             }
+            // "If you would lose the game, instead shuffle your hand, your
+            // graveyard, and all permanents you own into your library, then
+            // draw seven cards and your life total becomes 20." (Lich's
+            // Mirror).
+            "lose"
+                if self.at_words(&[
+                    "lose", "game", "instead", "shuffle", "all", "and", "restart",
+                ]) =>
+            {
+                self.pos += 7;
+                self.player_static(antikythera_core::card::PlayerStaticKind::ShuffleInsteadOfLosing)
+            }
             // "This Equipment can be attached only to a creature with
             // toughness 4 or greater." (Gate Smasher; CR 301.5c).
             "attached" if self.at_words(&["attached", "only", "to"]) => {
@@ -4619,6 +4631,12 @@ impl P {
             "you" if self.at_words(&["you", "get", "counters", "plus", "one"]) => {
                 self.pos += 5;
                 self.player_static(antikythera_core::card::PlayerStaticKind::GetCountersPlusOne)
+            }
+            // "If you would get one or more {E}, you get that many plus one
+            // {E} instead." (Izzet Generatorium).
+            "you" if self.at_words(&["you", "get", "energy", "plus", "one"]) => {
+                self.pos += 5;
+                self.player_static(antikythera_core::card::PlayerStaticKind::EnergyPlusOne)
             }
             // "You may look at an additional two cards each time you
             // surveil." (Enhanced Surveillance).
@@ -39767,6 +39785,26 @@ impl P {
                 except_first,
                 target: None,
             });
+        }
+        // "If a card that has a cycling ability would be put into your
+        // graveyard from anywhere and it wasn't cycled" (Abandoned
+        // Sarcophagus): the replacement's controller's cards.
+        if self.eat_words(&[
+            "card",
+            "with",
+            "cycling",
+            "put",
+            "into",
+            "your",
+            "graveyard",
+            "not",
+            "cycled",
+        ]) {
+            let mut f = Filter::default();
+            f.status.has_cycling = true;
+            f.status.you_own = true;
+            f.status.not_cycled = true;
+            return Ok(Replaces::FilteredToGraveyard(f));
         }
         // "If an instant or sorcery card would be put into a graveyard
         // from anywhere".

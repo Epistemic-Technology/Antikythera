@@ -1224,6 +1224,9 @@ impl Fmt {
             .to_string(),
             Replaces::Connive { what } => format!("{} connives", filter(what)),
             Replaces::Explore { what } => format!("{} explores", filter(what)),
+            Replaces::FilteredToGraveyard(f) if f.status.not_cycled => {
+                "card with cycling put into your graveyard not cycled".to_string()
+            }
             Replaces::FilteredToGraveyard(f) => {
                 format!("{} card put into a graveyard", filter(f))
             }
@@ -17010,6 +17013,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::Shroud => "you have shroud".to_string(),
                 K::CantGetPoison => "you can't get poison counters".to_string(),
                 K::GetCountersPlusOne => "you get counters plus one".to_string(),
+                K::EnergyPlusOne => "you get energy plus one".to_string(),
                 K::SurveilExtra(n) => format!("you surveil additional {n}"),
                 K::ForetellCheaperAnyTurn => "foretelling cheaper any turn".to_string(),
                 K::ProtectionFromOpponents => "you have protection from opponents".to_string(),
@@ -17089,6 +17093,9 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 K::CantWin => "you can't win the game".to_string(),
                 K::ExileInsteadOfLosing => {
                     "lose game instead exile this and life starting".to_string()
+                }
+                K::ShuffleInsteadOfLosing => {
+                    "lose game instead shuffle all and restart".to_string()
                 }
                 K::NoOpponentSacrifice => "opponents can't make you sacrifice".to_string(),
                 K::NoOpponentDiscardOrSacrifice => {

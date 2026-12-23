@@ -3206,6 +3206,10 @@ pub struct GameState {
     /// Cards with dredge in the game, in any zone (CR 702.52): with any,
     /// a draw may ask whether to dredge instead.
     pub dredge_cards: u32,
+    /// The card being discarded to pay its own cycling cost (CR 702.29a),
+    /// while it moves: "and it wasn't cycled" (`StatusQuals::not_cycled`,
+    /// Abandoned Sarcophagus).
+    pub cycling_now: Option<ObjId>,
     /// Cards in the game, in any zone, whose additional or alternative
     /// cost takes several permanents of the caster's choice
     /// (`CardDef::picks_many_cost`): casting one asks which as it is
@@ -8072,6 +8076,10 @@ impl GameState {
                 .as_ref()
                 .is_some_and(|c| c.attackers.len() == 1 && c.attackers[0].id == id)
         {
+            return false;
+        }
+        // "and it wasn't cycled" (CR 702.29a).
+        if q.not_cycled && self.cycling_now == Some(id) {
             return false;
         }
         // "If it's attacking a battle" (CR 310.5, 508.1).

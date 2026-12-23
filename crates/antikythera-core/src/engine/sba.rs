@@ -204,9 +204,15 @@ impl GameState {
                 } else {
                     None
                 };
-                if let Some(reason) = reason
-                    && !self.lose_instead(p)
-                {
+                if let Some(reason) = reason {
+                    // A replaced loss (Exquisite Archangel, Lich's Mirror)
+                    // changed the game: look again, a loss it didn't cure
+                    // (ten poison counters, a draw from an empty library
+                    // among Lich's Mirror's seven) coming next pass.
+                    if self.lose_instead(p) {
+                        acted = true;
+                        continue;
+                    }
                     self.player_mut(p).lost = Some(reason);
                     // "each opponent" in a static no longer counts them.
                     self.cbump();

@@ -1,0 +1,7 @@
+card "Abandoned Sarcophagus" {
+  oracle_id a051dee0-60c8-4f58-84cb-55460c097115
+  cost {3}
+  type Artifact
+  static with cycling ability card in your graveyard: has cast
+  replace card with cycling put into your graveyard not cycled: exile
+}

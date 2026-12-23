@@ -13550,7 +13550,11 @@ impl GameState {
         let mut cycled = None;
         if ab.cost.discard_self && self.objects[sa.source].zone == Zone::Hand {
             let card_def = self.objects[sa.source].def;
+            if ab.cycling {
+                self.cycling_now = Some(sa.source);
+            }
             self.discard_card(controller, sa.source);
+            self.cycling_now = None;
             if ab.cycling {
                 cycled = self.current_object(sa.source).map(|c| (c, card_def));
             }
@@ -15052,8 +15056,7 @@ impl GameState {
             o.revealed = u8::MAX;
         }
         if cost.energy > 0 {
-            let e = &mut self.player_mut(p).energy;
-            *e = e.saturating_sub(cost.energy);
+            self.spend_energy(p, cost.energy);
         }
         if let Some(b) = &cost.behold {
             self.pay_behold(p, b, this);
@@ -17095,8 +17098,7 @@ impl GameState {
                 s.pay_life(caster, i32::try_from(life_cost).unwrap_or(i32::MAX));
             }
             if energy_cost > 0 {
-                let e = &mut s.player_mut(caster).energy;
-                *e = e.saturating_sub(energy_cost);
+                s.spend_energy(caster, energy_cost);
             }
             let chosen = match &def.additional_or {
                 Some(c) if other => c,
@@ -24044,7 +24046,7 @@ impl GameState {
                             self.add_poison_by(p, 1, Some(ctx.controller));
                         } else if !self.player_cant_get_counters(p) {
                             let n = self.player_counters(ctx.controller, 1);
-                            let n = self.player_counters_plus(p, n);
+                            let n = self.player_energy_plus(p, n);
                             self.player_mut(p).energy += n;
                             self.bump();
                         }
@@ -24201,10 +24203,11 @@ impl GameState {
                     if let Target::Player(p) = t {
                         let pl = self.player_mut(p);
                         let poison = std::mem::take(&mut pl.poison);
-                        pl.energy = 0;
+                        let energy = pl.energy;
                         if poison > 0 {
                             self.cbump();
                         }
+                        self.spend_energy(p, energy);
                         self.bump();
                         continue;
                     }
@@ -30676,7 +30679,7 @@ impl GameState {
                         let n = if self.player_cant_get_counters(p) {
                             0
                         } else {
-                            self.player_counters_plus(p, n)
+                            self.player_energy_plus(p, n)
                         };
                         self.player_mut(p).energy += n;
                         self.bump();
@@ -30700,7 +30703,7 @@ impl GameState {
                 let options: Vec<Choice> = (0..=have.min(99)).rev().map(Choice::X).collect();
                 let k = self.choose_mid(p, DecisionKind::ChooseX { spell: ctx.source }, options);
                 let paid = have.min(99).saturating_sub(u32::try_from(k).unwrap_or(0));
-                self.player_mut(p).energy -= paid;
+                self.spend_energy(p, paid);
                 ctx.x = paid;
                 ctx.trigger_amount = paid;
                 self.bump();
@@ -30722,7 +30725,7 @@ impl GameState {
                 let p = ctx.controller;
                 let n = self.eval_num(*count, ctx);
                 if self.player(p).energy >= n {
-                    self.player_mut(p).energy -= n;
+                    self.spend_energy(p, n);
                     self.bump();
                 } else {
                     ctx.did = false;
@@ -30731,7 +30734,7 @@ impl GameState {
             Effect::PayEnergy(n) => {
                 let p = ctx.controller;
                 if self.player(p).energy >= *n {
-                    self.player_mut(p).energy -= n;
+                    self.spend_energy(p, *n);
                     self.bump();
                 } else {
                     ctx.did = false;
@@ -32563,7 +32566,7 @@ impl GameState {
                         }
                         if self.player(p).energy > 0 && !self.player_cant_get_counters(p) {
                             let n = self.player_counters(ctx.controller, 1);
-                            let n = self.player_counters_plus(p, n);
+                            let n = self.player_energy_plus(p, n);
                             self.player_mut(p).energy += n;
                             self.bump();
                         }
@@ -34788,7 +34791,7 @@ impl GameState {
                     }
                     if self.player(q).energy > 0 && !self.player_cant_get_counters(q) {
                         let n = self.player_counters(p, 1);
-                        let n = self.player_counters_plus(q, n);
+                        let n = self.player_energy_plus(q, n);
                         if n > 0 {
                             self.player_mut(q).energy += n;
                             self.bump();

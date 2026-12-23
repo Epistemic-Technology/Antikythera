@@ -151,3 +151,185 @@ scenario "Flames of the Blood Hand: the caster still gains life" {
   assert life A 23
   assert life B 16
 }
+
+scenario "Izzet Generatorium gives one more energy, and paying four lets it draw" {
+  battlefield A: "Izzet Generatorium", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Harnessed Lightning"
+  turn 1 A: cast "Harnessed Lightning" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check energy A 0
+  turn 1 A: check graveyard B contains "Hill Giant"
+  turn 1 A: check can_activate "Izzet Generatorium"
+  turn 1 A: activate "Izzet Generatorium"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "Izzet Generatorium can't draw before four energy is paid or lost this turn" {
+  battlefield A: "Izzet Generatorium", 2 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Harnessed Lightning"
+  energy A: 3
+  turn 1 A: check cannot_activate "Izzet Generatorium"
+  turn 1 A: cast "Harnessed Lightning" targeting "Hill Giant"
+  turn 1 A: choose "3"
+  turn 1 A: wait
+  turn 1 A: check energy A 4
+  turn 1 A: check cannot_activate "Izzet Generatorium"
+  run_to turn 1 end
+}
+
+scenario "Lich's Mirror: instead of losing, shuffle everything owned and start over at 20" {
+  battlefield A: "Lich's Mirror", "Grizzly Bears", "Forest"
+  battlefield B: 3 "Mountain"
+  hand A: "Shock", "Island"
+  graveyard A: "Hill Giant"
+  library A: "Plains", "Plains", "Plains", "Plains", "Plains"
+  hand B: "Lava Spike"
+  life A 3
+  start turn 2 B
+  turn 2 B: cast "Lava Spike" targeting player A
+  run_to turn 2 end
+  assert not game_over
+  assert life A 20
+  assert hand A count 7
+  assert graveyard A count 0
+  assert library A count 4
+}
+
+scenario "Lich's Mirror: too few cards to draw seven, the player loses after" {
+  battlefield A: "Lich's Mirror"
+  battlefield B: "Mountain"
+  library A: "Plains"
+  hand B: "Lava Spike"
+  life A 3
+  start turn 2 B
+  turn 2 B: cast "Lava Spike" targeting player A
+  run_to turn 2 end
+  assert game_over
+  assert winner B
+}
+
+scenario "Dearly Departed in the graveyard: each Human enters with a +1/+1 counter" {
+  battlefield A: 2 "Plains"
+  graveyard A: "Dearly Departed"
+  hand A: "Elite Vanguard", "Savannah Lions"
+  turn 1 A: cast "Elite Vanguard"
+  turn 1 A: wait
+  turn 1 A: cast "Savannah Lions"
+  run_to turn 1 end
+  assert counters "Elite Vanguard" +1/+1 1
+  assert counters "Savannah Lions" +1/+1 0
+}
+
+scenario "Dearly Departed: two in the graveyard give two counters, none on the battlefield" {
+  battlefield A: "Plains", "Dearly Departed"
+  graveyard A: "Dearly Departed", "Dearly Departed"
+  hand A: "Elite Vanguard"
+  turn 1 A: cast "Elite Vanguard"
+  run_to turn 1 end
+  assert counters "Elite Vanguard" +1/+1 2
+}
+
+scenario "Dearly Departed: an opponent's Humans get nothing" {
+  battlefield B: "Plains"
+  graveyard A: "Dearly Departed"
+  hand B: "Elite Vanguard"
+  start turn 2 B
+  turn 2 B: cast "Elite Vanguard"
+  run_to turn 2 end
+  assert counters "Elite Vanguard" +1/+1 0
+}
+
+scenario "Abandoned Sarcophagus: a cycled card goes to the graveyard and may be cast from there" {
+  battlefield A: "Abandoned Sarcophagus", 5 "Swamp"
+  hand A: "Street Wraith"
+  turn 1 A: activate "Street Wraith"
+  turn 1 A: wait
+  turn 1 A: check graveyard A contains "Street Wraith"
+  turn 1 A: cast "Street Wraith" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Street Wraith"
+  assert life A 18
+}
+
+scenario "Abandoned Sarcophagus: a card with cycling put into the graveyard otherwise is exiled" {
+  battlefield A: "Abandoned Sarcophagus", "Island", "Island"
+  battlefield B: "Mountain"
+  hand A: "Censor"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Censor" targeting "Shock" in response to "Shock"
+  run_to turn 2 end
+  assert exile A contains "Censor"
+  assert graveyard A lacks "Censor"
+  assert life A 20
+}
+
+scenario "Abandoned Sarcophagus: an opponent's card with cycling still goes to their graveyard" {
+  battlefield A: "Abandoned Sarcophagus", 2 "Forest"
+  battlefield B: "Island", "Island"
+  hand B: "Censor"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 B: cast "Censor" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Censor"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Pulmonic Sliver: a dying Sliver may go on top of its owner's library" {
+  battlefield A: "Pulmonic Sliver", "Muscle Sliver"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: "Island", "Forest"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Muscle Sliver"
+  turn 2 A: accept "Muscle Sliver"
+  run_to turn 3 precombat_main
+  assert graveyard A lacks "Muscle Sliver"
+  assert hand A contains "Muscle Sliver"
+  assert hand A lacks "Island"
+}
+
+scenario "Pulmonic Sliver: declined, the Sliver goes to the graveyard" {
+  battlefield A: "Pulmonic Sliver", "Muscle Sliver"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: "Island", "Forest"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Muscle Sliver"
+  turn 2 A: decline "Muscle Sliver"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Muscle Sliver"
+  assert hand A contains "Island"
+}
+
+scenario "Pulmonic Sliver: a creature that isn't a Sliver dies as usual" {
+  battlefield A: "Pulmonic Sliver", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: "Island", "Forest"
+  start turn 2 B
+  turn 2 B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Pulmonic Sliver: Slivers dying with it may still go on top of the library" {
+  battlefield A: "Pulmonic Sliver", "Muscle Sliver"
+  battlefield B: 3 "Mountain"
+  hand B: "Slagstorm"
+  library A: "Island", "Forest"
+  start turn 2 B
+  turn 2 B: cast "Slagstorm" mode 1
+  turn 2 A: accept "Muscle Sliver"
+  turn 2 A: accept "Pulmonic Sliver"
+  run_to turn 2 end
+  assert graveyard A lacks "Muscle Sliver"
+  assert graveyard A lacks "Pulmonic Sliver"
+  assert library A contains "Muscle Sliver"
+  assert library A contains "Pulmonic Sliver"
+}

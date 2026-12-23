@@ -75,6 +75,7 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
                     | TurnEvent::LibraryToGraveyard
                     | TurnEvent::ArtifactToGraveyard
                     | TurnEvent::RedNoncombatDamage
+                    | TurnEvent::EnergyPaid
                     | TurnEvent::Dilemmas
                     | TurnEvent::ReturnedToHand
                     | TurnEvent::PlayedFromExile
@@ -100,7 +101,7 @@ fn happened(count: &TurnCount, cmp: antikythera_core::card::Cmp, n: u32) -> Stat
         (TurnEvent::DamageTaken, TurnWho::You, _, n) => StaticCond::YouDamageThisTurn(n),
         (TurnEvent::DamageTaken, _, _, n) => StaticCond::OpponentDamageThisTurn(n),
         (TurnEvent::CombatDamageTaken, ..) => unreachable!("only a player's, as an `Or`"),
-        (TurnEvent::RedNoncombatDamage | TurnEvent::Dilemmas, ..) => {
+        (TurnEvent::RedNoncombatDamage | TurnEvent::EnergyPaid | TurnEvent::Dilemmas, ..) => {
             unreachable!("only as a tally")
         }
         (

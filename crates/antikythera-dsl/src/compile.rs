@@ -12485,6 +12485,7 @@ impl Compiler<'_> {
                 replacement,
                 antikythera_core::card::Replacement::PreventNext(_)
                     | antikythera_core::card::Replacement::DrawEffects { late: false }
+                    | antikythera_core::card::Replacement::IntoLibrary { top: true }
             )
         {
             return self.err("`may` applies to `prevent next` and `effects` replacements only");

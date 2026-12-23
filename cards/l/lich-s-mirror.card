@@ -1,0 +1,6 @@
+card "Lich's Mirror" {
+  oracle_id e81da4a7-4b03-4107-b7d9-4b635faa615d
+  cost {5}
+  type Artifact
+  lose game instead shuffle all and restart
+}
