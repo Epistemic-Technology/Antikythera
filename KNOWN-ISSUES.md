@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 120 |
+| 2. Wrong in a specific interaction | 118 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -320,9 +320,6 @@ touch the most played cards come first.
   "as this enters, <effects>" asks as the permanent enters and does not
   commute with a second enters replacement of the same permanent, so the pair
   would hit the panic. No such pair is known in the corpus.
-- **Essence of the Wild's "enter as a copy" applies after a Clone has
-  chosen.** It is applied in the pipeline like any other entering replacement,
-  so a Clone picks its copy first.
 - **Vraska, the Silencer's returned card enters as a creature.** It becomes a
   Treasure after it has entered, so "whenever another creature enters"
   triggers. `VraskaTheSilencerTest`.
@@ -459,8 +456,6 @@ touch the most played cards come first.
   others) matches any linked card, and a card links its exiles by a text test
   ("as the exiled card", "with the exiled card") rather than by the linked
   ability.
-- **Abilities that work from exile see only face-up cards.** A face-down
-  exiled card's ability that functions in exile is not found.
 - **"Each player puts any number ... from hand onto the battlefield" enters
   player by player.** Worlds Within Worlds: each player's cards enter as that
   player finishes choosing, in turn order, not all together after the choices

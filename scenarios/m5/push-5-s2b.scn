@@ -272,3 +272,28 @@ scenario "Moonlit Meditation: token copies keep the enchanted permanent's copy e
   assert battlefield A contains 4 "Grizzly Bears"
   assert is newest A "Grizzly Bears" artifact
 }
+
+# Essence of the Wild's rulings: whatever the order of the two copy
+# effects, a Clone entering is a copy of Essence, with no counters from
+# what it might have copied (stale entry: the engine was right).
+scenario "Essence of the Wild: a Clone copying Spike Feeder is Essence with no counters" {
+  battlefield A: "Essence of the Wild", "Spike Feeder", 4 "Island"
+  hand A: "Clone"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Clone"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Essence of the Wild"
+  assert pt newest A "Essence of the Wild" 6 6
+  assert counters newest A "Essence of the Wild" +1/+1 0
+}
+scenario "Essence of the Wild: a Clone copying nothing, is still Essence" {
+  battlefield A: "Essence of the Wild", "Spike Feeder", 4 "Island"
+  hand A: "Clone"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Clone"
+  turn 2 A: copy nothing
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 2 "Essence of the Wild"
+  assert pt newest A "Essence of the Wild" 6 6
+  assert counters newest A "Essence of the Wild" +1/+1 0
+}
