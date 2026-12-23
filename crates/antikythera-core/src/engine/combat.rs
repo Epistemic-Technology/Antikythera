@@ -280,12 +280,7 @@ impl GameState {
         targets.extend(self.attackable_battles(d).map(Target::Object));
         let mut total = 0u32;
         for id in set {
-            let least = targets
-                .iter()
-                .map(|t| self.attack_tax(&[(*id, *t)]))
-                .min()
-                .unwrap_or(0);
-            total = total.saturating_add(least);
+            total = total.saturating_add(self.least_attack_tax(*id, &targets));
         }
         if !self.can_pay_generic(self.active_player, total) {
             return false;
@@ -426,6 +421,61 @@ impl GameState {
         }
     }
 
+    /// The least attack tax `id` attacking one of `targets` asks for.
+    pub(super) fn least_attack_tax(&self, id: ObjId, targets: &[Target]) -> u32 {
+        targets
+            .iter()
+            .map(|t| self.attack_tax(&[(id, *t)]))
+            .min()
+            .unwrap_or(0)
+    }
+
+    /// Of `options` (`Choice::AttackTarget`s for `attacker`), those whose
+    /// taxes, with the attackers in `chosen` and each of `rest` attacking
+    /// what costs least, the active player can still pay (CR 508.1d,
+    /// 508.1h: a declaration whose costs can't be paid isn't legal); all
+    /// of them if none is.
+    pub(super) fn affordable_attack_targets(
+        &self,
+        attacker: ObjId,
+        chosen: &[(ObjId, Target)],
+        rest: &[ObjId],
+        options: &mut Vec<crate::decision::Choice>,
+    ) {
+        use crate::decision::Choice;
+        let targets: SmallVec<[Target; 4]> = options
+            .iter()
+            .filter_map(|c| match c {
+                Choice::AttackTarget(t) => Some(*t),
+                _ => None,
+            })
+            .collect();
+        let later: u32 = rest
+            .iter()
+            .map(|id| self.least_attack_tax(*id, &targets))
+            .fold(0, u32::saturating_add);
+        let mut set: Vec<(ObjId, Target)> = chosen.to_vec();
+        set.push((attacker, Target::Player(self.active_player)));
+        let mut ok = |t: Target| {
+            if let Some(last) = set.last_mut() {
+                *last = (attacker, t);
+            }
+            let tax = self.attack_tax(&set).saturating_add(later);
+            self.can_pay_generic(self.active_player, tax)
+        };
+        let keep: SmallVec<[bool; 4]> = targets.iter().map(|t| ok(*t)).collect();
+        if keep.iter().any(|k| *k) && !keep.iter().all(|k| *k) {
+            let mut i = 0;
+            options.retain(|c| match c {
+                Choice::AttackTarget(_) => {
+                    i += 1;
+                    keep[i - 1]
+                }
+                _ => true,
+            });
+        }
+    }
+
     /// Whether `p` can pay `generic` mana (a combat tax).
     pub(super) fn can_pay_generic(&self, p: PlayerId, generic: u32) -> bool {
         generic == 0
@@ -436,19 +486,6 @@ impl GameState {
                     ..Default::default()
                 },
             )
-    }
-
-    /// Pay `generic` mana (a combat tax, CR 508.1h, 509.1g).
-    fn pay_generic(&mut self, p: PlayerId, generic: u32) {
-        if generic > 0 {
-            self.pay(
-                p,
-                &crate::mana::ManaRequirement {
-                    generic,
-                    ..Default::default()
-                },
-            );
-        }
     }
 
     /// Whether every creature of an attack (or block) declaration's set
@@ -1142,7 +1179,7 @@ impl GameState {
             });
         }
         // CR 508.1g-h: the taxes are paid once the attackers are tapped.
-        self.pay_generic(self.active_player, tax);
+        self.pay_tax_chosen(self.active_player, tax);
         // CR 508.1h: and the other costs ("sacrifice two Islands").
         for id in costs {
             self.pay_attack_costs(id);
@@ -1318,7 +1355,7 @@ impl GameState {
             blocks.pop();
             tax = self.block_tax(&blocks);
         }
-        self.pay_generic(defender, tax);
+        self.pay_tax_chosen(defender, tax);
         let mut newly_blocked: SmallVec<[ObjId; 4]> = SmallVec::new();
         for (blocker, attacker) in &blocks {
             if let Some(a) = self.combat.as_mut().and_then(|c| c.attacker_mut(*attacker)) {

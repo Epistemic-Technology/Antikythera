@@ -1,0 +1,297 @@
+# The engine chooses for the player (KNOWN-ISSUES.md section 3), third
+# pass: choices the rules give a player, asked or made as a player would.
+
+# CR 106.6: mana in the pool that may be spent only on some things is
+# spent where it may be before mana that could pay for anything. Geosurge
+# leaves seven {R} for artifact or creature spells, Rite of Flame two
+# plain {R}: Hill Giant spends four of Geosurge's, and the plain {R}{R}
+# are left for Lightning Bolt.
+scenario "restricted mana in the pool is spent before unrestricted mana" {
+  battlefield A: 5 "Mountain"
+  hand A: "Geosurge", "Rite of Flame", "Hill Giant", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Geosurge"
+  turn 1 A: cast "Rite of Flame"
+  turn 1 A: cast "Hill Giant"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert life B 17
+}
+
+# Cavern of Souls: the caster chooses which mana pays (CR 601.2g-h). As
+# the total cost is paid, `decline "Cavern of Souls"` keeps its
+# restricted mana out of the payment; unscripted, payment spends it
+# (`scenarios/m5/restricted-mana-riders.scn`).
+scenario "Cavern of Souls: the caster may pay with other lands and keep it untapped" {
+  battlefield A: 2 "Forest"
+  hand A: "Cavern of Souls", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Bear
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: decline "Cavern of Souls"
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert untapped "Cavern of Souls"
+}
+
+scenario "Cavern of Souls: declined, a cost the other lands can't pay still taps it for {C}" {
+  battlefield A: "Forest"
+  hand A: "Cavern of Souls", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand B: "Counterspell"
+  turn 1 A: play "Cavern of Souls"
+  turn 1 A: choose Bear
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: decline "Cavern of Souls"
+  turn 1 B: cast "Counterspell" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Grizzly Bears"
+  assert tapped "Cavern of Souls"
+}
+
+# A mana ability activated from the hand ("Exile this card from your
+# hand: Add {R}.", Simian Spirit Guide) is a mana ability like any other
+# (CR 605.1a): payment may activate it, after the lands.
+scenario "Simian Spirit Guide pays for a spell without being activated first" {
+  battlefield A: "Mountain"
+  hand A: "Simian Spirit Guide", "Searing Spear"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Searing Spear" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert exile A contains "Simian Spirit Guide"
+}
+
+scenario "Simian Spirit Guide stays in the hand while lands pay" {
+  battlefield A: 2 "Mountain"
+  hand A: "Simian Spirit Guide", "Searing Spear"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Searing Spear" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 17
+  assert hand A contains "Simian Spirit Guide"
+}
+
+scenario "Simian Spirit Guide can't pay for itself" {
+  battlefield A: 2 "Mountain"
+  hand A: "Simian Spirit Guide"
+  start turn 2 A precombat_main
+  illegal turn 2 A: cast "Simian Spirit Guide"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Simian Spirit Guide"
+}
+
+# "Choose a color. Add an amount of mana of that color equal to your
+# devotion to that color." (Nyx Lotus, Nykthos): payment may choose a
+# color other than the one with the most devotion (CR 605.3b).
+scenario "Nyx Lotus pays {B}{B} with devotion to black below devotion to green" {
+  battlefield A: "Nyx Lotus", 3 "Grizzly Bears", "Vampire Nighthawk"
+  hand A: "Sign in Blood"
+  library A: "Island", "Island", "Island"
+  turn 1 precombat_main A: cast "Sign in Blood" targeting player A
+  run_to turn 1 end
+  assert life A 18
+  assert hand A count 2
+  assert tapped "Nyx Lotus"
+}
+
+scenario "Nykthos pays {B}{B} with devotion to black, {2} from Mountains" {
+  battlefield A: "Nykthos, Shrine to Nyx", 2 "Mountain", 3 "Grizzly Bears", "Vampire Nighthawk"
+  hand A: "Sign in Blood"
+  library A: "Island", "Island", "Island"
+  turn 1 precombat_main A: cast "Sign in Blood" targeting player A
+  run_to turn 1 end
+  assert life A 18
+  assert tapped "Nykthos, Shrine to Nyx"
+}
+
+# CR 508.1h, 509.1g: the player activates mana abilities to pay an
+# attack or block tax, so chooses which permanents tap for it. One
+# `choose` per mana names the permanent (in the declare attackers or
+# blockers step); unscripted, the engine's payment.
+scenario "Ghostly Prison: the attacker chooses the lands that pay the tax" {
+  battlefield A: "Grizzly Bears", "Island", 2 "Mountain"
+  battlefield B: "Ghostly Prison"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 A: choose "Mountain"
+  turn 1 A: choose "Mountain"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped "Island"
+}
+
+scenario "Ghostly Prison: unscripted, the engine pays the tax" {
+  battlefield A: "Grizzly Bears", "Island", 2 "Mountain"
+  battlefield B: "Ghostly Prison"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped "Island"
+}
+
+scenario "Archangel of Tithes: the blocker chooses the land that pays the block tax" {
+  battlefield A: "Archangel of Tithes"
+  battlefield B: "Wall of Air", "Island", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Archangel of Tithes"
+  turn 1 B: block "Archangel of Tithes" with "Wall of Air"
+  turn 1 B: choose "Plains"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped "Island"
+  assert tapped "Plains"
+}
+
+# CR 508.1d, 508.1h: a declaration whose taxes can't be paid isn't
+# legal. Once one attacker attacks the player, the other can't too with
+# the mana left; that target isn't offered, and it attacks Jace.
+scenario "Ghostly Prison: an attack target whose tax can't be paid isn't offered" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 2 "Mountain"
+  battlefield B: "Ghostly Prison", "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears" at player B
+  illegal turn 1 A: attack "Hill Giant" at player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard B contains "Jace Beleren"
+}
+
+# A land played from the graveyard with Muldrotha's permission and "You
+# may play lands from your graveyard." (Crucible of Worlds) both open
+# uses Crucible's: that keeps Muldrotha's once-each-turn land for a
+# second land play, so choosing it is never worse for the player.
+scenario "Muldrotha with Crucible: the land permission is kept for a second land" {
+  battlefield A: "Muldrotha, the Gravetide", "Crucible of Worlds", 2 "Forest"
+  battlefield B: 2 "Mountain"
+  hand A: "Explore"
+  hand B: "Shatter"
+  graveyard A: "Forest", "Forest"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Explore"
+  turn 1 B: cast "Shatter" targeting "Crucible of Worlds" in response to "Explore"
+  turn 1 A: wait
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Forest"
+  assert graveyard A contains "Crucible of Worlds"
+  assert graveyard A count 2
+}
+
+# "As an additional cost to cast this spell, you may collect evidence 6.
+# This spell costs {2} less to cast if evidence was collected." (Bite
+# Down on Crime): declining is offered when the full cost can be paid;
+# with mana for the reduced cost only, declining would leave the total
+# cost unpayable (CR 601.2f-h), so the evidence is collected.
+scenario "Bite Down on Crime: with the full cost payable, the evidence may be declined" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  graveyard A: "Hill Giant", "Hill Giant"
+  hand A: "Bite Down on Crime"
+  turn 1 A: cast "Bite Down on Crime" targeting "Grizzly Bears", B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains 2 "Hill Giant"
+  assert tapped newest "Forest"
+}
+
+scenario "Bite Down on Crime: with mana for the reduced cost only, the evidence is collected" {
+  battlefield A: 2 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  graveyard A: "Hill Giant", "Hill Giant"
+  hand A: "Bite Down on Crime"
+  turn 1 A: cast "Bite Down on Crime" targeting "Grizzly Bears", B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert exile A count 2
+}
+
+# "you may cast an artifact, instant, or sorcery spell from your
+# graveyard" (Bilbo, Thief in the Night): the caster chooses among the
+# cards that can be cast now; one that can't be paid for isn't a cast
+# the player could make (CR 601.2h), so it isn't offered.
+scenario "Bilbo: the caster chooses which graveyard card to cast" {
+  battlefield A: "Bilbo, Thief in the Night", "Mountain"
+  graveyard A: "Lightning Bolt", "Searing Spear", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 declare_attackers A: attack "Bilbo, Thief in the Night"
+  turn 2 declare_attackers A: choose "Searing Spear"
+  turn 2 declare_attackers A: cast "Searing Spear" targeting player B
+  run_to turn 2 postcombat_main
+  assert life B 15
+  assert exile A contains "Searing Spear"
+  assert graveyard A contains "Lightning Bolt"
+}
+
+# Two permissions to cast the top card of the library, one paying life
+# (Bolas's Citadel) and one for the mana cost with a rider (Mikey & Don,
+# Party Planners: "If you cast a creature spell this way, that creature
+# enters with an additional +1/+1 counter on it."): the caster chooses
+# which (CR 601.3). `cast "X"` uses the mana cost, `cast "X" alternative`
+# Citadel's life; only the first gives Mikey & Don's counter.
+scenario "Mikey & Don with Bolas's Citadel: the top Ninja may be cast for life, without the counter" {
+  battlefield A: "Mikey & Don, Party Planners", "Bolas's Citadel"
+  library A: "Silver-Fur Master", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silver-Fur Master" alternative
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Silver-Fur Master"
+  assert life A 18
+  assert counters "Silver-Fur Master" +1/+1 0
+}
+
+scenario "Mikey & Don with Bolas's Citadel: cast for its mana cost, the Ninja gets the counter" {
+  battlefield A: "Mikey & Don, Party Planners", "Bolas's Citadel", "Island", "Swamp"
+  library A: "Silver-Fur Master", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Silver-Fur Master"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert counters "Silver-Fur Master" +1/+1 1
+}
+
+# A trigger reading the mana spent on the spell that triggered it steers
+# payment toward that mana, as the spell's own "if {S} was spent" does:
+# Boreal Outrider ("if {S} of any of that spell's colors was spent"),
+# Inga and Esika ("if three or more mana from creatures was spent").
+scenario "Boreal Outrider: payment spends the snow land's mana" {
+  battlefield A: "Boreal Outrider", "Forest", "Mountain", "Snow-Covered Forest"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert tapped "Snow-Covered Forest"
+}
+
+scenario "Inga and Esika: payment spends the creatures' mana" {
+  battlefield A: "Inga and Esika", 3 "Forest", 3 "Llanowar Elves"
+  hand A: "Leatherback Baloth"
+  library A: "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Leatherback Baloth"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Leatherback Baloth"
+  assert hand A count 1
+  assert untapped oldest "Forest"
+  assert untapped newest "Forest"
+}
+
+# A "tap two untapped creatures" cost beside a mana cost, with more than
+# twelve creatures: the engine's first pick (the battlefield order,
+# Birds of Paradise first) taps the only source of white mana, but tapping two
+# Elves leaves it (CR 118.3: the player chooses what to tap).
+scenario "Grove of the Guardian: with fourteen creatures, the tap cost leaves the white mana" {
+  battlefield A: "Grove of the Guardian", "Birds of Paradise", 13 "Llanowar Elves"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Grove of the Guardian" ability 2
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Elemental"
+}

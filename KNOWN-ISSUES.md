@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 97 |
-| 3. The engine chooses for the player | 21 |
+| 3. The engine chooses for the player | 11 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 132 |
@@ -587,12 +587,6 @@ hand first.
   once-each-turn permission (`GraveRider::once`) ranks after a second source's
   unlimited one. A card's own sneak cost is likewise used ahead of a granted
   one. CR 601.3 lets the player choose.
-- **A tap-cost pick isn't asked when the engine's first pick leaves the mana
-  unpayable among more than twelve candidates.** For "tap N untapped
-  <filter> you control" with a mana cost too, `tap_picks_where` searches for
-  a pick that leaves the mana payable over at most twelve candidates; with
-  more, and its first pick tapping a source the mana needs, the cast or
-  activation isn't offered a choice (`choose_tap_picks`).
 - **The cheapest of several granted flashback costs is used.** The player
   should choose which flashback cost to pay.
 - **Of several permanents granting an alternative cost, the first is used.**
@@ -601,33 +595,21 @@ hand first.
   choice isn't kept on the spell (`granted_alt_rest`, `granted_emerge`
   look it up again), so a fix offers one `Choice::CastAlt` per grant and
   records the grant used on the spell.
-- **An optional cost whose discount the offer assumed can't be declined unless
-  the full cost is payable.**
-- **A card cast from a graveyard by an effect paying its costs is chosen from
-  the cards castable now.** "From your graveyard" or "from each opponent's
-  graveyard" (Bilbo, Thief in the Night; Flotsam // Jetsam).
 - **"Pay {0} for the first equip each turn" is always taken.** Kíli: the
   player may choose to pay the normal cost. `static_activation_cost` zeroes
   the cost before the activation is offered, so a fix offers both
   activations (or asks as the cost is paid); paying the full cost matters
   only for "if you paid" checks, so the entry is minor.
-- **A land played from the graveyard never uses Muldrotha's land permission
-  while another permission also applies.** While "You may play lands from your
-  graveyard" also applies, that permission is used; the player should choose
-  which. Muldrotha, the Gravetide.
-- **Several permissions to cast the top card aren't told apart for a rider.**
-  Mikey & Don, Party Planners' counter is given when any permission that lets
-  the top card be cast has the rider; the player doesn't choose which
-  permission is used.
 
 ### Mana and payment
 
-- **Payment always spends mana that makes the spell uncounterable.** Cavern
-  of Souls' restricted mana takes the place of another source whenever the
-  spell qualifies (`prefer_uncounterable`); the player can't keep the Cavern
-  untapped instead. A payment that has to activate other mana abilities (the
-  ability planner) doesn't make the swap, so there the spell is uncounterable
-  only if that plan happened to tap the Cavern.
+- **A payment that activates other mana abilities doesn't seek the mana that
+  makes the spell uncounterable.** The caster is asked whether Cavern of
+  Souls' restricted mana pays (`Flow::ChoosingUncounterable`), and a plain
+  payment then spends it (`prefer_uncounterable`); but a payment that has to
+  activate other mana abilities (the ability planner, `ability_plan`)
+  doesn't make the swap, so there the spell is uncounterable only if that
+  plan happened to tap the Cavern for colored mana.
 - **Payment never activates most restricted or rider mana abilities; the
   player must activate them by hand first.** Payment uses only `{T}: add
   {C}{C} only to ...` (Eldrazi Temple: a cost of {T} alone and fixed mana;
@@ -641,17 +623,6 @@ hand first.
   granted mana ability with a spend restriction (Clement, the Worrywort's
   Frogs). Authors: prefer the `mana {U} or {R} only to ...` line form over
   `activated {T}: add ... only to ...` for plain restricted mana.
-- **Payment spends unrestricted floating mana before restricted mana.** CR
-  106.6, `GameState::restricted_pool`: legal, but not what a player would
-  choose. Restricted mana empties at the end of the step unless `keep mana`
-  added it (then at cleanup).
-- **Payment foresees only the highest-devotion color for Nykthos.** For
-  Nykthos, Shrine to Nyx and Nyx Lotus, payment offers only the color with the
-  most devotion; a lower color is available only when the ability resolves
-  outside payment (the player activates it first).
-- **A mana ability activated from the hand or made by an effect is never used
-  by automatic payment.** Simian Spirit Guide: the player activates it by hand
-  first.
 - **Payment never activates Doubling Cube or Titans' Nest.** Doubling Cube and
   Titans' Nest's graveyard ability aren't used during payment; a player must
   activate them first.
@@ -661,10 +632,11 @@ hand first.
   ability makes restricted mana (a Powerstone token): a cast that needs the
   extra mana is not offered, though tapping by hand works.
 - **A mana ability's Phyrexian symbols are paid without asking.** The player
-  should choose mana or life.
-- **A triggering spell's payment isn't steered toward a mana-spent bonus.**
-  Automatic payment doesn't prefer the mana that earns Inga and Esika's or
-  Boreal Outrider's bonus.
+  should choose mana or life (an activated ability that isn't a mana ability
+  asks, `Flow::ChoosingPhyrexian`; `finish_activation` skips mana
+  abilities). No card has such a mana ability: none of the Oracle texts in
+  `data/scryfall/oracle_cards.jsonl.gz` has a Phyrexian symbol before ":
+  Add", so nothing can test or meet this.
 
 ### Replacement and prevention
 
@@ -683,9 +655,6 @@ hand first.
 
 ### Combat
 
-- **Attack and block taxes are paid automatically.** Propaganda, Ghostly
-  Prison: a declaration is offered when each attacker could be paid for at its
-  cheapest target, and the cost is then paid without asking.
 
 ### Counters and tokens
 

@@ -755,6 +755,23 @@ impl GameState {
                 ) {
                     options.push(Choice::Cast(top));
                 }
+                // CR 601.3: beside a permission for its mana cost, one
+                // paying life (Bolas's Citadel) is its own choice.
+                if !def.is_land()
+                    && perms.iter().any(|t| t.life)
+                    && perms.iter().any(|t| !t.life)
+                    && self.top_life_castable(
+                        p,
+                        top,
+                        &perms,
+                        None,
+                        sorcery_timing,
+                        &sources,
+                        &changers,
+                    )
+                {
+                    options.push(Choice::CastAlt(top));
+                }
             }
             // CR 715.3, 709.3: its Adventure, Omen, or other half, when a
             // permission covers the spell that face would be.
@@ -7497,6 +7514,24 @@ impl GameState {
             let flash = perms.iter().any(|t| !t.life && t.flash);
             return self.castable(p, def, top, sorcery_timing || flash, sources, changers);
         }
+        self.top_life_castable(p, top, perms, face, sorcery_timing, sources, changers)
+    }
+
+    /// `top_castable` by the permissions among `perms` that pay life
+    /// equal to its mana value (CR 118.9, 119.4; `AltCast::PayLife`).
+    #[allow(clippy::too_many_arguments)] // the castable arguments and the face
+    pub(super) fn top_life_castable(
+        &self,
+        p: PlayerId,
+        top: ObjId,
+        perms: &[TopPerm],
+        face: Option<crate::card::CardRef>,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        let def = self.pool.get(face.unwrap_or(self.objects[top].def));
+        let perms: SmallVec<[&TopPerm; 2]> = perms.iter().filter(|t| t.life).collect();
         let instant_speed = def.is_instant() || self.has_flash(p, def, top);
         let mv = match face {
             Some(_) => def.mana_cost.mana_value(),
@@ -9585,7 +9620,8 @@ impl GameState {
     /// with what is left, because the permanents it taps are the ones that
     /// make the needed mana), another choice of the same number that passes
     /// (CR 118.3: the player chooses what to tap). The search runs only
-    /// when the first pick fails, over at most twelve candidates; with none
+    /// when the first pick fails: every choice over at most twelve
+    /// candidates, a greedy one over more (`tap_picks_greedy`); with none
     /// passing, the first pick.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn tap_picks_where(
@@ -9607,7 +9643,10 @@ impl GameState {
         cands.retain(|c| !(skip_source && *c == source) && Some(*c) != first);
         let need = n.saturating_sub(usize::from(first.is_some()));
         if cands.len() > 12 {
-            return Some(picks);
+            return Some(
+                self.tap_picks_greedy(first, cands, need, sources, &ok)
+                    .unwrap_or(picks),
+            );
         }
         for mask in 0u32..(1u32 << cands.len()) {
             if mask.count_ones() as usize != need {
@@ -9626,6 +9665,53 @@ impl GameState {
             }
         }
         Some(picks)
+    }
+
+    /// `tap_picks_where` over more than twelve candidates, too many to
+    /// try every choice: those that make no mana first, then the mana
+    /// sources by how little they can make (a land or creature with one
+    /// color before Birds of Paradise, a source for each color it makes);
+    /// if that pick fails `ok`, each pick swapped for another candidate in
+    /// turn. `None` if no pick tried passes.
+    fn tap_picks_greedy(
+        &self,
+        first: Option<ObjId>,
+        mut cands: Vec<ObjId>,
+        need: usize,
+        sources: &Sources,
+        ok: &impl Fn(&SmallVec<[ObjId; 4]>) -> bool,
+    ) -> Option<SmallVec<[ObjId; 4]>> {
+        let weight = |c: &ObjId| -> u32 {
+            sources
+                .iter()
+                .filter(|(s, _)| s == c)
+                .map(|(_, m)| match m {
+                    Mana::Any | Mana::Chosen => 5,
+                    Mana::Colored(_) | Mana::Colorless => 1,
+                })
+                .sum::<u32>()
+                + u32::from(self.ability_mana_possible() && self.has_mana_ability_now(*c))
+        };
+        cands.sort_by_key(weight);
+        let base = usize::from(first.is_some());
+        let mut alt: SmallVec<[ObjId; 4]> = first.into_iter().collect();
+        alt.extend(cands.iter().copied().take(need));
+        if alt.len() < base + need {
+            return None;
+        }
+        if ok(&alt) {
+            return Some(alt);
+        }
+        for i in base..alt.len() {
+            for d in cands.iter().copied().filter(|d| !alt.contains(d)) {
+                let mut swapped = alt.clone();
+                swapped[i] = d;
+                if ok(&swapped) {
+                    return Some(swapped);
+                }
+            }
+        }
+        None
     }
 
     /// Cards in `p`'s graveyard a "exile a creature card from your
@@ -16255,6 +16341,85 @@ impl GameState {
         }
     }
 
+    /// `want` (what `spell`'s own text asks about the mana spent to cast
+    /// it) with what the triggered abilities of `caster`'s permanents ask
+    /// about it, those that trigger on its cast: "Whenever you cast a
+    /// creature spell, if {S} of any of that spell's colors was spent to
+    /// cast it" (Boreal Outrider), "if three or more mana from creatures
+    /// was spent" (Inga and Esika). Payment then spends that mana where it
+    /// can, as a player would.
+    #[cold]
+    #[inline(never)]
+    fn watched_spent_use(
+        &self,
+        caster: PlayerId,
+        spell: ObjId,
+        mut want: crate::card::SpentUse,
+    ) -> crate::card::SpentUse {
+        use crate::card::{Condition, SpentKind, StaticCondition, TriggerSpec, Who};
+        let Some(sc) = self.characteristics(spell) else {
+            return want;
+        };
+        for id in self.permanents_of(caster) {
+            if !self.flags_of(&self.objects[id]).watches_spent() {
+                continue;
+            }
+            let Some(c) = self.characteristics(id) else {
+                continue;
+            };
+            for a in &c.abilities {
+                let AbilityDef::Triggered(t) = self.pool.ability(*a) else {
+                    continue;
+                };
+                let Some(Condition::Static(i)) = t.condition else {
+                    continue;
+                };
+                let StaticCondition::ManaSpent {
+                    kind,
+                    at_least,
+                    that: true,
+                } = *self.pool.condition(i)
+                else {
+                    continue;
+                };
+                let fits = match &t.trigger {
+                    TriggerSpec::CastsFiltered {
+                        whose: Who::You,
+                        filter,
+                        ..
+                    } => filter.matches_characteristics(&sc),
+                    TriggerSpec::CastsSpell {
+                        whose: Who::You,
+                        noncreature,
+                        instant_or_sorcery,
+                        ..
+                    } => {
+                        (!*noncreature || !sc.is_creature())
+                            && (!*instant_or_sorcery
+                                || sc.types.contains(crate::card::CardType::Instant)
+                                || sc.types.contains(crate::card::CardType::Sorcery))
+                    }
+                    _ => false,
+                };
+                if !fits {
+                    continue;
+                }
+                match kind {
+                    SpentKind::Snow | SpentKind::SnowOfItsColors => want.snow = true,
+                    SpentKind::Creature => want.creature = true,
+                    SpentKind::Color(col) => {
+                        let w = &mut want.colors[col as usize];
+                        *w = (*w).max(at_least);
+                    }
+                    SpentKind::Treasure => want.treasure = want.treasure.max(1),
+                    SpentKind::Colors => want.converge = true,
+                    SpentKind::Total | SpentKind::Colorless | SpentKind::SameColor => {}
+                }
+            }
+        }
+        want
+    }
+
     /// Pay costs for the stack object `obj`, remembering what they
     /// sacrificed or discarded for "the sacrificed creature" and "If a
     /// Saproling was sacrificed this way" as it resolves.
@@ -16313,6 +16478,77 @@ impl GameState {
         self.this_way = outer;
     }
 
+    /// Pay `generic` mana for a combat tax (CR 508.1h, 509.1g): the
+    /// player activates mana abilities for it, so chooses the permanents
+    /// tapped, one mana at a time (`DecisionKind::ChooseCard`), each pick
+    /// one that leaves the rest payable, the engine's own pick first.
+    /// Nothing is asked where the candidates are alike (all Plains) or the
+    /// payment needs more than tapping lands for one mana each; the rest
+    /// is paid as `pay` would.
+    pub(super) fn pay_tax_chosen(&mut self, p: PlayerId, generic: u32) {
+        if generic == 0 {
+            return;
+        }
+        let req_of = |n: u32| ManaRequirement {
+            generic: n,
+            ..Default::default()
+        };
+        loop {
+            let ps = self.player(p);
+            let (pool, life) = (ps.mana_pool, ps.life);
+            if pool.total() >= generic {
+                break;
+            }
+            let req = req_of(generic);
+            let mut sources = self.mana_sources(p);
+            if self.restricted_mana_possible()
+                && let Some(all) = self.with_restricted(p, &sources, cost_spend(&req))
+            {
+                sources = all;
+            }
+            let Some((plan, _, _)) = resolve_payment(&sources, &pool, &req, life) else {
+                break;
+            };
+            let Some(&(first, _)) = plan.first() else {
+                break;
+            };
+            let unrestricted = |id: ObjId| pool_unit_index(id).is_none() && act_unit(id).is_none();
+            if !unrestricted(first) {
+                break;
+            }
+            let one = req_of(generic - 1);
+            let mut cands: Vec<ObjId> = vec![first];
+            for &(id, _) in &sources {
+                if !cands.contains(&id)
+                    && unrestricted(id)
+                    && payment_plan_from(&without(&sources, &[id]), &pool, &one, life).is_some()
+                {
+                    cands.push(id);
+                }
+            }
+            if cands.len() < 2 || self.interchangeable(&cands) {
+                break;
+            }
+            let options: Vec<Choice> = cands
+                .iter()
+                .map(|c| Choice::Target(Target::Object(*c)))
+                .collect();
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+            let c = cands[k.min(cands.len() - 1)];
+            let Some(&(_, made)) = sources.iter().find(|(s, _)| *s == c) else {
+                break;
+            };
+            let mana = if made == Mana::Any {
+                Mana::Colorless
+            } else {
+                made
+            };
+            let one_tap: Sources = smallvec::smallvec![(c, mana)];
+            self.tap_for_plan(p, &one_tap);
+        }
+        self.pay(p, &req_of(generic));
+    }
+
     pub(super) fn pay(&mut self, p: PlayerId, req: &ManaRequirement) {
         let mut sources = self.mana_sources(p);
         if self.restricted_mana_possible()
@@ -16365,8 +16601,125 @@ impl GameState {
         } else {
             &plan
         };
+        let restricted_first;
+        let (plan, req) = if !self.restricted_pool.is_empty() && !ps.mana_pool.is_empty() {
+            restricted_first = self.restricted_pool_first(p, plan, sources, &req);
+            (&restricted_first.0, restricted_first.1)
+        } else {
+            (plan, req)
+        };
         self.tap_for_plan(p, plan);
         self.finish_payment(p, &req, life);
+    }
+
+    /// `plan` and `req` changed to spend restricted mana in `p`'s pool
+    /// (CR 106.6) in place of unrestricted mana the pool would pay with,
+    /// keeping the mana that could pay for anything, as a player would.
+    /// Each unit taken pays one symbol of `req` it can (its color, {C}, or
+    /// generic), named in the returned requirement as its own kind so that
+    /// the pool pays exactly that symbol with it; it is taken only where
+    /// what is left in the pool afterwards is unrestricted mana alone.
+    #[cold]
+    #[inline(never)]
+    fn restricted_pool_first(
+        &self,
+        p: PlayerId,
+        plan: &Sources,
+        sources: &Sources,
+        req: &ManaRequirement,
+    ) -> (Sources, ManaRequirement) {
+        let free = self.player(p).mana_pool;
+        let mut have = free;
+        for (_, m) in plan {
+            have.add(*m);
+        }
+        let mut plan = plan.clone();
+        // What `have` still pays, and the symbols the units taken pay.
+        let mut rest = *req;
+        let mut forced = ManaRequirement::default();
+        for &(id, m) in sources {
+            if pool_unit_index(id).is_none() || plan.iter().any(|(s, _)| *s == id) {
+                continue;
+            }
+            let mut r = rest;
+            let mut f = forced;
+            match m {
+                Mana::Colored(c) if r.colored[c as usize] > 0 => {
+                    r.colored[c as usize] -= 1;
+                    f.colored[c as usize] += 1;
+                }
+                Mana::Colorless if r.colorless > 0 => {
+                    r.colorless -= 1;
+                    f.colorless += 1;
+                }
+                Mana::Colored(c) if r.generic > 0 => {
+                    r.generic -= 1;
+                    f.colored[c as usize] += 1;
+                }
+                Mana::Colorless if r.generic > 0 => {
+                    r.generic -= 1;
+                    f.colorless += 1;
+                }
+                _ => continue,
+            }
+            let Some(left) = have.payment_plan(&r) else {
+                continue;
+            };
+            let within = left.colored.iter().zip(free.colored).all(|(l, f)| *l <= f)
+                && left.colorless <= free.colorless;
+            if within {
+                plan.push((id, m));
+                rest = r;
+                forced = f;
+            }
+        }
+        rest.add(&forced);
+        (plan, rest)
+    }
+
+    /// Whether the payment source entry `(id, made)` is mana of a
+    /// permanent's restricted ability that makes the spell it pays for
+    /// uncounterable (Cavern of Souls's "Add one mana of any color. Spend
+    /// this only to cast a creature spell of the chosen type, and that
+    /// spell can't be countered."), not its plain {C}.
+    fn uncounterable_entry(&self, id: ObjId, made: Mana) -> bool {
+        made != Mana::Colorless
+            && self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+            && self.characteristics(id).is_some_and(|c| {
+                c.abilities.iter().any(|a| {
+                    matches!(self.pool.ability(*a), AbilityDef::RestrictedMana { restriction, .. }
+                        if restriction.ways.has(crate::card::SpendWays::UNCOUNTERABLE))
+                })
+            })
+    }
+
+    /// The permanent whose mana would make `spell` uncounterable as it is
+    /// paid for (`uncounterable_entry`), when `req` could be paid without
+    /// that mana too: then its caster chooses (CR 601.2g-h).
+    #[cold]
+    #[inline(never)]
+    fn uncounterable_choice(
+        &self,
+        spell: ObjId,
+        req: &ManaRequirement,
+        kept_out: Option<ObjId>,
+    ) -> Option<ObjId> {
+        let caster = self.objects[spell].controller;
+        let mut sources = self.spell_sources(spell);
+        if let Some(s) = kept_out {
+            sources.retain(|(id, _)| *id != s);
+        }
+        let source = sources
+            .iter()
+            .find(|(id, made)| self.uncounterable_entry(*id, *made))?
+            .0;
+        sources.retain(|(id, made)| !self.uncounterable_entry(*id, *made));
+        let ps = self.player(caster);
+        self.payable(caster, &sources, &ps.mana_pool, req, ps.life, kept_out)
+            .then_some(source)
     }
 
     /// `plan` changed to spend the mana that makes its spell uncounterable
@@ -16600,6 +16953,31 @@ impl GameState {
             sources.retain(|e| !first.contains(e));
             first.extend_from_slice(&sources);
             sources = first;
+        }
+        if want.creature && resolve_payment(&sources, &pool, req, life).is_some() {
+            // Creatures' mana where it can pay: each other permanent's
+            // left out while the cost stays payable without it (a Forest
+            // is a less flexible source than an Elf that also makes mana
+            // of any color, so ordering alone wouldn't do).
+            let creature = |id: ObjId| {
+                self.objects
+                    .get(id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                    && self.characteristics(id).is_some_and(|c| c.is_creature())
+            };
+            let others: SmallVec<[ObjId; 8]> = sources
+                .iter()
+                .map(|(id, _)| *id)
+                .filter(|id| {
+                    pool_unit_index(*id).is_none() && act_unit(*id).is_none() && !creature(*id)
+                })
+                .collect();
+            for id in others.into_iter().rev() {
+                let fewer = without(&sources, &[id]);
+                if resolve_payment(&fewer, &pool, req, life).is_some() {
+                    sources = fewer;
+                }
+            }
         }
         if want.treasure > 0 {
             // Treasures first, so generic mana is paid with them.
@@ -17167,6 +17545,15 @@ impl GameState {
             if act.exile {
                 self.exile_for_cost(p, act.id, act.ability);
             }
+            // "Exile this card from your hand" (Simian Spirit Guide).
+            if self
+                .objects
+                .get(act.id)
+                .is_some_and(|o| o.zone == Zone::Hand)
+                && matches!(self.pool.ability(act.ability), AbilityDef::Activated(ab) if ab.cost.exile_hand)
+            {
+                self.move_object(act.id, Zone::Exile, false);
+            }
             // "{T}, Mill a card: Add {C}." (CR 701.17a).
             if act.mill > 0 {
                 self.mill(p, act.mill);
@@ -17439,6 +17826,21 @@ impl GameState {
                 }
             }
         }
+        // CR 601.2g-h: the caster chooses the mana that pays. Mana that
+        // makes the spell uncounterable (Cavern of Souls) is spent unless
+        // the caster declines it, asked when other mana could pay.
+        if self.restricted_mana_sources > 0
+            && !self.uncounterable_answers.iter().any(|(s, _)| *s == spell)
+            && let Some(source) = self.uncounterable_choice(spell, &req, kept_out)
+        {
+            self.flow = crate::state::Flow::ChoosingUncounterable {
+                spell,
+                source,
+                sacrifice,
+                discard,
+            };
+            return;
+        }
         let obj = &self.objects[spell];
         let (caster, def_ref) = (obj.controller, obj.def);
         let x = self.x_of(spell);
@@ -17519,6 +17921,15 @@ impl GameState {
         if let Some(s) = kept_out {
             sources.retain(|(id, _)| *id != s);
         }
+        if !self.uncounterable_answers.is_empty()
+            && let Some(i) = self
+                .uncounterable_answers
+                .iter()
+                .position(|(s, _)| *s == spell)
+            && !self.uncounterable_answers.swap_remove(i).1
+        {
+            sources.retain(|(id, made)| !self.uncounterable_entry(*id, *made));
+        }
         if req.life_symbols.is_some() {
             // The permanents tapped for an additional cost may have taken
             // mana the announcement counted on: then any way.
@@ -17555,7 +17966,12 @@ impl GameState {
             None => (sources, None),
         };
         if def.spent.record || self.spent_watchers > 0 {
-            self.pay_recorded(spell, caster, &req, &sources, def.spent, kept_out);
+            let want = if self.spent_watchers > 0 {
+                self.watched_spent_use(caster, spell, def.spent)
+            } else {
+                def.spent
+            };
+            self.pay_recorded(spell, caster, &req, &sources, want, kept_out);
         } else {
             self.pay_from(caster, &req, &sources, kept_out);
         }

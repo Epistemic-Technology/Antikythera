@@ -896,7 +896,7 @@ impl GameState {
             {
                 return false;
             }
-        } else if !self.payable(p, srcs, &ps.mana_pool, &req, ps.life, None)
+        } else if !self.payable(p, srcs, &ps.mana_pool, &req, ps.life, Some(id))
             || !self.additional_payable(p, &def.additional, id)
         {
             return false;

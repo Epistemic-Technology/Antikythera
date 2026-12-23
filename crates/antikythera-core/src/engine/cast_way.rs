@@ -99,6 +99,12 @@ impl GameState {
             // prototyped, the spell its prototype face; CR 702.148a: a
             // cleaved spell is its cleave face.
             Choice::CastAlt(card) => {
+                // CR 118.9, 601.3: the top card of the library by a
+                // permission paying life (Bolas's Citadel), chosen over
+                // one for its mana cost (`Choice::Cast`).
+                if self.objects[card].zone == Zone::Library {
+                    return Some(CastWay::new(card, AltCast::PayLife));
+                }
                 let def = def_of(card);
                 // CR 118.9: a card without one of its own is cast for the
                 // alternative cost a permanent gives it.

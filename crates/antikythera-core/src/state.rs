@@ -2693,6 +2693,15 @@ pub enum Flow {
         sacrifice: Option<ObjId>,
         discard: Option<ObjId>,
     },
+    /// Choosing whether the mana of `source` that makes the spell
+    /// uncounterable (Cavern of Souls) pays for it, as its total cost is
+    /// paid (CR 601.2g-h), when other mana could pay instead.
+    ChoosingUncounterable {
+        spell: ObjId,
+        source: ObjId,
+        sacrifice: Option<ObjId>,
+        discard: Option<ObjId>,
+    },
     /// Choosing cards to splice onto an Arcane spell (CR 702.47a), one at
     /// a time, after bargain and before X.
     ChoosingSplice {
@@ -3200,6 +3209,10 @@ pub struct GameState {
     /// compleated (CR 702.150a). Kept from the choice until the spell
     /// leaves the stack; a spell paying none is dropped once paid.
     pub phyrexian_life: Vec<(ObjId, u8)>,
+    /// Spells being cast whose caster answered whether mana that makes
+    /// them uncounterable pays for them (`Flow::ChoosingUncounterable`):
+    /// `false` keeps it out of the payment. Dropped as the spell is paid.
+    pub uncounterable_answers: Vec<(ObjId, bool)>,
     /// Bargained spells being cast (CR 702.166a) and the permanent to
     /// sacrifice as their costs are paid.
     pub bargains: Vec<(ObjId, ObjId)>,
@@ -6824,6 +6837,15 @@ impl GameState {
                 && matches!(
                     self.flow,
                     Flow::DeclareAttackers { .. } | Flow::AttackTargets { .. }
+                ))
+            // Which permanents tap for an attack or block tax is asked as
+            // it is paid (CR 508.1h, 509.1g).
+            || (self.attack_rule_sources > 0
+                && matches!(
+                    self.flow,
+                    Flow::DeclareAttackers { .. }
+                        | Flow::AttackTargets { .. }
+                        | Flow::DeclareBlockers { .. }
                 ))
             // Nephalia Academy asks as a discard happens.
             || self.discard_top_cards > 0
