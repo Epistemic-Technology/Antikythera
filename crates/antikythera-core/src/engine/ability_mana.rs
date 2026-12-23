@@ -277,7 +277,9 @@ impl GameState {
                     continue;
                 }
                 if let Some(m) = self.usable_mana_ability(p, id, *a, ab) {
+                    let other_colors = self.devotion_colors(p, id, ab, &m);
                     out.push(m);
+                    out.extend(other_colors);
                 }
             }
         }
@@ -303,6 +305,59 @@ impl GameState {
         }
         if self.mana_trigger_sources > 0 {
             self.boosted_taps(p, exclude, &mut out);
+        }
+        out
+    }
+
+    /// "Choose a color. Add an amount of mana of that color equal to your
+    /// devotion to that color." (Nykthos, Shrine to Nyx; Nyx Lotus): `m`
+    /// plans the color with the most devotion (`mana_made_into`); the
+    /// same activation for each other color with some devotion, so that
+    /// payment may choose one of those (CR 605.3b). The planner activates
+    /// only one of them, as they share a {T}.
+    #[cold]
+    #[inline(never)]
+    fn devotion_colors(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        ab: &ActivatedAbility,
+        m: &AbilityMana,
+    ) -> SmallVec<[AbilityMana; 2]> {
+        let mut out = SmallVec::new();
+        let [
+            Effect::AddManaTimes {
+                mana: Mana::Any,
+                count: crate::card::Num::Count(i),
+            },
+        ] = ab.effects.as_slice()
+        else {
+            return out;
+        };
+        if !m.tap
+            || !self
+                .pool
+                .get(self.objects[id].def)
+                .counts
+                .get(*i as usize)
+                .is_some_and(|c| matches!(c, crate::card::CountExpr::DevotionChosen))
+        {
+            return out;
+        }
+        let best = m.out.first().copied().unwrap_or(0);
+        for c in Color::ALL {
+            let bit: Kinds = 1 << (c as u8);
+            if best & bit != 0 {
+                continue;
+            }
+            let d = self.devotion(p, ColorSet::default().with(c)).min(MAX_OUT);
+            if d == 0 {
+                continue;
+            }
+            let mut v = m.clone();
+            v.out = (0..d).map(|_| bit).collect();
+            v.tie = Tie::Free;
+            out.push(v);
         }
         out
     }

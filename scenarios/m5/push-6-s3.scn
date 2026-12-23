@@ -84,3 +84,27 @@ scenario "Simian Spirit Guide can't pay for itself" {
   run_to turn 2 postcombat_main
   assert hand A contains "Simian Spirit Guide"
 }
+
+# "Choose a color. Add an amount of mana of that color equal to your
+# devotion to that color." (Nyx Lotus, Nykthos): payment may choose a
+# color other than the one with the most devotion (CR 605.3b).
+scenario "Nyx Lotus pays {B}{B} with devotion to black below devotion to green" {
+  battlefield A: "Nyx Lotus", 3 "Grizzly Bears", "Vampire Nighthawk"
+  hand A: "Sign in Blood"
+  library A: "Island", "Island", "Island"
+  turn 1 precombat_main A: cast "Sign in Blood" targeting player A
+  run_to turn 1 end
+  assert life A 18
+  assert hand A count 2
+  assert tapped "Nyx Lotus"
+}
+
+scenario "Nykthos pays {B}{B} with devotion to black, {2} from Mountains" {
+  battlefield A: "Nykthos, Shrine to Nyx", 2 "Mountain", 3 "Grizzly Bears", "Vampire Nighthawk"
+  hand A: "Sign in Blood"
+  library A: "Island", "Island", "Island"
+  turn 1 precombat_main A: cast "Sign in Blood" targeting player A
+  run_to turn 1 end
+  assert life A 18
+  assert tapped "Nykthos, Shrine to Nyx"
+}

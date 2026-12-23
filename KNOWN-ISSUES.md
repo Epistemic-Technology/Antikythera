@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 134 |
-| 3. The engine chooses for the player | 19 |
+| 3. The engine chooses for the player | 18 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
@@ -766,10 +766,6 @@ hand first.
   granted mana ability with a spend restriction (Clement, the Worrywort's
   Frogs). Authors: prefer the `mana {U} or {R} only to ...` line form over
   `activated {T}: add ... only to ...` for plain restricted mana.
-- **Payment foresees only the highest-devotion color for Nykthos.** For
-  Nykthos, Shrine to Nyx and Nyx Lotus, payment offers only the color with the
-  most devotion; a lower color is available only when the ability resolves
-  outside payment (the player activates it first).
 - **Payment never activates Doubling Cube or Titans' Nest.** Doubling Cube and
   Titans' Nest's graveyard ability aren't used during payment; a player must
   activate them first.
