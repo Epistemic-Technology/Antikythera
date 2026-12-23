@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 134 |
-| 3. The engine chooses for the player | 12 |
+| 3. The engine chooses for the player | 11 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
@@ -711,12 +711,6 @@ hand first.
   once-each-turn permission (`GraveRider::once`) ranks after a second source's
   unlimited one. A card's own sneak cost is likewise used ahead of a granted
   one. CR 601.3 lets the player choose.
-- **A tap-cost pick isn't asked when the engine's first pick leaves the mana
-  unpayable among more than twelve candidates.** For "tap N untapped
-  <filter> you control" with a mana cost too, `tap_picks_where` searches for
-  a pick that leaves the mana payable over at most twelve candidates; with
-  more, and its first pick tapping a source the mana needs, the cast or
-  activation isn't offered a choice (`choose_tap_picks`).
 - **The cheapest of several granted flashback costs is used.** The player
   should choose which flashback cost to pay.
 - **Of several permanents granting an alternative cost, the first is used.**

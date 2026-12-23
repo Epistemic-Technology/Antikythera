@@ -283,3 +283,15 @@ scenario "Inga and Esika: payment spends the creatures' mana" {
   assert untapped oldest "Forest"
   assert untapped newest "Forest"
 }
+
+# A "tap two untapped creatures" cost beside a mana cost, with more than
+# twelve creatures: the engine's first pick (the battlefield order,
+# Birds of Paradise first) taps the only source of white mana, but tapping two
+# Elves leaves it (CR 118.3: the player chooses what to tap).
+scenario "Grove of the Guardian: with fourteen creatures, the tap cost leaves the white mana" {
+  battlefield A: "Grove of the Guardian", "Birds of Paradise", 13 "Llanowar Elves"
+  start turn 3 A precombat_main
+  turn 3 A: activate "Grove of the Guardian" ability 2
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Elemental"
+}

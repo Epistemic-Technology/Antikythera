@@ -9488,7 +9488,8 @@ impl GameState {
     /// with what is left, because the permanents it taps are the ones that
     /// make the needed mana), another choice of the same number that passes
     /// (CR 118.3: the player chooses what to tap). The search runs only
-    /// when the first pick fails, over at most twelve candidates; with none
+    /// when the first pick fails: every choice over at most twelve
+    /// candidates, a greedy one over more (`tap_picks_greedy`); with none
     /// passing, the first pick.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn tap_picks_where(
@@ -9510,7 +9511,10 @@ impl GameState {
         cands.retain(|c| !(skip_source && *c == source) && Some(*c) != first);
         let need = n.saturating_sub(usize::from(first.is_some()));
         if cands.len() > 12 {
-            return Some(picks);
+            return Some(
+                self.tap_picks_greedy(first, cands, need, sources, &ok)
+                    .unwrap_or(picks),
+            );
         }
         for mask in 0u32..(1u32 << cands.len()) {
             if mask.count_ones() as usize != need {
@@ -9529,6 +9533,53 @@ impl GameState {
             }
         }
         Some(picks)
+    }
+
+    /// `tap_picks_where` over more than twelve candidates, too many to
+    /// try every choice: those that make no mana first, then the mana
+    /// sources by how little they can make (a land or creature with one
+    /// color before Birds of Paradise, a source for each color it makes);
+    /// if that pick fails `ok`, each pick swapped for another candidate in
+    /// turn. `None` if no pick tried passes.
+    fn tap_picks_greedy(
+        &self,
+        first: Option<ObjId>,
+        mut cands: Vec<ObjId>,
+        need: usize,
+        sources: &Sources,
+        ok: &impl Fn(&SmallVec<[ObjId; 4]>) -> bool,
+    ) -> Option<SmallVec<[ObjId; 4]>> {
+        let weight = |c: &ObjId| -> u32 {
+            sources
+                .iter()
+                .filter(|(s, _)| s == c)
+                .map(|(_, m)| match m {
+                    Mana::Any | Mana::Chosen => 5,
+                    Mana::Colored(_) | Mana::Colorless => 1,
+                })
+                .sum::<u32>()
+                + u32::from(self.ability_mana_possible() && self.has_mana_ability_now(*c))
+        };
+        cands.sort_by_key(weight);
+        let base = usize::from(first.is_some());
+        let mut alt: SmallVec<[ObjId; 4]> = first.into_iter().collect();
+        alt.extend(cands.iter().copied().take(need));
+        if alt.len() < base + need {
+            return None;
+        }
+        if ok(&alt) {
+            return Some(alt);
+        }
+        for i in base..alt.len() {
+            for d in cands.iter().copied().filter(|d| !alt.contains(d)) {
+                let mut swapped = alt.clone();
+                swapped[i] = d;
+                if ok(&swapped) {
+                    return Some(swapped);
+                }
+            }
+        }
+        None
     }
 
     /// Cards in `p`'s graveyard a "exile a creature card from your
