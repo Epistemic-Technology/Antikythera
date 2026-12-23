@@ -669,6 +669,7 @@ impl GameState {
             copy_eot_pending: Vec::new(),
             encoded: Vec::new(),
             turn_started_at: 0,
+            combat_started_at: 0,
             last_turn_ended_at: Vec::new(),
             x_values: Vec::new(),
             attached_at: Vec::new(),
@@ -717,6 +718,7 @@ impl GameState {
             prowl_damage: Vec::new(),
             enter_notes: Vec::new(),
             mayhem_discarded: Vec::new(),
+            discarded_this_turn: Vec::new(),
             granted_flashback: Vec::new(),
             granted_flashback_free: Vec::new(),
             granted_graveyard_cast: Vec::new(),
@@ -1669,6 +1671,10 @@ impl GameState {
                     }
                     // "Kicker {X}. X can't be 0." (Thieving Skydiver).
                     if obj.cast.kicked() && self.pool.get(obj.def).kicker_x_nonzero {
+                        options.retain(|o| *o != Choice::X(0));
+                    }
+                    // "X can't be 0." on a spell (Mind Grind, CR 107.3).
+                    if !is_ability && self.pool.get(obj.def).x_nonzero {
                         options.retain(|o| *o != Choice::X(0));
                     }
                     if options.is_empty() {
@@ -4606,6 +4612,7 @@ impl GameState {
             }
             Step::BeginningOfCombat => {
                 self.combat = Some(CombatState::default());
+                self.combat_started_at = self.next_timestamp;
                 self.combats_this_turn = self.combats_this_turn.saturating_add(1);
                 self.give_priority(active);
             }
@@ -5590,6 +5597,7 @@ impl GameState {
             self.died_this_turn.clear();
             self.sacrificed_this_turn.clear();
             self.mayhem_discarded.clear();
+            self.discarded_this_turn.clear();
             self.cast_this_turn.clear();
             self.outside_plays.clear();
             self.cast_as.clear();
@@ -5634,6 +5642,9 @@ impl GameState {
                                     s.zone == Zone::Battlefield && s.controller == pe.player
                                 })
                             }
+                            crate::card::PlayUntil::WhileSourceRemains => objects
+                                .get(pe.source)
+                                .is_some_and(|s| s.zone == Zone::Battlefield),
                             // No lore counter goes on a Saga gone from the
                             // battlefield (CR 400.7).
                             crate::card::PlayUntil::LoreCounterTurns => objects

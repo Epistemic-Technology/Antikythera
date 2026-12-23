@@ -1140,15 +1140,13 @@ open faults are in `KNOWN-ISSUES.md`.
   card type); Resplendent Marshal; Thought Prison; Search the City (a name
   match in a play trigger); Jester's Scepter (a name match in a counter
   effect).
-- **Per-player digs and shuffles.** [8] Each player digs, reveals or shuffles
+- **Per-player digs and shuffles.** [7] Each player digs, reveals or shuffles
   permanents and cards away and puts cards back by their own count. Cards:
   Over the Top (each player reveals N cards and puts all permanent cards onto
   the battlefield); Wandering Archaic // Explore the Vastlands (each player's
   own dig with two takes); Glimpse of Tomorrow; Warp World (permanents
   shuffled in, that many cards revealed, permanents put onto the battlefield
-  in order); The Great Aurora; Worldpurge; Evelyn, the Covetous; Teferi,
-  Temporal Pilgrim (every permanent a player controls shuffled into the
-  library).
+  in order); The Great Aurora; Worldpurge; Evelyn, the Covetous.
 - **Records on the cards exiled with a permanent beyond what exists.** [6]
   Turning exiled cards face up, counters by name, copies of linked cards,
   cards exiled and linked to their source for later casting, and "all other
@@ -1175,9 +1173,9 @@ open faults are in `KNOWN-ISSUES.md`.
 - **"Reveal them, put them" and the order of reveal, shuffle and discard in a
   search.** [6] *(wording)* Cards: Corpse Harvester; Krosan Verge; Scouting
   Trek; Wild Research; Gamble; Worldly Tutor.
-- **Reveal or exile from the library until N matching cards.** [4] A
+- **Reveal or exile from the library until N matching cards.** [3] A
   reveal-until that stops after a number of cards of a kind rather than at the
-  first. Cards: Mind Grind ("until X land cards"); Helm of Obedience; Thought
+  first. Cards: Helm of Obedience; Thought
   Dissector ("or X cards"); Auspicious Starrix (exile until N permanent
   cards).
 - **Conditions on things that left or entered a zone this turn, by type.** [5]
@@ -1194,12 +1192,9 @@ open faults are in `KNOWN-ISSUES.md`.
   returns the cards they exiled).
 - **"From among them" and "the nonland card" in a dig.** [3] *(wording)*
   Cards: Muxus, Goblin Grandee; Intuition; Duelist's Flame.
-- **A take or search filtered by a type shared with another object.** [2]
-  Cards: Call to the Kindred (the relation is in, `that shares creature type
-  with enchanted`; the dig's wording isn't: "If you do, you may put ... onto
-  the battlefield, then you put the rest of those cards on the bottom of
-  your library in any order"); Hiveheart Shaman ("doesn't share a land type
-  with a land you control").
+- **A take or search filtered by a type shared with another object.** [1]
+  Cards: Hiveheart Shaman ("doesn't share a land type with a land you
+  control").
 - **A card from a dig or search put onto the battlefield tapped and
   attacking.** [2] Cards: Jet, Rebel Leader; Arthur,
   Marigold Knight.
@@ -1219,19 +1214,11 @@ open faults are in `KNOWN-ISSUES.md`.
   *(wording)* Cards: Neera, Wild Mage; Knickknack Ouphe; Chaos Warp.
 - **"Then each player who searched" shuffles.** [3] *(wording)* Cards: From
   the Ashes; Hired Giant; Noble Benefactor.
-- **Exile all cards from a player's hand or graveyard, and count them.** [1]
-  "Exile all cards from" a target player's hand and graveyard, with a count of
-  the cards exiled. Cards: Ashiok, Nightmare Weaver.
 - **A turn-long permission for every graveyard card of a kind.** [1] Cards:
   Urabrask // The Great Work (cast from any graveyard).
 - **Mill, then choose from the milled cards.** [1] Putting a card from among
   the milled cards onto the battlefield: "Up to one ... card milled this way".
   Cards: Saruman of Many Colors.
-- **A graveyard filter by how or when the card got there this turn.** [2]
-  Cards: Shadow of the Grave (every card put into your graveyard this turn by
-  cycling or discarding); Storrev, Devkarin Lich ("wasn't put there this
-  combat").
-- **Reveal your hand as an effect.** [1] Cards: Hedron Alignment.
 - **"The exiled card's owner may cast it".** [1] A cast permission given to
   the owner of a card exiled by another player's permanent. Cards: Spell
   Queller.
@@ -1261,18 +1248,9 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Revealed-hand destinations.** [1] A card chosen from a revealed hand put
   somewhere other than the graveyard or exile, such as the bottom of the
   library. Cards: Psychotic Episode.
-- **"If that card is legendary" after a search by counters.** [1] A search
-  bounded by the number of harmony counters, then a condition on the card
-  found. Cards: Instrument of the Bards.
-- **Looking at a face-down exiled card.** [1] "You may look at that card for
-  as long as it remains exiled" after a face-down exile; also face-down exile
-  with "look at and play". Cards: Intet, the Dreamer.
-- **A placement with mana value X.** [1] Cards: Ashiok, Nightmare Weaver.
 - **One exile per graveyard.** [1] Cards: King Narfi's Betrayal.
 - **Opening hand.** [1] An opening-hand action that puts the card onto the
   battlefield. Cards: Gemstone Caverns.
-- **An ability usable from the battlefield or the graveyard.** [1] Cards:
-  Skyblade's Boon.
 - **A condition on a targeted card's owner's empty graveyard.** [1] Cards:
   Nezumi Graverobber // Nighteyes the Desecrator.
 - **A source filter on a graveyard return trigger.** [1] Cards: Chandra's
@@ -1499,10 +1477,10 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Card faces, face-down and merged permanents
 
-- **Face-down exiles with a look permission, a counter or a pile.** [4] Cards
+- **Face-down exiles with a look permission, a counter or a pile.** [3] Cards
   exiled face down that a player may look at, that carry a counter, or that
   form a pile; Shared Fate's draw replacement. Cards: Apple of Eden, Isu
-  Relic; Intet, the Dreamer; The Dragon-Kami
+  Relic; The Dragon-Kami
   Reborn // Dragon-Kami's Egg; Shared Fate (draw replacement).
 - **Mutate: the remaining pieces.** [3] A "has mutate" quality that filters
   spells (a `has_mutate` status quality on the card's `mutate`, like
@@ -1833,7 +1811,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Minds; Infernal Denizen; Scrounge (a card from a graveyard); Shrouded Lore (a
   card from a graveyard); Drana, the Last Bloodchief (a card from a
   graveyard); The Kami War (a card from a graveyard); Devastating Mastery (a
-  permanent); Teferi, Temporal Pilgrim (a permanent); Choice of Damnations (a number, then "all but that many").
+  permanent); Choice of Damnations (a number, then "all but that many").
 - **A chosen or secretly chosen player.** [9] An untargeted "choose an
   opponent" or "choose a player", openly or in secret, that later text reads,
   including "choose an opponent. You and that player each create" and a chosen
@@ -1962,8 +1940,7 @@ open faults are in `KNOWN-ISSUES.md`.
   opponent who was dealt damage"; also needs "each creature blocks this turn
   if able").
 - **Condition wordings.** [6] *(wording)* One condition each that the
-  renderer does not print as Oracle does. Cards: Instrument of the Bards ("if that card is
-  legendary"); Obscura Ascendancy ("if its mana value is equal to"); Lost Isle
+  renderer does not print as Oracle does. Cards: Obscura Ascendancy ("if its mana value is equal to"); Lost Isle
   Calling (last-known verse counters); Invasion of Pyrulea // Gargantuan Slabhorn (a
   double-faced card: the filter has no double-faced qualifier for a library
   card); Colfenor's Urn (`if 3 cards exiled with this` prints "if there are

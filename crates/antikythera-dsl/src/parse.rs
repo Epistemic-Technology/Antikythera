@@ -1807,6 +1807,7 @@ impl P {
             kicker: None,
             kicker2: None,
             kicker_x_nonzero: false,
+            x_nonzero: false,
             kicker_cost: None,
             kicker_targets: None,
             flashback: None,
@@ -2150,6 +2151,16 @@ impl P {
                     // "Kicker {X}. X can't be 0." (Thieving Skydiver).
                     card.kicker_x_nonzero = self.eat_word("nonzero");
                 }
+                self.end_stmt()
+            }
+            // `x can't be 0`: "X can't be 0." after a spell's text (Mind
+            // Grind, CR 107.3).
+            "x" if self.word_at(1).as_deref() == Some("can't")
+                && self.word_at(2).as_deref() == Some("be")
+                && self.peek_at(3) == Some(&Tok::Num(0)) =>
+            {
+                self.pos += 4;
+                card.x_nonzero = true;
                 self.end_stmt()
             }
             "short_name" => {
@@ -10801,6 +10812,24 @@ impl P {
                 gained: false,
             })));
         }
+        // "you own a card named Hedron Alignment in exile, in your hand,
+        // in your graveyard, and on the battlefield".
+        if self.eat_words(&[
+            "you",
+            "own",
+            "this",
+            "name",
+            "in",
+            "exile",
+            "and",
+            "hand",
+            "and",
+            "graveyard",
+            "and",
+            "battlefield",
+        ]) {
+            return Ok(StaticCond::OwnNamedEverywhere);
+        }
         if matches!(self.peek(), Some(Tok::Num(_)))
             && self.word_at(1).as_deref() == Some("unlocked")
             && self.word_at(2).as_deref() == Some("door")
@@ -14340,6 +14369,23 @@ impl P {
                 wording: ThisWayWording::ItIs,
             });
         }
+        // `that card returned is legendary`: "If that card is legendary"
+        // (Instrument of the Bards: the card a search put into the hand).
+        if self.at_words(&["that", "card"])
+            && self.word_at(3).as_deref() == Some("is")
+            && let Some(verb) = self.word_at(2).and_then(|w| this_way_verb(&w))
+            && verb != antikythera_core::card::ThisWay::PutOntoBattlefield
+        {
+            self.pos += 4;
+            let (filter, card) = self.this_way_what()?;
+            return Ok(ThisWayCond {
+                verb,
+                filter,
+                card,
+                negated: false,
+                wording: ThisWayWording::ThatCardIs,
+            });
+        }
         let it = self.at_words(&["it", "put", "is"]);
         if it || self.eat_words(&["that", "card", "put", "is"]) {
             if it {
@@ -16367,6 +16413,11 @@ impl P {
             && !self.at_words(&["if", "count"])
             && (self.this_way_ahead()
                 || self.at_words(&["if", "that", "card", "put", "is"])
+                || (self.at_words(&["if", "that", "card"])
+                    && self.word_at(4).as_deref() == Some("is")
+                    && self
+                        .word_at(3)
+                        .is_some_and(|w| crate::ast::this_way_verb(&w).is_some()))
                 || self.at_words(&["if", "it", "put", "is"])
                 || (self.word_at(1).as_deref() == Some("it")
                     && self.word_at(3).as_deref() == Some("is")
@@ -17657,8 +17708,11 @@ impl P {
                 self.pos += 1;
                 self.revealed = true;
                 // `reveals until 4 land card`: "until they reveal four land
-                // cards" (Mind Funeral).
-                let count = if matches!(self.peek(), Some(Tok::Num(_))) {
+                // cards" (Mind Funeral); `until X land card` (Mind Grind).
+                let count = if matches!(self.peek(), Some(Tok::Num(_)))
+                    || (self.word_at(0).is_some_and(|w| w.eq_ignore_ascii_case("x"))
+                        && self.word_at(1).is_some())
+                {
                     Some(self.num()?)
                 } else {
                     None
@@ -18357,6 +18411,27 @@ impl P {
                     count,
                     filter,
                     who: Some(subject),
+                    chooses: false,
+                })
+            }
+            // `target opponent chooses 1 permanent they control and returns
+            // it to hand` (Teferi, Temporal Pilgrim).
+            "chooses"
+                if matches!(self.peek(), Some(Tok::Num(1)))
+                    && (2..12).any(|k| {
+                        self.word_at(k).as_deref() == Some("and")
+                            && self.word_at(k + 1).as_deref() == Some("returns")
+                            && self.word_at(k + 2).as_deref() == Some("it")
+                    }) =>
+            {
+                let count = self.num()?;
+                let filter = self.filter()?;
+                self.expect_words(&["and", "returns", "it", "to", "hand"])?;
+                Ok(Effect::ReturnChosen {
+                    count,
+                    filter,
+                    who: Some(subject),
+                    chooses: true,
                 })
             }
             // "Each player may scry 1", "each opponent scries 1".
@@ -21027,6 +21102,8 @@ impl P {
             antikythera_core::card::PlayUntil::Forever
         } else if self.eat_words(&["while", "you", "control", "this"]) {
             antikythera_core::card::PlayUntil::WhileYouControlSource
+        } else if self.eat_words(&["while", "this", "remains"]) {
+            antikythera_core::card::PlayUntil::WhileSourceRemains
         } else if self.eat_words(&["before", "next", "turn"]) {
             antikythera_core::card::PlayUntil::UntilYourNextTurn
         } else if self.eat_words(&["until", "another", "exiled"]) {
@@ -22741,8 +22818,14 @@ impl P {
                     .chain((10..18).take_while(|k| {
                         // A long target filter ("target creature card with
                         // mana value 4 or less from a graveyard"), within the
-                        // sentence.
-                        matches!(self.word_at(0).as_deref(), Some("target" | "up"))
+                        // sentence; `1 creature card with mana value X
+                        // exiled with this` (Ashiok, Nightmare Weaver).
+                        (matches!(self.word_at(0).as_deref(), Some("target" | "up"))
+                            || (matches!(self.peek(), Some(Tok::Num(1)))
+                                && (2..12).any(|j| {
+                                    self.word_at(j).as_deref() == Some("exiled")
+                                        && self.word_at(j + 1).as_deref() == Some("with")
+                                })))
                             && !(0..*k).any(|j| {
                                 matches!(self.peek_at(j), None | Some(Tok::Semi | Tok::Newline))
                             })
@@ -23437,6 +23520,7 @@ impl P {
                     count,
                     filter,
                     who: None,
+                    chooses: false,
                 })
             }
             // `return all artifact or enchantment card from all graveyards
@@ -23504,6 +23588,9 @@ impl P {
                     filter.status.put_there_this_turn = true;
                     filter.status.from_battlefield = self.eat_words(&["from", "battlefield"]);
                     filter.put_there_anywhere = self.eat_words(&["from", "anywhere"]);
+                    // `put there by discard this turn`: "that you cycled or
+                    // discarded this turn" (Shadow of the Grave).
+                    filter.status.discarded = self.eat_words(&["by", "discard"]);
                     self.expect_words(&["this", "turn", "to"])?;
                     if !each && self.eat_word("hand") {
                         return Ok(Effect::GraveyardToHand {
@@ -30072,6 +30159,10 @@ impl P {
             crate::ast::ExiledWord::This
         };
         let random = word == crate::ast::ExiledWord::This && self.eat_words(&["at", "random"]);
+        // "Put a creature card ... exiled with Ashiok onto the
+        // battlefield under your control. That creature is ...": the card
+        // put.
+        self.put_one_chosen = true;
         let i = if let Some(i) = self.groups.iter().position(|g| *g == f) {
             i
         } else {
@@ -30937,6 +31028,18 @@ impl P {
             self.pos += 2;
             return Ok(Recipient::SameTheToken);
         }
+        // "Put a creature card with mana value X exiled with Ashiok onto the
+        // battlefield under your control. That creature is a Nightmare
+        // ...": in a spell or an activated ability with no target, the
+        // card put.
+        if !self.in_trigger
+            && self.targets.is_empty()
+            && self.put_one_chosen
+            && self.at_words(&["that", "creature"])
+        {
+            self.pos += 2;
+            return Ok(Recipient::CreatedThat);
+        }
         // In a spell or an activated ability there is no triggering object:
         // "that creature" is the target named before.
         if !self.in_trigger
@@ -31776,7 +31879,10 @@ impl P {
                         && self.word_at(ws.len() + 2).as_deref() == Some("a"))
                     // "target permanent not named ~".
                     || (matches!(next.as_deref(), Some("named" | "not"))
-                        && matches!(after.as_deref(), Some("named" | "this")));
+                        && matches!(after.as_deref(), Some("named" | "this")))
+                    // `target creature not put there this combat card from
+                    // your graveyard` (Storrev, Devkarin Lich).
+                    || (next.as_deref() == Some("not") && after.as_deref() == Some("put"));
                 if more {
                     break;
                 }
@@ -33251,6 +33357,12 @@ impl P {
                 "put" if self.at_words(&["put", "there", "this", "turn"]) => {
                     f.status.put_there_this_turn = true;
                     self.pos += 4;
+                }
+                // `not put there this combat`: "that wasn't put there this
+                // combat" (Storrev, Devkarin Lich).
+                "not" if self.at_words(&["not", "put", "there", "this", "combat"]) => {
+                    f.status.not_put_there_this_combat = true;
+                    self.pos += 5;
                 }
                 "put" if self.at_words(&["put", "there", "from", "anywhere", "this", "turn"]) => {
                     f.status.put_there_this_turn = true;
@@ -38692,6 +38804,7 @@ impl P {
                     "from" if self.at_words(&["from", "graveyard"]) => {
                         self.pos += 2;
                         cost.from_graveyard = true;
+                        cost.also_battlefield = self.eat_words(&["or", "battlefield"]);
                         cost.order.push(CostItem::FromGraveyard);
                     }
                     "from" if self.at_words(&["from", "exile"]) => {

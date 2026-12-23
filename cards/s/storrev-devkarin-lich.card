@@ -1,0 +1,8 @@
+card "Storrev, Devkarin Lich" {
+  oracle_id 159098f1-172f-408e-a962-86763a29a8e1
+  cost {1}{B}{B}{G}
+  type Legendary Creature — Zombie Elf Wizard
+  pt 5/4
+  keywords trample
+  triggered whenever this deals combat damage to a player or planeswalker: return target creature or planeswalker not put there this combat card from your graveyard to hand
+}

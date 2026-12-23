@@ -429,6 +429,15 @@ impl GameState {
                 {
                     continue;
                 }
+                // "for as long as Intet remains on the battlefield".
+                if pe.until == crate::card::PlayUntil::WhileSourceRemains
+                    && !self
+                        .objects
+                        .get(pe.source)
+                        .is_some_and(|s| s.zone == Zone::Battlefield)
+                {
+                    continue;
+                }
                 // "... during your turn".
                 if pe.rider.your_turn && self.active_player != p {
                     continue;
@@ -3613,12 +3622,17 @@ impl GameState {
             }),
             // CR 607.2a: "a creature card exiled with this land", judged
             // as a card for its owner ("you own").
+            // "a creature card with mana value X exiled with Ashiok": the
+            // mana value too (X filled in above).
             ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom => self
                 .exiled_with(ctx.source)
                 .filter(|id| {
                     let o = &self.objects[*id];
                     let c = self.zone_characteristics(*id, o);
                     filter.matches(*id, o.owner, &c, None, Some(p))
+                        && filter
+                            .mana_value
+                            .is_none_or(|(cmp, n)| cmp.holds(self.mana_value(o), u32::from(n)))
                 })
                 .collect(),
             // "from among the milled cards": those still in the graveyard.
@@ -10692,7 +10706,7 @@ impl GameState {
                     continue;
                 }
                 if ab.from_hand
-                    || ab.from_graveyard
+                    || (ab.from_graveyard && !ab.also_battlefield)
                     || ab.from_exile
                     || (ab.per_turn > 0
                         && self

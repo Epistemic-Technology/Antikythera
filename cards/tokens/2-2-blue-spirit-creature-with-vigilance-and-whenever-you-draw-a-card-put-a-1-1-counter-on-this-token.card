@@ -1,0 +1,8 @@
+token "2/2 blue Spirit creature with vigilance and \"Whenever you draw a card, put a +1/+1 counter on this token.\"" {
+  name "Spirit"
+  type Creature — Spirit
+  pt 2/2
+  color blue
+  keywords vigilance
+  triggered whenever you draw a card: put 1 +1/+1 counter on this
+}

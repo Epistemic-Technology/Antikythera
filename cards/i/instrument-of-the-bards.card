@@ -1,0 +1,7 @@
+card "Instrument of the Bards" {
+  oracle_id d79755c4-3c61-4fc8-8eb7-fbdc23951748
+  cost {G}
+  type Legendary Artifact
+  triggered at beginning of your upkeep: you may put 1 harmony counter on this
+  activated {3}{G}, {T}: search creature card with mana value equal to count equal harmony counters on this reveal to hand unshuffled; if that card returned is legendary, create 1 "Treasure"; then shuffle
+}

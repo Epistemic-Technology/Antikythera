@@ -231,6 +231,9 @@ fn format_inner(card: &Card) -> String {
             let _ = writeln!(out, "  {pre}cast only if {c}");
         }
     }
+    if card.x_nonzero {
+        let _ = writeln!(out, "  x can't be 0");
+    }
     if let Some(k) = &card.kicker {
         match &card.kicker2 {
             Some(k2) => {
@@ -2279,6 +2282,7 @@ impl Fmt {
                     antikythera_core::card::PlayUntil::Forever => "forever",
                     antikythera_core::card::PlayUntil::WhileYouControlSource =>
                         "while you control this",
+                    antikythera_core::card::PlayUntil::WhileSourceRemains => "while this remains",
                     antikythera_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
                     antikythera_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
                     antikythera_core::card::PlayUntil::LoreCounterTurns => "lore turns",
@@ -2326,6 +2330,8 @@ impl Fmt {
                         antikythera_core::card::PlayUntil::Forever => "forever",
                         antikythera_core::card::PlayUntil::WhileYouControlSource =>
                             "while you control this",
+                        antikythera_core::card::PlayUntil::WhileSourceRemains =>
+                            "while this remains",
                         antikythera_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
                         antikythera_core::card::PlayUntil::UntilAnotherExiled =>
                             "until another exiled",
@@ -2662,6 +2668,8 @@ impl Fmt {
                         antikythera_core::card::PlayUntil::Forever => "forever",
                         antikythera_core::card::PlayUntil::WhileYouControlSource =>
                             "while you control this",
+                        antikythera_core::card::PlayUntil::WhileSourceRemains =>
+                            "while this remains",
                         antikythera_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
                         antikythera_core::card::PlayUntil::UntilAnotherExiled =>
                             "until another exiled",
@@ -3172,6 +3180,18 @@ impl Fmt {
                 count,
                 filter: f,
                 who: Some(who),
+                chooses: true,
+            } => format!(
+                "{} chooses {} {} and returns it to hand",
+                self.recipient(*who, t),
+                num(*count),
+                filter(f)
+            ),
+            Effect::ReturnChosen {
+                count,
+                filter: f,
+                who: Some(who),
+                ..
             } => format!(
                 "{} returns {} {}",
                 self.recipient(*who, t),
@@ -7981,6 +8001,7 @@ fn play_until_text(until: antikythera_core::card::PlayUntil) -> &'static str {
         antikythera_core::card::PlayUntil::YourNextEndStep => "next end step",
         antikythera_core::card::PlayUntil::Forever => "remains",
         antikythera_core::card::PlayUntil::WhileYouControlSource => "while you control this",
+        antikythera_core::card::PlayUntil::WhileSourceRemains => "while this remains",
         antikythera_core::card::PlayUntil::UntilYourNextTurn => "before next turn",
         antikythera_core::card::PlayUntil::UntilAnotherExiled => "until another exiled",
         antikythera_core::card::PlayUntil::LoreCounterTurns => "lore turns",
@@ -8289,6 +8310,11 @@ fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
         ThisWayWording::ReturnedNow => format!("you return {what} to hand this way"),
         ThisWayWording::Drew => "you drew cards this way".to_string(),
         ThisWayWording::DrewAtLeast(n) => format!("you drew {n} or more cards this way"),
+        ThisWayWording::ThatCardIs
+            if c.verb != antikythera_core::card::ThisWay::PutOntoBattlefield =>
+        {
+            format!("that card {verb} is {what}")
+        }
         ThisWayWording::ThatCardIs => format!("that card put is {what}"),
         ThisWayWording::ItIs => format!("it {verb} is {what}"),
         ThisWayWording::ThatIs(noun) => format!("that {noun} is {verb} this way"),
@@ -9276,6 +9302,7 @@ fn put_there_group(f: &Filter, filter: impl Fn(&Filter) -> String) -> String {
     let mut g = f.clone();
     g.status.put_there_this_turn = false;
     g.status.from_battlefield = false;
+    g.status.discarded = false;
     g.put_there_anywhere = false;
     let what = if g == Filter::default() {
         "card".to_string()
@@ -9286,6 +9313,8 @@ fn put_there_group(f: &Filter, filter: impl Fn(&Filter) -> String) -> String {
         " from battlefield"
     } else if f.put_there_anywhere {
         " from anywhere"
+    } else if f.status.discarded {
+        " by discard"
     } else {
         ""
     };
@@ -10278,6 +10307,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.counters_put {
         words.push("with counters put this turn".to_string());
+    }
+    if f.status.not_put_there_this_combat {
+        words.push("not put there this combat".to_string());
     }
     if f.status.put_there_this_turn {
         words.push(if f.put_there_anywhere {
@@ -12841,6 +12873,9 @@ fn cost_text(c: &Cost) -> String {
                     ));
                 }
             }
+            CostItem::FromGraveyard if c.also_battlefield => {
+                parts.push("from graveyard or battlefield".to_string());
+            }
             CostItem::FromGraveyard => parts.push("from graveyard".to_string()),
             CostItem::FromExile => parts.push("from exile".to_string()),
             CostItem::Discard if c.discard_exile => {
@@ -13642,6 +13677,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::AttackedThisTurn => "attacked this turn".to_string(),
         StaticCond::UnlockedDoors(n) => format!("{n} unlocked doors"),
         StaticCond::UnlockedDoorNames(n) => format!("{n} unlocked door names"),
+        StaticCond::OwnNamedEverywhere => {
+            "you own this name in exile and hand and graveyard and battlefield".to_string()
+        }
         StaticCond::AttackedWith(f) => format!("attacked with {} this turn", filter(f)),
         StaticCond::ThisAndOthersAttacked(n) => {
             format!("this and {n} others attacked this combat")

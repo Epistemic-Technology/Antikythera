@@ -601,6 +601,8 @@ pub struct Card {
     /// `kicker {X} nonzero`: "Kicker {X}. X can't be 0." (Thieving
     /// Skydiver).
     pub kicker_x_nonzero: bool,
+    /// `x can't be 0`: "X can't be 0." after a spell's text (Mind Grind).
+    pub x_nonzero: bool,
     /// `kicker sacrifice 2 land`: "Kicker—Sacrifice two lands." (CR
     /// 702.33a), a kicker cost other than mana.
     pub kicker_cost: Option<Cost>,
@@ -693,6 +695,7 @@ impl Card {
             kicker: None,
             kicker2: None,
             kicker_x_nonzero: false,
+            x_nonzero: false,
             kicker_cost: None,
             kicker_targets: None,
             flashback: None,
@@ -1903,6 +1906,10 @@ pub struct Cost {
     /// `from exile`: activated from exile by the card's owner (printed
     /// nowhere; the effect or restriction says "this card").
     pub from_exile: bool,
+    /// `from graveyard or battlefield`: with `from_graveyard`, activated
+    /// from the battlefield too ("Activate only if this is on the
+    /// battlefield or in your graveyard.", Skyblade's Boon).
+    pub also_battlefield: bool,
     /// `exile this from graveyard`: "Exile this card from your graveyard"
     /// (activated from the graveyard).
     pub exile_self: bool,
@@ -5933,6 +5940,10 @@ pub enum StaticCond {
     /// `8 unlocked door names`: "there are eight or more different names
     /// among unlocked doors of Rooms you control" (Promising Stairs).
     UnlockedDoorNames(u32),
+    /// `you own this name in exile and hand and graveyard and
+    /// battlefield`: "you own a card named Hedron Alignment in exile, in
+    /// your hand, in your graveyard, and on the battlefield".
+    OwnNamedEverywhere,
     /// `attacked with Spacecraft this turn`: "you attacked with a
     /// Spacecraft this turn".
     AttackedWith(Filter),
@@ -10244,6 +10255,10 @@ pub enum Effect {
         /// returns a creature they control to its owner's hand", each
         /// choosing one of their own (CR 101.4).
         who: Option<Recipient>,
+        /// `target opponent chooses 1 permanent they control and returns
+        /// it to hand`: "chooses a permanent they control and returns it
+        /// to its owner's hand" (Teferi, Temporal Pilgrim; wording only).
+        chooses: bool,
     },
     /// `cast free noncreature spell from hand`, `cast free spell from hand
     /// with mana value up to that much`, `cast free target instant or

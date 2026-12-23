@@ -1,0 +1,7 @@
+card "Mind Grind" {
+  oracle_id 8965ca34-5ea2-4797-9093-5a8ee02bfa43
+  cost {X}{U}{B}
+  type Sorcery
+  x can't be 0
+  spell: each opponent reveals until X land card then puts all revealed into graveyard
+}

@@ -1,0 +1,8 @@
+card "Hedron Alignment" {
+  oracle_id 7cdc9df9-ac6c-49c7-a521-921588696b17
+  cost {2}{U}
+  type Enchantment
+  keywords hexproof
+  triggered at beginning of your upkeep: you may you reveals hand; if you do, you win game if you own this name in exile and hand and graveyard and battlefield
+  activated {1}{U}: scry 1
+}

@@ -1866,6 +1866,9 @@ impl Compiler<'_> {
         if let Some(k) = &card.kicker2 {
             b = b.kicker2(k.clone());
         }
+        if card.x_nonzero {
+            b = b.x_nonzero();
+        }
         if card.kicker_x_nonzero {
             if !card
                 .kicker
@@ -4098,6 +4101,7 @@ impl Compiler<'_> {
             }
             StaticCond::UnlockedDoors(n) => StaticCondition::UnlockedDoors(*n),
             StaticCond::UnlockedDoorNames(n) => StaticCondition::UnlockedDoorNames(*n),
+            StaticCond::OwnNamedEverywhere => StaticCondition::OwnNamedEverywhere,
             StaticCond::AttackedWith(f) => listed(TurnEvent::Attacked, self.filter(f), 1, false),
             // The source among them: N others and it make N + 1.
             StaticCond::ThisAndOthersAttacked(n) => StaticCondition::And(
@@ -6213,12 +6217,7 @@ impl Compiler<'_> {
             };
             let filter = self.filter(f);
             // The choice among the exiled cards judges the filter's
-            // characteristics only (w28-rules-04b).
-            if filter.mana_value.is_some() {
-                return self.err(
-                    "`1 ... exiled with this`: a mana value in the filter isn't judged there",
-                );
-            }
+            // characteristics and its mana value only (w28-rules-04b).
             out.push(CoreEffect::ChooseAct {
                 act: if random {
                     antikythera_core::card::ChooseAct::ExiledWithRandom
@@ -11126,7 +11125,12 @@ impl Compiler<'_> {
             // "... face down. You may look at it for as long as it remains
             // exiled." (CR 406.3): the exile before it lets its controller
             // look.
-            Effect::MayLookRemains(_) => match out.last_mut() {
+            // After `you may pay ...; if you do, exile top 1 card face
+            // down` (Intet, the Dreamer): the exile in the "if you do".
+            Effect::MayLookRemains(_) => match out.last_mut().and_then(|e| match e {
+                CoreEffect::IfYouDo(v) => v.last_mut(),
+                e => Some(e),
+            }) {
                 Some(
                     CoreEffect::ExileTop { face, .. } | CoreEffect::ExileFromHand { face, .. },
                 ) if *face == antikythera_core::card::ExileFace::Down => {
@@ -11325,7 +11329,9 @@ impl Compiler<'_> {
                 blocker: r(*blocker),
                 attacker: r(*attacker),
             }),
-            Effect::ReturnChosen { count, filter, who } => out.push(CoreEffect::ReturnChosen {
+            Effect::ReturnChosen {
+                count, filter, who, ..
+            } => out.push(CoreEffect::ReturnChosen {
                 who: who.map_or(CoreRecipient::You, r),
                 filter: self.filter(filter).who(Who::You),
                 count: *count,
@@ -12806,6 +12812,7 @@ impl Compiler<'_> {
             counted: false,
             from_graveyard: cost.exile_self,
             from_exile: false,
+            also_battlefield: false,
             sorcery_speed: cost.exile_self,
             cost,
             targets,
@@ -13172,6 +13179,7 @@ impl Compiler<'_> {
                 cycling: *cycling,
                 from_graveyard: cost.from_graveyard || cost.exile_self,
                 from_exile: cost.from_exile,
+                also_battlefield: cost.also_battlefield,
                 keyword: cost.keyword,
                 text: render::ability_text(self.card, a, self.lookup),
                 reduction: cost.reduce.as_deref().map(|(by, how)| {
@@ -14876,6 +14884,7 @@ impl Compiler<'_> {
                         cycling: false,
                         from_graveyard: false,
                         from_exile: false,
+                        also_battlefield: false,
                         keyword: None,
                         reduction: None,
                         text: render::ability_text(self.card, a, self.lookup),
@@ -14917,6 +14926,7 @@ impl Compiler<'_> {
                         cycling: false,
                         from_graveyard: false,
                         from_exile: false,
+                        also_battlefield: false,
                         keyword: None,
                         reduction: None,
                         text: render::ability_text(self.card, a, self.lookup),
@@ -14939,6 +14949,7 @@ impl Compiler<'_> {
                     cycling: false,
                     from_graveyard: false,
                     from_exile: false,
+                    also_battlefield: false,
                     keyword: None,
                     reduction: None,
                     text: render::ability_text(self.card, a, self.lookup),
@@ -15300,6 +15311,7 @@ impl Compiler<'_> {
                 cycling: false,
                 from_graveyard: false,
                 from_exile: false,
+                also_battlefield: false,
                 keyword: None,
                 reduction: None,
                 text: render::ability_text(self.card, a, self.lookup),
