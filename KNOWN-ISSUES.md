@@ -618,10 +618,14 @@ touch the most played cards come first.
 
 - **Expose the Culprit's shuffled face-down pile is not hidden.** "in a
   face-down pile, shuffle that pile" doesn't hide the order: an agent can tell
-  which cloaked permanent was which card from the order.
+  which cloaked permanent was which card from the order. A fix would
+  shuffle `exiled` in `cloak()` with `self.rng`; no scenario can observe the
+  order, so one needs a check of the face-down ids' order.
 - **A Clone that a mutating spell goes over loses its copy effect.** The
   merged permanent becomes the spell's card with the copy effect gone; CR
-  730.2c keeps the copy effect on the merged permanent.
+  730.2c keeps the copy effect on the merged permanent. Unclear against CR
+  730.2a when the spell goes under; a fix needs the copy effect kept as a
+  layer-1 effect of the merged permanent, not of the component.
 - **Only some effects find every card of a merged permanent that left.** A
   return to the battlefield or hand, a put into a library, and an exile linked
   to its source find every card; any other effect that follows a merged
@@ -657,7 +661,9 @@ touch the most played cards come first.
 - **Convoke records leave out some creatures and spells.** "Creatures that
   convoked it" (Venerated Loxodon) leaves out creatures with mana abilities,
   and is recorded only for spells with convoke of their own, not a granted
-  one.
+  one. Every card that reads "convoked it" has convoke itself, so the granted
+  half is not reachable; the mana-ability half needs the payment plan to
+  tell a creature tapped for convoke from one tapped for its mana.
 - **Suspend's triggers watch counter removal narrowly.** The time-counter
   trigger of a suspended card sees removals through `remove_exiled_counters`
   only, and the last-counter trigger is judged when triggers are detected
@@ -668,13 +674,16 @@ touch the most played cards come first.
   (`finish_activation`, after `Event::Activated`). No scripted line shows a
   difference: a cast is offered only when payable, and a waterbend paid with
   X = 0 is still a waterbend cost paid (CR 701.67c).
-- **A granted embalm on a card with X in its mana cost pays X as 0.**
+- **A granted embalm on a card with X in its mana cost pays X as 0.** No
+  card makes X above 0 useful yet; a fix needs an X question when the embalm
+  cost is the card's own mana cost and it has X.
 
 ### Choices and prompts
 
 - **`x where <count> N or more` counts again as the condition is checked.**
   The Destruction of Praxis: the count is taken a second time for the
-  condition instead of once.
+  condition instead of once. Neither it nor Thassa's Oracle can make the two
+  counts differ, so no scenario observes it.
 - **"The rest" and "not chosen this way" read the resolution's last choice
   only** (`Recipient::Rest`, `StatusQuals::unchosen`, from `this_way`). One
   choice gathers every player's picks (`ChooseFor`, `PlayerChooses`), so no
