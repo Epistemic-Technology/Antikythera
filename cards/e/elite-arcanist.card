@@ -1,0 +1,8 @@
+card "Elite Arcanist" {
+  oracle_id 5bc3c4e2-087d-4255-a576-0b17ed1e8c3f
+  cost {3}{U}
+  type Creature — Human Wizard
+  pt 1/1
+  triggered when this enters: you may exile 1 instant card from your hand chosen
+  activated {X}, {T}, x is exiled card mana value: copy exiled card may cast free
+}

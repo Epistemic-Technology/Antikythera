@@ -898,6 +898,7 @@ impl Decompiler<'_> {
             mana: c.mana.clone(),
             x_not_zero: c.x_not_zero,
             x_exiled_mv: c.x_exiled_mv,
+            x_exiled_card: false,
             uncopyable: c.uncopyable,
             discard_self: c.discard_self,
             per_turn: 0,
@@ -1617,6 +1618,7 @@ impl Decompiler<'_> {
             CoreRecipient::PlayersDamagedThisWay => Recipient::PlayersDamagedThisWay,
             CoreRecipient::CounteredObjsThisWay => Recipient::CounteredObjsThisWay,
             CoreRecipient::TriggerSpellCreatures => Recipient::TriggerSpellCreatures,
+            CoreRecipient::TriggerSpellTarget => Recipient::TriggerSpellTarget,
             CoreRecipient::Rest => Recipient::Rest,
             CoreRecipient::Accepted => Recipient::Declined(crate::ast::Declined {
                 player: true,

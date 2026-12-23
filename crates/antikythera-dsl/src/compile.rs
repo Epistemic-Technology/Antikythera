@@ -5643,6 +5643,7 @@ impl Compiler<'_> {
             Recipient::PlayersDamagedThisWay => CoreRecipient::PlayersDamagedThisWay,
             Recipient::CounteredObjsThisWay => CoreRecipient::CounteredObjsThisWay,
             Recipient::TriggerSpellCreatures => CoreRecipient::TriggerSpellCreatures,
+            Recipient::TriggerSpellTarget => CoreRecipient::TriggerSpellTarget,
             Recipient::Rest => CoreRecipient::Rest,
             Recipient::Declined(d) if d.tense == crate::ast::DeclinedTense::Does => {
                 CoreRecipient::Accepted

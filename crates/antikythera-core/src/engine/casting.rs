@@ -20892,6 +20892,16 @@ impl GameState {
                 );
                 self.note_group(&out);
             }
+            Recipient::TriggerSpellTarget => {
+                if let Some(id) = ctx.trigger_other
+                    && self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                {
+                    out.push(Target::Object(id));
+                }
+            }
             Recipient::TriggerSpellCreatures => {
                 if let Some(spell) = ctx.trigger_obj.and_then(|s| self.objects.get(s)) {
                     let mut seen: SmallVec<[ObjId; 4]> = SmallVec::new();
@@ -35020,6 +35030,9 @@ impl GameState {
                 let left = match of {
                     Recipient::Source => Some(ctx.source),
                     Recipient::TriggeringObject | Recipient::SameObject => ctx.trigger_obj,
+                    // CR 608.2h: a target that left uses its last known
+                    // information (Vesuvan Duplimancy).
+                    Recipient::TriggerSpellTarget => ctx.trigger_other,
                     _ => None,
                 }
                 .filter(|id| {

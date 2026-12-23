@@ -3925,6 +3925,7 @@ impl<'a> Ctx<'a> {
             Recipient::SameCreatures
             | Recipient::CreatedCreatures
             | Recipient::TriggerSpellCreatures => "those creatures".to_string(),
+            Recipient::TriggerSpellTarget => "that artifact or creature".to_string(),
             Recipient::EachExiledThisWay(_, _, false) => "each card exiled this way".to_string(),
             Recipient::EachExiledThisWay(_, _, true) => {
                 "each creature card exiled this way".to_string()
@@ -29737,6 +29738,27 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 return Clause::imperative(text);
             }
+            // "for as long as this Equipment remains attached to it, you
+            // may have that creature become a copy of another target
+            // creature you control" (Blade of Shared Souls): the duration
+            // first.
+            if let [one] = inner.as_slice()
+                && let [
+                    Effect::BecomeCopy {
+                        of,
+                        except: false,
+                        who,
+                        until: antikythera_core::card::CopyUntil::WhileAttached,
+                    },
+                ] = one.effects.as_slice()
+            {
+                let s = ctx.subj(*who);
+                let o = ctx.obj(*of);
+                return Clause::imperative(format!(
+                    "for as long as {} remains attached to it, you may have {s} become a copy of {o}",
+                    this_ref(ctx.card)
+                ));
+            }
             // "you may search your library for an artifact card and reveal
             // it. ... If you search your library this way, shuffle."
             if let [one] = inner.as_slice()
@@ -43459,7 +43481,9 @@ fn restrictions_text(cost: &Cost, card: &Card) -> String {
         (false, true) => out.push_str(" X can't be 0."),
         (false, false) => {}
     }
-    if cost.x_exiled_mv {
+    if cost.x_exiled_mv && cost.x_exiled_card {
+        out.push_str(" X is the mana value of the exiled card.");
+    } else if cost.x_exiled_mv {
         out.push_str(" X is the mana value of that card.");
     }
     if cost.restrict.is_empty() {

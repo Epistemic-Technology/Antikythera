@@ -30669,6 +30669,9 @@ impl P {
         if self.in_trigger && self.eat_words(&["those", "targeted", "creatures"]) {
             return Ok(Recipient::TriggerSpellCreatures);
         }
+        if self.in_trigger && self.eat_words(&["that", "targeted", "artifact", "or", "creature"]) {
+            return Ok(Recipient::TriggerSpellTarget);
+        }
         // "Destroy the rest.": what the last choice didn't choose.
         if self.eat_words(&["the", "rest"]) {
             return Ok(Recipient::Rest);
@@ -39842,6 +39845,13 @@ impl P {
                     }
                     // `x is exiled mana value`: "X is the mana value of
                     // that card." (Soul Foundry).
+                    // `x is exiled card mana value`: "X is the mana value of
+                    // the exiled card." (Elite Arcanist).
+                    "x" if self.at_words(&["x", "is", "exiled", "card", "mana", "value"]) => {
+                        self.pos += 6;
+                        cost.x_exiled_mv = true;
+                        cost.x_exiled_card = true;
+                    }
                     "x" if self.word_at(1).as_deref() == Some("is")
                         && self.word_at(2).as_deref() == Some("exiled")
                         && self.word_at(3).as_deref() == Some("mana")

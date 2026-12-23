@@ -320,3 +320,108 @@ scenario "Marchesa, Resolute Monarch: attacking removes all counters from up to 
   run_to turn 1 end
   assert counters "Hill Giant" +1/+1 0
 }
+
+scenario "Elite Arcanist: exiles an instant and casts copies of it for its mana value" {
+  battlefield A: 5 "Island", "Mountain"
+  hand A: "Elite Arcanist", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Elite Arcanist"
+  turn 1 A: accept "Elite Arcanist"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Lightning Bolt"
+  assert hand A lacks "Lightning Bolt"
+  turn 3 A: activate "Elite Arcanist"
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 end
+  assert life B 17
+  assert exile A contains "Lightning Bolt"
+  assert tapped "Elite Arcanist"
+}
+
+scenario "Elite Arcanist: X is the exiled card's mana value, not a smaller choice" {
+  battlefield A: 4 "Island", 2 "Mountain"
+  hand A: "Elite Arcanist", "Fact or Fiction", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Elite Arcanist"
+  turn 1 A: accept "Elite Arcanist"
+  run_to turn 1 postcombat_main
+  turn 3 A: cast "Hill Giant"
+  illegal turn 3 A: activate "Elite Arcanist"
+  run_to turn 3 end
+  assert exile A contains "Fact or Fiction"
+  assert untapped "Elite Arcanist"
+}
+
+scenario "Blade of Shared Souls: the Rebel may become a copy of another creature" {
+  battlefield A: 3 "Island", "Serra Angel"
+  hand A: "Blade of Shared Souls"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blade of Shared Souls"
+  turn 1 A: trigger "Blade of Shared Souls" targeting "Serra Angel"
+  turn 1 A: accept "Blade of Shared Souls"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Serra Angel"
+  assert battlefield A lacks "Rebel"
+}
+
+scenario "Blade of Shared Souls: moved away, the creature is itself again" {
+  battlefield A: 5 "Island", "Serra Angel", "Grizzly Bears"
+  hand A: "Blade of Shared Souls"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blade of Shared Souls"
+  turn 1 A: trigger "Blade of Shared Souls" targeting "Serra Angel"
+  turn 1 A: accept "Blade of Shared Souls"
+  turn 1 A: activate "Blade of Shared Souls" targeting "Grizzly Bears"
+  turn 1 A: trigger "Blade of Shared Souls" targeting "Serra Angel"
+  turn 1 A: decline "Blade of Shared Souls"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Serra Angel"
+  assert battlefield A contains "Rebel"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Vesuvan Duplimancy: a spell targeting one creature you control makes a nonlegendary token copy" {
+  battlefield A: "Vesuvan Duplimancy", "Isamaru, Hound of Konda", "Plains"
+  hand A: "Gods Willing"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gods Willing" targeting "Isamaru, Hound of Konda"
+  turn 1 A: choose "red"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Isamaru, Hound of Konda"
+}
+
+scenario "Vesuvan Duplimancy: the token is made even if the spell is countered" {
+  battlefield A: "Vesuvan Duplimancy", "Grizzly Bears", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Lightning Bolt"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 B: cast "Counterspell" targeting "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert graveyard A contains "Lightning Bolt"
+}
+
+scenario "Vesuvan Duplimancy: a spell targeting an opponent's creature does nothing" {
+  battlefield A: "Vesuvan Duplimancy", "Grizzly Bears", "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting B "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "Vesuvan Duplimancy: the target gone, the token copies it as it last was (the Push makes one more)" {
+  battlefield A: "Vesuvan Duplimancy", "Grizzly Bears", "Mountain", "Swamp"
+  hand A: "Lightning Bolt", "Fatal Push"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: cast "Fatal Push" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains 2 "Grizzly Bears"
+}

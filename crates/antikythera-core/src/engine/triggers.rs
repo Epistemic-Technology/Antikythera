@@ -121,6 +121,9 @@ impl GameState {
                 // attached, beside the permanent.
                 let trigger_other = match (&t.trigger, event) {
                     (TriggerSpec::AuraAttachedTo { .. }, Event::Attached { obj, .. }) => Some(*obj),
+                    // "that artifact or creature" (Vesuvan Duplimancy): the
+                    // cast spell's single target as the ability triggers.
+                    (_, Event::Cast { spell, .. }) => self.sole_object_target(*spell),
                     _ => None,
                 };
                 if let Some(cond) = t.condition
@@ -1673,6 +1676,19 @@ impl GameState {
                 });
             }
         }
+    }
+
+    /// The one object a spell targets, if it targets only that object
+    /// (once or more) and no player.
+    fn sole_object_target(&self, spell: ObjId) -> Option<ObjId> {
+        let mut one = None;
+        for t in &self.objects.get(spell)?.targets {
+            match *t {
+                Target::Object(id) if one.is_none_or(|o| o == id) => one = Some(id),
+                _ => return None,
+            }
+        }
+        one
     }
 
     /// Whether `spec` on `w` triggers on `event`; if so, the triggering

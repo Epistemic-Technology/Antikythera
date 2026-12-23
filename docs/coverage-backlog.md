@@ -934,22 +934,18 @@ open faults are in `KNOWN-ISSUES.md`.
   exiled with Valki with mana value X" and Tibalt, Cosmic Impostor's emblem
   letting you play cards exiled with that Tibalt after it leaves. Cards:
   Valki, God of Lies // Tibalt, Cosmic Impostor.
-- **Copies and pronouns.** [6] *(wording)* Copy effects and pronoun
-  references whose rendered text differs from Oracle. Cards: Blade of Shared
-  Souls; Mercurial Transformation;
+- **Copies and pronouns.** [4] *(wording)* Copy effects and pronoun
+  references whose rendered text differs from Oracle. Cards: Mercurial
+  Transformation;
   Ludevic, Necrogenius // Olag, Ludevic's Hubris; Arna Kennerüd,
   Skycaptain; Ajani's Chosen (`create 1 "2/2 white Cat creature"; if it is
   Aura, you may attach it to that token` parses, but `IfCard` tests the
   created token, not the triggering enchantment, and prints "If it's an
   Aura, you may attach it to it" for "If that enchantment is an Aura, you
-  may attach it to the token"); Vesuvan Duplimancy (a token copy of the
-  triggering spell's single target: no recipient names it).
-- **Copy an exiled card and cast the copy.** [5] "Copy the exiled card. You
+  may attach it to the token").
+- **Copy an exiled card and cast the copy.** [4] "Copy the exiled card. You
   may cast the copy without paying its mana cost": a card exiled with or
-  imprinted on the source is copied and the copy cast. Cards: Elite Arcanist
-  (`activated {X}, {T}: copy exiled card may cast free` matches but for the
-  sentence "X is the mana value of the exiled card.", which needs an X
-  defined by the imprinted card's mana value); Jacob Frye (also needs
+  imprinted on the source is copied and the copy cast. Cards: Jacob Frye (also needs
   "partner with"); Eye of the Storm (cast free); Spellweaver Helix (imprints
   two cards and copies the other); Wizard's Spellbook.
 - **Copy exceptions beyond the ones the language has.** [3] Including an
@@ -982,7 +978,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Ludevic, Necrogenius // Olag, Ludevic's Hubris.
 - **Enter as a copy with an added ability that names the source.** [1] The
   ability the copy gains names the creature by whatever name it now has.
-  Cards: Evil Twin.
+  Cards: Evil Twin (the granted "{U}{B}, {T}: Destroy target creature with
+  the same name as this creature" needs a same-name filter judged on the
+  copy's current name; `SameOf::Source` with a name compares the definition's
+  name, "Evil Twin").
 - **A trigger on activating a non-mana ability that copies it.** [1] Cards:
   Rings of Brighthearth.
 - **A copy until turned face down.** [1] A copy effect that ends when the
@@ -1485,7 +1484,11 @@ open faults are in `KNOWN-ISSUES.md`.
 - **An additional beginning phase.** [1] An extra beginning phase added to a
   turn. Cards: Shadow of the Second Sun.
 - **An additional combat after the second main phase.** [1] Extra phases
-  placed after the second main phase. Cards: World at War.
+  placed after the second main phase. Cards: World at War (the queued
+  `extra_phases` only follow the combat phase now; it needs a marker for
+  phases that wait for the second main phase to begin, and a pending
+  trigger that untaps the creatures that attacked "that combat"; rebound
+  exists).
 - **Extra turns by mana value.** [1] Players compare the mana values of
   revealed cards and the winner takes an extra turn. Cards: Timesifter.
 - **Restarting the game.** [1] Cards: Karn Liberated.

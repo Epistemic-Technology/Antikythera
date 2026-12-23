@@ -1893,6 +1893,9 @@ pub struct Cost {
     /// value of that card.", printed after the effects (Soul Foundry; core
     /// `Cost::x_exiled_mv`).
     pub x_exiled_mv: bool,
+    /// `x is exiled card mana value`: the same, worded "X is the mana
+    /// value of the exiled card." (Elite Arcanist). Wording only.
+    pub x_exiled_card: bool,
     /// `uncopyable` (with the restrictions): "This ability can't be
     /// copied." (joined with "X can't be 0": "This ability can't be copied
     /// and X can't be 0.", Gogo, Master of Mimicry).
@@ -8920,6 +8923,11 @@ pub enum Recipient {
     /// cast a spell that targets one or more creatures" (Storm,
     /// Windrider): the triggering spell's creature targets.
     TriggerSpellCreatures,
+    /// `that targeted artifact or creature`: "that artifact or creature"
+    /// after "Whenever you cast a spell that targets only a single artifact
+    /// or creature you control" (Vesuvan Duplimancy): the triggering
+    /// spell's single target (core `Recipient::TriggerSpellTarget`).
+    TriggerSpellTarget,
     /// `the chosen creatures`: "the chosen creatures" after `choose ...
     /// chosen` (Spry and Mighty): what it chose, still on the battlefield
     /// (`ThoseObjects`).

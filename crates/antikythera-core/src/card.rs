@@ -7671,6 +7671,13 @@ pub enum Recipient {
     /// creatures, those creatures gain flying until end of turn." (Storm,
     /// Windrider).
     TriggerSpellCreatures,
+    /// The triggering spell's single object target as the ability
+    /// triggered (`EffectCtx::trigger_other`): "Whenever you cast a spell
+    /// that targets only a single artifact or creature you control, create
+    /// a token that's a copy of that artifact or creature" (Vesuvan
+    /// Duplimancy). Its original target even if the spell's target changes
+    /// or the spell leaves the stack.
+    TriggerSpellTarget,
     /// What the source (an Aura or Equipment) is attached to ("enchanted
     /// creature", "equipped creature").
     Attached,

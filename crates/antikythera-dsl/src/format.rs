@@ -808,6 +808,7 @@ impl Fmt {
             Recipient::PlayersDamagedThisWay => "players dealt damage this way".to_string(),
             Recipient::CounteredObjsThisWay => "each creature given counter this way".to_string(),
             Recipient::TriggerSpellCreatures => "those targeted creatures".to_string(),
+            Recipient::TriggerSpellTarget => "that targeted artifact or creature".to_string(),
             Recipient::TheChosenCreatures => "the chosen creatures".to_string(),
             Recipient::Rest => "the rest".to_string(),
             Recipient::Declined(d) => format!(
@@ -13135,7 +13136,9 @@ fn cost_text(c: &Cost) -> String {
     if c.x_not_zero {
         parts.push("x can't be 0".to_string());
     }
-    if c.x_exiled_mv {
+    if c.x_exiled_mv && c.x_exiled_card {
+        parts.push("x is exiled card mana value".to_string());
+    } else if c.x_exiled_mv {
         parts.push("x is exiled mana value".to_string());
     }
     if c.convoke {
