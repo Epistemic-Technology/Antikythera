@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 189 |
-| 3. The engine chooses for the player | 43 |
+| 3. The engine chooses for the player | 41 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -1038,11 +1038,6 @@ hand first.
   or graveyard.** When a merged permanent goes to a library or graveyard its
   owner may arrange the cards (CR 730.3); the engine orders them.
 
-### Keyword mechanics
-
-- **The controller of a hideaway permanent can't decline to play the exiled
-  card once the condition holds.**
-
 ### Choices and prompts
 
 - **Shrouded Lore's {B} can't be paid once every card has been chosen.**
@@ -1054,9 +1049,6 @@ hand first.
   opponents decide whether to pay 3 life card by card from the top
   (`reveal_each_unless_life`); its ruling lets the caster choose the order
   in which the revealed cards are offered.
-- **"Sacrifice any number" as a trigger's effect sacrifices every matching
-  permanent.** Malevolent Witchkite: the player should choose how many and
-  which.
 - **"Suspect one of the other creatures" suspects the first creature of the
   batch.** `TriggeringOneOfOthers` compiles to the triggering object, not the
   player's choice. Frantic Scapegoat.
