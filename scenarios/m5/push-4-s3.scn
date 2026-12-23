@@ -70,3 +70,23 @@ scenario "Elspeth Conquers Death: a creature planeswalker gets a +1/+1 counter b
   assert counters "Gideon Blackblade" loyalty 4
   assert counters "Gideon Blackblade" +1/+1 1
 }
+
+# Rowan's Grim Search bargained: "look at the top four cards of your
+# library, then put up to two of them back on top of your library in any
+# order": the order is asked (the first chosen goes on top).
+scenario "Rowan's Grim Search: the kept cards go back in the chosen order" {
+  battlefield A: 3 "Swamp", "Food"
+  hand A: "Rowan's Grim Search"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel", "Ornithopter", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Rowan's Grim Search" sacrificing "Food"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert graveyard A contains "Serra Angel"
+  assert graveyard A contains "Ornithopter"
+  assert life A 18
+}

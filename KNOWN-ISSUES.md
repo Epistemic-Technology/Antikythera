@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 189 |
-| 3. The engine chooses for the player | 48 |
+| 3. The engine chooses for the player | 47 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -1008,9 +1008,6 @@ hand first.
   of target opponent` (Unmoored Ego, The Rise of Sozin) exiles the first four
   found, hand, then library, then graveyard; the player should choose which,
   and may choose fewer.
-- **Rowan's Grim Search puts the two cards back on top in the order they
-  were.** The player should choose the order, as in the other "any order"
-  digs.
 
 ### Combat
 

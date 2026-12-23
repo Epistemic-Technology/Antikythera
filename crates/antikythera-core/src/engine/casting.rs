@@ -34863,6 +34863,33 @@ impl GameState {
                         }
                     }
                 }
+                // "put up to two of them back on top of your library in any
+                // order" (Rowan's Grim Search): once the rest have gone,
+                // the kept cards are the library's top; the player picks
+                // each next card from the top down, as they lie first.
+                if *back_on_top && taken.len() > 1 {
+                    let lib = &self.player(p).library;
+                    let m = taken.len();
+                    if lib.len() >= m && lib[lib.len() - m..].iter().all(|id| taken.contains(id)) {
+                        let mut left: Vec<ObjId> =
+                            lib[lib.len() - m..].iter().rev().copied().collect();
+                        let mut order = Vec::with_capacity(m);
+                        while left.len() > 1 {
+                            let options: Vec<Choice> = left
+                                .iter()
+                                .map(|id| Choice::Target(Target::Object(*id)))
+                                .collect();
+                            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+                            order.push(left.remove(k.min(left.len() - 1)));
+                        }
+                        order.extend(left);
+                        let lib = &mut self.player_mut(p).library;
+                        let len = lib.len();
+                        for (i, id) in order.into_iter().enumerate() {
+                            lib[len - 1 - i] = id;
+                        }
+                    }
+                }
             }
             Effect::DigSplit {
                 count,
