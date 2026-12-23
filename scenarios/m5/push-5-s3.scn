@@ -130,3 +130,36 @@ scenario "Shrouded Lore: unscripted, nothing is paid with every card chosen" {
   assert hand A contains "Grizzly Bears"
   assert tapped_count "Swamp" 1
 }
+
+# Lich's Mirror: a creature its player owns dying by the same check of
+# state-based actions as the loss is replaced: its ruling lets the
+# creature's controller choose whether it dies (`decline "Lich's Mirror"`,
+# it is put into the graveyard and its dies triggers trigger) or is
+# shuffled away (unscripted, as before).
+scenario "Lich's Mirror: the creature's controller lets it die first" {
+  battlefield A: "Lich's Mirror", "Blood Artist", 5 "Mountain"
+  hand A: "Earthquake"
+  library A: 10 "Island"
+  life A 2
+  turn 1 A: cast "Earthquake" x 2
+  turn 1 A: decline "Lich's Mirror"
+  turn 1 A: trigger "Blood Artist" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Blood Artist"
+  assert life B 17
+  assert life A 21
+  assert hand A count 7
+}
+
+scenario "Lich's Mirror: unscripted, the dying creature is shuffled away" {
+  battlefield A: "Lich's Mirror", "Blood Artist", 5 "Mountain"
+  hand A: "Earthquake"
+  library A: 10 "Island"
+  life A 2
+  turn 1 A: cast "Earthquake" x 2
+  run_to turn 1 postcombat_main
+  assert graveyard A lacks "Blood Artist"
+  assert life B 18
+  assert life A 20
+  assert hand A count 7
+}

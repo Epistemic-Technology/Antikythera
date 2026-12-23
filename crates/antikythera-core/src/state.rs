@@ -6660,6 +6660,9 @@ impl GameState {
             // A mana-boost trigger (CR 605.1b) resolves while mana is paid
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0
+            // Lich's Mirror: a loss replaced as a creature its player
+            // owns dies in the same check asks which happens.
+            || (self.pool.loss_shufflers && self.player_static_sources > 0)
             || self.dredge_cards > 0
             // Nephalia Academy asks as a discard happens.
             || self.discard_top_cards > 0

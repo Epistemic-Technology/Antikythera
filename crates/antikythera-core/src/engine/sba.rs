@@ -158,6 +158,73 @@ impl GameState {
         acted
     }
 
+    /// `lose_instead` for a loss found by a check of state-based actions.
+    /// With Lich's Mirror's replacement, a creature `p` owns that the same
+    /// check puts into a graveyard (CR 704.5f-h) would be both shuffled
+    /// away and put there: its ruling has the creature's controller
+    /// choose, shuffling it first (the default).
+    fn lose_instead_in_check(&mut self, p: PlayerId) -> bool {
+        let Some(mirror) = self.loss_shuffler(p) else {
+            return self.lose_instead(p);
+        };
+        let def = self.objects[mirror].def;
+        let dying: Vec<(ObjId, PlayerId, bool)> = self
+            .battlefield
+            .iter()
+            .copied()
+            .filter_map(|id| {
+                let o = &self.objects[id];
+                if o.owner != p {
+                    return None;
+                }
+                let c = self.characteristics(id)?;
+                if !c.is_creature() {
+                    return None;
+                }
+                if c.toughness <= 0 {
+                    return Some((id, o.controller, false));
+                }
+                ((o.damage >= self.lethal_damage(id, &c) || o.deathtouch_damage)
+                    && !c.has(crate::card::Keyword::Indestructible))
+                .then_some((id, o.controller, true))
+            })
+            .collect();
+        let mut spared: Vec<(ObjId, bool)> = Vec::new();
+        for (id, controller, destroy) in dying {
+            let k = self.choose_mid(
+                controller,
+                DecisionKind::YouMay { def },
+                vec![Choice::Accept, Choice::Decline],
+            );
+            if k == 1 {
+                spared.push((id, destroy));
+            }
+        }
+        if spared.is_empty() {
+            return self.lose_instead(p);
+        }
+        // They leave with the rest of the check: leave triggers look back
+        // at the battlefield as it was (CR 603.10a).
+        self.lookback = Some(self.snapshot_battlefield());
+        let ids: Vec<ObjId> = spared.iter().map(|(id, _)| *id).collect();
+        let replaced = self.lose_instead_sparing(p, &ids);
+        for (id, destroy) in spared {
+            if !self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+            {
+                continue;
+            }
+            if destroy {
+                self.destroy_by_rule(id);
+            } else {
+                self.move_object(id, Zone::Graveyard, true);
+            }
+        }
+        replaced
+    }
+
     #[allow(clippy::too_many_lines)] // one block per state-based action
     fn sba_loop_inner(&mut self) -> bool {
         /// Passes of state-based actions in one check before the game is
@@ -209,7 +276,7 @@ impl GameState {
                     // changed the game: look again, a loss it didn't cure
                     // (ten poison counters, a draw from an empty library
                     // among Lich's Mirror's seven) coming next pass.
-                    if self.lose_instead(p) {
+                    if self.lose_instead_in_check(p) {
                         acted = true;
                         continue;
                     }

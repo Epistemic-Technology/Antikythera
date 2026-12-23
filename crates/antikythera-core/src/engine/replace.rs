@@ -4044,6 +4044,43 @@ impl GameState {
     /// has that ability, it is exiled, their life total becomes the
     /// starting one (CR 119.5: gained or lost), and they don't lose.
     pub(super) fn lose_instead(&mut self, p: PlayerId) -> bool {
+        self.lose_instead_sparing(p, &[])
+    }
+
+    /// The `ShuffleInsteadOfLosing` (Lich's Mirror) replacement of `p`'s
+    /// loss, if one would apply: its source.
+    pub(super) fn loss_shuffler(&self, p: PlayerId) -> Option<ObjId> {
+        if self.player_static_sources == 0 || !self.pool.loss_shufflers {
+            return None;
+        }
+        let mut first = None;
+        for (who, kind, src) in self.player_statics_of() {
+            if who != p
+                || !self
+                    .objects
+                    .get(src)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+            {
+                continue;
+            }
+            match kind {
+                // `lose_instead` takes the first that applies.
+                crate::card::PlayerStaticKind::ExileInsteadOfLosing if first.is_none() => {
+                    return None;
+                }
+                crate::card::PlayerStaticKind::ShuffleInsteadOfLosing if first.is_none() => {
+                    first = Some(src);
+                }
+                _ => {}
+            }
+        }
+        first
+    }
+
+    /// `lose_instead`, leaving the permanents in `spared` where they are
+    /// (they are put into the graveyard by the same check of state-based
+    /// actions instead, the choice Lich's Mirror's ruling gives).
+    pub(super) fn lose_instead_sparing(&mut self, p: PlayerId, spared: &[ObjId]) -> bool {
         if self.player_static_sources == 0 {
             return false;
         }
@@ -4076,7 +4113,7 @@ impl GameState {
                 self.battlefield
                     .iter()
                     .copied()
-                    .filter(|id| self.objects[*id].owner == p),
+                    .filter(|id| self.objects[*id].owner == p && !spared.contains(id)),
             );
             for id in cards {
                 if self.objects.get(id).is_some_and(|o| o.owner == p) {

@@ -20610,6 +20610,10 @@ pub struct CardPool {
     /// coins and ignore one." (Krark's Thumb): a coin flip may then ask
     /// which to ignore (`GameState::may_need_mid_decision`).
     pub coin_ignorers: bool,
+    /// Whether some card has "If you would lose the game, instead shuffle
+    /// ..." (Lich's Mirror): a check of state-based actions may then ask
+    /// whether a creature dying in it dies first.
+    pub loss_shufflers: bool,
     /// Whether some card lets cards be played from outside the game
     /// (`GraveRider::outside`): only then are sideboard cards made into
     /// objects as the game begins (`PlayerState::outside`).
@@ -20773,6 +20777,7 @@ impl CardPool {
             enters_attacking: false,
             static_player_grants: false,
             coin_ignorers: false,
+            loss_shufflers: false,
             outside_play: false,
             spend_grants: false,
             cost_floors: false,
@@ -21798,6 +21803,15 @@ impl CardPool {
         });
         self.enters_attacking |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::EnterTappedAttacking))
+        });
+        self.loss_shufflers |= def.abilities.iter().any(|a| {
+            matches!(
+                a,
+                AbilityDef::PlayerStatic {
+                    kind: PlayerStaticKind::ShuffleInsteadOfLosing,
+                    ..
+                }
+            )
         });
         self.coin_ignorers |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::FlipTwoIgnoreOne))
