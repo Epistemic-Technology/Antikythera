@@ -1620,6 +1620,10 @@ impl P {
             suffix(self)?;
             return Ok(ChoiceKind::LandType(Color::ALL.to_vec()));
         }
+        // "choose two colors" (Tablet of the Guilds).
+        if self.eat_words(&["two", "colors"]) {
+            return Ok(ChoiceKind::TwoColors);
+        }
         // "choose odd or even".
         if self.eat_words(&["odd", "or", "even"]) {
             return Ok(ChoiceKind::Parity);
@@ -16747,6 +16751,62 @@ impl P {
                 inner,
             });
         }
+        // Delina, Wild Mage.
+        if self.eat_words(&["roll", "again"]) {
+            return Ok(Effect::RollAgain);
+        }
+        // Moonlight Bargain.
+        if self.at_words(&["look", "at", "top"])
+            && self.word_at(4).as_deref() == Some("each")
+            && self.word_at(5).as_deref() == Some("to")
+        {
+            self.pos += 3;
+            let count = u8::try_from(self.number()?).unwrap_or(u8::MAX);
+            self.expect_words(&["each", "to", "graveyard", "unless", "pay"])?;
+            let life = self.number()?;
+            self.expect_words(&["life", "rest", "hand"])?;
+            return Ok(Effect::LookPayLifeEach { count, life });
+        }
+        // Whims of the Fates.
+        if self.eat_words(&[
+            "separate",
+            "permanents",
+            "into",
+            "three",
+            "piles",
+            "sacrificing",
+            "one",
+            "at",
+            "random",
+        ]) {
+            return Ok(Effect::ThreePilesRandomSacrifice);
+        }
+        // `for each Spirit, return it to owner's hand unless that player
+        // pays {3}` (Cut the Tethers).
+        if self.at_words(&["for", "each"])
+            && (3..12).any(|k| {
+                self.peek_at(k) == Some(&Tok::Comma)
+                    && self.word_at(k + 1).as_deref() == Some("return")
+                    && self.word_at(k + 2).as_deref() == Some("it")
+            })
+        {
+            self.pos += 2;
+            let f = self.filter()?;
+            self.expect(&Tok::Comma)?;
+            self.expect_words(&[
+                "return", "it", "to", "owner's", "hand", "unless", "that", "player", "pays",
+            ])?;
+            let mana = self.mana_cost()?;
+            self.groups.push(f);
+            let g = u16::try_from(self.groups.len() - 1).map_err(|_| ParseError {
+                line: self.line(),
+                message: "too many groups".to_string(),
+            })?;
+            return Ok(Effect::BounceEachUnlessPays {
+                what: Recipient::Group(g),
+                mana,
+            });
+        }
         // `repeat count each blight counters on this, <sentence>`: "for
         // each blight counter on it, ...".
         if self.eat_word("repeat") {
@@ -17676,6 +17736,30 @@ impl P {
             // "Separate all permanents target player controls into two
             // piles. That player sacrifices all permanents in the pile of
             // their choice." (Liliana of the Veil).
+            // Shrouded Lore.
+            "chooses"
+                if self.at_words(&[
+                    "card",
+                    "in",
+                    "your",
+                    "graveyard",
+                    "repeating",
+                    "while",
+                    "you",
+                    "pay",
+                ]) =>
+            {
+                self.pos += 8;
+                let mana = self.mana_cost()?;
+                self.expect_words(&["then", "last", "to", "hand"])?;
+                Ok(Effect::OpponentChoosesGraveyardRepeat { who: subject, mana })
+            }
+            "sacrifices" if self.at_words(&["all", "but"]) => {
+                self.pos += 2;
+                let keep = self.num()?;
+                self.expect_word("permanent")?;
+                Ok(Effect::SacrificeAllBut { who: subject, keep })
+            }
             "sacrifices" if self.at_words(&["chosen", "pile", "of", "permanents"]) => {
                 self.pos += 4;
                 Ok(Effect::PermanentPilesSacrifice { who: subject })
@@ -17891,7 +17975,11 @@ impl P {
             // "Target player chooses a card name" (Vexing Arcanix).
             "chooses"
                 if self.at_words(&["card", "name"])
-                    || self.at_words(&["nonland", "card", "name"]) =>
+                    || self.at_words(&["nonland", "card", "name"])
+                    // "Target opponent chooses a number." (Choice of
+                    // Damnations).
+                    || (self.at_word("number")
+                        && !matches!(self.peek_at(1), Some(Tok::Word(_)))) =>
             {
                 let kind = self.choice_kind(false)?;
                 Ok(Effect::ChooseBy { who: subject, kind })
@@ -18187,6 +18275,7 @@ impl P {
                             top: false,
                             place: None,
                             words: crate::ast::HandWords::UpToX,
+                            second: None,
                         });
                     }
                     // `exiling may nonland card split`: "You may choose a
@@ -18227,6 +18316,7 @@ impl P {
                             top: false,
                             place: None,
                             words,
+                            second: None,
                         });
                     }
                     if and_choose || may {
@@ -21477,6 +21567,15 @@ impl P {
             self.expect_word("card")?;
             Some(f)
         };
+        // `... card and with mana value 4 or greater card`: a second card
+        // by its own filter (Distended Mindbender).
+        let second = if !may && !two && !look && !top && filter.is_some() && self.eat_word("and") {
+            let f = self.filter()?;
+            self.expect_word("card")?;
+            Some(f)
+        } else {
+            None
+        };
         // `joined`: "..., you choose a nonland card from it, then that
         // player discards that card." (River's Grasp).
         let words = if !look && !and_choose && !top && self.eat_word("joined") {
@@ -21502,6 +21601,7 @@ impl P {
             top,
             place: None,
             words,
+            second,
         })
     }
 
@@ -25446,6 +25546,7 @@ impl P {
                         top: false,
                         place: None,
                         words: crate::ast::HandWords::Plain,
+                        second: None,
                     });
                 }
                 Ok(Effect::LookAtHand { who })
@@ -29441,6 +29542,9 @@ impl P {
         }
         if self.eat_words(&["colors", "of", "that", "spell"]) {
             return Ok(CountExpr::ThatSpellColors);
+        }
+        if self.eat_words(&["chosen", "colors", "of", "that", "spell"]) {
+            return Ok(CountExpr::ThatSpellChosenColors);
         }
         if self.eat_words(&["damage", "dealt", "to", "it", "this", "turn"]) {
             return Ok(CountExpr::SourceDamage);

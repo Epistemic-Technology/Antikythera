@@ -1,0 +1,6 @@
+card "Whims of the Fates" {
+  oracle_id 7d359434-eb1b-478e-a745-10e2c564d89f
+  cost {5}{R}
+  type Sorcery
+  spell: separate permanents into three piles sacrificing one at random
+}

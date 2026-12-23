@@ -1748,17 +1748,17 @@ open faults are in `KNOWN-ISSUES.md`.
   Infectious Rage; Tomb Tyrant; Storm of Memories; Mysterious Stranger;
   Capricious Hellraiser (a filtered pick among random exiles, then a copy);
   Ore-Rich Stalactite; Grip of Chaos; Tibalt's Trickery; Chef's Kiss (random target).
-- **Another player making the choice an effect needs.** [17] An opponent or
+- **Another player making the choice an effect needs.** [15] An opponent or
   the affected player chooses a target, a sacrifice, a mode, among revealed
   cards, a card in a graveyard, a number, or the permanent to tap, untap,
   return or put a counter on ("target opponent chooses a creature they
   control"); the choose-and-act form is always the controller's. Cards:
   Diaochan, Artful Beauty; Nova Pentacle; Erithizon; Demonic Hordes; Library
   of Lat-Nam; Fatal Lore; Deliver Unto Evil; Animal Magnetism; Covenant of
-  Minds; Infernal Denizen; Scrounge (a card from a graveyard); Shrouded Lore (a
-  card from a graveyard); Drana, the Last Bloodchief (a card from a
-  graveyard); The Kami War (a card from a graveyard); Devastating Mastery (a
-  permanent); Choice of Damnations (a number, then "all but that many").
+  Minds; Infernal Denizen; Scrounge (a card from a graveyard); Drana, the
+  Last Bloodchief (a card from a graveyard); The Kami War (a card from a
+  graveyard); Devastating Mastery (a permanent). Shrouded Lore's
+  `Effect::OpponentChoosesGraveyardRepeat` is a one-off for its loop.
 - **A chosen or secretly chosen player.** [9] An untargeted "choose an
   opponent" or "choose a player", openly or in secret, that later text reads,
   including "choose an opponent. You and that player each create" and a chosen
@@ -1771,11 +1771,11 @@ open faults are in `KNOWN-ISSUES.md`.
   Cards: Wheel of Misfortune; Menacing Ogre; Stronghold Gambit; Patriarch's
   Bidding; Grave Sifter; Selective Obliteration; Archangel of Strife; Seize
   the Spotlight; Zndrsplt's Judgment; Master of Ceremonies.
-- **Choice and name one-offs.** [9] Each needs a choice or naming rule of its
+- **Choice and name one-offs.** [8] Each needs a choice or naming rule of its
   own; the backlog names the cards without describing it. Cards: Aura Graft;
   Calix, Guided by Fate; Deification; Eerie Ultimatum; Painter's Servant;
-  Realmbreaker, the Invasion Tree; Sarpadian Empires, Vol. VII; Teferi, Who
-  Slows the Sunset; The Three Seasons.
+  Realmbreaker, the Invasion Tree; Teferi, Who Slows the Sunset; The Three
+  Seasons.
 - **Modal heads beyond "choose one" and "choose two".** [3] "Choose one
   and", and heads over the current limit on modes. Cards: Glorfindel,
   Dauntless Rescuer ("choose one and"); Planewide Celebration ("Choose four.
@@ -1790,38 +1790,29 @@ open faults are in `KNOWN-ISSUES.md`.
   count of cards with the chosen name, and prevention, protection or another
   static keyed to the chosen name. Cards: Mindblaze (a
   count of cards with the chosen name).
-- **"Unless" paid with something other than mana.** [3] "Discards two cards or
-  sacrifices" with a repeat, "has it deal N damage to them", and "unless that
-  player pays {3}" for each object of a group. Cards: Remorseless Punishment
-  (discard or sacrifice, repeated); Blazing Salvo (damage to them); Cut the
-  Tethers (a payment for each object).
-- **A separate choice for each member of a set.** [3] One choice made per
-  revealed card, per basic land type, or per mana value. Cards: Moonlight
-  Bargain (per revealed card); Sundering Titan (per basic land type); Queen
-  Kayla bin-Kroog (one card for each of several mana values).
-- **Piles.** [2] Cards or permanents separated into piles and a player
+- **"Unless" paid with something other than mana.** [2] "Discards two cards or
+  sacrifices" with a repeat, and "has it deal N damage to them". Cards:
+  Remorseless Punishment (discard or sacrifice, repeated); Blazing Salvo
+  (damage to them).
+- **A separate choice for each member of a set.** [2] One choice made per
+  basic land type, or per mana value. Cards: Sundering Titan (per basic land
+  type); Queen Kayla bin-Kroog (one card for each of several mana values).
+- **Piles.** [1] Cards or permanents separated into piles and a player
   choosing one: a player's permanents split into two piles with one
-  sacrificed, and per-player splits into three piles with one chosen at
-  random. Cards: Liliana of the Veil (two piles, one sacrificed); Whims of the
-  Fates (three piles each, one at random).
+  sacrificed. Cards: Liliana of the Veil (two piles, one sacrificed).
 - **"Choose a card type".** [2] A chosen card type used by later effects,
   including protection from it. Cards: Alrund, God of the Cosmos; Serra's
   Emissary (protection from the chosen type).
 - **A guess.** [2] A player or an opponent guesses a hidden fact and the
   effect branches on whether the guess is right. Cards: Gollum, Scheming
   Guide; Liar's Pendulum (an opponent's guess).
-- **"You may roll again" and a modified roll.** [2] A die roll that can be
-  repeated, and a roll with a modifier subtracted or added. Cards: Delina,
-  Wild Mage; The Deck of Many Things.
-- **X chosen on resolution.** [1] A number the controller picks as the effect
-  resolves (reveal X cards), not an X in a cost. Cards: Nightshade Assassin.
+- **A modified roll.** [1] A die roll with a modifier subtracted or added
+  ("roll a d20 and subtract the number of cards in your hand"); `roll again`
+  repeats a row already. Cards: The Deck of Many Things.
 - **An as-enters choice feeding a copy, an attachment or abilities.** [2] A
   creature or permanent chosen as the permanent enters, which it then copies,
   attaches to or takes abilities from. Cards: Metamorphic Alteration; Scheming
   Fence.
-- **Reveal-and-choose forms.** [1] Forms of revealing cards and choosing among
-  them that the existing reveal-and-choose does not cover. Cards: Distended
-  Mindbender (two cards chosen by two different filters, one discard).
 - **Exact values of X as conditions, with "do all of the above".** [1] "If X
   is 1 / 2 / 3" each with its own effect, and X of 4 or more doing all of
   them. Cards: Multiple Choice.
@@ -1834,15 +1825,15 @@ open faults are in `KNOWN-ISSUES.md`.
 - **For each 1 life lost, a choice across zones.** [1] Exiling a permanent you
   control or a card from your hand or graveyard for each 1 life lost. Cards:
   Lich's Mastery.
-- **"Choose two colors".** [1] A choice of two colors that later text reads.
-  Cards: Tablet of the Guilds.
-- **"Flip that many coins".** [1] A counted number of coin flips. Cards:
-  Yusri, Fortune's Flame.
+- **"Flip that many coins".** [1] A counted number of coin flips. Needs
+  `Effect::FlipCoins` with a `Num` (it takes a literal), a count of flips
+  lost beside `CountExpr::CoinsHeads`, and a this-turn grant of "you may
+  cast spells from your hand without paying their mana costs" (only the
+  static `cast free from hand spells` exists). Cards: Yusri, Fortune's
+  Flame.
 - **You choosing the greatest-power creature a target opponent controls.** [1]
   The spell's controller, not the opponent, picks among the tied creatures.
   Cards: Fall of the Impostor.
-- **"You choose for each player".** [1] A conditional change of who makes each
-  player's choice. Cards: Mythos of Snapdax.
 - **An untargeted creature chosen on resolution as a recipient.** [1] A
   creature chosen as the effect resolves, then given an effect; here on the
   back face. Cards: Kitsune Mystic.
@@ -1950,8 +1941,6 @@ open faults are in `KNOWN-ISSUES.md`.
   earlier events that the engine does not record. Cards: Mindstorm Crown ("no
   cards in hand at the beginning of this turn"); Yidaro, Wandering Monster ("cycled a
   card named X N or more times this game").
-- **Per-object "unless that player pays".** [1] A payment asked once for each
-  object the effect would handle. Cards: Cut the Tethers.
 - **Untapping chosen permanents and tapping the others.** [1] Untapping the
   chosen permanents you control and tapping the rest. Cards: Teferi, Who Slows
   the Sunset.
@@ -1983,7 +1972,6 @@ open faults are in `KNOWN-ISSUES.md`.
   sentences); Blood on the Snow; Curse of Leeches // Leeching Lurker; Defiant
   Vanguard; Endbringer's Revel ("Any player may activate this ability but only
   as a sorcery"); Forsworn Paladin (mana spent to activate);
-  Mythos of Snapdax;
   Ratonhnhaké꞉ton; Roar of Jukai (a splice cost paid by an
   opponent); Sensei Golden-Tail ("That creature gains bushido
   1 and becomes a Samurai in addition to its other creature types": `gains
@@ -2079,9 +2067,9 @@ open faults are in `KNOWN-ISSUES.md`.
   printed for ", then").
 - **"An additional {B}" or "additional cards".** [4] *(wording)* Cards: Black
   Mana Battery; Red Mana Battery; Curse of Obsession; Malignant Growth.
-- **Forms that gate with the wrong meaning.** [3] The text round-trips but the
+- **Forms that gate with the wrong meaning.** [2] The text round-trips but the
   form means something else; what differs is not recorded. Cards: Hofri
-  Ghostforge; Mindclaw Shaman; Nightshade Assassin.
+  Ghostforge; Mindclaw Shaman.
 - **Cards listed without a description of what is missing.** [3] Cards:
   Chandra's Regulator (its discard clause is not expressible); Xathrid Gorgon;
   Apple of Eden, Isu Relic.

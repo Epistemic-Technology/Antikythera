@@ -2777,7 +2777,9 @@ impl Decompiler<'_> {
                 battlefield,
                 picks,
                 reveal,
+                second,
             } => Effect::DiscardChosen {
+                second: second.as_ref().map(|f| self.filter(f)),
                 who: r(*who),
                 filter: filter.as_ref().map(|f| self.filter(f)),
                 reveal: *reveal,
@@ -2799,6 +2801,10 @@ impl Decompiler<'_> {
                 },
             },
             CoreEffect::Transform { what } => Effect::Transform { what: r(*what) },
+            CoreEffect::BounceEachUnlessPays { what, mana } => Effect::BounceEachUnlessPays {
+                what: r(*what),
+                mana: mana.clone(),
+            },
             CoreEffect::DiscardAllButOne(who) => Effect::DiscardAllButOne(r(*who)),
             CoreEffect::GraveyardToBottom { who } => Effect::GraveyardToBottom(r(*who)),
             CoreEffect::Flip { what } => Effect::Flip { what: r(*what) },
@@ -4234,6 +4240,22 @@ impl Decompiler<'_> {
                 }))
             }
             CoreEffect::Balance(kinds) => Effect::Balance(kinds.clone()),
+            CoreEffect::ThreePilesRandomSacrifice => Effect::ThreePilesRandomSacrifice,
+            CoreEffect::RollAgain => Effect::RollAgain,
+            CoreEffect::LookPayLifeEach { count, life } => Effect::LookPayLifeEach {
+                count: *count,
+                life: *life,
+            },
+            CoreEffect::OpponentChoosesGraveyardRepeat { who, mana } => {
+                Effect::OpponentChoosesGraveyardRepeat {
+                    who: r(*who),
+                    mana: mana.clone(),
+                }
+            }
+            CoreEffect::SacrificeAllBut { who, keep } => Effect::SacrificeAllBut {
+                who: r(*who),
+                keep: *keep,
+            },
             CoreEffect::PermanentPilesSacrifice { who } => Effect::PermanentPilesSacrifice {
                 who: Self::recipient(*who),
             },
@@ -6076,6 +6098,7 @@ impl Decompiler<'_> {
             CoreChoiceKind::CardName { nonland, look } => ChoiceKind::CardName { nonland, look },
             CoreChoiceKind::CardNameOf(k) => ChoiceKind::CardNameOf(k),
             CoreChoiceKind::Parity => ChoiceKind::Parity,
+            CoreChoiceKind::TwoColors => ChoiceKind::TwoColors,
             CoreChoiceKind::LandOrNonland => ChoiceKind::LandOrNonland,
             CoreChoiceKind::CreatureTypeIn { types, len } => ChoiceKind::CreatureTypeIn(
                 types[..usize::from(len)]

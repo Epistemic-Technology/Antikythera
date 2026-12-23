@@ -377,6 +377,10 @@ pub enum Chosen {
     /// A player ("As this creature enters, choose an opponent.", "choose
     /// a player"): `ChoiceKind::Player`, read by "the chosen player".
     Player(PlayerId),
+    /// Two colors ("As this artifact enters, choose two colors.",
+    /// Tablet of the Guilds): `ChoiceKind::TwoColors`; "of the chosen
+    /// colors" is at least one of them.
+    Colors(crate::mana::ColorSet),
 }
 
 impl PlayableExile {
@@ -10958,6 +10962,7 @@ impl GameState {
                     | CountExpr::ThatSpellSpentColors
                     | CountExpr::ThatSpellSymbols(_)
                     | CountExpr::ThatSpellColors
+                    | CountExpr::ThatSpellChosenColors
                     | CountExpr::TriggerCounters(_)
                     | CountExpr::TriggerAmount
             )

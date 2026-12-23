@@ -2769,6 +2769,7 @@ fn per_count(
         | CountExpr::GreatestPowerOrToughness(_)
         | CountExpr::TargetLibrary(_)
         | CountExpr::ThatSpellColors
+        | CountExpr::ThatSpellChosenColors
         | CountExpr::SourceDamage
         | CountExpr::TriggerAmount
         | CountExpr::TargetColors(_)

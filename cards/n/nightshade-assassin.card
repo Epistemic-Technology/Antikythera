@@ -1,0 +1,9 @@
+card "Nightshade Assassin" {
+  oracle_id 370c5e5f-709b-415b-9b65-3f224d6ef1c7
+  cost {2}{B}{B}
+  type Creature — Human Assassin
+  pt 2/1
+  keyword first strike
+  triggered when this enters: you may reveal x black card in hand chosen; if you do, target creature gets -1/-1 count where revealed this way until end of turn
+  madness {1}{B}
+}

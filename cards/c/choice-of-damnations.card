@@ -1,0 +1,6 @@
+card "Choice of Damnations" {
+  oracle_id 506714a8-b9c2-443a-a9e8-ef9130e674ba
+  cost {5}{B}
+  type Sorcery — Arcane
+  spell: target opponent chooses number; you may that player loses count that many chosen number life; if you don't, that player sacrifices all but count that many chosen number permanent
+}

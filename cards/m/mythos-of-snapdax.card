@@ -1,0 +1,6 @@
+card "Mythos of Snapdax" {
+  oracle_id 4b0b4d16-1d2b-497e-a1ae-bfb89eece665
+  cost {2}{W}{W}
+  type Sorcery
+  spell: each player chooses each of artifact, creature, enchantment, planeswalker from among nonland permanent they control then sacrifices the rest; if spent {B}{R}, for each player, you choose from among nonland permanent that player controls each of artifact, creature, enchantment, planeswalker then each player sacrifices the rest instead
+}
