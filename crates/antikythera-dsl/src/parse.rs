@@ -280,6 +280,7 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
     (&["can't", "be", "equipped"], Keyword::CantBeEquipped),
     (&["can't", "be", "attacked"], Keyword::CantBeAttacked),
     (&["can't", "be", "beamed", "up"], Keyword::CantBeBeamedUp),
+    (&["legend", "pair"], Keyword::LegendPair),
     (
         &[
             "assigns",
@@ -2802,6 +2803,17 @@ impl P {
             if self.eat_words(words) {
                 return Some(*k);
             }
+        }
+        // `landwalk`, `protection` alone in a "The same is true for ..."
+        // list: every landwalk or protection (`KeywordSet::families`).
+        if self.family_marker_ahead() {
+            let k = if self.eat_word("landwalk") {
+                Keyword::LandwalkFilter
+            } else {
+                self.pos += 1;
+                Keyword::ProtectionFromFilter
+            };
+            return Some(k);
         }
         None
     }
@@ -8927,7 +8939,19 @@ impl P {
             || self.at_word("mentor")
             || self.at_word("extort")
             || (self.at_word("outlast") && matches!(self.peek_at(1), Some(Tok::Sym(_))))
-            || self.at_word("landwalk")
+            || (self.at_word("landwalk") && !self.family_marker_ahead())
+    }
+
+    /// `landwalk` or `protection` with no filter after it: a keyword
+    /// family in a "The same is true for ..." list.
+    fn family_marker_ahead(&self) -> bool {
+        (self.at_word("landwalk") || self.at_word("protection"))
+            && (matches!(
+                self.peek_at(1),
+                None | Some(Tok::Comma | Tok::Newline | Tok::RBrace)
+            ) || self
+                .word_at(1)
+                .is_some_and(|w| matches!(w.as_str(), "as" | "if" | "and")))
     }
 
     /// `protection from artifact` granted (CR 702.16): from a quality
@@ -10800,6 +10824,10 @@ impl P {
         if self.eat_word("attacking") {
             return Ok(StaticCond::Attacking);
         }
+        // "As long as Gaea's Liege isn't attacking, ..."
+        if self.eat_words(&["not", "attacking"]) {
+            return Ok(StaticCond::Not(Box::new(StaticCond::Attacking)));
+        }
         if self.eat_words(&["attacked", "this", "turn"]) {
             return Ok(StaticCond::AttackedThisTurn);
         }
@@ -11621,6 +11649,12 @@ impl P {
         }
         if self.eat_words(&["exiled", "with", "this", "has", "same"]) {
             return Ok(StaticCond::ExiledWithSameKeyword);
+        }
+        if self.eat_words(&["delve", "exiled", "creature", "has", "same"]) {
+            return Ok(StaticCond::DelveExiledSameKeyword);
+        }
+        if self.eat_words(&["graveyard", "creature", "has", "same"]) {
+            return Ok(StaticCond::GraveyardCreatureSameKeyword);
         }
         if self.eat_words(&["cards", "exiled", "with", "this"]) {
             return Ok(StaticCond::ExiledWithAny);
@@ -12623,6 +12657,9 @@ impl P {
         if self.eat_words(&["for", "as", "long", "as", "this", "remains"]) {
             return Some(Lasting::SourceOnBattlefield);
         }
+        if self.eat_words(&["until", "this", "leaves"]) {
+            return Some(Lasting::UntilSourceLeaves);
+        }
         if self.eat_words(&["for", "as", "long", "as", "it", "remains", "tapped"]) {
             return Some(Lasting::WhileTapped);
         }
@@ -13253,6 +13290,14 @@ impl P {
         // "If you do, the creature gets +2/+2 until end of turn." (Slab
         // Hammer): the triggering object.
         if self.in_trigger && !self.in_delayed && self.at_words(&["the", "creature", "gets"]) {
+            return true;
+        }
+        // "Those lands become 4/4 Elemental creatures with trample."
+        // (Nissa, Worldwaker): the lands this resolution put onto the
+        // battlefield.
+        if self.at_words(&["those", "lands", "become"])
+            || self.at_words(&["those", "lands", "becomes"])
+        {
             return true;
         }
         if self.at_words(&["those", "targets"])
@@ -19256,6 +19301,22 @@ impl P {
                 self.pos += 2;
                 Ok(Effect::TargetUncounterable(subject))
             }
+            // `creatures you control can't be targets of blue or black
+            // spells this turn` (Autumn's Veil).
+            "can't"
+                if subject == Recipient::EachCreatureYouControl
+                    && self.at_words(&["be", "targets", "of"]) =>
+            {
+                self.pos += 3;
+                let colors = self.color_list_or()?;
+                self.expect_words(&["spells", "this", "turn"])?;
+                Ok(Effect::PlayerRule {
+                    who: Recipient::You,
+                    kind: antikythera_core::card::PlayerRuleKind::CreaturesUntargetableBySpells(
+                        colors,
+                    ),
+                })
+            }
             // "If you do, you can't cast additional spells this turn."
             // (Conduit of Worlds).
             "can't"
@@ -20115,7 +20176,7 @@ impl P {
     }
 
     fn keyword_ahead(&self) -> bool {
-        KEYWORDS.iter().any(|(ws, _)| self.at_words(ws))
+        KEYWORDS.iter().any(|(ws, _)| self.at_words(ws)) || self.family_marker_ahead()
     }
 
     /// `, except it has haste` / `with exceptions`: the card's `except`
@@ -25362,6 +25423,30 @@ impl P {
                     less: Num::N(0),
                     affinity,
                     next: true,
+                })
+            }
+            // `spells you control can't be countered by blue or black
+            // spells this turn` (Autumn's Veil).
+            "spells" if self.at_words(&["you", "control", "can't", "be", "countered", "by"]) => {
+                self.pos += 6;
+                let colors = self.color_list_or()?;
+                self.expect_words(&["spells", "this", "turn"])?;
+                Ok(Effect::PlayerRule {
+                    who: Recipient::You,
+                    kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterableBy(colors),
+                })
+            }
+            // `creatures you control can't be targets of blue or black
+            // spells this turn` (Autumn's Veil).
+            "creatures" if self.at_words(&["you", "control", "can't", "be", "targets", "of"]) => {
+                self.pos += 6;
+                let colors = self.color_list_or()?;
+                self.expect_words(&["spells", "this", "turn"])?;
+                Ok(Effect::PlayerRule {
+                    who: Recipient::You,
+                    kind: antikythera_core::card::PlayerRuleKind::CreaturesUntargetableBySpells(
+                        colors,
+                    ),
                 })
             }
             // `spells you control can't be countered this turn` (Veil of
@@ -34488,6 +34573,17 @@ impl P {
                     f.status.on = Some(antikythera_core::card::OnHost::CreatureYouControl);
                     self.pos += 4;
                 }
+                // `were attached to target 1`: "that were attached to it".
+                "were"
+                    if self.at_words(&["were", "attached", "to", "target"])
+                        && f.attached_to.is_none() =>
+                {
+                    self.pos += 3;
+                    let Recipient::Target(n) = self.recipient()? else {
+                        return self.fail("expected a target after `were attached to`");
+                    };
+                    f.attached_to = Some(AttachedRef::WereTarget(n));
+                }
                 "attached" if self.at_words(&["attached", "to"]) && f.attached_to.is_none() => {
                     self.pos += 2;
                     f.attached_to = Some(if self.eat_word("this") {
@@ -40754,6 +40850,10 @@ impl P {
                 self.expect_words(&["off", "battlefield"])?;
                 Ok(Mod::OffBattlefieldToo)
             }
+            "only" => {
+                self.expect_words(&["in", "your", "graveyard"])?;
+                Ok(Mod::GraveyardOnly)
+            }
             "isnt" if self.eat_word("legendary") => Ok(Mod::NotLegendary),
             "isnt" => {
                 let mut types = Vec::new();
@@ -40818,6 +40918,7 @@ impl P {
                     "chosen" if !set && self.eat_word("type") => {
                         Ok(Mod::AddChosenType { creature: false })
                     }
+                    "chosen" if set && self.eat_word("type") => Ok(Mod::SetChosenType),
                     "chosen" if !set && self.eat_words(&["creature", "type"]) => {
                         Ok(Mod::AddChosenType { creature: true })
                     }
@@ -40954,6 +41055,22 @@ impl P {
         if self.at_word("and") && self.word_at(1).as_deref().and_then(color).is_some() {
             self.pos += 1;
         }
+    }
+
+    /// `blue or black`: the colors of "blue or black spells".
+    fn color_list_or(&mut self) -> R<antikythera_core::mana::ColorSet> {
+        let mut out = Vec::new();
+        while let Some(c) = self.word_at(0).as_deref().and_then(color) {
+            out.push(c);
+            self.pos += 1;
+            if !self.eat_word("or") {
+                break;
+            }
+        }
+        if out.is_empty() {
+            return self.unexpected("a color");
+        }
+        Ok(antikythera_core::mana::ColorSet::of(out))
     }
 
     fn color_list(&mut self) -> R<Vec<Color>> {

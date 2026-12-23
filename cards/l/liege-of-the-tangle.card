@@ -1,0 +1,8 @@
+card "Liege of the Tangle" {
+  oracle_id a85b845c-a196-43db-b740-6ce191345097
+  cost {6}{G}{G}
+  type Creature — Elemental
+  pt 8/8
+  keywords trample
+  triggered whenever this deals combat damage to a player: you may choose any number of target land you control; put 1 awakening counter on those targets; those targets becomes 8/8 green Elemental creature for as long as it has awakening counter
+}

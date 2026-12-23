@@ -114,7 +114,9 @@ impl GameState {
         // into a graveyard and then draw ("Discard your hand, then draw
         // two cards", Dangerous Wager with Shenanigans in hand), and the
         // draw then asks (CR 702.52a) with no action in between.
-        if self.pool.get(def).dredge > 0 {
+        // "Land cards in your graveyard have dredge 2." (The Necrobloom):
+        // counted the same way.
+        if self.pool.get(def).dredge > 0 || self.pool.get(def).land_dredge > 0 {
             self.dredge_cards += 1;
         }
         if self.pool.get(def).pick_cost {
@@ -1537,13 +1539,63 @@ impl GameState {
         shared.is_none_or(|s| !s.is_empty())
     }
 
-    /// The keywords of the cards `source` exiled, as printed (CR 607.2a;
-    /// Urborg Scavengers: "as long as a card exiled with it has flying").
-    pub(crate) fn exiled_with_keywords(&self, source: ObjId) -> crate::card::KeywordSet {
-        self.exiled_with(source)
-            .fold(crate::card::KeywordSet::default(), |k, id| {
-                k.union(self.base_characteristics(&self.objects[id]).keywords)
-            })
+    /// The keywords of a "The same is true for ..." list `set` that the
+    /// cards `ids` have as printed (with `creature`, only creature cards),
+    /// and their landwalk, protection and "hexproof from" abilities the
+    /// list's families take in (`KeywordSet::families`; Death-Mask
+    /// Duplicant: "gains all landwalk and protection abilities of the
+    /// imprinted creature cards").
+    pub(crate) fn shared_keywords(
+        &self,
+        set: crate::card::KeywordSet,
+        ids: impl Iterator<Item = ObjId>,
+        creature: bool,
+    ) -> (
+        crate::card::KeywordSet,
+        smallvec::SmallVec<[crate::card::AbilityId; 4]>,
+    ) {
+        self.shared_keywords_of(
+            set,
+            ids.map(|id| self.base_characteristics(&self.objects[id]))
+                .filter(|c| !creature || c.types.contains(crate::card::CardType::Creature)),
+        )
+    }
+
+    /// `shared_keywords` from the characteristics of the holders.
+    pub(crate) fn shared_keywords_of(
+        &self,
+        set: crate::card::KeywordSet,
+        holders: impl Iterator<Item = crate::state::Characteristics>,
+    ) -> (
+        crate::card::KeywordSet,
+        smallvec::SmallVec<[crate::card::AbilityId; 4]>,
+    ) {
+        use crate::card::{AbilityDef, Keyword, KeywordSet};
+        let want = set.families();
+        let markers = KeywordSet::NONE
+            .with(Keyword::LandwalkFilter)
+            .with(Keyword::ProtectionFromFilter)
+            .with(Keyword::HexproofFromFilter);
+        let mut had = KeywordSet::NONE;
+        let mut abilities = smallvec::SmallVec::new();
+        for c in holders {
+            had = had.union(c.keywords);
+            if !c.keywords.intersects(want.intersection(markers)) {
+                continue;
+            }
+            for a in &c.abilities {
+                let keep = match self.pool.ability(*a) {
+                    AbilityDef::Landwalk(_) => want.contains(Keyword::LandwalkFilter),
+                    AbilityDef::Protection(_) => want.contains(Keyword::ProtectionFromFilter),
+                    AbilityDef::HexproofFrom(_) => want.contains(Keyword::HexproofFromFilter),
+                    _ => false,
+                };
+                if keep && !abilities.contains(a) {
+                    abilities.push(*a);
+                }
+            }
+        }
+        (want.intersection(had).difference(markers), abilities)
     }
 
     /// The card types of the cards `source` exiled (CR 607.2a; a card
@@ -2431,10 +2483,30 @@ impl GameState {
     fn dredge(&mut self, p: PlayerId) -> bool {
         use crate::decision::{Choice, DecisionKind};
         let library = self.player(p).library.len();
+        // "Land cards in your graveyard have dredge 2." (The Necrobloom):
+        // the greatest such N among `p`'s permanents.
+        let land = self
+            .permanents_of(p)
+            .map(|id| self.pool.get(self.objects[id].def).land_dredge)
+            .max()
+            .unwrap_or(0);
+        let dredge_of = |s: &Self, id: ObjId| {
+            let o = &s.objects[id];
+            let n = s.pool.get(o.def).dredge;
+            if land > 0
+                && s.base_characteristics(o)
+                    .types
+                    .contains(crate::card::CardType::Land)
+            {
+                n.max(land)
+            } else {
+                n
+            }
+        };
         let mut options = vec![Choice::Done];
         for id in &self.player(p).graveyard {
             let o = &self.objects[*id];
-            let n = self.pool.get(o.def).dredge;
+            let n = dredge_of(self, *id);
             if n > 0 && usize::from(n) <= library {
                 options.push(Choice::Discard {
                     card: *id,
@@ -2446,10 +2518,10 @@ impl GameState {
             return false;
         }
         let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
-        let Choice::Discard { card, def } = options[k] else {
+        let Choice::Discard { card, .. } = options[k] else {
             return false;
         };
-        self.mill(p, u32::from(self.pool.get(def).dredge));
+        self.mill(p, u32::from(dredge_of(self, card)));
         if self
             .objects
             .get(card)

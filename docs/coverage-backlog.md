@@ -812,60 +812,56 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Cards in graveyards losing abilities.** [1] "Cards in graveyards lose all
   abilities" needs a layer-6 effect on graveyard cards; characteristics are
   derived for the battlefield only. Cards: Yixlid Jailer.
-- **Variable power and toughness forms.** [13] Power and toughness from an
+- **Variable power and toughness forms.** [12] Power and toughness from an
   exiled, revealed or linked card (the last exiled creature's power, toughness
   and types; a card exiled as the permanent enters; twice a revealed card's);
   "+X/+Y" or a create or becomes with two different amounts; "becomes an X/X"
   with a count; base toughness alone; base power and toughness from another
   creature. Cards: Soul Separator; Aspect of Wolf; Veiled Sentry; Obuun, Mul
   Daya Ancestor; Testament of Faith; Karn, Silver Golem; Wall of Tombstones;
-  Sentinel; Halfdane; Woodcaller Automaton (two amounts); Duplicant (last
-  exiled creature's power, toughness and types); Living Lore (as-enters exile,
+  Sentinel; Halfdane; Duplicant (last
+  exiled creature's power, toughness and types; the layers read an exiled
+  card's characteristic-defining power and toughness as printed inside a
+  pass, `GameState::cda_off_battlefield`, so an exiled Tarmogoyf would give
+  0/1); Living Lore (as-enters exile,
   mana value sets power and toughness); Amplifire (twice a revealed card's).
-- **Conditions on colors, names and types on the battlefield.** [9] A
+- **Conditions on colors, names and types on the battlefield.** [7] A
   permanent of each color; the most common color; same name; six card types;
   all colors; {W}{U} spent. Cards: Spirit of Resistance; Tsabo's Assassin;
-  Sulam Djinn; Winnow; Brothers Yamazaki; Sceptre of Eternal Glory; Happily
-  Ever After; Jenson Carthalion, Druid Exile; Mythos of Vadrok (parses as
-  `... if spent {W}{U}, until your next turn, those targets can't attack or
-  block and those targets gains can't activate`; the render still needs
-  "those permanents" for creature-or-planeswalker targets and "their
-  activated abilities" for the repeated subject).
+  Sulam Djinn; Winnow; Sceptre of Eternal Glory; Happily
+  Ever After; Jenson Carthalion, Druid Exile.
 - **Text-changing effects.** [8] Changing color words or basic land types in
   an object's text. Cards: Spectral Shift; Crystal Spray; Magical Hack; Alter
   Reality; Glamerdye; Mind Bend; Swirl the Mists; Trait Doctoring.
-- **Conditions on attachments.** [4] Conditions that read what is or was
+- **Conditions on attachments.** [3] Conditions that read what is or was
   attached to an object: Auras attached (`if it was enchanted or equipped`
-  exists now). Cards: Face of Divinity; Kitsune Mystic; Murderous Spoils; Timber Paladin.
-- **Statics and grants for cards in graveyards.** [6] Abilities removed from
+  exists now). Cards: Face of Divinity; Kitsune Mystic; Timber Paladin.
+- **Statics and grants for cards in graveyards.** [4] Abilities removed from
   or granted to cards in graveyards, characteristics read from them, and
-  "enchant card in a graveyard". Cards: Yixlid Jailer; Embalmer's Tools; Ashes
-  of the Fallen; Cairn Wanderer; Maestros Ascendancy; Spellweaver Volute
-  (enchant card in a graveyard).
+  "enchant card in a graveyard" (a type added in your graveyard only exists:
+  `only in your graveyard`). Cards: Yixlid Jailer; Embalmer's Tools;
+  Maestros Ascendancy; Spellweaver Volute (enchant card in a graveyard).
 - **Licids.** [6] "Becomes an Aura enchantment ... You may pay {X} to end this
   effect". Cards: Transmogrifying Licid; Nurturing Licid; Calming Licid;
   Convulsing Licid; Tempting Licid; Gliding Licid.
-- **Statics and protection keyed to a chosen name, type or player.** [3]
-  Includes lands with the chosen name losing all land types and abilities, and
-  creatures and creature cards in every zone that "are the chosen type",
-  replacing their creature types. A player's protection from the chosen card
+- **Statics and protection keyed to a chosen name, type or player.** [2]
+  Includes lands with the chosen name losing all land types and abilities.
+  "Are the chosen type" in every zone exists (`set chosen type, same off
+  battlefield`). A player's protection from the chosen card
   name or card type exists (`PlayerStaticKind::ProtectionFromChosen`), and a
   permanent's from the chosen color, parity or card type. Cards: Alpine Moon
-  (lands of the chosen name lose land types and abilities); Booby Trap;
-  Conspiracy ("are the chosen type" in every zone).
+  (lands of the chosen name lose land types and abilities); Booby Trap.
 - **Animated lands: "that's still a land" against "It's still a land." and
-  plural lands.** [5] *(wording)* Cards: Nissa, Worldwaker; Living Lands;
+  plural lands.** [4] *(wording)* Cards: Living Lands;
   Nature's Revolt; Ambush Commander; Life // Death.
-- **Becomes effects with characteristics the language lacks.** [4] One variant
+- **Becomes effects with characteristics the language lacks.** [2] One variant
   per card. Cards: Vraska, Kitesail Larcenist ("becomes a Treasure artifact
-  and loses all other card types and abilities"); Emergent Sequence (a land
-  becoming a two-color land creature); Dancing Sword ("ward" inside a becomes
-  and "isn't an Equipment"); Mercurial Transformation ("becomes your choice of" two forms on a target).
+  and loses all other card types and abilities"); Dancing Sword ("ward" inside a becomes
+  and "isn't an Equipment").
 - **"For as long as" durations tied to a counter, an attachment or another
-  state.** [4] "For as long as it has a flood counter on it", "for as long as
+  state.** [3] "For as long as it has a flood counter on it", "for as long as
   this Equipment remains attached to it", "for as long as this remains
-  tapped", "for as long as you control this Saga". Cards: Liege of the Tangle
-  (lands 8/8 for as long as they have an awakening counter); Arbiter of the
+  tapped", "for as long as you control this Saga". Cards: Arbiter of the
   Ideal (an enchantment in addition for as long as it has the counter); Giant
   Oyster (remains tapped); Jin-Gitaxias // The Great Synthesis (control this
   Saga, with free casts from hand).
@@ -875,26 +871,10 @@ open faults are in `KNOWN-ISSUES.md`.
 - **"This combat" durations and one duration per clause.** [1] An effect that
   lasts for this combat, and a sentence whose clauses each carry their own
   duration. Cards: Sizzling Soloist.
-- **Spells that can't be countered this turn.** [1] "Can't be countered by
-  blue or black spells this turn" and a turn-long "can't be the target of"
-  spells of given colors. Both are new turn-long player rules beside
-  `PlayerRuleKind::CreatureSpellsUncounterable` (Domri, Anarch of Bolas):
-  the counter check would read the countering spell's colors, the target
-  check the targeting spell's. Cards: Autumn's Veil (can't be countered by
-  and can't be the target of colored spells).
-- **Having the keywords of the cards exiled with this.** [3] The permanent has
-  the keywords of the cards exiled with it, including families such as
-  landwalk and protection. Cards: Death-Mask Duplicant; Eater of Virtue;
-  Soulflayer.
 - **Conditional or new-count characteristic-defining power and toughness.**
-  [3] "As long as this isn't attacking" switching the count a
-  characteristic-defining ability uses, and new counts such as loyalty
-  counters. Cards: Gaea's Liege (combat condition); Gutter Grime; Spark
-  Rupture (count of loyalty counters).
-- **Lands an effect put down or targeted becoming creatures.** [3] The lands
-  an effect just searched for, put onto the battlefield or targeted become
-  creatures, by back-reference. Cards: Nissa, Worldwaker; Liege of the Tangle;
-  Hunting Wilds.
+  [2] New counts such as loyalty counters ("as long as attacking" switching
+  the count exists). Cards: Gutter Grime; Spark Rupture (count of loyalty
+  counters).
 - **Statics that work only from the graveyard.** [2] Cards: Riftstone Portal;
   Brawn.
 - **Granted abilities that name the Aura or Equipment.** [2] An ability
@@ -911,8 +891,6 @@ open faults are in `KNOWN-ISSUES.md`.
   +1 needs "each opponent exiles a card from their hand or a permanent they
   control" (each chooses in turn order, then all are exiled). Cards: Nicol
   Bolas, Dragon-God; Kasmina, Enigma Sage.
-- **`same has for` with landwalk and protection families or a graveyard
-  condition.** [2] Cards: Concerted Effort; Bleeding Effect.
 - **Gaining other cards' activated abilities.** [2] Static grants of the
   activated abilities of opponents' permanents, of creature cards exiled with
   a permanent, or of another card. Cards: Havengul Lich; Quicksilver
@@ -921,10 +899,6 @@ open faults are in `KNOWN-ISSUES.md`.
   of every creature they control. Cards: Twist Allegiance.
 - **A turn tally of a named creature having attacked.** [1] A condition on
   whether the enchanted creature attacked this turn. Cards: Insubordination.
-- **"Seven or more lands with different names", with dredge granted to
-  lands.** [1] A differently-named land count as a condition, and land cards
-  in the graveyard having dredge (the dredge grant may be a wording gap only).
-  Cards: The Necrobloom.
 - **A dynamic cast ban by the triggering spell's mana value.** [1] Spells with
   the same mana value as the triggering spell can't be cast. Cards: Inventive
   Iteration.
@@ -933,15 +907,8 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A chosen color added to objects in every zone.** [1] All cards that aren't
   on the battlefield, spells and permanents are the chosen color in addition
   to their other colors. Cards: Painter's Servant.
-- **Keywords granted in one clause by color.** [1] One pump clause grants
-  different keywords to creatures by their color. Cards: Aurelia, Exemplar of
-  Justice.
 - **A count of one object's base power.** [1] Cards: Curie, Emergent
   Intelligence.
-- **"Becomes an X/X ... where X is" for a variable-size animation.** [1]
-  *(wording)* The renderer writes "with base power and toughness each equal to
-  X" where Oracle says "becomes an X/X ... where X is". Cards: Woodcaller
-  Automaton.
 - **The greatest mana value among all creatures.** [1] A static keyed to each
   creature that has the greatest mana value on the battlefield; "with the
   greatest mana value" in the static's subject may be a wording gap only.
@@ -1061,11 +1028,11 @@ open faults are in `KNOWN-ISSUES.md`.
   Gollum, Scheming Guide; Timesifter; Nashi, Moon Sage's Scion (digging and
   using another player's library); Knowledge Exploitation; Denying Wind;
   Grinning Totem; Jester's Mask; Ransack; Ashnod's Cylix.
-- **Digs, reveals and impulses.** [8] *(wording)* Cards whose dig, reveal or
+- **Digs, reveals and impulses.** [7] *(wording)* Cards whose dig, reveal or
   impulse text renders differently from Oracle. Cards: Mirror-Mad Phantasm;
   Nashi, Moon Sage's Scion; Spell Queller (its owner casting
   the exiled card); Quintorius, Loremaster; Kamahl's Druidic Vow; Elspeth
-  Resplendent; Emergent Sequence; Goblin Charbelcher.
+  Resplendent; Goblin Charbelcher.
 - **A dig or search taking one card per kind, cards under several filters, or
   sending the found cards to several destinations.** [13] One card of each
   kind found, several differently-filtered cards (including cards "with
@@ -1713,13 +1680,10 @@ open faults are in `KNOWN-ISSUES.md`.
   gates);
   Veil of Summer ("hexproof from blue and from black" for you); Emrakul, the
   World Anew (cast this turn).
-- **Keyword lists shared or inherited from other objects.** [7] "The same is
-  true for" lists that include landwalk, protection or a condition, shared
-  from one set of objects to another; keywords inherited from exiled or
-  graveyard cards; keywords shared among creatures. Cards: Concerted Effort
-  (shared among creatures); Cairn Wanderer; Death-Mask Duplicant; Eater of
-  Virtue; Soulflayer; Bleeding Effect; Altar of the Wretched // Wretched
-  Bonemass.
+- **Keyword lists shared or inherited from other objects.** [1] "The same is
+  true for" lists shared from one set of objects to another (landwalk and
+  protection families exist: `has landwalk`, `has protection`). Cards: Altar
+  of the Wretched // Wretched Bonemass.
 - **Keywords printed in quotes.** [7] *(wording)* Myriad, dethrone, fabricate,
   afterlife, renown and annihilator, when granted or in an `except` block,
   print as quoted abilities. Cards: Muddle, the Ever-Changing; Auton Soldier;
@@ -1956,11 +1920,11 @@ open faults are in `KNOWN-ISSUES.md`.
   way, ... the sacrificed creature's toughness"; a mass return can't put a
   finality counter "on it" for each card and has no following "Those
   creatures are Vampires in addition").
-- **Aura and Equipment attachments.** [9] Attaching, moving and reattaching
+- **Aura and Equipment attachments.** [8] Attaching, moving and reattaching
   Auras and Equipment in shapes the language lacks, and filters on Auras by
   what they are attached to. Cards: Bronzehide Lion; Daybreak Coronet; Glamer Spinners (all Auras on a permanent
   moved to another with the same controller); Simic Guildmage; Nettlevine
-  Blight; Umbra Mystic; Murderous Spoils; Miracle Worker (an Aura attached to
+  Blight; Umbra Mystic; Miracle Worker (an Aura attached to
   a creature you control).
 - **Conditions the language lacks, one per card.** [7] Also named without a
   card: a condition on X ("if X is 10 or more"). Cards: Monument to Perfection
@@ -1979,10 +1943,9 @@ open faults are in `KNOWN-ISSUES.md`.
   Dreadhorde (the total mana value of a group of permanent targets and a
   group of graveyard-card targets, the life lost before the return); Builder's
   Bane (each player's own artifacts destroyed this way).
-- **"That spell's controller" and other recipients.** [5] *(wording)* The
+- **"That spell's controller" and other recipients.** [4] *(wording)* The
   recipient of an effect is not printed as Oracle names it. Cards: Bonecrusher
-  Giant // Stomp;
-  Nissa, Worldwaker (searched lands); Winds of Abandon (the overload batch).
+  Giant // Stomp; Winds of Abandon (the overload batch).
 - **A later reference to the group an effect just handled.** [4] A follow-up
   effect on, or damage dealt by, the objects an earlier part of the effect
   affected. Cards: Fangs of Kalonia (the group affected this way under
@@ -2034,7 +1997,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Wording families and the rest
 
-- **One-off wordings.** [17]
+- **One-off wordings.** [14]
   *(wording)* Each card needs its own renderer rule
   or a form that prints the Oracle text. Cards: Aurelia's Fury; Banish into Fable (no "When you cast this
   spell from your hand" trigger, and "copy it if ..., then copy it if ...
@@ -2042,8 +2005,7 @@ open faults are in `KNOWN-ISSUES.md`.
   sentences); Blood on the Snow; Curse of Leeches // Leeching Lurker; Defiant
   Vanguard; Endbringer's Revel ("Any player may activate this ability but only
   as a sorcery"); Forsworn Paladin (mana spent to activate);
-  Liege of the Tangle;
-  Mythos of Snapdax; Mythos of Vadrok;
+  Mythos of Snapdax;
   Ratonhnhaké꞉ton; Roar of Jukai (a splice cost paid by an
   opponent); Sensei Golden-Tail ("That creature gains bushido
   1 and becomes a Samurai in addition to its other creature types": `gains

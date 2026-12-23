@@ -1,0 +1,6 @@
+card "Mercurial Transformation" {
+  oracle_id c7efe6c6-3da1-47a6-a8ad-30c36502a7ab
+  cost {1}{U}
+  type Sorcery — Lesson
+  spell: until end of turn, target nonland permanent loses all abilities and becomes blue Frog creature base 1/1 or target 1 loses all abilities and becomes blue Octopus creature base 4/4
+}

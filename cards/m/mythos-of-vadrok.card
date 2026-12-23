@@ -1,0 +1,6 @@
+card "Mythos of Vadrok" {
+  oracle_id 0b72fdeb-80b2-4691-93b9-8df5307b4641
+  cost {2}{R}{R}
+  type Sorcery
+  spell: deal 5 damage divided among any number of target creature or planeswalker; if spent {W}{U}, until your next turn, those targets gains can't attack, can't block, can't activate
+}

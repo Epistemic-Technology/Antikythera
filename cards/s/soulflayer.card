@@ -1,0 +1,8 @@
+card "Soulflayer" {
+  oracle_id d45cf9b1-d916-48bf-8b99-60cd09230a4b
+  cost {4}{B}{B}
+  type Creature — Demon
+  pt 4/4
+  keywords delve
+  static as long as delve exiled creature has same, this: has flying, has first strike, has double strike, has deathtouch, has haste, has hexproof, has indestructible, has lifelink, has reach, has trample, has vigilance
+}

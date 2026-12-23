@@ -1,0 +1,7 @@
+card "Conspiracy" {
+  oracle_id 775d284d-0884-4ae3-a1b5-2b2a50a895b4
+  cost {3}{B}{B}
+  type Enchantment
+  as this enters choose creature type
+  static plural creature you control: set chosen type, same off battlefield
+}

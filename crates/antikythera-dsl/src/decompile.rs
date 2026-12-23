@@ -2318,7 +2318,8 @@ impl Decompiler<'_> {
             },
             CoreEffect::RemoveFromCombat { what } => Effect::RemoveFromCombat { what: r(*what) },
             CoreEffect::BecomeBlocked { what } => Effect::BecomeBlocked { what: r(*what) },
-            CoreEffect::Grant { keywords: k, to } => Effect::Grant {
+            // Approximately: the grant without its condition on holders.
+            CoreEffect::Grant { keywords: k, to } | CoreEffect::GrantShared { keywords: k, to, .. } => Effect::Grant {
                 keywords: keywords(*k),
                 to: r(*to),
                 each: false,
@@ -5131,6 +5132,7 @@ impl Decompiler<'_> {
             Modification::SetLandType(c) => Mod::SetLandType(*c),
             Modification::ChosenLandType => Mod::ChosenLandType,
             Modification::AddChosenType => Mod::AddChosenType { creature: false },
+            Modification::SetChosenCreatureType => Mod::SetChosenType,
             Modification::AddSubtype(s) => Mod::AddSubtype(self.pool.subtype_name(*s).to_string()),
             Modification::AddSupertype(s) => Mod::AddSupertype(*s),
             Modification::SetName(n) => Mod::SetName(self.pool.name_text(*n).to_string()),
@@ -5147,15 +5149,17 @@ impl Decompiler<'_> {
             Modification::ProtectionFromChosenType(_) => Mod::ProtectionFromChosenType,
             Modification::ProtectionFromExiledTypes(_) => Mod::ProtectionFromExiledTypes,
             Modification::ProtectionFromColorsYouControl => Mod::ProtectionFromColorsYouControl,
-            Modification::AddKeywords(k) | Modification::ExiledKeywords(k) => {
-                Mod::AddKeywords(keywords(*k))
-            }
+            Modification::AddKeywords(k)
+            | Modification::ExiledKeywords(k)
+            | Modification::ExiledCreatureKeywords(k)
+            | Modification::GraveyardCreatureKeywords(k) => Mod::AddKeywords(keywords(*k)),
             Modification::RemoveKeywords(k) => Mod::LosesKeywords(keywords(*k)),
             Modification::CantHaveKeywords(k) => Mod::CantHaveKeywords(keywords(*k)),
             Modification::RemoveAllAbilities => Mod::RemoveAllAbilities,
             Modification::RemoveAllButManaAbilities => Mod::RemoveAllButManaAbilities,
             Modification::AllCreatureTypes => Mod::AllCreatureTypes { every: true },
             Modification::OffBattlefieldToo => Mod::OffBattlefieldToo,
+            Modification::GraveyardOnly => Mod::GraveyardOnly,
             Modification::NoCreatureTypes => Mod::NoCreatureTypes,
             Modification::NoLandTypes => Mod::NoLandTypes,
             Modification::SetTypes(t) => Mod::SetTypes(types(*t)),

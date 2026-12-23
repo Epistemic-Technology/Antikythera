@@ -17478,6 +17478,29 @@ impl GameState {
     /// CR 701.5: a countered spell goes to its owner's graveyard, or where
     /// the effect says ("exile it instead", "put it on top of its owner's
     /// library instead"); flashback's exile still wins (CR 702.34a).
+    /// Whether `controller` has "Spells you control can't be countered by
+    /// blue or black spells this turn" (`PlayerRuleKind::
+    /// SpellsUncounterableBy`) and the spell resolving now, the one
+    /// countering, is of one of those colors.
+    fn countered_by_banned_colors(&self, controller: PlayerId) -> bool {
+        self.player_rules.iter().any(|r| {
+            let crate::card::PlayerRuleKind::SpellsUncounterableBy(colors) = r.kind else {
+                return false;
+            };
+            r.player == controller
+                && self
+                    .stack
+                    .last()
+                    .and_then(|s| self.objects.get(*s).map(|o| (*s, o)))
+                    .is_some_and(|(s, o)| {
+                        o.kind != ObjKind::Ability
+                            && self
+                                .characteristics(s)
+                                .is_some_and(|c| c.colors.intersects(colors))
+                    })
+        })
+    }
+
     pub(super) fn counter_spell(
         &mut self,
         id: ObjId,
@@ -17527,7 +17550,11 @@ impl GameState {
                         crate::card::PlayerRuleKind::CreatureSpellsUncounterable,
                     ) && self
                         .characteristics(id)
-                        .is_some_and(|c| c.types.contains(crate::card::CardType::Creature))))
+                        .is_some_and(|c| c.types.contains(crate::card::CardType::Creature))
+                    // "Spells you control can't be countered by blue or
+                    // black spells this turn" (Autumn's Veil): the
+                    // resolving spell's colors.
+                    || self.countered_by_banned_colors(controller)))
         {
             return;
         }
@@ -23100,7 +23127,9 @@ impl GameState {
         }
         let d = match l {
             crate::card::Lasting::YourNextTurn => Duration::UntilYourNextTurn(ctx.controller),
-            crate::card::Lasting::SourceOnBattlefield => Duration::WhileOnBattlefield(ctx.source),
+            crate::card::Lasting::SourceOnBattlefield | crate::card::Lasting::UntilSourceLeaves => {
+                Duration::WhileOnBattlefield(ctx.source)
+            }
             crate::card::Lasting::WhileTapped => Duration::WhileTapped(id),
             crate::card::Lasting::YouControlSource => {
                 Duration::WhileControlled(ctx.source, ctx.controller)
@@ -23256,7 +23285,11 @@ impl GameState {
                 .is_some_and(|o| o.zone == Zone::Battlefield)
         };
         match lasting {
-            crate::card::Lasting::SourceOnBattlefield if !source_ok() => return,
+            crate::card::Lasting::SourceOnBattlefield | crate::card::Lasting::UntilSourceLeaves
+                if !source_ok() =>
+            {
+                return;
+            }
             // CR 611.2b: untapped already, the duration has ended.
             crate::card::Lasting::SourceTapped
                 if !source_ok() || !self.objects[ctx.source].tapped =>
@@ -26259,6 +26292,42 @@ impl GameState {
                             false,
                             None,
                         ));
+                    }
+                }
+            }
+            Effect::GrantShared {
+                keywords,
+                holders,
+                graveyard,
+                to,
+            } => {
+                let you = ctx.controller;
+                let chars: Vec<crate::state::Characteristics> = if *graveyard {
+                    self.player(you)
+                        .graveyard
+                        .iter()
+                        .filter_map(|id| {
+                            let c = self.base_characteristics(&self.objects[*id]);
+                            holders.matches(*id, you, &c, None, Some(you)).then_some(c)
+                        })
+                        .collect()
+                } else {
+                    self.permanents_of(you)
+                        .filter_map(|id| {
+                            self.characteristics(id).filter(|c| {
+                                holders.matches(id, you, c, Some(ctx.source), Some(you))
+                                    && self.status_ok(holders, id)
+                            })
+                        })
+                        .collect()
+                };
+                let (ks, abilities) = self.shared_keywords_of(*keywords, chars.into_iter());
+                for t in self.recipients(ctx, *to) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        let mut parts: SmallVec<[Modification; 2]> =
+                            smallvec::smallvec![Modification::AddKeywords(ks)];
+                        parts.extend(abilities.iter().map(|a| Modification::AddAbility(*a)));
+                        self.effect_until_end_of_turn(ctx, id, parts);
                     }
                 }
             }

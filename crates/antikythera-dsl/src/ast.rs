@@ -2985,6 +2985,10 @@ pub enum AttachedRef {
     Target(usize),
     /// `attached to that target 1`: "attached to that creature".
     ThatTarget(usize),
+    /// `were attached to target 1`: "that were attached to it", after an
+    /// effect that moved the target (Murderous Spoils: the Equipment stay
+    /// attached until state-based actions, CR 704.5n).
+    WereTarget(usize),
     /// `attached to that creature`: the triggering object.
     TriggeringObject,
     /// `attached to you`: the controller, a player ("all Curses attached
@@ -6547,6 +6551,16 @@ pub enum StaticCond {
     /// exiled with the source has that keyword
     /// (`StaticCondition::ExiledWithKeyword`).
     ExiledWithSameKeyword,
+    /// `delve exiled creature has same`: "If a creature card with flying
+    /// was exiled with this creature's delve ability, this creature has
+    /// flying. The same is true for ..." (Soulflayer;
+    /// `Modification::ExiledCreatureKeywords`).
+    DelveExiledSameKeyword,
+    /// `graveyard creature has same`: "As long as a creature card with
+    /// flying is in a graveyard, this creature has flying. The same is
+    /// true for ..." (Cairn Wanderer;
+    /// `Modification::GraveyardCreatureKeywords`).
+    GraveyardCreatureSameKeyword,
     /// `you are monarch`: "you're the monarch" (CR 725).
     Monarch,
     /// `completed dungeon`: "you've completed a dungeon" (CR 309.7).
@@ -8503,6 +8517,9 @@ pub enum Mod {
     AddChosenType {
         creature: bool,
     },
+    /// `set chosen type`: "are the chosen type" (Conspiracy): the chosen
+    /// creature type replaces the others.
+    SetChosenType,
     /// `add supertype snow`: "is snow" (CR 205.4).
     AddSupertype(Supertype),
     /// `named "Legitimate Businessperson"`: "... named Legitimate
@@ -8549,6 +8566,10 @@ pub enum Mod {
     /// type parts also apply off the battlefield
     /// (`Modification::OffBattlefieldToo`).
     OffBattlefieldToo,
+    /// `only in your graveyard`, last: "Each creature card in your
+    /// graveyard has the chosen creature type in addition to its other
+    /// types." (Ashes of the Fallen; `Modification::GraveyardOnly`).
+    GraveyardOnly,
     /// `loses all creature types` (layer 4).
     NoCreatureTypes,
     /// `loses all land types` (layer 4, CR 205.3i).

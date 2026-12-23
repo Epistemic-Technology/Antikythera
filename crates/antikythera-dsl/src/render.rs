@@ -785,6 +785,12 @@ fn keyword_line(card: &Card, k: Keyword) -> String {
             it_subj(card)
         );
     }
+    if k == Keyword::LegendPair {
+        let name = short_name(card);
+        return format!(
+            "If there are exactly two permanents named {name} on the battlefield, the \"legend rule\" doesn't apply to them."
+        );
+    }
     if is_restriction(k) {
         format!("{} {}.", capitalize(&this_ref(card)), keyword_name(k))
     } else {
@@ -3919,7 +3925,16 @@ impl<'a> Ctx<'a> {
                 "each creature card exiled this way".to_string()
             }
             Recipient::SameExiledCards | Recipient::ExiledCards => "the exiled cards".to_string(),
-            Recipient::ThoseTargets(a, n) => format!("those {}", self.group_noun(a, n)),
+            Recipient::ThoseTargets(a, n) => {
+                let noun = self.group_noun(a, n);
+                // "until your next turn, those permanents can't attack or
+                // block" (Mythos of Vadrok): creatures and/or planeswalkers.
+                if noun == "creatures and/or planeswalkers" {
+                    "those permanents".to_string()
+                } else {
+                    format!("those {noun}")
+                }
+            }
             // "Destroy one of them at random." (Wild Swing).
             Recipient::RandomTarget(..) => "one of them at random".to_string(),
             // "each of those creatures you don't control" (Lost in the
@@ -4016,6 +4031,10 @@ impl<'a> Ctx<'a> {
             Some(AttachedRef::ThatTarget(n)) => {
                 self.target_mentioned[n] = true;
                 format!("{phrase} attached to that {}", self.target_noun[n])
+            }
+            Some(AttachedRef::WereTarget(n)) => {
+                let what = self.obj(Recipient::Target(n));
+                format!("{phrase} that were attached to {what}")
             }
             Some(AttachedRef::TriggeringObject) => format!("{phrase} attached to that creature"),
             Some(AttachedRef::Targets) => format!("{phrase} attached to them"),
@@ -5287,6 +5306,7 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
             AttachedRef::You => format!("{p} attached to you"),
             AttachedRef::Target(_)
             | AttachedRef::ThatTarget(_)
+            | AttachedRef::WereTarget(_)
             | AttachedRef::TriggeringObject
             | AttachedRef::Targets => p,
         };
@@ -20797,7 +20817,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 return c;
             }
             if keywords.iter().all(|k| is_restriction(*k)) {
-                let mut c = Clause::with_subject(*to, s, restriction_phrase(keywords));
+                let mut text = restriction_phrase(keywords);
+                // "those permanents can't attack or block and their
+                // activated abilities can't be activated" (Mythos of
+                // Vadrok): the bar after the other restrictions.
+                if let Some(bar) = activation_clause(keywords)
+                    && !text.is_empty()
+                {
+                    let their = ctx.verb(*to, "its", "their");
+                    let _ = write!(text, " and {their} {}", &bar[4..]);
+                }
+                let mut c = Clause::with_subject(*to, s, text);
                 c.suffix = Some("this turn");
                 return c;
             }
@@ -24588,6 +24618,32 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // with a subject, each option names it: "Lava Storm deals 2
             // damage to each attacking creature or Lava Storm deals 2
             // damage to each blocking creature".
+            // "target nonland permanent loses all abilities and becomes
+            // your choice of a blue Frog creature with base power and
+            // toughness 1/1 or a blue Octopus creature with base power and
+            // toughness 4/4" (Mercurial Transformation): two becomes of one
+            // recipient, its subject and verbs once.
+            if let [a, b] = options.as_slice()
+                && let (Effect::Animate { to: ta, .. }, Effect::Animate { to: tb, .. }) = (a, b)
+                && (ta == tb
+                    || matches!((ta, tb), (Recipient::Target(x), Recipient::ThatTarget(y)) if x == y))
+            {
+                let mut ca = clause(a, ctx);
+                let cb = clause(b, ctx);
+                if let (Some(pa), Some(pb)) = (
+                    ca.text.find("becomes a").map(|i| i + "becomes ".len()),
+                    cb.text.find("becomes a").map(|i| i + "becomes ".len()),
+                ) && ca.text[..pa] == cb.text[..pb]
+                {
+                    ca.text = format!(
+                        "{}your choice of {} or {}",
+                        &ca.text[..pa],
+                        &ca.text[pa..],
+                        &cb.text[pb..]
+                    );
+                    return ca;
+                }
+            }
             let mut first: Option<(Recipient, String)> = None;
             let texts: Vec<String> = options
                 .iter()
@@ -26142,11 +26198,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "All lands become 2/2 creatures until end of turn. They're
             // still lands." (Natural Affinity; Sylvan Awakening, Jolrael):
             // a group written `every`, its own sentence.
-            let every_land = matches!(*to, Recipient::Group(g) if ctx
+            // "Those lands become 4/4 Elemental creatures with trample.
+            // They're still lands." (Nissa, Worldwaker): the lands the
+            // resolution put onto the battlefield.
+            let every_land = (matches!(*to, Recipient::Group(g) if ctx
                 .card
                 .groups
                 .get(usize::from(g))
                 .is_some_and(|f| f.types == [CardType::Land] && f.subtypes.is_empty() && f.all_word))
+                || *to == Recipient::PutLands)
                 && !types.contains(&CardType::Land)
                 && types.contains(&CardType::Creature)
                 && !*in_addition
@@ -27358,6 +27418,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ("if you control an creature with ", "if a creature you control has "),
                 ] {
                     c.text = c.text.replace(from, to);
+                }
+                // "if a creature card in your graveyard has flying"
+                // (Bleeding Effect).
+                let lead = "if there is a creature with ";
+                let tail = " card in your graveyard";
+                if let Some(i) = c.text.find(lead)
+                    && let Some(j) = c.text[i..].find(tail)
+                {
+                    let k = c.text[i + lead.len()..i + j].to_string();
+                    let new = format!("if a creature card in your graveyard has {k}");
+                    c.text.replace_range(i..i + j + tail.len(), &new);
                 }
             }
             let _ = write!(
@@ -30262,6 +30333,23 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterable,
             ..
         } => Clause::imperative("spells you control can't be countered this turn".to_string()),
+        // "Spells you control can't be countered by blue or black spells
+        // this turn, and creatures you control can't be the targets of
+        // blue or black spells this turn." (Autumn's Veil).
+        Effect::PlayerRule {
+            kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterableBy(cs),
+            ..
+        } => Clause::imperative(format!(
+            "spells you control can't be countered by {} spells this turn",
+            crate::format::colors_or(*cs)
+        )),
+        Effect::PlayerRule {
+            kind: antikythera_core::card::PlayerRuleKind::CreaturesUntargetableBySpells(cs),
+            ..
+        } => Clause::imperative(format!(
+            "creatures you control can't be the targets of {} spells this turn",
+            crate::format::colors_or(*cs)
+        )),
         // "Creature spells you cast this turn can't be countered." (Domri,
         // Anarch of Bolas).
         Effect::PlayerRule {
@@ -32271,6 +32359,7 @@ fn lasting_text(l: antikythera_core::card::Lasting, ctx: &Ctx) -> String {
                 ctx.source_name()
             )
         }
+        Lasting::UntilSourceLeaves => format!("until {} leaves the battlefield", ctx.source_name()),
         Lasting::WhileTapped => "for as long as it remains tapped".to_string(),
         Lasting::YouControlSource => format!("for as long as you control {}", ctx.source_name()),
         Lasting::SourceTapped => format!("for as long as {} remains tapped", ctx.source_name()),
@@ -32451,6 +32540,85 @@ fn sentence_wordings(out: &str) -> Option<String> {
     // do, tap that creature and it gains indestructible until end of
     // turn." (Akiri, Fearless Voyager): "it" is the creature.
     const UNATTACH_TAP: &str = " from a creature you control. If you do, tap it and it gains ";
+    // "It becomes a Treefolk creature with haste and base power and
+    // toughness equal to this creature's power and toughness. It's still a
+    // land." (Woodcaller Automaton): the becomes and the base power and
+    // toughness one sentence.
+    let still_land_base = ". It's still a land. Its base power and toughness become equal to ";
+    // "Search your library for up to two Forest cards, put them onto the
+    // battlefield tapped, then shuffle.\nIf this spell was kicked, untap
+    // all Forests put onto the battlefield this way. They become 3/3 green
+    // creatures with haste that are still lands." (Hunting Wilds).
+    if let Some((head, rest)) = out.split_once(" untap those lands and those lands become ")
+        && let Some((becomes, tail)) = rest.split_once(". They're still lands.")
+        && let Some((_, searched)) = head.rsplit_once("Search your library for ")
+        && let Some((what, _)) = searched.split_once(" cards, put them onto the battlefield")
+    {
+        let noun = what.rsplit(' ').next().unwrap_or(what);
+        return Some(format!(
+            "{head} untap all {noun}s put onto the battlefield this way. They become {becomes} that are still lands.{tail}"
+        ));
+    }
+    if let Some((head, rest)) = out.split_once(still_land_base)
+        && let Some((amount, tail)) = rest.split_once('.')
+        && let Some((lead, becomes)) = head.rsplit_once(". It becomes ")
+        && becomes.contains(" creature with ")
+    {
+        return Some(format!(
+            "{lead}. It becomes {becomes} and base power and toughness equal to {amount}. It's still a land.{tail}"
+        ));
+    }
+    // "Spells you control can't be countered by blue or black spells this
+    // turn, and creatures you control can't be the targets of blue or
+    // black spells this turn." (Autumn's Veil): two rules, a comma.
+    let veil = " spells this turn and creatures you control can't be the targets of ";
+    if out.contains(veil) {
+        return Some(out.replacen(
+            veil,
+            " spells this turn, and creatures you control can't be the targets of ",
+            1,
+        ));
+    }
+    // "That land becomes a 0/0 green and blue Fractal creature that's
+    // still a land. Put a +1/+1 counter on it for each land you had enter
+    // the battlefield under your control this turn." (Emergent Sequence).
+    let sequence = " creature. Put a +1/+1 counter on that land for each land that entered the battlefield under your control this turn.";
+    if let Some((head, tail)) = out.split_once(sequence)
+        && head.rsplit_once(". That land becomes ").is_some()
+    {
+        return Some(format!(
+            "{head} creature that's still a land. Put a +1/+1 counter on it for each land you had enter the battlefield under your control this turn.{tail}"
+        ));
+    }
+    // "Until end of turn, that creature gets +2/+0, gains trample if it's
+    // red, and gains vigilance if it's white." (Aurelia, Exemplar of
+    // Justice): a pump and two grants each under its own color check.
+    if let Some((head, rest)) = out.split_once(". It gets ")
+        && let Some((pump, rest)) = rest.split_once(" until end of turn. If that creature is ")
+        && let Some((c1, rest)) = rest.split_once(", it gains ")
+        && let Some((k1, rest)) = rest.split_once(" until end of turn. If that creature is ")
+        && let Some((c2, rest)) = rest.split_once(", it gains ")
+        && let Some((k2, tail)) = rest.split_once(" until end of turn.")
+        && [c1, c2, k1, k2].iter().all(|w| !w.contains(' '))
+    {
+        return Some(format!(
+            "{head}. Until end of turn, that creature gets {pump}, gains {k1} if it's {c1}, and gains {k2} if it's {c2}.{tail}"
+        ));
+    }
+    // "you may choose any number of target lands you control and put an
+    // awakening counter on each of them. Each of those lands is an 8/8
+    // green Elemental creature for as long as it has an awakening counter
+    // on it. They're still lands." (Liege of the Tangle).
+    let chosen_lands = "choose any number of target lands you control. Put ";
+    if let Some((head, rest)) = out.split_once(chosen_lands)
+        && let Some((counter, rest)) =
+            rest.split_once(" on each of those lands you control. Those lands you control become ")
+        && let Some((what, tail)) = rest.split_once(" for as long as it has ")
+    {
+        return Some(format!(
+            "{head}choose any number of target lands you control and put {counter} on each of them. Each of those lands is {what} for as long as it has {tail} They're still lands."
+        ));
+    }
     if out.contains(THEY_DONT_UNTAP.0) {
         return Some(out.replacen(THEY_DONT_UNTAP.0, THEY_DONT_UNTAP.1, 1));
     }
@@ -38235,7 +38403,7 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
             if *creature { "creature " } else { "" },
             v("its", "their")
         ),
-        Mod::ChosenLandType => format!("{} the chosen type", v("is", "are")),
+        Mod::ChosenLandType | Mod::SetChosenType => format!("{} the chosen type", v("is", "are")),
         // "is a Mountain, Forest, and Plains".
         Mod::SetLandTypes(cs) => format!(
             "{} {}",
@@ -38369,7 +38537,9 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
             }
         }
         // `OffBattlefieldToo`: a sentence of its own (`static_text`).
-        Mod::CdaPt { .. } | Mod::BaseCount { .. } | Mod::OffBattlefieldToo => String::new(),
+        Mod::CdaPt { .. } | Mod::BaseCount { .. } | Mod::OffBattlefieldToo | Mod::GraveyardOnly => {
+            String::new()
+        }
         Mod::ChosenColor => format!("{} the chosen color", v("is", "are")),
         Mod::ProtectionFromChosen => {
             format!("{} protection from the chosen color", v("has", "have"))
@@ -38491,6 +38661,38 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
     // "Creatures you control are the chosen type in addition to their
     // other types. The same is true for creature spells you control and
     // creature cards you own that aren't on the battlefield."
+    // "Each creature card in your graveyard has the chosen creature type
+    // in addition to its other types." (Ashes of the Fallen).
+    if let [rest @ .., Mod::GraveyardOnly] = mods
+        && !rest.is_empty()
+    {
+        let mut f = filter.clone();
+        f.who = None;
+        crate::format::relation_any(&mut f);
+        let noun = filter_phrase(&f, card, false);
+        let body = static_text(&f, rest, card, lookup);
+        let pred = body
+            .split_once(" is ")
+            .or_else(|| body.split_once(" are "))
+            .map_or(body.as_str(), |(_, p)| p)
+            .trim_end_matches('.')
+            .replace(
+                " in addition to its other creature types",
+                " in addition to its other types",
+            )
+            .replace(
+                " in addition to their other creature types",
+                " in addition to its other types",
+            )
+            .replace(
+                " in addition to their other types",
+                " in addition to its other types",
+            );
+        let pred = pred
+            .strip_prefix("the chosen type")
+            .map_or(pred.clone(), |r| format!("the chosen creature type{r}"));
+        return format!("Each {noun} card in your graveyard has {pred}.");
+    }
     if let [rest @ .., Mod::OffBattlefieldToo] = mods
         && !rest.is_empty()
     {
@@ -42066,6 +42268,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         StaticCond::Not(a) if **a == StaticCond::ExertedThisTurn => {
             format!("{} hasn't been exerted this turn", this_ref(card))
         }
+        StaticCond::Not(a) if **a == StaticCond::Attacking => "it isn't attacking".to_string(),
         StaticCond::Not(a) if **a == StaticCond::AttackedThisTurn => {
             "you didn't attack with a creature this turn".to_string()
         }
@@ -42787,7 +42990,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             or_more(*n),
             this_ref(card)
         ),
-        StaticCond::ExiledWithSameKeyword => "a card exiled with it has the same".to_string(),
+        StaticCond::ExiledWithSameKeyword
+        | StaticCond::DelveExiledSameKeyword
+        | StaticCond::GraveyardCreatureSameKeyword => {
+            "a card exiled with it has the same".to_string()
+        }
         StaticCond::ExiledWithShareType => {
             format!("all cards exiled with {} share a card type", this_ref(card))
         }
@@ -45144,7 +45351,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::Static {
             filter,
             mods,
-            condition: Some(StaticCond::ExiledWithSameKeyword),
+            condition:
+                Some(
+                    same @ (StaticCond::ExiledWithSameKeyword
+                    | StaticCond::DelveExiledSameKeyword
+                    | StaticCond::GraveyardCreatureSameKeyword),
+                ),
+            cond_first,
             ..
         } => {
             let ks: Vec<Keyword> = mods
@@ -45167,10 +45380,33 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 .iter()
                 .map(|kw| keyword_name(*kw).to_lowercase())
                 .collect();
-            format!(
-                "{subject} has {first} as long as a card exiled with it has {first}. The same is true for {}.",
-                list(&names)
-            )
+            let rest = list(&names);
+            // "As long as a card exiled with this creature has flying, this
+            // creature has flying." (Death-Mask Duplicant); "If a creature
+            // card with flying was exiled with this creature's delve
+            // ability, ..." (Soulflayer); "As long as a creature card with
+            // flying is in a graveyard, ..." (Cairn Wanderer).
+            let held = if filter.relation == Relation::This {
+                this_ref(card)
+            } else {
+                "equipped creature".to_string()
+            };
+            match same {
+                StaticCond::DelveExiledSameKeyword => format!(
+                    "If a creature card with {first} was exiled with {}'s delve ability, {held} has {first}. The same is true for {rest}.",
+                    this_ref(card)
+                ),
+                StaticCond::GraveyardCreatureSameKeyword => format!(
+                    "As long as a creature card with {first} is in a graveyard, {held} has {first}. The same is true for {rest}."
+                ),
+                _ if *cond_first => format!(
+                    "As long as a card exiled with {} has {first}, {held} has {first}. The same is true for {rest}.",
+                    this_ref(card)
+                ),
+                _ => format!(
+                    "{subject} has {first} as long as a card exiled with it has {first}. The same is true for {rest}."
+                ),
+            }
         }
         Ability::Static {
             filter, otherwise, ..
@@ -45201,6 +45437,24 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             ..
         } => {
             let mut body = static_text(filter, mods, card, lookup);
+            // "As long as Gaea's Liege isn't attacking, its power and
+            // toughness are each equal to the number of Forests you
+            // control." A characteristic-defining power and toughness under
+            // its condition, the condition first.
+            let attacking = match condition {
+                Some(StaticCond::Attacking) => Some("is attacking"),
+                Some(StaticCond::Not(a)) if **a == StaticCond::Attacking => Some("isn't attacking"),
+                _ => None,
+            };
+            if let Some(verb) = attacking
+                && filter.relation == Relation::This
+                && let [Mod::CdaPt { .. }] = mods.as_slice()
+            {
+                let name = short_name(card);
+                if let Some(rest) = body.strip_prefix(&format!("{name}'s power and toughness ")) {
+                    return format!("As long as {name} {verb}, its power and toughness {rest}");
+                }
+            }
             // "Your opponents can't block with creatures with even mana
             // values." (Void Winnower): a mana value parity group of an
             // opponent's creatures that can't block.
@@ -49742,6 +49996,23 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
                 true
             }
             Ability::AuraStays => true,
+            // "As long as Gaea's Liege isn't attacking, ... As long as
+            // Gaea's Liege is attacking, ...": the two conditions one
+            // paragraph.
+            Ability::Static {
+                condition: Some(StaticCond::Attacking),
+                mods,
+                ..
+            } if i > 0
+                && matches!(mods.as_slice(), [Mod::CdaPt { .. }])
+                && matches!(&card.abilities[i - 1], Ability::Static {
+                    condition: Some(StaticCond::Not(a)),
+                    mods: prev,
+                    ..
+                } if **a == StaticCond::Attacking && matches!(prev.as_slice(), [Mod::CdaPt { .. }])) =>
+            {
+                true
+            }
             // "As this artifact enters, choose a creature type. This
             // artifact enters with a fellowship counter on it for each
             // creature you control of the chosen type." (Banner of

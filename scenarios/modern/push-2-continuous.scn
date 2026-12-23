@@ -1,0 +1,474 @@
+# Modern cards from the continuous-effects area, second pass (push-2-continuous).
+
+scenario "Death-Mask Duplicant has the protection and landwalk abilities of the cards it imprinted" {
+  battlefield A: "Death-Mask Duplicant", 2 "Wastes"
+  graveyard A: "Kor Firewalker", "Soldier of the Pantheon", "Zombie Musher", "Serra Angel"
+  battlefield B: "Grizzly Bears", "Snow-Covered Forest", "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Death-Mask Duplicant" targeting "Kor Firewalker"
+  turn 1 A: wait
+  turn 1 A: activate "Death-Mask Duplicant" targeting "Zombie Musher"
+  turn 1 A: wait
+  turn 1 A: check has not "Death-Mask Duplicant" flying
+  turn 1 A: attack "Death-Mask Duplicant"
+  illegal turn 1 B: block "Death-Mask Duplicant" with "Grizzly Bears"
+  illegal turn 1 end B: cast "Lightning Bolt" targeting "Death-Mask Duplicant"
+  run_to turn 2 upkeep
+  assert exile A contains "Kor Firewalker"
+  assert exile A contains "Zombie Musher"
+  assert life B 15
+}
+
+scenario "Death-Mask Duplicant has protection from multicolored from a filter protection" {
+  battlefield A: "Death-Mask Duplicant", "Wastes"
+  graveyard A: "Soldier of the Pantheon"
+  battlefield B: 2 "Mountain", "Plains"
+  hand B: "Lightning Helix", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Death-Mask Duplicant" targeting "Soldier of the Pantheon"
+  turn 1 A: wait
+  illegal turn 1 begin_combat B: cast "Lightning Helix" targeting "Death-Mask Duplicant"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Death-Mask Duplicant"
+  run_to turn 1 postcombat_main
+  assert damage "Death-Mask Duplicant" 3
+}
+
+scenario "Soulflayer has the keywords of creature cards it delved, not of a delved Vehicle" {
+  battlefield A: 4 "Swamp"
+  graveyard A: "Smuggler's Copter", "Knight of Grace"
+  hand A: "Soulflayer"
+  battlefield B: "Swamp", "Mountain"
+  hand B: "Disfigure", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Soulflayer"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Smuggler's Copter"
+  turn 1 A: check has "Soulflayer" first_strike
+  turn 1 A: check has not "Soulflayer" flying
+  illegal turn 1 begin_combat B: cast "Disfigure" targeting "Soulflayer"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Soulflayer"
+  run_to turn 1 postcombat_main
+  assert damage "Soulflayer" 3
+}
+
+scenario "Cairn Wanderer has flying while a creature card with flying is in any graveyard" {
+  battlefield A: "Cairn Wanderer"
+  graveyard B: "Serra Angel", "Smuggler's Copter"
+  battlefield B: 2 "Plains"
+  hand B: "Rest in Peace"
+  start turn 1 A precombat_main
+  turn 1 A: check has "Cairn Wanderer" flying
+  turn 1 A: check has "Cairn Wanderer" vigilance
+  run_to turn 2 precombat_main
+  turn 2 B: cast "Rest in Peace"
+  run_to turn 2 end
+  assert has not "Cairn Wanderer" flying
+  assert has not "Cairn Wanderer" vigilance
+}
+
+scenario "Cairn Wanderer doesn't get flying from a noncreature card" {
+  battlefield A: "Cairn Wanderer"
+  graveyard A: "Smuggler's Copter"
+  start turn 1 A precombat_main
+  run_to turn 1 end
+  assert has not "Cairn Wanderer" flying
+}
+
+scenario "Eater of Virtue exiles the creature that dies equipped and grants its keywords" {
+  battlefield A: "Knight of Grace", "Eater of Virtue" on "Knight of Grace", "Grizzly Bears", "Wastes"
+  battlefield B: "Mountain", "Swamp"
+  hand B: "Lightning Bolt", "Disfigure"
+  start turn 1 B precombat_main
+  turn 1 B: cast "Lightning Bolt" targeting "Knight of Grace"
+  run_to turn 2 precombat_main
+  turn 2 A: check exile A contains "Knight of Grace"
+  turn 2 A: activate "Eater of Virtue" targeting "Grizzly Bears"
+  turn 2 A: wait
+  turn 2 A: check has "Grizzly Bears" first_strike
+  turn 2 A: check pt "Grizzly Bears" 4 2
+  illegal turn 2 begin_combat B: cast "Disfigure" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert attached "Eater of Virtue" to "Grizzly Bears"
+}
+
+scenario "Murderous Spoils destroys the creature and takes the Equipment that were attached to it" {
+  battlefield B: "Grizzly Bears", "Bonesplitter" on "Grizzly Bears", "Short Sword" on "Grizzly Bears", "Leonin Scimitar"
+  battlefield A: 6 "Swamp"
+  hand A: "Murderous Spoils"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Murderous Spoils" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains "Bonesplitter"
+  assert battlefield A contains "Short Sword"
+  assert battlefield B contains "Leonin Scimitar"
+}
+
+scenario "Nissa, Worldwaker's -7 puts basic lands onto the battlefield as 4/4 Elemental creatures with trample" {
+  battlefield A: "Nissa, Worldwaker" with 7 loyalty
+  library A: "Forest", "Island", "Plains", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nissa, Worldwaker" ability 3
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Island"
+  turn 1 A: choose done
+  run_to turn 3 precombat_main
+  assert pt "Forest" 4 4
+  assert pt "Island" 4 4
+  assert is "Island" land
+  assert is "Island" Elemental
+  assert has "Forest" trample
+  assert graveyard A contains "Nissa, Worldwaker"
+}
+
+scenario "Nissa, Worldwaker's +1 animates a land for good; her second +1 untaps Forests" {
+  battlefield A: "Nissa, Worldwaker", "Wastes", "Forest" tapped, "Snow-Covered Forest" tapped
+  start turn 1 A precombat_main
+  turn 1 A: activate "Nissa, Worldwaker" targeting "Wastes"
+  run_to turn 3 precombat_main
+  turn 3 A: activate "Nissa, Worldwaker" ability 2 targeting "Forest", "Snow-Covered Forest"
+  run_to turn 3 end
+  assert pt "Wastes" 4 4
+  assert is "Wastes" land
+  assert has "Wastes" trample
+  assert counters "Nissa, Worldwaker" loyalty 5
+  assert untapped "Snow-Covered Forest"
+}
+
+scenario "Mercurial Transformation makes a creature a 4/4 Octopus with no abilities until end of turn" {
+  battlefield A: 2 "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Mercurial Transformation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mercurial Transformation" targeting "Serra Angel"
+  turn 1 A: choose "2"
+  turn 1 A: wait
+  turn 1 A: check pt "Serra Angel" 4 4
+  turn 1 A: check has not "Serra Angel" flying
+  turn 1 A: check is "Serra Angel" Octopus
+  turn 1 A: check is "Serra Angel" blue
+  run_to turn 2 upkeep
+  assert pt "Serra Angel" 4 4
+  assert has "Serra Angel" flying
+  assert is not "Serra Angel" Octopus
+}
+
+scenario "Mercurial Transformation can make a noncreature permanent a 1/1 Frog" {
+  battlefield A: 2 "Island"
+  battlefield B: "Bonesplitter"
+  hand A: "Mercurial Transformation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mercurial Transformation" targeting "Bonesplitter"
+  turn 1 A: choose "1"
+  turn 1 A: wait
+  turn 1 A: check pt "Bonesplitter" 1 1
+  turn 1 A: check is "Bonesplitter" Frog
+  turn 1 A: check is "Bonesplitter" creature
+  run_to turn 2 upkeep
+  assert is not "Bonesplitter" creature
+}
+
+scenario "Concerted Effort shares keywords, landwalk and protection among creatures you control" {
+  battlefield A: "Concerted Effort", "Serra Angel", "Kor Firewalker", "Segovian Leviathan", "Grizzly Bears"
+  battlefield B: "Mountain", "Island"
+  hand B: "Lightning Bolt"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  turn 1 A: check has "Grizzly Bears" flying
+  turn 1 A: check has "Grizzly Bears" vigilance
+  turn 1 A: check has "Grizzly Bears" islandwalk
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 end B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert life B 18
+  assert has not "Grizzly Bears" flying
+}
+
+scenario "Bleeding Effect grants the keywords of creature cards in your graveyard, hexproof variants included" {
+  battlefield A: "Bleeding Effect", "Grizzly Bears"
+  graveyard A: "Knight of Grace", "Smuggler's Copter"
+  battlefield B: "Swamp"
+  hand B: "Disfigure"
+  start turn 1 A precombat_main
+  turn 1 postcombat_main A: check has "Grizzly Bears" first_strike
+  turn 1 postcombat_main A: check has not "Grizzly Bears" flying
+  illegal turn 1 end B: cast "Disfigure" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert has not "Grizzly Bears" first_strike
+}
+
+scenario "Conspiracy makes creatures you control the chosen type only" {
+  battlefield A: 5 "Swamp", "Grizzly Bears"
+  battlefield B: "Lord of Atlantis", "Hill Giant"
+  hand A: "Conspiracy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Conspiracy"
+  turn 1 A: choose Merfolk
+  run_to turn 1 end
+  assert is "Grizzly Bears" Merfolk
+  assert is not "Grizzly Bears" Bear
+  assert pt "Grizzly Bears" 3 3
+  assert is not "Hill Giant" Merfolk
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "The Necrobloom makes a Plant, or a Zombie with seven differently named lands" {
+  battlefield A: "The Necrobloom", "Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes"
+  hand A: "Snow-Covered Forest", "Snow-Covered Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: play "Snow-Covered Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Zombie"
+  assert battlefield A lacks "Plant"
+}
+
+scenario "The Necrobloom makes a Plant with six lands of different names" {
+  battlefield A: "The Necrobloom", "Plains", "Island", "Swamp", "Mountain", "Forest"
+  hand A: "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  run_to turn 1 end
+  assert battlefield A contains "Plant"
+  assert battlefield A lacks "Zombie"
+}
+
+scenario "The Necrobloom gives land cards in your graveyard dredge 2" {
+  battlefield A: "The Necrobloom"
+  graveyard A: "Forest", "Grizzly Bears"
+  library A: "Island", "Swamp", "Plains"
+  start turn 2 A upkeep
+  turn 2 upkeep A: choose "Forest"
+  run_to turn 2 precombat_main
+  assert hand A contains "Forest"
+  assert graveyard A contains "Island"
+  assert graveyard A contains "Swamp"
+  assert library A count 1
+}
+
+scenario "Mythos of Vadrok with {W}{U} spent: divided damage, then the survivors can't attack, block or activate until your next turn" {
+  battlefield A: 2 "Mountain", "Plains", "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Jace Beleren"
+  hand A: "Mythos of Vadrok"
+  turn 1 A: cast "Mythos of Vadrok" targeting "Grizzly Bears", "Hill Giant", "Jace Beleren" dividing 2, 2, 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Jace Beleren"
+  illegal turn 2 B: activate "Jace Beleren" ability 1
+  illegal turn 2 B: attack "Hill Giant"
+  run_to turn 2 end
+}
+
+scenario "Mythos of Vadrok without {W}{U} spent only deals damage" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Mythos of Vadrok"
+  turn 1 A: cast "Mythos of Vadrok" targeting "Hill Giant", "Grizzly Bears" dividing 2, 3
+  turn 2 B: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "Woodcaller Automaton prototyped untaps a land and makes it a 3/3 Treefolk with haste for good" {
+  battlefield A: 3 "Forest", "Snow-Covered Forest"
+  hand A: "Woodcaller Automaton"
+  turn 1 A: cast "Woodcaller Automaton" prototyped
+  turn 1 A: trigger "Woodcaller Automaton" targeting "Snow-Covered Forest"
+  run_to turn 1 begin_combat
+  assert pt "Woodcaller Automaton" 3 3
+  turn 1 begin_combat A: check is "Snow-Covered Forest" Treefolk
+  turn 1 begin_combat A: check is "Snow-Covered Forest" land
+  turn 1 begin_combat A: check has "Snow-Covered Forest" haste
+  assert untapped "Snow-Covered Forest"
+  run_to turn 3 precombat_main
+  assert pt "Snow-Covered Forest" 3 3
+}
+
+scenario "Brothers Yamazaki: two of them both stay, and each pumps the other" {
+  battlefield A: "Brothers Yamazaki", 3 "Mountain"
+  battlefield B: "Plains"
+  hand A: "Brothers Yamazaki"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Brothers Yamazaki"
+  run_to turn 1 begin_combat
+  assert graveyard A lacks "Brothers Yamazaki"
+  assert pt oldest "Brothers Yamazaki" 4 3
+  assert pt newest "Brothers Yamazaki" 4 3
+}
+
+scenario "Brothers Yamazaki: a third one on the battlefield brings the legend rule back" {
+  battlefield A: 2 "Brothers Yamazaki", 3 "Mountain"
+  battlefield B: 3 "Mountain"
+  hand B: "Brothers Yamazaki"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Brothers Yamazaki"
+  turn 2 A: keep oldest "Brothers Yamazaki"
+  run_to turn 2 end
+  assert graveyard A contains "Brothers Yamazaki"
+  assert battlefield A contains "Brothers Yamazaki"
+  assert battlefield B contains "Brothers Yamazaki"
+}
+
+scenario "Gaea's Liege counts your Forests, and the defending player's while attacking" {
+  battlefield A: "Gaea's Liege", 3 "Forest"
+  battlefield B: "Forest", "Plains"
+  start turn 1 A precombat_main
+  assert pt "Gaea's Liege" 3 3
+  turn 1 A: attack "Gaea's Liege"
+  turn 1 declare_blockers A: check pt "Gaea's Liege" 1 1
+  run_to turn 1 postcombat_main
+  assert life B 19
+  assert pt "Gaea's Liege" 3 3
+}
+
+scenario "Gaea's Liege turns a land into a Forest until it leaves the battlefield" {
+  battlefield A: "Gaea's Liege", 2 "Forest"
+  battlefield B: "Plains", "Snow-Covered Plains"
+  hand B: "Swords to Plowshares"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Gaea's Liege" targeting "Snow-Covered Plains"
+  run_to turn 1 end
+  assert is "Snow-Covered Plains" Forest
+  assert pt "Gaea's Liege" 2 2
+  turn 2 B: cast "Swords to Plowshares" targeting "Gaea's Liege"
+  run_to turn 2 end
+  assert is not "Snow-Covered Plains" Forest
+}
+
+scenario "Hunting Wilds kicked: the Forests enter tapped, untap, and are 3/3 green creatures with haste that are still lands" {
+  battlefield A: 6 "Plains", 2 "Bayou"
+  battlefield B: "Plains"
+  library A: "Forest", "Snow-Covered Forest", "Island"
+  hand A: "Hunting Wilds"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hunting Wilds" kicked
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Snow-Covered Forest"
+  run_to turn 1 begin_combat
+  assert untapped "Forest"
+  assert pt "Snow-Covered Forest" 3 3
+  turn 1 A: attack "Forest"
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert is "Forest" land
+  assert library A contains "Island"
+}
+
+scenario "Hunting Wilds unkicked: the Forests stay tapped lands" {
+  battlefield A: 3 "Plains", "Bayou"
+  library A: "Forest", "Snow-Covered Forest"
+  hand A: "Hunting Wilds"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hunting Wilds"
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Snow-Covered Forest"
+  run_to turn 1 end
+  assert tapped "Forest"
+  assert is not "Forest" creature
+}
+
+scenario "Ashes of the Fallen makes creature cards in your graveyard the chosen type, not those on the battlefield or in other graveyards" {
+  battlefield A: 7 "Swamp", "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  graveyard B: "Wind Drake"
+  battlefield B: "Savannah Lions"
+  hand A: "Ashes of the Fallen", "Cruel Revival"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Ashes of the Fallen"
+  turn 1 A: choose Zombie
+  turn 1 begin_combat A: cast "Cruel Revival" targeting "Savannah Lions", "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+  assert graveyard B contains "Savannah Lions"
+  assert is not "Hill Giant" Zombie
+  assert is not "Wind Drake" Zombie
+}
+
+scenario "Autumn's Veil: a blue spell can't counter your spells this turn, and black spells can't target creatures you control, even ones that enter later" {
+  battlefield A: 2 "Forest", "Grizzly Bears"
+  battlefield B: 2 "Island", 2 "Swamp", "Mountain"
+  hand A: "Autumn's Veil", "Llanowar Elves"
+  hand B: "Counterspell", "Doom Blade", "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Autumn's Veil"
+  turn 1 postcombat_main A: cast "Llanowar Elves"
+  turn 1 postcombat_main B: cast "Counterspell" targeting "Llanowar Elves"
+  illegal turn 1 end B: cast "Doom Blade" targeting "Llanowar Elves"
+  turn 1 end B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Llanowar Elves"
+  assert graveyard B contains "Counterspell"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Autumn's Veil wears off at end of turn" {
+  battlefield A: "Forest", "Grizzly Bears"
+  battlefield B: 2 "Swamp"
+  hand A: "Autumn's Veil"
+  hand B: "Doom Blade"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Autumn's Veil"
+  turn 2 B: cast "Doom Blade" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Liege of the Tangle awakens target lands as 8/8 green Elementals that are still lands" {
+  battlefield A: "Liege of the Tangle", "Forest", "Snow-Covered Forest", "Wastes"
+  battlefield B: "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Liege of the Tangle"
+  turn 1 combat_damage A: trigger "Liege of the Tangle" targeting "Forest", "Snow-Covered Forest"
+  run_to turn 1 end
+  assert life B 12
+  assert counters "Forest" awakening 1
+  assert pt "Snow-Covered Forest" 8 8
+  assert is "Forest" land
+  assert is "Forest" Elemental
+  assert is not "Wastes" creature
+  run_to turn 3 precombat_main
+  assert pt "Forest" 8 8
+}
+
+scenario "Emergent Sequence: the searched land is a 0/0 Fractal with a counter for each land that entered this turn" {
+  battlefield A: "Forest"
+  hand A: "Emergent Sequence", "Island"
+  library A: "Swamp", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: play "Island"
+  turn 1 A: cast "Emergent Sequence"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 end
+  assert pt "Swamp" 2 2
+  assert counters "Swamp" +1/+1 2
+  assert is "Swamp" land
+  assert is "Swamp" Fractal
+  assert is "Swamp" green
+  assert tapped "Swamp"
+}
+
+scenario "Aurelia, Exemplar of Justice: a red and white creature gets +2/+0, trample and vigilance" {
+  battlefield A: "Aurelia, Exemplar of Justice", "Boros Swiftblade"
+  battlefield B: "Plains"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  turn 1 begin_combat A: trigger "Aurelia, Exemplar of Justice" targeting "Boros Swiftblade"
+  turn 1 declare_attackers A: check pt "Boros Swiftblade" 3 2
+  turn 1 declare_attackers A: check has "Boros Swiftblade" trample
+  turn 1 declare_attackers A: check has "Boros Swiftblade" vigilance
+  run_to turn 2 upkeep
+  assert pt "Boros Swiftblade" 1 2
+}
+
+scenario "Aurelia, Exemplar of Justice: a white creature gets vigilance but not trample" {
+  battlefield A: "Aurelia, Exemplar of Justice", "Savannah Lions"
+  battlefield B: "Plains"
+  start turn 1 A precombat_main
+  run_to turn 1 begin_combat
+  turn 1 begin_combat A: trigger "Aurelia, Exemplar of Justice" targeting "Savannah Lions"
+  turn 1 declare_attackers A: check pt "Savannah Lions" 4 1
+  turn 1 declare_attackers A: check has "Savannah Lions" vigilance
+  turn 1 declare_attackers A: check has not "Savannah Lions" trample
+  run_to turn 1 end
+}

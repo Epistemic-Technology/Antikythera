@@ -1,0 +1,9 @@
+card "Brothers Yamazaki" {
+  oracle_id 5c820811-1775-4ea4-b003-721750a4d90f
+  cost {2}{R}
+  type Legendary Creature — Human Samurai
+  pt 2/1
+  bushido 1
+  keywords legend pair
+  static each other creature named this: +2/+2 and has haste
+}

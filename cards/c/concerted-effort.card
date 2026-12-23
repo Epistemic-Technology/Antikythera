@@ -1,0 +1,6 @@
+card "Concerted Effort" {
+  oracle_id fd4236e5-6a2c-45ec-afb3-cd4fc516fbf1
+  cost {2}{W}{W}
+  type Enchantment
+  triggered at beginning of every upkeep: all creature you control gains flying until end of turn if you control creature with flying same has for fear, first strike, double strike, landwalk, protection, trample, vigilance
+}

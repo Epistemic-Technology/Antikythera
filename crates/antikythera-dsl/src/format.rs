@@ -1458,6 +1458,7 @@ impl Fmt {
                 antikythera_core::card::Lasting::SourceOnBattlefield => {
                     " for as long as this remains"
                 }
+                antikythera_core::card::Lasting::UntilSourceLeaves => " until this leaves",
                 antikythera_core::card::Lasting::WhileTapped => " for as long as it remains tapped",
                 antikythera_core::card::Lasting::YouControlSource => {
                     " for as long as you control this"
@@ -7913,6 +7914,20 @@ impl Fmt {
                 ..
             } => "spells you control can't be countered this turn".to_string(),
             Effect::PlayerRule {
+                kind: antikythera_core::card::PlayerRuleKind::SpellsUncounterableBy(cs),
+                ..
+            } => format!(
+                "spells you control can't be countered by {} spells this turn",
+                colors_or(*cs)
+            ),
+            Effect::PlayerRule {
+                kind: antikythera_core::card::PlayerRuleKind::CreaturesUntargetableBySpells(cs),
+                ..
+            } => format!(
+                "creatures you control can't be targets of {} spells this turn",
+                colors_or(*cs)
+            ),
+            Effect::PlayerRule {
                 kind: antikythera_core::card::PlayerRuleKind::CreatureSpellsUncounterable,
                 ..
             } => "spells creature you cast can't be countered this turn".to_string(),
@@ -10396,6 +10411,9 @@ fn filter_one(f: &Filter) -> String {
         }
         Some(crate::ast::AttachedRef::ThatTarget(n)) => {
             words.push(format!("attached to that target {}", n + 1));
+        }
+        Some(crate::ast::AttachedRef::WereTarget(n)) => {
+            words.push(format!("were attached to target {}", n + 1));
         }
         None => {}
     }
@@ -13188,6 +13206,7 @@ fn modification(m: &Mod) -> String {
         ),
         Mod::ChosenLandType => "set land chosen".to_string(),
         Mod::AddChosenType { creature: false } => "add chosen type".to_string(),
+        Mod::SetChosenType => "set chosen type".to_string(),
         Mod::AddChosenType { creature: true } => "add chosen creature type".to_string(),
         Mod::AddSubtype(s) => format!("add subtype {s}"),
         Mod::AddCreatureSubtype(s) => format!("add creature subtype {s}"),
@@ -13226,6 +13245,7 @@ fn modification(m: &Mod) -> String {
         Mod::RemoveAllButManaAbilities => "loses all abilities except mana abilities".to_string(),
         Mod::Goaded => "goaded".to_string(),
         Mod::OffBattlefieldToo => "same off battlefield".to_string(),
+        Mod::GraveyardOnly => "only in your graveyard".to_string(),
         Mod::AllCreatureTypes { every: true } => "add subtype every".to_string(),
         Mod::AllCreatureTypes { every: false } => "add subtype all".to_string(),
         Mod::NoCreatureTypes => "loses all creature types".to_string(),
@@ -14094,6 +14114,7 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::Not(a) if **a == StaticCond::ExertedThisTurn => {
             "not exerted this turn".to_string()
         }
+        StaticCond::Not(a) if **a == StaticCond::Attacking => "not attacking".to_string(),
         StaticCond::Not(a) if **a == StaticCond::LostLifeThisTurn { gained: false } => {
             "didn't lose life this turn".to_string()
         }
@@ -14368,6 +14389,8 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::ExiledWithAny => "cards exiled with this".to_string(),
         StaticCond::TypesExiledWith(n) => format!("{n} card types exiled with this"),
         StaticCond::ExiledWithSameKeyword => "exiled with this has same".to_string(),
+        StaticCond::DelveExiledSameKeyword => "delve exiled creature has same".to_string(),
+        StaticCond::GraveyardCreatureSameKeyword => "graveyard creature has same".to_string(),
         StaticCond::ExiledWithShareType => {
             "all cards exiled with this share a card type".to_string()
         }
@@ -17597,12 +17620,24 @@ pub fn player_rule_words(kind: antikythera_core::card::PlayerRuleKind) -> &'stat
         antikythera_core::card::PlayerRuleKind::NoLegendRule => "ignore the legend rule",
         // Worded apart (`spells you control can't be countered this turn`).
         antikythera_core::card::PlayerRuleKind::SpellsUncounterable
-        | antikythera_core::card::PlayerRuleKind::CreatureSpellsUncounterable => {
+        | antikythera_core::card::PlayerRuleKind::CreatureSpellsUncounterable
+        | antikythera_core::card::PlayerRuleKind::SpellsUncounterableBy(_) => {
             "have spells countered"
+        }
+        antikythera_core::card::PlayerRuleKind::CreaturesUntargetableBySpells(_) => {
+            "have creatures targeted"
         }
         // Worded apart (`can't get counters for as long as this remains`).
         antikythera_core::card::PlayerRuleKind::CantGetCountersWhileSource => "get counters",
     }
+}
+
+/// `blue or black` (lowercase color names joined by `or`).
+pub(crate) fn colors_or(cs: antikythera_core::mana::ColorSet) -> String {
+    cs.iter()
+        .map(crate::render::color_name)
+        .collect::<Vec<_>>()
+        .join(" or ")
 }
 
 /// `them`, `those creatures`, `those permanents` (`Recipient::Those`).

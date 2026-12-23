@@ -1,0 +1,8 @@
+card "The Necrobloom" {
+  oracle_id b981af39-4ee6-4fbc-9a89-618dcad9dfbf
+  cost {1}{W}{B}{G}
+  type Legendary Creature — Plant
+  pt 2/7
+  label "Landfall" triggered whenever land you control enters: create 1 "0/1 green Plant creature"; if count 7 differently named land you control, create 1 "2/2 black Zombie creature" instead
+  static land card in your graveyard: has dredge 2
+}

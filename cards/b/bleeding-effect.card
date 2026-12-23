@@ -1,0 +1,6 @@
+card "Bleeding Effect" {
+  oracle_id 689c9a49-d0f5-494a-9fa2-948cd5517e74
+  cost {2}{W}{B}
+  type Enchantment
+  triggered at beginning of your combat: all creature you control gains flying until end of turn if there is creature with flying card in your graveyard same has for first strike, double strike, deathtouch, hexproof, indestructible, lifelink, menace, reach, trample, vigilance
+}
