@@ -1,0 +1,8 @@
+card "Eivor, Wolf-Kissed" {
+  oracle_id cb8289e9-1e59-41f1-a994-6e34d2da2da2
+  cost {3}{R}{G}{W}
+  type Legendary Creature — Human Assassin Warrior
+  pt 7/6
+  keywords trample, haste
+  triggered whenever this deals combat damage to a player: you mill that much cards; put up to 1 Saga card from among them onto battlefield chosen; put up to 1 land card from among them onto battlefield chosen
+}

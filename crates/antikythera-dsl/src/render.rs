@@ -44325,6 +44325,32 @@ const X_CAP_LIFE_GAINED: &str = "\u{1}";
 /// after the ability is rendered (wave 27, wording-13).
 fn wording_fixups(card: &Card, mut text: String) -> String {
     const REST: &str = " Put the rest on the bottom of your library in a random order.";
+    // "You may put a Saga card and/or a land card from among them onto the
+    // battlefield." (Eivor, Wolf-Kissed): two optional picks from the same
+    // cards, one of each kind, printed as one.
+    // `put up to 1 Saga card from among them onto battlefield chosen; put
+    // up to 1 land card ...`.
+    const AMONG: &str = " card from among them onto the battlefield.";
+    const UP_TO: &str = "Put up to one ";
+    if let Some(i) = text.find(UP_TO)
+        && let Some(j) = text[i..].find(AMONG).map(|j| i + j)
+        && text[j + AMONG.len()..].starts_with(" Put up to one ")
+        && let Some(k) = text[j + AMONG.len() + 1 + UP_TO.len()..]
+            .find(AMONG)
+            .map(|k| j + AMONG.len() + 1 + UP_TO.len() + k)
+        && !text[i + UP_TO.len()..j].contains('.')
+        && !text[j + AMONG.len() + 1 + UP_TO.len()..k].contains('.')
+    {
+        let first = text[i + UP_TO.len()..j].to_string();
+        let second = text[j + AMONG.len() + 1 + UP_TO.len()..k].to_string();
+        text = format!(
+            "{}You may put {} card and/or {}{AMONG}{}",
+            &text[..i],
+            with_article(&first),
+            with_article(&second),
+            &text[k + AMONG.len()..]
+        );
+    }
     // "Creatures you control have trample and haste and get +2/+2 for each
     // ..." (Ellywick Tumblestrum's emblem): two keywords before a pump.
     text = text.replace(

@@ -428,3 +428,40 @@ scenario "Hiveheart Shaman's Insect gets a counter for each basic land type" {
   run_to turn 1 postcombat_main
   assert counters "Insect" +1/+1 3
 }
+
+scenario "Eivor mills that many cards and puts a Saga and a land from among them onto the battlefield" {
+  battlefield A: "Eivor, Wolf-Kissed"
+  library A: "Grizzly Bears", "Grizzly Bears", "Forest", "History of Benalia", "Lightning Bolt", "Island", "Lightning Bolt", "Grizzly Bears"
+  turn 1 A: attack "Eivor, Wolf-Kissed"
+  turn 1 A: choose "History of Benalia"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert battlefield A contains "History of Benalia"
+  assert battlefield A contains "Island"
+  assert graveyard A contains "Forest"
+  assert library A count 1
+}
+
+scenario "Eivor may put nothing onto the battlefield" {
+  battlefield A: "Eivor, Wolf-Kissed"
+  library A: "Forest", "History of Benalia", "Lightning Bolt", "Island", "Lightning Bolt", "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: attack "Eivor, Wolf-Kissed"
+  turn 1 A: choose done
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "History of Benalia"
+  assert graveyard A contains "Forest"
+  assert battlefield A lacks "Forest"
+}
+
+scenario "Eivor can put Urza's Saga as the Saga and another land" {
+  battlefield A: "Eivor, Wolf-Kissed"
+  library A: "Grizzly Bears", "Forest", "Urza's Saga", "Lightning Bolt", "Island", "Lightning Bolt", "Grizzly Bears", "Grizzly Bears"
+  turn 1 A: attack "Eivor, Wolf-Kissed"
+  turn 1 A: choose "Urza's Saga"
+  turn 1 A: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Urza's Saga"
+  assert battlefield A contains "Forest"
+}

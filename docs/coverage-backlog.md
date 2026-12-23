@@ -1030,11 +1030,9 @@ open faults are in `KNOWN-ISSUES.md`.
   more, those permanents are 4/4 creatures"); Eerie Ultimatum
   (untargeted, "different names"); Rescue from the Underworld (the creature
   sacrificed as a cost returned later along with the target).
-- **Dig take shapes.** [4] New shapes of what a dig takes from the cards
+- **Dig take shapes.** [3] New shapes of what a dig takes from the cards
   looked at or revealed, and where the rest go. Cards: Eye of
-  Yawgmoth (the remaining cards exiled); Eivor, Wolf-Kissed ("You may put a
-  Saga card and/or a land card from among them onto the battlefield": two
-  milled-card puts printed as one); Birthing Ritual; Alrund, God of the Cosmos // Hakka, Whispering Raven
+  Yawgmoth (the remaining cards exiled); Birthing Ritual; Alrund, God of the Cosmos // Hakka, Whispering Raven
   (the dig is `choose card type then dig 2 reveal take all of chosen type
   card rest bottom`, but there is no count of foretold cards you own in
   exile).
@@ -2012,11 +2010,10 @@ open faults are in `KNOWN-ISSUES.md`.
   "Creatures"); Song of Serenity (the same); Galadriel's
   Dismissal; Vulture, Feathered Fiend ("on each of those creatures"); Jorn,
   God of Winter; Allosaurus Shepherd.
-- **Lists of types.** [8] *(wording)* "X, Y, or Z" printed "X or Y or Z" or
+- **Lists of types.** [7] *(wording)* "X, Y, or Z" printed "X or Y or Z" or
   split, and "and/or" lists. Cards: Thurid, Mare of Destiny; Fíli and Kíli,
   Joyous; Gallifrey Council Chamber; Vision, Spectral Synthezoid; Swarmyard
-  Massacre; Relic of Sauron ("and/or"); Unfinished Business ("and/or"); Eivor,
-  Wolf-Kissed ("and/or").
+  Massacre; Relic of Sauron ("and/or"); Unfinished Business ("and/or").
 - **Amount wordings.** [8] *(wording)* How an amount is phrased or where it is
   placed. Cards: Jack of Hearts, Volatile Hero ("damage equal to" against
   "where X is"); Superior Numbers (the same); Pyromancy (the same); Arwen,

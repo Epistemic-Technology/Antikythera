@@ -10887,7 +10887,7 @@ impl GameState {
                     && let Some(c) = self.characteristics(*id)
                     && c.is_land()
                 {
-                    for s in c.subtypes.iter() {
+                    for s in &c.subtypes {
                         if s.is_land_type() && !share.types.contains(s) {
                             share.types.push(*s);
                         }

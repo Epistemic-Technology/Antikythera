@@ -34476,25 +34476,11 @@ impl GameState {
                 let (bound, bound_also) = (bound_of(filter), bound_of(also));
                 // "land and/or legendary permanent cards with mana value X
                 // or less" (Kamahl's Druidic Vow): X filled in each
-                // alternative too.
-                fn any_x(f: &crate::card::ObjFilter) -> bool {
-                    f.status.mana_value_x || f.or.as_deref().is_some_and(any_x)
-                }
-                fn fill_mv_x(g: &mut crate::card::ObjFilter, x: usize) {
-                    if g.status.mana_value_x {
-                        g.status.mana_value_x = false;
-                        g.mana_value = g.mana_value.map(|(cmp, n)| {
-                            (cmp, u8::try_from(x).unwrap_or(u8::MAX).saturating_add(n))
-                        });
-                    }
-                    if let Some(alt) = g.or.as_deref_mut() {
-                        fill_mv_x(alt, x);
-                    }
-                }
+                // alternative too (`dig_any_x`, `dig_fill_mv_x`).
                 let fill_x = |f: Option<&crate::card::ObjFilter>, bound: Option<u32>| {
-                    f.filter(|f| any_x(f) || bound.is_some()).map(|f| {
+                    f.filter(|f| dig_any_x(f) || bound.is_some()).map(|f| {
                         let mut g = f.clone();
-                        fill_mv_x(&mut g, x);
+                        dig_fill_mv_x(&mut g, x);
                         if let Some(v) = bound {
                             GameState::fill_bound(&mut g, v);
                         }
@@ -38215,4 +38201,24 @@ fn max_matching(units: &[Vec<ObjId>], taken: &[ObjId]) -> usize {
         }
     }
     n
+}
+
+/// Whether a dig filter or one of its `or` alternatives has "mana value X"
+/// (Kamahl's Druidic Vow).
+fn dig_any_x(f: &crate::card::ObjFilter) -> bool {
+    f.status.mana_value_x || f.or.as_deref().is_some_and(dig_any_x)
+}
+
+/// A dig filter's "mana value X" filled in with `x`, in each `or`
+/// alternative too.
+fn dig_fill_mv_x(g: &mut crate::card::ObjFilter, x: usize) {
+    if g.status.mana_value_x {
+        g.status.mana_value_x = false;
+        g.mana_value = g
+            .mana_value
+            .map(|(cmp, n)| (cmp, u8::try_from(x).unwrap_or(u8::MAX).saturating_add(n)));
+    }
+    if let Some(alt) = g.or.as_deref_mut() {
+        dig_fill_mv_x(alt, x);
+    }
 }
