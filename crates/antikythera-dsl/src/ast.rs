@@ -1058,6 +1058,9 @@ pub enum CountExpr {
     /// `slime counters on them`: "for each slime counter on them" (each
     /// affected creature's own, as `ItsColors`; Toxrill, the Corrosive).
     ItsCounters(antikythera_core::card::CounterKind),
+    /// `spore counters on affected`: "for each spore counter on it" (each
+    /// affected creature's own, as `ItsCounters`; Thelon of Havenwood).
+    ItsCountersIt(antikythera_core::card::CounterKind),
     /// `its bushido`: "for each point of bushido it has" (each affected
     /// creature's own; Takeno, Samurai General).
     ItsBushido,
@@ -2174,6 +2177,7 @@ pub struct Behold {
 /// A cost exiling cards from the graveyard: `n` (or X) cards matching
 /// `filter`.
 #[derive(Clone, Eq, PartialEq, Debug)]
+#[allow(clippy::struct_excessive_bools)] // independent cost options
 pub struct ExileCards {
     pub n: u32,
     pub x: bool,
@@ -2190,6 +2194,9 @@ pub struct ExileCards {
     /// "Exile one or more creature cards from your graveyard"
     /// (Corpseweft), X at least 1 (`Cost::x_not_zero`).
     pub one_or_more: bool,
+    /// `exile Fungus card from a graveyard`: "Exile a Fungus card from a
+    /// graveyard" (Thelon of Havenwood), any player's.
+    pub any: bool,
 }
 
 /// How "copy it" and "you may cast the copy" join (`Effect::CastCopy`).
@@ -2613,6 +2620,10 @@ pub struct Filter {
     /// printed "a creature with the greatest power among creatures on the
     /// battlefield" in `you control` (Primal Empathy). Wording only.
     pub greatest_on_battlefield: bool,
+    /// `each Fungus on battlefield`: a group naming no controller printed
+    /// "each Fungus on the battlefield" (Thelon of Havenwood). Wording
+    /// only.
+    pub each_on_battlefield: bool,
     /// `controller of target creature controls`: the filter declared the
     /// creature target, printed "that creature's controller controls"
     /// (Weight of Spires).
@@ -4257,6 +4268,11 @@ pub enum Ability {
         /// counters and a lifelink counter", Dust Animus).
         more: Option<(u32, CounterKind)>,
     },
+    /// `can't attack unless you sacrifice 2 Island chosen`: a cost to
+    /// attack that isn't mana, done as attackers are declared ("This
+    /// creature can't attack unless you sacrifice two Islands. (This cost
+    /// is paid as attackers are declared.)", CR 508.1d).
+    AttackCost(Box<Effect>),
     /// `can't attack unless defending player controls Island`, `can't
     /// block unless ...`, `can't attack or block unless ...`.
     AttackUnless {

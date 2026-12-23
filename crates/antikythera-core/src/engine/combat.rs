@@ -288,6 +288,10 @@ impl GameState {
         if !self.can_pay_generic(self.active_player, total) {
             return false;
         }
+        // "can't attack unless you sacrifice two Islands" (CR 508.1h).
+        if self.pool.attack_costs && !set.iter().all(|id| self.attack_costs_payable(*id)) {
+            return false;
+        }
         // CR 508.1f comes before 508.1i: the attackers are tapped before
         // the cost is paid, so an attacker without vigilance can't tap for
         // mana to pay it (Paradise Druid under Ghostly Prison). Judged on a
@@ -318,6 +322,75 @@ impl GameState {
             after.tap(id);
         }
         after.can_pay_generic(p, total)
+    }
+
+    /// The non-mana costs to attack with `id` (`AbilityDef::AttackCost`,
+    /// CR 508.1d): each one's effects and its ability.
+    fn attack_costs_of(&self, id: ObjId) -> SmallVec<[crate::card::AbilityId; 1]> {
+        if !self.pool.attack_costs {
+            return SmallVec::new();
+        }
+        self.characteristics(id).map_or_else(SmallVec::new, |c| {
+            c.abilities
+                .iter()
+                .copied()
+                .filter(|a| matches!(self.pool.ability(*a), AbilityDef::AttackCost(_)))
+                .collect()
+        })
+    }
+
+    /// The context `id`'s attack cost `a` is paid in: its controller
+    /// doing it, `id` the source.
+    fn attack_cost_ctx(&self, id: ObjId, a: crate::card::AbilityId) -> super::casting::EffectCtx {
+        super::casting::EffectCtx {
+            source: id,
+            controller: self.objects[id].controller,
+            targets: Vec::new(),
+            division: Vec::new(),
+            legal: Vec::new(),
+            trigger_obj: None,
+            trigger_player: None,
+            trigger_other: None,
+            trigger_amount: 0,
+            created: None,
+            revealed: Vec::new(),
+            x: 0,
+            did: true,
+            chosen: crate::state::Chosen::None,
+            couldnt: 0,
+            created_tokens: SmallVec::new(),
+            counts: self.pool.counts_owner(a),
+            echo_free: false,
+            source_left: false,
+        }
+    }
+
+    /// Whether every non-mana cost to attack with `id` can be paid now
+    /// (CR 508.1d: one that can't be paid isn't required, and the
+    /// creature can't attack).
+    pub(super) fn attack_costs_payable(&self, id: ObjId) -> bool {
+        self.attack_costs_of(id).into_iter().all(|a| {
+            let AbilityDef::AttackCost(act) = self.pool.ability(a) else {
+                return true;
+            };
+            let ctx = self.attack_cost_ctx(id, a);
+            act.iter().all(|e| self.can_do(&ctx, e))
+        })
+    }
+
+    /// Pay the non-mana costs to attack with `id` (CR 508.1h), the
+    /// player choosing what pays each.
+    fn pay_attack_costs(&mut self, id: ObjId) {
+        let pool = std::sync::Arc::clone(&self.pool);
+        for a in self.attack_costs_of(id) {
+            let AbilityDef::AttackCost(act) = pool.ability(a) else {
+                continue;
+            };
+            let mut ctx = self.attack_cost_ctx(id, a);
+            for e in act {
+                self.apply_effect(&mut ctx, e);
+            }
+        }
     }
 
     /// Whether `p` can pay `generic` mana (a combat tax).
@@ -958,6 +1031,11 @@ impl GameState {
     pub(super) fn finish_attackers_with(&mut self, mut set: Vec<(ObjId, Target)>) {
         // CR 508.1d, 508.1h: a declaration whose taxes can't be paid isn't
         // legal; the last-declared attackers stay home until they can.
+        // CR 508.1d: an attacker whose non-mana cost can't be paid stays
+        // home.
+        if self.pool.attack_costs {
+            set.retain(|(id, _)| self.attack_costs_payable(*id));
+        }
         let mut tax = self.attack_tax(&set);
         while tax > 0 && !self.can_pay_generic(self.active_player, tax) {
             set.pop();
@@ -968,6 +1046,14 @@ impl GameState {
             self.log_event(crate::card::TurnEvent::Attacked, self.active_player, n);
         }
         let mut attackers = Vec::new();
+        let costs: SmallVec<[ObjId; 2]> = if self.pool.attack_costs {
+            set.iter()
+                .map(|(id, _)| *id)
+                .filter(|id| !self.attack_costs_of(*id).is_empty())
+                .collect()
+        } else {
+            SmallVec::new()
+        };
         // Pack tactics: the attackers' total power as they are declared.
         let power: i32 = set
             .iter()
@@ -1020,6 +1106,10 @@ impl GameState {
         }
         // CR 508.1g-h: the taxes are paid once the attackers are tapped.
         self.pay_generic(self.active_player, tax);
+        // CR 508.1h: and the other costs ("sacrifice two Islands").
+        for id in costs {
+            self.pay_attack_costs(id);
+        }
         // "As long as you attacked with three or more Merfolk this turn",
         // "for each creature that attacked this turn" in a static.
         self.history_bump();

@@ -5110,6 +5110,9 @@ impl Fmt {
                         Some((spells, _)) => Some(spells),
                         None => f.as_ref(),
                     };
+                    if more.copy {
+                        s.push_str("copy of ");
+                    }
                     if more.up_to > 0 {
                         let _ = write!(s, "up to {} ", more.up_to);
                     }
@@ -5126,6 +5129,9 @@ impl Fmt {
                         }
                         antikythera_core::card::CastFreeFrom::OpponentGraveyards => {
                             "spell from graveyard of each opponent"
+                        }
+                        antikythera_core::card::CastFreeFrom::ThatPlayersHand => {
+                            "spell from hand of that player"
                         }
                     });
                     if let Some((_, k)) = counted {
@@ -8914,6 +8920,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ItsColors => "its colors".to_string(),
         CountExpr::ItsManaValue => "its mana value".to_string(),
         CountExpr::ItsCounters(kind) => format!("{} counters on them", kind.name()),
+        CountExpr::ItsCountersIt(kind) => format!("{} counters on affected", kind.name()),
         CountExpr::ItsBushido => "its bushido".to_string(),
         CountExpr::ItsAllCounters => "counters on affected".to_string(),
         CountExpr::ItsSymbols(c) => {
@@ -9708,7 +9715,15 @@ fn block_hist(b: &crate::ast::BlockHist) -> String {
     }
 }
 
+#[allow(clippy::too_many_lines)] // one clause per filter part
 pub fn filter(f: &Filter) -> String {
+    if f.each_on_battlefield {
+        let g = Filter {
+            each_on_battlefield: false,
+            ..f.clone()
+        };
+        return format!("{} on battlefield", filter(&g));
+    }
     // `creature except for creature you control with flying` (Flame Sweep).
     if let Some(k) = f.except_yours_with {
         let mut g = f.clone();
@@ -13077,8 +13092,9 @@ fn cost_text(c: &Cost) -> String {
                     let top = if g.top { "top " } else { "" };
                     let this = if c.exile_this_joined { " and this" } else { "" };
                     let own = if c.exile_self_joined { "this and " } else { "" };
+                    let a = if g.any { "a " } else { "" };
                     parts.push(format!(
-                        "exile {own}{top}{n}{what}{cards} from graveyard{this}"
+                        "exile {own}{top}{n}{what}{cards} from {a}graveyard{this}"
                     ));
                 }
             }
@@ -16420,6 +16436,17 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             } else {
                 let _ = writeln!(out, "{indent}enters with {what} if {}", static_cond(cond));
             }
+        }
+        Ability::AttackCost(act) => {
+            let mut f = Fmt {
+                mentioned: Vec::new(),
+                groups: groups.to_vec(),
+            };
+            let _ = writeln!(
+                out,
+                "{indent}can't attack unless you {}",
+                f.effect(act, &[])
+            );
         }
         Ability::AttackUnless {
             cond,

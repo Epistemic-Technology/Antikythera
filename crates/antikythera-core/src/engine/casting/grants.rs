@@ -1191,7 +1191,7 @@ impl GameState {
         // it: other cards, enough.
         if let Some(g) = &ab.cost.exile_cards
             && !g.x
-            && self.exile_candidates(p, g.filter.as_ref(), id).len() < g.n as usize
+            && self.exile_candidates(p, g, id).len() < g.n as usize
         {
             return;
         }

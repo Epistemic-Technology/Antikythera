@@ -6661,6 +6661,13 @@ impl GameState {
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0
             || self.dredge_cards > 0
+            // "can't attack unless you sacrifice two Islands": which ones
+            // is asked as the attackers are declared (CR 508.1h).
+            || (self.pool.attack_costs
+                && matches!(
+                    self.flow,
+                    Flow::DeclareAttackers { .. } | Flow::AttackTargets { .. }
+                ))
             // Nephalia Academy asks as a discard happens.
             || self.discard_top_cards > 0
             // A cost of several permanents of the player's choice asks

@@ -8215,6 +8215,19 @@ impl P {
                 if !negated {
                     self.expect_word("unless")?;
                 }
+                // `can't attack unless you sacrifice 2 Island chosen`: a
+                // cost, not a condition.
+                if attack
+                    && !block
+                    && !negated
+                    && self.at_word("you")
+                    && matches!(self.word_at(1).as_deref(), Some("sacrifice" | "return"))
+                {
+                    self.pos += 1;
+                    let act = self.clause()?;
+                    self.end_stmt()?;
+                    return Ok(Ability::AttackCost(Box::new(act)));
+                }
                 let cond = self.static_cond()?;
                 self.end_stmt()?;
                 Ok(Ability::AttackUnless {
@@ -12611,6 +12624,10 @@ impl P {
             more.by_owner = self.eat_words(&["by", "owner"]);
             (Some(what), filter, max)
         } else {
+            // `cast free copy of instant or sorcery spell from hand of
+            // that player`: "You may copy an instant or sorcery card in it.
+            // If you do, you may cast the copy ..." (Reversal of Fortune).
+            more.copy = self.eat_words(&["copy", "of"]);
             // `cast free up to 2 instant or sorcery spell from graveyard or
             // hand with total mana value up to 6` (Invoke Calamity).
             if self.at_words(&["up", "to"]) && matches!(self.peek_at(2), Some(Tok::Num(_))) {
@@ -12648,6 +12665,15 @@ impl P {
                 };
             } else {
                 self.expect_word("hand")?;
+                // `from hand of that player`: "from among those cards"
+                // after the hand is revealed or looked at (Mindclaw
+                // Shaman, Mindleech Mass).
+                if self.eat_words(&["of", "that", "player"]) {
+                    more.from = CastFreeFrom::ThatPlayersHand;
+                }
+            }
+            if more.copy && more.from != CastFreeFrom::ThatPlayersHand {
+                return self.fail("`copy of` is only for a spell from hand of that player");
             }
             let max = if more.up_to > 1
                 && self.eat_words(&["with", "total", "mana", "value", "up", "to"])
@@ -16105,10 +16131,19 @@ impl P {
             return Ok(Effect::ModesOf(head, self.modes_block()?));
         }
         // "choose up to X —", "choose up to X, where X is ... —".
+        // (`choose up to count ... creature you control chosen`, a choice
+        // of objects, has no `{` after the count: Temporal Firestorm.)
+        let count_modes = self.at_words(&["choose", "up", "to", "count"]) && {
+            let at = self.pos;
+            self.pos += 3;
+            let b = self.num().is_ok() && self.peek() == Some(&Tok::LBrace);
+            self.pos = at;
+            b
+        };
         if self.at_words(&["choose", "up", "to"])
             && (self.word_at(3).is_some_and(|w| w.eq_ignore_ascii_case("x"))
                 && self.peek_at(4) == Some(&Tok::LBrace)
-                || self.word_at(3).as_deref() == Some("count")
+                || count_modes
                 || self.at_words(&["choose", "up", "to", "that", "much"])
                     && self.peek_at(5) == Some(&Tok::LBrace))
         {
@@ -21011,6 +21046,16 @@ impl P {
                 // (Suppression Ray): among those the resolution tapped.
                 if self.eat_words(&["tapped", "this", "way"]) {
                     f.status.tapped_this_way = true;
+                }
+                // `choose up to 2 creature you control chosen; those
+                // permanents phase out` (Temporal Firestorm): the chosen
+                // objects (`ThoseObjects`).
+                if self.at_word("chosen")
+                    && self.peek_at(1) == Some(&Tok::Semi)
+                    && self.word_at(2).as_deref() == Some("those")
+                    && self.word_at(3).as_deref() == Some("permanents")
+                {
+                    self.group_named = true;
                 }
                 (ChooseAct::Choose, f)
             }
@@ -29433,6 +29478,11 @@ impl P {
             if self.eat_word("them") {
                 return Ok(CountExpr::ItsCounters(kind));
             }
+            // `spore counters on affected`: "on it", each affected
+            // creature's own (Thelon of Havenwood).
+            if self.eat_word("affected") {
+                return Ok(CountExpr::ItsCountersIt(kind));
+            }
             if self.eat_word("it") {
                 // In a triggered ability `it` is the triggering object
                 // ("for each +1/+1 counter on it" of the creature that
@@ -32287,6 +32337,11 @@ impl P {
             f.all |= all;
             f.all_word |= every;
             f.each = single;
+            // `each Fungus on battlefield`: wording (Thelon of Havenwood).
+            if f.who.is_none() && self.at_words(&["on", "battlefield"]) {
+                self.pos += 2;
+                f.each_on_battlefield = true;
+            }
             // `all card exiled with this`: the cards this permanent's
             // abilities exiled (CR 607.2a); `each card exiled with it`
             // prints "exiled with it".
@@ -39960,7 +40015,14 @@ impl P {
                             cost.discard_exile = true;
                             cost.order.push(CostItem::Discard);
                         } else {
-                            self.expect_words(&["from", "graveyard"])?;
+                            // `from a graveyard`: any player's (Thelon of
+                            // Havenwood).
+                            let any_grave = !top
+                                && !cost.exile_self_joined
+                                && self.eat_words(&["from", "a", "graveyard"]);
+                            if !any_grave {
+                                self.expect_words(&["from", "graveyard"])?;
+                            }
                             // `with 15 symbols`: of the filter's color.
                             let pips = if any {
                                 self.expect_word("with")?;
@@ -39977,6 +40039,7 @@ impl P {
                                 top,
                                 pips,
                                 one_or_more,
+                                any: any_grave,
                             }));
                             cost.order.push(CostItem::ExileCards);
                             // `and this`: "... and this creature".

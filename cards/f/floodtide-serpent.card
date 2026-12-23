@@ -1,0 +1,7 @@
+card "Floodtide Serpent" {
+  oracle_id 1031bc78-7eca-44aa-9ea8-47fa67b4ce62
+  cost {4}{U}
+  type Creature — Serpent
+  pt 4/4
+  can't attack unless you return 1 enchantment you control to hand chosen
+}

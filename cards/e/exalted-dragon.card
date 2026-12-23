@@ -1,0 +1,8 @@
+card "Exalted Dragon" {
+  oracle_id c901805e-c196-4b9d-8d5a-e17367fb37bc
+  cost {4}{W}{W}
+  type Creature — Dragon
+  pt 5/5
+  keywords flying
+  can't attack unless you sacrifice 1 land chosen
+}

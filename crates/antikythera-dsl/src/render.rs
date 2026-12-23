@@ -4056,7 +4056,12 @@ impl<'a> Ctx<'a> {
             return "permanent".to_string();
         };
         let phrase = filter_phrase(f, self.card, plural_form);
-        self.attached_phrase(f, phrase)
+        let phrase = self.attached_phrase(f, phrase);
+        if f.each_on_battlefield {
+            format!("{phrase} on the battlefield")
+        } else {
+            phrase
+        }
     }
 
     /// `phrase` and the filter's "attached to ..." relation.
@@ -8534,14 +8539,15 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     } else {
                         format!("{} {kind}cards", count_words(n, "a"))
                     };
+                    let yours = if g.any { "a" } else { "your" };
                     if cost.exile_this_joined {
                         // "Exile two cards from your graveyard and this
                         // creature".
                         let src = ctx.source();
-                        parts.push(format!("Exile {what} from your graveyard and {src}"));
+                        parts.push(format!("Exile {what} from {yours} graveyard and {src}"));
                         continue;
                     }
-                    parts.push(format!("Exile {what} from your graveyard"));
+                    parts.push(format!("Exile {what} from {yours} graveyard"));
                 }
             }
             CostItem::Exile => {
@@ -10573,6 +10579,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             format!("{} counter on them", counter_name(*kind)),
             format!("{} counters on them", counter_name(*kind)),
         ),
+        CountExpr::ItsCountersIt(kind) => (
+            format!("{} counter on it", counter_name(*kind)),
+            format!("{} counters on it", counter_name(*kind)),
+        ),
         CountExpr::ItsSymbols(c) => (
             format!("{} mana symbol in its mana cost", color_name(*c)),
             format!("{} mana symbols in its mana cost", color_name(*c)),
@@ -12075,6 +12085,22 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
         c.text = format!("{lead}, {}", c.text);
     }
     let mut nums = nums_of(e);
+    // "Choose up to X creatures and/or planeswalkers you control, where X
+    // is the number of times this spell was kicked." (Temporal
+    // Firestorm): a `where` count as the number chosen (a `for each`
+    // count is printed by the choice itself).
+    if let Effect::ChooseAct {
+        count: n @ Num::Count(i),
+        ..
+    } = e
+        && ctx
+            .card
+            .counts
+            .get(usize::from(*i))
+            .is_some_and(|c| c.style == crate::ast::CountStyle::Where)
+    {
+        nums.push(*n);
+    }
     // "remove those counters" (Cursed Recording): the count is printed
     // as "those", not explained.
     if let Effect::RemoveCounters {
@@ -23332,6 +23358,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 antikythera_core::card::CastFreeFrom::OpponentGraveyards => {
                     "from each opponent's graveyard"
                 }
+                // After "target opponent reveals their hand", "you may look
+                // at that player's hand".
+                antikythera_core::card::CastFreeFrom::ThatPlayersHand => "from among those cards",
             };
             // "You may cast up to two instant and/or sorcery spells with
             // total mana value 6 or less from your graveyard and/or hand
@@ -23355,6 +23384,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 return Clause::imperative(format!(
                     "you may cast up to {} {kind}spells{mv} {from_words}{free}{tail}",
                     count_words(Num::N(u32::from(more.up_to)), "one")
+                ));
+            }
+            // "You may copy an instant or sorcery card in it. If you do,
+            // you may cast the copy without paying its mana cost."
+            if more.copy && what.is_none() {
+                let kind = filter
+                    .as_ref()
+                    .map_or(String::new(), |f| card_filter_phrase(f, ctx.card).trim().to_string() + " ");
+                return Clause::imperative(format!(
+                    "you may copy {} in it. If you do, you may cast the copy without paying its mana cost",
+                    with_article(&format!("{kind}card"))
                 ));
             }
             #[allow(clippy::single_match_else)] // the hand's long phrase
@@ -48286,6 +48326,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 _ => "block",
             }
         ),
+        // "This creature can't attack unless you sacrifice two Islands.
+        // (This cost is paid as attackers are declared.)"
+        Ability::AttackCost(act) => {
+            let mut ctx = Ctx::new(card, lookup, &[]);
+            let act = clause(act, &mut ctx).text;
+            format!(
+                "{} can't attack unless you {act}. (This cost is paid as attackers are declared.)",
+                capitalize(&this_ref(card))
+            )
+        }
         Ability::AttackUnless { .. } if only_attacks_alone(a) => {
             format!("{} can only attack alone.", capitalize(&this_ref(card)))
         }

@@ -73,21 +73,20 @@ open faults are in `KNOWN-ISSUES.md`.
   their hand, then discards each card with the same name as a card spliced
   onto that spell." needs the record of what was spliced onto a spell.
   Cards: Minamo's Meddling.
-- **One-off cost parts, each needing a cost form of its own.** [22] Cost
+- **One-off cost parts, each needing a cost form of its own.** [20] Cost
   components the language lacks; the variant is given after the card where the
   backlog names it. Cards: Nivmagus Elemental (exile a spell from the stack);
   Void Maw (put a card exiled with this into a graveyard); Heart of Kiran
-  (crew paid with loyalty counters); Leviathan (an attack cost of two
-  Islands); Hipparion (a block tax by power); Seasoned Tactician (exile the
+  (crew paid with loyalty counters); Hipparion (a block tax by power); Seasoned Tactician (exile the
   top N cards); Captain America, First Avenger (unattach an Equipment); Hidden
   Retreat (a hand card put on top); Tidal Control ("2 life or {2}"); Shelob,
   Dread Weaver (a card exiled with this); Caller of the Hunt (choose a
-  creature type); Dusk Mangler (a three-way additional cost); Scrap Welder
+  creature type); Dusk Mangler (a three-way additional cost: `CardDef::additional_or` holds one alternative, and a third `additional cost or` line overwrites the second); Scrap Welder
   (the X-setting sacrifice works, as Sidisi, Regent of the Mire's; missing is
   "with mana value less than X": `Cmp` has no strict "less than", and the six
   places that fill X into a filter's mana value only add to it); Bloodthirsty
   Adversary (a repeated payment); The Book of Vile Darkness; Rakdos Riteknife;
-  Weight of Conscience; Thelon of Havenwood; Back from the Brink; Emrakul's
+  Weight of Conscience; Back from the Brink; Emrakul's
   Evangel ("sacrifice this creature and any number of other" creatures: a cost
   sacrifices permanents of one filter only, so the source and the others can't
   be one cost); Killing Wave; Emrakul, the World Anew.
@@ -123,13 +122,14 @@ open faults are in `KNOWN-ISSUES.md`.
   Mechanic; Satya, Aetherflux Genius; HELIOS One; Aurora Shifter; Sphinx of
   the Revelation; Electrosiphon; Vault 112: Sadistic Simulation; Wheel of
   Potential; Amped Raptor; Blaster Hulk; Chthonian Nightmare (any amount).
-- **Casting or playing other players' cards.** [16] Permissions over cards
-  owned by other players, from their library, hand, graveyard or exile. Cards:
-  Ian Malcolm, Chaotician; Share the Spoils; Whispersteel Dagger; Mindleech
-  Mass (a card from an opponent's revealed hand); Mindclaw Shaman (a card from
-  an opponent's revealed hand); Locke, Treasure Hunter; Cmdr. Troi, Outgoing
+- **Casting or playing other players' cards.** [13] Permissions over cards
+  owned by other players, from their library, hand, graveyard or exile. A
+  free cast from a revealed hand is `cast free ... spell from hand of that
+  player` (Mindclaw Shaman), a copy of one cast free `cast free copy of
+  ... spell from hand of that player` (Reversal of Fortune). Cards:
+  Ian Malcolm, Chaotician; Share the Spoils; Whispersteel Dagger; Locke, Treasure Hunter; Cmdr. Troi, Outgoing
   Empath; Knowledge Exploitation (a free cast straight from a library);
-  Grinning Totem; Xanathar, Guild Kingpin; Reversal of Fortune; Diluvian
+  Grinning Totem; Xanathar, Guild Kingpin; Diluvian
   Primordial (one instant or sorcery card from each opponent's graveyard,
   without paying); Ashiok, Nightmare Muse; Spellshift; Plargg and Nassari;
   Urabrask // The Great Work (casting from any graveyard).
@@ -1319,9 +1319,11 @@ open faults are in `KNOWN-ISSUES.md`.
   Puppeteer's "exactly one other creature" also needs a reference to that
   creature ("that creature has base power and toughness ..."). Cards: Creepy
   Puppeteer.
-- **Non-mana attack costs.** [3] A cost to attack that is not mana: returning
-  an enchantment, paying life or Phyrexian mana, sacrificing lands. Cards:
-  Floodtide Serpent; Norn's Annex; Leviathan.
+- **Non-mana attack costs.** [1] A cost to attack that is not mana. One done
+  by the attacker's controller is in (`can't attack unless you sacrifice 2
+  Island chosen`, `AbilityDef::AttackCost`); missing is Phyrexian mana in an
+  attack tax on other players' creatures (`CombatTax::generic` is generic
+  mana only). Cards: Norn's Annex.
 - **Per-turn damage records.** [2] Three Pirates that dealt damage this turn
   (Admiral Beckett Brass), "dealt damage by a Spider" (Shelob, Child of
   Ungoliant); noncombat damage dealt to a permanent this turn is in
@@ -1668,13 +1670,12 @@ open faults are in `KNOWN-ISSUES.md`.
   Ravengard; Marchesa, the Black Rose; Adriana, Captain of the Guard; Uncivil
   Unrest; Hideous Taskmaster; Adventurers' Guildhouse; Monument to
   Perfection (toxic 9 in a becomes).
-- **Keyword costs that are variable or not mana.** [5] Echo, evoke, kicker,
+- **Keyword costs that are variable or not mana.** [4] Echo, evoke, kicker,
   recover, buyback and madness take only a fixed mana cost. With no card
   named: recover accepts only a mana cost or half your life. Cards: Volcano Hellion (echo {X}
   with X your life total, and "an amount of damage of your choice", both
   missing); Thick-Skinned Goblin (echo);
-  Endurance (evoke by exiling a card from the hand); Temporal Firestorm ("Kicker {A} and/or {B}");
-  Emrakul, the
+  Endurance (evoke by exiling a card from the hand); Emrakul, the
   World Anew (madness for a non-mana cost).
 - **Suspend and time counters given by an effect.** [8] An effect that exiles
   a card with time counters and gives it suspend; granting exiled cards abilities; delay counters. Cards: Sibylline
@@ -1711,11 +1712,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Hornburg Hero; Flayer of Loyalties.
 - **Villainous choice.** [5] Cards: Genesis of the Daleks; Damocles Base;
   Sword of Kang; Sycorax Commander; Dr. Eggman.
-- **"For each time this spell was kicked".** [1] A kicker count used for
-  the number of non-targeted choices. Cards: Temporal Firestorm (`kicker
-  {1}{W} and {1}{U}` and `times kicked` exist; "choose up to X creatures
-  and/or planeswalkers you control" with a count for X, then "Those
-  permanents phase out", has no form).
 - **"Suspended card" in choices, costs and groups.** [4] Cards: Clockspinning;
   Jhoira's Timebug; Rift Elemental; Dust of Moments.
 - **Cumulative upkeep whose cost is an effect.** [3] A cumulative upkeep cost
@@ -2096,9 +2092,9 @@ open faults are in `KNOWN-ISSUES.md`.
   printed for ", then").
 - **"An additional {B}" or "additional cards".** [4] *(wording)* Cards: Black
   Mana Battery; Red Mana Battery; Curse of Obsession; Malignant Growth.
-- **Forms that gate with the wrong meaning.** [2] The text round-trips but the
+- **Forms that gate with the wrong meaning.** [1] The text round-trips but the
   form means something else; what differs is not recorded. Cards: Hofri
-  Ghostforge; Mindclaw Shaman.
+  Ghostforge.
 - **Cards listed without a description of what is missing.** [3] Cards:
   Chandra's Regulator (its discard clause is not expressible); Xathrid Gorgon;
   Apple of Eden, Isu Relic.

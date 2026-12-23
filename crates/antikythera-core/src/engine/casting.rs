@@ -4932,7 +4932,7 @@ impl GameState {
 
     /// Whether the controller can do `e` now, for `Effect::OneOf`: a
     /// choice needs something to choose; anything else can be done.
-    fn can_do(&self, ctx: &EffectCtx, e: &Effect) -> bool {
+    pub(super) fn can_do(&self, ctx: &EffectCtx, e: &Effect) -> bool {
         match e {
             // "pay life equal to its power": only with that much life (CR
             // 119.4).
@@ -8696,7 +8696,7 @@ impl GameState {
         }
         // "exile a creature card from your graveyard".
         if let Some(g) = &alt.cost.exile_cards
-            && self.exile_candidates(p, g.filter.as_ref(), id).len() < g.n as usize
+            && self.exile_candidates(p, g, id).len() < g.n as usize
         {
             return false;
         }
@@ -8843,7 +8843,7 @@ impl GameState {
         }
         if let Some(g) = &add.exile_cards
             && !g.x
-            && self.exile_candidates(p, g.filter.as_ref(), spell).len() < g.n as usize
+            && self.exile_candidates(p, g, spell).len() < g.n as usize
         {
             return false;
         }
@@ -9394,18 +9394,24 @@ impl GameState {
     pub(super) fn exile_candidates(
         &self,
         p: PlayerId,
-        filter: Option<&crate::card::ObjFilter>,
+        g: &crate::card::GraveExile,
         source: ObjId,
     ) -> SmallVec<[ObjId; 8]> {
+        let filter = g.filter.as_ref();
         // "two other cards named Say Its Name": the name the source has.
         let filled = filter
             .filter(|f| f.same.is_some())
             .map(|f| self.with_same_of(f, Some(source)));
         let filter = filled.as_ref().or(filter);
-        self.player(p)
-            .graveyard
-            .iter()
-            .copied()
+        // "from a graveyard": every player's, the payer's first.
+        let others: SmallVec<[PlayerId; 4]> = if g.any {
+            self.players_in_game().filter(|q| *q != p).collect()
+        } else {
+            SmallVec::new()
+        };
+        std::iter::once(p)
+            .chain(others)
+            .flat_map(|q| self.player(q).graveyard.iter().copied())
             .filter(|id| {
                 *id != source
                     && filter.is_none_or(|f| {
@@ -11213,7 +11219,7 @@ impl GameState {
                 // "Exile one or more creature cards from your graveyard"
                 // (Corpseweft): X at least 1, so at least one.
                 if let Some(g) = &ab.cost.exile_cards
-                    && self.exile_candidates(p, g.filter.as_ref(), id).len()
+                    && self.exile_candidates(p, g, id).len()
                         < (g.n as usize).max(usize::from(g.x && ab.cost.x_not_zero))
                 {
                     continue;
@@ -12625,9 +12631,7 @@ impl GameState {
         };
         let max_x = match exile {
             Some(g) if g.x => {
-                let n = self
-                    .exile_candidates(caster, g.filter.as_ref(), spell)
-                    .len();
+                let n = self.exile_candidates(caster, g, spell).len();
                 max_x.min(u32::try_from(n).unwrap_or(MAX_X))
             }
             _ => max_x,
@@ -15698,7 +15702,7 @@ impl GameState {
         // sparing what the spell or ability being paid for (the top of the
         // stack) targets.
         if let Some(g) = &cost.exile_cards {
-            let mut cands = self.exile_candidates(p, g.filter.as_ref(), this);
+            let mut cands = self.exile_candidates(p, g, this);
             if g.top {
                 cands.reverse();
             }
@@ -16762,7 +16766,7 @@ impl GameState {
         let Some(g) = &ab.cost.exile_cards else {
             return;
         };
-        let mut cands = self.exile_candidates(p, g.filter.as_ref(), id);
+        let mut cands = self.exile_candidates(p, g, id);
         if g.top {
             cands.reverse();
         }
@@ -22435,6 +22439,19 @@ impl GameState {
                     ps.graveyard.iter().chain(ps.hand.iter()).copied().collect()
                 }
                 CastFreeFrom::OpponentGraveyards => Vec::new(),
+                // "from among those cards" of a revealed hand: that
+                // player's hand as it is now.
+                CastFreeFrom::ThatPlayersHand => {
+                    let q = ctx
+                        .targets
+                        .iter()
+                        .find_map(|t| match t {
+                            Target::Player(q) => Some(*q),
+                            Target::Object(_) => None,
+                        })
+                        .or(ctx.trigger_player);
+                    q.map_or_else(Vec::new, |q| self.player(q).hand.clone())
+                }
                 // "from among cards you own in exile with dream counters
                 // on them": every exile, held to the filter.
                 CastFreeFrom::Exile => self
@@ -22563,7 +22580,20 @@ impl GameState {
                 .collect();
             options.push(Choice::Done);
             let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
-            if let Some(&card) = castable.get(k) {
+            if more.copy
+                && let Some(&card) = castable.get(k)
+            {
+                // CR 707.12: the copy is made in exile, then may be cast.
+                let def = self.objects[card].def;
+                let copy = self.new_object(def, p, Zone::Exile);
+                self.objects[copy].cast = self.objects[copy].cast.copied();
+                self.player_mut(p).exile.push(copy);
+                if self.offer_exile_cast_shown(copy, alt, p, card) {
+                    chosen.push(copy);
+                } else {
+                    self.remove_from_game(copy);
+                }
+            } else if let Some(&card) = castable.get(k) {
                 chosen.push(card);
                 let mut faces = self.effect_cast_faces(card);
                 faces.retain(|f| face_fits(self, card, *f));

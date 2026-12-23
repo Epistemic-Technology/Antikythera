@@ -1,0 +1,10 @@
+card "Leviathan" {
+  oracle_id d8c49932-9b4f-4cb0-a7e9-4b7eb12203ee
+  cost {5}{U}{U}{U}{U}
+  type Creature — Leviathan
+  pt 10/10
+  keywords trample, doesn't untap
+  enters tapped and
+  triggered at beginning of your upkeep step: you may sacrifice 2 Island chosen; if you do, untap this
+  can't attack unless you sacrifice 2 Island chosen
+}

@@ -543,6 +543,12 @@ pub enum CastFreeFrom {
     Exile,
     /// "from your graveyard and/or hand" (Invoke Calamity).
     HandOrGraveyard,
+    /// "from among those cards" after "target opponent reveals their
+    /// hand" (Mindclaw Shaman), "you may look at that player's hand"
+    /// (Mindleech Mass): the hand of that player, whose cards the caster
+    /// may cast (CR 608.2g). "That player" is the ability's first player
+    /// target, or with none the player its trigger names.
+    ThatPlayersHand,
 }
 
 /// The rest of `Effect::CastFree`: "you may cast target instant card from
@@ -586,6 +592,12 @@ pub struct CastFreeMore {
     /// bounds the mana values of all the spells chosen together.
     #[serde(default)]
     pub total_mv: bool,
+    /// "You may copy an instant or sorcery card in it. If you do, you may
+    /// cast the copy without paying its mana cost." (Reversal of Fortune;
+    /// CR 707.12): the card chosen is copied in exile and the copy offered;
+    /// a copy not cast ceases to exist.
+    #[serde(default)]
+    pub copy: bool,
 }
 
 /// What `Effect::CastAmong` pays for the spell (CR 118.9).
@@ -16811,6 +16823,10 @@ pub struct GraveExile {
     /// matching cards rather than the oldest.
     #[serde(default)]
     pub top: bool,
+    /// "Exile a Fungus card from a graveyard" (Thelon of Havenwood): a
+    /// card from any player's graveyard, not only the payer's.
+    #[serde(default)]
+    pub any: bool,
 }
 
 /// A card's permission to be cast from its owner's graveyard
@@ -18110,6 +18126,12 @@ pub enum AbilityDef {
         /// the restriction applies while the condition holds.
         negated: bool,
     },
+    /// "This creature can't attack unless you sacrifice two Islands. (This
+    /// cost is paid as attackers are declared.)" (CR 508.1d, 508.1h): a
+    /// cost to attack that isn't mana, done by the attacker's controller
+    /// as it is declared, with the attacker as the source. Declaring it is
+    /// choosing to pay; it is offered only while the cost can be paid.
+    AttackCost(Vec<Effect>),
     /// An attack or block tax (CR 508.1d, 508.1g-h, 509.1d, 509.1f-g):
     /// "Creatures can't attack you unless their controller pays {2} for
     /// each creature they control that's attacking you", "Enchanted
@@ -18400,6 +18422,7 @@ impl AbilityDef {
             | AbilityDef::CostChange(_)
             | AbilityDef::AttackUnless { .. }
             | AbilityDef::CombatTax(_)
+            | AbilityDef::AttackCost(_)
             | AbilityDef::AttackRequirement(_)
             | AbilityDef::Protection(_)
             | AbilityDef::Landwalk(_)
@@ -18453,6 +18476,7 @@ impl AbilityDef {
             | AbilityDef::CostChange(_)
             | AbilityDef::AttackUnless { .. }
             | AbilityDef::CombatTax(_)
+            | AbilityDef::AttackCost(_)
             | AbilityDef::AttackRequirement(_)
             | AbilityDef::Protection(_)
             | AbilityDef::Landwalk(_)
@@ -20047,6 +20071,7 @@ impl DefFlags {
                     a,
                     AbilityDef::AttackUnless { .. }
                         | AbilityDef::CombatTax(_)
+                        | AbilityDef::AttackCost(_)
                         | AbilityDef::AttackRequirement(_)
                 )
             }),
@@ -20587,6 +20612,10 @@ pub struct CardPool {
     /// (`Replacement::DrawEffects`): a draw may then ask mid-event
     /// (`GameState::may_need_mid_decision`).
     pub draw_effects: bool,
+    /// Whether some card has a non-mana cost to attack
+    /// (`AbilityDef::AttackCost`): declaring attackers may then ask which
+    /// permanents pay it (`GameState::may_need_mid_decision`).
+    pub attack_costs: bool,
     /// Whether some card has an optional ("you may") replacement
     /// (`ReplacementAbility::may`): any replaceable event may then ask
     /// mid-event (`GameState::may_need_mid_decision`).
@@ -20762,6 +20791,7 @@ impl CardPool {
             card_grants: false,
             search_bans: false,
             draw_effects: false,
+            attack_costs: false,
             may_replacements: false,
             enters_attacking: false,
             static_player_grants: false,
@@ -21786,6 +21816,10 @@ impl CardPool {
             }),
             _ => false,
         });
+        self.attack_costs |= def
+            .abilities
+            .iter()
+            .any(|a| matches!(a, AbilityDef::AttackCost(_)));
         self.draw_effects |= def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Replacement(r) if matches!(r.replacement, Replacement::DrawEffects { .. }))
         });

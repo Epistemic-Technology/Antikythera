@@ -711,6 +711,7 @@ impl Decompiler<'_> {
             basic_land_type: false,
             greatest_per_player: false,
             greatest_on_battlefield: false,
+            each_on_battlefield: false,
             creature_controller: false,
             its_controller: false,
             unchosen_wording: crate::ast::UnchosenWording::Other,
@@ -882,6 +883,7 @@ impl Decompiler<'_> {
                 top: false,
                 pips: Some(k),
                 one_or_more: false,
+                any: false,
             }));
         }
         c.exile_cards.as_ref().map(|g| {
@@ -892,10 +894,12 @@ impl Decompiler<'_> {
                 top: g.top,
                 pips: None,
                 one_or_more: false,
+                any: g.any,
             })
         })
     }
 
+    #[allow(clippy::too_many_lines)] // one field per cost part
     fn cost(&self, c: &CoreCost) -> Cost {
         Cost {
             mana: c.mana.clone(),
@@ -5532,6 +5536,10 @@ impl Decompiler<'_> {
                 kind: *kind,
                 cond: condition.map(|c| self.static_cond(self.pool.condition(c))),
             },
+            AbilityDef::AttackCost(acts) => Ability::AttackCost(Box::new(
+                acts.first()
+                    .map_or(Effect::ExileAllGraveyards, |e| self.effect(e)),
+            )),
             AbilityDef::AttackUnless {
                 condition,
                 attack,

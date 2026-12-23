@@ -1,0 +1,239 @@
+# Modern cards added by push-4-b.
+
+# Mindclaw Shaman, Mindleech Mass: a spell cast free from among the cards
+# of another player's hand (CR 608.2g); the card goes to its owner's
+# graveyard after it resolves (the ruling).
+
+scenario "Mindclaw Shaman casts a Lightning Bolt from the opponent's revealed hand" {
+  battlefield A: 5 "Mountain"
+  hand A: "Mindclaw Shaman"
+  hand B: "Lightning Bolt", "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Mindclaw Shaman"
+  turn 1 A: wait
+  turn 1 A: trigger "Mindclaw Shaman" targeting player B
+  turn 1 A: wait
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert graveyard B contains "Lightning Bolt"
+  assert hand B contains "Grizzly Bears"
+  assert hand B count 1
+}
+
+scenario "Mindclaw Shaman: a creature card in the revealed hand can't be cast" {
+  battlefield A: 5 "Mountain"
+  hand A: "Mindclaw Shaman"
+  hand B: "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Mindclaw Shaman"
+  turn 1 A: wait
+  turn 1 A: trigger "Mindclaw Shaman" targeting player B
+  turn 1 A: wait
+  run_to turn 1 postcombat_main
+  assert hand B contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Mindleech Mass casts a creature from the damaged player's hand under its caster's control" {
+  battlefield A: "Mindleech Mass"
+  hand B: "Grizzly Bears", "Island"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 declare_attackers A: attack "Mindleech Mass"
+  turn 1 combat_damage A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert battlefield A contains "Grizzly Bears"
+  assert hand B count 1
+}
+
+# Thelon of Havenwood: a Fungus card exiled from any graveyard as a cost;
+# each Fungus on the battlefield, either player's, gets a spore counter
+# and +1/+1 for each spore counter on it.
+
+scenario "Thelon of Havenwood exiles a Fungus card from the opponent's graveyard and grows every Fungus" {
+  battlefield A: "Thelon of Havenwood", "Thallid", "Swamp", "Forest"
+  battlefield B: "Thallid"
+  graveyard B: "Thallid Devourer"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: activate "Thelon of Havenwood"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Thallid Devourer"
+  # A's Thallid got one more as A's upkeep began.
+  assert counters A "Thallid" spore 2
+  assert counters B "Thallid" spore 1
+  assert pt A "Thallid" 3 3
+  assert pt B "Thallid" 2 2
+}
+
+scenario "Thelon of Havenwood: with no Fungus card in any graveyard the ability can't be activated" {
+  battlefield A: "Thelon of Havenwood", "Thallid", "Swamp", "Forest"
+  graveyard A: "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  illegal turn 1 A: activate "Thelon of Havenwood"
+  run_to turn 1 postcombat_main
+  assert counters "Thallid" spore 1
+  assert pt "Thallid" 2 2
+}
+
+# Reversal of Fortune: a copy of an instant or sorcery card in the
+# revealed hand, cast free; the card itself stays in its owner's hand
+# (CR 707.12).
+
+scenario "Reversal of Fortune copies a Lightning Bolt in the opponent's hand and casts the copy" {
+  battlefield A: 6 "Mountain"
+  hand A: "Reversal of Fortune"
+  hand B: "Lightning Bolt", "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Reversal of Fortune" targeting player B
+  turn 1 A: wait
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand B contains "Lightning Bolt"
+  assert hand B count 2
+  assert graveyard B count 0
+  assert exile A count 0
+}
+
+scenario "Reversal of Fortune: a copy not cast ceases to exist" {
+  battlefield A: 6 "Mountain"
+  hand A: "Reversal of Fortune"
+  hand B: "Lightning Bolt"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Reversal of Fortune" targeting player B
+  turn 1 A: wait
+  turn 1 A: choose "Lightning Bolt"
+  turn 1 A: decline "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert hand B contains "Lightning Bolt"
+  assert exile A count 0
+}
+
+# Temporal Firestorm: X is the number of kickers paid (0 to 2); the chosen
+# permanents phase out before the damage and so are spared (CR 702.26b).
+
+scenario "Temporal Firestorm kicked twice phases out two creatures, then deals 5 to each" {
+  battlefield A: 3 "Mountain", 3 "Plains", 3 "Island", "Hill Giant", "Grizzly Bears", "Serra Angel"
+  battlefield B: "Grizzly Bears"
+  hand A: "Temporal Firestorm"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Temporal Firestorm" multikicked 3
+  turn 1 A: wait
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A lacks "Hill Giant"
+  assert graveyard A lacks "Serra Angel"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "Temporal Firestorm unkicked phases out nothing" {
+  battlefield A: 3 "Mountain", 2 "Plains", "Hill Giant"
+  hand A: "Temporal Firestorm"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Temporal Firestorm"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Temporal Firestorm kicked once phases out only one" {
+  battlefield A: 3 "Mountain", 4 "Plains", "Hill Giant", "Serra Angel"
+  hand A: "Temporal Firestorm"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: cast "Temporal Firestorm" multikicked 1
+  turn 1 A: wait
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert graveyard A lacks "Hill Giant"
+}
+
+scenario "Leviathan attacks by sacrificing two Islands of the player's choice" {
+  battlefield A: "Leviathan", 3 "Island"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: decline "Leviathan"
+  turn 1 A: attack "Leviathan"
+  turn 1 A: choose "Island"
+  turn 1 A: choose "Island"
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert graveyard A count 2
+  assert battlefield A contains "Island"
+}
+
+scenario "Leviathan can't attack with one Island" {
+  battlefield A: "Leviathan", "Island", "Mountain", "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  illegal turn 1 A: attack "Leviathan"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+}
+
+scenario "Leviathan untaps at upkeep by sacrificing two Islands" {
+  battlefield A: "Leviathan" tapped, 2 "Island"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  run_to turn 1 draw
+  assert untapped A "Leviathan"
+  assert graveyard A count 2
+}
+
+scenario "Leviathan stays tapped with one Island" {
+  battlefield A: "Leviathan" tapped, "Island"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  run_to turn 1 draw
+  assert tapped A "Leviathan"
+  assert graveyard A count 0
+}
+
+scenario "Floodtide Serpent attacks by returning an enchantment" {
+  battlefield A: "Floodtide Serpent", "Glorious Anthem"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: attack "Floodtide Serpent"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand A contains "Glorious Anthem"
+}
+
+scenario "Floodtide Serpent can't attack without an enchantment" {
+  battlefield A: "Floodtide Serpent", "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  illegal turn 1 A: attack "Floodtide Serpent"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Exalted Dragon sacrifices a land to attack" {
+  battlefield A: "Exalted Dragon", "Plains"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: attack "Exalted Dragon"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert graveyard A contains "Plains"
+}

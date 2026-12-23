@@ -1,0 +1,7 @@
+card "Mindclaw Shaman" {
+  oracle_id 018985f5-6a67-4f2f-855c-efa7254ad3f8
+  cost {4}{R}
+  type Creature — Lizard Shaman
+  pt 2/2
+  triggered when this enters: target opponent reveals hand; cast free instant or sorcery spell from hand of that player
+}
