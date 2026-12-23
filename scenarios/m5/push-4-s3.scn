@@ -239,3 +239,20 @@ scenario "Mana Flare: the player chooses which kind the land made" {
   assert graveyard B contains "Grizzly Bears"
   assert graveyard B contains "Hill Giant"
 }
+
+# Sword-Point Diplomacy's ruling: the caster chooses the order in which the
+# revealed cards are offered. B can pay 3 life only once.
+scenario "Sword-Point Diplomacy: the caster orders the revealed cards" {
+  battlefield A: 3 "Swamp"
+  hand A: "Sword-Point Diplomacy"
+  library A: "Grizzly Bears", "Hill Giant", "Serra Angel", "Island"
+  life B 5
+  start turn 1 A precombat_main
+  turn 1 A: cast "Sword-Point Diplomacy"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Serra Angel"
+  assert hand A contains "Grizzly Bears"
+  assert hand A contains "Hill Giant"
+  assert life B 2
+}

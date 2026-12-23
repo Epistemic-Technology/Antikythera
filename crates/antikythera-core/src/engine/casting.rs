@@ -23559,7 +23559,20 @@ impl GameState {
         }
         let life_n = i32::from(life);
         let mut rest = Vec::new();
-        for id in top {
+        // The caster chooses the order the cards are offered in (its
+        // ruling), the top card first as unasked.
+        let mut left = top;
+        while !left.is_empty() {
+            let k = if left.len() == 1 {
+                0
+            } else {
+                let options: Vec<Choice> = left
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                self.choose_mid(p, DecisionKind::ChooseCard, options)
+            };
+            let id = left.remove(k.min(left.len() - 1));
             let mut opp = self.next_player(p);
             let mut paid = false;
             for _ in 1..self.num_players() {

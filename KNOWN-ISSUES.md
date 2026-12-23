@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 190 |
-| 3. The engine chooses for the player | 39 |
+| 3. The engine chooses for the player | 38 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -1043,10 +1043,6 @@ hand first.
   (`Effect::OpponentChoosesGraveyardRepeat`); its ruling lets the player
   keep paying with nothing left to choose, which matters only to effects
   that watch mana being spent.
-- **Sword-Point Diplomacy's cards are offered in library order.** The
-  opponents decide whether to pay 3 life card by card from the top
-  (`reveal_each_unless_life`); its ruling lets the caster choose the order
-  in which the revealed cards are offered.
 - **"Suspect one of the other creatures" suspects the first creature of the
   batch.** `TriggeringOneOfOthers` compiles to the triggering object, not the
   player's choice. Frantic Scapegoat.
