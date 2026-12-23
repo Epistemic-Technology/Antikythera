@@ -1,0 +1,19 @@
+# Faults from KNOWN-ISSUES.md section 2 (counters and tokens, faces, turn
+# structure, players and life, keyword mechanics, choices), each shown
+# failing before its fix.
+
+# CR 704.5b: only a draw from an empty library since the last check of
+# state-based actions loses; one made while Platinum Angel kept its
+# controller in the game is over once the Angel is gone.
+
+scenario "an empty-library draw under Platinum Angel doesn't lose once the Angel is gone (CR 704.5b)" {
+  battlefield A: "Platinum Angel", 2 "Mountain"
+  hand A: "Shatter"
+  library A:
+  start turn 3 A upkeep
+  run_to turn 3 precombat_main
+  turn 3 A: cast "Shatter" targeting "Platinum Angel"
+  run_to turn 3 end
+  assert graveyard A contains "Platinum Angel"
+  assert not game_over
+}

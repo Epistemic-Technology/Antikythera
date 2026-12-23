@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 189 |
+| 2. Wrong in a specific interaction | 188 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -757,10 +757,6 @@ touch the most played cards come first.
   damage to target creature. ~ deals 2 damage to you.") gain life once for
   a lifelink source; dealt one after the other, they are two gains (CR
   120.3f, 608.2c). No card with a file is known to reach it.
-- **A long-ago draw from an empty library still loses the game.**
-  `drew_from_empty_library` is cleared only by `lose_instead` (Exquisite
-  Archangel), so once Platinum Angel is gone an old empty draw loses; CR
-  704.5b looks only at draws since the last check.
 - **The loss in an exchange of life totals bypasses `lose_life`.**
   `Effect::ExchangeLife` and `ExchangeLifeBetween` set the loser's total
   directly, so life floors and LoseLife replacements (Bloodletter of Aclazotz)
