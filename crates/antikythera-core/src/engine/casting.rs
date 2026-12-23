@@ -2459,9 +2459,12 @@ impl GameState {
                 return ctx
                     .targets
                     .iter()
-                    .filter_map(|t| match t {
-                        Target::Object(id) => self.objects.get(*id),
-                        _ => None,
+                    .filter_map(|t| {
+                        if let Target::Object(id) = t {
+                            self.objects.get(*id)
+                        } else {
+                            None
+                        }
                     })
                     .map(|o| self.mana_value(o))
                     .sum();
@@ -4747,9 +4750,6 @@ impl GameState {
                 ChooseAct::ExileToGraveyard | ChooseAct::ExileFaceUpToGraveyard => {
                     ctx.created = Some(self.move_object(id, Zone::Graveyard, false));
                 }
-                ChooseAct::ExileToHand => {
-                    ctx.created = Some(self.move_object(id, Zone::Hand, false));
-                }
                 ChooseAct::ExileFromGraveyard
                 | ChooseAct::ExileRandomFromGraveyard
                 | ChooseAct::ExileFromAnyGraveyard
@@ -4778,6 +4778,7 @@ impl GameState {
                     }
                 }
                 ChooseAct::Bounce
+                | ChooseAct::ExileToHand
                 | ChooseAct::ReturnFromGraveyard
                 | ChooseAct::ReturnFromGraveyardOpponentChooses
                 | ChooseAct::ReturnRandomFromGraveyard

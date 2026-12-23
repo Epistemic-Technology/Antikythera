@@ -1996,10 +1996,10 @@ impl P {
                 // for each creature sacrificed this way." (Plumb the
                 // Forbidden), after a sacrifice of any number.
                 if self.eat_word("copies") {
-                    if !card
+                    if card
                         .additional
                         .as_ref()
-                        .is_some_and(|c| c.sacrifice_any > 0)
+                        .is_none_or(|c| c.sacrifice_any == 0)
                     {
                         return self.fail(
                             "`additional cost copies` follows an additional cost that sacrifices any number",

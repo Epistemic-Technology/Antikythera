@@ -985,7 +985,10 @@ open faults are in `KNOWN-ISSUES.md`.
   enchantment chosen by the effect. Cards: Calix, Guided by Fate.
 - **An Aura that makes the enchanted creature a copy of a chosen creature.**
   [1] The copy is of a creature chosen as the Aura enters. Cards: Metamorphic
-  Alteration.
+  Alteration (its rulings lock the copiable values in as the creature is
+  chosen; the copy must survive the chosen creature leaving, so it needs a
+  snapshot of those values kept with the Aura, applied in layer 1 to
+  whatever it enchants).
 - **A copy of an exiled card applied as the permanent transforms.** [1] Cards:
   Ludevic, Necrogenius // Olag, Ludevic's Hubris.
 - **A copy until turned face down.** [1] A copy effect that ends when the
@@ -1030,7 +1033,12 @@ open faults are in `KNOWN-ISSUES.md`.
   using another player's library); Knowledge Exploitation; Denying Wind;
   Grinning Totem; Jester's Mask; Ransack; Ashnod's Cylix.
 - **Digs, reveals and impulses.** [5] *(wording)* Cards whose dig, reveal or
-  impulse text renders differently from Oracle. Cards: Mirror-Mad Phantasm;
+  impulse text renders differently from Oracle. Cards: Mirror-Mad Phantasm (its owner, not the
+  controller, shuffles and reveals: `shuffle this into library; if you do,
+  reveal until named this card; ...` gates as "you"; needs "This creature's
+  owner shuffles it into their library. If that player does, they reveal
+  ... until a card named ~ is revealed. The player puts ..." with the owner
+  as the actor);
   Nashi, Moon Sage's Scion; Spell Queller (its owner casting
   the exiled card); Quintorius, Loremaster; Goblin Charbelcher.
 - **A dig or search taking one card per kind, cards under several filters, or
@@ -1047,7 +1055,10 @@ open faults are in `KNOWN-ISSUES.md`.
   the language lacks: one of each kind, cast from the graveyard with
   conditions, and the variants named with their cards. Also "return all land
   cards from your graveyard to the battlefield tapped" (no card named). Cards:
-  Gruesome Menagerie; Breach the Multiverse; Bruna, Light of Alabaster;
+  Gruesome Menagerie (three `return 1 creature card with mana value N from
+  your graveyard to battlefield chosen` would return them one at a time;
+  its rulings have all three chosen first and entering together);
+  Breach the Multiverse; Bruna, Light of Alabaster;
   Bound // Determined;
   Lich's Mastery; Dance of the Manse
   (artifact and/or enchantment cards "each with" mana value X; "If X is 6 or
