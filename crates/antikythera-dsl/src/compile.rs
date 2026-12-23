@@ -5769,9 +5769,10 @@ impl Compiler<'_> {
             Recipient::TriggeringObject if tmap.put_creature => CoreRecipient::CreatedObject,
             Recipient::TriggeringObject
             | Recipient::TriggeringIt
-            | Recipient::TheTriggeringObject
-            | Recipient::TriggeringOneOfThem
-            | Recipient::TriggeringOneOfOthers => CoreRecipient::TriggeringObject,
+            | Recipient::TheTriggeringObject => CoreRecipient::TriggeringObject,
+            // "one of them" of a batch trigger: the player's choice.
+            Recipient::TriggeringOneOfThem => CoreRecipient::BatchOne { others: false },
+            Recipient::TriggeringOneOfOthers => CoreRecipient::BatchOne { others: true },
             Recipient::TriggeringThey if tmap.they_target => CoreRecipient::ControllerOf(ti(0)),
             Recipient::TriggeringPlayer if tmap.per_opponent => CoreRecipient::EachOpponent,
             Recipient::TriggeringPlayer if tmap.that_player.is_some() => {

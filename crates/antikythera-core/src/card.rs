@@ -7844,6 +7844,11 @@ pub enum Recipient {
     /// land cards are put into your graveyard from your library, put them
     /// onto the battlefield tapped." (Hedge Shredder).
     BatchKept,
+    /// One object of that batch (`BatchKept`), its controller's choice as
+    /// the ability resolves: "create a token that's a copy of one of them"
+    /// (Twilight Diviner), "suspect one of the other creatures" (`others`,
+    /// Frantic Scapegoat).
+    BatchOne { others: bool },
     /// The objects the most recent group of this resolution denoted
     /// (`Group`, `EachCreature`, `EachCreatureYouControl`,
     /// `EachPermanentYouControl`), those still on the battlefield: "Gain
@@ -11832,6 +11837,14 @@ impl Effect {
                 act: ChooseAct::FromBatch,
                 ..
             } => true,
+            Effect::Suspect {
+                what: Recipient::BatchOne { .. },
+                ..
+            }
+            | Effect::CreateTokenCopy {
+                of: Recipient::BatchOne { .. },
+                ..
+            } => true,
             _ => false,
         }
     }
@@ -11912,6 +11925,15 @@ impl Effect {
                 | Effect::AddCounterChosen { .. }
                 // A creature planeswalker's kind (Elspeth Conquers Death).
                 | Effect::AddCounterByType { .. }
+                // "one of them" of a batch (Twilight Diviner).
+                | Effect::CreateTokenCopy {
+                    of: Recipient::BatchOne { .. },
+                    ..
+                }
+                | Effect::Suspect {
+                    what: Recipient::BatchOne { .. },
+                    ..
+                }
                 | Effect::AddOrRemoveEachKind { .. }
                 // "Remove X counters from target permanent": each kind
                 // chosen (Thornmantle Striker).

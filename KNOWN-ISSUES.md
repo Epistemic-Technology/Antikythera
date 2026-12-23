@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 190 |
-| 3. The engine chooses for the player | 38 |
+| 3. The engine chooses for the player | 37 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -993,8 +993,6 @@ hand first.
   battlefield order.** Zada, Hedron Grinder, Mirrorwing Dragon and Precursor
   Golem put their copies on the stack in battlefield order, not an order the
   copier picks.
-- **The creature copied by "a copy of one of them" is chosen by the engine.**
-  Twilight Diviner.
 
 ### Zones and hidden information
 
@@ -1043,9 +1041,6 @@ hand first.
   (`Effect::OpponentChoosesGraveyardRepeat`); its ruling lets the player
   keep paying with nothing left to choose, which matters only to effects
   that watch mana being spent.
-- **"Suspect one of the other creatures" suspects the first creature of the
-  batch.** `TriggeringOneOfOthers` compiles to the triggering object, not the
-  player's choice. Frantic Scapegoat.
 
 ## 4. Multiplayer only
 

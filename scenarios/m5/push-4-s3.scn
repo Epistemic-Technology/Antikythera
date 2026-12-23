@@ -256,3 +256,35 @@ scenario "Sword-Point Diplomacy: the caster orders the revealed cards" {
   assert hand A contains "Hill Giant"
   assert life B 2
 }
+
+# A batch trigger's "one of them" is the player's choice of the batch.
+# Twilight Diviner: "Whenever one or more other creatures you control
+# enter, if they entered or were cast from your graveyard, create a token
+# that's a copy of one of them."
+scenario "Twilight Diviner: the player chooses which of the creatures to copy" {
+  battlefield A: "Twilight Diviner", 4 "Plains"
+  graveyard A: "Grizzly Bears", "Savannah Lions"
+  hand A: "Raise the Past"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Raise the Past"
+  turn 1 A: choose "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Savannah Lions"
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+# Frantic Scapegoat: "you may suspect one of the other creatures."
+scenario "Frantic Scapegoat: the player chooses which entering creature to suspect" {
+  battlefield A: 5 "Plains", "Mountain"
+  graveyard A: "Grizzly Bears", "Savannah Lions"
+  hand A: "Frantic Scapegoat", "Raise the Past"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Frantic Scapegoat"
+  turn 1 A: wait
+  turn 1 A: cast "Raise the Past"
+  turn 1 A: choose "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert has "Savannah Lions" menace
+  assert has not "Grizzly Bears" menace
+  assert has not "Frantic Scapegoat" menace
+}

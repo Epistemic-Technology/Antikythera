@@ -21049,6 +21049,47 @@ impl GameState {
                     );
                 }
             }
+            // "a copy of one of them", "suspect one of the other
+            // creatures": one of the batch still on the battlefield, the
+            // controller's choice (the first, the triggering object, as
+            // unasked); without a kept batch, the triggering object.
+            Recipient::BatchOne { .. } => {
+                let mut batch: Vec<ObjId> = self
+                    .recipients(ctx, Recipient::BatchKept)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Object(id)
+                            if self
+                                .objects
+                                .get(id)
+                                .is_some_and(|o| o.zone == Zone::Battlefield) =>
+                        {
+                            Some(id)
+                        }
+                        _ => None,
+                    })
+                    .collect();
+                if batch.is_empty() {
+                    out.extend(ctx.trigger_obj.map(Target::Object));
+                } else {
+                    if let Some(first) = ctx.trigger_obj
+                        && let Some(i) = batch.iter().position(|id| *id == first)
+                    {
+                        batch.swap(0, i);
+                        batch[1..].sort_by_key(|id| self.objects[*id].timestamp);
+                    }
+                    let k = if batch.len() == 1 {
+                        0
+                    } else {
+                        let options: Vec<Choice> = batch
+                            .iter()
+                            .map(|id| Choice::Target(Target::Object(*id)))
+                            .collect();
+                        self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options)
+                    };
+                    out.push(Target::Object(batch[k.min(batch.len() - 1)]));
+                }
+            }
             Recipient::YouAndGroup(f) => {
                 out.push(Target::Player(ctx.controller));
                 self.group_into(ctx, f, &mut out);
