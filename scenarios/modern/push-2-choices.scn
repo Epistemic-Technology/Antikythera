@@ -314,3 +314,68 @@ scenario "Delina, Wild Mage: a low roll makes one token and no roll again" {
   run_to turn 3 combat_damage
   assert battlefield A count 3
 }
+
+# Tablet of the Guilds: "As this artifact enters, choose two colors. /
+# Whenever you cast a spell, if it's at least one of the chosen colors, you
+# gain 1 life for each of the chosen colors it is."
+scenario "Tablet of the Guilds: two life for a spell of both colors, one for one, none for neither" {
+  battlefield A: 6 "Plains", 3 "Island", 2 "Mountain"
+  hand A: "Tablet of the Guilds", "Azorius First-Wing", "Savannah Lions", "Raging Goblin"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Tablet of the Guilds"
+  turn 3 A: choose white
+  turn 3 A: choose blue
+  turn 3 A: cast "Azorius First-Wing"
+  turn 3 A: cast "Savannah Lions"
+  turn 3 A: cast "Raging Goblin"
+  run_to turn 3 postcombat_main
+  assert life A 23
+  assert battlefield A contains "Raging Goblin"
+}
+
+scenario "Tablet of the Guilds: a spell of the other colors gains nothing" {
+  battlefield A: 2 "Wastes", 2 "Mountain"
+  hand A: "Tablet of the Guilds", "Raging Goblin"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Tablet of the Guilds"
+  turn 3 A: choose green
+  turn 3 A: choose black
+  turn 3 A: cast "Raging Goblin"
+  run_to turn 3 postcombat_main
+  assert life A 20
+}
+
+# Shrouded Lore: "Target opponent chooses a card in your graveyard. You may
+# pay {B}. If you do, repeat this process except that opponent can't choose
+# a card already chosen for Shrouded Lore. Then put the last chosen card
+# into your hand."
+scenario "Shrouded Lore: paying twice gets the third card chosen" {
+  battlefield A: 3 "Swamp"
+  hand A: "Shrouded Lore"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shrouded Lore" targeting player B
+  turn 3 B: choose "Grizzly Bears"
+  turn 3 A: accept "Shrouded Lore"
+  turn 3 B: choose "Hill Giant"
+  turn 3 A: accept "Shrouded Lore"
+  turn 3 B: choose "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Shrouded Lore"
+}
+
+scenario "Shrouded Lore: declining to pay gets the first card chosen" {
+  battlefield A: 3 "Swamp"
+  hand A: "Shrouded Lore"
+  graveyard A: "Grizzly Bears", "Hill Giant", "Serra Angel"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shrouded Lore" targeting player B
+  turn 3 B: choose "Grizzly Bears"
+  turn 3 A: decline "Shrouded Lore"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 1
+}

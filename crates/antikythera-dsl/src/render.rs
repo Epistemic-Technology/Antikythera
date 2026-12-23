@@ -7474,6 +7474,7 @@ fn choice_noun(k: &ChoiceKind) -> String {
         ChoiceKind::LandType(lands) if lands.len() == 5 => "a basic land type".to_string(),
         ChoiceKind::Named(names) => or_list(names),
         ChoiceKind::Parity => "odd or even".to_string(),
+        ChoiceKind::TwoColors => "two colors".to_string(),
         ChoiceKind::LandOrNonland => "land or nonland".to_string(),
         // "As this creature enters, choose a number." (Sanctum Prelate).
         ChoiceKind::Number {
@@ -11280,6 +11281,13 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 "{n} or {}, whichever is greater",
                 count_phrase(inner, card, false)
             );
+        }
+        CountExpr::ThatSpellChosenColors => {
+            return if each {
+                "for each of the chosen colors it is".to_string()
+            } else {
+                "the number of the chosen colors that spell is".to_string()
+            };
         }
         CountExpr::ThatSpellColors => {
             return if each {
@@ -18186,6 +18194,18 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         ),
         // "that player sacrifices all but that many permanents of their
         // choice" (Choice of Damnations).
+        Effect::OpponentChoosesGraveyardRepeat { who, mana } => {
+            let s = ctx.subj(*who);
+            let name = ctx.card.name.clone();
+            Clause::with_subject(
+                *who,
+                s,
+                format!(
+                    "{} a card in your graveyard. You may pay {mana}. If you do, repeat this process except that opponent can't choose a card already chosen for {name}. Then put the last chosen card into your hand",
+                    ctx.verb(*who, "chooses", "choose")
+                ),
+            )
+        }
         Effect::SacrificeAllBut { who, keep } => {
             let s = ctx.subj(*who);
             let n = match keep {
@@ -26769,6 +26789,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 ChoiceKind::Named(names) => or_list(names),
                 ChoiceKind::Parity => "odd or even".to_string(),
+                ChoiceKind::TwoColors => "two colors".to_string(),
         ChoiceKind::LandOrNonland => "land or nonland".to_string(),
                 ChoiceKind::Number { .. } => "the number of your choice".to_string(),
                 ChoiceKind::RandomNumber { .. } => "the chosen number".to_string(),
@@ -50631,6 +50652,17 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     }
     merge_color_grants(&mut lines);
     merge_chosen_tokens(&mut lines);
+    // "choose two colors. / Whenever you cast a spell, if it's at least
+    // one of the chosen colors, ..." (Tablet of the Guilds): a spell of
+    // either chosen color.
+    if lines.iter().any(|l| l.contains("choose two colors")) {
+        for l in &mut lines {
+            *l = l.replace(
+                "cast a spell of the chosen color, ",
+                "cast a spell, if it's at least one of the chosen colors, ",
+            );
+        }
+    }
     for l in &mut lines {
         aim_counters(l);
     }

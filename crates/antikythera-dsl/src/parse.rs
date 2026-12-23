@@ -1619,6 +1619,10 @@ impl P {
             suffix(self)?;
             return Ok(ChoiceKind::LandType(Color::ALL.to_vec()));
         }
+        // "choose two colors" (Tablet of the Guilds).
+        if self.eat_words(&["two", "colors"]) {
+            return Ok(ChoiceKind::TwoColors);
+        }
         // "choose odd or even".
         if self.eat_words(&["odd", "or", "even"]) {
             return Ok(ChoiceKind::Parity);
@@ -16587,7 +16591,7 @@ impl P {
             self.pos += 3;
             let count = u8::try_from(self.number()?).unwrap_or(u8::MAX);
             self.expect_words(&["each", "to", "graveyard", "unless", "pay"])?;
-            let life = u32::try_from(self.number()?).unwrap_or(u32::MAX);
+            let life = self.number()?;
             self.expect_words(&["life", "rest", "hand"])?;
             return Ok(Effect::LookPayLifeEach { count, life });
         }
@@ -17560,6 +17564,24 @@ impl P {
             // "Separate all permanents target player controls into two
             // piles. That player sacrifices all permanents in the pile of
             // their choice." (Liliana of the Veil).
+            // Shrouded Lore.
+            "chooses"
+                if self.at_words(&[
+                    "card",
+                    "in",
+                    "your",
+                    "graveyard",
+                    "repeating",
+                    "while",
+                    "you",
+                    "pay",
+                ]) =>
+            {
+                self.pos += 8;
+                let mana = self.mana_cost()?;
+                self.expect_words(&["then", "last", "to", "hand"])?;
+                Ok(Effect::OpponentChoosesGraveyardRepeat { who: subject, mana })
+            }
             "sacrifices" if self.at_words(&["all", "but"]) => {
                 self.pos += 2;
                 let keep = self.num()?;
@@ -29194,6 +29216,9 @@ impl P {
         }
         if self.eat_words(&["colors", "of", "that", "spell"]) {
             return Ok(CountExpr::ThatSpellColors);
+        }
+        if self.eat_words(&["chosen", "colors", "of", "that", "spell"]) {
+            return Ok(CountExpr::ThatSpellChosenColors);
         }
         if self.eat_words(&["damage", "dealt", "to", "it", "this", "turn"]) {
             return Ok(CountExpr::SourceDamage);

@@ -2553,6 +2553,18 @@ impl GameState {
                 self.characteristics_or_lki(t)
                     .map_or(0, |c| c.colors.iter().count())
             }),
+            CountExpr::ThatSpellChosenColors => {
+                let chosen = match self.objects.get(ctx.source).map(|o| o.chosen) {
+                    Some(Chosen::Colors(s)) => s,
+                    Some(Chosen::Color(c)) => crate::mana::ColorSet::of([c]),
+                    _ => crate::mana::ColorSet::default(),
+                };
+                ctx.trigger_obj.map_or(0, |t| {
+                    self.characteristics_or_lki(t).map_or(0, |c| {
+                        c.colors.iter().filter(|k| chosen.contains(*k)).count()
+                    })
+                })
+            }
             // "where X is the amount of damage dealt" (Kotis).
             CountExpr::TriggerAmount => return ctx.trigger_amount,
             // CR 608.2h: as the source last existed on the battlefield.
@@ -19415,6 +19427,20 @@ impl GameState {
                 let k = self.choose_mid(p, DecisionKind::ChooseOption { def }, options);
                 return Chosen::Player(players.get(k).copied().unwrap_or(first));
             }
+            // "choose two colors": a color, then another (`choose white`,
+            // `choose blue` in scenarios).
+            ChoiceKind::TwoColors => {
+                let first = self.choose_kind(p, ChoiceKind::Color { except: None }, def);
+                let Chosen::Color(a) = first else {
+                    return Chosen::None;
+                };
+                let Chosen::Color(b) =
+                    self.choose_kind(p, ChoiceKind::Color { except: Some(a) }, def)
+                else {
+                    return Chosen::None;
+                };
+                return Chosen::Colors(crate::mana::ColorSet::of([a, b]));
+            }
             ChoiceKind::Parity => {
                 let options = vec![Choice::Mode(0), Choice::Mode(1)];
                 let labels = vec!["odd".to_string(), "even".to_string()];
@@ -28066,7 +28092,6 @@ impl GameState {
                     break;
                 }
             },
-            Effect::RollAgain => {}
             Effect::DiscardRandom { count, who } => {
                 // "That player discards a card at random. If the player
                 // can't, you draw a card." (Urgoros): `ForEachCouldnt`
@@ -28754,7 +28779,8 @@ impl GameState {
                     | Chosen::LandOrNonland(_)
                     | Chosen::Number(_)
                     | Chosen::CardType(_)
-                    | Chosen::Player(_) => return,
+                    | Chosen::Player(_)
+                    | Chosen::Colors(_) => return,
                 };
                 let duration = if *indefinite {
                     Duration::Permanent
@@ -28898,7 +28924,8 @@ impl GameState {
                         | Chosen::LandOrNonland(_)
                         | Chosen::Number(_)
                         | Chosen::CardType(_)
-                        | Chosen::Player(_),
+                        | Chosen::Player(_)
+                        | Chosen::Colors(_),
                         _,
                     ) => {
                         return;
@@ -29901,6 +29928,60 @@ impl GameState {
                 }
             }
             // An echo cost paid with {0} (`EffectCtx::echo_free`).
+            Effect::OpponentChoosesGraveyardRepeat { who, mana } => {
+                let p = ctx.controller;
+                let def = self.source_def(ctx);
+                let req = mana.requirements(ctx.x);
+                let Some(chooser) = self
+                    .recipients(ctx, *who)
+                    .into_iter()
+                    .find_map(|t| match t {
+                        Target::Player(q) => Some(q),
+                        Target::Object(_) => None,
+                    })
+                else {
+                    return;
+                };
+                let mut chosen: SmallVec<[ObjId; 4]> = SmallVec::new();
+                loop {
+                    let options: Vec<Choice> = self
+                        .player(p)
+                        .graveyard
+                        .iter()
+                        .copied()
+                        .filter(|id| !chosen.contains(id))
+                        .map(|id| Choice::Target(Target::Object(id)))
+                        .collect();
+                    if options.is_empty() {
+                        break;
+                    }
+                    let k = self.choose_mid(chooser, DecisionKind::ChooseCard, options.clone());
+                    let Choice::Target(Target::Object(id)) = options[k] else {
+                        break;
+                    };
+                    chosen.push(id);
+                    let more = self.player(p).graveyard.iter().any(|g| !chosen.contains(g));
+                    let paid = more
+                        && self.can_pay(p, &req)
+                        && self.choose_mid(
+                            p,
+                            DecisionKind::YouMay { def },
+                            vec![Choice::Accept, Choice::Decline],
+                        ) == 0;
+                    if !paid {
+                        break;
+                    }
+                    self.pay(p, &req);
+                }
+                if let Some(&last) = chosen.last()
+                    && self
+                        .objects
+                        .get(last)
+                        .is_some_and(|o| o.zone == Zone::Graveyard)
+                {
+                    self.move_object(last, Zone::Hand, false);
+                }
+            }
             Effect::BounceEachUnlessPays { what, mana } => {
                 let def = self.source_def(ctx);
                 let req = mana.requirements(ctx.x);
@@ -31682,7 +31763,8 @@ impl GameState {
             }
             // Modes resolve through the chosen mode (`effects_of`); CR
             // 903.4f: the game has no commanders, so no mana.
-            Effect::Modes(_) | Effect::AddManaCommander { .. } => {}
+            // `Effect::RollAgain` is read by the `Effect::RollDie` above.
+            Effect::Modes(_) | Effect::AddManaCommander { .. } | Effect::RollAgain => {}
             // Looking at the top cards keeps their order; the controller
             // knows them where they are.
             Effect::LookAtTop { count, who, looker } => {

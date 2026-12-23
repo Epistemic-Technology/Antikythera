@@ -5212,6 +5212,7 @@ impl Compiler<'_> {
             }
             A::AtLeast(n, inner) => C::AtLeast(*n, Box::new(self.count_expr(inner))),
             A::ThatSpellColors => C::ThatSpellColors,
+            A::ThatSpellChosenColors => C::ThatSpellChosenColors,
             A::SourceDamage => C::SourceDamage,
             A::TriggerAmount
             | A::ThatExcess
@@ -6217,6 +6218,7 @@ impl Compiler<'_> {
             },
             ChoiceKind::CardNameOf(k) => CoreChoiceKind::CardNameOf(*k),
             ChoiceKind::Parity => CoreChoiceKind::Parity,
+            ChoiceKind::TwoColors => CoreChoiceKind::TwoColors,
             ChoiceKind::LandOrNonland => CoreChoiceKind::LandOrNonland,
             ChoiceKind::CreatureTypeIn(names) => {
                 let mut types = [antikythera_core::card::Subtype::default(); 8];
@@ -11177,6 +11179,12 @@ impl Compiler<'_> {
                 count: *count,
                 life: *life,
             }),
+            Effect::OpponentChoosesGraveyardRepeat { who, mana } => {
+                out.push(CoreEffect::OpponentChoosesGraveyardRepeat {
+                    who: r(*who),
+                    mana: mana.clone(),
+                });
+            }
             Effect::SacrificeAllBut { who, keep } => {
                 out.push(CoreEffect::SacrificeAllBut {
                     who: r(*who),

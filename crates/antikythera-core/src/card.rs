@@ -2906,6 +2906,11 @@ impl ObjFilter {
             }
             crate::state::Chosen::Subtype(s) if f.status.not_chosen => f.not_subtypes.push(s),
             crate::state::Chosen::Color(c) => f.colors = Some(ColorSet::of([c])),
+            // "if it's at least one of the chosen colors".
+            crate::state::Chosen::Colors(s) if f.status.not_chosen => {
+                f.not_colors = f.not_colors.union(s);
+            }
+            crate::state::Chosen::Colors(s) => f.colors = Some(s),
             crate::state::Chosen::Subtype(s) => f.subtypes.push(s),
             // "Spells of the chosen type" (a card type).
             crate::state::Chosen::CardType(t) => f.types = f.types.with(t),
@@ -3910,6 +3915,10 @@ pub enum CountExpr {
     /// that spell's colors"), as it last existed once it has left the
     /// stack (CR 608.2h).
     ThatSpellColors,
+    /// "for each of the chosen colors it is" (Tablet of the Guilds): the
+    /// colors of the spell that triggered the ability among the source's
+    /// chosen colors (`Chosen::Colors`), as it last existed (CR 608.2h).
+    ThatSpellChosenColors,
     /// The damage dealt to the source this turn ("where X is the amount of
     /// damage dealt to it this turn" of a creature that died): the damage
     /// marked on it, as it last existed on the battlefield (CR 120.6).
@@ -4505,6 +4514,7 @@ impl CountExpr {
             | CountExpr::GreatestPowerOrToughness(_)
             | CountExpr::TargetLibrary(_)
             | CountExpr::ThatSpellColors
+            | CountExpr::ThatSpellChosenColors
             | CountExpr::SourceDamage
             | CountExpr::TriggerAmount
             | CountExpr::TargetColors(_)
@@ -11221,6 +11231,17 @@ pub enum Effect {
         who: Recipient,
         keep: Num,
     },
+    /// "Target opponent chooses a card in your graveyard. You may pay
+    /// {B}. If you do, repeat this process except that opponent can't
+    /// choose a card already chosen for Shrouded Lore. Then put the last
+    /// chosen card into your hand." (Shrouded Lore): `who` chooses, the
+    /// controller pays `mana` to have them choose again (offered only while
+    /// a card not yet chosen remains), and the last card chosen goes to
+    /// the controller's hand.
+    OpponentChoosesGraveyardRepeat {
+        who: Recipient,
+        mana: ManaCost,
+    },
     /// "Shuffle all permanents you own into your library, then reveal
     /// that many cards from the top of your library. Put all non-Aura
     /// permanent cards revealed this way onto the battlefield, then do the
@@ -11733,6 +11754,7 @@ impl Effect {
                 | Effect::Balance(_)
                 | Effect::PermanentPilesSacrifice { .. }
                 | Effect::SacrificeAllBut { .. }
+                | Effect::OpponentChoosesGraveyardRepeat { .. }
                 | Effect::ThreePilesRandomSacrifice
                 | Effect::LookPayLifeEach { .. }
                 | Effect::RollAgain
@@ -12355,6 +12377,9 @@ pub enum ChoiceKind {
     /// "choose odd or even" (Zero is even.): `Chosen::Parity`, for
     /// "with mana value of the chosen quality".
     Parity,
+    /// "choose two colors" (Tablet of the Guilds): `Chosen::Colors`, a
+    /// color and then another.
+    TwoColors,
     /// "Choose land or nonland." (Abundant Harvest):
     /// `Chosen::LandOrNonland`, for "a card of the chosen kind".
     LandOrNonland,

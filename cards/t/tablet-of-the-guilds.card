@@ -1,0 +1,7 @@
+card "Tablet of the Guilds" {
+  oracle_id 71ce7034-1400-4e7c-9ef3-37baed669faf
+  cost {2}
+  type Artifact
+  as this enters choose two colors
+  triggered whenever you cast of chosen color spell: you gain count each chosen colors of that spell life
+}

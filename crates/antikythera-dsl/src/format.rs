@@ -3073,6 +3073,10 @@ impl Fmt {
             Effect::ThreePilesRandomSacrifice => {
                 "separate permanents into three piles sacrificing one at random".to_string()
             }
+            Effect::OpponentChoosesGraveyardRepeat { who, mana } => format!(
+                "{} chooses card in your graveyard repeating while you pay {mana} then last to hand",
+                self.recipient(*who, t)
+            ),
             Effect::SacrificeAllBut { who, keep } => format!(
                 "{} sacrifices all but {} permanent",
                 self.recipient(*who, t),
@@ -8989,6 +8993,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         }
         CountExpr::AtLeast(n, inner) => format!("max {n} {}", count_expr_text(inner)),
         CountExpr::ThatSpellColors => "colors of that spell".to_string(),
+        CountExpr::ThatSpellChosenColors => "chosen colors of that spell".to_string(),
         CountExpr::SourceDamage => "damage dealt to it this turn".to_string(),
         CountExpr::TriggerAmount => "damage dealt".to_string(),
         CountExpr::ThatExcess => "that excess".to_string(),
@@ -17451,6 +17456,7 @@ fn choice_kind(k: &ChoiceKind, of_choice: bool) -> String {
             "nonbasic land card name".to_string()
         }
         ChoiceKind::Parity => "odd or even".to_string(),
+        ChoiceKind::TwoColors => "two colors".to_string(),
         ChoiceKind::LandOrNonland => "land or nonland".to_string(),
         ChoiceKind::Number {
             min: 0,

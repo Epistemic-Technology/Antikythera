@@ -1355,6 +1355,9 @@ pub enum CountExpr {
     AtLeast(u32, Box<CountExpr>),
     /// `colors of that spell`: "for each of that spell's colors".
     ThatSpellColors,
+    /// `chosen colors of that spell`: "for each of the chosen colors it
+    /// is" (Tablet of the Guilds).
+    ThatSpellChosenColors,
     /// `damage dealt to it this turn`: "the amount of damage dealt to it
     /// this turn" (the source's).
     SourceDamage,
@@ -3370,6 +3373,8 @@ pub enum ChoiceKind {
     /// `odd or even`: "odd or even" (Zero is even.), for `of chosen
     /// quality`.
     Parity,
+    /// `two colors`: "choose two colors" (Tablet of the Guilds).
+    TwoColors,
     /// `land or nonland`: "Choose land or nonland." (Abundant Harvest).
     LandOrNonland,
     /// `creature type among Elemental, Elf, Faerie`: "Elemental, Elf, or
@@ -12939,6 +12944,12 @@ pub enum Effect {
     SacrificeAllBut {
         who: Recipient,
         keep: Num,
+    },
+    /// `target opponent chooses card in your graveyard repeating while you
+    /// pay {B} then last to hand` (Shrouded Lore).
+    OpponentChoosesGraveyardRepeat {
+        who: Recipient,
+        mana: ManaCost,
     },
     PermanentPilesSacrifice {
         who: Recipient,

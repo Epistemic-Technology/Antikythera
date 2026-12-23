@@ -1762,17 +1762,17 @@ open faults are in `KNOWN-ISSUES.md`.
   Infectious Rage; Tomb Tyrant; Storm of Memories; Mysterious Stranger;
   Capricious Hellraiser (a filtered pick among random exiles, then a copy);
   Ore-Rich Stalactite; Grip of Chaos; Tibalt's Trickery; Chef's Kiss (random target).
-- **Another player making the choice an effect needs.** [16] An opponent or
+- **Another player making the choice an effect needs.** [15] An opponent or
   the affected player chooses a target, a sacrifice, a mode, among revealed
   cards, a card in a graveyard, a number, or the permanent to tap, untap,
   return or put a counter on ("target opponent chooses a creature they
   control"); the choose-and-act form is always the controller's. Cards:
   Diaochan, Artful Beauty; Nova Pentacle; Erithizon; Demonic Hordes; Library
   of Lat-Nam; Fatal Lore; Deliver Unto Evil; Animal Magnetism; Covenant of
-  Minds; Infernal Denizen; Scrounge (a card from a graveyard); Shrouded Lore (a
-  card from a graveyard); Drana, the Last Bloodchief (a card from a
-  graveyard); The Kami War (a card from a graveyard); Devastating Mastery (a
-  permanent).
+  Minds; Infernal Denizen; Scrounge (a card from a graveyard); Drana, the
+  Last Bloodchief (a card from a graveyard); The Kami War (a card from a
+  graveyard); Devastating Mastery (a permanent). Shrouded Lore's
+  `Effect::OpponentChoosesGraveyardRepeat` is a one-off for its loop.
 - **A chosen or secretly chosen player.** [9] An untargeted "choose an
   opponent" or "choose a player", openly or in secret, that later text reads,
   including "choose an opponent. You and that player each create" and a chosen
@@ -1839,10 +1839,12 @@ open faults are in `KNOWN-ISSUES.md`.
 - **For each 1 life lost, a choice across zones.** [1] Exiling a permanent you
   control or a card from your hand or graveyard for each 1 life lost. Cards:
   Lich's Mastery.
-- **"Choose two colors".** [1] A choice of two colors that later text reads.
-  Cards: Tablet of the Guilds.
-- **"Flip that many coins".** [1] A counted number of coin flips. Cards:
-  Yusri, Fortune's Flame.
+- **"Flip that many coins".** [1] A counted number of coin flips. Needs
+  `Effect::FlipCoins` with a `Num` (it takes a literal), a count of flips
+  lost beside `CountExpr::CoinsHeads`, and a this-turn grant of "you may
+  cast spells from your hand without paying their mana costs" (only the
+  static `cast free from hand spells` exists). Cards: Yusri, Fortune's
+  Flame.
 - **You choosing the greatest-power creature a target opponent controls.** [1]
   The spell's controller, not the opponent, picks among the tied creatures.
   Cards: Fall of the Impostor.

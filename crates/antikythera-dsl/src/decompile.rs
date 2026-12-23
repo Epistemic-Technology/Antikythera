@@ -4213,6 +4213,12 @@ impl Decompiler<'_> {
                 count: *count,
                 life: *life,
             },
+            CoreEffect::OpponentChoosesGraveyardRepeat { who, mana } => {
+                Effect::OpponentChoosesGraveyardRepeat {
+                    who: r(*who),
+                    mana: mana.clone(),
+                }
+            }
             CoreEffect::SacrificeAllBut { who, keep } => Effect::SacrificeAllBut {
                 who: r(*who),
                 keep: *keep,
@@ -6041,6 +6047,7 @@ impl Decompiler<'_> {
             CoreChoiceKind::CardName { nonland, look } => ChoiceKind::CardName { nonland, look },
             CoreChoiceKind::CardNameOf(k) => ChoiceKind::CardNameOf(k),
             CoreChoiceKind::Parity => ChoiceKind::Parity,
+            CoreChoiceKind::TwoColors => ChoiceKind::TwoColors,
             CoreChoiceKind::LandOrNonland => ChoiceKind::LandOrNonland,
             CoreChoiceKind::CreatureTypeIn { types, len } => ChoiceKind::CreatureTypeIn(
                 types[..usize::from(len)]

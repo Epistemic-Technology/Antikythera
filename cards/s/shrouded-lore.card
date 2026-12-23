@@ -1,0 +1,6 @@
+card "Shrouded Lore" {
+  oracle_id f21bd7b6-a03f-402e-a2b1-899ccbd9f0cf
+  cost {B}
+  type Sorcery
+  spell: target opponent chooses card in your graveyard repeating while you pay {B} then last to hand
+}
