@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 174 |
+| 2. Wrong in a specific interaction | 168 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -653,10 +653,6 @@ touch the most played cards come first.
   additional counter" effects is dropped (Dragonstorm Globe, Gev, Giada).
   Dominion Saboteur likewise enters with at most two kinds of the copied
   permanent's counters.
-- **Doubling Season with Oath of Gideon gives twice 1 plus the printed
-  loyalty.** The printed loyalty joins the event's loyalty counter entry in
-  `entering_counters`, so the intrinsic doubling (`skip(given)`) skips it; a
-  planeswalker entering under both should get twice (printed + 1).
 - **Distributed counters are put one at a time, not as one division.**
   Crashing Wave's "distribute three stun counters among any number of tapped
   creatures your opponents control" makes three counter events, chosen in
@@ -680,9 +676,6 @@ touch the most played cards come first.
   its two cards (CR 712.21c): Brisela flickered returns Gisela alone;
   Salvation Swan returns one of Hanweir's cards. `MeldTest`,
   `SalvationSwanTest`.
-- **The aftermath half of Reduce // Rubble cast from a graveyard takes no
-  targets.** Scripted or unscripted; the same text cast from the hand scripts
-  fine.
 - **Expose the Culprit's shuffled face-down pile is not hidden.** "in a
   face-down pile, shuffle that pile" doesn't hide the order: an agent can tell
   which cloaked permanent was which card from the order.
@@ -721,12 +714,6 @@ touch the most played cards come first.
   times a turn). Planned for v1 as loop
   shortcuts (docs/v1-requirements.md): the player names a number of
   repetitions up to 1,000 and each opponent may shorten it.
-- **A "skips their next draw step" one-shot isn't used up by a step a static
-  already skips.** The one-shot stays waiting when a skip static skips the
-  same draw step (CR 614.10b).
-- **Chance for Glory's "that turn" is whichever extra turn is taken first.**
-  With another extra turn queued, the loss is tied to the first extra turn
-  taken, not the one Chance for Glory gave.
 
 ### Players and life
 
@@ -750,11 +737,6 @@ touch the most played cards come first.
   convoked it" (Venerated Loxodon) leaves out creatures with mana abilities,
   and is recorded only for spells with convoke of their own, not a granted
   one.
-- **A card given suspend by an effect isn't a "suspended card" to effects that
-  look for one.** `SuspendSpell` sets the exiled card suspended whatever its
-  definition says, but `GameState::is_suspended` (for "target suspended card")
-  still requires the definition's `suspend` (CR 702.62b). Taigam, Master
-  Opportunist.
 - **Suspend's triggers watch counter removal narrowly.** The time-counter
   trigger of a suspended card sees removals through `remove_exiled_counters`
   only, and the last-counter trigger is judged when triggers are detected
@@ -762,8 +744,6 @@ touch the most played cards come first.
 - **Waterbend from an activated ability is counted before its costs are
   paid.** It is counted as the ability is announced (`activate`, like the
   loyalty and exhaust tallies); a waterbend paid with X = 0 still counts.
-- **Epic's copy may keep a stale target and fizzle.** The upkeep copy can keep
-  the original's target instead of offering new ones.
 - **A granted embalm on a card with X in its mana cost pays X as 0.**
 
 ### Choices and prompts
