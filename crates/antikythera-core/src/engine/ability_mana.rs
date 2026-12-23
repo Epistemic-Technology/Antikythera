@@ -616,7 +616,7 @@ impl GameState {
             // known kind (Rakdos Carnarium's {B}{R}), any of those kinds.
             if matches!(effects, [Effect::AddManaProduced]) {
                 if all.count_ones() != 1
-                    && !(times == 1 && own.len() > 1 && own.iter().all(|k| k.count_ones() == 1))
+                    && !(times == 1 && own.len() > 1 && own.iter().all(|k| k.is_power_of_two()))
                 {
                     if own.len() != 1 || times > 1 {
                         return None;
