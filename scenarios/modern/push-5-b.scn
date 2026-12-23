@@ -1,0 +1,107 @@
+# Modern cards added by push-5-b.
+
+# Meticulous Excavation: an unearthed creature is exiled and then put
+# into its owner's hand (the replacement of unearth, CR 702.84a, exiles it
+# instead of returning it, so the card exiles it first); a permanent
+# without unearth just returns to its owner's hand.
+
+scenario "Meticulous Excavation returns an unearthed creature to hand by way of exile" {
+  battlefield A: "Meticulous Excavation", 3 "Plains", 2 "Badlands"
+  graveyard A: "Shambling Remains"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: activate "Shambling Remains"
+  turn 1 A: wait
+  turn 1 A: activate "Meticulous Excavation" targeting "Shambling Remains"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shambling Remains"
+  assert exile A lacks "Shambling Remains"
+}
+
+scenario "Meticulous Excavation returns a permanent without unearth to hand" {
+  battlefield A: "Meticulous Excavation", 3 "Plains", "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 A: activate "Meticulous Excavation" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Meticulous Excavation: activate only during your turn" {
+  battlefield A: "Meticulous Excavation", 3 "Plains", "Grizzly Bears"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  illegal turn 2 A: activate "Meticulous Excavation" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+}
+
+# Curse of Surveillance: any number of players other than the enchanted
+# player draw a card for each Curse attached to the enchanted player; the
+# enchanted player can't be one of the targets.
+
+scenario "Curse of Surveillance draws its controller cards at the enchanted player's upkeep" {
+  battlefield A: 5 "Island", 5 "Swamp"
+  hand A: "Curse of Surveillance", "Curse of Thirst"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  turn 1 A: cast "Curse of Surveillance" targeting player B
+  turn 1 A: cast "Curse of Thirst" targeting player B
+  turn 2 upkeep A: trigger "Curse of Surveillance" targeting player A
+  run_to turn 2 draw
+  assert hand A count 2
+  assert life B 18
+}
+
+scenario "Curse of Surveillance: the enchanted player can't be a target" {
+  battlefield A: 5 "Island"
+  hand A: "Curse of Surveillance"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  turn 1 A: cast "Curse of Surveillance" targeting player B
+  illegal turn 2 upkeep A: trigger "Curse of Surveillance" targeting player B
+  run_to turn 2 draw
+}
+
+# Angel of Destiny: the controller and the damaged player each gain the
+# combat damage as life; at the controller's end step, with 15 more life
+# than the starting total, each player the Angel attacked this turn loses.
+
+scenario "Angel of Destiny: you and the damaged player each gain that much life" {
+  battlefield A: "Angel of Destiny"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 declare_attackers A: attack "Angel of Destiny"
+  run_to turn 1 postcombat_main
+  assert life A 24
+  assert life B 20
+}
+
+scenario "Angel of Destiny: the attacked player loses at your end step with 15 more life" {
+  life A 33
+  battlefield A: "Angel of Destiny"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 declare_attackers A: attack "Angel of Destiny"
+  run_to turn 2 upkeep
+  assert winner A
+}
+
+scenario "Angel of Destiny: a player it didn't attack doesn't lose" {
+  life A 40
+  battlefield A: "Angel of Destiny"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  run_to turn 2 upkeep
+  assert not game_over
+}
+
+scenario "Angel of Destiny: 14 more life isn't enough" {
+  life A 30
+  battlefield A: "Angel of Destiny"
+  library A: 3 "Island"
+  library B: 3 "Island"
+  turn 1 declare_attackers A: attack "Angel of Destiny"
+  run_to turn 2 upkeep
+  assert life A 34
+  assert not game_over
+}

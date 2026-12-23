@@ -2965,7 +2965,8 @@ impl<'a> Ctx<'a> {
     }
 
     fn is_many(&self, r: Recipient) -> bool {
-        matches!(r, Recipient::Target(i) | Recipient::ThatTarget(i)
+        r == Recipient::YouAndThatPlayer
+            || matches!(r, Recipient::Target(i) | Recipient::ThatTarget(i)
             if matches!(self.targets.get(i), Some(Target::Many { .. })))
     }
 
@@ -3172,6 +3173,10 @@ impl<'a> Ctx<'a> {
             Recipient::ThatTarget(i) => {
                 self.target_mentioned[i] = true;
                 format!("that {}", self.target_noun[i])
+            }
+            Recipient::TargetThatCard(i) => {
+                self.target_mentioned[i] = true;
+                "that card".to_string()
             }
             Recipient::TheTarget(i) => {
                 self.target_mentioned[i] = true;
@@ -3584,6 +3589,10 @@ impl<'a> Ctx<'a> {
             Recipient::AttackingPlayer => "the attacking player".to_string(),
             Recipient::EachCreature => "each creature".to_string(),
             Recipient::EachPlayer => "each player".to_string(),
+            Recipient::PlayersSourceAttacked => {
+                format!("each player {} attacked this turn", this_ref(self.card))
+            }
+            Recipient::YouAndThatPlayer => "you and that player".to_string(),
             // "Creatures you control get +2/+1 until end of turn. Untap
             // those creatures."
             Recipient::EachCreatureYouControl => {
@@ -4592,6 +4601,11 @@ impl<'a> Ctx<'a> {
             }
             // "creatures you control".
             Target::Spec(TargetSpec::CreatureYouControl) => "creatures you control".to_string(),
+            // "any number of target players other than that player" (Curse
+            // of Surveillance).
+            Target::Spec(TargetSpec::PlayerNotEnchanted) => {
+                "players other than that player".to_string()
+            }
             // "two target artifacts and/or enchantments": Oracle's plural
             // of a target of either type (but "attacking or blocking
             // creatures", one type with either quality).
@@ -4751,6 +4765,7 @@ impl<'a> Ctx<'a> {
                 | Recipient::TriggeringAnd(_)
                 | Recipient::YouAnd(_)
                 | Recipient::YouAndTarget(_)
+                | Recipient::YouAndThatPlayer
                 | Recipient::SourceAndTarget(_)
                 | Recipient::SourceAnd(_)
                 | Recipient::CreatedTokens
@@ -4827,6 +4842,7 @@ fn target_noun(t: &Target) -> String {
             | TargetSpec::OtherBattleOrOpponent
             | TargetSpec::Player
             | TargetSpec::OtherPlayer
+            | TargetSpec::PlayerNotEnchanted
             | TargetSpec::PlayerLostLife
             | TargetSpec::PlayerDamagedBySource
             | TargetSpec::PlayerCombatDamagedBySource
@@ -4987,6 +5003,7 @@ pub fn target_phrase(s: TargetSpec) -> String {
         TargetSpec::Opponent => "target opponent",
         TargetSpec::PlayerLostLife => "target player who lost life this turn",
         TargetSpec::OtherPlayer => "another target player",
+        TargetSpec::PlayerNotEnchanted => "target player other than that player",
         TargetSpec::PlayerDamagedBySource => {
             "target player dealt damage by this creature this turn"
         }
@@ -6123,6 +6140,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if f.status.has_mutate {
         s.push_str(" with mutate");
+    }
+    if f.status.has_unearth {
+        s.push_str(" with unearth");
     }
     if f.status.same_name_cast_this_turn {
         s.push_str(" with the same name as a spell that was cast this turn");
@@ -11115,6 +11135,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::AttachedToThem(f) => (
             format!("{} attached to them", filter_phrase(f, card, false)),
             format!("{} attached to them", filter_phrase(f, card, true)),
+        ),
+        CountExpr::AttachedToThatPlayer(f) => (
+            format!("{} attached to that player", filter_phrase(f, card, false)),
+            format!("{} attached to that player", filter_phrase(f, card, true)),
         ),
         CountExpr::OpponentMostCards => {
             return "the number of cards in the hand of the opponent with the most cards in hand"

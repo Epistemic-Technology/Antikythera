@@ -1619,6 +1619,9 @@ pub enum CountExpr {
     /// `attached to them Curse`: "the number of Curses attached to them"
     /// (the player the source enchants).
     AttachedToThem(Filter),
+    /// `attached to that player Curse`: `AttachedToThem` printed "attached
+    /// to that player" (Curse of Surveillance).
+    AttachedToThatPlayer(Filter),
     /// `opponent most cards`: "the number of cards in the hand of the
     /// opponent with the most cards in hand".
     OpponentMostCards,
@@ -8928,6 +8931,18 @@ pub enum Recipient {
     /// The `n`th target again, printed as "that creature" (Act of
     /// Treason's "Untap that creature").
     ThatTarget(usize),
+    /// `you and that player` as a subject: "you and that player each gain
+    /// that much life" (Angel of Destiny; the core
+    /// `YouAndTriggeringPlayer`).
+    YouAndThatPlayer,
+    /// `each player this attacked this turn`: "each player this creature
+    /// attacked this turn" (Angel of Destiny; the core
+    /// `PlayersSourceAttacked`).
+    PlayersSourceAttacked,
+    /// `that card target 1`: the `n`th target again, printed "that card"
+    /// (Meticulous Excavation: "instead exile it, then return that card
+    /// to its owner's hand", the card it became, CR 400.7).
+    TargetThatCard(usize),
     /// `the other target 2`: the `n`th target, printed "the other" (after
     /// `Effect::PickTarget`: "put two +1/+1 counters on the other").
     OtherTarget(usize),

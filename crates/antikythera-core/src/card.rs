@@ -2384,6 +2384,10 @@ pub struct StatusQuals {
     /// Judged on the card.
     #[serde(default)]
     pub has_mutate: bool,
+    /// "If it has unearth" (CR 702.84; Meticulous Excavation): the card
+    /// has an unearth ability (`CardDef::unearth`). Judged on the card.
+    #[serde(default)]
+    pub has_unearth: bool,
     /// "if it has the same name as a spell that was cast this turn"
     /// (Twinning Glass): a spell any player cast this turn has its name
     /// (CR 201.2), as that spell last existed on the stack.
@@ -2612,6 +2616,7 @@ impl StatusQuals {
             || self.has_kicker
             || self.has_modular
             || self.has_mutate
+            || self.has_unearth
             || self.same_name_cast_this_turn
             || self.has_disturb
             || self.has_cycling
@@ -7431,6 +7436,10 @@ pub enum TargetSpec {
     /// "another target player" (Biomantic Mastery): a player no other
     /// "target" word of the spell or ability chose (CR 115.3).
     OtherPlayer,
+    /// "target player other than that player" in an enchanted player's
+    /// trigger (Curse of Surveillance): any player but the one the source
+    /// Aura enchants (as it last existed, CR 608.2h).
+    PlayerNotEnchanted,
     /// "target player dealt damage by this creature this turn" (Wicked
     /// Akuba): the ability's source dealt damage to that player this turn
     /// (`GameState::damaged_players_this_turn`).
@@ -7652,6 +7661,16 @@ pub enum Recipient {
     /// The player whose action triggered the ability ("that player", or the
     /// active player for "at the beginning of each player's ..." triggers).
     TriggeringPlayer,
+    /// "you and that player" (Angel of Destiny: "you and that player each
+    /// gain that much life"): the controller, then the triggering player.
+    /// Named twice, a player gains life once, both amounts together (the
+    /// card's ruling; `Effect::GainLife`).
+    YouAndTriggeringPlayer,
+    /// "each player this creature attacked this turn" (Angel of Destiny):
+    /// the players the source was declared attacking this turn (CR
+    /// 508.1b; `GameState::player_attackers_this_turn`), not those whose
+    /// planeswalkers or battles it attacked.
+    PlayersSourceAttacked,
     /// The player the triggering creature is attacking.
     DefendingPlayer,
     /// "the attacking player" (Contested Game Ball, after "Whenever you're
@@ -18961,6 +18980,10 @@ pub struct CardDef {
     /// creature its owner owns, and merges with it as it resolves.
     #[serde(default)]
     pub mutate: Option<Box<ManaCost>>,
+    /// Unearth (CR 702.84): the card has an unearth ability, for "if it
+    /// has unearth" (`StatusQuals::has_unearth`, Meticulous Excavation).
+    #[serde(default)]
+    pub unearth: bool,
     /// "You may cast this card from your graveyard using its mutate
     /// ability." (Brokkos, Apex of Forever).
     #[serde(default)]
@@ -22903,6 +22926,7 @@ impl Builder {
             bestow: None,
             bestow_face: None,
             mutate: None,
+            unearth: false,
             mutate_graveyard: false,
             bestow_evidence: 0,
             bestow_graveyard: false,
@@ -23504,6 +23528,12 @@ impl Builder {
 
     /// Mutate (CR 702.140).
     #[must_use]
+    /// Unearth (CR 702.84): marks the card as having it.
+    pub fn unearth(mut self) -> Self {
+        self.0.unearth = true;
+        self
+    }
+
     pub fn mutate(mut self, cost: ManaCost) -> Self {
         self.0.mutate = Some(Box::new(cost));
         self

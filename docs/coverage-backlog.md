@@ -1627,15 +1627,7 @@ open faults are in `KNOWN-ISSUES.md`.
   the Promised End.
 - **Setting a life total.** [1] "Your life total becomes N". Cards: Enduring
   Angel.
-- **Each player this creature attacked this turn.** [1] A per-turn record of
-  the players a creature attacked; each of them loses the game. Cards: Angel
-  of Destiny.
 - **The starting player.** [1] Cards: Forsaken Crossroads.
-- **"Other than that player".** [1] "any number of target players other
-  than that player" in an enchanted player's trigger: a player target spec
-  excluding the player the source enchants (`TargetSpec::OtherPlayer`
-  excludes only other targets), with `count equal attached to that player
-  Curse`. Cards: Curse of Surveillance.
 - **"Each of that player's opponents".** [1] *(wording)* Cards: Standstill.
 - **"That opponent" as a subject.** [1] *(wording)* Cards: Zhang Liao, Hero of
   Hefei.
@@ -1729,11 +1721,6 @@ open faults are in `KNOWN-ISSUES.md`.
   Mage; Multiclass Baldric.
 - **Attach restrictions.** [1] Limits on what an Equipment or Aura can be
   attached to. Cards: Consecrate Land.
-- **Filters "with unearth".** [1] Cards: Meticulous Excavation ("If it has
-  unearth, instead exile it, then return that card to its owner's hand": a
-  check that the target permanent has unearth and an "instead" that exiles
-  it and returns the card from exile to the hand; the filter quality
-  `StatusQuals::enchant_creature` beside it is the pattern to follow).
 - **Contraptions.** [1] Cards: Steamflogger Boss.
 - **Loyalty abilities shared between permanents.** [1] Each other planeswalker
   you control having this one's loyalty abilities. Cards: Kasmina, Enigma

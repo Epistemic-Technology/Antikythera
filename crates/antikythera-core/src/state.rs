@@ -2902,6 +2902,10 @@ pub struct GameState {
     /// Creatures that attacked a battle this turn (CR 310.5: "as long as
     /// it attacked a battle this turn").
     pub battle_attackers_this_turn: Vec<ObjId>,
+    /// (creature, player) pairs: the creatures declared attacking a
+    /// player this turn ("each player this creature attacked this turn",
+    /// Angel of Destiny; `Recipient::PlayersSourceAttacked`).
+    pub player_attackers_this_turn: Vec<(ObjId, PlayerId)>,
     /// The creatures each player attacked with during their last turn
     /// ("if it attacked during your last turn").
     pub attacked_last_turn: Vec<(PlayerId, ObjId)>,
@@ -8026,6 +8030,7 @@ impl GameState {
                 || def.multikicker.is_some())
             && (!q.has_modular || def.modular > 0)
             && (!q.has_mutate || def.mutate.is_some())
+            && (!q.has_unearth || def.unearth)
             && (!q.has_awaken || def.awaken.is_some())
             // "an Aura card with enchant creature": "Enchant creature" as
             // printed, nothing narrower.
@@ -8194,6 +8199,7 @@ impl GameState {
             || q.has_kicker
             || q.has_modular
             || q.has_mutate
+            || q.has_unearth
             || q.has_disturb
             || q.has_awaken
             || q.enchant_creature
@@ -8678,6 +8684,7 @@ impl GameState {
             }
             TargetSpec::Player
             | TargetSpec::OtherPlayer
+            | TargetSpec::PlayerNotEnchanted
             | TargetSpec::PlayerLostLife
             | TargetSpec::PlayerDamagedBySource
             | TargetSpec::PlayerCombatDamagedBySource
@@ -11853,6 +11860,9 @@ impl GameState {
                         TargetSpec::PlayerLostLife => {
                             self.tallied(crate::card::TurnEvent::LifeLost, p) > 0
                         }
+                        TargetSpec::PlayerNotEnchanted => {
+                            source.is_none_or(|s| self.attached_player_of(s) != Some(p))
+                        }
                         TargetSpec::PlayerDamagedBySource => {
                             source.is_some_and(|s| self.damaged_players_this_turn.contains(&(s, p)))
                         }
@@ -12257,6 +12267,7 @@ impl GameState {
                     | TargetSpec::GraveyardOrExile { .. }
                     | TargetSpec::Player
                     | TargetSpec::OtherPlayer
+                    | TargetSpec::PlayerNotEnchanted
                     | TargetSpec::PlayerLostLife
                     | TargetSpec::PlayerDamagedBySource
                     | TargetSpec::PlayerCombatDamagedBySource

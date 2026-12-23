@@ -1086,6 +1086,9 @@ impl GameState {
                     })
                     .map(|o| o.controller),
             };
+            if let Target::Player(q) = target {
+                self.player_attackers_this_turn.push((id, q));
+            }
             if let Some(q) = attacked {
                 let pair = (self.objects[id].controller, q);
                 if !self.attacked_this_turn.contains(&pair) {

@@ -829,6 +829,11 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
     (&["opponent"], TargetSpec::Opponent),
     // "another target player" (Biomantic Mastery).
     (&["another", "player"], TargetSpec::OtherPlayer),
+    // "target player other than that player" (Curse of Surveillance).
+    (
+        &["player", "other", "than", "that", "player"],
+        TargetSpec::PlayerNotEnchanted,
+    ),
     // "target player who lost life this turn" (Rix Maadi Guildmage),
     // "target player dealt damage by this creature this turn" (Wicked
     // Akuba).
@@ -907,6 +912,10 @@ const RECIPIENTS: &[(&[&str], Recipient)] = &[
         Recipient::EachOfYourOpponents,
     ),
     (&["each", "other", "player"], Recipient::EachOtherPlayer),
+    (
+        &["each", "player", "this", "attacked", "this", "turn"],
+        Recipient::PlayersSourceAttacked,
+    ),
     (&["each", "player"], Recipient::EachPlayer),
     (&["each", "creature"], Recipient::EachCreature),
     (&["all", "creatures"], Recipient::EachCreature),
@@ -17335,6 +17344,9 @@ impl P {
             // and up to one other target creature each get +3/+3".
             let pair = match subjects.as_slice() {
                 [Recipient::You, Recipient::Target(a)] => Some(Recipient::YouAndTarget(*a)),
+                // "you and that player each gain that much life" (Angel of
+                // Destiny).
+                [Recipient::You, Recipient::TriggeringPlayer] => Some(Recipient::YouAndThatPlayer),
                 [Recipient::You, Recipient::Group(g)] => Some(Recipient::YouAnd(*g)),
                 [Recipient::Source, Recipient::Target(a)] => Some(Recipient::SourceAndTarget(*a)),
                 // "This creature and each other creature with the same
@@ -29568,6 +29580,9 @@ impl P {
         if self.eat_words(&["attached", "to", "them"]) {
             return Ok(CountExpr::AttachedToThem(self.filter()?));
         }
+        if self.eat_words(&["attached", "to", "that", "player"]) {
+            return Ok(CountExpr::AttachedToThatPlayer(self.filter()?));
+        }
         if self.eat_words(&["opponent", "most", "cards"]) {
             return Ok(CountExpr::OpponentMostCards);
         }
@@ -31388,6 +31403,18 @@ impl P {
             } else {
                 Recipient::ThatControllerOf(n - 1)
             });
+        }
+        // `that card target 1`: the target again, printed "that card"
+        // (Meticulous Excavation).
+        if self.at_words(&["that", "card", "target"])
+            && matches!(self.peek_at(3), Some(Tok::Num(_)))
+        {
+            self.pos += 3;
+            let n = self.number()? as usize;
+            if n == 0 || n > self.targets.len() {
+                return self.fail(format!("target {n} has not been declared"));
+            }
+            return Ok(Recipient::TargetThatCard(n - 1));
         }
         // `targets 1 to 2`: a declared group again.
         if self.at_word("targets") && matches!(self.peek_at(1), Some(Tok::Num(_))) {
@@ -34549,6 +34576,11 @@ impl P {
                 // `creature with mutate spell` (Pollywog Symbiote).
                 "with" if self.at_words(&["with", "mutate"]) && !f.status.has_mutate => {
                     f.status.has_mutate = true;
+                    self.pos += 2;
+                }
+                // `if target 1 is with unearth` (Meticulous Excavation).
+                "with" if self.at_words(&["with", "unearth"]) && !f.status.has_unearth => {
+                    f.status.has_unearth = true;
                     self.pos += 2;
                 }
                 // "a card with {X} in its mana cost" (Paradox Surveyor).

@@ -576,6 +576,10 @@ impl Fmt {
                 self.mentioned[i] = true;
                 format!("that target {}", i + 1)
             }
+            Recipient::TargetThatCard(i) => {
+                self.mentioned[i] = true;
+                format!("that card target {}", i + 1)
+            }
             Recipient::TheTarget(i) => {
                 self.mentioned[i] = true;
                 format!("the target {}", i + 1)
@@ -742,6 +746,8 @@ impl Fmt {
             Recipient::ThoseTargetsWhere(..) => "those targets you don't control".to_string(),
             Recipient::Those(t) => those_word(t).to_string(),
             Recipient::EachPlayer => "each player".to_string(),
+            Recipient::PlayersSourceAttacked => "each player this attacked this turn".to_string(),
+            Recipient::YouAndThatPlayer => "you and that player".to_string(),
             Recipient::EachCreatureYouControl => "each creature you control".to_string(),
             Recipient::EachPermanentYouControl => "each permanent you control".to_string(),
             Recipient::SameObject | Recipient::SourceIt => "it".to_string(),
@@ -1629,6 +1635,8 @@ impl Fmt {
             Effect::GainLife { amount, who } => {
                 let v = if *who == Recipient::You {
                     "gain"
+                } else if *who == Recipient::YouAndThatPlayer {
+                    "each gain"
                 } else {
                     "gains"
                 };
@@ -8584,6 +8592,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         }
         CountExpr::OpponentMostCards => "opponent most cards".to_string(),
         CountExpr::AttachedToThem(f) => format!("attached to them {}", filter(f)),
+        CountExpr::AttachedToThatPlayer(f) => format!("attached to that player {}", filter(f)),
         CountExpr::HighestOpponentLife => "highest opponent life".to_string(),
         CountExpr::MostLifeOpponentLife => "life of opponent with most life".to_string(),
         CountExpr::MostControlled(f) => format!("most controlled {}", filter(f)),
@@ -10259,6 +10268,9 @@ fn filter_one(f: &Filter) -> String {
     }
     if f.status.has_mutate {
         words.push("with mutate".to_string());
+    }
+    if f.status.has_unearth {
+        words.push("with unearth".to_string());
     }
     if f.status.same_name_cast_this_turn {
         words.push("with same name as cast this turn".to_string());

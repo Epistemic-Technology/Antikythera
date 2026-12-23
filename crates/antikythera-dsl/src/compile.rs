@@ -980,6 +980,13 @@ impl Compiler<'_> {
         if let Some(bits) = separate_target_words(card) {
             b = b.free_targets(bits);
         }
+        if card
+            .abilities
+            .iter()
+            .any(|a| matches!(unlabeled(a), Ability::Mechanic(Mechanic::Unearth(_))))
+        {
+            b = b.unearth();
+        }
         for a in &card.abilities {
             match unlabeled(a) {
                 Ability::SelfCost {
@@ -4924,7 +4931,9 @@ impl Compiler<'_> {
                 toughness: false,
             },
             A::OpponentMostCards => C::OpponentMostCards,
-            A::AttachedToThem(f) => C::AttachedToEnchantedPlayer(self.filter(f)),
+            A::AttachedToThem(f) | A::AttachedToThatPlayer(f) => {
+                C::AttachedToEnchantedPlayer(self.filter(f))
+            }
             A::HighestOpponentLife | A::MostLifeOpponentLife => C::HighestOpponentLife,
             A::MostControlled(f) => C::MostControlled(self.filter(f)),
             A::MostThisWay(verb) => C::MostThisWay(*verb),
@@ -5718,6 +5727,7 @@ impl Compiler<'_> {
             | Recipient::YouAndTarget(i)
             | Recipient::SourceAndTarget(i)
             | Recipient::ThatTarget(i)
+            | Recipient::TargetThatCard(i)
             | Recipient::OtherTarget(i)
             | Recipient::TheTarget(i)
             | Recipient::BecameCreature(i)
@@ -5806,6 +5816,8 @@ impl Compiler<'_> {
             Recipient::SourceOwner => CoreRecipient::SourceOwner,
             Recipient::EachCreature => CoreRecipient::EachCreature,
             Recipient::EachPlayer => CoreRecipient::EachPlayer,
+            Recipient::PlayersSourceAttacked => CoreRecipient::PlayersSourceAttacked,
+            Recipient::YouAndThatPlayer => CoreRecipient::YouAndTriggeringPlayer,
             Recipient::EachCreatureYouControl => CoreRecipient::EachCreatureYouControl,
             Recipient::EachPermanentYouControl => CoreRecipient::EachPermanentYouControl,
             Recipient::SameObject

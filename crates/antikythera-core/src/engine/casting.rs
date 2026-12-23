@@ -20522,6 +20522,20 @@ impl GameState {
                     out.push(Target::Player(p));
                 }
             }
+            Recipient::YouAndTriggeringPlayer => {
+                out.push(Target::Player(ctx.controller));
+                if let Some(p) = ctx.trigger_player {
+                    out.push(Target::Player(p));
+                }
+            }
+            Recipient::PlayersSourceAttacked => {
+                let src = ctx.source;
+                out.extend(
+                    self.players_in_game()
+                        .filter(|p| self.player_attackers_this_turn.contains(&(src, *p)))
+                        .map(Target::Player),
+                );
+            }
             // Hive Mind: everyone but the caster.
             Recipient::OthersThanTriggeringPlayer => {
                 let t = ctx.trigger_player;
@@ -24380,10 +24394,24 @@ impl GameState {
                 self.end_together(together);
             }
             Effect::GainLife { amount, who } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        self.gain_life(p, self.eval_num(*amount, ctx));
+                let players: SmallVec<[PlayerId; 4]> = self
+                    .recipients(ctx, *who)
+                    .into_iter()
+                    .filter_map(|t| match t {
+                        Target::Player(p) => Some(p),
+                        Target::Object(_) => None,
+                    })
+                    .collect();
+                for (k, p) in players.iter().enumerate() {
+                    // A player named twice ("you and that player" when
+                    // that player is you, Angel of Destiny) gains once,
+                    // both amounts together, as one event (the ruling).
+                    if players[..k].contains(p) {
+                        continue;
                     }
+                    let times = players.iter().filter(|q| *q == p).count();
+                    let n = self.eval_num(*amount, ctx);
+                    self.gain_life(*p, n.saturating_mul(u32::try_from(times).unwrap_or(1)));
                 }
             }
             Effect::LoseLife { amount, who } => {

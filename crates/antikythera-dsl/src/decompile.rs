@@ -1593,6 +1593,8 @@ impl Decompiler<'_> {
                 Recipient::PreventedSourceController { the: false }
             }
             CoreRecipient::TriggeringPlayer => Recipient::TriggeringPlayer,
+            CoreRecipient::YouAndTriggeringPlayer => Recipient::YouAndThatPlayer,
+            CoreRecipient::PlayersSourceAttacked => Recipient::PlayersSourceAttacked,
             CoreRecipient::DefendingPlayer => Recipient::DefendingPlayer,
             CoreRecipient::AttackingPlayer => Recipient::AttackingPlayer,
             CoreRecipient::ControllerOf(i) => Recipient::ControllerOf(i),
