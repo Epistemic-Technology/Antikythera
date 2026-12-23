@@ -123,6 +123,21 @@ scenario "Underworld Sentinel: exiled cards enter under its controller's control
   assert battlefield B lacks "Grizzly Bears"
 }
 
+# Turtles Forever searches the library (CR 701.23): Archive Trap's "if an
+# opponent searched their library this turn" sees it.
+scenario "Archive Trap: Turtles Forever's library search counts" {
+  battlefield B: 4 "Plains"
+  hand A: "Archive Trap"
+  hand B: "Turtles Forever"
+  library B: "Isamaru, Hound of Konda", "Thalia, Guardian of Thraben", "Ragavan, Nimble Pilferer", "Thalia, Heretic Cathar", 16 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Turtles Forever"
+  turn 2 end A: cast "Archive Trap" alternative targeting player B
+  run_to turn 2 cleanup
+  assert graveyard A contains "Archive Trap"
+  assert library B count 5
+}
+
 # ---- Combat ------------------------------------------------------------------
 
 # "They can't attack this turn": not a battle either (CR 508.1).

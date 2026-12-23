@@ -7,7 +7,6 @@
 # library through `Effect::FromOutside` (bring_from_outside), which never
 # reads `search_limit`, so it sees the whole library.
 scenario "aven mindcensor: turtles forever searches only the top four cards of the library" {
-  skip "Aven Mindcensor limits only the searches known to the engine. (KNOWN-ISSUES.md)"
   battlefield A: 4 "Plains"
   battlefield B: "Aven Mindcensor"
   hand A: "Turtles Forever"

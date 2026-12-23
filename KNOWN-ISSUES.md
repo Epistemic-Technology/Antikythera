@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 181 |
+| 2. Wrong in a specific interaction | 179 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -533,10 +533,6 @@ touch the most played cards come first.
   the hand's card is already in exile when the graveyard choice is made, so
   an ability that watches for exiled cards sees two events, not one. The
   cards exiled are the same.
-- **Aven Mindcensor limits only the searches known to the engine.**
-  `Effect::Search`, Signal the Clans and the name searches see the top four,
-  but Turtles Forever's search (`Effect::FromOutside`) sees the whole library.
-  `scenarios/unconfirmed/zones-open.scn`.
 - **"Exiled with" links whatever its ability moves to exile.** CR 607.2a:
   under Rest in Peace, the card Toluz, Clever Conductor's connive discards is
   exiled by the replacement, linked to Toluz, and returned to hand when Toluz
@@ -574,9 +570,6 @@ touch the most played cards come first.
 - **"From among them" also takes cards the resolution milled.** `CastAmong`
   offers both the exiled and the milled cards when one resolution does both
   (Jace's Mindseeker).
-- **"An opponent searched their library" counts only `Effect::Search`.**
-  Archive Trap's condition (`TurnEvent::Searched`) misses a search made by any
-  other effect.
 - **Salt Vampire's look at the hand is logged as a reveal.**
 - **Calix, Destiny's Hand links its exiled card to the enchantment.** The
   exile until a second target leaves links the card to the enchantment, which

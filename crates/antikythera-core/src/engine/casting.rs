@@ -13362,7 +13362,13 @@ impl GameState {
             })
             .collect();
         if library {
-            for id in &self.player(p).library {
+            // A search of the library like any other (CR 701.23): "If an
+            // opponent searched their library this turn" sees it, and Aven
+            // Mindcensor's "searches the top four cards" limits it.
+            self.log_event(crate::card::TurnEvent::Searched, p, 1);
+            let lib = &self.player(p).library;
+            let skip = lib.len().saturating_sub(self.search_limit(p));
+            for id in &lib[skip..] {
                 let o = &self.objects[*id];
                 if fits(self.pool.get(o.card)) {
                     cands.push(Cand {
@@ -26602,6 +26608,10 @@ impl GameState {
                     let Target::Player(p) = t else {
                         continue;
                     };
+                    // "If an opponent searched their library this turn".
+                    if p == ctx.controller {
+                        self.log_event(crate::card::TurnEvent::Searched, p, 1);
+                    }
                     let ps = self.player(p);
                     let none: &[ObjId] = &[];
                     let (graveyard, hand) = if *library {
@@ -26673,6 +26683,10 @@ impl GameState {
                     let top_limit = if *hand_graveyard || *hand {
                         0
                     } else {
+                        // "If an opponent searched their library this turn".
+                        if owner_ctl == ctx.controller {
+                            self.log_event(crate::card::TurnEvent::Searched, owner_ctl, 1);
+                        }
                         self.search_limit(ctx.controller)
                     };
                     let ps = self.player(owner_ctl);
@@ -26760,6 +26774,10 @@ impl GameState {
                     let Target::Player(p) = t else {
                         continue;
                     };
+                    // "If an opponent searched their library this turn".
+                    if p == ctx.controller {
+                        self.log_event(crate::card::TurnEvent::Searched, p, 1);
+                    }
                     let ps = self.player(p);
                     let cards: Vec<ObjId> = ps
                         .hand
