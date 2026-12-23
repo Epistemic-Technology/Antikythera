@@ -23871,7 +23871,7 @@ impl GameState {
                 }
             }
         }
-        if from_library {
+        if from_library && !more.no_shuffle {
             self.shuffle_library(lp);
         }
         for id in top {
@@ -25636,8 +25636,12 @@ impl GameState {
                             Target::Object(_) => None,
                         })
                     });
-                    for p in searchers {
-                        self.shuffle_library(owner.unwrap_or(p));
+                    // (A search that prints no shuffle leaves it to the
+                    // instruction that does.)
+                    if !more.as_ref().is_some_and(|m| m.no_shuffle) {
+                        for p in searchers {
+                            self.shuffle_library(owner.unwrap_or(p));
+                        }
                     }
                     return;
                 }
@@ -25661,7 +25665,7 @@ impl GameState {
                     {
                         if *may {
                             ctx.did = false;
-                        } else {
+                        } else if !more.as_ref().is_some_and(|m| m.no_shuffle) {
                             self.shuffle_library(p);
                         }
                         continue;

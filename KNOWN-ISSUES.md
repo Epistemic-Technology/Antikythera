@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 124 |
+| 2. Wrong in a specific interaction | 123 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -458,13 +458,6 @@ touch the most played cards come first.
 - **Mill moves its cards one at a time.** A card whose own replacement
   shuffles it into the library (Nexus of Fate) changes which other cards the
   same mill takes (CR 701.17a: the cards are one event).
-- **An `unshuffled` search still shuffles, so the library is shuffled twice.**
-  `unshuffled` changes the wording only; the `shuffle` after it shuffles again
-  (Peregrination, Stonehewer Giant, Verdant Crescendo), and shuffle triggers
-  fire on every `shuffle_library`. The fix needs a no-shuffle flag on core
-  `Effect::Search` set from `SearchWording::Unshuffled`; Increasing Ambition
-  and the Vehicle search whose `instead ... then` sentence carries the
-  shuffle for both branches need checking.
 - **A filter's mana value sees a face-down exiled card's printed value.** CR
   406.3a says 0. Beseech the Mirror and Discover the Impossible go through the
   same check and need the printed value (CR 406.3b); a fix has to tell those

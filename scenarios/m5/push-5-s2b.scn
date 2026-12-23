@@ -187,3 +187,30 @@ scenario "Calix, Destiny's Hand: the card returns when the enchantment leaves" {
   run_to turn 3 postcombat_main
   assert battlefield B contains "Grizzly Bears"
 }
+
+# Peregrination's search prints no shuffle: its library is shuffled once,
+# by the "Shuffle" after it, so Cosi's Trickster triggers once.
+scenario "Peregrination: the library is shuffled once" {
+  battlefield A: 4 "Forest"
+  library A: "Forest", "Plains", "Island", "Swamp", "Mountain"
+  battlefield B: "Cosi's Trickster"
+  hand A: "Peregrination"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Peregrination"
+  run_to turn 2 postcombat_main
+  assert counters "Cosi's Trickster" +1/+1 1
+  assert hand A count 1
+}
+
+# Increasing Ambition's "Then shuffle." follows its instead sentence and
+# covers both searches: cast from the hand, it still shuffles.
+scenario "Increasing Ambition: cast from the hand, the library is shuffled" {
+  battlefield A: 5 "Swamp"
+  library A: "Forest", "Plains", "Island"
+  battlefield B: "Cosi's Trickster"
+  hand A: "Increasing Ambition"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Increasing Ambition"
+  run_to turn 2 postcombat_main
+  assert counters "Cosi's Trickster" +1/+1 1
+}
