@@ -176,3 +176,62 @@ scenario "vanish into memory: a melded permanent exiled and returned comes back 
   assert battlefield A contains "Gisela, the Broken Blade"
   assert exile A count 0
 }
+
+# CR 701.40c: a manifested creature card with morph may be turned face up
+# for its morph cost or its mana cost. Icefeather Aven ({G}{U}, morph
+# {1}{G}{U}) manifested by Soul Summons: with two lands left, only its mana
+# cost can be paid; with three, the player chooses (`choose "2"`, the mana
+# cost; unscripted, the morph cost).
+
+scenario "soul summons: a manifested card with morph turns face up for its mana cost (CR 701.40c)" {
+  battlefield A: 2 "Plains", "Forest", "Island"
+  hand A: "Soul Summons"
+  library A: "Icefeather Aven", 4 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Soul Summons"
+  turn 3 A: wait
+  turn 3 A: unmorph "Icefeather Aven"
+  run_to turn 3 end
+  assert battlefield A contains "Icefeather Aven"
+}
+
+scenario "soul summons: the player chooses the mana cost over the morph cost (CR 701.40c)" {
+  battlefield A: 2 "Plains", "Forest", "Island", "Swamp"
+  hand A: "Soul Summons"
+  library A: "Icefeather Aven", 4 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Soul Summons"
+  turn 3 A: wait
+  turn 3 A: unmorph "Icefeather Aven"
+  turn 3 A: choose "2"
+  run_to turn 3 end
+  assert battlefield A contains "Icefeather Aven"
+  assert untapped "Swamp"
+}
+
+scenario "soul summons: unscripted, the morph cost is paid" {
+  battlefield A: 2 "Plains", "Forest", "Island", "Swamp"
+  hand A: "Soul Summons"
+  library A: "Icefeather Aven", 4 "Plains"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Soul Summons"
+  turn 3 A: wait
+  turn 3 A: unmorph "Icefeather Aven"
+  run_to turn 3 end
+  assert battlefield A contains "Icefeather Aven"
+  assert tapped "Swamp"
+}
+
+# A card cast face down turns face up for its morph cost only.
+
+scenario "icefeather aven: cast face down, it can't be turned face up for its mana cost" {
+  battlefield A: 3 "Plains", "Forest", "Island"
+  hand A: "Icefeather Aven"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Icefeather Aven" face_down
+  turn 3 A: wait
+  turn 3 A: check untapped "Forest"
+  turn 3 A: check untapped "Island"
+  illegal turn 3 A: unmorph "Icefeather Aven"
+  run_to turn 3 end
+}

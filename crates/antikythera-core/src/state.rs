@@ -2561,6 +2561,12 @@ pub enum Flow {
     TurningFaceUp {
         obj: ObjId,
     },
+    /// Turning a manifested or cloaked permanent with morph or disguise
+    /// face up (CR 701.40c, 701.58c): the player chooses its morph cost
+    /// (the first option) or its mana cost, when both can be paid.
+    ChoosingFaceUpCost {
+        obj: ObjId,
+    },
     /// Suspending a card with "Suspend X" (CR 702.62a): the player chooses
     /// X (1 or more) before paying.
     Suspending {

@@ -1357,6 +1357,22 @@ impl GameState {
                         labels: Vec::new(),
                     });
                 }
+                Flow::ChoosingFaceUpCost { obj } => {
+                    let Some(o) = self.objects.get(obj) else {
+                        self.flow = Flow::Priority;
+                        continue;
+                    };
+                    let def = o.card;
+                    return StepResult::Decision(Decision {
+                        player: o.controller,
+                        kind: DecisionKind::ChooseOption { def },
+                        options: vec![Choice::Mode(0), Choice::Mode(1)],
+                        labels: vec![
+                            "pay its morph or disguise cost".to_string(),
+                            "pay its mana cost".to_string(),
+                        ],
+                    });
+                }
                 Flow::TurningFaceUp { obj } => {
                     // The card discarded or permanent returned for a
                     // morph cost (CR 702.37e, 116.2b).
@@ -3172,20 +3188,37 @@ impl GameState {
             }
             (Flow::Priority, Choice::TurnFaceUp(id)) => {
                 // CR 116.2b: a special action; the player keeps priority.
-                if let Some(cost) = self.face_up_cost(id) {
-                    // "Morph—Discard a card.", "Morph—Return a Bird you
-                    // control to its owner's hand.": the player chooses.
-                    // "Disguise {X}{3}{W}": the player chooses X.
-                    if cost.discard > 0
-                        || matches!(cost.sacrifice, Some(SacCost::Filter(_)))
-                        || cost.mana.has_x()
-                    {
-                        self.flow = Flow::TurningFaceUp { obj: id };
+                // A manifested or cloaked card with morph: its morph cost
+                // or its mana cost (CR 701.40c, 701.58c), asked when both
+                // can be paid.
+                if let Some(mana) = self.face_up_mana_cost(id) {
+                    let sources = self.mana_sources(player);
+                    let by_mana = self.face_up_payable(player, id, &mana, &sources);
+                    let by_morph = self
+                        .face_up_cost(id)
+                        .is_some_and(|c| self.face_up_payable(player, id, &c, &sources));
+                    if by_mana && by_morph {
+                        self.flow = Flow::ChoosingFaceUpCost { obj: id };
                         return;
                     }
-                    self.pay_face_up(player, id, &cost, None, 0);
+                    if by_mana {
+                        self.pay_face_up(player, id, &mana, None, 0);
+                        self.give_priority(player);
+                        return;
+                    }
                 }
-                self.give_priority(player);
+                self.turn_face_up_by_morph(player, id);
+            }
+            (Flow::ChoosingFaceUpCost { obj }, Choice::Mode(k)) => {
+                self.flow = Flow::Priority;
+                if k == 1 {
+                    if let Some(mana) = self.face_up_mana_cost(obj) {
+                        self.pay_face_up(player, obj, &mana, None, 0);
+                    }
+                    self.give_priority(player);
+                } else {
+                    self.turn_face_up_by_morph(player, obj);
+                }
             }
             (Flow::Priority, Choice::CastFace { card, .. })
                 if self.objects[card].zone == Zone::Battlefield =>
@@ -3751,6 +3784,26 @@ impl GameState {
             }
             (flow, choice) => unreachable!("choice {choice:?} does not fit flow {flow:?}"),
         }
+    }
+
+    /// Turn `id` face up for its morph or disguise cost (CR 116.2b, a
+    /// special action: `player` keeps priority), first asking what the
+    /// cost chooses.
+    fn turn_face_up_by_morph(&mut self, player: PlayerId, id: ObjId) {
+        if let Some(cost) = self.face_up_cost(id) {
+            // "Morph—Discard a card.", "Morph—Return a Bird you control to
+            // its owner's hand.": the player chooses. "Disguise {X}{3}{W}":
+            // the player chooses X.
+            if cost.discard > 0
+                || matches!(cost.sacrifice, Some(SacCost::Filter(_)))
+                || cost.mana.has_x()
+            {
+                self.flow = Flow::TurningFaceUp { obj: id };
+                return;
+            }
+            self.pay_face_up(player, id, &cost, None, 0);
+        }
+        self.give_priority(player);
     }
 
     /// CR 702.22c: the band being formed is finished; on to the next

@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 144 |
+| 2. Wrong in a specific interaction | 143 |
 | 3. The engine chooses for the player | 33 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -621,15 +621,6 @@ touch the most played cards come first.
 
 ### Card faces, face-down and merged permanents
 
-- **A cloaked or manifested card with morph or disguise can't be turned face
-  up for its mana cost.** It turns face up only for its morph or disguise cost
-  (`face_up_cost`, casting.rs); a creature card cloaked or manifested may also
-  be turned face up for its mana cost (CR 701.58b, 701.40b), and Expose the
-  Culprit cloaks disguise cards. Fix: offer both costs (two
-  `Choice::TurnFaceUp` variants or a cost choice). The engine doesn't record
-  whether a face-down permanent was manifested or cloaked rather than cast
-  face down (only `turned_face_down`, for Ixidron), and one cast face down
-  turns up only for its morph cost, so that needs a mark too.
 - **Suspend never plays a modal double-faced card's land face.** "You may play
   it without paying its mana cost" offers the front face to cast (or a split
   half, an Adventure or an Omen), not the back face as a land (CR 712.12).

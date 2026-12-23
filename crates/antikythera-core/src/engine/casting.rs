@@ -6505,16 +6505,10 @@ impl GameState {
         for id in self.permanents_of(p) {
             if let Some(cost) = self.face_up_cost(id)
                 && !self.face_up_banned(id)
-                && self.payable_for(
-                    p,
-                    sources,
-                    &cost.mana.requirements(0),
-                    Spend::Special(
-                        crate::card::SpendWays::of_cost(&cost.mana)
-                            .with(crate::card::SpendWays::FACE_UP),
-                    ),
-                )
-                && self.additional_payable(p, &cost, id)
+                && (self.face_up_payable(p, id, &cost, sources)
+                    || self
+                        .face_up_mana_cost(id)
+                        .is_some_and(|c| self.face_up_payable(p, id, &c, sources)))
             {
                 options.push(Choice::TurnFaceUp(id));
             }
@@ -6900,6 +6894,45 @@ impl GameState {
             }),
             None => None,
         }
+    }
+
+    /// CR 701.40c, 701.58c: a manifested or cloaked permanent whose card is
+    /// a creature card with morph or disguise may also be turned face up
+    /// for its mana cost: that cost, beside `face_up_cost`'s morph cost.
+    /// None for one cast face down (it remembers being cast) or turned face
+    /// down by an effect (Ixidron).
+    pub(super) fn face_up_mana_cost(&self, id: ObjId) -> Option<Cost> {
+        let o = self.objects.get(id)?;
+        if !self.pool.is_face_down(o.def)
+            || o.zone != Zone::Battlefield
+            || o.cast.cast_from().is_some()
+            || self.turned_face_down.contains(&id)
+        {
+            return None;
+        }
+        let card = self.pool.get(o.card);
+        (card.morph.is_some() && card.is_creature()).then(|| Cost {
+            mana: card.mana_cost.clone(),
+            ..Cost::default()
+        })
+    }
+
+    /// Whether `p` can pay `cost` to turn `id` face up (CR 116.2b).
+    pub(super) fn face_up_payable(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        cost: &Cost,
+        sources: &Sources,
+    ) -> bool {
+        self.payable_for(
+            p,
+            sources,
+            &cost.mana.requirements(0),
+            Spend::Special(
+                crate::card::SpendWays::of_cost(&cost.mana).with(crate::card::SpendWays::FACE_UP),
+            ),
+        ) && self.additional_payable(p, cost, id)
     }
 
     /// The values of X `p` can pay in the morph or disguise cost of a
