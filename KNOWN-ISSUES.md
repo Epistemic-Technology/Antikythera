@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 180 |
+| 2. Wrong in a specific interaction | 179 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -680,9 +680,6 @@ touch the most played cards come first.
   its two cards (CR 712.21c): Brisela flickered returns Gisela alone;
   Salvation Swan returns one of Hanweir's cards. `MeldTest`,
   `SalvationSwanTest`.
-- **A back face cast from a defeated Siege ignores its enters-as-a-copy
-  replacement.** Invasion of Amonkhet // Lazotep Convert: Lazotep Convert cast
-  after the Siege is defeated enters without copying.
 - **The aftermath half of Reduce // Rubble cast from a graveyard takes no
   targets.** Scripted or unscripted; the same text cast from the hand scripts
   fine.

@@ -19979,7 +19979,18 @@ impl GameState {
     /// effects). Whether it copied something.
     #[allow(clippy::too_many_lines)] // the choice, then what it carries
     pub(super) fn choose_copy_on_entering(&mut self, obj: ObjId, controller: PlayerId) -> bool {
-        let card = self.objects[obj].card;
+        // The face it enters as: a back face cast transformed (Lazotep
+        // Convert cast from a defeated Siege) has its own.
+        let card = {
+            let o = &self.objects[obj];
+            if self.pool.get(o.card).enters_as_copy().is_none()
+                && self.pool.get(o.card).faces.contains(&o.def)
+            {
+                o.def
+            } else {
+                o.card
+            }
+        };
         let Some((filter, way)) = self
             .pool
             .get(card)

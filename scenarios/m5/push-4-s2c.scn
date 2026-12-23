@@ -141,3 +141,23 @@ scenario "moment of silence: a skipped additional combat brings no main phase of
   assert life B 17
   assert exile A contains 2 "Plains"
 }
+
+# A back face cast transformed has its own enters-as-a-copy replacement:
+# Lazotep Convert, cast as Invasion of Amonkhet is defeated, may enter as a
+# copy of a creature card in a graveyard (with its exceptions).
+
+scenario "invasion of amonkhet: lazotep convert cast from the defeated siege enters as a copy" {
+  battlefield A: "Hill Giant", "Grizzly Bears", 3 "Island", "Swamp"
+  hand A: "Invasion of Amonkhet // Lazotep Convert"
+  graveyard A: "Serra Angel"
+  library A: "Plains", "Plains", "Plains", "Plains", "Plains"
+  library B: "Plains", "Plains", "Plains", "Plains", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invasion of Amonkhet"
+  turn 1 A: attack "Hill Giant" at "Invasion of Amonkhet", "Grizzly Bears" at "Invasion of Amonkhet"
+  turn 1 combat_damage A: copy "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A lacks "Lazotep Convert"
+  assert has "Serra Angel" flying
+  assert pt "Serra Angel" 4 4
+}
