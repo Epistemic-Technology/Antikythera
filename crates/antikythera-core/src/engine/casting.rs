@@ -17823,8 +17823,15 @@ impl GameState {
         if o.kind == ObjKind::Ability {
             let def = o.def;
             self.remember_countered_ability(id);
+            // Its X too (CR 707.10, 107.3). The key is never reused
+            // (versioned), and abilities with X countered are rare, so the
+            // entry is left in place.
+            let x = self.x_chosen(id);
             self.emit(Event::Countered { spell: id, def });
             self.remove_from_game(id);
+            if let Some(x) = x {
+                self.x_values.push((id, x));
+            }
             return;
         }
         let def = o.def;

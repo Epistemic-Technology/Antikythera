@@ -1,0 +1,20 @@
+# Faults from KNOWN-ISSUES.md section 2 (replacement and prevention,
+# continuous effects, copying, zones, combat), each shown failing before
+# its fix.
+
+# ---- Copying -----------------------------------------------------------------
+
+# CR 707.10: the copy of a countered ability keeps the X chosen for it.
+scenario "Rings of Brighthearth: a copy of a countered X ability keeps X" {
+  battlefield A: "Rings of Brighthearth", "Crypt Rats", 4 "Swamp"
+  battlefield B: 2 "Island", "Hill Giant"
+  hand B: "Stifle"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Crypt Rats" x 2
+  turn 2 A: accept "Rings of Brighthearth"
+  turn 2 B: cast "Stifle" targeting "Crypt Rats" in response to trigger "Rings of Brighthearth"
+  run_to turn 2 end
+  assert life B 18
+  assert life A 18
+  assert damage "Hill Giant" 2
+}
