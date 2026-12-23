@@ -1,0 +1,9 @@
+card "Curse of Silence" {
+  oracle_id 36e267c5-ea98-4e26-b2b4-3faa05493eb4
+  cost {W}
+  type Enchantment — Aura Curse
+  enchant player
+  as this enters choose card name
+  spells with chosen name enchanted player casts cost {2} more
+  triggered whenever enchanted player casts with chosen name spell: you may sacrifice this; if you do, draw 1 card
+}

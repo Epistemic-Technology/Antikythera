@@ -8449,6 +8449,12 @@ impl P {
         } else if self.eat_words(&["your", "opponents", "cast"]) {
             Who::Opponents
         } else {
+            // `spells with chosen name enchanted player casts cost {2}
+            // more` (Curse of Silence): cast by the player the Aura
+            // enchants.
+            if self.eat_words(&["enchanted", "player", "casts"]) {
+                filter.enchanted_player = true;
+            }
             Who::Any
         };
         // "Spells your opponents cast that target this creature cost an
@@ -22298,6 +22304,21 @@ impl P {
                     reveal: false,
                 })
             }
+            // `put top card on bottom of library`: "Put the top card of
+            // your library on the bottom of your library." (Crown of
+            // Convergence).
+            "put"
+                if self.at_word("top")
+                    && self.word_at(1).as_deref() == Some("card")
+                    && self.word_at(2).as_deref() == Some("on")
+                    && self.word_at(3).as_deref() == Some("bottom") =>
+            {
+                self.expect_words(&["top", "card", "on", "bottom", "of", "library"])?;
+                Ok(Effect::TopToBottom {
+                    count: Num::N(1),
+                    reveal: false,
+                })
+            }
             "reveal"
                 if self.at_word("top")
                     && matches!(self.peek_at(1), Some(Tok::Num(_)))
@@ -33227,6 +33248,10 @@ impl P {
                     f.enchanted_player = true;
                     self.pos += 3;
                 }
+                // `spells with chosen name enchanted player casts cost ...`
+                // (Curse of Silence): who casts them, read by the cost
+                // change.
+                "enchanted" if self.at_words(&["enchanted", "player", "casts"]) => break,
                 "enchanted" | "equipped" => {
                     f.enchanted = true;
                     // "Equipped permanent isn't a planeswalker ..." (Luxior,
@@ -36808,6 +36833,26 @@ impl P {
         // Minister): that player is the caster.
         if self.eat_words(&["a", "player", "casts", "a", "spell", "they", "don't", "own"]) {
             return Ok(Trigger::CastsNotOwned { whose: Who::Any });
+        }
+        // `enchanted player casts with chosen name spell`: "Whenever
+        // enchanted player casts a spell with the chosen name" (Curse of
+        // Silence): the caster is the player the source Aura enchants.
+        if self.at_words(&["enchanted", "player", "casts"])
+            && self.word_at(3).as_deref() != Some("later")
+        {
+            self.pos += 3;
+            let mut filter = if self.at_word("spell") {
+                Filter::default()
+            } else {
+                self.filter()?
+            };
+            self.expect_word("spell")?;
+            filter.enchanted_player = true;
+            return Ok(Trigger::CastsFiltered {
+                whose: Who::Any,
+                filter,
+                from: antikythera_core::card::SpellFrom::Anywhere,
+            });
         }
         // Curse of Shaken Faith.
         if self.eat_words(&[

@@ -3269,7 +3269,17 @@ impl GameState {
                         | crate::card::SameOf::YouControl(_)
                         | crate::card::SameOf::TopOfLibrary
                         | crate::card::SameOf::TriggeringOther
-                )
+                ) || (s.of == crate::card::SameOf::Triggering
+                    // "attached to a creature that shares a creature type
+                    // with that creature" (Reins of the Vinesteed): the
+                    // triggering object, as it last existed (CR 608.2h).
+                    && matches!(
+                        s.what,
+                        crate::card::SameWhat::Color
+                            | crate::card::SameWhat::SharesType
+                            | crate::card::SameWhat::SharesPermanentType
+                            | crate::card::SameWhat::SharesCreatureType
+                    ))
             }) {
             chosen_filled = self.chosen_filter_chain(filter, ctx);
             &chosen_filled
@@ -8014,6 +8024,16 @@ impl GameState {
             &filled
         } else {
             &cc.spells
+        };
+        // "Spells with the chosen name enchanted player casts cost {2} more
+        // to cast." (Curse of Silence, CR 303.4): cast by the player the
+        // source Aura is attached to (a spell's controller is its caster).
+        let enchanted;
+        let spells = if spells.enchanted_player {
+            enchanted = spells.with_enchanted_player(self.attached_player_of(src));
+            &enchanted
+        } else {
+            spells
         };
         let whose = match cc.whose {
             crate::card::Who::Any => true,

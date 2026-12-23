@@ -1,0 +1,8 @@
+card "Tome of Legends" {
+  oracle_id cada2a1c-5db2-4702-9a57-cbe7da1bf208
+  cost {2}
+  type Artifact — Book
+  enters with 1 page counter
+  triggered whenever commander you own enters or whenever commander you own attacks: put 1 page counter on this
+  activated {1}, {T}, remove 1 page counter from this: draw 1 card
+}

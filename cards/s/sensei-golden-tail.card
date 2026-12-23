@@ -1,0 +1,8 @@
+card "Sensei Golden-Tail" {
+  oracle_id 63305fd4-068f-498b-a01e-0b375c592797
+  cost {1}{W}
+  type Legendary Creature — Fox Samurai
+  pt 2/1
+  bushido 1
+  activated {1}{W}, {T}, sorcery: put 1 training counter on target creature; that target 1 gains bushido 1 and becomes Samurai in addition creature types indefinitely indefinitely
+}

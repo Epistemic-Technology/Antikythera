@@ -1975,7 +1975,7 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Wording families and the rest
 
-- **One-off wordings.** [13]
+- **One-off wordings.** [11]
   *(wording)* Each card needs its own renderer rule
   or a form that prints the Oracle text. Cards: Banish into Fable (no "When you cast this
   spell from your hand" trigger, and "copy it if ..., then copy it if ...
@@ -1984,12 +1984,13 @@ open faults are in `KNOWN-ISSUES.md`.
   Vanguard; Endbringer's Revel ("Any player may activate this ability but only
   as a sorcery"); Forsworn Paladin (mana spent to activate);
   Mythos of Snapdax;
-  Ratonhnhaké꞉ton; Roar of Jukai (a splice cost paid by an
-  opponent); Sensei Golden-Tail ("That creature gains bushido
-  1 and becomes a Samurai in addition to its other creature types": `gains
-  bushido 1` and `becomes Samurai in addition creature types indefinitely`
-  each print right, but the joined sentence gives the grant "until end of
-  turn", and `gains bushido 1 indefinitely and becomes ...` doesn't parse);
+  Ratonhnhaké꞉ton (its static prints with
+  `static as long as this not dealt damage, this: has hexproof, has can't be
+  blocked` except that the leading condition says "it" for the name; the
+  reflexive "When you do, return target Equipment card ..., then attach it
+  to that token" has no way to name the token the trigger created: after the
+  return, `that token` and `it` are both the returned card); Roar of Jukai (a
+  splice cost paid by an opponent);
   The Aesir Escape Valhalla; Vraska,
   Betrayal's Sting.
 - **Two statics, effects or durations in one sentence, or the reverse.** [13]
@@ -2093,8 +2094,6 @@ open faults are in `KNOWN-ISSUES.md`.
   The stored Oracle text for the card is missing its eternalize ability.
   Cards: Sinuous Striker.
 - **Restarting the game.** [1] Cards: Karn Liberated.
-- **Your commander.** [1] A reference to your commander as an object. Cards:
-  Tome of Legends.
 - **Wording near-misses where the renderer is a few words off Oracle.**
   *(wording)* The card is expressed and the rendered text differs. Forms
   named: "your team controls", "defending player may pay", "that player or

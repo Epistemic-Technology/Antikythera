@@ -7992,6 +7992,16 @@ fn block_hist_text(b: &crate::ast::BlockHist, other: &str, plural: bool) -> Stri
 }
 
 fn filter_a(f: &Filter, card: &Card) -> String {
+    // "Whenever your commander enters or attacks" (Tome of Legends): a
+    // commander you own (CR 903.3), of no type named.
+    if f.status.commander.is_some() && (f.status.commander == Some(true) || f.status.you_own) {
+        let mut bare = f.clone();
+        bare.status.commander = None;
+        bare.status.you_own = false;
+        if bare == Filter::default() {
+            return "your commander".to_string();
+        }
+    }
     // "a black or artifact creature" (Soldevi Adnate): a colored creature
     // or an artifact creature, sharing the noun.
     if let Some(alt) = &f.or
@@ -16392,6 +16402,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "put those cards on the bottom of your library in any order"
         // (Petals of Insight); "reveal the top seven cards of your library,
         // then put those cards on the bottom ..." (Stomping Slabs).
+        // "Put the top card of your library on the bottom of your library."
+        // (Crown of Convergence).
+        Effect::TopToBottom {
+            count: Num::N(1),
+            reveal: false,
+        } => Clause::imperative(
+            "put the top card of your library on the bottom of your library".to_string(),
+        ),
         Effect::TopToBottom { count, reveal } => {
             let bottom = "put those cards on the bottom of your library in any order";
             if *reveal {
@@ -19585,6 +19603,22 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "this card".to_string()
                 };
                 format!("return {this} from your graveyard to the battlefield{tapped}")
+            } else if *what == Recipient::Source
+                && !*put
+                && !*under_you
+                && ctx.trigger.is_some_and(|t| {
+                    let t = match t {
+                        Trigger::When(inner) => &**inner,
+                        t => t,
+                    };
+                    matches!(t, Trigger::Dies(TriggerObj::Filter(f)) if f.enchanted)
+                })
+            {
+                // "When enchanted creature dies, you may return this card
+                // from your graveyard to the battlefield attached to ..."
+                // (Reins of the Vinesteed): the Aura, put into its owner's
+                // graveyard with the creature (CR 704.5m).
+                format!("return this card from your graveyard to the battlefield{tapped}")
             } else if let Recipient::TargetAnd(t, _) = what
                 && matches!(
                     ctx.targets[*t].base(),
@@ -35470,12 +35504,16 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             format!("{base}{}", spell_from_text(*from))
         }
         Trigger::CastsFiltered { whose, filter, .. } => {
+            let mut base = filter.clone();
+            // "Whenever enchanted player casts a spell with the chosen
+            // name" (Curse of Silence).
+            let enchanted = *whose == Who::Any && std::mem::take(&mut base.enchanted_player);
             let who = match whose {
                 Who::You => "you cast",
                 Who::Opponents => "an opponent casts",
+                Who::Any if enchanted => "enchanted player casts",
                 Who::Any => "a player casts",
             };
-            let mut base = filter.clone();
             let targeting = base.targeting.take();
             // "a spell with mana value, power, or toughness equal to the
             // chosen number" (Talion): after the noun.
@@ -46410,6 +46448,13 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             {
                 let _ = write!(mv, " with power {n}{}", cmp_words(cmp));
             }
+            // "Spells with the chosen name enchanted player casts cost {2}
+            // more to cast." (Curse of Silence).
+            let whose = if std::mem::take(&mut f.enchanted_player) && whose.is_empty() {
+                " enchanted player casts"
+            } else {
+                whose
+            };
             // "Permanent spells you cast that have an Adventure cost {1}
             // less to cast." (Beluna Grandsquall, CR 715.2a).
             if std::mem::take(&mut f.status.adventure) {
@@ -46469,7 +46514,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // them; but "Spells with the chosen name you cast cost {2} less
             // to cast." (Council of the Absolute, Brago's Favor).
             let mut subject = cost_spells_subject(&f, card);
-            if subject == "Spells with the chosen name" && !whose.is_empty() && whose != " you cast"
+            if subject == "Spells with the chosen name"
+                && !whose.is_empty()
+                && whose != " you cast"
+                && whose != " enchanted player casts"
             {
                 subject = "Spells".to_string();
                 mv.insert_str(0, " with the chosen name");

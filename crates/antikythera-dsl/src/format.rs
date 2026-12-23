@@ -1860,6 +1860,10 @@ impl Fmt {
                 format!("{} becomes saddled", self.recipient(*what, t))
             }
             Effect::TopToBottom {
+                count: Num::N(1),
+                reveal: false,
+            } => "put top card on bottom of library".to_string(),
+            Effect::TopToBottom {
                 count,
                 reveal: false,
             } => format!("put those {} cards on bottom of library", num(*count)),
@@ -12272,6 +12276,8 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         } => {
             let mut g = f.clone();
             let t = g.targeting.take();
+            // `enchanted player casts ... spell` (Curse of Silence).
+            let enchanted = *whose == Who::Any && std::mem::take(&mut g.enchanted_player);
             // `spell with X cost`, `spell that has adventure`: after the noun.
             let x_cost = std::mem::take(&mut g.status.x_in_cost);
             let adventure = std::mem::take(&mut g.status.adventure);
@@ -12309,6 +12315,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 match whose {
                     Who::You => "you cast",
                     Who::Opponents => "an opponent casts",
+                    Who::Any if enchanted => "enchanted player casts",
                     Who::Any => "a player casts",
                 },
                 if base.is_empty() { "a" } else { &base }
@@ -15708,6 +15715,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 );
                 return;
             }
+            // `spells with chosen name enchanted player casts cost {2}
+            // more` (Curse of Silence).
+            let enchanted = f.enchanted_player && *whose == Who::Any;
+            let mut f = f.clone();
+            if enchanted {
+                f.enchanted_player = false;
+            }
+            let f = &f;
             let subject = if *f == Filter::default() {
                 String::new()
             } else {
@@ -15716,6 +15731,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
             let whose = match whose {
                 Who::You => " you cast",
                 Who::Opponents => " your opponents cast",
+                Who::Any if enchanted => " enchanted player casts",
                 Who::Any => "",
             };
             let more = if *generic > 0 { "more" } else { "less" };

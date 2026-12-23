@@ -2977,6 +2977,13 @@ impl GameState {
                 // "Whenever you cast a spell of the chosen color" (Diamond
                 // Mare): what the source chose as it entered.
                 let mut filter = self.with_source_chosen(filter, w.source);
+                // "Whenever enchanted player casts a spell with the chosen
+                // name" (Curse of Silence): cast by the player the source
+                // Aura is attached to (a spell's controller is its caster).
+                if filter.enchanted_player {
+                    let f = filter.with_enchanted_player(self.attached_player_of(w.source));
+                    filter = std::borrow::Cow::Owned(f);
+                }
                 // "a creature spell with mana value equal to Jackal's
                 // power": the source's count as the spell is cast.
                 if let Some(b) = filter.status.bound

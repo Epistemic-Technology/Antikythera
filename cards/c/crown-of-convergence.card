@@ -1,0 +1,8 @@
+card "Crown of Convergence" {
+  oracle_id 316c265b-67e2-48b3-aac8-07a898dbb20f
+  cost {2}
+  type Artifact
+  top revealed
+  static as long as top card is creature, plural creature you control that shares color with top card: +1/+1
+  activated {G}{W}: put top card on bottom of library
+}
