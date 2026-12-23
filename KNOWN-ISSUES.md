@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 190 |
-| 3. The engine chooses for the player | 30 |
+| 3. The engine chooses for the player | 29 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -1007,12 +1007,6 @@ hand first.
   owner may arrange the cards (CR 730.3); the engine orders them.
 
 ### Choices and prompts
-
-- **Shrouded Lore's {B} can't be paid once every card has been chosen.**
-  The payment is offered only while an unchosen card remains
-  (`Effect::OpponentChoosesGraveyardRepeat`); its ruling lets the player
-  keep paying with nothing left to choose, which matters only to effects
-  that watch mana being spent.
 
 ## 4. Multiplayer only
 

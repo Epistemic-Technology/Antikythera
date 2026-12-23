@@ -103,3 +103,30 @@ scenario "Thrasta: all of the damage may go to the planeswalker" {
   assert graveyard B contains "Jace Beleren"
   assert life B 20
 }
+
+# Shrouded Lore: "You may pay {B}. If you do, repeat this process ...":
+# its ruling lets the player pay with no card left to choose; unscripted,
+# no card left, they don't.
+scenario "Shrouded Lore: {B} may be paid with every card chosen" {
+  battlefield A: 3 "Swamp"
+  hand A: "Shrouded Lore"
+  graveyard A: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shrouded Lore" targeting player B
+  turn 3 B: choose "Grizzly Bears"
+  turn 3 A: accept "Shrouded Lore"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert tapped_count "Swamp" 2
+}
+
+scenario "Shrouded Lore: unscripted, nothing is paid with every card chosen" {
+  battlefield A: 3 "Swamp"
+  hand A: "Shrouded Lore"
+  graveyard A: "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: cast "Shrouded Lore" targeting player B
+  run_to turn 3 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert tapped_count "Swamp" 1
+}

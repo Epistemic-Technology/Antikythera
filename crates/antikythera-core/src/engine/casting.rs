@@ -30732,22 +30732,28 @@ impl GameState {
                         .filter(|id| !chosen.contains(id))
                         .map(|id| Choice::Target(Target::Object(id)))
                         .collect();
-                    if options.is_empty() {
-                        break;
+                    // With every card chosen the process still repeats,
+                    // choosing nothing (its ruling).
+                    if !options.is_empty() {
+                        let k = self.choose_mid(chooser, DecisionKind::ChooseCard, options.clone());
+                        let Choice::Target(Target::Object(id)) = options[k] else {
+                            break;
+                        };
+                        chosen.push(id);
                     }
-                    let k = self.choose_mid(chooser, DecisionKind::ChooseCard, options.clone());
-                    let Choice::Target(Target::Object(id)) = options[k] else {
-                        break;
-                    };
-                    chosen.push(id);
+                    // The player may pay with nothing left to choose (it
+                    // matters to what watches mana being spent); then not
+                    // paying is the first option.
                     let more = self.player(p).graveyard.iter().any(|g| !chosen.contains(g));
-                    let paid = more
-                        && self.can_pay(p, &req)
-                        && self.choose_mid(
-                            p,
-                            DecisionKind::YouMay { def },
-                            vec![Choice::Accept, Choice::Decline],
-                        ) == 0;
+                    let options = if more {
+                        vec![Choice::Accept, Choice::Decline]
+                    } else {
+                        vec![Choice::Decline, Choice::Accept]
+                    };
+                    let paid = self.can_pay(p, &req)
+                        && options
+                            [self.choose_mid(p, DecisionKind::YouMay { def }, options.clone())]
+                            == Choice::Accept;
                     if !paid {
                         break;
                     }
