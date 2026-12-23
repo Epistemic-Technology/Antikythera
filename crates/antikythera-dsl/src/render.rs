@@ -32091,6 +32091,31 @@ fn shape_modes(
     Some(out)
 }
 
+/// Whole-sentence wordings a card prints its own way (`sentences`).
+fn sentence_wordings(out: &str) -> Option<String> {
+    // "Tap up to two target nonland permanents. They don't untap during
+    // their controller's next untap step." (Tamiyo, Field Researcher).
+    const THEY_DONT_UNTAP: (&str, &str) = (
+        "up to two target nonland permanents. Those nonland permanents don't untap during their controller's next untap step.",
+        "up to two target nonland permanents. They don't untap during their controller's next untap step.",
+    );
+    // "You may unattach an Equipment from a creature you control. If you
+    // do, tap that creature and it gains indestructible until end of
+    // turn." (Akiri, Fearless Voyager): "it" is the creature.
+    const UNATTACH_TAP: &str = " from a creature you control. If you do, tap it and it gains ";
+    if out.contains(THEY_DONT_UNTAP.0) {
+        return Some(out.replacen(THEY_DONT_UNTAP.0, THEY_DONT_UNTAP.1, 1));
+    }
+    if out.contains(UNATTACH_TAP) {
+        return Some(out.replacen(
+            UNATTACH_TAP,
+            " from a creature you control. If you do, tap that creature and it gains ",
+            1,
+        ));
+    }
+    None
+}
+
 fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // "Search your library for any number of artifact cards, exile them,
     // then create that many 1/1 colorless Myr artifact creature tokens.
@@ -32110,26 +32135,9 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // discard; it is counted from the discarded card, the same card, and
     // nothing can happen between the two (CR 608.2).
     const CHOSEN_CREATURE_GAIN: &str = " creature card from it. That player discards that card. You gain life equal to the discarded card's toughness.";
-    // "Tap up to two target nonland permanents. They don't untap during
-    // their controller's next untap step." (Tamiyo, Field Researcher).
-    const THEY_DONT_UNTAP: (&str, &str) = (
-        "up to two target nonland permanents. Those nonland permanents don't untap during their controller's next untap step.",
-        "up to two target nonland permanents. They don't untap during their controller's next untap step.",
-    );
-    // "You may unattach an Equipment from a creature you control. If you
-    // do, tap that creature and it gains indestructible until end of
-    // turn." (Akiri, Fearless Voyager): "it" is the creature.
-    const UNATTACH_TAP: &str = " from a creature you control. If you do, tap it and it gains ";
     let out = sentences_inner(ss, ctx);
-    if out.contains(THEY_DONT_UNTAP.0) {
-        return out.replacen(THEY_DONT_UNTAP.0, THEY_DONT_UNTAP.1, 1);
-    }
-    if out.contains(UNATTACH_TAP) {
-        return out.replacen(
-            UNATTACH_TAP,
-            " from a creature you control. If you do, tap that creature and it gains ",
-            1,
-        );
+    if let Some(fixed) = sentence_wordings(&out) {
+        return fixed;
     }
     if out.contains(CHOSEN_CREATURE_GAIN) {
         return out.replacen(
@@ -44662,7 +44670,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 );
             }
             match limit {
-                antikythera_core::card::TurnLimit::None => {}
+                antikythera_core::card::TurnLimit::None
+                | antikythera_core::card::TurnLimit::FirstTime(_) => {}
                 antikythera_core::card::TurnLimit::Triggers(n) => {
                     let _ = write!(
                         out,
@@ -44675,9 +44684,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     );
                 }
                 antikythera_core::card::TurnLimit::Do => {
-                    out.push_str(" Do this only once each turn.")
+                    out.push_str(" Do this only once each turn.");
                 }
-                antikythera_core::card::TurnLimit::FirstTime(_) => {}
                 antikythera_core::card::TurnLimit::Ever => {
                     out.push_str(" This ability triggers only once.");
                 }

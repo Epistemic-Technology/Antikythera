@@ -14783,7 +14783,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     ""
                 },
                 match limit {
-                    antikythera_core::card::TurnLimit::None => String::new(),
+                    antikythera_core::card::TurnLimit::None
+                    | antikythera_core::card::TurnLimit::FirstTime(_) => String::new(),
                     antikythera_core::card::TurnLimit::Triggers(1) => "once each turn ".to_string(),
                     antikythera_core::card::TurnLimit::Triggers(2) =>
                         "twice each turn ".to_string(),
@@ -14791,7 +14792,6 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                         format!("{n} times each turn "),
                     antikythera_core::card::TurnLimit::Do => "do once each turn ".to_string(),
                     antikythera_core::card::TurnLimit::Ever => "once ever ".to_string(),
-                    antikythera_core::card::TurnLimit::FirstTime(_) => String::new(),
                 },
                 trigger_text(trigger, false)
                     + if matches!(limit, antikythera_core::card::TurnLimit::FirstTime(_)) {
