@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 180 |
+| 2. Wrong in a specific interaction | 179 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -56,10 +56,6 @@ touch the most played cards come first.
   checking that the mana stays payable: with only six Birds of Paradise,
   Explosive Singularity is offered, but every X rewinds the cast to the hand.
   `scenarios/unconfirmed/casting-open.scn`.
-- **Inferno Trap judges a source as a creature when it first dealt damage.**
-  Chandra, Torch of Defiance pings as a planeswalker, then deals combat damage
-  as a creature (Sarkhan the Masterless): two creatures have dealt damage, but
-  the {R} cost isn't offered. `scenarios/unconfirmed/casting-open.scn`.
 - **A cast ban's mana value counts X as 0 except where an X cap is written
   for it.** Lurrus and Lavinia bound the X offered; other bans by mana value
   (`spell_cant_be_cast`, Sanctum Prelate-like statics) let an X spell

@@ -3026,14 +3026,19 @@ impl GameState {
                 // "that dealt damage to you this turn".
                 if !self.damaged_players_this_turn.contains(&(source, p)) {
                     self.damaged_players_this_turn.push((source, p));
-                    // "if you've been dealt damage by two or more
-                    // creatures this turn" (Inferno Trap).
-                    if src
-                        .as_ref()
-                        .is_some_and(crate::state::Characteristics::is_creature)
-                    {
-                        self.log_event(TurnEvent::DamagedByCreature, p, 1);
-                    }
+                }
+                // "if you've been dealt damage by two or more creatures
+                // this turn" (Inferno Trap): each source once, the first
+                // time it deals damage as a creature.
+                if src
+                    .as_ref()
+                    .is_some_and(crate::state::Characteristics::is_creature)
+                    && !self
+                        .creature_damaged_players_this_turn
+                        .contains(&(source, p))
+                {
+                    self.creature_damaged_players_this_turn.push((source, p));
+                    self.log_event(TurnEvent::DamagedByCreature, p, 1);
                 }
                 match self
                     .damage_to_players_this_turn

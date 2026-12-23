@@ -48,26 +48,3 @@ scenario "narset: stomp, the instant half of an exiled bonecrusher giant, can be
   run_to turn 1 postcombat_main
   assert life B 15
 }
-
-# Inferno Trap: "If you've been dealt damage by two or more creatures this
-# turn". Chandra deals 2 to B as a planeswalker, then Sarkhan makes both
-# planeswalkers 4/4 Dragon creatures and both deal combat damage to B: two
-# creatures dealt B damage (Chandra was a creature as it dealt the combat
-# damage). The engine judges Chandra by its first damage, as a noncreature,
-# and doesn't offer the {R} cost. Without Chandra's ping (casting-pass.scn)
-# it does.
-scenario "inferno trap: chandra pings as a planeswalker, then deals combat damage as a creature; it still counts as a creature" {
-  skip "Inferno Trap judges a source as a creature when it first dealt damage. (KNOWN-ISSUES.md)"
-  battlefield A: "Sarkhan the Masterless", "Chandra, Torch of Defiance"
-  battlefield B: "Mountain"
-  hand B: "Inferno Trap"
-  start turn 1 A precombat_main
-  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
-  turn 1 A: wait
-  turn 1 A: activate "Sarkhan the Masterless" ability 1
-  turn 1 declare_attackers A: attack "Sarkhan the Masterless", "Chandra, Torch of Defiance"
-  turn 1 end B: cast "Inferno Trap" alternative targeting "Sarkhan the Masterless"
-  run_to turn 2 upkeep
-  assert life B 10
-  assert graveyard B contains "Inferno Trap"
-}

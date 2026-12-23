@@ -224,3 +224,24 @@ scenario "stolen uniform: losing control of the unattached equipment doesn't tri
   run_to turn 1 postcombat_main
   assert battlefield B contains "Bonesplitter"
 }
+
+# Inferno Trap: "If you've been dealt damage by two or more creatures this
+# turn". Chandra deals 2 to B as a planeswalker, then Sarkhan makes both
+# planeswalkers 4/4 Dragon creatures and both deal combat damage to B: two
+# creatures dealt B damage (Chandra was a creature as it dealt the combat
+# damage), though its first damage was dealt as a noncreature. Without
+# Chandra's ping: casting-pass.scn.
+scenario "inferno trap: chandra pings as a planeswalker, then deals combat damage as a creature; it still counts as a creature" {
+  battlefield A: "Sarkhan the Masterless", "Chandra, Torch of Defiance"
+  battlefield B: "Mountain"
+  hand B: "Inferno Trap"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  turn 1 A: wait
+  turn 1 A: activate "Sarkhan the Masterless" ability 1
+  turn 1 declare_attackers A: attack "Sarkhan the Masterless", "Chandra, Torch of Defiance"
+  turn 1 end B: cast "Inferno Trap" alternative targeting "Sarkhan the Masterless"
+  run_to turn 2 upkeep
+  assert life B 10
+  assert graveyard B contains "Inferno Trap"
+}

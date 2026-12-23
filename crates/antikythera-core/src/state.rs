@@ -2919,6 +2919,11 @@ pub struct GameState {
     /// whose controller was dealt combat damage by this creature this
     /// turn", Steel Hellkite), each once.
     pub combat_damaged_players_this_turn: Vec<(ObjId, PlayerId)>,
+    /// The same for damage the source dealt as a creature ("if you've
+    /// been dealt damage by two or more creatures this turn", Inferno
+    /// Trap): a planeswalker that pinged, then dealt damage as a creature,
+    /// counts from its creature damage.
+    pub creature_damaged_players_this_turn: Vec<(ObjId, PlayerId)>,
     /// Counters put on permanents this turn, with the player who put them
     /// and whether they were +1/+1 counters ("as long as you've put one or
     /// more +1/+1 counters on this creature this turn"), each once; kept
