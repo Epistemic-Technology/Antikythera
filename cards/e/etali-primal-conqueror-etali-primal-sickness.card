@@ -1,0 +1,17 @@
+card "Etali, Primal Conqueror // Etali, Primal Sickness" {
+  oracle_id 7514e401-7aa1-405d-9f7a-312b4e630cc2
+  layout transform
+  cost {5}{R}{R}
+  type Legendary Creature — Elder Dinosaur
+  pt 7/7
+  keywords trample
+  triggered when this enters: each player exiles until nonland card; cast free any number spell from among nonland cards exiled this way
+  activated {9}{G/P}, sorcery: transform this
+  face "Etali, Primal Sickness" {
+    type Legendary Creature — Phyrexian Elder Dinosaur
+    pt 11/11
+    color green red
+    keywords trample, indestructible
+    triggered whenever this deals combat damage to a player: they get that much poison counters
+  }
+}

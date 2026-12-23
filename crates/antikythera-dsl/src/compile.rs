@@ -4367,6 +4367,7 @@ impl Compiler<'_> {
                 by: *by,
             },
             StaticCond::MoreThanEach(w) => StaticCondition::MoreThanEach(*w),
+            StaticCond::APlayerMoreThanEach(w) => StaticCondition::APlayerMoreThanEach(*w),
             StaticCond::OnlyInGraveyard(f) => {
                 let f = self.filter(f);
                 StaticCondition::And(
@@ -5124,6 +5125,7 @@ impl Compiler<'_> {
                 greatest: false,
                 total: true,
             },
+            A::TargetPoison { n, .. } => C::TargetPoison(target_index(self.tmap, *n)),
             A::TargetHandDeclared { n, exile: true, .. } | A::TargetExile(n) => {
                 C::TargetExile(target_index(self.tmap, *n))
             }
@@ -6841,10 +6843,20 @@ impl Compiler<'_> {
                 count: Num::N(antikythera_core::card::REMOVE_ALL),
                 to: r(*to),
             }),
-            Effect::ChosenCounterKind { kinds, to } => {
+            Effect::ChosenCounterKind { kinds, to, count } => {
+                // "on an artifact you control": chosen as it resolves.
+                if let Recipient::ChosenOne(i) = to {
+                    let f = self.card.groups[usize::from(*i)].clone();
+                    let filter = self.filter(&f);
+                    out.push(CoreEffect::PlayerChooses {
+                        who: CoreRecipient::You,
+                        filter,
+                    });
+                }
                 out.push(CoreEffect::ChosenCounterKind {
                     kinds: kinds.clone(),
                     to: r(*to),
+                    count: *count,
                 });
             }
             Effect::RandomCounterKind { kinds, to } => {
@@ -10245,6 +10257,8 @@ impl Compiler<'_> {
                     until: *until,
                 });
             }
+            // No player has a teammate (two-player and free-for-all games).
+            Effect::TeammatesCopyThis => {}
             Effect::Proliferate { times, .. } => out.push(CoreEffect::Proliferate {
                 times: times.unwrap_or(Num::N(1)),
             }),
@@ -15750,7 +15764,9 @@ fn static_refusal(c: &StaticCondition) -> Option<&'static str> {
         | StaticCondition::YouControlOtherThanTarget { .. }
         | StaticCondition::DiedOtherThanTarget { .. }
         | StaticCondition::TargetControllerPoison { .. } => Some("a static ability has no targets"),
-        StaticCondition::OpponentHasMoreBy { .. } | StaticCondition::MoreThanEach(_) => Some(
+        StaticCondition::OpponentHasMoreBy { .. }
+        | StaticCondition::MoreThanEach(_)
+        | StaticCondition::APlayerMoreThanEach(_) => Some(
             "a comparison with each player's count is judged where it is read, not by a static ability",
         ),
         StaticCondition::DefenderMostLife | StaticCondition::YouDefending => {

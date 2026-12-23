@@ -1,0 +1,8 @@
+card "Valleymaker" {
+  oracle_id 57098671-016e-4adb-ba7d-ab2dd2bc34e3
+  cost {5}{R/G}
+  type Creature — Giant Shaman
+  pt 5/5
+  activated {T}, sacrifice Mountain: this deals 3 damage to target creature
+  activated {T}, sacrifice Forest: choose player; chosen player does add {G}{G}{G}
+}

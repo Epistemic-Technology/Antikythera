@@ -5246,6 +5246,41 @@ impl GameState {
         ids
     }
 
+    /// "Your devotion ... is increased by one." (Altar of the Pantheon):
+    /// how many such statics `controller_of` says `p` controls. Read from
+    /// the printed definitions only, so a layer pass can ask it.
+    pub(crate) fn devotion_bonus(
+        &self,
+        p: PlayerId,
+        controller_of: impl Fn(ObjId) -> PlayerId,
+    ) -> u32 {
+        if self.player_static_sources == 0 {
+            return 0;
+        }
+        let n = self
+            .player_static_ids()
+            .into_iter()
+            .filter(|id| controller_of(*id) == p)
+            .map(|id| {
+                self.pool
+                    .get(self.objects[id].def)
+                    .ability_ids
+                    .iter()
+                    .filter(|a| {
+                        matches!(
+                            self.pool.ability(**a),
+                            crate::card::AbilityDef::PlayerStatic {
+                                kind: crate::card::PlayerStaticKind::DevotionPlusOne,
+                                ..
+                            }
+                        )
+                    })
+                    .count()
+            })
+            .sum::<usize>();
+        u32::try_from(n).unwrap_or(u32::MAX)
+    }
+
     /// The player-level static abilities effects granted to permanents
     /// (CR 613.1f: an ability gained in layer 6; one printed on the
     /// permanent is `player_statics_of`'s own).
@@ -9974,6 +10009,11 @@ impl GameState {
                 self.players_in_game()
                     .all(|p| p == you || self.more_count(*what, p) < mine)
             }
+            C::APlayerMoreThanEach(what) => self.players_in_game().any(|q| {
+                let theirs = self.more_count(*what, q);
+                self.players_in_game()
+                    .all(|p| p == q || self.more_count(*what, p) < theirs)
+            }),
             C::OpponentHasMore(what) => {
                 let n = |p: PlayerId| -> i64 {
                     match what {

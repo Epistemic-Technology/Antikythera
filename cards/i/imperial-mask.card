@@ -1,0 +1,7 @@
+card "Imperial Mask" {
+  oracle_id e4c92768-00a1-450f-8fca-81b28b353bb6
+  cost {4}{W}
+  type Enchantment
+  triggered when this enters if this is nontoken: each teammate creates token copy of this
+  you have hexproof
+}

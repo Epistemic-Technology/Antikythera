@@ -1,0 +1,395 @@
+# Modern cards in mana and payment; players, life and multiplayer;
+# counters and tokens, second pass (push-3-mana-players-counters).
+
+# ---- Etali, Primal Conqueror // Etali, Primal Sickness -----------------------
+
+scenario "Etali, Primal Conqueror: each player exiles until a nonland card, and you cast them free" {
+  battlefield A: 7 "Mountain"
+  hand A: "Etali, Primal Conqueror // Etali, Primal Sickness"
+  library A: "Island", "Hill Giant", "Forest"
+  library B: "Grizzly Bears", "Swamp"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Etali, Primal Conqueror"
+  run_to turn 2 end
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A contains "Island"
+  assert library A contains "Forest"
+  assert library B contains "Swamp"
+}
+
+scenario "Etali, Primal Conqueror: a library of only lands exiles all of it" {
+  battlefield A: 7 "Mountain"
+  hand A: "Etali, Primal Conqueror // Etali, Primal Sickness"
+  library A: "Hill Giant"
+  library B: "Swamp", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Etali, Primal Conqueror"
+  run_to turn 2 end
+  assert battlefield A contains "Hill Giant"
+  assert exile B contains "Swamp"
+  assert exile B contains "Forest"
+}
+
+scenario "Etali, Primal Sickness: combat damage gives that many poison counters" {
+  battlefield A: "Etali, Primal Conqueror // Etali, Primal Sickness", 9 "Mountain", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Etali, Primal Conqueror"
+  turn 2 A: attack "Etali, Primal Sickness"
+  run_to turn 2 end
+  assert life B 9
+  assert poison B 11
+  assert winner A
+}
+
+# ---- Vraska, Betrayal's Sting ------------------------------------------------
+
+scenario "Vraska, Betrayal's Sting: 0 draws, loses 1 life and proliferates" {
+  battlefield A: "Vraska, Betrayal's Sting", "Grizzly Bears" with 1 +1/+1
+  poison B: 2
+  library A: "Island", "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Vraska, Betrayal's Sting" ability 1
+  run_to turn 2 end
+  assert hand A count 1
+  assert life A 19
+  assert counters "Grizzly Bears" +1/+1 2
+  assert poison B 3
+}
+
+scenario "Vraska, Betrayal's Sting: -2 turns a creature into a Treasure with no other abilities" {
+  battlefield A: "Vraska, Betrayal's Sting"
+  battlefield B: "Serra Angel"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Vraska, Betrayal's Sting" ability 2 targeting "Serra Angel"
+  run_to turn 2 end
+  assert counters "Vraska, Betrayal's Sting" loyalty 4
+  assert is not "Serra Angel" creature
+  assert is "Serra Angel" artifact
+  assert is "Serra Angel" treasure
+  assert is not "Serra Angel" angel
+  assert is "Serra Angel" white
+  assert has not "Serra Angel" flying
+}
+
+scenario "Vraska, Betrayal's Sting: the Treasure is sacrificed for mana" {
+  battlefield A: "Vraska, Betrayal's Sting"
+  battlefield B: "Serra Angel"
+  hand B: "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Vraska, Betrayal's Sting" ability 2 targeting "Serra Angel"
+  turn 3 B: cast "Lightning Bolt" targeting player A
+  run_to turn 3 end
+  assert life A 17
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Vraska, Betrayal's Sting: -9 brings a player to nine poison counters" {
+  battlefield A: "Vraska, Betrayal's Sting" with 9 loyalty
+  poison B: 2
+  start turn 2 A precombat_main
+  turn 2 A: activate "Vraska, Betrayal's Sting" ability 3 targeting player B
+  run_to turn 2 end
+  assert poison B 9
+  assert not game_over
+}
+
+scenario "Vraska, Betrayal's Sting: -9 does nothing to a player with nine or more" {
+  battlefield A: "Vraska, Betrayal's Sting" with 9 loyalty
+  poison B: 9
+  start turn 2 A precombat_main
+  turn 2 A: activate "Vraska, Betrayal's Sting" ability 3 targeting player B
+  run_to turn 2 end
+  assert poison B 9
+}
+
+# ---- Slithermuse: choose an opponent, draw the difference --------------------
+
+scenario "Slithermuse: evoked, it draws the difference in hand sizes" {
+  battlefield A: 4 "Island"
+  hand A: "Slithermuse"
+  hand B: 5 "Forest"
+  library A: "Island", "Island", "Island", "Island", "Island", "Island"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Slithermuse" evoked
+  run_to turn 2 end
+  assert graveyard A contains "Slithermuse"
+  assert hand A count 5
+}
+
+scenario "Slithermuse: nothing if the opponent has no more cards than you" {
+  battlefield A: "Slithermuse"
+  battlefield B: 2 "Mountain"
+  hand A: "Island", "Island", "Island"
+  hand B: "Lightning Bolt", "Forest", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Slithermuse"
+  run_to turn 2 end
+  assert graveyard A contains "Slithermuse"
+  assert hand A count 3
+}
+
+scenario "Slithermuse: counted as it resolves, after the opponent's hand shrinks" {
+  battlefield A: "Slithermuse"
+  battlefield B: 2 "Mountain"
+  hand B: "Lightning Bolt", "Forest", "Forest", "Forest", "Shock"
+  library A: "Island", "Island", "Island", "Island", "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Slithermuse"
+  turn 2 B: cast "Shock" targeting player A in response to trigger "Slithermuse"
+  run_to turn 2 end
+  assert hand A count 3
+}
+
+# ---- Spectral Searchlight and Valleymaker: another player's mana --------------
+
+scenario "Spectral Searchlight: the chosen opponent adds the mana and chooses its color" {
+  battlefield A: "Spectral Searchlight"
+  hand B: "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Spectral Searchlight"
+  turn 2 A: choose "player B"
+  turn 2 B: choose red
+  turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert life A 17
+  assert tapped "Spectral Searchlight"
+}
+
+scenario "Spectral Searchlight: you may choose yourself" {
+  battlefield A: "Spectral Searchlight"
+  hand A: "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Spectral Searchlight"
+  turn 2 A: choose "player A"
+  turn 2 A: choose red
+  turn 2 A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 end
+  assert life B 17
+}
+
+scenario "Valleymaker: sacrificing a Forest gives a player {G}{G}{G}" {
+  battlefield A: "Valleymaker", "Forest"
+  hand A: "Leatherback Baloth"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Valleymaker" ability 2
+  turn 2 A: choose "player A"
+  turn 2 A: cast "Leatherback Baloth"
+  run_to turn 2 end
+  assert battlefield A contains "Leatherback Baloth"
+  assert graveyard A contains "Forest"
+}
+
+scenario "Valleymaker: sacrificing a Mountain deals 3 damage" {
+  battlefield A: "Valleymaker", "Mountain"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Valleymaker" ability 1 targeting "Hill Giant"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Mountain"
+}
+
+# ---- Sokenzan Renegade and Loxodon Peacekeeper: control passes by comparison -
+
+scenario "Sokenzan Renegade: the player with the most cards in hand gains control" {
+  battlefield A: "Sokenzan Renegade"
+  hand A: "Island"
+  hand B: "Island", "Island", "Island"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Sokenzan Renegade"
+}
+
+scenario "Sokenzan Renegade: tied for most cards, nothing happens" {
+  battlefield A: "Sokenzan Renegade"
+  hand A: "Island", "Island"
+  hand B: "Island", "Island"
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Sokenzan Renegade"
+}
+
+scenario "Sokenzan Renegade: checked again as it resolves" {
+  battlefield A: "Sokenzan Renegade", 4 "Island"
+  hand A: "Island", "Inspiration"
+  hand B: "Island", "Island", "Island"
+  start turn 3 A
+  turn 3 upkeep A: cast "Inspiration" targeting player A in response to trigger "Sokenzan Renegade"
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Sokenzan Renegade"
+}
+
+scenario "Loxodon Peacekeeper: the player with the lowest life gains control" {
+  battlefield A: "Loxodon Peacekeeper"
+  life B 15
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Loxodon Peacekeeper"
+}
+
+scenario "Loxodon Peacekeeper: its controller at the lowest life keeps it" {
+  battlefield A: "Loxodon Peacekeeper"
+  life A 5
+  start turn 3 A
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Loxodon Peacekeeper"
+}
+
+scenario "Loxodon Peacekeeper: tied for lowest, its controller chooses" {
+  battlefield A: "Loxodon Peacekeeper"
+  start turn 3 A
+  turn 3 upkeep A: choose "player B"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Loxodon Peacekeeper"
+}
+
+# ---- Rings of Brighthearth: copy an activated ability for {2} ----------------
+
+scenario "Rings of Brighthearth: paying {2} copies the ability" {
+  battlefield A: "Rings of Brighthearth", "Prodigal Pyromancer", 2 "Mountain"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Prodigal Pyromancer" targeting player B
+  turn 2 A: accept "Rings of Brighthearth"
+  run_to turn 2 end
+  assert life B 18
+  assert tapped all "Mountain"
+}
+
+scenario "Rings of Brighthearth: declining leaves one activation" {
+  battlefield A: "Rings of Brighthearth", "Prodigal Pyromancer", 2 "Mountain"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Prodigal Pyromancer" targeting player B
+  turn 2 A: decline "Rings of Brighthearth"
+  run_to turn 2 end
+  assert life B 19
+  assert untapped_count "Mountain" 2
+}
+
+scenario "Rings of Brighthearth: a mana ability isn't copied" {
+  battlefield A: "Rings of Brighthearth", "Llanowar Elves", "Forest"
+  hand A: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Grizzly Bears"
+  turn 2 A: check stack count 1
+  run_to turn 2 end
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Llanowar Elves"
+}
+
+scenario "Rings of Brighthearth: the copy resolves even if the original is countered" {
+  battlefield A: "Rings of Brighthearth", "Prodigal Pyromancer", 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand B: "Stifle"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Prodigal Pyromancer" targeting player B
+  turn 2 A: accept "Rings of Brighthearth"
+  turn 2 B: cast "Stifle" targeting "Prodigal Pyromancer" in response to trigger "Rings of Brighthearth"
+  run_to turn 2 end
+  assert life B 19
+}
+
+# ---- Altar of the Pantheon: devotion plus one ----------------------------------
+
+scenario "Altar of the Pantheon: Gray Merchant counts one more" {
+  battlefield A: "Altar of the Pantheon", 5 "Swamp"
+  hand A: "Gray Merchant of Asphodel"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Gray Merchant of Asphodel"
+  run_to turn 2 end
+  assert life B 17
+  assert life A 23
+}
+
+scenario "Altar of the Pantheon: a god at four devotion becomes a creature" {
+  battlefield A: "Altar of the Pantheon", "Thassa, God of the Sea", "Coral Merfolk", "Mahamoti Djinn"
+  start turn 2 A precombat_main
+  run_to turn 2 end
+  assert is "Thassa, God of the Sea" creature
+}
+
+scenario "Altar of the Pantheon: without the altar the god isn't a creature" {
+  battlefield A: "Thassa, God of the Sea", "Coral Merfolk", "Mahamoti Djinn"
+  start turn 2 A precombat_main
+  run_to turn 2 end
+  assert is not "Thassa, God of the Sea" creature
+}
+
+scenario "Altar of the Pantheon: mana with a God gains 1 life" {
+  battlefield A: "Altar of the Pantheon", "Thassa, God of the Sea"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Altar of the Pantheon"
+  turn 2 A: choose blue
+  run_to turn 2 end
+  assert life A 21
+}
+
+# ---- Dismantle: that many counters of a chosen kind ---------------------------
+
+scenario "Dismantle: three counters become three +1/+1 counters" {
+  battlefield A: 3 "Mountain", "Ornithopter"
+  battlefield B: "Coalition Relic" with 3 charge
+  hand A: "Dismantle"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Dismantle" targeting "Coalition Relic"
+  run_to turn 2 end
+  assert graveyard B contains "Coalition Relic"
+  assert counters "Ornithopter" +1/+1 3
+}
+
+scenario "Dismantle: charge counters chosen instead" {
+  battlefield A: 3 "Mountain", "Ornithopter"
+  battlefield B: "Coalition Relic" with 2 charge
+  hand A: "Dismantle"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Dismantle" targeting "Coalition Relic"
+  turn 2 A: choose "Ornithopter"
+  turn 2 A: choose "2"
+  run_to turn 2 end
+  assert counters "Ornithopter" charge 2
+  assert counters "Ornithopter" +1/+1 0
+}
+
+scenario "Dismantle: no counters, nothing put" {
+  battlefield A: 3 "Mountain", "Ornithopter"
+  battlefield B: "Coalition Relic"
+  hand A: "Dismantle"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Dismantle" targeting "Coalition Relic"
+  run_to turn 2 end
+  assert graveyard B contains "Coalition Relic"
+  assert counters "Ornithopter" +1/+1 0
+}
+
+scenario "Dismantle: an indestructible artifact still gives its counters" {
+  battlefield A: 3 "Mountain", "Ornithopter"
+  battlefield B: "Darksteel Citadel" with 2 +1/+1
+  hand A: "Dismantle"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Dismantle" targeting "Darksteel Citadel"
+  run_to turn 2 end
+  assert battlefield B contains "Darksteel Citadel"
+  assert counters "Ornithopter" +1/+1 2
+}
+
+# ---- Imperial Mask: you have hexproof; no teammates in a two-player game -------
+
+scenario "Imperial Mask: an opponent can't target you" {
+  battlefield A: "Imperial Mask"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Lightning Bolt" targeting player A
+  run_to turn 2 end
+  assert life A 20
+}
+
+scenario "Imperial Mask: entering makes no copy without teammates" {
+  battlefield A: 5 "Plains"
+  hand A: "Imperial Mask"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Imperial Mask"
+  run_to turn 2 end
+  assert battlefield A contains 1 "Imperial Mask"
+  assert battlefield B lacks "Imperial Mask"
+}

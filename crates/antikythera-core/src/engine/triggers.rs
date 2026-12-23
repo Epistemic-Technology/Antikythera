@@ -4218,7 +4218,8 @@ impl GameState {
                     }
                     // "Whenever you activate an ability that isn't a mana
                     // ability, copy it." (CR 605.1a): the ability.
-                    crate::card::ActivationKind::NonMana => {
+                    crate::card::ActivationKind::NonMana
+                    | crate::card::ActivationKind::NonManaIf => {
                         return (!ab.is_mana_ability()).then_some((Some(*obj), Some(activator)));
                     }
                     // "an ability of an artifact, creature, or land that

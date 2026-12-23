@@ -1,0 +1,8 @@
+card "Slithermuse" {
+  oracle_id 4b6512aa-535e-4edf-8797-43df2b8463de
+  cost {2}{U}{U}
+  type Creature — Elemental
+  pt 3/3
+  triggered when this leaves the battlefield: choose opponent; if that player has more cards in hand than you, draw count equal difference hand of chosen player minus hand cards
+  evoke {3}{U}
+}

@@ -267,11 +267,8 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Spend-as-though variants.** [4] Further forms of spending mana as though
   it were another type or color. Cards: Abstruse Appropriation; Celestial
   Dawn; Draugr Necromancer; Kotose, the Silent Spider.
-- **Devotion and chroma forms.** [2] Cards: Altar of the Pantheon (a devotion
-  modifier); Sanity Grinding (chroma over revealed cards).
-- **"Choose a player. That player adds" in a mana ability.** [2] A mana
-  ability whose mana goes to a chosen or another player. Cards: Valleymaker;
-  Spectral Searchlight.
+- **Devotion and chroma forms.** [1] Cards: Sanity Grinding (chroma over
+  revealed cards).
 - **An object's mana cost produced as mana.** [2] Mana equal to a permanent's
   or card's mana cost. Cards: Elemental Resonance; Charmed Pendant.
 - **Two mana of one kind per count.** [2] {C}{C} or {B}{B} for each counted
@@ -287,9 +284,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A granted mana ability of the creature's own colors, with restrictions.**
   [1] Cards: Tazri, Stalwart Survivor.
 - **"That much mana of any one color".** [1] Cards: Photon, Mighty Marvel.
-- **A trigger on activating an ability that isn't a mana ability.** [1] Rules
-  on what counts as a mana ability: "whenever you activate an ability". Cards:
-  Rings of Brighthearth.
 - **A mana ability resolving as a trigger.** [1] Cards: Tyvar the Bellicose.
 
 ## Targets and filters
@@ -991,8 +985,6 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Enter as a copy with an added ability that names the source.** [1] The
   ability the copy gains names the creature by whatever name it now has.
   Cards: Evil Twin.
-- **A trigger on activating a non-mana ability that copies it.** [1] Cards:
-  Rings of Brighthearth.
 - **A copy until turned face down.** [1] A copy effect that ends when the
   permanent is turned face down. Cards: Vesuvan Shapeshifter.
 - **Token copies of graveyard cards.** [1] Cards: Grist, Voracious Larva //
@@ -1362,7 +1354,7 @@ open faults are in `KNOWN-ISSUES.md`.
   Ideal (manifestation, on a manifested permanent); Bounty Board; Mathas,
   Fiend Seeker; Bounty Hunter; Staff of the Storyteller; The One Ring;
   Armageddon Clock; Lotus Blossom; Voodoo Doll.
-- **Counters of any kind moved, chosen, copied or counted by kind.** [17]
+- **Counters of any kind moved, chosen, copied or counted by kind.** [16]
   Moving a counter of any kind; a chosen kind; "the same number and kind";
   another counter of a kind already on the permanent or player; an effect that
   offers a choice among counter kinds to put; acting on each kind separately,
@@ -1374,19 +1366,18 @@ open faults are in `KNOWN-ISSUES.md`.
   Contractual Safeguard (a chosen kind); The Caves of Androzani (a chosen
   kind); Bribe Taker (a chosen kind); Captain Marvel, Apex Avenger ("the same
   number and kind"); Goldberry, River-Daughter (moving a counter of any kind);
-  Exotic Pets ("for each kind of counter"); Dismantle (a choice of kind to
-  put); Elspeth Resplendent (a choice of kind to put); Animation Module
+  Exotic Pets ("for each kind of counter"); Elspeth Resplendent (a choice of kind to put); Animation Module
   (another counter of a kind already there); Aragorn, Company Leader; Storm of
   Forms (a count of kinds among permanents).
 - **Experience counters on players.** [8] Cards: Ezuri, Claw of Progress;
   Aang, Airbending Master; Katara, Waterbending Master; Zuko, Firebending
   Master; Toph, Earthbending Master; Azula, Ruthless Firebender; Azlask, the
   Swelling Scourge; Kelsien, the Plague.
-- **Counters on exiled cards and a target's counters as last known.** [6]
+- **Counters on exiled cards and a target's counters as last known.** [5]
   Counters put on a card in exile and counted or checked there later, and
   reading the counters a target had when it left. Cards: Kianne, Dean of
   Substance // Imbraham, Dean of Theory (study counters); Altaïr Ibn-La'Ahad
-  (memory counters); Etrata, the Silencer (hit counters); Draugr Necromancer; The Animus; Dismantle.
+  (memory counters); Etrata, the Silencer (hit counters); Draugr Necromancer; The Animus.
 - **Token descriptions the renderer prints differently from Oracle.** [8]
   *(wording)* A named token printed by its stats ("Vibranium token", "Walker
   tokens", "named Zeppelin"); "creature token named Minor Demon" word order; a
@@ -1412,10 +1403,10 @@ open faults are in `KNOWN-ISSUES.md`.
 - **An amount from the counters removed this way.** [1] Scaling an effect
   "for each counter removed"; counters removed from among creatures. Cards:
   Galloping Lizrog (removed from among creatures).
-- **Poison counters counted or given by an amount.** [2] A count of poison
-  counters, and poison counters given in a computed number, including "that
-  many" from a count just made. Cards: Vishgraz, the Doomhive; Etali, Primal
-  Conqueror // Etali, Primal Sickness.
+- **Poison counters counted or given by an amount.** [1] A count of poison
+  counters among players (`that much` and a count's amount of poison
+  counters given now parse: Etali, Primal Sickness). Cards: Vishgraz, the
+  Doomhive.
 - **Counter durations not yet done.** [1] An effect that lasts "for as long
   as" the object has a counter, in the form this card uses. Cards: Liege of
   the Tangle.
@@ -1542,13 +1533,13 @@ open faults are in `KNOWN-ISSUES.md`.
   name from a hand and graveyard); Wumpus Aberration (another player puts a
   card from their hand onto the battlefield); Plague of Vermin (each player
   paying life in turn).
-- **Comparisons with every other player.** [12] The player with the most or
+- **Comparisons with every other player.** [10] The player with the most or
   the least of something, opponents controlling none, and the active player's
-  life or permanents. Cards: Wild Mammoth; Thoughtbound Primoc; Monstrous
-  Hound; Kezzerdrix; Kavu Runner; Razor Pendulum; Urborg Stalker; Keeper of
-  the Light; Oath of Lieges; Selvala, Heart of the Wilds; Sokenzan Renegade
-  (the player with the most cards); Loxodon Peacekeeper (control passes to
-  "the player with the lowest life total").
+  life or permanents (`player with most cards in hand` and `player with
+  lowest life` exist as recipients, and `a player has more cards in hand
+  than each other player` as a condition). Cards: Wild Mammoth; Thoughtbound
+  Primoc; Monstrous Hound; Kezzerdrix; Kavu Runner; Razor Pendulum; Urborg
+  Stalker; Keeper of the Light; Oath of Lieges; Selvala, Heart of the Wilds.
 - **The number of opponents you have.** [12] As a count, and as the condition
   "unless you have two or more opponents". Cards: Goblin Goliath; Tyranid
   Invasion; Glory to the Empire!; Inspired Sphinx; Rasputin, the Oneiromancer;
@@ -1563,9 +1554,9 @@ open faults are in `KNOWN-ISSUES.md`.
   life wins. Cards: Teferi's Protection ("can't change"); Perch Protection
   ("can't change"); Ali from Cairo (a floor of 1); Celestial Convergence
   (highest life wins).
-- **Win, loss and life one-offs.** [4] Each needs a rule of its own; which one
+- **Win, loss and life one-offs.** [3] Each needs a rule of its own; which one
   is recorded only for Lolth, Spider Queen. Cards: Sigarda's Splendor; Lolth,
-  Spider Queen ("the difference"); Vraska, Betrayal's Sting; Pain's Reward.
+  Spider Queen ("the difference"); Pain's Reward.
 - **Win and lose conditions the card language lacks.** [3] "You win the game"
   or "loses the game" tied to a condition of the card's own. Cards: Atemsis,
   All-Seeing (a revealed hand with six or more different mana values); Hedron
@@ -1585,8 +1576,10 @@ open faults are in `KNOWN-ISSUES.md`.
   Vision, Synthezoid Avenger; Price of Glory; Breath of the Sleepless.
 - **Seats to the left or right.** [3] Cards: Inniaz, the Gale Force; Aminatou,
   the Fateshifter; Barroom Brawl.
-- **Team play.** [3] A reference to "your team", teams or teammates. Cards:
-  Azra Bladeseeker; Imperial Mask; Nimbus Champion ("your team").
+- **Team play.** [2] A reference to "your team", teams or teammates. Cards:
+  Azra Bladeseeker; Nimbus Champion ("your team"). The engine plays no team
+  games: `each teammate creates token copy of this` (Imperial Mask) compiles
+  to nothing.
 - **"You may have <player> <verb>".** [3] *(wording)* Cards: Najeela, the
   Blade-Blossom; Vrondiss, Rage of Ancients; Elektra, Femme Fatale.
 - **"Who" clauses on players.** [2] A group of players picked by a relative
@@ -1614,7 +1607,6 @@ open faults are in `KNOWN-ISSUES.md`.
   the players a creature attacked; each of them loses the game. Cards: Angel
   of Destiny.
 - **The starting player.** [1] Cards: Forsaken Crossroads.
-- **A chosen opponent and "the difference".** [1] Cards: Slithermuse.
 - **"Other than that player".** [1] Cards: Curse of Surveillance.
 - **"Each of that player's opponents".** [1] *(wording)* Cards: Standstill.
 - **"That opponent" as a subject.** [1] *(wording)* Cards: Zhang Liao, Hero of
@@ -1863,11 +1855,10 @@ open faults are in `KNOWN-ISSUES.md`.
 
 ## Counts, conditions and one-off effects
 
-- **Counts and amounts the language lacks, one per card.** [11] Each card
+- **Counts and amounts the language lacks, one per card.** [10] Each card
   needs a count or variable amount of its own. Also named without a card: "the
   number of times you descended" and a spell's number of colors. Cards: Curse
-  of Surveillance (Curses attached to a player); Vraska, Betrayal's Sting
-  ("fewer than nine ... equal to the difference" in poison counters); Ellywick
+  of Surveillance (Curses attached to a player); Ellywick
   Tumblestrum (differently named dungeons you've completed); Ulamog, the
   Defiler (the greatest mana value among cards in exile, used for annihilator
   X; half a library); Drown in the Loch (cards in the target's controller's

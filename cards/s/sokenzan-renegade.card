@@ -1,0 +1,8 @@
+card "Sokenzan Renegade" {
+  oracle_id 63f414ed-01f4-428a-b65f-5c640679d5ef
+  cost {2}{R}
+  type Creature — Ogre Samurai Mercenary
+  pt 3/3
+  bushido 1
+  triggered at beginning of your upkeep if a player has more cards in hand than each other player: player with most cards in hand gains control of this
+}

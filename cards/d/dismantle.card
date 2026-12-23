@@ -1,0 +1,6 @@
+card "Dismantle" {
+  oracle_id 5f4d0a43-ff5b-4f75-9144-a218ec352489
+  cost {2}{R}
+  type Sorcery
+  spell: destroy target artifact; put either count that many counters on target 1 +1/+1, charge counters on 1 chosen artifact you control
+}
