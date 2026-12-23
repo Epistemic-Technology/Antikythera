@@ -19,6 +19,35 @@ scenario "Gideon, Champion of Justice: his size is fixed as the ability resolves
   run_to turn 2 end
 }
 
+# The conditions of these spells' keywords can't change while they are
+# on the stack (kicked; cascade triggers as the spell is cast), so judging
+# them as the spell is cast is right: kicked, Molten Disaster has split
+# second until it resolves.
+scenario "Molten Disaster: kicked, it has split second on the stack" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Molten Disaster"
+  hand B: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Molten Disaster" kicked x 1
+  illegal turn 2 B: cast "Shock" targeting player A in response to "Molten Disaster"
+  run_to turn 2 end
+  assert life A 19
+  assert life B 19
+}
+
+scenario "Molten Disaster: not kicked, it can be responded to" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Molten Disaster"
+  hand B: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Molten Disaster" x 1
+  turn 2 B: cast "Shock" targeting player A in response to "Molten Disaster"
+  run_to turn 2 end
+  assert life A 17
+}
+
 # CR 205.1b: "a [creature type] artifact creature" keeps the object's other
 # card types and subtypes but its creature types: Bonesplitter is still an
 # Equipment.

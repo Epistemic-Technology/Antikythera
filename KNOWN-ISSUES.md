@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 176 |
+| 2. Wrong in a specific interaction | 175 |
 | 3. The engine chooses for the player | 52 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -415,9 +415,6 @@ touch the most played cards come first.
 - **Nighthawk Scavenger's power outside the battlefield is 1, not 1 plus the
   count.** The printed "1+*" is read as 1 by the gate, and its `cda power plus
   1 ...` counts the 1 too (CR 604.3). No card or scenario depends on it.
-- **A spell's conditional keyword is judged once, as it is cast.** Bloodbraid
-  Marauder's and Molten Disaster's condition isn't re-read while the spell is
-  on the stack.
 - **An effect that sets a permanent's card types keeps the subtypes of a
   card type it took away.** `Modification::BecomeTypes` (`becomes ...
   indefinitely` without `in addition`) and `SetTypes` (`... and loses other
