@@ -239,3 +239,33 @@ scenario "Spelunking: unscripted, a tapped land enters untapped" {
   run_to turn 1 postcombat_main
   assert untapped "Selesnya Guildgate"
 }
+
+# Mutate: a merged permanent's owner orders its cards in the library or
+# graveyard it goes to (CR 730.3): `choose` names the card put on top
+# next. Unscripted, the cards under the top one end up above it.
+scenario "Mutate: the owner puts the top card back on top" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  hand A: "Gemrazer"
+  library A: 5 "Plains"
+  battlefield B: 3 "Island"
+  hand B: "Time Ebb"
+  turn 1 A: cast "Gemrazer" mutated targeting "Grizzly Bears"
+  turn 2 B: cast "Time Ebb" targeting "Gemrazer"
+  turn 2 A: choose "Gemrazer"
+  run_to turn 3 precombat_main
+  assert hand A contains "Gemrazer"
+  assert hand A lacks "Grizzly Bears"
+}
+
+scenario "Mutate: unscripted, the card under it goes on top" {
+  battlefield A: "Grizzly Bears", 3 "Forest"
+  hand A: "Gemrazer"
+  library A: 5 "Plains"
+  battlefield B: 3 "Island"
+  hand B: "Time Ebb"
+  turn 1 A: cast "Gemrazer" mutated targeting "Grizzly Bears"
+  turn 2 B: cast "Time Ebb" targeting "Gemrazer"
+  run_to turn 3 precombat_main
+  assert hand A contains "Grizzly Bears"
+  assert hand A lacks "Gemrazer"
+}

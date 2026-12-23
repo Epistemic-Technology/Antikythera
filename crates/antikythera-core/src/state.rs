@@ -6683,6 +6683,9 @@ impl GameState {
             // A mana-boost trigger (CR 605.1b) resolves while mana is paid
             // and may ask for a color, during any payment.
             || self.mana_trigger_sources > 0
+            // A merged permanent's owner orders its cards as they go to
+            // a library or graveyard (CR 730.3), at whatever moves it.
+            || !self.merged.is_empty()
             // Lich's Mirror: a loss replaced as a creature its player
             // owns dies in the same check asks which happens.
             || (self.pool.loss_shufflers && self.player_static_sources > 0)

@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 190 |
-| 3. The engine chooses for the player | 25 |
+| 3. The engine chooses for the player | 24 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 130 |
@@ -986,9 +986,6 @@ hand first.
 
 ### Card faces, face-down and merged permanents
 
-- **Mutate: the owner does not order a merged permanent's cards in a library
-  or graveyard.** When a merged permanent goes to a library or graveyard its
-  owner may arrange the cards (CR 730.3); the engine orders them.
 
 ### Choices and prompts
 
