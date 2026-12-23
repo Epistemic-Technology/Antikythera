@@ -1,0 +1,9 @@
+card "Skyblade's Boon" {
+  oracle_id a03a9ddb-595a-4dff-b7cb-7ad60655f1ee
+  cost {1}{W}
+  type Enchantment — Aura
+  short_name "Skyblade's Boon"
+  enchant creature
+  static enchanted: +1/+1, has flying
+  activated {2}{W}, from graveyard or battlefield: return this to owner's hand
+}

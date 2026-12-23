@@ -2054,6 +2054,17 @@ pub struct StatusQuals {
     /// battlefield this turn" (`CastInfo::from_battlefield`).
     #[serde(default)]
     pub from_battlefield: bool,
+    /// With `put_there_this_turn`: "that you cycled or discarded this
+    /// turn" (Shadow of the Grave): it went there as it was discarded
+    /// this turn (`GameState::discarded_this_turn`; cycling is discarding,
+    /// CR 702.29a).
+    #[serde(default)]
+    pub discarded: bool,
+    /// "card in your graveyard that wasn't put there this combat"
+    /// (Storrev, Devkarin Lich): not put into the graveyard since this
+    /// combat phase began (`GameState::combat_started_at`).
+    #[serde(default)]
+    pub not_put_there_this_combat: bool,
     /// "a spell that's both white and black": `ObjFilter::colors` must
     /// all be the object's, not just one (CR 105.2). A characteristic, not
     /// game state: `any` leaves it out.
@@ -2471,6 +2482,7 @@ impl StatusQuals {
             || self.transformed
             || self.counters_put
             || self.put_there_this_turn
+            || self.not_put_there_this_combat
             || self.morph
             || self.suspected.is_some()
             || self.you_own
@@ -4729,6 +4741,10 @@ pub enum PlayUntil {
     /// the source stays on the battlefield under the player's control
     /// (the same object, CR 400.7).
     WhileYouControlSource,
+    /// "You may play that card without paying its mana cost for as long as
+    /// Intet remains on the battlefield.": while the source stays on the
+    /// battlefield (the same object, CR 400.7), whoever controls it.
+    WhileSourceRemains,
     /// "Until your next turn, players may play cards they exiled this
     /// way" (Memory Vessel): until the effect's controller's next turn
     /// begins (CR 611.2b; `PlayableExile::own_ends` holds that player's
@@ -5441,6 +5457,10 @@ pub enum StaticCondition {
     /// Rooms you control" (Promising Stairs; CR 709.5: an unlocked door's
     /// name is the permanent's).
     UnlockedDoorNames(u32),
+    /// "you own a card named Hedron Alignment in exile, in your hand, in
+    /// your graveyard, and on the battlefield": a card with the source's
+    /// name in each of the four zones (`GameState::owns_named_everywhere`).
+    OwnNamedEverywhere,
     /// "there are four or more card types among cards in your graveyard"
     /// (delirium).
     CardTypesInGraveyard(u32),
@@ -16747,6 +16767,11 @@ pub struct ActivatedAbility {
     /// Greater Gargadon's "Activate only if this card is suspended.").
     #[serde(default)]
     pub from_exile: bool,
+    /// With `from_graveyard`: activated from the battlefield too ("Activate
+    /// only if Skyblade's Boon is on the battlefield or in your
+    /// graveyard.").
+    #[serde(default)]
+    pub also_battlefield: bool,
     /// A keyword that adds rules to the ability ("Boast — {1}{W}: ...").
     pub keyword: Option<ActivatedKeyword>,
     /// The ability's text, for naming the choice.
@@ -18121,6 +18146,10 @@ pub struct CardDef {
     /// least 1.
     #[serde(default)]
     pub kicker_x_nonzero: bool,
+    /// "X can't be 0." on a spell (Mind Grind, CR 107.3): its caster
+    /// chooses X of 1 or more.
+    #[serde(default)]
+    pub x_nonzero: bool,
     /// A kicker cost that isn't mana ("Kicker—Sacrifice two lands.", CR
     /// 702.33a): paid with the other costs when the spell is kicked, a
     /// permanent it chooses settled after targets like an additional
@@ -20948,6 +20977,7 @@ impl CardPool {
             cycling: false,
             from_graveyard: true,
             from_exile: false,
+            also_battlefield: false,
             keyword: None,
             text: "Embalm".to_string(),
             reduction: None,
@@ -22113,6 +22143,7 @@ impl Builder {
             kicker: None,
             kicker2: None,
             kicker_x_nonzero: false,
+            x_nonzero: false,
             kicker_cost: None,
             kicker_targets: None,
             self_cost: None,
@@ -22374,6 +22405,13 @@ impl Builder {
     #[must_use]
     pub fn kicker_x_nonzero(mut self) -> Self {
         self.0.kicker_x_nonzero = true;
+        self
+    }
+
+    /// "X can't be 0." on a spell (`CardDef::x_nonzero`).
+    #[must_use]
+    pub fn x_nonzero(mut self) -> Self {
+        self.0.x_nonzero = true;
         self
     }
 

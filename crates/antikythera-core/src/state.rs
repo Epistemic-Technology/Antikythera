@@ -2958,6 +2958,10 @@ pub struct GameState {
     /// not older entered this turn (power-up, CR 702.193a), as a
     /// permanent's timestamp is the time it entered (CR 613.7e).
     pub turn_started_at: Timestamp,
+    /// The first timestamp of the current combat phase ("that wasn't put
+    /// there this combat", Storrev, Devkarin Lich); read only while
+    /// `combat` is set.
+    pub combat_started_at: Timestamp,
     /// The first timestamp after each player's most recent turn ended
     /// ("entered since your last turn ended", Premature Burial).
     pub last_turn_ended_at: Vec<(PlayerId, Timestamp)>,
@@ -3143,6 +3147,10 @@ pub struct GameState {
     /// Cards with mayhem discarded this turn, as the graveyard objects
     /// they became (castable for their mayhem cost until the turn ends).
     pub mayhem_discarded: Vec<ObjId>,
+    /// Cards discarded this turn, as the graveyard objects they became
+    /// ("cards in your graveyard that you cycled or discarded this turn",
+    /// Shadow of the Grave).
+    pub discarded_this_turn: Vec<ObjId>,
     /// Graveyard cards given flashback until end of turn
     /// (`Effect::GrantFlashback`), castable for their mana cost while
     /// they stay there.
@@ -4251,6 +4259,28 @@ impl GameState {
 
     /// The different names among unlocked doors of Rooms `p` controls
     /// (Promising Stairs).
+    /// "you own a card named Hedron Alignment in exile, in your hand, in
+    /// your graveyard, and on the battlefield": `p` owns a card (not a
+    /// token) with `source`'s printed name in each zone; a face-down
+    /// exiled card has no name.
+    pub fn owns_named_everywhere(&self, p: PlayerId, source: ObjId) -> bool {
+        let Some(s) = self.objects.get(source) else {
+            return false;
+        };
+        let name = &self.pool.get(s.def).name;
+        let named = |id: &ObjId| {
+            let o = &self.objects[*id];
+            o.kind != ObjKind::Token && o.owner == p && self.name_of(*id) == name.as_str()
+        };
+        let pl = self.player(p);
+        pl.exile
+            .iter()
+            .any(|id| !self.objects[*id].exiled_face_down() && named(id))
+            && pl.hand.iter().any(named)
+            && pl.graveyard.iter().any(named)
+            && self.battlefield.iter().any(named)
+    }
+
     pub fn unlocked_door_names(&self, p: PlayerId) -> usize {
         if self.room_count == 0 {
             return 0;
@@ -8069,7 +8099,15 @@ impl GameState {
         if q.put_there_this_turn
             && (o.zone != Zone::Graveyard
                 || o.timestamp < self.turn_started_at
-                || (q.from_battlefield && !o.cast.from_battlefield()))
+                || (q.from_battlefield && !o.cast.from_battlefield())
+                || (q.discarded && !self.discarded_this_turn.contains(&id)))
+        {
+            return false;
+        }
+        // "that wasn't put there this combat".
+        if q.not_put_there_this_combat
+            && (o.zone != Zone::Graveyard
+                || (self.combat.is_some() && o.timestamp >= self.combat_started_at))
         {
             return false;
         }
@@ -9347,6 +9385,7 @@ impl GameState {
             C::CardsInExile(n) => self.cards_in_exile() >= *n as usize,
             C::UnlockedDoors(n) => self.unlocked_doors(you) >= *n,
             C::UnlockedDoorNames(n) => self.unlocked_door_names(you) >= *n as usize,
+            C::OwnNamedEverywhere => self.owns_named_everywhere(you, source),
             C::CardTypesInGraveyard(n) => {
                 let mut types = crate::card::TypeSet::default();
                 for g in &self.player(you).graveyard {

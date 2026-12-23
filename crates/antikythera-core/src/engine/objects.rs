@@ -3456,13 +3456,15 @@ impl GameState {
         let mayhem =
             self.pool.get(self.objects[card].def).mayhem.is_some() || self.pool.card_grants;
         let new = self.move_object(card, Zone::Graveyard, true);
-        if mayhem
-            && self
-                .objects
-                .get(new)
-                .is_some_and(|o| o.zone == Zone::Graveyard)
+        if self
+            .objects
+            .get(new)
+            .is_some_and(|o| o.zone == Zone::Graveyard)
         {
-            self.mayhem_discarded.push(new);
+            if mayhem {
+                self.mayhem_discarded.push(new);
+            }
+            self.discarded_this_turn.push(new);
         }
     }
 

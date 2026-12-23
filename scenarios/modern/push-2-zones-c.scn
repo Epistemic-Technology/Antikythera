@@ -1,0 +1,277 @@
+# Modern cards from the zones, digs and searches backlog, second pass
+# (push-2-zones-c).
+
+scenario "Instrument of the Bards gets a harmony counter at the beginning of your upkeep" {
+  battlefield A: "Instrument of the Bards"
+  run_to turn 1 precombat_main
+  assert counters "Instrument of the Bards" harmony 1
+}
+
+scenario "Instrument of the Bards finds a creature card with mana value equal to its harmony counters" {
+  battlefield A: "Instrument of the Bards" with 2 harmony, 4 "Forest"
+  library A: "Grizzly Bears", "Forest", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Instrument of the Bards"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Instrument of the Bards creates a Treasure if the card found is legendary" {
+  battlefield A: "Instrument of the Bards", 4 "Forest"
+  library A: "Isamaru, Hound of Konda", "Forest", "Island"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  turn 1 A: activate "Instrument of the Bards"
+  turn 1 A: choose "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Isamaru, Hound of Konda"
+  assert battlefield A contains "Treasure"
+}
+
+scenario "Mind Grind reveals until X land cards and mills them all" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  hand A: "Mind Grind"
+  library B: "Grizzly Bears", "Forest", "Shock", "Island", "Hill Giant", "Forest"
+  turn 1 A: cast "Mind Grind" x 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Shock"
+  assert graveyard B contains "Island"
+  assert graveyard B lacks "Hill Giant"
+  assert graveyard A contains "Mind Grind"
+}
+
+scenario "Mind Grind can't be cast with X of 0" {
+  battlefield A: 2 "Island", 2 "Swamp"
+  hand A: "Mind Grind"
+  library B: "Grizzly Bears", "Forest"
+  illegal turn 1 A: cast "Mind Grind" x 0
+  run_to turn 1 postcombat_main
+  assert graveyard B lacks "Forest"
+}
+
+scenario "Shadow of the Grave returns the cards you cycled or discarded this turn" {
+  battlefield A: 2 "Mountain", 2 "Swamp"
+  hand A: "Tormenting Voice", "Hill Giant", "Street Wraith", "Shadow of the Grave"
+  graveyard A: "Serra Angel"
+  library A: "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Tormenting Voice" discarding "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: activate "Street Wraith"
+  turn 1 A: wait
+  turn 1 A: cast "Shadow of the Grave"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert hand A contains "Street Wraith"
+  assert graveyard A contains "Serra Angel"
+  assert graveyard A contains "Tormenting Voice"
+}
+
+scenario "Shadow of the Grave doesn't return a card discarded on an earlier turn" {
+  battlefield A: 2 "Mountain", 2 "Swamp"
+  hand A: "Tormenting Voice", "Hill Giant", "Shadow of the Grave"
+  library A: "Island", "Island", "Island", "Island", "Island"
+  turn 1 A: cast "Tormenting Voice" discarding "Hill Giant"
+  turn 3 A: cast "Shadow of the Grave"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Storrev returns a creature card that was in your graveyard before combat" {
+  battlefield A: "Storrev, Devkarin Lich"
+  graveyard A: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Storrev, Devkarin Lich"
+  turn 1 A: trigger "Storrev, Devkarin Lich" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert hand A contains "Serra Angel"
+}
+
+scenario "Storrev can't return a creature card that died this combat" {
+  battlefield A: "Storrev, Devkarin Lich", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Storrev, Devkarin Lich", "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A lacks "Grizzly Bears"
+}
+
+scenario "Storrev can return a creature card that died earlier this turn" {
+  battlefield A: "Storrev, Devkarin Lich", "Grizzly Bears", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: attack "Storrev, Devkarin Lich"
+  turn 1 A: trigger "Storrev, Devkarin Lich" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+}
+
+scenario "Hedron Alignment wins the game with a copy in exile, hand, graveyard, and battlefield" {
+  battlefield A: "Hedron Alignment"
+  hand A: "Hedron Alignment"
+  graveyard A: "Hedron Alignment"
+  exile A: "Hedron Alignment"
+  run_to turn 1 precombat_main
+  assert winner A
+}
+
+scenario "Hedron Alignment doesn't win without a copy in exile" {
+  battlefield A: "Hedron Alignment"
+  hand A: "Hedron Alignment"
+  graveyard A: "Hedron Alignment"
+  run_to turn 1 precombat_main
+  assert not game_over
+}
+
+scenario "Hedron Alignment doesn't win if you don't reveal your hand" {
+  battlefield A: "Hedron Alignment"
+  hand A: "Hedron Alignment"
+  graveyard A: "Hedron Alignment"
+  exile A: "Hedron Alignment"
+  turn 1 upkeep A: decline "Hedron Alignment"
+  run_to turn 1 precombat_main
+  assert not game_over
+}
+
+scenario "Hedron Alignment doesn't count a copy an opponent owns" {
+  battlefield A: "Hedron Alignment"
+  hand A: "Hedron Alignment"
+  graveyard A: "Hedron Alignment"
+  exile B: "Hedron Alignment"
+  run_to turn 1 precombat_main
+  assert not game_over
+}
+
+scenario "Skyblade's Boon returns itself from the battlefield to its owner's hand" {
+  battlefield A: "Grizzly Bears", "Skyblade's Boon" on "Grizzly Bears", 3 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: check power "Grizzly Bears" 3
+  turn 1 A: activate "Skyblade's Boon"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Skyblade's Boon"
+  assert power "Grizzly Bears" 2
+}
+
+scenario "Skyblade's Boon returns itself from the graveyard to its owner's hand" {
+  battlefield A: 3 "Plains"
+  graveyard A: "Skyblade's Boon"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Skyblade's Boon"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Skyblade's Boon"
+}
+
+scenario "Skyblade's Boon can't be activated from the hand" {
+  battlefield A: 3 "Plains"
+  hand A: "Skyblade's Boon"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Skyblade's Boon"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Skyblade's Boon"
+}
+
+scenario "Intet exiles the top card face down and lets you play it free" {
+  battlefield A: "Intet, the Dreamer", 3 "Island"
+  library A: "Grizzly Bears", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Intet, the Dreamer"
+  turn 1 combat_damage A: accept "Intet, the Dreamer"
+  turn 1 postcombat_main A: check face_down "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert life B 14
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped_count "Island" 3
+}
+
+scenario "Intet's card can't be played once Intet has left the battlefield" {
+  battlefield A: "Intet, the Dreamer", 3 "Island", 3 "Swamp"
+  hand A: "Murder"
+  library A: "Grizzly Bears", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Intet, the Dreamer"
+  turn 1 combat_damage A: accept "Intet, the Dreamer"
+  turn 1 postcombat_main A: cast "Murder" targeting "Intet, the Dreamer"
+  turn 1 postcombat_main A: wait
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert exile A contains "Grizzly Bears"
+}
+
+scenario "Intet exiles nothing if you don't pay" {
+  battlefield A: "Intet, the Dreamer", 3 "Island"
+  library A: "Grizzly Bears", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Intet, the Dreamer"
+  turn 1 combat_damage A: decline "Intet, the Dreamer"
+  run_to turn 1 end
+  assert exile A lacks "Grizzly Bears"
+}
+
+scenario "Ashiok exiles the top three cards of an opponent's library, then puts a creature card with mana value X onto the battlefield" {
+  battlefield A: "Ashiok, Nightmare Weaver"
+  library B: "Grizzly Bears", "Hill Giant", "Forest", "Island", "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ashiok, Nightmare Weaver" targeting player B
+  turn 3 A: activate "Ashiok, Nightmare Weaver" ability 2 x 2
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert is "Grizzly Bears" Nightmare
+  assert is "Grizzly Bears" Bear
+  assert exile B contains "Hill Giant"
+  assert counters "Ashiok, Nightmare Weaver" loyalty 3
+}
+
+scenario "Ashiok's -10 exiles all cards from opponents' hands and graveyards" {
+  battlefield A: "Ashiok, Nightmare Weaver" with 10 loyalty
+  hand B: "Shock", "Forest"
+  graveyard B: "Hill Giant"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ashiok, Nightmare Weaver" ability 3
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+  assert exile B contains "Shock"
+  assert exile B contains "Hill Giant"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Teferi, Temporal Pilgrim gets a loyalty counter whenever you draw a card" {
+  battlefield A: "Teferi, Temporal Pilgrim"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Temporal Pilgrim"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert counters "Teferi, Temporal Pilgrim" loyalty 5
+}
+
+scenario "Teferi's Spirit token grows whenever you draw a card" {
+  battlefield A: "Teferi, Temporal Pilgrim"
+  library A: "Island", "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Temporal Pilgrim" ability 2
+  run_to turn 3 precombat_main
+  assert counters "Spirit" +1/+1 1
+  assert has "Spirit" vigilance
+  assert counters "Teferi, Temporal Pilgrim" loyalty 3
+}
+
+scenario "Teferi's -12 returns the permanent the opponent chooses and shuffles away their other nonland permanents" {
+  battlefield A: "Teferi, Temporal Pilgrim" with 12 loyalty
+  battlefield B: "Grizzly Bears", "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Teferi, Temporal Pilgrim" ability 3 targeting player B
+  answer B: "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains "Hill Giant"
+  assert battlefield B lacks "Grizzly Bears"
+  assert graveyard B lacks "Grizzly Bears"
+  assert battlefield B contains "Forest"
+}

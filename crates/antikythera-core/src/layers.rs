@@ -1057,6 +1057,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         StaticCondition::CardsInExile(n) => state.cards_in_exile() >= *n as usize,
         StaticCondition::UnlockedDoors(n) => state.unlocked_doors(you) >= *n,
         StaticCondition::UnlockedDoorNames(n) => state.unlocked_door_names(you) >= *n as usize,
+        StaticCondition::OwnNamedEverywhere => state.owns_named_everywhere(you, source),
         StaticCondition::ExiledWith(n) => state.count_exiled_with(source, None, you) >= *n as usize,
         StaticCondition::TypesExiledWith(n) => state.types_exiled_with(source) >= *n,
         StaticCondition::ExiledWithShareType => state.exiled_with_share_type(source),

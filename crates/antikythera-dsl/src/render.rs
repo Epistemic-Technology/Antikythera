@@ -182,6 +182,10 @@ fn put_there_suffix(f: &mut Filter, plural: bool) -> String {
         return String::new();
     }
     f.status.put_there_this_turn = false;
+    // "that you cycled or discarded this turn" (Shadow of the Grave).
+    if std::mem::take(&mut f.status.discarded) {
+        return " that you cycled or discarded this turn".to_string();
+    }
     let anywhere = if std::mem::take(&mut f.put_there_anywhere) {
         " from anywhere"
     } else if std::mem::take(&mut f.status.from_battlefield) {
@@ -6539,6 +6543,14 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
     }
     if f.status.counters_put {
         s.push_str(" that you've put one or more +1/+1 counters on this turn");
+    }
+    // "that wasn't put there this combat" (Storrev, Devkarin Lich).
+    if f.status.not_put_there_this_combat {
+        s.push_str(if plural_form {
+            " that weren't put there this combat"
+        } else {
+            " that wasn't put there this combat"
+        });
     }
     if f.status.put_there_this_turn {
         let anywhere = if f.put_there_anywhere {
@@ -14670,6 +14682,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
+                    | PlayUntil::WhileSourceRemains
                     | PlayUntil::UntilAnotherExiled => "Until your next end step",
                 };
                 let when = if by.is_some() {
@@ -14691,6 +14704,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
+                    | PlayUntil::WhileSourceRemains
                     | PlayUntil::UntilAnotherExiled => "until your next end step",
                 };
                 format!("{you_cap} may {play} {what} {when}")
@@ -15056,6 +15070,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::UntilYourNextTurn => " until your next turn",
                 PlayUntil::YourNextEndStep
                 | PlayUntil::WhileYouControlSource
+                    | PlayUntil::WhileSourceRemains
                 | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => {
                     " until their next end step"
                 }
@@ -15100,6 +15115,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 PlayUntil::WhileYouControlSource => format!(
                     "you may {verb} {what}{free} for as long as you control {}{tail}",
+                    ctx.source_name()
+                ),
+                PlayUntil::WhileSourceRemains => format!(
+                    "you may {verb} {what}{free} for as long as {} remains on the battlefield{tail}",
                     ctx.source_name()
                 ),
                 // "You may play them this turn without paying their mana
@@ -15418,6 +15437,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::YourNextEndStep
                     | PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
+                    | PlayUntil::WhileSourceRemains
                     | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => "Until your next end step",
                 };
                 Clause::imperative(format!("{when}, {you} may {verb} {what}{free}{tail}"))
@@ -15437,6 +15457,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             } else {
                                 ctx.source_name()
                             }
+                        ));
+                    }
+                    // "You may play that card without paying its mana cost
+                    // for as long as Intet remains on the battlefield."
+                    PlayUntil::WhileSourceRemains => {
+                        return Clause::imperative(format!(
+                            "{you} may {verb} {what}{free} for as long as {} remains on the battlefield{tail}",
+                            ctx.source_name()
                         ));
                     }
                 };
@@ -15470,6 +15498,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     PlayUntil::YourNextEndStep => " until their next end step",
                     PlayUntil::Forever
                     | PlayUntil::WhileYouControlSource
+                    | PlayUntil::WhileSourceRemains
                     | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => "",
                 };
                 return Clause::imperative(format!(
@@ -15498,6 +15527,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 PlayUntil::Forever if *remains => " for as long as it remains exiled",
                 PlayUntil::Forever
                 | PlayUntil::WhileYouControlSource
+                | PlayUntil::WhileSourceRemains
                 | PlayUntil::UntilAnotherExiled | PlayUntil::LoreCounterTurns | PlayUntil::DuringYourNextTurn => "",
             };
             Clause::imperative(format!("you may {verb} {o}{when}{tail}"))
@@ -17349,7 +17379,25 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::with_subject(*to, s, format!("{verb} {q}")).until_eot()
         }
-        Effect::ReturnChosen { count, filter, who } => {
+        // "Target opponent chooses a permanent they control and returns it
+        // to its owner's hand." (Teferi, Temporal Pilgrim).
+        Effect::ReturnChosen {
+            count: Num::N(1),
+            filter,
+            who: Some(w),
+            chooses: true,
+        } => {
+            let s = ctx.subj(*w);
+            let text = format!(
+                "{} {} and returns it to its owner's hand",
+                ctx.verb(*w, "chooses", "choose"),
+                filter_a(filter, ctx.card)
+            );
+            Clause::with_subject(*w, s, text)
+        }
+        Effect::ReturnChosen {
+            count, filter, who, ..
+        } => {
             // "Each opponent returns a nonland permanent they control with
             // the greatest mana value among permanents they control to its
             // owner's hand" (Dispersal): the comparison after the
@@ -18868,6 +18916,24 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ));
                 }
             }
+            // "return to your hand target creature or planeswalker card in
+            // your graveyard that wasn't put there this combat" (Storrev,
+            // Devkarin Lich).
+            if let [Recipient::Target(t)] = what.as_slice()
+                && let Target::GraveyardCard {
+                    filter, who: Who::You, ..
+                } = ctx.targets[*t].base()
+                && filter.status.not_put_there_this_combat
+            {
+                let o = ctx.obj(what[0]);
+                let combat = " that wasn't put there this combat";
+                if let Some((head, tail)) = o.replacen(combat, "", 1).split_once(" from your graveyard")
+                {
+                    return Clause::imperative(format!(
+                        "return to your hand {head} in your graveyard{tail}{combat}"
+                    ));
+                }
+            }
             let o = if all {
                 ctx.obj_all(what[0])
             } else if what.len() == 1 {
@@ -19783,6 +19849,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         _ => cards_phrase(f, ctx.card, true),
                     };
                     Clause::imperative(format!("exile all {cards} from all graveyards"))
+                }
+                // "Exile all cards from all opponents' hands and
+                // graveyards." (Ashiok, Nightmare Weaver).
+                Some(f) if *who == Recipient::EachOpponent && *hand => {
+                    Clause::imperative(format!(
+                        "exile all {} from all opponents' hands and graveyards",
+                        cards_phrase(f, ctx.card, true)
+                    ))
                 }
                 // "Exile all creature cards from target player's graveyard."
                 Some(f) => Clause::imperative(format!(
@@ -22129,6 +22203,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "Target player shuffles up to three target cards from their
             // graveyard into their library."
             if let W::By(who) = wording {
+                // "Then they shuffle each nonland permanent they control
+                // into its owner's library." (Teferi, Temporal Pilgrim):
+                // the target player named again, and permanents.
+                if let Recipient::Target(i) = *who
+                    && matches!(ctx.targets.get(i).map(Target::base), Some(Target::Spec(TargetSpec::Opponent)))
+                    && let Recipient::Group(g) = *what
+                    && ctx
+                        .card
+                        .groups
+                        .get(usize::from(g))
+                        .is_some_and(|f| f.that_player.is_some())
+                {
+                    let o = ctx.obj(*what).replace(" that player controls", " they control");
+                    return Clause::imperative(format!("they shuffle {o} into its owner's library"));
+                }
                 let s = ctx.subj(*who);
                 let v = ctx.verb(*who, "shuffles", "shuffle");
                 let o = ctx.obj(*what);
@@ -22845,10 +22934,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         Effect::RevealHand { who } => {
             let s = ctx.subj(*who);
+            // "you may reveal your hand" (Hedron Alignment).
+            let their = if *who == Recipient::You {
+                "your"
+            } else {
+                "their"
+            };
             Clause::with_subject(
                 *who,
                 s,
-                format!("{} their hand", ctx.verb(*who, "reveals", "reveal")),
+                format!("{} {their} hand", ctx.verb(*who, "reveals", "reveal")),
             )
         }
         Effect::DiscardRandom {
@@ -30470,6 +30565,21 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
             number_word(u32::from(*n))
         ),
         // "If that card is an enchantment card" (Summoner's Grimoire).
+        // "If that card is legendary" (Instrument of the Bards): a
+        // supertype alone is an adjective.
+        ThisWayWording::ThatCardIs
+            if let Some(f) = c.filter.as_ref()
+                && !c.card
+                && f.types.is_empty()
+                && f.subtypes.is_empty()
+                && f.any_types.is_empty()
+                && !f.supertypes.is_empty() =>
+        {
+            format!(
+                "that card is {}",
+                filter_phrase(f, card, false).trim_end_matches(" permanent")
+            )
+        }
         ThisWayWording::ThatCardIs => format!("that card is {what}"),
         // "If it's an Equipment" (The Invincible Iron Man).
         ThisWayWording::ItIs => format!("it's {what}"),
@@ -39926,7 +40036,7 @@ fn works_from_exile(a: Option<&Ability>) -> bool {
 
 fn works_from_graveyard(a: Option<&Ability>) -> bool {
     match a {
-        Some(Ability::Activated { cost, .. }) => cost.from_graveyard,
+        Some(Ability::Activated { cost, .. }) => cost.from_graveyard && !cost.also_battlefield,
         Some(Ability::Triggered { from_graveyard, .. }) => *from_graveyard,
         _ => false,
     }
@@ -41512,6 +41622,11 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             "there are {} or more unlocked doors among Rooms you control",
             count_words(Num::N(*n), "one")
         ),
+        StaticCond::OwnNamedEverywhere => format!(
+            "you own a card named {} in exile, in your hand, in your graveyard, and on the \
+             battlefield",
+            card.name
+        ),
         StaticCond::UnlockedDoorNames(n) => format!(
             "there are {} or more different names among unlocked doors of Rooms you control",
             count_words(Num::N(*n), "one")
@@ -42438,6 +42553,14 @@ fn about_source(c: &StaticCond) -> bool {
 #[allow(clippy::too_many_lines)] // one branch per restriction
 fn restrictions_text(cost: &Cost, card: &Card) -> String {
     let mut items: Vec<String> = Vec::new();
+    // "Activate only if Skyblade's Boon is on the battlefield or in your
+    // graveyard."
+    if cost.also_battlefield {
+        items.push(format!(
+            "if {} is on the battlefield or in your graveyard",
+            short_name(card)
+        ));
+    }
     let default = [Restrict::Sorcery, Restrict::Once];
     let order: &[Restrict] = if cost.restrict.is_empty() {
         &default
@@ -49606,6 +49729,12 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         })
     {
         lines.push("You may cast this card from exile.".to_string());
+    }
+    // "X can't be 0." ends the spell's text (Mind Grind).
+    if card.x_nonzero
+        && let Some(l) = lines.last_mut()
+    {
+        l.push_str(" X can't be 0.");
     }
     // Oracle prints rebound after the spell's effect.
     if card.keywords.contains(&Keyword::Rebound) {

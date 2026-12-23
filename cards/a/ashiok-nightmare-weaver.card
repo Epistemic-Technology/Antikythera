@@ -1,0 +1,9 @@
+card "Ashiok, Nightmare Weaver" {
+  oracle_id b6f52260-9ad5-4024-acf9-d77f3c08c872
+  cost {1}{U}{B}
+  type Legendary Planeswalker — Ashiok
+  loyalty 3
+  loyalty +2: exile top 3 card of target opponent
+  loyalty -X: put 1 creature with mana value X card exiled with this onto battlefield under your control; that creature is Nightmare in addition
+  loyalty -10: exile all card from hand and graveyard of each opponent
+}

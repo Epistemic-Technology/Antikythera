@@ -1,0 +1,6 @@
+card "Shadow of the Grave" {
+  oracle_id f33d1132-064d-42f1-8814-95d27fde8bf8
+  cost {1}{B}
+  type Instant
+  spell: return all card from your graveyard put there by discard this turn to hand
+}

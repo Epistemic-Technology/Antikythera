@@ -280,6 +280,7 @@ pub fn decompile(pool: &CardPool, def: &CardDef) -> Card {
             .cloned(),
         kicker2: def.kicker2.as_deref().cloned(),
         kicker_x_nonzero: def.kicker_x_nonzero,
+        x_nonzero: def.x_nonzero,
         kicker_cost: def.kicker_cost.as_deref().map(|c| d.cost(c)),
         kicker_targets: def.kicker_targets,
         flashback: def
@@ -931,6 +932,7 @@ impl Decompiler<'_> {
             sorcery: false,
             from_graveyard: false,
             from_exile: false,
+            also_battlefield: false,
             exile_self: c.exile_self,
             bottom_self: c.bottom_self,
             exile_hand: c.exile_hand,
@@ -1141,6 +1143,7 @@ impl Decompiler<'_> {
             }
             StaticCondition::UnlockedDoors(n) => StaticCond::UnlockedDoors(*n),
             StaticCondition::UnlockedDoorNames(n) => StaticCond::UnlockedDoorNames(*n),
+            StaticCondition::OwnNamedEverywhere => StaticCond::OwnNamedEverywhere,
             StaticCondition::SourceAttackedBattle => StaticCond::AttackedBattleThisTurn,
             StaticCondition::AttackedLastTurn => StaticCond::AttackedLastTurn,
             StaticCondition::ProwlDamage(_) => unreachable!("only prowl's alternative cost"),
@@ -4077,6 +4080,7 @@ impl Decompiler<'_> {
                     count: *count,
                     filter: f,
                     who: (*who != CoreRecipient::You).then(|| Self::recipient(*who)),
+                    chooses: false,
                 }
             }
             CoreEffect::CantBeRegenerated { to } => Effect::CantBeRegenerated {
