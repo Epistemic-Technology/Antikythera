@@ -66,6 +66,36 @@ impl std::ops::Deref for SourcesRef<'_> {
     }
 }
 
+/// A priority listing's mana sources (`mana_sources_ref`), found when
+/// first read: at most priorities nothing listed has a cost to weigh (no
+/// card in the hand may be cast at this time, no permanent has an
+/// ability), and the list isn't needed.
+pub(in crate::engine) struct LazySources<'a> {
+    state: &'a GameState,
+    p: PlayerId,
+    list: std::cell::OnceCell<SourcesRef<'a>>,
+}
+
+impl<'a> LazySources<'a> {
+    pub(in crate::engine) fn new(state: &'a GameState, p: PlayerId) -> Self {
+        LazySources {
+            state,
+            p,
+            list: std::cell::OnceCell::new(),
+        }
+    }
+}
+
+impl std::ops::Deref for LazySources<'_> {
+    type Target = Sources;
+
+    #[inline]
+    fn deref(&self) -> &Sources {
+        self.list
+            .get_or_init(|| self.state.mana_sources_ref(self.p))
+    }
+}
+
 /// `sources` less the permanents in `gone` (tapped for a cost).
 /// The option for one permanent a cost may take: sacrificed, or tapped,
 /// returned or exiled.
@@ -247,6 +277,15 @@ fn plain_payment_plan(
         }
         false
     }
+    // Each mana of the cost is one of the pool's or one source's: with too
+    // few of both there is no plan. Most refusals at a priority (the lands
+    // are tapped) end here.
+    let cost = u64::from(req.colored.iter().sum::<u32>())
+        + u64::from(req.colorless)
+        + u64::from(req.generic);
+    if cost > u64::from(pool.total()) + sources.len() as u64 {
+        return None;
+    }
     let mut pool = *pool;
     // The colored and colorless symbols the pool doesn't cover, one need
     // each, in color order.
@@ -288,8 +327,12 @@ fn plain_payment_plan(
         // a basic land before a dual land before a land of any color, so
         // a source that could pay another symbol is kept for it and for
         // the next spell. Ties stay in the order given.
+        // Only for the kinds the cost has: the others' lists aren't read.
         let mut order: [SmallVec<[usize; 8]>; 6] = Default::default();
         for (k, list) in order.iter_mut().enumerate() {
+            if !kinds.contains(&k) {
+                continue;
+            }
             let mut named: SmallVec<[usize; 8]> = (0..srcs.len())
                 .filter(|v| srcs[*v].exact & (1 << k) != 0)
                 .collect();

@@ -80,6 +80,8 @@ Baselines are in [`docs/history/benchmarks`](../history/benchmarks/2026-12-23-ba
 2. Save the output with the command, the profile and the commit, including the line naming the processor.
 3. Say what stands out.
 
+The [priority enumeration profile](../history/benchmarks/2026-12-24-priority-enumeration.md) of 2026-12-24 shows how to profile one area: call graphs from a frame-pointer build, instruction counts per commit, and a ranked list of what is left.
+
 For 1.0 the engine must play at least 3,500 games a second on one core in the mono-red mirror ([requirements](../v1-requirements.md)).
 
 ## Common causes of a slowdown

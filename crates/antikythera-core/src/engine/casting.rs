@@ -12,7 +12,7 @@ mod resolution;
 mod targets;
 mod ways;
 use costs::adjust_generic;
-use payment::{CrewWay, Spend, cost_pick_choice, without};
+use payment::{CrewWay, LazySources, Spend, cost_pick_choice, without};
 pub(super) use payment::{Sources, pool_unit_index};
 pub(super) use permissions::FreeUse;
 pub(super) use resolution::EffectCtx;
@@ -53,7 +53,7 @@ impl GameState {
         }
         let sorcery_timing = self.sorcery_time(p, None);
         let ps = self.player(p);
-        let sources = self.mana_sources_ref(p);
+        let sources = LazySources::new(self, p);
         let changers = self.cost_changers();
         let free_from_hand = (self.player_static_sources > 0 && self.may_cast_free(p))
             || self.next_spell_free.iter().any(|(who, ..)| *who == p);
@@ -6428,7 +6428,7 @@ impl GameState {
         &self,
         p: PlayerId,
         sorcery_timing: bool,
-        sources: &Sources,
+        sources: &LazySources<'_>,
         options: &mut Vec<Choice>,
     ) {
         let grants = self.grants_exist();
@@ -6437,7 +6437,6 @@ impl GameState {
         }
         let pool = self.player(p).mana_pool;
         let life = self.player(p).life;
-        let all_sources = sources;
         // CR 602.1: "Any player may activate this ability." on another
         // player's permanent.
         let foreign: Vec<ObjId> = if self.foreign_activated_sources > 0 {
@@ -6461,6 +6460,7 @@ impl GameState {
             let Some(c) = self.characteristics(id) else {
                 continue;
             };
+            let all_sources: &Sources = sources;
             // Restricted mana that may be spent on this source's abilities
             // first (CR 106.6).
             let restricted = self.with_restricted(
@@ -6638,8 +6638,9 @@ impl GameState {
                 {
                     continue;
                 }
-                // One option per way to pay the costs that need a choice.
-                let sacrifices: Vec<Option<ObjId>> = match &ab.cost.sacrifice {
+                // One option per way to pay the costs that need a choice
+                // (most abilities have none: the one `None`, held inline).
+                let sacrifices: SmallVec<[Option<ObjId>; 4]> = match &ab.cost.sacrifice {
                     // An ability naming the Aura or Equipment granting it:
                     // one per granter (CR 113.2c), carried in the choice;
                     // "Sacrifice Blazing Torch" needs it to be yours.
@@ -6660,7 +6661,7 @@ impl GameState {
                         }
                         g.into_iter().map(Some).collect()
                     }
-                    None | Some(SacCost::This | SacCost::Granter) => vec![None],
+                    None | Some(SacCost::This | SacCost::Granter) => smallvec::smallvec![None],
                     // "Sacrifice X Goats", "Tap X untapped artifacts you
                     // control": X is announced after, and the engine
                     // picks them as the cost is paid (CR 602.2b).
@@ -6670,11 +6671,13 @@ impl GameState {
                         if self.cost_mv_totals(p, f, id) & !1 == 0 {
                             continue;
                         }
-                        vec![None]
+                        smallvec::smallvec![None]
                     }
-                    Some(SacCost::Filter(_)) if ab.cost.sacrifice_any > 0 => vec![None],
+                    Some(SacCost::Filter(_)) if ab.cost.sacrifice_any > 0 => {
+                        smallvec::smallvec![None]
+                    }
                     Some(SacCost::Filter(_)) if ab.cost.taps_chosen() => {
-                        self.tap_cost_options(p, ab, id, sources)
+                        SmallVec::from_vec(self.tap_cost_options(p, ab, id, sources))
                     }
                     Some(SacCost::Filter(f)) => {
                         let mut c = self.sacrifice_candidates(p, f, id);
@@ -6715,8 +6718,8 @@ impl GameState {
                         c.into_iter().map(Some).collect()
                     }
                 };
-                let discards: Vec<Option<ObjId>> = if ab.cost.discard > 0 {
-                    let mut c: Vec<Option<ObjId>> = self
+                let discards: SmallVec<[Option<ObjId>; 4]> = if ab.cost.discard > 0 {
+                    let mut c: SmallVec<[Option<ObjId>; 4]> = self
                         .discard_candidates(p, ab.cost.discard_filter.as_ref(), id)
                         .into_iter()
                         .map(Some)
@@ -6746,7 +6749,7 @@ impl GameState {
                     }
                     c
                 } else {
-                    vec![None]
+                    smallvec::smallvec![None]
                 };
                 if discards.is_empty() {
                     continue;
