@@ -56,3 +56,5 @@ One calculation covers the whole battlefield and is kept until `cversion` change
 Debug builds check this. They recalculate a sample of cached answers, and run the state-based check even when it would be skipped, and fail if either finds a difference. Code inside `layers.rs` must read the working characteristics of the calculation; asking `characteristics` from there also fails in a debug build.
 
 Counts such as `trigger_sources` and `replacement_sources` let boards without such cards skip work. A new source of an ability must be counted.
+
+Trigger detection looks only at the permanents whose definitions have a triggered ability (`watching_permanents`), not at the whole battlefield. That list is rebuilt after `count_sources` sees such a permanent arrive, leave or change definition, so a change to a permanent's definition must go through `count_sources` as well.

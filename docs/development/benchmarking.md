@@ -42,6 +42,24 @@ scripts/bench.sh mono-red mono-red /tmp/aky-before target/release/aky
 
 `aky bench` measures copying the game state.
 
+## What the suite doesn't show
+
+The [`perf_probe`](../../crates/antikythera-cli/examples/perf_probe.rs) example counts what explains a figure. Run it on one pinned core, like the suite:
+
+```
+cargo build --release -p antikythera-cli --example perf_probe
+taskset -c 14 target/release/examples/perf_probe snapshots replacement replacement 40
+```
+
+| Mode | Reports |
+|---|---|
+| `snapshots <deck> <deck> [games]` | State copies taken before an action, how many were needed, and allocations for each decision |
+| `clone <deck> <deck>` | The cost of one state copy during a game, and its largest parts |
+| `mcts` | Time and allocations for each simulation of a search, and the cost of the copy and the resampling that start one |
+| `tokens` | Time to make N tokens beside B other creatures, for several N and B |
+
+It counts every allocation, which slows it a little: compare its times only with its own.
+
 ## Noise
 
 - Two copies of one binary came out within 1% of each other in the [baseline run](../history/benchmarks/2026-12-23-baseline.md).
@@ -50,7 +68,7 @@ scripts/bench.sh mono-red mono-red /tmp/aky-before target/release/aky
 
 ## Recording a baseline
 
-Baselines are in [`docs/history/benchmarks`](../history/benchmarks/2026-12-23-baseline.md), named by date. Record one after work that changes performance noticeably:
+Baselines are in [`docs/history/benchmarks`](../history/benchmarks/2026-12-23-baseline.md), named by date. Record one after work that changes performance noticeably, as [the snapshot, token and search work of 2026-12-24](../history/benchmarks/2026-12-24-snapshots-tokens-mcts.md) did:
 
 1. Build with `--release` and run `scripts/bench-suite.sh target/release/aky`.
 2. Save the output with the command, the profile and the commit, including the line naming the processor.
@@ -62,4 +80,5 @@ For 1.0 the engine must play at least 3,500 games a second on one core in the mo
 
 - **Work on a path every object or decision takes.** Check a flag or a count first.
 - **A bigger `GameObject`.** Growing it from 120 to 128 bytes cost 4 to 5%.
-- **More snapshots.** Each action that `may_need_mid_decision` flags copies the state. One card can cause this for every action.
+- **More snapshots.** Each action that `may_need_mid_decision` flags copies the state. One card can cause this for every action. `perf_probe snapshots` counts the copies and how many were needed.
+- **Work for each object on the battlefield for each event.** Making N tokens beside B creatures then takes N × B steps. `perf_probe tokens` shows the growth.
