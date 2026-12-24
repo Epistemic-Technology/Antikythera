@@ -78,9 +78,9 @@ Keep DSL and runtime types distinct. Preserve exhaustive matches, public import 
 - [x] Group target specifications and their helpers in focused modules in core `card.rs` and DSL `ast.rs`.
 - [x] Group costs and their helpers in each crate.
 - [x] Group effect conditions and their helpers in each crate.
-- [ ] Extract stack records from `state.rs`.
-- [ ] Extract pending decisions from `state.rs`.
-- [ ] Extract player state from `state.rs`.
+- [x] Extract stack records from `state.rs`.
+- [x] Extract pending decisions from `state.rs`.
+- [x] Extract player state from `state.rs`.
 
 ### Documentation and project organization
 
