@@ -1,10 +1,11 @@
 #!/bin/bash
 # Fuzz the engine with random and greedy agents over the built-in stress
 # decks. usage: scripts/fuzz.sh [binary]   (default target/release/aky)
-# Prints the wins/panics line of each matchup; "panics 0" everywhere is the
-# bar (design.md §6.3, gate 4). Each run is killed after FUZZ_TIMEOUT seconds
-# (default 600) and prints a TIMEOUT line.
+# Prints the wins/panics line of each matchup and exits 1 if any run panics,
+# leaves a game unfinished, gives no result, or takes over FUZZ_TIMEOUT
+# seconds (default 600) (design.md §6.3, gate 4).
 B=${1:-target/release/aky}; T=${FUZZ_TIMEOUT:-600}
+. "$(dirname "$0")/fuzz-lib.sh"
 for args in "--deck1 copy --deck2 copy --games 3000 --seed 101" \
             "--deck1 copy --deck2 mono-red --games 3000 --seed 102" \
             "--deck1 copy --deck2 activated --games 3000 --seed 103" \
@@ -21,6 +22,6 @@ for args in "--deck1 copy --deck2 copy --games 3000 --seed 101" \
             "--deck1 slice6 --deck2 slice6 --agent1 greedy --agent2 greedy --games 2000 --seed 114" \
             "--deck1 slice6 --deck2 activated --agent1 greedy --agent2 random --games 2000 --seed 115"; do
   echo "== $args"
-  timeout "$T" $B sim $args 2>&1 | grep -iE "panic|unfinished|wins" | head -4
-  [ "${PIPESTATUS[0]}" = 124 ] && echo "TIMEOUT after ${T}s: sim $args"
+  fuzz_run $args
 done
+fuzz_finish

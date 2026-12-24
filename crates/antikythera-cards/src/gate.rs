@@ -5,6 +5,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
+use antikythera_dsl::SkippedFile;
 use antikythera_dsl::ast::{Card, Kind};
 use antikythera_dsl::render::{self, Lookup};
 use anyhow::{Context, Result};
@@ -261,6 +262,24 @@ pub fn run<S: std::hash::BuildHasher>(
         });
     }
     Ok(rows)
+}
+
+/// Why each requested card can't be vouched for whatever its row says: no
+/// card of that name was read, or a file declaring it was skipped, so any
+/// row comes from another definition.
+pub fn unchecked(names: &[String], cards: &[Card], skipped: &[SkippedFile]) -> Vec<String> {
+    names
+        .iter()
+        .filter_map(|n| {
+            if let Some(s) = skipped.iter().find(|s| s.names.contains(n)) {
+                Some(format!("{n}: {} doesn't parse: {}", s.path, s.message))
+            } else if cards.iter().any(|c| c.kind == Kind::Card && c.name == *n) {
+                None
+            } else {
+                Some(format!("{n}: no card of this name in the corpus"))
+            }
+        })
+        .collect()
 }
 
 /// Whether the snapshot is available for the gate.

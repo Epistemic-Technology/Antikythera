@@ -141,13 +141,42 @@ fn with_room<T: Send>(f: impl FnOnce() -> T + Send) -> T {
     }
 }
 
+/// A card file that was read at run time (`MTG_CARDS_DIR`) and skipped
+/// because it doesn't parse.
+#[derive(Debug, Clone)]
+pub struct SkippedFile {
+    pub path: String,
+    pub message: String,
+    /// The names on the file's `card "..."` lines.
+    pub names: Vec<String>,
+}
+
+/// The names on the `card "..."` lines of a file that doesn't parse.
+fn declared_names(text: &str) -> Vec<String> {
+    text.lines()
+        .filter_map(|l| {
+            let rest = l.trim_start().strip_prefix("card")?;
+            let rest = rest.trim_start().strip_prefix('"')?;
+            Some(rest.split_once('"')?.0.to_string())
+        })
+        .collect()
+}
+
 /// Parse every embedded card file, in compile order (tokens, emblems,
 /// cards; by name within each).
 pub fn builtin_cards() -> Result<Vec<ast::Card>, LoadError> {
+    Ok(builtin_cards_and_skipped()?.0)
+}
+
+/// `builtin_cards`, with the files it skipped. A skipped draft of a card
+/// that also has an older definition leaves the older one in the list, so
+/// a check of that card has to look here too.
+pub fn builtin_cards_and_skipped() -> Result<(Vec<ast::Card>, Vec<SkippedFile>), LoadError> {
     with_room(builtin_cards_here)
 }
 
-fn builtin_cards_here() -> Result<Vec<ast::Card>, LoadError> {
+fn builtin_cards_here() -> Result<(Vec<ast::Card>, Vec<SkippedFile>), LoadError> {
+    let mut skipped = Vec::new();
     let files = card_files();
     // Most files hold one card; sized up front, the vector of (large)
     // cards isn't moved as it grows.
@@ -161,6 +190,11 @@ fn builtin_cards_here() -> Result<Vec<ast::Card>, LoadError> {
             Ok(c) => c,
             Err(e) if lenient => {
                 eprintln!("skipping {path}: {e}");
+                skipped.push(SkippedFile {
+                    path: (*path).to_string(),
+                    message: e.to_string(),
+                    names: declared_names(text),
+                });
                 continue;
             }
             Err(source) => {
@@ -188,7 +222,7 @@ fn builtin_cards_here() -> Result<Vec<ast::Card>, LoadError> {
     for c in &mut all {
         compile::split_mana(c);
     }
-    Ok(all)
+    Ok((all, skipped))
 }
 
 /// The built-in card pool: every card in `cards/`, compiled.
