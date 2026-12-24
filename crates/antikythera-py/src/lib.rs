@@ -324,7 +324,7 @@ fn simulate_batch<'py>(
             seed,
             false,
             [&a, &b],
-            &|_| {},
+            None,
         )
     });
     let d = PyDict::new(py);

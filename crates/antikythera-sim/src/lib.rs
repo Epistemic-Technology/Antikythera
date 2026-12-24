@@ -23,11 +23,8 @@ pub enum Outcome {
     Finished(GameResult),
     /// Hit `MAX_DECISIONS`.
     Unfinished,
-    /// The engine panicked; the message and the record up to that point.
-    Panicked {
-        message: String,
-        record: GameRecord,
-    },
+    /// The engine panicked, with this message.
+    Panicked(String),
 }
 
 #[derive(Clone, Debug)]
@@ -37,16 +34,26 @@ pub struct GameSummary {
     pub turns: u32,
     pub decisions: u32,
     pub elapsed: Duration,
-    /// The game's record (design §4.8), for the review store.
-    pub record: GameRecord,
 }
 
-/// Play one game between two agents.
+/// Play one game between two agents. The record (design §4.8) reaches to
+/// the end of the game, or to where it stopped or panicked.
 pub fn play(
     pool: &Arc<CardPool>,
     config: &GameConfig,
     agents: &mut [Box<dyn Agent>; 2],
-) -> GameSummary {
+) -> (GameSummary, GameRecord) {
+    let (summary, engine) = play_out(pool, config, agents);
+    let record = GameRecord::from_engine(&engine, pool, config);
+    (summary, record)
+}
+
+/// Play one game; the summary, and the engine where the game ended.
+fn play_out(
+    pool: &Arc<CardPool>,
+    config: &GameConfig,
+    agents: &mut [Box<dyn Agent>; 2],
+) -> (GameSummary, Engine) {
     let start = Instant::now();
     let mut engine = Engine::new(pool.clone(), config);
     let [a, b] = agents;
@@ -73,21 +80,18 @@ pub fn play(
                 .cloned()
                 .or_else(|| payload.downcast_ref::<&str>().map(|s| (*s).to_string()))
                 .unwrap_or_else(|| "non-string panic".to_string());
-            Outcome::Panicked {
-                message,
-                record: GameRecord::from_engine(&engine, pool, config),
-            }
+            Outcome::Panicked(message)
         }
     };
-    GameSummary {
+    let summary = GameSummary {
         seed: config.seed,
         outcome,
         turns: engine.state().turn_number,
         // Every step is one action, and the count survives a panic.
         decisions: u32::try_from(engine.history().len()).unwrap_or(u32::MAX),
         elapsed: start.elapsed(),
-        record: GameRecord::from_engine(&engine, pool, config),
-    }
+    };
+    (summary, engine)
 }
 
 #[derive(Clone, Debug, Default)]
@@ -105,6 +109,33 @@ pub struct BatchStats {
 
 #[allow(clippy::cast_precision_loss)] // statistics over counts far below 2^52
 impl BatchStats {
+    fn add(mut self, s: GameSummary) -> Self {
+        self.games += 1;
+        self.total_turns += u64::from(s.turns);
+        self.total_decisions += u64::from(s.decisions);
+        self.cpu += s.elapsed;
+        match s.outcome {
+            Outcome::Finished(GameResult::Win { winner }) => self.wins[winner.index()] += 1,
+            Outcome::Finished(GameResult::Draw) => self.draws += 1,
+            Outcome::Unfinished => self.unfinished += 1,
+            Outcome::Panicked(message) => self.panics.push((s.seed, message)),
+        }
+        self
+    }
+
+    fn merge(mut self, other: Self) -> Self {
+        self.games += other.games;
+        self.total_turns += other.total_turns;
+        self.total_decisions += other.total_decisions;
+        self.cpu += other.cpu;
+        self.wins[0] += other.wins[0];
+        self.wins[1] += other.wins[1];
+        self.draws += other.draws;
+        self.unfinished += other.unfinished;
+        self.panics.extend(other.panics);
+        self
+    }
+
     pub fn games_per_second_wall(&self) -> f64 {
         self.games as f64 / self.wall.as_secs_f64().max(1e-9)
     }
@@ -155,13 +186,16 @@ pub fn batch(
         base_seed,
         logging,
         agent_names,
-        &|_| {},
+        None,
     )
 }
 
+/// Called with each finished game's summary and record.
+pub type OnGame<'a> = dyn Fn(&GameSummary, GameRecord) + Sync + 'a;
+
 /// `batch`, with each player's sideboard (`GameConfig::sideboards`;
-/// empty for none), calling `on_game` with each finished game's summary
-/// (from the thread that played it; the callback must be `Sync`).
+/// empty for none). `on_game`, if given, gets each finished game's summary
+/// and record, on the thread that played it; without it no record is built.
 ///
 /// # Panics
 /// If an agent name is unknown.
@@ -174,7 +208,7 @@ pub fn batch_with(
     base_seed: u64,
     logging: bool,
     agent_names: [&str; 2],
-    on_game: &(dyn Fn(&GameSummary) + Sync),
+    on_game: Option<&OnGame<'_>>,
 ) -> BatchStats {
     for n in agent_names {
         assert!(
@@ -183,7 +217,7 @@ pub fn batch_with(
         );
     }
     let start = Instant::now();
-    let summaries: Vec<GameSummary> = (0..games)
+    let mut stats = (0..games)
         .into_par_iter()
         .map(|i| {
             let seed = base_seed + i as u64;
@@ -200,27 +234,16 @@ pub fn batch_with(
                 antikythera_agents::by_name(agent_names[1], seed.wrapping_mul(31).wrapping_add(2))
                     .expect("checked above"),
             ];
-            let summary = play(pool, &config, &mut agents);
-            on_game(&summary);
+            let (summary, engine) = play_out(pool, &config, &mut agents);
+            if let Some(f) = on_game {
+                f(&summary, GameRecord::from_engine(&engine, pool, &config));
+            }
             summary
         })
-        .collect();
-    let mut stats = BatchStats {
-        games,
-        wall: start.elapsed(),
-        ..Default::default()
-    };
-    for s in summaries {
-        stats.total_turns += u64::from(s.turns);
-        stats.total_decisions += u64::from(s.decisions);
-        stats.cpu += s.elapsed;
-        match s.outcome {
-            Outcome::Finished(GameResult::Win { winner }) => stats.wins[winner.index()] += 1,
-            Outcome::Finished(GameResult::Draw) => stats.draws += 1,
-            Outcome::Unfinished => stats.unfinished += 1,
-            Outcome::Panicked { message, .. } => stats.panics.push((s.seed, message)),
-        }
-    }
+        .fold(BatchStats::default, BatchStats::add)
+        .reduce(BatchStats::default, BatchStats::merge);
+    stats.wall = start.elapsed();
+    stats.panics.sort_unstable();
     stats
 }
 
@@ -286,6 +309,34 @@ mod tests {
                 assert_eq!(stats.wins[0] + stats.wins[1] + stats.draws, games);
             }
         }
+    }
+
+    /// The statistics don't depend on whether records are asked for, and
+    /// each game's record replays to the result it was counted under.
+    #[test]
+    fn records_are_built_on_request_and_change_nothing() {
+        let pool = Arc::new(builtin_pool());
+        let deck = crate::decks::by_name(&pool, "mono-red").unwrap();
+        let decks = [deck.clone(), deck];
+        let plain = random_batch(&pool, &decks, 10, 7, false);
+        let seen = std::sync::Mutex::new(Vec::new());
+        let keep = |s: &GameSummary, r: GameRecord| seen.lock().unwrap().push((s.seed, r));
+        let names = ["random", "random"];
+        let kept = batch_with(&pool, &decks, &[], 10, 7, false, names, Some(&keep));
+        let key = |s: &BatchStats| (s.games, s.wins, s.draws, s.total_turns, s.total_decisions);
+        assert_eq!(key(&plain), key(&kept));
+        let mut wins = [0; 2];
+        let seen = seen.into_inner().unwrap();
+        assert_eq!(seen.len(), 10);
+        for (seed, record) in seen {
+            assert_eq!(record.seed, seed);
+            let engine = record.replay(pool.clone(), false).unwrap();
+            assert_eq!(engine.state().result, record.result);
+            if let Some(GameResult::Win { winner }) = record.result {
+                wins[winner.index()] += 1;
+            }
+        }
+        assert_eq!(wins, kept.wins);
     }
 
     /// A mana-boost Aura that asks for colors (Market Festival, CR 605.1b)

@@ -168,11 +168,8 @@ fn main() -> Result<()> {
                     .with_context(|| format!("creating {}", dir.display()))?;
             }
             let (a1, a2, dk1, dk2) = (agent1.clone(), agent2.clone(), deck1.clone(), deck2.clone());
-            let on_game = |s: &antikythera_sim::GameSummary| {
-                let Some(dir) = &record_dir else {
-                    return;
-                };
-                let mut rec = s.record.clone();
+            let save = |s: &antikythera_sim::GameSummary, mut rec: GameRecord| {
+                let Some(dir) = &record_dir else { return };
                 rec.meta.extend([
                     ("agent_a".to_string(), a1.clone()),
                     ("agent_b".to_string(), a2.clone()),
@@ -184,6 +181,9 @@ fn main() -> Result<()> {
                     let _ = std::fs::write(dir.join(format!("sim-{}.json", s.seed)), text);
                 }
             };
+            // Without a directory no record is built.
+            let on_game: Option<&antikythera_sim::OnGame<'_>> =
+                record_dir.is_some().then_some(&save);
             let stats = antikythera_sim::batch_with(
                 &pool,
                 &[d1, d2],
@@ -192,7 +192,7 @@ fn main() -> Result<()> {
                 seed,
                 logging,
                 [&agent1, &agent2],
-                &on_game,
+                on_game,
             );
             println!(
                 "{deck1} ({agent1}) vs {deck2} ({agent2}): {} games, seeds {seed}..",

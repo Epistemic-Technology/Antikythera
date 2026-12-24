@@ -765,12 +765,11 @@ mod tests {
             antikythera_agents::by_name("random", 1).unwrap(),
             antikythera_agents::by_name("greedy", 2).unwrap(),
         ];
-        let summary = antikythera_sim::play(&pool, &config, &mut agents);
+        let (_, mut rec) = antikythera_sim::play(&pool, &config, &mut agents);
         let dir =
             std::env::temp_dir().join(format!("antikythera-review-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let store = Store::open(&dir).unwrap();
-        let mut rec = summary.record.clone();
         rec.meta
             .push(("deck_a".to_string(), "mono-red".to_string()));
         let meta = store.add("g1", &rec).unwrap();
