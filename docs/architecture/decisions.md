@@ -24,7 +24,7 @@ Casting is several decisions in a row; see [Casting and resolution](casting-and-
 
 ## Questions in the middle of an action
 
-Between actions, `Flow` records what the engine is waiting for, so it can stop and be cloned. In the middle of resolving an effect it can't stop. `choose_mid` handles a question there:
+Between actions, `Flow` records what the engine is waiting for, so it can stop and be cloned. In the middle of resolving an effect it can't stop. `choose_mid` handles a question there, and `MidDecision` records it. Both types are in [`state/pending.rs`](../../crates/antikythera-core/src/state/pending.rs):
 
 1. Before an action that might ask, the engine copies the state. `may_need_mid_decision` says which might.
 2. When the question comes up, `choose_mid` records it and the action runs on with the first option. The result is thrown away.
