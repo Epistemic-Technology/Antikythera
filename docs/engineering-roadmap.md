@@ -2,7 +2,17 @@
 
 Track progress here. The [repository review, §10](repository-review-2026-12-23.md#10-recommended-engineering-roadmap) explains the priorities and effort estimates. The [1.0 and 1.1 requirements](v1-requirements.md) define release scope.
 
-The phases suggest an order, not a freeze on feature work. Before 1.0, aim to make one mechanic traceable from card text to a passing scenario. The remaining module splits can proceed incrementally. Check off each item once verified, linking the change or results where useful.
+All phases come before further work toward 1.0 (decided 2026-12-23). Check off each item once verified, linking the change or results where useful.
+
+## Phase 0: Get CI passing
+
+Every later phase relies on CI to catch regressions. The `ci` workflow last passed on 2026-11-18 and `data` on 2026-12-01.
+
+- [x] Fix the Clippy errors that stop `ci` before it reaches the tests.
+- [x] Pin the Rust toolchain so a new stable release cannot break CI.
+- [x] Commit the MTGJSON files. MTGJSON serves only its latest build, so the pinned hashes could no longer be fetched.
+- [ ] Confirm `cargo test --workspace` passes on a GitHub runner.
+- [ ] Confirm the `data` workflow passes.
 
 ## Phase 1: Strengthen the safety net and document the current architecture
 
@@ -11,7 +21,8 @@ The phases suggest an order, not a freeze on feature work. Before 1.0, aim to ma
 - [ ] Enforce the Oracle round-trip gate in CI. Fail if its required inputs are missing.
 - [ ] Make named gates fail when a requested card is missing.
 - [ ] Make fuzz scripts return a failing exit status on detected failures.
-- [ ] Require skipped scenarios to reference a known issue and validate those references.
+- [ ] Fail when a new skipped scenario does not reference a known issue, and validate the references that exist.
+- [ ] Adjudicate the 316 scenarios skipped as `unadjudicated` (of 341 skipped on 2026-12-23): fix each, or link it to a known issue.
 - [ ] Generate a coverage report distinguishing implemented cards from cards exercised by scenarios.
 - [ ] Generate the changing statistics in `README.md` from the coverage report.
 - [ ] Automatically verify flag and enum-table invariants.
