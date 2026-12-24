@@ -1233,9 +1233,13 @@ The existing card corpus and scenario suite are enormously valuable assets. Use 
 
 ## 10. Recommended engineering roadmap
 
+Track implementation in the [engineering roadmap checklist](engineering-roadmap.md).
+
 Given the 1.0 and 1.1 objectives in `docs/v1-requirements.md`, I would distinguish between improvements that should happen before release and larger architectural work that can proceed incrementally.
 
-### Phase 1: Strengthen the safety net
+I would start **documentation and small, behavior-preserving refactors in Phase 1**, alongside the safety net. I would want a contributor to be able to trace one mechanic from card text to a passing scenario before 1.0. I would not make reorganizing every large file a release requirement.
+
+### Phase 1: Strengthen the safety net and document the current architecture
 
 These are relatively isolated changes with high expected value.
 
@@ -1249,10 +1253,14 @@ These are relatively isolated changes with high expected value.
 | Verify flag and enum-table invariants automatically | Medium | High |
 | Add a fixed complex-board benchmark suite | Medium | High |
 | Avoid retaining unnecessary simulation records | Small–medium | High |
+| Publish an architecture overview and an “Adding a mechanic” walkthrough | Medium | Very high |
+| Generate the volatile `README.md` figures from the coverage report | Small | High |
 
-I would start here.
+For the walkthrough, pick one existing counter effect. Link to the actual parser, AST, formatter, Oracle renderer, compiler, runtime definition, execution code, and scenario. Explain which flags and nested-effect checks apply, whether decompilation is supported, and what each test proves. Record the manual steps now, while they are still visible.
 
-### Phase 2: Improve development throughput
+Then use that same effect for the first extraction from `apply_effect_now`. Cover the current behavior with a focused scenario, move the handler into `resolution/effects/counters.rs`, and leave dispatch in place. Review the move separately from any rules fixes. That gives the next extraction a tested example to follow.
+
+### Phase 2: Improve development throughput and split the busiest modules
 
 | Task | Effort | Value |
 |---|---|---|
@@ -1263,20 +1271,44 @@ I would start here.
 | Structured authoring diagnostics | Medium | High |
 | Template provenance and related-card revalidation | Medium | High |
 
-This phase should pay for itself through faster subsequent development.
+#### Split by responsibility, one boundary at a time
+
+I would prioritize the files that repeatedly change together (§2). The first two rows are where I would budget dedicated refactoring time. I would tackle the others as work reaches those areas.
+
+| Area | First split | What should stay together |
+|---|---|---|
+| `engine/casting.rs` | Continue extracting effect families into `resolution/`. Then separate permission checks, cost computation, payment, and targeting alongside the existing `ways` and `grants` modules. | Keep announcement order visible in one place. A payment helper should not independently decide whether a cast is permitted. |
+| DSL `parse.rs` and `render.rs` | Extract counter-effect parsing and Oracle wording into corresponding family modules. Follow the same naming in `format.rs` and `compile.rs` where it helps navigation. | Keep grammar precedence in the parser and shared English conventions in the renderer. Don't duplicate either in each family. |
+| Core `card.rs` and DSL `ast.rs` | Group target specifications, costs, and effect conditions with their respective helpers in each crate. | Keep the source and runtime types distinct. Preserve exhaustive matches and existing public import paths. |
+| Core `state.rs` | Move stack records, pending decisions, and player state into focused modules. | Keep `GameState` as the clonable aggregate. Moving type definitions need not change storage or serialization. |
+
+For each move, compare the relevant outputs before and after: canonical DSL and Oracle text for the compiler pipeline; legal actions, decision order, and final state for engine changes. Run the full applicable gates before merging. If an extraction requires making a large set of private helpers public, reconsider the boundary.
+
+#### Make current documentation easy to find
+
+Start with a short index linked from `README.md`. Point it at the architecture overview, the mechanic walkthrough, and separate guides for adding a card, testing, and benchmarking. Then migrate `design.md` a topic at a time using the layout in §8:
+
+- Put current behavior and invariants in `docs/architecture/`. Start with casting versus resolution and the card compiler, since those boundaries are changing first.
+- Preserve decision rationale in `docs/decisions/` and dated implementation reports, benchmark results, and coverage waves in `docs/history/`. Leave links from the old locations.
+- Distinguish correctness defects in `KNOWN-ISSUES.md` from missing coverage in `docs/coverage-backlog.md`. Cross-link related entries and preserve identifiers referenced by skipped scenarios.
+
+A useful acceptance test: ask a contributor to locate the handler, explain its invariants, and run the relevant checks using only the index and linked guides. Fix any step that still requires searching milestone reports.
 
 ### Phase 3: Reduce architectural change coupling
 
 | Task | Effort | Value |
 |---|---|---|
-| Extract effect execution from `casting.rs` | Medium | High |
+| Define the shared resolution context needed by the extracted effect handlers | Medium | High |
+| Specify and test the supported subset of `decompile.rs` | Medium | High |
 | Centralize nested-effect traversal | Medium | Very high |
 | Unify casting proposal validation | Large | Very high |
 | Generate repetitive DSL transformations for one mechanic family | Medium–large | Very high |
 | Consolidate static dependency and capability analysis | Large | Very high |
 | Strengthen replay compatibility checks | Medium | High |
 
-I would do these alongside feature development rather than as a project-wide freeze.
+The earlier file splits make the code easier to find. This phase should reduce how much of it has to change. Pilot the generated transformations on the same counter family, then compare the next similar mechanic with the Phase 1 walkthrough. Count independent definitions and manual edits across compiler stages, even if the files have been renamed. If the checklist is just as long, the split improved navigation but did not reduce coupling.
+
+I would update the walkthrough and the relevant architecture page in the same change that removes a step or moves responsibility. Do this alongside feature development rather than as a project-wide freeze.
 
 A useful rule would be that every new significant mechanic should either fit an existing abstraction or leave its part of the architecture slightly better organized.
 

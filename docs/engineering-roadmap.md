@@ -1,0 +1,108 @@
+# Engineering roadmap
+
+Track progress here. The [repository review, §10](repository-review-2026-12-23.md#10-recommended-engineering-roadmap) explains the priorities and effort estimates. The [1.0 and 1.1 requirements](v1-requirements.md) define release scope.
+
+The phases suggest an order, not a freeze on feature work. Before 1.0, aim to make one mechanic traceable from card text to a passing scenario. The remaining module splits can proceed incrementally. Check off each item once verified, linking the change or results where useful.
+
+## Phase 1: Strengthen the safety net and document the current architecture
+
+### Verification and baselines
+
+- [ ] Enforce the Oracle round-trip gate in CI. Fail if its required inputs are missing.
+- [ ] Make named gates fail when a requested card is missing.
+- [ ] Make fuzz scripts return a failing exit status on detected failures.
+- [ ] Require skipped scenarios to reference a known issue and validate those references.
+- [ ] Generate a coverage report distinguishing implemented cards from cards exercised by scenarios.
+- [ ] Generate the changing statistics in `README.md` from the coverage report.
+- [ ] Automatically verify flag and enum-table invariants.
+- [ ] Add a fixed complex-board benchmark suite and record baseline results.
+- [ ] Avoid retaining simulation records when the caller does not need them.
+
+### Trace and extract one counter effect
+
+- [ ] Publish `docs/architecture/overview.md` describing the current engine and card compiler.
+- [ ] Write `docs/development/adding-a-mechanic.md` around one existing counter effect. Link its parser, AST, formatter, Oracle renderer, compiler, runtime definition, handler, and scenario.
+- [ ] Record the manual edits, flags, nested-effect checks, decompiler support, and what each test proves. Use this as the Phase 3 baseline.
+- [ ] Confirm a focused scenario captures the current behavior before moving the handler. Add coverage if needed.
+- [ ] Extract the handler from `apply_effect_now` into `resolution/effects/counters.rs`, leaving dispatch in place. Rerun the scenario and update the walkthrough links.
+
+## Phase 2: Improve development throughput and split the busiest modules
+
+### Authoring and scenario tools
+
+- [ ] Support persistent or batched authoring validation so checking one card need not rebuild the full corpus.
+- [ ] Cache Oracle and similar-card indexes.
+- [ ] Index the cards and scenarios affected by each mechanic.
+- [ ] Support bounded parallel scenario execution.
+- [ ] Provide structured authoring diagnostics.
+- [ ] Record template provenance for automatically authored cards.
+- [ ] Use provenance to revalidate related cards when a template changes.
+
+### Module splits
+
+Prioritize casting and the DSL pipeline. Split core types and state as work reaches them. For each extraction, keep rules fixes separate, avoid widening visibility unnecessarily, and run the applicable gates before merging. Compare canonical DSL and Oracle text for compiler changes; compare legal actions, decision order, and final state for engine changes.
+
+#### Casting and resolution
+
+Keep announcement order visible in one place. Build on the existing `ways` and `grants` modules.
+
+- [ ] Move the remaining counter handlers into `resolution/effects/counters.rs`.
+- [ ] Extract other effect families from `apply_effect_now` into `resolution/effects/` one family at a time, leaving a dispatcher.
+- [ ] Isolate casting permissions from `engine/casting.rs`.
+- [ ] Separate cost computation from payment.
+- [ ] Extract payment without duplicating permission checks.
+- [ ] Isolate target legality checks.
+
+#### DSL pipeline
+
+- [ ] Extract counter-effect parsing from `parse.rs`, keeping grammar precedence centralized.
+- [ ] Extract counter-effect wording from `render.rs`, keeping shared English conventions centralized.
+- [ ] Align counter-family module names in `format.rs` and `compile.rs` where that makes the transformations easier to trace.
+
+#### Core definitions and state
+
+Keep DSL and runtime types distinct. Preserve exhaustive matches, public import paths, `GameState` cloning, storage, and serialization.
+
+- [ ] Group target specifications and their helpers in focused modules in core `card.rs` and DSL `ast.rs`.
+- [ ] Group costs and their helpers in each crate.
+- [ ] Group effect conditions and their helpers in each crate.
+- [ ] Extract stack records from `state.rs`.
+- [ ] Extract pending decisions from `state.rs`.
+- [ ] Extract player state from `state.rs`.
+
+### Documentation and project organization
+
+- [ ] Link a documentation index from `README.md` and include the overview and mechanic walkthrough.
+- [ ] Publish and index a guide to adding a card.
+- [ ] Publish and index a testing guide.
+- [ ] Publish and index a benchmarking guide.
+- [ ] Move current casting and resolution responsibilities and invariants from `design.md` into `docs/architecture/`.
+- [ ] Document the card compiler in `docs/architecture/`, then migrate the remaining current architecture topics incrementally.
+- [ ] Preserve decision rationale in `docs/decisions/` and link from the original locations.
+- [ ] Move dated reports, benchmark results, and coverage waves into `docs/history/`, retaining links from the original locations.
+- [ ] Separate correctness defects in `KNOWN-ISSUES.md` from missing coverage in `docs/coverage-backlog.md`. Cross-link related entries and preserve identifiers used by skipped scenarios.
+- [ ] Ask a contributor to find the counter handler, explain its invariants, and run the checks using only the index and guides. Fix any gaps they identify.
+
+## Phase 3: Reduce architectural change coupling
+
+Update the walkthrough and architecture pages in the same change that moves a responsibility or removes a manual step.
+
+- [ ] Define a shared resolution context based on what the extracted handlers need.
+- [ ] Specify the supported subset of `decompile.rs` and test it explicitly.
+- [ ] Centralize nested-effect traversal and test that nested effects are visited.
+- [ ] Unify casting proposal validation so action enumeration and execution agree on legality.
+- [ ] Generate repetitive DSL transformations for the Phase 1 counter family from one definition.
+- [ ] Consolidate static dependency and capability analysis.
+- [ ] Strengthen replay version checks and report where replay diverges.
+- [ ] Compare the next similar mechanic with the Phase 1 baseline. Record whether independent definitions and manual edits across compiler stages decreased, regardless of file names.
+
+## Phase 4: Improve complex-board performance
+
+Use the Phase 1 benchmark suite for before-and-after measurements. Verify cache equivalence before changing invalidation rules.
+
+- [ ] Compare cached and uncached characteristic calculations automatically.
+- [ ] Reduce unnecessary layer invalidation while preserving equivalent results.
+- [ ] Profile state snapshots and remove unnecessary copies.
+- [ ] Optimize mass token creation and measure scaling as the board grows.
+- [ ] Profile MCTS-specific cloning and allocation costs.
+- [ ] Reprofile priority enumeration and rank the remaining hotspots.
