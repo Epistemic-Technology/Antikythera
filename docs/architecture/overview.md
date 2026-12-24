@@ -21,7 +21,7 @@ More: [The card compiler](card-compiler.md). The language is described in its [`
 |---|---|---|
 | [`lib.rs`](../../crates/antikythera-dsl/src/lib.rs) | Embeds `cards/` in the binary and loads it. `MTG_CARDS_DIR` reads files at run time instead | `builtin_pool` |
 | [`parse.rs`](../../crates/antikythera-dsl/src/parse.rs) | Card file to syntax tree | `parse` |
-| [`ast.rs`](../../crates/antikythera-dsl/src/ast.rs) | The syntax tree, including forms that differ only in wording. Targets are in [`ast/targets.rs`](../../crates/antikythera-dsl/src/ast/targets.rs) and costs in [`ast/costs.rs`](../../crates/antikythera-dsl/src/ast/costs.rs); `ast` re-exports them | `Card`, `Effect` |
+| [`ast.rs`](../../crates/antikythera-dsl/src/ast.rs) | The syntax tree, including forms that differ only in wording. Targets are in [`ast/targets.rs`](../../crates/antikythera-dsl/src/ast/targets.rs), costs in [`ast/costs.rs`](../../crates/antikythera-dsl/src/ast/costs.rs) and conditions in [`ast/conditions.rs`](../../crates/antikythera-dsl/src/ast/conditions.rs); `ast` re-exports them | `Card`, `Effect` |
 | [`compile.rs`](../../crates/antikythera-dsl/src/compile.rs) | Syntax tree to engine definitions: resolves targets, tokens and references | `compile_all`, `add_card` |
 | [`format.rs`](../../crates/antikythera-dsl/src/format.rs) | Syntax tree back to card file text | `format` |
 | [`render.rs`](../../crates/antikythera-dsl/src/render.rs) | Syntax tree to Oracle text | `oracle_text` |
