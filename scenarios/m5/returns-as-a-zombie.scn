@@ -1,0 +1,27 @@
+# CR 611.2e: "If a resolving spell or ability both puts a nontoken permanent
+# onto the battlefield and creates a continuous effect stating that the
+# permanent 'is [characteristic],' ... that continuous effect applies
+# simultaneously with the permanent entering the battlefield."
+
+scenario "Rise from the Grave: the creature enters as a Zombie" {
+  battlefield A: 5 "Swamp", "Binding Mummy"
+  battlefield B: "Yoked Ox"
+  hand A: "Rise from the Grave"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Rise from the Grave" targeting "Grizzly Bears"
+  target A: "Yoked Ox"
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert is any "Grizzly Bears" zombie
+  assert tapped all "Yoked Ox"
+}
+
+scenario "Rise from the Grave: only once, as itself for its own ability" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Yoked Ox"
+  hand A: "Rise from the Grave"
+  graveyard A: "Elvish Visionary"
+  turn 1 A: cast "Rise from the Grave" targeting "Elvish Visionary"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}

@@ -128,7 +128,6 @@ scenario "TransformTest.testTransformCopy" {
 }
 
 scenario "TransformTest.testDisturbExile" {
-  skip "unadjudicated: 'Hook-Haunt Drifter' is not in A's graveyard (graveyard: 'Baithook Angler')"
   # from cards/abilities/keywords/TransformTest.java
   graveyard A: "Baithook Angler"
   battlefield A: 3 "Island"

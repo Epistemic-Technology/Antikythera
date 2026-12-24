@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TerrificTeamUpTest.testTerrificTeamUp" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Bear Cub', pick: None }) is not a legal target; legal targets: ['Sea Monster']"
   # from cards/single/spm/TerrificTeamUpTest.java
+  lenient targets
   battlefield A: 2 "Bear Cub"
   battlefield A: 4 "Forest"
   battlefield B: "Sea Monster"

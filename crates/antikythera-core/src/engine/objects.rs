@@ -347,7 +347,7 @@ impl GameState {
         &mut self,
         id: ObjId,
         controller: PlayerId,
-        enter: Enter,
+        mut enter: Enter,
     ) -> ObjId {
         // CR 303.4f: an Aura put onto the battlefield without being cast
         // is attached to an object its controller chooses that it could
@@ -369,6 +369,14 @@ impl GameState {
         {
             return id;
         }
+        // The copy comes first: a card entering as a copy of an Aura
+        // (Estrid's Invocation, returned from exile) is one here.
+        let before = self
+            .objects
+            .get(id)
+            .filter(|_| self.enters_choice_cards > 0)
+            .map(|o| (o.def, o.except, o.sized));
+        self.copy_before_entering(id, controller, &mut enter);
         let host = match self.objects.get(id) {
             Some(o)
                 if !hosted
@@ -383,9 +391,22 @@ impl GameState {
                         )
                     }) =>
             {
-                match self.aura_host_for(id, controller) {
-                    Ok(h) => h,
-                    Err(()) => return id,
+                if let Ok(h) = self.aura_host_for(id, controller) {
+                    h
+                } else {
+                    // It stays where it is, as the card it was.
+                    if let Some((def, except, sized)) = before
+                        && self.objects[id].def != def
+                    {
+                        let o = &mut self.objects[id];
+                        o.def = def;
+                        o.except = except;
+                        o.sized = sized;
+                        self.copy_counters.retain(|c| c.0 != id);
+                        self.copy_eot_pending.retain(|c| c.0 != id);
+                        self.bump();
+                    }
+                    return id;
                 }
             }
             _ => None,
@@ -440,12 +461,9 @@ impl GameState {
         new
     }
 
-    fn put_onto_battlefield_inner(
-        &mut self,
-        id: ObjId,
-        controller: PlayerId,
-        mut enter: Enter,
-    ) -> ObjId {
+    /// What `id` enters as a copy of, chosen before it is put onto the
+    /// battlefield other than by resolving.
+    fn copy_before_entering(&mut self, id: ObjId, controller: PlayerId, enter: &mut Enter) {
         // "You may have this land enter tapped as a copy of any land on
         // the battlefield" (Vesuva), a Clone put onto the battlefield or a
         // token copy of a Clone card: the copy is chosen before other
@@ -460,6 +478,14 @@ impl GameState {
                 enter.tapped = true;
             }
         }
+    }
+
+    fn put_onto_battlefield_inner(
+        &mut self,
+        id: ObjId,
+        controller: PlayerId,
+        mut enter: Enter,
+    ) -> ObjId {
         // Dominion Saboteur: the copied permanent's counters
         // (`choose_copy_on_entering`); an entering permanent carries at
         // most four kinds (`Enter::add_counters`).

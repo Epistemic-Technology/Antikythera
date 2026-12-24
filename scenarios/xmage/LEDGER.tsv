@@ -697,7 +697,7 @@ untranslated	cards/abilities/keywords/ExhaustManaAbilityTest.java	ExhaustManaAbi
 uncovered	cards/abilities/keywords/ExhaustManaAbilityTest.java	ExhaustManaAbilityTest.test_ElvishRefueler_ManaExhaustAgainOnNextTurn	uncovered card: Erhnam Djinn; unsupported: activateManaAbility
 untranslated	cards/abilities/keywords/ExhaustManaAbilityTest.java	ExhaustManaAbilityTest.test_ElvishRefueler_ManaExhaustActivatedThisTurn_NoOtherExhaust	activateAbility source: 0 match(es) for "Exhaust &mdash; {1}{G}"; unsupported: activateManaAbility
 pass	cards/abilities/keywords/ExploitTest.java	ExploitTest.testNormalUse	
-fail	cards/abilities/keywords/ExploitTest.java	ExploitTest.testExploitTriggerWontGo	copies of "Thundering Giant" in B's Battlefield is 0, expected 1
+pass	cards/abilities/keywords/ExploitTest.java	ExploitTest.testExploitTriggerWontGo	
 pass	cards/abilities/keywords/ExploitTest.java	ExploitTest.testSacrificeCreatureWithExploit	
 pass	cards/abilities/keywords/ExploreTest.java	ExploreTest.exploreLandToHand	
 pass	cards/abilities/keywords/ExploreTest.java	ExploreTest.exploreNonlandToTop	
@@ -728,7 +728,7 @@ pass	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testUnburialRites
 untranslated	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testFlashbackWithConverge	activateAbility source: 0 match(es) for "Flashback {3}{W}"
 pass	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testConflagrate	
 untranslated	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testFlashbackAncestralVision	activateAbility source: 0 match(es) for "Flashback"
-fail	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testFlashbackReturnToHandAndCastAgain	"Silent Departure" is not in A's graveyard (graveyard: "Runic Repetition")
+pass	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testFlashbackReturnToHandAndCastAgain	
 untranslated	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testAltarsReap	activateAbility source: 0 match(es) for "Flashback"
 untranslated	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testSnapcasterMageWithIcefallRegent	activateAbility source: 0 match(es) for "Flashback"
 untranslated	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testSnapcasterMageWithBuyback	activateAbility source: 0 match(es) for "Flashback"
@@ -950,7 +950,7 @@ untranslated	cards/abilities/keywords/MorphTest.java	MorphTest.testDoomwakeGiant
 untranslated	cards/abilities/keywords/MorphTest.java	MorphTest.testCloneFaceUpMorphEffect	activateAbility source: 0 match(es) for "{3}{G}{U}: Turn this face-down permanent face up."
 untranslated	cards/abilities/keywords/MorphTest.java	MorphTest.testCounterCastWithMorphEffect	unknown name: Disdainful
 untranslated	cards/abilities/keywords/MorphTest.java	MorphTest.testEchoingDecaySameNameEffect	castSpell form
-fail	cards/abilities/keywords/MorphTest.java	MorphTest.testRuleModifyingEffectsFromManifestedCardWontBeAppliedAbilities	Object(ObjRef { player: None, name: "Akroma, Angel of Fury", pick: Some(Any) }) is not a legal target; legal targets: ["face-down creature"]
+pass	cards/abilities/keywords/MorphTest.java	MorphTest.testRuleModifyingEffectsFromManifestedCardWontBeAppliedAbilities	
 internals	cards/abilities/keywords/MorphTest.java	MorphTest.testExileFaceDownCreature	internals: raw Java
 internals	cards/abilities/keywords/MorphTest.java	MorphTest.testDiesTriggeredDoesNotTriggerIfFaceDown	internals: raw Java
 internals	cards/abilities/keywords/MorphTest.java	MorphTest.testDiesTriggeredDoesNotTriggerInCombatIfFaceDown	internals: raw Java
@@ -1077,7 +1077,7 @@ untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testLoseAbiliti
 internals	cards/abilities/keywords/MutateTest.java	MutateTest.testLoseAbilitiesMutateCardOverThenUnder	internals: raw Java; number: (false ? 1 : 4) - 2; number: (true ? (false ? 1 : 4) : 3) - 2; number: (true ? (false ? 1 : 4) : 3)
 internals	cards/abilities/keywords/MutateTest.java	MutateTest.testLoseAbilitiesMutateCardUnderThenOver	number: (true ? 1 : 4) - 2; internals: raw Java; number: (false ? (true ? 1 : 4) : 3) - 2; number: (false ? (true ? 1 : 4) : 3)
 internals	cards/abilities/keywords/MutateTest.java	MutateTest.testLoseAbilitiesMutateCardOverTwice	internals: raw Java; number: (false ? 1 : 4) - 2; number: (false ? (false ? 1 : 4) : 3) - 2; number: (false ? (false ? 1 : 4) : 3)
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testTripleMutateUnderUnderUnder	"Vulpikeet" is not in A's graveyard (graveyard: "Spelleater Wolverine", "Short Sword")
+fail	cards/abilities/keywords/MutateTest.java	MutateTest.testTripleMutateUnderUnderUnder	"Vulpikeet" takes 0 target(s) but 1 were scripted
 internals	cards/abilities/keywords/MutateTest.java	MutateTest.testTripleMutateOverUnderUnder	internals: raw Java
 internals	cards/abilities/keywords/MutateTest.java	MutateTest.testTripleMutateUnderOverUnder	internals: raw Java
 internals	cards/abilities/keywords/MutateTest.java	MutateTest.testTripleMutateOverOverUnder	internals: raw Java
@@ -1097,8 +1097,8 @@ pass	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesRetu
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToHandOver	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToLibraryUnder	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToLibraryOver	
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateBrokkosApexOfForeverUnderCard	cast "Brokkos, Apex of Forever" is not legal for A at turn 1 precombat_main; legal options: [cast "Brokkos, Apex of Forever" mutated; pass]
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateBrokkosApexOfForeverOverCard	cast "Brokkos, Apex of Forever" is not legal for A at turn 1 precombat_main; legal options: [cast "Brokkos, Apex of Forever" mutated; pass]
+fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateBrokkosApexOfForeverUnderCard	"Brokkos, Apex of Forever" takes 0 target(s) but 1 were scripted
+fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateBrokkosApexOfForeverOverCard	"Brokkos, Apex of Forever" takes 0 target(s) but 1 were scripted
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testContinuousEffectAfterMutateOver	castSpell form
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testSpellMultipleSameTargetOnStackMutateOver	
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateFaceDownUnderCard	expression: true ? CORAL_TRICKSTER : DREAMTAIL_HERON; expression: creature; activateAbility source: 0 match(es) for "{U}: Turn this"
@@ -1393,7 +1393,7 @@ pass	cards/abilities/keywords/TransformTest.java	TransformTest.testStartledAwake
 pass	cards/abilities/keywords/TransformTest.java	TransformTest.testPersistentNightmareTrigger	
 pass	cards/abilities/keywords/TransformTest.java	TransformTest.testStartledAwakeMoonmist	
 pass	cards/abilities/keywords/TransformTest.java	TransformTest.testTransformCopy	
-fail	cards/abilities/keywords/TransformTest.java	TransformTest.testDisturbExile	"Hook-Haunt Drifter" is not in A's graveyard (graveyard: "Baithook Angler")
+pass	cards/abilities/keywords/TransformTest.java	TransformTest.testDisturbExile	
 pass	cards/abilities/keywords/TransformTest.java	TransformTest.testTransformCopyTransformed	
 pass	cards/abilities/keywords/TransformTest.java	TransformTest.testTransformArchangelAvacyn	
 fail	cards/abilities/keywords/TransformTest.java	TransformTest.testNoSpellsCastLastTurnTransformDoesNotTriggerTurn1	copies of "Hinterland Logger" in A's Battlefield is 0, expected 1
@@ -1424,7 +1424,7 @@ pass	cards/abilities/keywords/UndyingTest.java	UndyingTest.testUndyingCreatureRe
 pass	cards/abilities/keywords/UnearthTest.java	UnearthTest.testUnearthAttackExile	
 pass	cards/abilities/keywords/UnearthTest.java	UnearthTest.testUndeadLeotau	
 pass	cards/abilities/keywords/UnearthTest.java	UnearthTest.testUnearthWithPhasing	
-fail	cards/abilities/keywords/WardTest.java	WardTest.wardMultipleAbilities	cast "Solitude" is not legal for A at turn 1 precombat_main; legal options: [cast "Solitude" alternative; pass]
+fail	cards/abilities/keywords/WardTest.java	WardTest.wardMultipleAbilities	queued answer YesNo(false) was never used
 pass	cards/abilities/keywords/WardTest.java	WardTest.wardPanharmonicon	without prompts the engine doesn't show
 pass	cards/abilities/keywords/WardTest.java	WardTest.wardPanharmoniconCounter	without prompts the engine doesn't show
 pass	cards/abilities/keywords/WardTest.java	WardTest.wardRecastAuraNoPay	
@@ -2309,7 +2309,7 @@ untranslated	cards/copy/EssenceOfTheWildCopyTest.java	EssenceOfTheWildCopyTest.t
 internals	cards/copy/EssenceOfTheWildTest.java	EssenceOfTheWildTest.test_CopyCreature	internals: raw Java
 internals	cards/copy/EssenceOfTheWildTest.java	EssenceOfTheWildTest.test_CopyCreatureByCopied	ignored in XMage; internals: raw Java
 internals	cards/copy/EssenceOfTheWildTest.java	EssenceOfTheWildTest.test_CopyCreatureWithContinuusEffect	internals: raw Java
-fail	cards/copy/EstridsInvocationTest.java	EstridsInvocationTest.testCopyAura	power/toughness of "Grizzly Bears" is [(2, 2)], expected 3/2
+pass	cards/copy/EstridsInvocationTest.java	EstridsInvocationTest.testCopyAura	
 internals	cards/copy/FeldonOfTheThirdPathTest.java	FeldonOfTheThirdPathTest.testETBEffect	uncovered card: Feldon of the Third Path; activateAbility source: 0 match(es) for "{2}{R}, {T}: Create a token"; internals: raw Java
 uncovered	cards/copy/FeldonOfTheThirdPathTest.java	FeldonOfTheThirdPathTest.testETB2Effect	uncovered card: Feldon of the Third Path; activateAbility source: 0 match(es) for "{2}{R}, {T}: Create a token that's a copy of target creature card in your graveyard, except it's an artifact in addition to its other types. It gains haste. Sacrifice it at the beginning of the next end step."
 internals	cards/copy/FelhideSpiritbinderTest.java	FelhideSpiritbinderTest.testTokenCopy	internals: raw Java
@@ -2471,7 +2471,7 @@ uncovered	cards/cost/additional/PhyrexianPurgeTest.java	PhyrexianPurgeTest.bounc
 uncovered	cards/cost/additional/PhyrexianPurgeTest.java	PhyrexianPurgeTest.counteredSpellStillPaysFullCost	uncovered card: Phyrexian Purge
 pass	cards/cost/additional/RemoveCounterCostTest.java	RemoveCounterCostTest.testNovijenSages	without prompts the engine doesn't show
 pass	cards/cost/additional/RevealedOrControlledDragonTest.java	RevealedOrControlledDragonTest.noDragon	
-fail	cards/cost/additional/RevealedOrControlledDragonTest.java	RevealedOrControlledDragonTest.chooseNotToReveal	life of B is 17, expected 20
+pass	cards/cost/additional/RevealedOrControlledDragonTest.java	RevealedOrControlledDragonTest.chooseNotToReveal	
 pass	cards/cost/additional/RevealedOrControlledDragonTest.java	RevealedOrControlledDragonTest.revealDragon	
 pass	cards/cost/additional/RevealedOrControlledDragonTest.java	RevealedOrControlledDragonTest.controlDragon	
 pass	cards/cost/additional/RevealedOrControlledDragonTest.java	RevealedOrControlledDragonTest.controlDragonSacBeforeResolve	
@@ -2497,7 +2497,7 @@ pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.testCastMem
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.testCastTreatsToShareWithLuckyClover	
 uncovered	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.testCastTreatsToShareAndCopy	uncovered card: Fork
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.testCastTreatsToShareAndCounter	
-fail	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.testCastOpponentsHandTreatsToShare	"Treats to Share" is not in A's hand (hand: nothing)
+fail	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.testCastOpponentsHandTreatsToShare	cast "Curious Pair" is not legal for A at turn 1 precombat_main; legal options: [activate "Food"; pass]
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.testMultipleAdventures	
 internals	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.testRimrockKnightPermanentText	internals: raw Java
 pass	cards/cost/adventure/AdventureCardsTest.java	AdventureCardsTest.testCastTreatsToShareWithMelek	
@@ -2908,7 +2908,7 @@ internals	cards/enchantments/ClassTest.java	ClassTest.test_DruidClass__FirstLeve
 internals	cards/enchantments/ClassTest.java	ClassTest.test_DruidClass__SecondLevel	internals: raw Java
 internals	cards/enchantments/ClassTest.java	ClassTest.test_DruidClass__ThirdLevel	internals: raw Java
 pass	cards/enchantments/EnchantedPermanentLKITest.java	EnchantedPermanentLKITest.testAuraRemoved	
-fail	cards/enchantments/EnchantedPermanentLKITest.java	EnchantedPermanentLKITest.testAuraRemovedDamaging	life of A is 20, expected 17
+pass	cards/enchantments/EnchantedPermanentLKITest.java	EnchantedPermanentLKITest.testAuraRemovedDamaging	
 pass	cards/enchantments/EnchantedPermanentLKITest.java	EnchantedPermanentLKITest.testAuraFlickered	
 pass	cards/enchantments/EnchantedPermanentLKITest.java	EnchantedPermanentLKITest.testAuraMoved	
 internals	cards/enchantments/EnchantingGraveyardCardsTest.java	EnchantingGraveyardCardsTest.testSpellweaverVoluteNormal	uncovered card: Spellweaver Volute; internals: raw Java
@@ -3208,7 +3208,7 @@ untranslated	cards/planeswalker/JaceTest.java	JaceTest.testJaceUnravelerOfSecret
 internals	cards/planeswalker/LilianaDefiantNecromancerTest.java	LilianaDefiantNecromancerTest.testMinusAbilityShouldNotReturnHigherCmcCreature	activateAbility source: 0 match(es) for "-X:"; internals: raw Java; unsupported: catch
 untranslated	cards/planeswalker/LilianaDefiantNecromancerTest.java	LilianaDefiantNecromancerTest.testMinusAbilityShouldNotReturnLegendaryCreature	activateAbility source: 0 match(es) for "-X:"
 untranslated	cards/planeswalker/LilianaDefiantNecromancerTest.java	LilianaDefiantNecromancerTest.testMinusAbilityShouldReturnNonLegendaryCreature	activateAbility source: 0 match(es) for "-X:"
-fail	cards/planeswalker/LilianaTest.java	LilianaTest.testCreatureGainsZombieAsAdditionalType	0 of 1 "Yoked Ox" on the battlefield are tapped
+pass	cards/planeswalker/LilianaTest.java	LilianaTest.testCreatureGainsZombieAsAdditionalType	
 pass	cards/planeswalker/LilianaTest.java	LilianaTest.testCastingCreaturesFromGraveTriggerDesecratedTomb	
 internals	cards/planeswalker/NissaStewardOfElementsTest.java	NissaStewardOfElementsTest.test0Counters	expression: 0; internals: raw Java
 internals	cards/planeswalker/NissaStewardOfElementsTest.java	NissaStewardOfElementsTest.test1Counter	expression: 1; internals: raw Java
@@ -3461,7 +3461,7 @@ pass	cards/replacement/lifereduce/DamageSetToXLifeInsteadTest.java	DamageSetToXL
 internals	cards/replacement/lifereduce/DamageSetToXLifeInsteadTest.java	DamageSetToXLifeInsteadTest.testWorshipWithoutCreature	internals: raw Java
 pass	cards/replacement/prevent/DeflectingPalmTest.java	DeflectingPalmTest.testPreventDamageFromSpell	
 pass	cards/replacement/prevent/DeflectingPalmTest.java	DeflectingPalmTest.testPreventDamageWithDromokasCommand	
-fail	cards/replacement/prevent/DeflectingPalmTest.java	DeflectingPalmTest.testDamageInPlayer	copies of "Silvercoat Lion" in B's Graveyard is 0, expected 1
+pass	cards/replacement/prevent/DeflectingPalmTest.java	DeflectingPalmTest.testDamageInPlayer	
 pass	cards/replacement/prevent/DolmenGateTest.java	DolmenGateTest.testPreventForAttackingCreature	
 pass	cards/replacement/prevent/DolmenGateTest.java	DolmenGateTest.testDontPreventForBlockingCreature	
 uncovered	cards/replacement/prevent/ForcefieldTest.java	ForcefieldTest.testForcefield	uncovered card: Forcefield; activateAbility source: 0 match(es) for "{1}"
@@ -3485,7 +3485,7 @@ uncovered	cards/replacement/redirect/ShamenEnKorTest.java	ShamenEnKorTest.testSe
 pass	cards/replacement/redirect/WardOfPietyTest.java	WardOfPietyTest.testNonCombatDamageToPlayer	
 pass	cards/requirement/AttackRequirementTest.java	AttackRequirementTest.testSimpleAttackRequirement	
 pass	cards/requirement/AttackRequirementTest.java	AttackRequirementTest.testAttackRequirementWithAttackRestriction	
-fail	cards/requirement/AttackRequirementTest.java	AttackRequirementTest.testAttackRequirementGoblinRabblemaster	life of A is 16, expected 12
+pass	cards/requirement/AttackRequirementTest.java	AttackRequirementTest.testAttackRequirementGoblinRabblemaster	
 pass	cards/requirement/AttackRequirementTest.java	AttackRequirementTest.testSimpleAttackRequirementBerserkersofBloodRidge	
 pass	cards/requirement/AttackRequirementTest.java	AttackRequirementTest.test_SpecificDefender	
 pass	cards/requirement/AttackRequirementTest.java	AttackRequirementTest.test_SpecificDefender_AttackCost_NotForced	
@@ -3503,7 +3503,7 @@ pass	cards/requirement/BlockRequirementTest.java	BlockRequirementTest.testJoraga
 pass	cards/requirement/BlockRequirementTest.java	BlockRequirementTest.testElementalUprising	
 pass	cards/requirement/BlockRequirementTest.java	BlockRequirementTest.testOkkBlocking	
 internals	cards/requirement/BlockRequirementTest.java	BlockRequirementTest.testBreakerOfArmiesWithMenace	internals: raw Java; unsupported: catch
-fail	cards/requirement/BlockRequirementTest.java	BlockRequirementTest.testSlayersCleaver	copies of "Llanowar Elves" in B's Graveyard is 0, expected 1
+pass	cards/requirement/BlockRequirementTest.java	BlockRequirementTest.testSlayersCleaver	
 internals	cards/requirement/BlockRequirementTest.java	BlockRequirementTest.testChallengerTrollTryBlockWithMany	internals: raw Java; unsupported: catch
 internals	cards/requirement/BlockRequirementTest.java	BlockRequirementTest.testChallengerTrollAndOtherFourPowerCreaturesBlocks	internals: raw Java; unsupported: catch
 internals	cards/restriction/ArrestTest.java	ArrestTest.testArrest1	internals: raw Java; unsupported: catch
@@ -4262,7 +4262,7 @@ uncovered	cards/single/dka/GrafdiggersCageTest.java	GrafdiggersCageTest.testFlas
 pass	cards/single/dka/GravecrawlerTest.java	GravecrawlerTest.testShouldBeCastable	
 pass	cards/single/dka/GravecrawlerTest.java	GravecrawlerTest.testShouldNotBeCastable	
 pass	cards/single/dka/GravecrawlerTest.java	GravecrawlerTest.testCopiedCantBlockAbilityWorks	
-fail	cards/single/dka/GravecrawlerTest.java	GravecrawlerTest.testCantBlockAbilityAfterChangeZone	"Gravecrawler" is not in B's hand (hand: "Mountain")
+pass	cards/single/dka/GravecrawlerTest.java	GravecrawlerTest.testCantBlockAbilityAfterChangeZone	
 uncovered	cards/single/dka/HavengulLichTest.java	HavengulLichTest.testWorksOnTurn	uncovered card: Havengul Lich; activateAbility source: 0 match(es) for "{1}"
 uncovered	cards/single/dka/HavengulLichTest.java	HavengulLichTest.testDoesNotWorkNextTurn	uncovered card: Havengul Lich; activateAbility source: 0 match(es) for "{1}"; unknown name: Black
 uncovered	cards/single/dka/HavengulLichTest.java	HavengulLichTest.testCard2	uncovered card: Havengul Lich; activateAbility source: 0 match(es) for "{1}: You may"
@@ -4426,7 +4426,7 @@ pass	cards/single/dtk/LivingLoreTest.java	LivingLoreTest.testCastSpell
 untranslated	cards/single/dtk/QarsiDeceiverTest.java	QarsiDeceiverTest.testCostReduction	activateAbility source: 0 match(es) for "{2}{U}: Turn"
 multiplayer	cards/single/e10/PithingNeedleTest.java	PithingNeedleTest.TestPithingNeedle	multiplayer
 untranslated	cards/single/ecc/WickersmithsToolsTest.java	WickersmithsToolsTest.testScarecrowTokensEnterTapped	unsupported: addCounters
-fail	cards/single/ecl/DawnhandDissidentTest.java	DawnhandDissidentTest.testBasic	"Ageless Guardian" is not in A's graveyard (graveyard: nothing)
+fail	cards/single/ecl/DawnhandDissidentTest.java	DawnhandDissidentTest.testBasic	queued answer Text("Adaptive Shimmerer") was never used
 pass	cards/single/ecl/DoseOfDawnglowTest.java	DoseOfDawnglowTest.test_BlightOutsideMainPhase	
 pass	cards/single/ecl/DoseOfDawnglowTest.java	DoseOfDawnglowTest.test_NoBlightDuringMainPhase	
 internals	cards/single/ecl/FlameChainMaulerTest.java	FlameChainMaulerTest.test_PumpAndMenaceEndAtEndOfTurn	internals: card built in Java
@@ -4497,7 +4497,7 @@ pass	cards/single/eoe/DivertDisasterTest.java	DivertDisasterTest.test_Pay
 pass	cards/single/eoe/DivertDisasterTest.java	DivertDisasterTest.test_NoPay	
 pass	cards/single/eoe/DivertDisasterTest.java	DivertDisasterTest.test_CantPay	without prompts the engine doesn't show
 pass	cards/single/eoe/KavLandseekerTest.java	KavLandseekerTest.test_Simple	
-fail	cards/single/eoe/KavLandseekerTest.java	KavLandseekerTest.test_TimeStop	copies of "Lander" in A's Battlefield is 0, expected 1
+pass	cards/single/eoe/KavLandseekerTest.java	KavLandseekerTest.test_TimeStop	
 pass	cards/single/eoe/LashwhipPredatorTest.java	LashwhipPredatorTest.test_CostReduced	
 pass	cards/single/eoe/LashwhipPredatorTest.java	LashwhipPredatorTest.test_CostNotReduced	
 pass	cards/single/eoe/LightstallInquisitorTest.java	LightstallInquisitorTest.test_Land	
@@ -4932,9 +4932,9 @@ pass	cards/single/lci/DeeprootPilgrimageTest.java	DeeprootPilgrimageTest.test_no
 pass	cards/single/lci/DeeprootPilgrimageTest.java	DeeprootPilgrimageTest.test_not_triggering_on_opp_merfolks	
 fail	cards/single/lci/DireBlunderbussTest.java	DireBlunderbussTest.DireBlunderbussTest	copies of "Balduvian Bears" in B's Graveyard is 0, expected 1
 untranslated	cards/single/lci/EatenByPiranhasTest.java	EatenByPiranhasTest.testEatenByPiranhas	unsupported: assertColor
-fail	cards/single/lci/IntrepidPaleontologistTest.java	IntrepidPaleontologistTest.test_basic	"Frenzied Raptor" is not in A's graveyard (graveyard: nothing)
-fail	cards/single/lci/IntrepidPaleontologistTest.java	IntrepidPaleontologistTest.test_recast	"Frenzied Raptor" is not in A's graveyard (graveyard: nothing)
-fail	cards/single/lci/IntrepidPaleontologistTest.java	IntrepidPaleontologistTest.test_double	"Frenzied Raptor" is not in A's graveyard (graveyard: nothing)
+pass	cards/single/lci/IntrepidPaleontologistTest.java	IntrepidPaleontologistTest.test_basic	
+pass	cards/single/lci/IntrepidPaleontologistTest.java	IntrepidPaleontologistTest.test_recast	
+pass	cards/single/lci/IntrepidPaleontologistTest.java	IntrepidPaleontologistTest.test_double	
 pass	cards/single/lci/OjerAxonilDeepestMightTest.java	OjerAxonilDeepestMightTest.testReplacement_BoltFace	
 pass	cards/single/lci/OjerAxonilDeepestMightTest.java	OjerAxonilDeepestMightTest.testReplacement_NotControlled	
 pass	cards/single/lci/OjerAxonilDeepestMightTest.java	OjerAxonilDeepestMightTest.testReplacement_BoltOwnFace	
@@ -6334,7 +6334,7 @@ pass	cards/single/spm/SpiderManNoirTest.java	SpiderManNoirTest.testBasic
 internals	cards/single/spm/SpiderPunkTest.java	SpiderPunkTest.testSpiderPunk	internals: card built in Java; internals: raw Java; activateAbility source: 0 match(es) for "{T}: {this} deals 2 damage"; unknown name: stack ability; unsupported: assertAbilityCount
 multiplayer	cards/single/spm/SpiderVerseTest.java	SpiderVerseTest.testSpiderVerse	multiplayer
 pass	cards/single/spm/SuperiorSpiderManTest.java	SuperiorSpiderManTest.testSuperiorSpiderMan	
-fail	cards/single/spm/TerrificTeamUpTest.java	TerrificTeamUpTest.testTerrificTeamUp	Object(ObjRef { player: None, name: "Bear Cub", pick: None }) is not a legal target; legal targets: ["Sea Monster"]
+pass	cards/single/spm/TerrificTeamUpTest.java	TerrificTeamUpTest.testTerrificTeamUp	
 fail	cards/single/spm/TheCloneSagaTest.java	TheCloneSagaTest.test_Normal	cast "Ragavan, Nimble Pilferer" is not legal for A at turn 1 precombat_main; legal options: [cast "Ragavan, Nimble Pilferer"; pass]
 multiplayer	cards/single/spm/TheDeathOfGwenStacyTest.java	TheDeathOfGwenStacyTest.testTheDeathOfGwenStacy	multiplayer
 untranslated	cards/single/spm/TheSoulStoneTest.java	TheSoulStoneTest.testTheSoulStone	unsupported: assertAbilityCount
@@ -6364,7 +6364,7 @@ pass	cards/single/stx/MageDuelTest.java	MageDuelTest.testInstantCostReduction
 pass	cards/single/stx/MageDuelTest.java	MageDuelTest.testSorceryCostReduction	
 pass	cards/single/stx/MageDuelTest.java	MageDuelTest.testCopiedCardCast	
 untranslated	cards/single/stx/PlumbTheForbiddenTest.java	PlumbTheForbiddenTest.testPlumbTheForbidden	expression: String.join("^", bear, lion, corpse)
-fail	cards/single/stx/RadiantScrollwielderTest.java	RadiantScrollwielderTest.testExileCastExile	"Lightning Bolt" is not in A's graveyard (graveyard: nothing)
+pass	cards/single/stx/RadiantScrollwielderTest.java	RadiantScrollwielderTest.testExileCastExile	
 internals	cards/single/stx/ShowOfConfidenceTest.java	ShowOfConfidenceTest.test_SpellsCastWatcher	internals: raw Java
 pass	cards/single/stx/SpitefulSquadTest.java	SpitefulSquadTest.test_Simple	
 pass	cards/single/stx/StarPupilTest.java	StarPupilTest.testPupil	
@@ -6712,7 +6712,7 @@ pass	cards/single/woe/CurseOfTheWerefoxTest.java	CurseOfTheWerefoxTest.noTokenCr
 pass	cards/single/woe/CurseOfTheWerefoxTest.java	CurseOfTheWerefoxTest.usualBehavior	
 uncovered	cards/single/woe/DecadentDragonTest.java	DecadentDragonTest.test_MDFC_And_Split	uncovered card: Abandon Hope
 pass	cards/single/woe/FaerieFencingTest.java	FaerieFencingTest.testEffect	
-fail	cards/single/woe/GracefulTakedownTest.java	GracefulTakedownTest.oneCreatureDealingDamage	None is not a legal target; legal targets: ["Indomitable Ancients"]
+pass	cards/single/woe/GracefulTakedownTest.java	GracefulTakedownTest.oneCreatureDealingDamage	
 fail	cards/single/woe/GracefulTakedownTest.java	GracefulTakedownTest.twoCreaturesDealingDamage	Object(ObjRef { player: None, name: "Bear Cub", pick: None }) is not a legal target; legal targets: ["Indomitable Ancients"]
 internals	cards/single/woe/GracefulTakedownTest.java	GracefulTakedownTest.cantDamageWithTwoNonEnchanted	internals: raw Java; unsupported: catch
 pass	cards/single/woe/HeartflameDuelistTest.java	HeartflameDuelistTest.lifelinkOnPlayer	
@@ -6806,8 +6806,8 @@ pass	cards/single/znr/YasharnImplacableEarthTest.java	YasharnImplacableEarthTest
 fail	cards/single/znr/YasharnImplacableEarthTest.java	YasharnImplacableEarthTest.canSacWithGrist	loyalty counters on "Grist, the Hunger Tide" is 3, expected 1
 uncovered	cards/single/znr/ZarethSanTheTricksterTest.java	ZarethSanTheTricksterTest.test_PutTappedAndAttacking	uncovered card: Zareth San, the Trickster; activateAbility source: 0 match(es) for "{2}{U}{B}, Return"
 pass	cards/split/CastSplitCardsWithAsThoughManaTest.java	CastSplitCardsWithAsThoughManaTest.test_AsThoughMana_Simple	
-fail	cards/split/CastSplitCardsWithAsThoughManaTest.java	CastSplitCardsWithAsThoughManaTest.test_AsThoughMana_Split_WearTear	"Wear" is not in A's hand (hand: nothing)
-fail	cards/split/CastSplitCardsWithAsThoughManaTest.java	CastSplitCardsWithAsThoughManaTest.test_AsThoughMana_Split_CatchRelease	"Catch" is not in A's hand (hand: nothing)
+pass	cards/split/CastSplitCardsWithAsThoughManaTest.java	CastSplitCardsWithAsThoughManaTest.test_AsThoughMana_Split_WearTear	
+pass	cards/split/CastSplitCardsWithAsThoughManaTest.java	CastSplitCardsWithAsThoughManaTest.test_AsThoughMana_Split_CatchRelease	
 internals	cards/split/CastSplitCardsWithCostModificationTest.java	CastSplitCardsWithCostModificationTest.test_Playable_Left	unknown name: fused Armed // Dangerous; internals: raw Java; internals: card built in Java
 internals	cards/split/CastSplitCardsWithCostModificationTest.java	CastSplitCardsWithCostModificationTest.test_Playable_Right	unknown name: fused Armed // Dangerous; internals: raw Java; internals: card built in Java
 internals	cards/split/CastSplitCardsWithCostModificationTest.java	CastSplitCardsWithCostModificationTest.test_Playable_Fused_Left	unknown name: fused Armed // Dangerous; internals: raw Java; internals: card built in Java

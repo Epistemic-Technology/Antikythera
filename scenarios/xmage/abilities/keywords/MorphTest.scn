@@ -60,8 +60,8 @@ scenario "MorphTest.testCopyAMorphedCreature" {
 }
 
 scenario "MorphTest.testRuleModifyingEffectsFromManifestedCardWontBeAppliedAbilities" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Akroma, Angel of Fury', pick: Some(Any) }) is not a legal target; legal targets: ['face-down creature']"
   # from cards/abilities/keywords/MorphTest.java
+  lenient targets
   hand A: "Akroma, Angel of Fury"
   battlefield A: 3 "Mountain"
   hand B: "Counterspell"

@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "DawnhandDissidentTest.testBasic" {
-  skip "unadjudicated: 'Ageless Guardian' is not in A's graveyard (graveyard: nothing)"
+  skip "unadjudicated: queued answer Text('Adaptive Shimmerer') was never used"
   # from cards/single/ecl/DawnhandDissidentTest.java
   battlefield A: "Dawnhand Dissident"
   battlefield A: "Barbarian Horde"
