@@ -5363,8 +5363,10 @@ impl GameState {
                 crate::state::Affected::Filter { .. } => Vec::new(),
             })
             .collect();
+        let effects_before = self.effects.len();
         self.effects
             .retain(|e| !e.duration.ends_at_cleanup(p, turn));
+        let effects_ended = self.effects.len() != effects_before;
         self.replacements.retain(|e| !e.duration.ends_with_turn());
         self.rules.retain(|e| !e.duration.ends_with_turn());
         // "for the rest of the game" (Stigma Lasher) stays.
@@ -5404,12 +5406,22 @@ impl GameState {
         if !ended.is_empty() {
             self.sba_touch();
         }
+        // The effects that ended were on the board. The rest of what ends
+        // with the turn (damage, rules, grants, permissions) is off it.
+        let ended_bump = |state: &mut GameState| {
+            if effects_ended {
+                state.cbump();
+            } else {
+                state.off_board_bump();
+                state.sba_touch();
+            }
+        };
         // Before the events: what watches them reads characteristics.
-        self.cbump();
+        ended_bump(self);
         for affected in ended {
             self.emit(Event::EffectEnded { affected });
         }
-        self.cbump();
+        ended_bump(self);
         // Control effects that ended: permanents go back to their owners
         // (or to whatever effect still applies).
         self.return_ended_control();
