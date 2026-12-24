@@ -1623,11 +1623,14 @@ impl GameState {
             self.emblem_watchers(event, &mut out);
             return out;
         }
-        out.extend(self.battlefield.iter().filter_map(|id| {
+        // Only objects whose printed abilities could see this kind of
+        // event pay for a characteristics lookup, and only those with a
+        // triggered ability are looked at (any object, once abilities may
+        // have been granted).
+        let watching = (!grants).then(|| self.watching_permanents());
+        let looked_at: &[ObjId] = watching.as_deref().unwrap_or(&self.battlefield);
+        out.extend(looked_at.iter().filter_map(|id| {
             let o = &self.objects[*id];
-            // Only objects whose printed abilities could see this kind
-            // of event pay for a characteristics lookup (any object, once
-            // abilities may have been granted).
             if !grants && !self.may_watch_bit(o.def, o.except, bit) {
                 return None;
             }
@@ -1640,6 +1643,7 @@ impl GameState {
                 in_exile: false,
             })
         }));
+        drop(watching);
         if self.graveyard_trigger_cards > 0 {
             self.graveyard_watchers(event, &mut out);
         }

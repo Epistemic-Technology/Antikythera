@@ -1310,6 +1310,9 @@ pub struct DerivedCache(
     /// cards off the battlefield (`GameState::cda_off_battlefield`), each
     /// for the `GameState::version` it was worked out at.
     pub(crate) RefCell<CdaCache>,
+    /// The permanents trigger detection looks at
+    /// (`GameState::watching_permanents`), and whether the list is current.
+    pub(crate) RefCell<(bool, Vec<ObjId>)>,
 );
 
 /// A current borrow of the characteristics cache
@@ -3882,6 +3885,39 @@ impl GameState {
     /// exception) could see `event`, by event kind.
     pub fn may_watch(&self, def: CardRef, except: Option<CardRef>, event: &Event) -> bool {
         self.may_watch_bit(def, except, event.watch_bit())
+    }
+
+    /// The permanents whose definitions have a triggered ability
+    /// (`DefFlags::watches`), in battlefield order. Trigger detection reads
+    /// these, not the whole battlefield, for each event: making thousands
+    /// of tokens beside thousands of creatures was quadratic otherwise.
+    /// The list is rebuilt after `count_sources` sees such a permanent
+    /// arrive, leave or change definition; debug builds check it.
+    pub(crate) fn watching_permanents(&self) -> std::cell::Ref<'_, [ObjId]> {
+        let watching = |id: &ObjId| self.flags_of(&self.objects[*id]).watches();
+        {
+            let mut list = self.cache.6.borrow_mut();
+            if !list.0 {
+                list.1.clear();
+                list.1
+                    .extend(self.battlefield.iter().copied().filter(watching));
+                list.0 = true;
+            }
+        }
+        let list = self.cache.6.borrow();
+        debug_assert!(
+            list.1
+                .iter()
+                .eq(self.battlefield.iter().filter(|id| watching(id))),
+            "the list of permanents with triggered abilities is out of date"
+        );
+        std::cell::Ref::map(list, |l| l.1.as_slice())
+    }
+
+    /// A permanent with a triggered ability arrived, left or changed
+    /// (`watching_permanents`).
+    pub(crate) fn watching_changed(&self) {
+        self.cache.6.borrow_mut().0 = false;
     }
 
     /// `may_watch` for an event's `Event::watch_bit`, worked out once.
