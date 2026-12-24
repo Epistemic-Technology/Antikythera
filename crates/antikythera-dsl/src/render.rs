@@ -44683,6 +44683,8 @@ struct Remembered {
     abilities: *const Ability,
     lookup: *const (),
     texts: Vec<Option<String>>,
+    /// The card's whole text, when it was printed ahead (`print_ahead`).
+    oracle: Option<String>,
 }
 
 impl Remembered {
@@ -44730,15 +44732,115 @@ impl Drop for Remembering<'_> {
 /// again costs a copy. A text depends on nothing but the card, the ability
 /// and the definitions `lookup` finds.
 pub(crate) fn remember<'a>(card: &'a Card, lookup: &'a dyn Lookup) -> Remembering<'a> {
+    // What another thread has printed of this card already.
+    let ahead = AHEAD.with_borrow_mut(|a| {
+        a.as_mut()
+            .filter(|a| std::ptr::eq(a.lookup, std::ptr::from_ref(lookup).cast()))
+            .and_then(|a| a.cards.remove(&(std::ptr::from_ref(card) as usize)))
+            .filter(|c| c.abilities.len() == card.abilities.len())
+    });
+    let (oracle, texts) = match ahead {
+        Some(c) => (Some(c.oracle), c.abilities),
+        None => (None, vec![None; card.abilities.len()]),
+    };
     let now = Remembered {
         card: std::ptr::from_ref(card),
         abilities: card.abilities.as_ptr(),
         lookup: std::ptr::from_ref(lookup).cast(),
-        texts: vec![None; card.abilities.len()],
+        texts,
+        oracle,
     };
     Remembering {
         before: REMEMBERED.with_borrow_mut(|r| r.replace(now)),
         held: std::marker::PhantomData,
+    }
+}
+
+/// A card's texts, printed before it is compiled.
+struct Ahead {
+    oracle: String,
+    /// As `Remembered::texts`: those of its abilities the card's text
+    /// asked for.
+    abilities: Vec<Option<String>>,
+}
+
+/// The texts of many cards (`print_ahead`), by each card's address, and
+/// the definitions they were printed against. The addresses are compared,
+/// never read through.
+struct AheadOf {
+    lookup: *const (),
+    cards: std::collections::HashMap<usize, Ahead>,
+}
+
+/// `AheadOf`, holding the cards and the definitions borrowed.
+pub(crate) struct PrintedAhead<'a> {
+    texts: AheadOf,
+    held: std::marker::PhantomData<(&'a [Card], &'a dyn Lookup)>,
+}
+
+thread_local! {
+    /// What `remember` starts from, while `PrintedAhead::during` runs.
+    static AHEAD: std::cell::RefCell<Option<AheadOf>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Print the Oracle text of each of `cards` and of its faces against
+/// `lookup`, on the cores `cores::each` uses, for `remember` to start
+/// from while they are compiled (`PrintedAhead::during`). Printing is a
+/// third of compiling a card and depends on no other card's compiling.
+/// Nothing is printed here when there is one core: each card is then
+/// printed as it is compiled, as it is when its text isn't found here.
+pub(crate) fn print_ahead<'a, L: Lookup + Sync>(
+    cards: &'a [Card],
+    lookup: &'a L,
+) -> PrintedAhead<'a> {
+    let mut texts = AheadOf {
+        lookup: std::ptr::from_ref(lookup).cast(),
+        cards: std::collections::HashMap::new(),
+    };
+    if crate::cores::threads(cards.len()) > 1 {
+        let all: Vec<&Card> = cards
+            .iter()
+            .flat_map(|c| std::iter::once(c).chain(&c.faces))
+            .collect();
+        let printed = crate::cores::each(&all, |card| {
+            // A card the compiler would refuse may not print at all: left
+            // for the compiler to say so.
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let _texts = remember(card, lookup);
+                let oracle = oracle_text_fresh(card, lookup);
+                let abilities = REMEMBERED
+                    .with_borrow_mut(|r| r.as_mut().map(|r| std::mem::take(&mut r.texts)))
+                    .unwrap_or_default();
+                Ahead { oracle, abilities }
+            }))
+            .ok()
+        });
+        texts.cards = all
+            .iter()
+            .zip(printed)
+            .filter_map(|(card, texts)| Some((std::ptr::from_ref(*card) as usize, texts?)))
+            .collect();
+    }
+    PrintedAhead {
+        texts,
+        held: std::marker::PhantomData,
+    }
+}
+
+impl PrintedAhead<'_> {
+    /// Run `f`, in which `remember` finds these texts. The cards and the
+    /// definitions are borrowed for as long as this call lasts.
+    pub(crate) fn during<R>(self, f: impl FnOnce() -> R) -> R {
+        /// Takes the texts away again, also when `f` panics.
+        struct Done;
+        impl Drop for Done {
+            fn drop(&mut self) {
+                AHEAD.with_borrow_mut(|a| *a = None);
+            }
+        }
+        AHEAD.with_borrow_mut(|a| *a = Some(self.texts));
+        let _done = Done;
+        f()
     }
 }
 
@@ -50652,8 +50754,18 @@ fn merge_chosen_tokens(lines: &mut Vec<String>) {
     lines.splice(i..j, [merged]);
 }
 
-#[allow(clippy::too_many_lines)]
 pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
+    // Printed ahead of the card's compiling (`print_ahead`).
+    let ahead = REMEMBERED.with_borrow_mut(|r| {
+        r.as_mut()
+            .filter(|r| r.is_for(card, lookup))
+            .and_then(|r| r.oracle.take())
+    });
+    ahead.unwrap_or_else(|| oracle_text_fresh(card, lookup))
+}
+
+#[allow(clippy::too_many_lines)]
+fn oracle_text_fresh(card: &Card, lookup: &dyn Lookup) -> String {
     let mut lines: Vec<String> = Vec::new();
     // "Bargain", then "This spell costs {3} less to cast if ..." come
     // first, before keywords.

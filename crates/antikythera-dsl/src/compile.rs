@@ -38,9 +38,13 @@ pub struct CompileError {
 pub fn compile_all(cards: &[Card]) -> Result<CardPool, CompileError> {
     let mut pool = CardPool::new();
     let by_name: HashMap<&str, &Card> = cards.iter().map(|c| (c.name.as_str(), c)).collect();
-    for c in cards {
-        add_card(&mut pool, c, &by_name)?;
-    }
+    // The definitions are numbered as they are added, so compiling is one
+    // thread's work; the Oracle text each needs is printed on the others.
+    render::print_ahead(cards, &by_name).during(|| {
+        cards
+            .iter()
+            .try_for_each(|c| add_card(&mut pool, c, &by_name).map(|_| ()))
+    })?;
     if let Some(n) = pool.unfilled_reservation() {
         return Err(CompileError {
             card: n.to_string(),
