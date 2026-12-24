@@ -1,6 +1,6 @@
 # Game state and characteristics
 
-What the engine stores, and how it works out what an object currently is. The types are in [`state.rs`](../../crates/antikythera-core/src/state.rs) and the calculation in [`layers.rs`](../../crates/antikythera-core/src/layers.rs).
+What the engine stores, and how it works out what an object currently is. The types are in [`state.rs`](../../crates/antikythera-core/src/state.rs) and the calculation in [`layers.rs`](../../crates/antikythera-core/src/layers.rs). The records of spells and abilities on the stack (`StackAbility`, `CastInfo`, `AltCast`, pending and delayed triggers) are in [`state/stack.rs`](../../crates/antikythera-core/src/state/stack.rs); `state` re-exports them.
 
 ## The state is one value
 
