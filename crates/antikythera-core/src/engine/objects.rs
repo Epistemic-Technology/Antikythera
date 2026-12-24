@@ -1737,8 +1737,9 @@ impl GameState {
         {
             self.exile_casts.get_or_insert_with(Box::default).riders = true;
         }
-        // Counts and conditions read the links.
-        self.cbump();
+        // Counts and conditions read the links, which are off the board.
+        self.off_board_bump();
+        self.sba_touch();
     }
 
     /// How many cards `source`'s abilities have exiled this game, those
