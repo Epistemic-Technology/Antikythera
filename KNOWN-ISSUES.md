@@ -20,7 +20,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 3. The engine chooses for the player | 11 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
-| 6. Card-language traps | 137 |
+| 6. Card-language traps | 139 |
 | 7. Tools and performance | 52 |
 
 ## 1. Wrong in ordinary play
@@ -1027,6 +1027,11 @@ same wording. The fix is usually for the compiler to refuse the form.
   battlefield ...` returns nothing.** Cryptek gates, but the creature stays
   in the graveyard. `return triggering card` works and prints "that card",
   not "it".
+- **`that player may ... if player other than you ...` reads "you" as that
+  player.** At the beginning of each player's end step, Ludevic,
+  Necro-Alchemist gates, but the draw is offered when that player, not the
+  ability's controller, is left out of the count (CR 109.5): on an
+  opponent's turn the offer is the wrong way round. The card is not in.
 
 ### Replacement and prevention
 
@@ -1324,6 +1329,8 @@ same wording. The fix is usually for the compiler to refuse the form.
 - **"that player" outside a trigger, with no earlier target naming a player,
   means nobody.** It falls back to the triggering player, which does not exist
   there, so the effect applies to no one. The form still gates.
+- **`you lose X life` in an ability with a count reads the source's own X.**
+  It gates and loses 0 life. Write `lose count where ... this life`.
 
 ### Keyword mechanics
 
