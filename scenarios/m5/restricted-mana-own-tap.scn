@@ -1,0 +1,22 @@
+# A permanent tapped as a cost of its own ability can't also be tapped for
+# mana to pay for that ability (CR 601.2g-h, 602.2b: mana abilities are
+# activated before costs are paid, and each needs its own {T}). That holds
+# for mana with a restriction on its spending too: Pit Automaton's
+# "{T}: Add {C}{C}. Spend this mana only to activate abilities." can't pay
+# the {2} of its own "{2}, {T}: ...".
+
+scenario "Pit Automaton: its restricted mana can't pay for its own tap ability" {
+  battlefield A: "Pit Automaton", "Skystreak Engineer"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Pit Automaton" ability 2
+  run_to turn 1 postcombat_main
+  assert untapped "Pit Automaton"
+}
+
+scenario "Pit Automaton: two lands pay for its tap ability" {
+  battlefield A: "Pit Automaton", "Skystreak Engineer", 2 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Pit Automaton" ability 2
+  run_to turn 1 postcombat_main
+  assert tapped "Pit Automaton"
+}

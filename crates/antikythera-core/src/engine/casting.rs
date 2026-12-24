@@ -7791,7 +7791,7 @@ impl GameState {
                 };
                 // A source tapped as a cost cannot also tap for mana.
                 let payable = if ab.cost.tap {
-                    let rest: Sources = sources.iter().filter(|(s, _)| *s != id).copied().collect();
+                    let rest = without(sources, &[id]);
                     self.payable(p, &rest, &pool, &req, life, Some(id))
                 } else {
                     self.payable(p, sources, &pool, &req, life, Some(id))

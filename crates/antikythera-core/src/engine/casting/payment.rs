@@ -80,9 +80,16 @@ pub(super) fn cost_pick_choice(c: ObjId, sacrifice: bool) -> Choice {
 pub(in crate::engine) fn without(sources: &Sources, gone: &[ObjId]) -> Sources {
     sources
         .iter()
-        .filter(|(s, _)| !gone.contains(s))
+        .filter(|(s, _)| !gone.iter().any(|g| source_is(*s, *g)))
         .copied()
         .collect()
+}
+
+/// Whether the payment source `s` is the permanent `perm`: `perm` itself,
+/// or a unit of restricted mana it would make (`act_unit_id`). A permanent
+/// tapped or sacrificed as a cost makes neither.
+pub(in crate::engine) fn source_is(s: ObjId, perm: ObjId) -> bool {
+    s == perm || act_unit(s).is_some_and(|(of, _)| of == perm)
 }
 
 /// The first index of the ids that stand for restricted mana in a pool
@@ -1507,7 +1514,7 @@ impl GameState {
         self.reduce_for_target(o.controller, sa.source, ab, t, &mut req);
         let mut sources = self.ability_sources(o.controller, sa.source, ab);
         if ab.cost.tap {
-            sources.retain(|(s, _)| *s != sa.source);
+            sources.retain(|(s, _)| !source_is(*s, sa.source));
         }
         let ps = self.player(o.controller);
         self.payable(
@@ -1554,8 +1561,11 @@ impl GameState {
                 }
                 let mut r = *req;
                 self.reduce_for_sacrifice(spell, &mut r, *c);
-                let left: Vec<(ObjId, Mana)> =
-                    sources.iter().filter(|(s, _)| s != c).copied().collect();
+                let left: Vec<(ObjId, Mana)> = sources
+                    .iter()
+                    .filter(|(s, _)| !source_is(*s, *c))
+                    .copied()
+                    .collect();
                 self.payable_for(p, &left, &r, spend)
             })
             .collect()
