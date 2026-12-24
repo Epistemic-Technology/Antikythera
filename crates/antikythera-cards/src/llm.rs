@@ -68,6 +68,9 @@ pub fn rulings(data: &DataDir, oracle_id: &str) -> Result<Vec<String>> {
         oracle_id: String,
         comment: String,
     }
+    if let Some(index) = crate::oracle_index::RulingIndex::open(data) {
+        return index.get(oracle_id);
+    }
     let path = data.scryfall_bulk("rulings");
     let file = std::fs::File::open(&path).with_context(|| format!("opening {}", path.display()))?;
     let reader = std::io::BufReader::new(flate2::read::GzDecoder::new(file));
@@ -87,10 +90,7 @@ pub fn rulings(data: &DataDir, oracle_id: &str) -> Result<Vec<String>> {
 }
 
 fn words(text: &str) -> HashSet<String> {
-    text.split(|c: char| !c.is_alphanumeric() && c != '\'')
-        .filter(|w| w.len() > 2)
-        .map(str::to_ascii_lowercase)
-        .collect()
+    crate::similar::words(text)
 }
 
 /// The `k` corpus cards whose Oracle text shares the most words with the
@@ -495,9 +495,44 @@ pub fn check(reply: &str, scry: &ScryCard, corpus: &[Card]) -> Verdict {
     }
 }
 
-/// The Scryfall records for `names`, in one pass over the snapshot. Names
-/// not in the snapshot are left out.
+/// Of the snapshot's records of one name, the game card meant by it: the
+/// first of the highest `printing_rank`.
+fn best_printing(candidates: impl IntoIterator<Item = ScryCard>) -> Option<ScryCard> {
+    let mut best: Option<ScryCard> = None;
+    for card in candidates {
+        if best
+            .as_ref()
+            .is_none_or(|old| printing_rank(&card) > printing_rank(old))
+        {
+            best = Some(card);
+        }
+    }
+    best
+}
+
+/// The Scryfall records for `names`. Names not in the snapshot are left
+/// out.
 pub fn records(data: &DataDir, names: &[String]) -> Result<HashMap<String, ScryCard>> {
+    let Some(index) = crate::oracle_index::CardIndex::open(data) else {
+        return records_uncached(data, names);
+    };
+    let mut out: HashMap<String, ScryCard> = HashMap::new();
+    for name in names {
+        if out.contains_key(name) {
+            continue;
+        }
+        let candidates = index.by_name(name)?.into_iter().filter(|card| {
+            card.layout != "art_series" && card.layout != "token" && card.set_type != "token"
+        });
+        if let Some(card) = best_printing(candidates) {
+            out.insert(name.clone(), card);
+        }
+    }
+    Ok(out)
+}
+
+/// `records` in one pass over the snapshot.
+pub fn records_uncached(data: &DataDir, names: &[String]) -> Result<HashMap<String, ScryCard>> {
     let wanted: HashSet<&str> = names.iter().map(String::as_str).collect();
     let path = data.scryfall_bulk("oracle_cards");
     let mut out: HashMap<String, ScryCard> = HashMap::new();
@@ -531,6 +566,25 @@ fn printing_rank(card: &ScryCard) -> (bool, bool) {
 /// Rulings for a set of oracle ids, in one pass over the snapshot.
 #[allow(clippy::implicit_hasher)]
 pub fn rulings_for(data: &DataDir, ids: &HashSet<String>) -> Result<HashMap<String, Vec<String>>> {
+    let Some(index) = crate::oracle_index::RulingIndex::open(data) else {
+        return rulings_for_uncached(data, ids);
+    };
+    let mut out = HashMap::new();
+    for id in ids {
+        let comments = index.get(id)?;
+        if !comments.is_empty() {
+            out.insert(id.clone(), comments);
+        }
+    }
+    Ok(out)
+}
+
+/// `rulings_for` in one pass over the snapshot.
+#[allow(clippy::implicit_hasher)]
+pub fn rulings_for_uncached(
+    data: &DataDir,
+    ids: &HashSet<String>,
+) -> Result<HashMap<String, Vec<String>>> {
     #[derive(Deserialize)]
     struct Ruling {
         oracle_id: String,
@@ -553,6 +607,14 @@ pub fn rulings_for(data: &DataDir, ids: &HashSet<String>) -> Result<HashMap<Stri
 
 /// The Scryfall record for a card name.
 pub fn record(data: &DataDir, name: &str) -> Result<ScryCard> {
+    if let Some(index) = crate::oracle_index::CardIndex::open(data) {
+        let candidates = index
+            .by_name(name)?
+            .into_iter()
+            .filter(|card| card.layout != "art_series");
+        return best_printing(candidates)
+            .ok_or_else(|| anyhow::anyhow!("{name} is not in the Scryfall snapshot"));
+    }
     let path = data.scryfall_bulk("oracle_cards");
     let mut best: Option<ScryCard> = None;
     for card in scryfall::read_cards(&path)? {

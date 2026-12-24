@@ -35,9 +35,17 @@ re-set the variable in each command.
     prints the card's exact header lines (name, oracle_id, cost, type,
     pt...), its Oracle text, rulings, and several similar corpus cards
     in the DSL. Start every card with this. (It makes no API call.)
-  - `MTG_CARDS_DIR=cards $S/bin/aky-cards gate --diff "Card Name"`
-    checks your card file: `Match` means accepted; otherwise it shows the
+  - `MTG_CARDS_DIR=cards $S/bin/aky-cards check --diff "Card Name"`
+    checks your card file in a fraction of a second: no line for the
+    card and a `match` count of 1 means accepted; otherwise it shows the
     rendered text against the Oracle text, or a parse/compile error.
+    Several names check in one run. Add `--json` for the same result as
+    JSON (`results[0].kind` is `match`, `mismatch`, `parse_error`,
+    `compile_error`, `header_mismatch`, `absent`, ...;
+    `first_difference` is the first line that differs).
+    `aky-cards gate --diff "Card Name"` is the same check over the whole
+    corpus (several seconds): run it once on a card before copying it
+    into `cards/`.
   - `MTG_CARDS_DIR=cards $S/bin/aky scenario scenarios/agents/<slug>.scn`
     runs your scenarios (`-v` prints the event log of failures).
 - References: `crates/antikythera-dsl/SYNTAX.md` (card DSL) and
@@ -62,7 +70,7 @@ a card names a token nothing defines.
    lowercased with every run of characters other than a–z and 0–9
    replaced by `-`, trimmed of leading and trailing `-` ("Doc Ock's
    Henchmen" → `doc-ock-s-henchmen`); `<x>` is the slug's first character.
-2. Run the gate until it says `Match`. Iterate on wording: the renderer
+2. Run `check` until the card matches. Iterate on wording: the renderer
    is strict about Oracle phrasing, and small DSL variations change the
    output. Spend a reasonable number of attempts (about 8); if it still
    doesn't match, or the DSL cannot express the card at all, delete the

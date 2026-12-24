@@ -242,6 +242,119 @@ skip reasons and report patterns to agents (edit the tables at its top
 per wave) and writes one card list per agent and the card batches.
 `wave-prompts.py <dir> <suffix>` writes the feature agents' prompts.
 
+## Caches for the authoring tools
+
+`aky-cards` keeps three indexes in `<data-dir>/cache` (git-ignored;
+`--cache-dir` or `AKY_CARDS_CACHE_DIR` moves it), each named by the hash
+of what it was built from, so one built from other inputs is never read:
+
+- the Oracle index: the snapshot's records by `oracle_id` and by name,
+  and the rulings, named by the SHA-256 of the bulk file. The gate and
+  `model-author` read the records they want from it and no longer
+  inflate the snapshot. The first run after a new snapshot builds it
+  (about a second).
+- the similar-card index behind `model-author --prompt-only`: the words
+  of each card's rendered text. The file is named by the hash of the
+  binary and of the token and emblem files, and holds each card file's
+  words under the hash of its text, so a new card costs one file. A
+  prompt pack takes 0.6 s where it took 10.
+- the mechanics index behind `aky-cards mechanics` and
+  `revalidate --mechanic`: the cards using each variant of the syntax
+  tree and the scenarios naming them, named by the hash of the card
+  files, the scenario files and the binary.
+
+`--no-cache` (any command), or `AKY_CARDS_NO_CACHE=1`, reads everything
+as before; the outputs are the same either way.
+
+## Results for a program (`--json`)
+
+`aky-cards gate --json` prints the report as one JSON object: `ok` (the
+exit status), `counts` by kind, and `results`: one entry for each
+requested card, then one for every other card that isn't a match, then
+the compile errors naming nothing that was read. An entry has `name`,
+`kind`, `ok`, `source` (the file that was checked) and, by kind,
+`message`, `line` (of a parse error), `rendered`, `oracle` and
+`first_difference` (the first line at which the two texts part). The
+kinds are fixed words:
+
+- `match`, `allowed` (differs, and the card says why);
+- `mismatch`, `header_mismatch`, `compile_error`, `not_in_snapshot`;
+- `parse_error`: the file declaring the card doesn't parse. This is the
+  card's result, not the verdict on an older definition of the same
+  name;
+- `absent`: no file defines the card;
+- `not_checked`: a token, an emblem, or a card with no `oracle_id`;
+- `unresolved_definition`: a compile error naming nothing that was read.
+
+## Checking a few cards quickly (`check`)
+
+`aky-cards gate "Name"` reads and compiles every card file to check one
+(four seconds, and ten beside a wave). `aky-cards check` runs the gate's
+comparison on the cards asked for, parsing and compiling only them and
+the tokens and emblems: 0.3 s with `MTG_CARDS_DIR`, 0.14 s on the
+built-in files. The full `gate` stays the check of record.
+
+- Targets are card names, or paths of card files ending in `.card` (a
+  draft anywhere: its cards are checked from that file whatever else
+  defines them). `--all` checks every card and prints what `gate`
+  prints. `MTG_CARDS_DIR` is honoured as `gate` honours it.
+- A requested card with no `oracle_id` fails (`NO ID`), under `gate`
+  too: nothing was compared.
+- `--diff` and `--json` are `gate`'s; `--similar N` adds to each failing
+  card's JSON entry the `similar` corpus cards (by Oracle text).
+- `check --serve` keeps the card files in memory and answers requests
+  from standard input, one JSON object a line (`{"names": ["A"],
+  "paths": ["drafts/b.card"], "text": "card ...", "all": false,
+  "similar": 3}`, every field optional), each with one line holding the
+  `--json` report, or `{"ok": false, "error": "..."}`. It reads again
+  only the files that changed since the last request, and keeps the
+  Oracle index and the parsed tokens: 35 ms a request on the built-in
+  files, 0.15 s with `MTG_CARDS_DIR` (it looks at every file's time and
+  size).
+
+## Template provenance
+
+`aky-cards author --write` records what each card it writes was written
+with in `data/provenance/` (committed): `template-authored.tsv` has a row
+a card (the ids of the author's sentence rules that wrote part of it, how
+many of its lines came from the corpus index, and the corpus cards those
+statements were taken from), `templates.tsv` each rule id's pattern. An
+id ending in `?` wrote something while the card was authored that the
+file doesn't hold word for word. Only the sentence rules and the corpus
+index are recorded: a line written by the author's other code (keyword
+lines, digs, trigger heads) names no rule.
+
+- `aky-cards provenance` lists the rules by cards written;
+  `aky-cards provenance "Name"...` shows cards' rows.
+- `aky-cards provenance --backfill` rebuilds the index from the corpus:
+  each card the author writes today exactly as its file reads gets a
+  `template-reproducible` row (the author sees the card itself in the
+  corpus, so a line of its own that no rule covers counts as a corpus
+  line, not as another card's). Rows recorded at writing (`template`)
+  are kept. Run it after a wave's merges (two minutes).
+
+## Revalidating a template's cards
+
+`aky-cards revalidate` reruns the checks on the cards related to a
+template when it changes or is found wrong.
+
+- Choose the cards with `--template <id or part of the pattern>`,
+  `--derived-from "Card"`, `--statement <regex>` (every card a line of
+  whose file matches, however it was authored), `--mechanic <mechanic>`
+  (every card whose definition uses it, as `aky-cards mechanics` finds
+  them: `Effect::Dig`, `Dig`, `first strike`) or by name; `--list` only
+  lists them.
+- It gates them as `check` does, then writes each template-authored one
+  again with the author as it is now, against the corpus without the
+  chosen cards: `CHANGED` when the author writes another file,
+  `UNAUTHORED` when it writes none (the rule no longer covers the card,
+  or a line of it is known only from the chosen cards).
+- `--scenarios scenarios` also runs the scenario files naming a chosen
+  card, eight files at a time (`--jobs N` or `AKY_JOBS`, as
+  `aky scenario`).
+- It fails on a gate or scenario failure; a changed file is reported,
+  not failed. `--diff` shows the texts, `--json` prints it all.
+
 ## Updating the availability figures
 
 After a wave is merged, run `aky-cards report --readme`: it runs every

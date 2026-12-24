@@ -8,7 +8,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 use flate2::read::GzDecoder;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 pub const API_BASE: &str = "https://api.scryfall.com";
 
@@ -42,7 +42,7 @@ pub struct BulkEntry {
 
 /// The subset of a Scryfall card object needed for statistics and the
 /// corpus loader. Unknown fields are ignored.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize)]
 pub struct Card {
     pub object: String,
     pub oracle_id: Option<String>,
@@ -82,7 +82,7 @@ pub struct Card {
 }
 
 /// One face of a multi-face card.
-#[derive(Debug, Clone, Deserialize, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Serialize, Default)]
 pub struct Face {
     pub name: String,
     #[serde(default)]

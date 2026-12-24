@@ -43,8 +43,25 @@ pub enum Status {
     CompileError(String),
 }
 
-/// Oracle records by `oracle_id` from the snapshot, for the ids asked for.
+/// Oracle records by `oracle_id` from the snapshot, for the ids asked for:
+/// from the Oracle index when there is one, else by reading the snapshot.
 pub fn oracle_records(data: &DataDir, ids: &[&str]) -> Result<HashMap<String, ScryCard>> {
+    let Some(index) = crate::oracle_index::CardIndex::open(data) else {
+        return oracle_records_uncached(data, ids);
+    };
+    let mut out = HashMap::new();
+    for id in ids {
+        if !out.contains_key(*id)
+            && let Some(card) = index.by_id(id)?
+        {
+            out.insert((*id).to_string(), card);
+        }
+    }
+    Ok(out)
+}
+
+/// `oracle_records` by a pass over the snapshot.
+pub fn oracle_records_uncached(data: &DataDir, ids: &[&str]) -> Result<HashMap<String, ScryCard>> {
     let wanted: std::collections::HashSet<&str> = ids.iter().copied().collect();
     let path = data.scryfall_bulk("oracle_cards");
     let mut out = HashMap::new();

@@ -3,7 +3,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use antikythera_cards::{
-    DataDir, author, evidence, gate, ingest, legality, llm, mechanics, report, sets, stats, xmage,
+    DataDir, author, cache, check, evidence, ingest, legality, llm, mechanics, provenance, report,
+    revalidate, session, sets, similar, sources, stats, xmage,
 };
 use anyhow::{Context as _, Result};
 use clap::{Parser, Subcommand};
@@ -14,6 +15,14 @@ struct Cli {
     /// Data directory holding sources.lock and fetched files.
     #[arg(long, default_value = "data", global = true)]
     data_dir: PathBuf,
+    /// Read the snapshot and the card files directly, with no cache
+    /// read or written.
+    #[arg(long, global = true)]
+    no_cache: bool,
+    /// Where the caches are kept between runs (default:
+    /// `<data-dir>/cache`, or `AKY_CARDS_CACHE_DIR`).
+    #[arg(long, global = true)]
+    cache_dir: Option<PathBuf>,
     #[command(subcommand)]
     command: Command,
 }
@@ -36,7 +45,98 @@ enum Command {
         /// Show the rendered and Oracle text of every card that differs.
         #[arg(long)]
         diff: bool,
+        /// Print the report as JSON: `ok`, `counts`, and a result with a
+        /// stable `kind` for each requested card and each failure.
+        #[arg(long)]
+        json: bool,
         /// Only these cards (by name).
+        names: Vec<String>,
+    },
+    /// Check a few cards as the gate does, parsing and compiling only
+    /// them and the tokens and emblems: for the authoring loop. `gate`
+    /// stays the check of record.
+    Check {
+        /// Show the rendered and Oracle text of every card that differs.
+        #[arg(long)]
+        diff: bool,
+        /// Print the report as JSON (see `gate --json`).
+        #[arg(long)]
+        json: bool,
+        /// Check every card in the card files.
+        #[arg(long)]
+        all: bool,
+        /// With each failing card, list this many corpus cards of similar
+        /// Oracle text (in the JSON report).
+        #[arg(long, default_value_t = 0)]
+        similar: usize,
+        /// Answer requests from standard input until it closes, one JSON
+        /// object a line (`{"names": [...], "paths": [...], "text": "...",
+        /// "all": false, "similar": 0}`), each with one line of JSON.
+        #[arg(long)]
+        serve: bool,
+        /// Card names, or paths of card files (drafts) ending in `.card`:
+        /// a file's cards are checked from that file whatever else
+        /// defines them.
+        targets: Vec<String>,
+    },
+    /// Show the template provenance index (`data/provenance/`): the rows
+    /// of the cards named, or how many cards each rule wrote.
+    Provenance {
+        /// Rebuild the index from the corpus: every card the author
+        /// writes today exactly as its file reads becomes a
+        /// `template-reproducible` row; `template` rows of cards still in
+        /// the corpus are kept.
+        #[arg(long)]
+        backfill: bool,
+        /// The index's directory.
+        #[arg(long)]
+        index: Option<PathBuf>,
+        /// Card names.
+        names: Vec<String>,
+    },
+    /// Rerun the checks on the cards related to a template: the gate, the
+    /// author as it is now against each card's file, and (with
+    /// `--scenarios`) the scenarios naming them.
+    Revalidate {
+        /// A sentence rule of the template author: its id (`r:1a2b3c4d`)
+        /// or part of its pattern. Chooses the cards written with it.
+        #[arg(long)]
+        template: Vec<String>,
+        /// A corpus card: chooses the cards a statement of which was
+        /// taken from it.
+        #[arg(long)]
+        derived_from: Vec<String>,
+        /// A regular expression: chooses every card a line of whose file
+        /// matches, however the card was authored.
+        #[arg(long)]
+        statement: Vec<String>,
+        /// A mechanic, as `aky-cards mechanics` takes them (`Effect::Dig`,
+        /// `Dig`, `first strike`): chooses every card whose definition
+        /// uses it, however the card was authored.
+        #[arg(long)]
+        mechanic: Vec<String>,
+        /// Run the scenario files under this directory that name a chosen
+        /// card.
+        #[arg(long)]
+        scenarios: Option<PathBuf>,
+        /// Scenario files to run at once (default: `AKY_JOBS`, else one
+        /// per core up to 8).
+        #[arg(long)]
+        jobs: Option<usize>,
+        /// Only list the chosen cards.
+        #[arg(long)]
+        list: bool,
+        /// Show the texts of mismatches and the files the author now
+        /// writes.
+        #[arg(long)]
+        diff: bool,
+        /// Print the result as JSON.
+        #[arg(long)]
+        json: bool,
+        /// The index's directory.
+        #[arg(long)]
+        index: Option<PathBuf>,
+        /// More cards to revalidate, by name.
         names: Vec<String>,
     },
     /// Author card files from the snapshot for every card in a format whose
@@ -149,13 +249,6 @@ enum Command {
         /// The scenario directory (default: the repository's).
         #[arg(long)]
         scenarios: Option<PathBuf>,
-        /// Where the index is kept between runs (default:
-        /// target/aky-cache).
-        #[arg(long)]
-        cache_dir: Option<PathBuf>,
-        /// Build the index afresh and don't keep it.
-        #[arg(long)]
-        no_cache: bool,
     },
     /// Print a SHA-256 of the compiled card pool, for checking that a
     /// change to the card compiler leaves every definition as it was.
@@ -392,6 +485,34 @@ fn run_converted(
     done
 }
 
+/// The mechanics index for the scenarios under `dir`, from the cache
+/// when there is one.
+fn mechanics_index(data: &DataDir, dir: &std::path::Path) -> Result<mechanics::Index> {
+    let cache = cache::enabled().then(|| cache::dir(data));
+    mechanics::Index::load(dir, cache.as_deref())
+}
+
+/// The mechanics the queries name, or which query names none.
+fn mechanic_ids(index: &mechanics::Index, queries: &[String]) -> Result<Vec<usize>> {
+    let mut wanted = Vec::new();
+    for q in queries {
+        let m = index.resolve(q);
+        if m.is_empty() {
+            let near = index.suggestions(q);
+            anyhow::bail!(
+                "no mechanic {q:?}{}",
+                if near.is_empty() {
+                    String::new()
+                } else {
+                    format!(" (near: {})", near.join(", "))
+                }
+            );
+        }
+        wanted.extend(m);
+    }
+    Ok(wanted)
+}
+
 /// `mechanics`: print what the index has for the queries or the card.
 fn mechanics_command(
     index: &mechanics::Index,
@@ -427,23 +548,7 @@ fn mechanics_command(
         };
         found
     } else {
-        let mut wanted = Vec::new();
-        for q in queries {
-            let m = index.resolve(q);
-            if m.is_empty() {
-                let near = index.suggestions(q);
-                anyhow::bail!(
-                    "no mechanic {q:?}{}",
-                    if near.is_empty() {
-                        String::new()
-                    } else {
-                        format!(" (near: {})", near.join(", "))
-                    }
-                );
-            }
-            wanted.extend(m);
-        }
-        index.using(&wanted)
+        index.using(&mechanic_ids(index, queries)?)
     };
     if files {
         for f in found.files() {
@@ -529,19 +634,12 @@ fn model_author(data: &DataDir, args: &ModelAuthorArgs) -> Result<ExitCode> {
     use std::collections::{HashSet, VecDeque};
     use std::sync::{Arc, Mutex, mpsc};
 
+    if args.prompt_only && cache::enabled() {
+        return prompt_packs(data, args);
+    }
     let corpus = antikythera_dsl::builtin_cards()?;
     let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut names = args.names.clone();
-    if let Some(path) = &args.list {
-        let text =
-            std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-        names.extend(
-            text.lines()
-                .map(str::trim)
-                .filter(|l| !l.is_empty() && !l.starts_with('#'))
-                .map(str::to_string),
-        );
-    }
+    let mut names = author_names(args)?;
     let existing: HashSet<&str> = corpus.iter().map(|c| c.name.as_str()).collect();
     let mut seen: HashSet<String> = HashSet::new();
     names.retain(|n| seen.insert(n.clone()) && !existing.contains(n.as_str()));
@@ -712,6 +810,237 @@ fn model_author(data: &DataDir, args: &ModelAuthorArgs) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// The repository this binary was built in: where `cards/` and the
+/// provenance index are.
+fn repo_root() -> PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+struct RevalidateArgs {
+    template: Vec<String>,
+    derived_from: Vec<String>,
+    statement: Vec<String>,
+    mechanic: Vec<String>,
+    scenarios: Option<PathBuf>,
+    jobs: Option<usize>,
+    list: bool,
+    diff: bool,
+    json: bool,
+    index: Option<PathBuf>,
+    names: Vec<String>,
+}
+
+/// `revalidate`: choose the cards, then gate them, author them again and
+/// run their scenarios.
+#[allow(clippy::too_many_lines)] // one step after another
+fn revalidate_command(data: &DataDir, args: &RevalidateArgs) -> Result<ExitCode> {
+    let dir = args
+        .index
+        .clone()
+        .unwrap_or_else(|| provenance::dir(&repo_root()));
+    let index = provenance::Index::read(&dir)?;
+    let mut rules = std::collections::BTreeSet::new();
+    for query in &args.template {
+        let found = index.rules_matching(query);
+        anyhow::ensure!(
+            !found.is_empty(),
+            "no rule in {} has the id or a pattern containing {query:?}",
+            dir.display()
+        );
+        rules.extend(found);
+    }
+    let files = sources::Sources::read();
+    let patterns = args
+        .statement
+        .iter()
+        .map(|p| regex::Regex::new(p).with_context(|| format!("--statement {p:?}")))
+        .collect::<Result<Vec<_>>>()?;
+    let mut chosen = index.related(&rules, &args.derived_from);
+    // A card since deleted keeps its row until the next backfill.
+    let defined = files.files_by_name();
+    chosen.retain(|n| defined.contains_key(n.as_str()));
+    chosen.extend(revalidate::with_statement(&files, &patterns));
+    if !args.mechanic.is_empty() {
+        let dir = args
+            .scenarios
+            .clone()
+            .unwrap_or_else(antikythera_scenario::corpus_dir);
+        let mechanics = mechanics_index(data, &dir)?;
+        let found = mechanics.using(&mechanic_ids(&mechanics, &args.mechanic)?);
+        chosen.extend(
+            found
+                .cards
+                .iter()
+                .filter(|c| c.kind == "card")
+                .map(|c| c.name.to_string()),
+        );
+    }
+    chosen.extend(args.names.iter().cloned());
+    drop(defined);
+    if args.list {
+        for name in &chosen {
+            println!("{name}");
+        }
+        return Ok(ExitCode::SUCCESS);
+    }
+    anyhow::ensure!(
+        !chosen.is_empty(),
+        "no card chosen: give --template, --derived-from, --statement, --mechanic or names"
+    );
+    let mut checker = session::Session::new(data);
+    let (report, results) = checker.check(&session::Request {
+        names: chosen.iter().cloned().collect(),
+        ..session::Request::default()
+    })?;
+    // Only cards the index knows were the author's are written again.
+    let authored: std::collections::BTreeSet<String> = chosen
+        .iter()
+        .filter(|n| index.cards.contains_key(*n))
+        .cloned()
+        .collect();
+    let corpus = antikythera_dsl::builtin_cards()?;
+    let again = revalidate::reauthor(data, &corpus, &files, &authored)?;
+    let ran = args.scenarios.as_ref().map(|dir| {
+        let pool = std::sync::Arc::new(antikythera_dsl::builtin_pool());
+        let jobs = args.jobs.unwrap_or_else(antikythera_scenario::default_jobs);
+        revalidate::run_scenarios(&pool, &revalidate::scenario_files(dir, &chosen), jobs)
+    });
+    let ok = report.ok() && ran.as_ref().is_none_or(|s| s.failed.is_empty());
+    if args.json {
+        println!(
+            "{}",
+            serde_json::json!({
+                "ok": ok,
+                "cards": chosen,
+                "rules": rules,
+                "gate": report.json_with(&results),
+                "reauthored": again,
+                "scenarios": ran,
+            })
+        );
+        return Ok(exit_code(ok));
+    }
+    println!(
+        "revalidating {} cards ({} template-authored)",
+        chosen.len(),
+        authored.len()
+    );
+    report.print(args.diff);
+    println!();
+    let count = |f: fn(&revalidate::Reauthored) -> bool| again.values().filter(|r| f(r)).count();
+    println!(
+        "author: {} as filed, {} changed, {} no longer authored",
+        count(|r| matches!(r, revalidate::Reauthored::Same)),
+        count(|r| matches!(r, revalidate::Reauthored::Changed { .. })),
+        count(|r| matches!(r, revalidate::Reauthored::NotAuthored { .. }))
+    );
+    for (name, r) in &again {
+        match r {
+            revalidate::Reauthored::Same => {}
+            revalidate::Reauthored::Changed { text } => {
+                println!("CHANGED  {name}");
+                if args.diff {
+                    println!("    {}", text.trim_end().replace('\n', "\n    "));
+                }
+            }
+            revalidate::Reauthored::NotAuthored { reason } => {
+                println!("UNAUTHORED {name}: {reason}");
+            }
+        }
+    }
+    if let Some(s) = &ran {
+        println!();
+        println!(
+            "scenarios: {} files, {} passed, {} failed, {} skipped",
+            s.files,
+            s.passed,
+            s.failed.len(),
+            s.skipped
+        );
+        for (file, scenario, message) in &s.failed {
+            println!("FAIL     {file}: {scenario}: {message}");
+        }
+    }
+    Ok(exit_code(ok))
+}
+
+fn exit_code(ok: bool) -> ExitCode {
+    if ok {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+/// The file each definition the gate read came from: the first to declare
+/// it, passing over the files the reader skipped.
+fn definition_paths(
+    skipped: &[antikythera_dsl::SkippedFile],
+) -> std::collections::HashMap<String, String> {
+    let mut all = sources::Sources::read();
+    if !skipped.is_empty() {
+        all.files.retain(|f| {
+            !(skipped.iter().any(|s| f.path.ends_with(&s.path))
+                && antikythera_dsl::parse(&f.text).is_err())
+        });
+    }
+    all.paths(&[])
+}
+
+/// The names `model-author` was given, on the command line and in its
+/// list file.
+fn author_names(args: &ModelAuthorArgs) -> Result<Vec<String>> {
+    let mut names = args.names.clone();
+    if let Some(path) = &args.list {
+        let text =
+            std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+        names.extend(
+            text.lines()
+                .map(str::trim)
+                .filter(|l| !l.is_empty() && !l.starts_with('#'))
+                .map(str::to_string),
+        );
+    }
+    Ok(names)
+}
+
+/// `model-author --prompt-only` from the indexes: the prompt packs the
+/// corpus gives, without parsing it (`similar::Index`).
+fn prompt_packs(data: &DataDir, args: &ModelAuthorArgs) -> Result<ExitCode> {
+    let files = sources::Sources::read();
+    let index = similar::Index::build(data, &files)?;
+    let mut names = author_names(args)?;
+    let mut seen = std::collections::HashSet::new();
+    names.retain(|n| seen.insert(n.clone()) && !index.names.contains(n));
+    if let Some(n) = args.limit {
+        names.truncate(n);
+    }
+    let records = llm::records(data, &names)?;
+    for n in &names {
+        if !records.contains_key(n) {
+            eprintln!("{n}: not in the Scryfall snapshot");
+        }
+    }
+    let ids = records
+        .values()
+        .filter_map(|r| r.oracle_id.clone())
+        .collect();
+    let rulings = llm::rulings_for(data, &ids)?;
+    for name in &names {
+        let Some(scry) = records.get(name) else {
+            continue;
+        };
+        let rulings = rulings
+            .get(scry.oracle_id.as_deref().unwrap_or(""))
+            .cloned()
+            .unwrap_or_default();
+        let examples = index.closest_cards(&files, &llm::oracle_text(scry), 6)?;
+        let examples: Vec<&antikythera_dsl::ast::Card> = examples.iter().collect();
+        println!("{}", llm::user_prompt(scry, &rulings, &examples));
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
 fn main() -> ExitCode {
     match run() {
         Ok(code) => code,
@@ -725,6 +1054,12 @@ fn main() -> ExitCode {
 #[allow(clippy::too_many_lines, clippy::cast_precision_loss)]
 fn run() -> Result<ExitCode> {
     let cli = Cli::parse();
+    if cli.no_cache {
+        cache::disable();
+    }
+    if let Some(dir) = cli.cache_dir {
+        cache::set_dir(dir);
+    }
     let data = DataDir::new(cli.data_dir);
     match cli.command {
         Command::Ingest { locked } => {
@@ -789,6 +1124,10 @@ fn run() -> Result<ExitCode> {
             if write {
                 let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../cards");
                 let mut written = 0;
+                // What each card written was written with (`provenance`).
+                let index_dir = provenance::dir(&repo_root());
+                let mut index = provenance::Index::read(&index_dir)?;
+                index.patterns.extend(report.patterns.clone());
                 for a in &report.authored {
                     let shard = dir.join(antikythera_dsl::shard(&a.slug));
                     std::fs::create_dir_all(&shard)?;
@@ -799,6 +1138,9 @@ fn run() -> Result<ExitCode> {
                     }
                     std::fs::write(&path, &a.text)?;
                     written += 1;
+                    if let Some(p) = report.provenance.get(&a.name) {
+                        index.cards.insert(a.name.clone(), p.clone());
+                    }
                     for (slug, block) in &a.tokens {
                         let path = dir.join("tokens").join(format!("{slug}.card"));
                         if !path.exists() {
@@ -807,6 +1149,7 @@ fn run() -> Result<ExitCode> {
                         }
                     }
                 }
+                index.write(&index_dir)?;
                 println!("wrote {written} files to {}", dir.display());
             }
             Ok(ExitCode::SUCCESS)
@@ -1133,12 +1476,9 @@ fn run() -> Result<ExitCode> {
             json,
             files,
             scenarios,
-            cache_dir,
-            no_cache,
         } => {
             let dir = scenarios.unwrap_or_else(antikythera_scenario::corpus_dir);
-            let cache = (!no_cache).then(|| cache_dir.unwrap_or_else(mechanics::default_cache_dir));
-            let index = mechanics::Index::load(&dir, cache.as_deref())?;
+            let index = mechanics_index(&data, &dir)?;
             mechanics_command(&index, &dir, &queries, card.as_deref(), json, files)
         }
         Command::PoolDigest { dump } => {
@@ -1202,90 +1542,148 @@ fn run() -> Result<ExitCode> {
             }
             Ok(ExitCode::SUCCESS)
         }
-        Command::Gate { diff, names } => {
+        Command::Gate { diff, json, names } => {
             let (cards, skipped) = antikythera_dsl::builtin_cards_and_skipped()?;
-            let unchecked = gate::unchecked(&names, &cards, &skipped);
-            // A card that parses but doesn't compile (an unknown token, a
-            // form the compiler refuses) breaks every game and scenario, or
-            // is skipped when the cards are read at run time: each one
-            // fails the gate whatever it renders.
-            let compile_errors = antikythera_dsl::compile::compile_errors(&cards);
-            let errors: std::collections::HashMap<&str, &str> = compile_errors
-                .iter()
-                .map(|e| (e.card.as_str(), e.message.as_str()))
-                .collect();
-            // An error naming no card in the corpus (a token a card names
-            // but nobody defines).
-            let mut stray = 0usize;
-            for e in &compile_errors {
-                if !cards.iter().any(|c| c.name == e.card) {
-                    println!("ERROR    {}: {}", e.card, e.message);
-                    stray += 1;
-                }
-            }
-            let cards: Vec<_> = if names.is_empty() {
-                cards
+            let mut report = check::report(&data, cards, &skipped, &names)?;
+            if json {
+                report.paths = definition_paths(&skipped);
+                println!("{}", report.to_json());
             } else {
-                // Tokens and emblems stay: cards that create them render
-                // their descriptions from them.
-                cards
-                    .into_iter()
-                    .filter(|c| {
-                        c.kind != antikythera_dsl::ast::Kind::Card
-                            || names.iter().any(|n| n == &c.name)
-                    })
-                    .collect()
-            };
-            let rows = gate::run(&data, &cards, &errors)?;
-            let mut counts = std::collections::BTreeMap::new();
-            for r in &rows {
-                let key = match &r.status {
-                    gate::Status::Match => "match",
-                    gate::Status::Allowed(_) => "allowed",
-                    gate::Status::Mismatch => "MISMATCH",
-                    gate::Status::Skipped => "skipped",
-                    gate::Status::NotInSnapshot => "NOT IN SNAPSHOT",
-                    gate::Status::HeaderMismatch(_) => "HEADER",
-                    gate::Status::CompileError(_) => "COMPILE ERROR",
-                };
-                *counts.entry(key).or_insert(0usize) += 1;
-                match &r.status {
-                    gate::Status::Match | gate::Status::Skipped => {}
-                    gate::Status::Allowed(reason) => println!("allowed  {}: {reason}", r.name),
-                    gate::Status::NotInSnapshot => println!("missing  {}", r.name),
-                    gate::Status::HeaderMismatch(d) => println!("header   {}: {d}", r.name),
-                    gate::Status::CompileError(e) => println!("ERROR    {}: {e}", r.name),
-                    gate::Status::Mismatch => {
-                        println!("MISMATCH {}", r.name);
-                        if diff {
-                            println!("  rendered:\n    {}", r.rendered.replace('\n', "\n    "));
-                            println!(
-                                "  oracle:\n    {}",
-                                r.oracle.as_deref().unwrap_or("").replace('\n', "\n    ")
-                            );
-                        }
+                report.print(diff);
+            }
+            Ok(exit_code(report.ok()))
+        }
+        Command::Check {
+            diff,
+            json,
+            all,
+            similar,
+            serve,
+            targets,
+        } => {
+            let mut checker = session::Session::new(&data);
+            if serve {
+                checker.serve(std::io::stdin().lock(), std::io::stdout().lock())?;
+                return Ok(ExitCode::SUCCESS);
+            }
+            let (paths, names): (Vec<String>, Vec<String>) = targets.into_iter().partition(|t| {
+                std::path::Path::new(t)
+                    .extension()
+                    .is_some_and(|x| x == "card")
+            });
+            let (report, results) = checker.check(&session::Request {
+                names,
+                paths,
+                text: None,
+                all,
+                similar,
+            })?;
+            if json {
+                println!("{}", report.json_with(&results));
+            } else {
+                report.print(diff);
+            }
+            Ok(exit_code(report.ok()))
+        }
+        Command::Provenance {
+            backfill,
+            index,
+            names,
+        } => {
+            let dir = index.unwrap_or_else(|| provenance::dir(&repo_root()));
+            let mut index = provenance::Index::read(&dir)?;
+            if backfill {
+                let corpus = antikythera_dsl::builtin_cards()?;
+                let files = sources::Sources::read();
+                let (found, patterns) = provenance::backfill(&data, &corpus, &files)?;
+                let known: std::collections::HashSet<&str> =
+                    corpus.iter().map(|c| c.name.as_str()).collect();
+                index.cards.retain(|name, p| {
+                    p.method == "template"
+                        && known.contains(name.as_str())
+                        && !found.contains_key(name)
+                });
+                let kept = index.cards.len();
+                index.cards.extend(found);
+                index.patterns.extend(patterns);
+                index.write(&dir)?;
+                println!(
+                    "{}: {} cards ({kept} recorded when written, {} the author reproduces), {} rules",
+                    dir.display(),
+                    index.cards.len(),
+                    index.cards.len() - kept,
+                    index.patterns.len()
+                );
+                return Ok(ExitCode::SUCCESS);
+            }
+            if names.is_empty() {
+                let mut by_rule: std::collections::BTreeMap<&str, usize> =
+                    std::collections::BTreeMap::new();
+                for p in index.cards.values() {
+                    for t in &p.templates {
+                        *by_rule.entry(t.trim_end_matches('?')).or_insert(0) += 1;
                     }
                 }
+                let mut rows: Vec<(&str, usize)> = by_rule.into_iter().collect();
+                rows.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+                println!("{} cards, {} rules", index.cards.len(), rows.len());
+                for (id, n) in rows {
+                    let pattern = index.patterns.get(id).map_or("", String::as_str);
+                    println!("{n:>6}  {id}  {pattern}");
+                }
+                return Ok(ExitCode::SUCCESS);
             }
-            println!();
-            for (k, n) in &counts {
-                println!("{k:<16}{n:>6}");
+            let mut missing = false;
+            for name in &names {
+                let Some(p) = index.cards.get(name) else {
+                    println!("{name}: not in the index (not template-authored, or not recorded)");
+                    missing = true;
+                    continue;
+                };
+                println!("{name}");
+                println!("  method: {}", p.method);
+                println!("  lines from the corpus: {}", p.corpus_lines);
+                for from in &p.derived_from {
+                    println!("  derived from: {from}");
+                }
+                for t in &p.templates {
+                    let pattern = index
+                        .patterns
+                        .get(t.trim_end_matches('?'))
+                        .map_or("", String::as_str);
+                    println!("  template {t}  {pattern}");
+                }
             }
-            for u in &unchecked {
-                println!("UNCHECKED {u}");
-            }
-            let bad = unchecked.len()
-                + counts.get("MISMATCH").copied().unwrap_or(0)
-                + counts.get("HEADER").copied().unwrap_or(0)
-                + counts.get("COMPILE ERROR").copied().unwrap_or(0)
-                + stray
-                + counts.get("NOT IN SNAPSHOT").copied().unwrap_or(0);
-            Ok(if bad == 0 {
-                ExitCode::SUCCESS
-            } else {
-                ExitCode::FAILURE
-            })
+            Ok(exit_code(!missing))
         }
+        Command::Revalidate {
+            template,
+            derived_from,
+            statement,
+            mechanic,
+            scenarios,
+            jobs,
+            list,
+            diff,
+            json,
+            index,
+            names,
+        } => revalidate_command(
+            &data,
+            &RevalidateArgs {
+                template,
+                derived_from,
+                statement,
+                mechanic,
+                scenarios,
+                jobs,
+                list,
+                diff,
+                json,
+                index,
+                names,
+            },
+        ),
         Command::Legality { check } => {
             let lock = ingest::verify(&data)?;
             let updated_at = lock

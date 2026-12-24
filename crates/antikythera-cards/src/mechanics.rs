@@ -7,12 +7,13 @@
 //! without anything to keep in step, and nothing is found by searching
 //! card text.
 //!
-//! [`Index::load`] keeps the index under `target/aky-cache`, keyed by a
-//! hash of the card files, the scenario files and the running binary, so
-//! asking twice costs one read.
+//! [`Index::load`] keeps the index in a cache directory (the authoring
+//! tools' one, [`crate::cache::dir`]), keyed by a hash of the card files,
+//! the scenario files and the running binary, so asking twice costs one
+//! read.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use antikythera_dsl::ast::{Card, Kind};
 use antikythera_dsl::walk::{self, Shape, Visitor};
@@ -356,12 +357,6 @@ impl Found<'_> {
             .collect();
         files.into_iter().collect()
     }
-}
-
-/// Where [`Index::load`] keeps the index unless told otherwise: under the
-/// repository's (git-ignored) `target/`.
-pub fn default_cache_dir() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/aky-cache")
 }
 
 /// Every scenario file under `dir`: (path relative to it, text), sorted.

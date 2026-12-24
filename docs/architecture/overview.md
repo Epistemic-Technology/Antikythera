@@ -103,4 +103,4 @@ A `CardDef` carries flags computed when it's compiled, so common checks don't wa
 target/iter/aky scenario $(target/iter/aky-cards mechanics Effect::RemoveCounters --files --scenarios scenarios)
 ```
 
-The index is read off the parsed cards ([`mechanics.rs`](../../crates/antikythera-cards/src/mechanics.rs), `mechanics::Index`) and kept in `target/aky-cache` until a card file, a scenario file or the binary changes.
+The index is read off the parsed cards ([`mechanics.rs`](../../crates/antikythera-cards/src/mechanics.rs), `mechanics::Index`) and kept in `data/cache` (with the other [authoring caches](../../scripts/coverage/README.md#caches-for-the-authoring-tools)) until a card file, a scenario file or the binary changes.
