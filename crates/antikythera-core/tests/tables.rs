@@ -117,7 +117,8 @@ fn flags_have_their_own_bits() {
 /// card was cast from are values within `CAST_MASK`.
 #[test]
 fn cast_info_fields_share_no_bit() {
-    let fields = constants(&block(STATE, "impl CastInfo {"), "u32", |n| {
+    let stack = include_str!("../src/state/stack.rs");
+    let fields = constants(&block(stack, "impl CastInfo {"), "u32", |n| {
         !n.ends_with("_SHIFT") && (n == "CAST_MASK" || !n.starts_with("CAST_"))
     });
     assert!(fields.len() >= 22, "found only {} fields", fields.len());

@@ -1,0 +1,1596 @@
+//! Whether a player may cast a spell, play a card, or activate an ability
+//! now (CR 601.3, 602.5, 305.1): timing and flash, the zone it would be
+//! cast from, and the permissions permanents and effects give (the top of
+//! a library, exile, a cast without paying). `priority_options` and
+//! `activation_options` (`casting.rs`) list what these allow; `CastWay`
+//! (`cast_way.rs`) records the permission a cast used. Permissions a
+//! permanent gives cards in a hand or graveyard are in `grants`.
+
+use super::{CostBasis, EffectCtx, Sources, Spend, without};
+use crate::card::{AbilityDef, AbilityId, ActivatedKeyword, Keyword, SacCost};
+use crate::decision::Choice;
+use crate::ids::{ObjId, PlayerId};
+use crate::state::{AltCast, Chosen, GameState, Zone};
+use smallvec::SmallVec;
+
+/// One permission to play the top card of a library
+/// (`GameState::top_permissions`).
+#[derive(Copy, Clone, Debug)]
+#[allow(clippy::struct_excessive_bools)] // one per clause of the text
+pub(in crate::engine) struct TopPerm {
+    /// The permanent and ability giving it; `None` for one given until end
+    /// of turn (`Effect::TopPermission`).
+    pub src: Option<(ObjId, crate::card::AbilityId)>,
+    /// "Once each turn": used up as a spell is cast by it.
+    pub once: bool,
+    /// "you may cast it as though it had flash".
+    pub flash: bool,
+    /// "pay life equal to its mana value rather than pay its mana cost".
+    pub life: bool,
+    /// "If you cast a creature spell this way, that creature enters with
+    /// an additional +1/+1 counter on it."
+    pub counter: bool,
+}
+
+/// How a permission to cast a spell without paying its mana cost is used
+/// (`GameState::free_cast_permission`).
+#[derive(Copy, Clone, Debug)]
+pub(in crate::engine) enum FreeUse {
+    /// Nothing to record: any number of spells, or the next spell's
+    /// permission, which casting the spell uses up.
+    Any,
+    /// A once-each-turn permission of this source and ability, recorded as
+    /// used (`activated_once`).
+    Once(ObjId, crate::card::AbilityId),
+}
+
+impl GameState {
+    /// Leave out what a "can't" effect on `p` forbids this turn: land
+    /// plays ("can't play lands", CR 305.1) and casting creature spells
+    /// ("can't cast creature spells"; a face-down spell is a creature
+    /// spell, CR 708.4, and a bestowed one an Aura, CR 702.103b).
+    pub(super) fn forbid_by_player_rules(&self, p: PlayerId, options: &mut Vec<Choice>) {
+        let lands = self.player_rule(p, crate::card::PlayerRuleKind::CantPlayLands);
+        let creatures = self.player_rule(p, crate::card::PlayerRuleKind::CantCastCreatureSpells);
+        if !lands && !creatures {
+            return;
+        }
+        let creature = |id: &ObjId| {
+            self.objects
+                .get(*id)
+                .is_some_and(|o| self.card_types(o).contains(crate::card::CardType::Creature))
+        };
+        options.retain(|c| match c {
+            Choice::PlayLand(_) => !lands,
+            Choice::CastFace { card, face } if self.land_face(*card, *face).is_some() => !lands,
+            Choice::Cast(id)
+            | Choice::CastEvoke(id)
+            | Choice::CastDash(id)
+            | Choice::CastFree(id)
+            | Choice::CastPermitted(id)
+            | Choice::CastWarp(id)
+            | Choice::CastSneak(id)
+            | Choice::CastWebSlinging(id)
+            | Choice::CastImpending(id)
+            | Choice::CastHarmonize { card: id, .. }
+            | Choice::CastAlt(id) => !(creatures && creature(id)),
+            Choice::CastFaceDown(_) => !creatures,
+            Choice::CastFace { card, face } => {
+                !(creatures
+                    && self.objects.get(*card).is_some_and(|o| {
+                        self.pool
+                            .get(o.def)
+                            .faces
+                            .get(usize::from(*face))
+                            .is_some_and(|f| self.pool.get(*f).is_creature())
+                    }))
+            }
+            _ => true,
+        });
+    }
+
+    /// CR 702.103a: whether `p` could cast the card `id` for its bestow
+    /// cost, as the Aura `face` targeting a creature.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
+    pub(super) fn bestow_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        face_ref: crate::card::CardRef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        let face = self.pool.get(face_ref);
+        // CR 601.3b: flash given to Aura spells covers it bestowed.
+        if def.bestow.is_none()
+            || !(sorcery_timing || self.has_flash(p, def, id) || self.has_flash(p, face, id))
+        {
+            return false;
+        }
+        // "Bestow—{R}, Collect evidence 6." (Detective's Phoenix).
+        (def.bestow_evidence == 0 || self.evidence_payable(p, u32::from(def.bestow_evidence), id))
+            && self.alt_payable(p, id, face, AltCast::Bestow, sources, changers)
+            && self.targets_available(p, face.unkicked_cast_targets(), Some(id))
+    }
+
+    /// CR 702.140a: whether `p` could cast the card `id` (in their hand,
+    /// or their graveyard with "You may cast this card from your
+    /// graveyard using its mutate ability") for its mutate cost now, as
+    /// the mutating creature spell `face`, with a target for it.
+    #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
+    #[cold]
+    #[inline(never)]
+    pub(super) fn mutate_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        face_ref: crate::card::CardRef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        if def.mutate.is_none() || !(sorcery_timing || self.has_flash(p, def, id)) {
+            return false;
+        }
+        let face = self.pool.get(face_ref);
+        self.alt_payable(p, id, face, AltCast::Mutate, sources, changers)
+            && self.targets_available(p, face.unkicked_cast_targets(), Some(id))
+    }
+
+    /// Whether `p` could cast the card `id` for its overload cost now
+    /// (CR 702.96a): as the spell `face`, which has no targets.
+    #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
+    #[cold]
+    #[inline(never)]
+    pub(super) fn overload_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        face_ref: crate::card::CardRef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        if def.overload.is_none()
+            || !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+        {
+            return false;
+        }
+        let face = self.pool.get(face_ref);
+        self.alt_payable(p, id, face, AltCast::Overload, sources, changers)
+    }
+
+    /// CR 702.113a: whether `p` could cast `def` for its awaken cost now,
+    /// with a land they control to target and the spell's own targets.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
+    pub(super) fn awaken_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        face_ref: crate::card::CardRef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        if def.awaken.is_none()
+            || !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+        {
+            return false;
+        }
+        let face = self.pool.get(face_ref);
+        self.targets_available(p, face.cast_targets(), Some(id))
+            && self.alt_payable(p, id, face, AltCast::Awaken, sources, changers)
+    }
+
+    /// CR 702.146a: whether `p` could cast `def` (the card `id`, in their
+    /// graveyard) transformed for its disturb cost now: the back face's
+    /// timing and targets.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn disturb_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        let (Some(_), Some(face_ref)) = (&def.disturb, def.faces.first().copied()) else {
+            return false;
+        };
+        let face = self.pool.get(face_ref);
+        if !(sorcery_timing || face.is_instant() || self.has_flash(p, face, id)) {
+            return false;
+        }
+        self.targets_available(p, face.cast_targets(), Some(id))
+            && self.alt_payable(p, id, face, AltCast::Disturb, sources, changers)
+    }
+
+    /// CR 702.180a: the ways `p` may cast `id` from their graveyard for
+    /// its harmonize cost now: tapping no creature, or one untapped
+    /// creature they control with power above 0 (its power off the
+    /// generic mana, and it no longer a mana source), each if the rest
+    /// can be paid.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
+    pub(super) fn harmonize_options(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        options: &mut Vec<Choice>,
+    ) {
+        // Its own harmonize cost, or one given to it: its mana cost
+        // (`cost_of`).
+        if !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+            || !self.additional_payable(p, &def.additional, id)
+        {
+            return;
+        }
+        let targets_ok = match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.targets_available(p, &m.targets, Some(id))),
+            None => self.targets_available(p, def.unkicked_cast_targets(), Some(id)),
+        };
+        if !targets_ok {
+            return;
+        }
+        // As it is cast: exiled as it leaves the stack (CR 702.180a).
+        let b = CostBasis {
+            flashback: true,
+            ..self.offer_basis(p, id, def, AltCast::Harmonize)
+        };
+        if self.basis_payable(&b, sources, changers) {
+            options.push(Choice::CastHarmonize {
+                card: id,
+                tap: None,
+            });
+        }
+        let tappers: Vec<(ObjId, i16)> = self
+            .creatures_of(p)
+            .filter(|c| !self.objects[*c].tapped)
+            .filter_map(|c| Some((c, self.characteristics(c)?.power)))
+            .filter(|(_, power)| *power > 0)
+            .collect();
+        for (c, power) in tappers {
+            let less = u32::try_from(power).unwrap_or(0);
+            if self.basis_payable(&CostBasis { less, ..b }, &without(sources, &[c]), changers) {
+                options.push(Choice::CastHarmonize {
+                    card: id,
+                    tap: Some(c),
+                });
+            }
+        }
+    }
+
+    /// Whether `p` could cast `def` (the card `id`, or one of its faces)
+    /// now for its mana cost: timing, the cost payment will charge
+    /// (`basis_payable`), and targets (CR 601.2).
+    #[inline]
+    pub(super) fn castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        // CR 118.6: no mana cost is a cost that can't be paid.
+        if def.no_mana_cost || self.graveyard_only_elsewhere(def, id) {
+            return false;
+        }
+        if !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id)) {
+            return false;
+        }
+        let b = self.offer_basis(p, id, def, AltCast::None);
+        if !self.basis_payable(&b, sources, changers) {
+            return false;
+        }
+        // A spree or tiered spell's mode, with its targets, was judged
+        // with its cost (CR 702.172a, 702.183a).
+        if (!def.spree.is_empty() || !def.tiered.is_empty()) && def.modes().is_some() {
+            return true;
+        }
+        self.way_targets_available(p, def, id)
+    }
+
+    /// "You may cast this card from your graveyard, but not from anywhere
+    /// else." (Haakon, Stromgald Scourge): `id` is elsewhere.
+    fn graveyard_only_elsewhere(&self, def: &crate::card::CardDef, id: ObjId) -> bool {
+        def.graveyard_cast.as_ref().is_some_and(|g| g.only)
+            && self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone != Zone::Graveyard)
+    }
+
+    /// `castable` for a card given flashback {0} until end of turn: its
+    /// usual timing, cast with flashback without paying its mana cost.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn free_flashback_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        if !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id)) {
+            return false;
+        }
+        let b = CostBasis {
+            flashback: true,
+            ..self.offer_basis(p, id, def, AltCast::Free)
+        };
+        self.basis_payable(&b, sources, changers) && self.way_targets_available(p, def, id)
+    }
+
+    #[cold]
+    #[inline(never)]
+    pub(super) fn face_down_option(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        options: &mut Vec<Choice>,
+    ) {
+        // CR 702.37c, 708.4: a 2/2 creature spell for {3}, taxed as one.
+        // (`offer_basis` knows the face-down definition).
+        let face = self.pool.get(self.pool.face_down(false));
+        // CR 601.3b: a flash permission is judged on the spell as it
+        // would be cast, a colorless creature spell with no name.
+        if !(sorcery_timing || self.has_flash(p, face, id)) {
+            return;
+        }
+        let b = self.offer_basis(p, id, face, AltCast::None);
+        if self.basis_payable(&b, sources, &self.cost_changers()) {
+            options.push(Choice::CastFaceDown(id));
+        }
+    }
+
+    /// CR 712.11b, 712.12: a modal double-faced card's back face, played
+    /// as a land with the land play's timing and allowance, or cast as a
+    /// spell judged by that face alone (CR 712.11c).
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn back_face_option(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        back: crate::card::CardRef,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        options: &mut Vec<Choice>,
+    ) {
+        let face = self.pool.get(back);
+        let ok = if face.is_land() {
+            sorcery_timing && self.may_play_another_land(p)
+        } else {
+            self.as_face(id, back, || {
+                self.castable(p, face, id, sorcery_timing, sources, changers)
+            })
+        };
+        if ok {
+            options.push(Choice::CastFace { card: id, face: 0 });
+        }
+    }
+
+    /// CR 722.3c: the prepared permanents' controller may cast a copy of
+    /// each one's prepare spell, offered as casting that face of it.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn prepared_options(
+        &self,
+        p: PlayerId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+        options: &mut Vec<Choice>,
+    ) {
+        for id in self.permanents_of(p) {
+            if !self.objects[id].prepared() {
+                continue;
+            }
+            let Some(face) = self.prepare_spell(id) else {
+                continue;
+            };
+            if self.castable(
+                p,
+                self.pool.get(face),
+                id,
+                sorcery_timing,
+                sources,
+                changers,
+            ) {
+                options.push(Choice::CastFace { card: id, face: 0 });
+            }
+        }
+    }
+
+    /// Suspend (CR 702.62a: whenever the card could be cast), foretell
+    /// (CR 702.143a: any time during its owner's turn), and plot (CR
+    /// 702.170a: at sorcery speed) from the hand.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn exile_actions(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        options: &mut Vec<Choice>,
+    ) {
+        let ps = self.player(p);
+        let def = self.pool.get(self.objects[id].def);
+        if let Some((n, cost)) = def.suspend.as_deref()
+            && (sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+            && self.payable(
+                p,
+                sources,
+                &ps.mana_pool,
+                // "Suspend X—{X}{G}{G}. X can't be 0." (`n` 0): X of 1.
+                &cost.requirements(u32::from(*n == 0)),
+                ps.life,
+                None,
+            )
+        {
+            options.push(Choice::Suspend(id));
+        }
+        if def.foretell.is_some()
+            && (p == self.active_player || self.foretell_any_turn(p))
+            && self.payable_for(
+                p,
+                sources,
+                &self.foretell_cost(p).requirements(0),
+                Spend::Foretell,
+            )
+        {
+            options.push(Choice::Foretell(id));
+        }
+        // CR 702.170a: plot, any time its owner could cast a sorcery.
+        if let Some(cost) = def.plot.as_deref()
+            && sorcery_timing
+            && self.payable(
+                p,
+                sources,
+                &ps.mana_pool,
+                &self.plot_requirements(p, cost),
+                ps.life,
+                None,
+            )
+        {
+            options.push(Choice::Plot(id));
+        }
+    }
+
+    /// Permanents with a static ability that changes what spells cost.
+    /// CR 601.3, 305.1: the permissions `p` has to play `card`, the top
+    /// card of their library: from permanents they control
+    /// (`AbilityDef::PlayFromTop`, while its condition holds) and until end
+    /// of turn (`Effect::TopPermission`). A once-each-turn permission
+    /// already used this turn is left out.
+    pub(in crate::engine) fn top_permissions(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+    ) -> SmallVec<[TopPerm; 2]> {
+        self.top_permissions_as(p, card, None)
+    }
+
+    /// `top_permissions` for `card` cast as `face`, one of its other faces
+    /// (CR 715.3, 709.3: an Adventure or a split half is judged by the
+    /// characteristics the spell would have).
+    pub(in crate::engine) fn top_permissions_as(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        face: Option<crate::card::CardRef>,
+    ) -> SmallVec<[TopPerm; 2]> {
+        let mut out = SmallVec::new();
+        if (self.top_play_sources == 0 && self.top_grants.is_empty())
+            || self.player(p).library.last() != Some(&card)
+        {
+            return out;
+        }
+        let o = &self.objects[card];
+        let def = self.pool.get(face.unwrap_or(o.def));
+        let land = def.is_land();
+        let chars = match face {
+            Some(f) => self.printed(f),
+            None => self.base_characteristics(o),
+        };
+        let mv = match face {
+            Some(_) => def.mana_cost.mana_value(),
+            None => self.mana_value(o),
+        };
+        let fits = |lands: bool,
+                    spells: Option<&crate::card::ObjFilter>,
+                    src: Option<ObjId>,
+                    lands_filtered: bool| {
+            let spell_fits = || {
+                // The mana value isn't a characteristic `matches` sees.
+                spells.is_some_and(|f| {
+                    f.mana_value
+                        .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                        && f.matches(card, p, &chars, src, Some(p))
+                })
+            };
+            if land {
+                // "play historic lands" (Crystal Skull, Isu Spyglass).
+                lands && (!lands_filtered || spell_fits())
+            } else {
+                spell_fits()
+            }
+        };
+        for (who, g) in &self.top_grants {
+            if *who == p && fits(g.lands, g.spells.as_ref(), None, false) {
+                out.push(TopPerm {
+                    src: None,
+                    once: false,
+                    flash: false,
+                    life: g.life,
+                    counter: false,
+                });
+            }
+        }
+        if self.top_play_sources == 0 {
+            return out;
+        }
+        for src in &self.battlefield {
+            let s = &self.objects[*src];
+            if s.controller != p || !self.flags_of(s).has_top_play() {
+                continue;
+            }
+            for a in &self.pool.get(s.def).ability_ids {
+                let AbilityDef::PlayFromTop {
+                    lands,
+                    spells,
+                    once,
+                    more,
+                } = self.pool.ability(*a)
+                else {
+                    continue;
+                };
+                // "creature spells of the chosen type" (Realmwalker).
+                let spells = spells.as_ref().map(|f| {
+                    if f.chosen {
+                        std::borrow::Cow::Owned(f.with_chosen(s.chosen, &self.pool))
+                    } else {
+                        std::borrow::Cow::Borrowed(f)
+                    }
+                });
+                if fits(*lands, spells.as_deref(), Some(*src), more.lands_filtered)
+                    && !(*once && self.activated_once.contains(&(*src, *a)))
+                    && more
+                        .condition
+                        .is_none_or(|c| self.condition_now(self.pool.condition(c), p, *src))
+                {
+                    out.push(TopPerm {
+                        src: Some((*src, *a)),
+                        once: *once,
+                        flash: more.flash,
+                        life: more.life,
+                        counter: more.counter,
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    /// CR 601.3: whether `p` may cast `top`, the top card of their library,
+    /// now by one of `perms` (`top_permissions`): paying its mana cost by a
+    /// permission that doesn't ask for life (with flash if one gives it,
+    /// CR 702.8a), else paying life equal to its mana value (CR 118.9,
+    /// 119.4; `AltCast::PayLife`). The way `cast_way_of` casts it.
+    #[allow(clippy::too_many_arguments)] // the castable arguments and the face
+    pub(in crate::engine) fn top_castable(
+        &self,
+        p: PlayerId,
+        top: ObjId,
+        perms: &[TopPerm],
+        face: Option<crate::card::CardRef>,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        let def = self.pool.get(face.unwrap_or(self.objects[top].def));
+        if perms.iter().any(|t| !t.life) {
+            let flash = perms.iter().any(|t| !t.life && t.flash);
+            return self.castable(p, def, top, sorcery_timing || flash, sources, changers);
+        }
+        self.top_life_castable(p, top, perms, face, sorcery_timing, sources, changers)
+    }
+
+    /// `top_castable` by the permissions among `perms` that pay life
+    /// equal to its mana value (CR 118.9, 119.4; `AltCast::PayLife`).
+    #[allow(clippy::too_many_arguments)] // the castable arguments and the face
+    pub(in crate::engine) fn top_life_castable(
+        &self,
+        p: PlayerId,
+        top: ObjId,
+        perms: &[TopPerm],
+        face: Option<crate::card::CardRef>,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        let def = self.pool.get(face.unwrap_or(self.objects[top].def));
+        let perms: SmallVec<[&TopPerm; 2]> = perms.iter().filter(|t| t.life).collect();
+        let instant_speed = def.is_instant() || self.has_flash(p, def, top);
+        let mv = match face {
+            Some(_) => def.mana_cost.mana_value(),
+            None => self.mana_value(&self.objects[top]),
+        };
+        (instant_speed || sorcery_timing || perms.iter().any(|t| t.flash))
+            && self.payable_cost_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX)
+            && self.alt_payable(p, top, def, AltCast::PayLife, sources, changers)
+            && ((!def.spree.is_empty() || !def.tiered.is_empty()) && def.modes().is_some()
+                || self.way_targets_available(p, def, top))
+    }
+
+    /// Whether any permanent gives `p` a static permission to cast spells
+    /// from their hand without paying their mana costs
+    /// (`AbilityDef::CastFree`), before looking at the cards.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn may_cast_free(&self, p: PlayerId) -> bool {
+        // An emblem's too ("You may cast spells from your hand without
+        // paying their mana costs.", Tamiyo, Field Researcher; CR 114.4).
+        self.battlefield.iter().chain(self.emblems.iter()).any(|src| {
+            let s = &self.objects[*src];
+            self.flags_of(s).has_player_static()
+                && self.pool.get(s.def).ability_ids.iter().any(|a| {
+                    matches!(self.pool.ability(*a), AbilityDef::CastFree { limit, .. }
+                        if s.controller == p || *limit == crate::card::FreeCastLimit::FirstEachPlayer)
+                })
+        })
+    }
+
+    /// The permission that lets `p` cast `card` from their hand without
+    /// paying its mana cost now (CR 601.2b, 118.9): a static ability
+    /// (`AbilityDef::CastFree`) or "the next ... spell you cast this turn"
+    /// (`Effect::NextSpellFree`). Inside, the source and ability of a
+    /// once-each-turn permission, to be recorded as used.
+    pub(in crate::engine) fn free_cast_permission(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+    ) -> Option<FreeUse> {
+        use crate::card::FreeCastLimit;
+        let o = self.objects.get(card)?;
+        // "from your hand or the top of your library" (One with the
+        // Multiverse): the top card only by such a permission.
+        let top = o.zone == Zone::Library && self.player(p).library.last() == Some(&card);
+        if !(o.zone == Zone::Hand || top) || o.owner != p {
+            return None;
+        }
+        let chars = self.base_characteristics(o);
+        let mv = self.mana_value(o);
+        for (who, f, _) in &self.next_spell_free {
+            if *who == p
+                && !top
+                && f.mana_value
+                    .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                && f.matches(card, p, &chars, None, Some(p))
+            {
+                return Some(FreeUse::Any);
+            }
+        }
+        if self.player_static_sources == 0 {
+            return None;
+        }
+        for src in self.battlefield.iter().chain(self.emblems.iter()) {
+            let s = &self.objects[*src];
+            if !self.flags_of(s).has_player_static() {
+                continue;
+            }
+            for a in &self.pool.get(s.def).ability_ids {
+                let AbilityDef::CastFree {
+                    spells,
+                    max,
+                    limit,
+                    from_top,
+                    ..
+                } = self.pool.ability(*a)
+                else {
+                    continue;
+                };
+                if top && !*from_top {
+                    continue;
+                }
+                let ok_player = match limit {
+                    FreeCastLimit::Always => s.controller == p,
+                    FreeCastLimit::OnceYourTurns => {
+                        s.controller == p
+                            && self.active_player == p
+                            && !self.activated_once.contains(&(*src, *a))
+                    }
+                    FreeCastLimit::FirstEachPlayer => {
+                        self.active_player == p
+                            && self.tallied(crate::card::TurnEvent::Cast, p) == 0
+                    }
+                };
+                if !ok_player {
+                    continue;
+                }
+                // The mana value isn't a characteristic `matches` sees.
+                if !spells
+                    .mana_value
+                    .is_none_or(|(cmp, n)| cmp.holds(mv, u32::from(n)))
+                    || !spells.matches(card, p, &chars, Some(*src), Some(s.controller))
+                {
+                    continue;
+                }
+                if let Some(m) = max {
+                    let ctx = EffectCtx {
+                        source: *src,
+                        controller: s.controller,
+                        targets: Vec::new(),
+                        division: Vec::new(),
+                        legal: Vec::new(),
+                        trigger_obj: None,
+                        trigger_player: None,
+                        trigger_other: None,
+                        trigger_amount: 0,
+                        created: None,
+                        revealed: Vec::new(),
+                        x: 0,
+                        did: true,
+                        chosen: Chosen::None,
+                        couldnt: 0,
+                        created_tokens: SmallVec::new(),
+                        counts: None,
+                        echo_free: false,
+                        source_left: false,
+                    };
+                    if mv > self.eval_count(m, &ctx) {
+                        continue;
+                    }
+                }
+                return Some(if *limit == FreeCastLimit::OnceYourTurns {
+                    FreeUse::Once(*src, *a)
+                } else {
+                    FreeUse::Any
+                });
+            }
+        }
+        None
+    }
+
+    /// CR 607.2a, 601.3: the cards exiled with permanents `p` controls
+    /// that those permanents let `p` play (`AbilityDef::PlayExiled`): each
+    /// (card, as a land, as a spell).
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn exiled_permissions(
+        &self,
+        p: PlayerId,
+    ) -> SmallVec<[(ObjId, bool, bool, bool); 2]> {
+        let mut out: SmallVec<[(ObjId, bool, bool, bool); 2]> = SmallVec::new();
+        for l in &self.linked_exiles {
+            let Some(s) = self.objects.get(l.source) else {
+                continue;
+            };
+            let Some(o) = self.objects.get(l.card) else {
+                continue;
+            };
+            if s.zone != Zone::Battlefield || s.controller != p || o.zone != Zone::Exile {
+                continue;
+            }
+            let chars = self.card_characteristics(o);
+            let (mut land_ok, mut spell_ok, mut flash) = (false, false, false);
+            for a in &self.pool.get(s.def).ability_ids {
+                let AbilityDef::PlayExiled {
+                    lands,
+                    spells,
+                    your_turn,
+                    owned,
+                    more,
+                    ..
+                } = self.pool.ability(*a)
+                else {
+                    continue;
+                };
+                if (*your_turn && self.active_player != p) || (*owned && o.owner != p) {
+                    continue;
+                }
+                // "Once each turn, you may cast a spell ... from among cards
+                // exiled with Maralen this turn".
+                if (more.this_turn && l.turn != self.turn_number)
+                    || (more.once && self.activated_once.contains(&(l.source, *a)))
+                {
+                    continue;
+                }
+                // "As long as there are seven or more cards in your
+                // graveyard, you may cast the exiled card" (CR 611.3a).
+                if let Some(c) = more.condition
+                    && !self.condition_for(self.pool.condition(c), p, l.source, None)
+                {
+                    continue;
+                }
+                land_ok |= *lands;
+                // "a spell with mana value less than or equal to the number
+                // of Elves and Faeries you control": the source's count now.
+                let bounded;
+                let spells = match spells {
+                    Some(filter) if filter.status.bound.is_some() => {
+                        let mut filled = filter.clone();
+                        if let Some(bound) = filled.status.bound {
+                            let count = self.eval_num_of(bound.n, l.source, p);
+                            GameState::fill_bound(&mut filled, count);
+                        }
+                        bounded = Some(filled);
+                        &bounded
+                    }
+                    _ => spells,
+                };
+                // The mana value isn't a characteristic `matches` sees.
+                let spell = spells.as_ref().is_some_and(|f| {
+                    f.mana_value
+                        .is_none_or(|(cmp, n)| cmp.holds(self.mana_value(o), u32::from(n)))
+                        && f.matches(l.card, p, &chars, Some(l.source), Some(p))
+                });
+                spell_ok |= spell;
+                // "... and you may cast them as though they had flash".
+                flash |= spell && more.flash;
+            }
+            if (land_ok || spell_ok) && !out.iter().any(|(c, ..)| *c == l.card) {
+                out.push((l.card, land_ok, spell_ok, flash));
+            }
+        }
+        if self.counter_play_sources > 0 {
+            self.counter_permissions(p, &mut out);
+        }
+        out
+    }
+
+    /// "During your turn, you may play cards you don't own with stash
+    /// counters on them from exile" (Tinybones, Bauble Burglar; CR 601.3):
+    /// the exiled cards, in any player's exile, with a counter of the
+    /// permission's kind, that the permanents `p` controls let `p` play
+    /// (`PlayExiledMore::counter`), added to `out` as `exiled_permissions`
+    /// lists them.
+    #[cold]
+    #[inline(never)]
+    fn counter_permissions(&self, p: PlayerId, out: &mut SmallVec<[(ObjId, bool, bool, bool); 2]>) {
+        for s in self.permanents_of(p) {
+            let sdef = self.pool.get(self.objects[s].def);
+            if !sdef.flags().has_counter_play() {
+                continue;
+            }
+            for a in &sdef.ability_ids {
+                let AbilityDef::PlayExiled {
+                    lands,
+                    spells,
+                    your_turn,
+                    owned,
+                    more,
+                    ..
+                } = self.pool.ability(*a)
+                else {
+                    continue;
+                };
+                let Some(kind) = more.counter else {
+                    continue;
+                };
+                if *your_turn && self.active_player != p {
+                    continue;
+                }
+                for q in self.players_in_game() {
+                    for &card in &self.player(q).exile {
+                        let o = &self.objects[card];
+                        if o.counters(kind) == 0
+                            || (*owned && o.owner != p)
+                            || (more.not_owned && o.owner == p)
+                        {
+                            continue;
+                        }
+                        let chars = self.card_characteristics(o);
+                        let spell = spells.as_ref().is_some_and(|f| {
+                            f.mana_value
+                                .is_none_or(|(cmp, n)| cmp.holds(self.mana_value(o), u32::from(n)))
+                                && f.matches(card, p, &chars, Some(s), Some(p))
+                        });
+                        if let Some(e) = out.iter_mut().find(|(c, ..)| *c == card) {
+                            e.1 |= *lands;
+                            e.2 |= spell;
+                            e.3 |= spell && more.flash;
+                        } else if *lands || spell {
+                            out.push((card, *lands, spell, spell && more.flash));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The riders of the permissions by a counter (`counter_permissions`)
+    /// that let `p` play the exiled card `id`, merged into `out`.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn counter_permission_more(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        out: &mut crate::card::PlayExiledMore,
+    ) {
+        let Some(o) = self.objects.get(id).filter(|o| o.zone == Zone::Exile) else {
+            return;
+        };
+        for s in self.permanents_of(p) {
+            let sdef = self.pool.get(self.objects[s].def);
+            if !sdef.flags().has_counter_play() {
+                continue;
+            }
+            for a in &sdef.ability_ids {
+                if let AbilityDef::PlayExiled {
+                    your_turn,
+                    owned,
+                    more,
+                    ..
+                } = self.pool.ability(*a)
+                    && let Some(kind) = more.counter
+                    && o.counters(kind) > 0
+                    && !(*your_turn && self.active_player != p)
+                    && !(*owned && o.owner != p)
+                    && !(more.not_owned && o.owner == p)
+                {
+                    out.spend = out.spend.or(more.spend);
+                    out.flash |= more.flash;
+                }
+            }
+        }
+    }
+
+    /// Whether `p` may cast `def`'s card `id` as though it had flash: the
+    /// keyword (CR 702.8), or "This spell has flash as long as you control
+    /// a Merfolk" while that holds.
+    #[inline]
+    pub(super) fn has_flash(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
+        def.keywords.contains(Keyword::Flash)
+            || def.flash_cleanup
+            // "You may cast spells this turn as though they had flash."
+            || (!self.player_grants.is_empty()
+                && self.player_grants.iter().any(|g| {
+                    g.player == p
+                        && (g.keywords.contains(Keyword::Flash)
+                            || g.flash_for.is_some_and(|a| self.flash_for_matches(a, p, def, id)))
+                }))
+            // "The next sorcery spell you cast this turn can be cast as
+            // though it had flash." (Quicken).
+            || (!self.turn_spell_changes.is_empty() && self.turn_flash(p, def, id))
+            || ((def.flash_if.is_some() || self.cost_change_sources > 0)
+                && self.flash_conditional(p, def, id))
+    }
+
+    /// Whether the granted ability `a` (a flash `CostChange`) covers
+    /// `def`'s card `id` that `p` would cast: its spell filter, judged by
+    /// printed characteristics.
+    #[cold]
+    #[inline(never)]
+    fn flash_for_matches(
+        &self,
+        a: crate::card::AbilityId,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+    ) -> bool {
+        let AbilityDef::CostChange(cc) = self.pool.ability(a) else {
+            return false;
+        };
+        def.printed.as_ref().is_some_and(|c| {
+            cc.spells
+                .mana_value
+                .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)))
+                && cc.spells.matches(id, p, c, None, Some(p))
+        })
+    }
+
+    /// Whether a turn's spell change lets `p` cast `def`'s card `id` as
+    /// though it had flash ("The next sorcery spell you cast this turn can
+    /// be cast as though it had flash.", `Effect::SpellsThisTurn` with a
+    /// flash grant).
+    #[cold]
+    #[inline(never)]
+    fn turn_flash(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
+        self.turn_spell_changes.iter().any(|tc| {
+            tc.grant
+                .as_ref()
+                .is_some_and(|g| g.keywords.contains(Keyword::Flash))
+                && Self::turn_change_applies(tc, p, def, id)
+        })
+    }
+
+    /// Whether `p` may cast the spell `id` as though it had flash by
+    /// something other than its own "flash if" (`CardDef::flash_if`).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn flash_besides_own(&self, p: PlayerId, id: ObjId) -> bool {
+        let mut def = self.pool.get(self.objects[id].def).clone();
+        def.flash_if = None;
+        self.has_flash(p, &def, id)
+    }
+
+    /// `has_flash`'s conditional ways, out of line: "This spell has flash
+    /// as long as ...", and a static ability granting it.
+    #[inline(never)]
+    fn flash_conditional(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
+        def.flash_if
+            .is_some_and(|c| self.condition_now(self.pool.condition(c), p, id))
+            || (self.cost_change_sources > 0 && self.flash_granted(p, def, id))
+    }
+
+    /// "Until end of turn, you may activate loyalty abilities of Jace
+    /// planeswalkers you control ... any time you could cast an instant"
+    /// (`GameState::loyalty_any_time`): for `p`'s planeswalker `id`.
+    pub(super) fn loyalty_any_time_for(&self, p: PlayerId, id: ObjId) -> bool {
+        !self.loyalty_any_time.is_empty()
+            && self.loyalty_any_time.iter().any(|(q, f)| {
+                *q == p
+                    && self
+                        .characteristics(id)
+                        .is_some_and(|c| f.matches(id, p, &c, Some(id), Some(p)))
+            })
+    }
+
+    /// Whether a player-level static (`PlayerStaticKind::ActivateRule`
+    /// with this `twice`) lets `p` activate the ability `ab` of `id` any
+    /// time they could cast an instant, or twice each turn.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn activate_rule(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        ab: &crate::card::ActivatedAbility,
+        twice: bool,
+    ) -> bool {
+        self.player_statics_of().any(|(who, kind, src)| match kind {
+            crate::card::PlayerStaticKind::ActivateRule {
+                class,
+                of,
+                twice: t,
+                your_turn,
+                ..
+            } => {
+                who == p
+                    && t == twice
+                    && (!your_turn || self.active_player == p)
+                    && class.includes(ab)
+                    && match of {
+                        None => class == crate::card::AbilityClass::Equip || id == src,
+                        Some(f) => {
+                            let f = self.pool.filter(f);
+                            self.characteristics(id).is_some_and(|c| {
+                                f.matches(id, self.objects[id].controller, &c, Some(src), Some(p))
+                            })
+                        }
+                    }
+            }
+            _ => false,
+        })
+    }
+
+    /// CR 606.3: whether `p`'s planeswalker `id` may activate another
+    /// loyalty ability this turn: one each turn, two with "twice each
+    /// turn" (`ActivateRule`, `Effect::LoyaltyTwice`), and one more for
+    /// each `Effect::LoyaltyAgain` (The Chain Veil).
+    pub(super) fn loyalty_room(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        ab: &crate::card::ActivatedAbility,
+    ) -> bool {
+        let used = self.loyalty_activated.iter().filter(|x| **x == id).count();
+        if used == 0 {
+            return true;
+        }
+        let twice = self.loyalty_twice.iter().any(|(q, f)| {
+            *q == p
+                && self
+                    .characteristics(id)
+                    .is_some_and(|c| f.matches(id, p, &c, Some(id), Some(p)))
+        }) || (self.player_static_sources > 0 && self.activate_rule(p, id, ab, true));
+        let again = self.loyalty_again.iter().filter(|x| **x == id).count();
+        used < usize::from(twice) + 1 + again
+    }
+
+    /// Whether a static ability lets `p` cast `def`'s card `id` as though
+    /// it had flash ("You may cast noncreature spells as though they had
+    /// flash", CR 702.8; a `SpellGrant` of the keyword).
+    #[cold]
+    #[inline(never)]
+    fn flash_granted(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> bool {
+        let grants = |a: &crate::card::AbilityId| match self.pool.ability(*a) {
+            AbilityDef::CostChange(cc)
+                if cc
+                    .grant
+                    .as_ref()
+                    .is_some_and(|g| g.keywords.contains(Keyword::Flash)) =>
+            {
+                Some(cc)
+            }
+            _ => None,
+        };
+        // Asked for each hand card of every priority listing: whether any
+        // permanent grants flash at all is kept for the `cversion` (the
+        // cost changers are battlefield objects and emblems).
+        let (key, any) = self.cache.3.get();
+        let any = if key == self.cversion.wrapping_add(1) {
+            any
+        } else {
+            let any = self.cost_changers().iter().any(|src| {
+                let o = &self.objects[*src];
+                self.pool
+                    .get(o.def)
+                    .ability_ids
+                    .iter()
+                    .any(|a| grants(a).is_some())
+            });
+            self.cache.3.set((self.cversion.wrapping_add(1), any));
+            any
+        };
+        any && self.cost_changers().into_iter().any(|src| {
+            let o = &self.objects[src];
+            self.pool
+                .get(o.def)
+                .ability_ids
+                .iter()
+                .any(|a| grants(a).is_some_and(|cc| self.cost_change_applies(cc, p, def, id, src)))
+        })
+    }
+
+    /// CR 702.185a: whether `p` may cast `id` for its warp cost now (its
+    /// timing, the cost's mana and life, CR 119.4, and its targets).
+    pub(super) fn warp_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        (sorcery_timing || self.has_flash(p, def, id))
+            && (def.warp_life == 0 || self.payable_cost_life(p) >= i32::from(def.warp_life))
+            && self.alt_payable(p, id, def, AltCast::Warp, sources, changers)
+            && self.targets_available(p, def.unkicked_cast_targets(), Some(id))
+    }
+
+    #[inline(never)]
+    pub(super) fn alt_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+        changers: &[ObjId],
+    ) -> bool {
+        let Some(alt) = &def.alt_cost else {
+            return false;
+        };
+        // CR 702.48a: cast with its offering, any time an instant could be.
+        // Qasali Ambusher: "... and as though it had flash" (CR 702.8a).
+        let instant_speed =
+            def.is_instant() || def.offering || alt.flash || self.has_flash(p, def, id);
+        if !(instant_speed || sorcery_timing)
+            || def.additional.sacrifice.is_some()
+            || def.additional_or.is_some()
+        {
+            return false;
+        }
+        if let Some(c) = alt.condition
+            && !self.condition_now(self.pool.condition(c), p, id)
+        {
+            return false;
+        }
+        if let Some(SacCost::Filter(f)) = &alt.cost.sacrifice
+            && self.sacrifice_candidates(p, f, id).len() < alt.count.max(1) as usize
+        {
+            return false;
+        }
+        // "exile a creature card from your graveyard".
+        if let Some(g) = &alt.cost.exile_cards
+            && self.exile_candidates(p, g, id).len() < g.n as usize
+        {
+            return false;
+        }
+        // "exile a blue card from your hand", "discard two cards".
+        if alt.cost.discard > 0
+            && self
+                .discard_candidates(p, alt.cost.discard_filter.as_ref(), id)
+                .len()
+                < alt.cost.discard as usize
+        {
+            return false;
+        }
+        // CR 119.4: life can be paid only if the life total is at least
+        // the amount.
+        if alt.cost.life > 0
+            && self.payable_cost_life(p) < i32::try_from(alt.cost.life).unwrap_or(i32::MAX)
+        {
+            return false;
+        }
+        // CR 601.2f: cost reductions (affinity) apply to an alternative
+        // cost too; the spell is its prototype face (CR 718.3b) or its
+        // cleave face (CR 702.148a), as `CastAlt` casts it.
+        let face = def
+            .prototype_face
+            .or(def.cleave_face)
+            .map_or(def, |f| self.pool.get(f));
+        if !self.alt_payable(p, id, face, AltCast::AltCost, sources, changers) {
+            return false;
+        }
+        // CR 702.148a: cleaved, the spell's targets are its cleave face's.
+        let def = def.cleave_face.map_or(def, |f| self.pool.get(f));
+        match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.targets_available(p, &m.targets, Some(id))),
+            None => self.spell_targets_available(p, def, id),
+        }
+    }
+
+    /// CR 702.188a: whether `p` may cast `id` for its web-slinging cost
+    /// now: whenever they could cast it, with a tapped creature to return.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn web_slinging_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+        sources: &Sources,
+    ) -> bool {
+        if def.web_slinging.is_none() {
+            return false;
+        }
+        if !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+            || def.additional.sacrifice.is_some()
+            || def.additional_or.is_some()
+            || self.web_slinging_returns(p).is_empty()
+        {
+            return false;
+        }
+        if !self.alt_payable(
+            p,
+            id,
+            def,
+            AltCast::WebSlinging,
+            sources,
+            &self.cost_changers(),
+        ) {
+            return false;
+        }
+        match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.targets_available(p, &m.targets, Some(id))),
+            None => self.targets_available(p, def.unkicked_cast_targets(), Some(id)),
+        }
+    }
+
+    /// CR 702.190a: whether `p` may cast `id` for its sneak cost now: any
+    /// time they could cast an instant during their declare blockers step,
+    /// with an unblocked attacker to return.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn sneak_castable(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sources: &Sources,
+    ) -> bool {
+        // Its own sneak, or one a permanent gives it (Ninja Teen).
+        if def.sneak.is_none() && !(self.card_grants_live() && self.granted_sneak(id).is_some()) {
+            return false;
+        }
+        if self.step != crate::turn::Step::DeclareBlockers
+            || p != self.active_player
+            || def.additional.sacrifice.is_some()
+            || def.additional_or.is_some()
+            || self.unblocked_attackers(p).is_empty()
+        {
+            return false;
+        }
+        if !self.alt_payable(p, id, def, AltCast::Sneak, sources, &self.cost_changers()) {
+            return false;
+        }
+        match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.targets_available(p, &m.targets, Some(id))),
+            None => self.spell_targets_available(p, def, id),
+        }
+    }
+
+    /// Mayhem: a card its owner discarded this turn, in their graveyard,
+    /// castable for its mayhem cost; timing rules still apply. A land
+    /// isn't cast.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn mayhem_castable(&self, p: PlayerId, card: ObjId, sorcery_timing: bool) -> bool {
+        let def = self.pool.get(self.objects[card].def);
+        if def.mayhem.is_none() {
+            return false;
+        }
+        if def.is_land() || !self.mayhem_discarded.contains(&card) {
+            return false;
+        }
+        let instant = def.is_instant() || self.has_flash(p, def, card);
+        if !(instant || sorcery_timing) {
+            return false;
+        }
+        let sources = self.mana_sources(p);
+        if !self.alt_payable(
+            p,
+            card,
+            def,
+            AltCast::Mayhem,
+            &sources,
+            &self.cost_changers(),
+        ) {
+            return false;
+        }
+        match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.targets_available(p, &m.targets, Some(card))),
+            None => self.spell_targets_available(p, def, card),
+        }
+    }
+
+    /// CR 702.138a: a card with escape in the graveyard, castable for its
+    /// escape cost with enough other cards to exile.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn escape_castable(&self, p: PlayerId, card: ObjId, sorcery_timing: bool) -> bool {
+        let def = self.pool.get(self.objects[card].def);
+        let Some(&(_, n, types)) = def.escape.as_deref() else {
+            return false;
+        };
+        let instant = def.is_instant() || self.has_flash(p, def, card);
+        if !(instant || sorcery_timing) {
+            return false;
+        }
+        // "Exile any number of other cards from your graveyard with four
+        // or more card types among them" (Nethergoyf): the types among the
+        // others, else enough other cards.
+        let enough = if types > 0 {
+            self.graveyard_types_except(p, card).len() >= u32::from(types)
+        } else {
+            self.player(p).graveyard.len() > n as usize
+        };
+        if !enough {
+            return false;
+        }
+        let sources = self.mana_sources(p);
+        if !self.alt_payable(
+            p,
+            card,
+            def,
+            AltCast::Escape,
+            &sources,
+            &self.cost_changers(),
+        ) {
+            return false;
+        }
+        match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.targets_available(p, &m.targets, Some(card))),
+            None => self.spell_targets_available(p, def, card),
+        }
+    }
+
+    /// Whether `card` (exiled) could be cast `alt`'s way now: a nonland
+    /// card with targets for some mode, whose cost (if any) is payable.
+    pub(super) fn exile_castable(&self, p: PlayerId, card: ObjId, alt: AltCast) -> bool {
+        self.exile_castable_as(p, card, alt, self.objects[card].def)
+    }
+
+    /// `exile_castable`, the spell having the characteristics of `face`
+    /// (CR 712.11c: only the face to be cast is evaluated).
+    pub(in crate::engine) fn exile_castable_as(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+        alt: AltCast,
+        face: crate::card::CardRef,
+    ) -> bool {
+        let def = self.pool.get(face);
+        // "Each player can't cast more than one spell each turn." (CR
+        // 101.2): an effect's permission doesn't override it.
+        if def.is_land()
+            || self.cast_forbidden(p)
+            || self.play_from_banned(card, p)
+            || self.graveyard_only_elsewhere(def, card)
+        {
+            return false;
+        }
+        // "Players can't cast noncreature spells from graveyards or
+        // exile." (Soulless Jailer), "... from anywhere other than their
+        // hands": an effect's cast (cascade, discover) is still a cast
+        // from that zone, judged as the face being cast (CR 101.2).
+        if self.cast_from_banned_as(card, face) || self.cast_from_hand_only(card, p) {
+            return false;
+        }
+        // "Spells with the chosen name can't be cast." (Meddling Mage),
+        // "Your opponents can't cast ...": an effect that lets a card be
+        // cast doesn't override a "can't" (CR 101.2).
+        if (self.player_static_sources > 0
+            || !self.name_rules.is_empty()
+            || !self.cast_bans.is_empty())
+            && (self.name_cant_be_cast(face, p) || self.spell_cant_be_cast(face, p))
+        {
+            return false;
+        }
+        let targets_ok = match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.mode_targets_available(p, m, Some(card))),
+            None => self.spell_targets_available(p, def, card),
+        };
+        if !targets_ok {
+            return false;
+        }
+        // A cost the card doesn't have can't be paid (CR 118.6).
+        let has_cost = match alt {
+            AltCast::Madness => {
+                def.madness.is_some()
+                    || self
+                        .exile_casts
+                        .as_ref()
+                        .is_some_and(|e| e.madness_granted.contains(&card))
+            }
+            AltCast::Miracle => {
+                def.miracle.is_some()
+                    || self.card_grants_live() && self.granted_miracle(card).is_some()
+            }
+            // A card foretold by a grant keeps its foretell cost (Dream
+            // Devourer).
+            AltCast::Foretell => {
+                def.foretell.is_some() || self.objects[card].alt == AltCast::Foretold
+            }
+            // "by paying an amount of {E} equal to its mana value" (CR
+            // 107.14: no more energy than the player has).
+            AltCast::PayEnergy => self.player(p).energy >= def.mana_cost.mana_value(),
+            _ => true,
+        };
+        // CR 601.2f-h: what payment charges, without paying its mana cost
+        // too: its additional costs (Improvised Club's sacrifice) and cost
+        // increases, and a spree or tiered spell's mode (Shifting Grift off
+        // Sram's Expertise, CR 702.172a, 702.183a).
+        has_cost
+            && self.alt_payable(
+                p,
+                card,
+                def,
+                alt,
+                &self.mana_sources(p),
+                &self.cost_changers(),
+            )
+    }
+
+    /// CR 602.5b: an ability's own restrictions on when it may be
+    /// activated ("Activate only during your upkeep", "Activate only if you
+    /// control an enchantment"), judged for the activating player.
+    pub(in crate::engine) fn activation_allowed(
+        &self,
+        ab: &crate::card::ActivatedAbility,
+        ability: AbilityId,
+        p: PlayerId,
+        source: ObjId,
+    ) -> bool {
+        ab.conditions
+            .iter()
+            .all(|c| self.condition_now(c, p, source))
+            && !(ab.once_ever && self.activated_ever.contains(&(source, ability)))
+            // Pithing Needle (CR 201.3, 605.1a); Grand Abolisher (CR
+            // 101.2).
+            && !(self.player_static_sources > 0
+                && (self.name_cant_activate(source, ab.is_mana_ability())
+                    || self.activation_silenced(p, source, ab.is_mana_ability(), ab.is_loyalty())))
+            // "... or activate planeswalkers' loyalty abilities this turn"
+            // (Revel in Silence).
+            && !(ab.is_loyalty()
+                && !self.player_rules.is_empty()
+                && self.player_rule(p, crate::card::PlayerRuleKind::CantCastOrLoyalty))
+    }
+
+    /// Whether an ability with this keyword may be activated now (CR
+    /// 702.142a boast: only if the creature attacked this turn, once each
+    /// turn; CR 702.177a exhaust, 702.193a power-up: only once).
+    pub(super) fn keyword_allows(&self, k: ActivatedKeyword, id: ObjId, a: AbilityId) -> bool {
+        if k == ActivatedKeyword::PowerUp && (self.no_powerup_turn || self.pool.powerup_again) {
+            // Kang the Conqueror's extra turn; Wonder Man, Hollywood
+            // Hero: "Each power-up ability of permanents you control can
+            // be activated an additional time."
+            if self.no_powerup_turn {
+                return false;
+            }
+            let used = self
+                .activated_ever
+                .iter()
+                .filter(|e| **e == (id, a))
+                .count();
+            let p = self.objects[id].controller;
+            let more = self
+                .battlefield
+                .iter()
+                .filter(|s| self.objects[**s].controller == p)
+                .filter_map(|s| self.characteristics(*s))
+                .map(|c| {
+                    c.abilities
+                        .iter()
+                        .filter(|x| matches!(self.pool.ability(**x), AbilityDef::PowerUpAgain))
+                        .count()
+                })
+                .sum::<usize>();
+            return used < 1 + more;
+        }
+        if k.once_ever() {
+            !self.activated_ever.contains(&(id, a)) || self.exhaust_again(k, id)
+        } else if self.player_static_sources > 0
+            && k == ActivatedKeyword::Boast
+            && let AbilityDef::Activated(ab) = self.pool.ability(a)
+            && self.activate_rule(self.objects[id].controller, id, ab, true)
+        {
+            // "Creatures you control can boast twice during each of your
+            // turns rather than once." (Birgi, God of Storytelling).
+            self.attackers_this_turn.contains(&id)
+                && self
+                    .activated_once
+                    .iter()
+                    .filter(|e| **e == (id, a))
+                    .count()
+                    < 2
+        } else {
+            self.attackers_this_turn.contains(&id) && !self.activated_once.contains(&(id, a))
+        }
+    }
+
+    /// Elvish Refueler: "During your turn, as long as you haven't activated
+    /// an exhaust ability this turn, you may activate exhaust abilities as
+    /// though they haven't been activated." For the exhaust ability of
+    /// `id`, whose controller has such a permanent.
+    fn exhaust_again(&self, k: ActivatedKeyword, id: ObjId) -> bool {
+        if k != ActivatedKeyword::Exhaust || !self.pool.exhaust_again {
+            return false;
+        }
+        let p = self.objects[id].controller;
+        self.active_player == p
+            && self.tallied(crate::card::TurnEvent::ExhaustActivated, p) == 0
+            && self.battlefield.iter().any(|s| {
+                self.objects[*s].controller == p
+                    && self.characteristics(*s).is_some_and(|c| {
+                        c.abilities
+                            .iter()
+                            .any(|x| matches!(self.pool.ability(*x), AbilityDef::ExhaustAgain))
+                    })
+            })
+    }
+}

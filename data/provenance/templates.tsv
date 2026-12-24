@@ -1,0 +1,246 @@
+# The author's sentence rules by id (`template-authored.tsv`). Generated;
+# do not edit.
+id	pattern
+r:0076da0f	^[Cc]reate an? ((?:\d+/\d+) (?:colorless|(?:white|blue|black|red|green)(?: and (?:white|blue|black|red|green))?) (?:[A-Z][a-z]+ )+(?:artifact )?creature) token((?: with [a-z ,]+?)?) for each (.+)$
+r:00f3b15e	^Search your library for (a|an|one|two|three|four|five|up to \S+|any number of) ([A-Za-z][A-Za-z -]*?)? ?cards?, exile (?:it|them), then shuffle$
+r:02a7f8ca	^[Tt]he Ring tempts you$
+r:033f652c	^Shuffle ~ into its owner's library$
+r:03bf8c8b	^Put (.+?) on (top|the bottom) of its owner's library$
+r:045823e7	^(.+) gets? (a|\w+) poison counters?$
+r:04634474	^Gain control of (.+?)( until end of turn)?$
+r:0478200c	^[Bb]light (\d+)$
+r:04b753c9	^[Pp]ut that many \+1/\+1 counters on (it|this creature|~)$
+r:05bb6515	^[Ii]ncubate (\d+)$
+r:05c5c7cd	^[Yy]ou may cast target (instant or sorcery|instant|sorcery) card( with mana value \d+ or less)? from your graveyard without paying its mana cost(\x{2})?$
+r:084bbb30	^[Pp]ut X ([+-]\d/[+-]\d|indestructible|double strike|petrification|first strike|incarnation|enlightened|possession|incubation|deathtouch|collection|bloodstain|fellowship|filibuster|foreshadow|palliation|phylactery|invitation|corruption|depletion|arrowhead|vigilance|ingenuity|conqueror|promotion|bloodline|hoofprint|ghostform|awakening|hatchling|mannequin|influence|isolation|knowledge|rejection|currency|finality|lifelink|hexproof|divinity|devotion|landmark|invasion|impostor|velocity|pressure|training|phyresis|judgment|javelin|healing|crystal|trample|storage|carrion|revival|decayed|feather|exalted|bribery|harmony|eyeball|suspect|charge|shield|mining|scream|credit|unlock|supply|flying|menace|memory|growth|skewer|chorus|blight|muster|bounty|ritual|corpse|plague|burden|silver|spore|quest|level|polyp|brick|sleep|flood|glyph|reach|verse|blood|slime|stash|blaze|point|dream|dread|peace|haste|unity|acorn|study|tower|night|ember|croak|valor|theft|stun|time|tide|fade|lore|page|loot|film|wish|plan|soul|void|omen|luck|hour|hone|fire|fate|nest|coin|bait|bore|hope|gold|task|doom|book|prey|oil|age|ice|net|aim|rev|gem|egg|eon|ki) counters on (.+?), where X is (.+)$
+r:0912145e	^Return (.+? from your graveyard) to the battlefield( tapped)? with (a|an|two|three) (additional )?(\S+(?: strike)?) counters? on it$
+r:099e7c9d	^(?:[Yy]ou )?[Gg]et ((?:\{E\})+)$
+r:0a260eac	^Pay ((?:\{E\})+)$
+r:0a6a6988	^Add (\{[WUBRGC]\}) for each (.+)$
+r:0b306e54	^(.+?) (draws?|mills?) (\S+) cards?$
+r:0d2880df	^Pay ((?:\{[0-9WUBRGCX]+\})+|\d+ life)$
+r:0fc756de	^[Rr]eturn the exiled card to its owner's hand$
+r:132d486d	^(Target player|Target opponent|Each player|Each opponent) shuffles their library$
+r:14064066	^After this (main )?phase, there is an additional combat phase( followed by an additional main phase)?$
+r:1558ceb2	^([Tt]arget player|[Ii]ts controller|[Tt]hat player|[Ee]ach player|[Ee]ach opponent) (searches|may search) their library for (?:a|an) ([A-Za-z][A-Za-z -]*?) card, (?:put|puts) it (onto the battlefield tapped|onto the battlefield|into their hand), then (?:shuffle|shuffles)$
+r:15d3360f	^Scry (\d+)$
+r:16b08b4f	^If (that creature|that creature or planeswalker|it) would die this turn, exile it instead$
+r:1807b7b9	^Mill (\S+) cards?$
+r:190e1bc2	^If (it|that creature) would leave the battlefield, exile it instead of putting it anywhere else$
+r:1abfa5df	^[Ee]xile (an?|two|three|four) (?:([a-z]+) )?cards? from your graveyard$
+r:1c0129d4	^Add ((?:\{[WUBRGC]\}, )+)or (\{[WUBRGC]\})$
+r:1cc4b608	^[Pp]ut (\w+) cards from your hand on top of your library in any order$
+r:1fc4284d	^Each player shuffles their hand and graveyard into their library$
+r:2025caff	^(Target player|Target opponent) takes an extra turn after this one$
+r:20509833	^[Cc]opy (target .+ (?:spell|ability)(?: you control)?(?: from an? \w+ source)?|that spell|it|this spell)( twice| X times)?$
+r:20ce55fd	^[Rr]eturn the exiled card to the battlefield under its owner's control$
+r:2228819b	^[Yy]ou gain life equal to (?:that creature's|its) (toughness|power)$
+r:226cb7ce	^(.+?) gets? ([+-])X/([+-])(X|0)(?: and gains? ([a-z ,]+?))?(?: until end of turn)?(?:, where X is (.+))?$
+r:24a131e4	^Add one mana of any color in your commander's color identity$
+r:2523eddb	^(It|it|This creature|~) explores, then it explores again$
+r:269de3bd	^The next time an? (white |blue |black |red |green )?source of your choice would deal damage( to you)? this turn, prevent that damage$
+r:2bb70b08	^Target player shuffles up to (\w+) target cards from their graveyard into their library$
+r:2c389faf	^Draw cards equal to the number of (.+)$
+r:2c5d42e3	^(.+?) discards? (\S+) cards? at random$
+r:2c6d539c	^Add two mana in any combination of colors$
+r:2d4f253b	^Untap all creatures (you control )?that attacked this turn$
+r:2e576fa8	^[Cc]reatures you control have base power and toughness X/X until end of turn$
+r:2e6b8c07	^Add ((?:\{[WUBRGC]\})+)$
+r:3145bc68	^Manifest the top card of your library$
+r:3199b441	^[Dd]ouble (.+?)'s power( and toughness)? until end of turn$
+r:31ced715	^[Pp]ut its counters on (.+)$
+r:35c5381d	^Discard all the cards in your hand, then draw that many cards$
+r:35d84425	^(.+?) loses? all abilities$
+r:3a3f1186	^[Yy]ou gain life equal to its (power|toughness)$
+r:3b5e8d02	^Switch (.+)'s power and toughness until end of turn$
+r:3c29a388	^[Rr]eturn this card from your graveyard to (your hand|the battlefield|the battlefield tapped)$
+r:409d394f	^[Dd]efending player loses (\S+) life$
+r:41281083	^[Ss]uspect (.+)$
+r:42656ac0	^(It|This creature|~) connives$
+r:43b54b23	^(.+?) loses ([a-z ,]+?)(?: until end of turn)?$
+r:442139f5	^[Cc]reate X ((?:\d+/\d+) (?:colorless|(?:white|blue|black|red|green)(?: and (?:white|blue|black|red|green))?) (?:[A-Z][a-z]+ )+(?:artifact )?creature) tokens((?: with [a-z ,]+?)?), where X is the number of (.+)$
+r:4444a280	^[Ee]xchange life totals with target opponent$
+r:445fd308	^[Ee]ach player discards their hand, then draws (\S+) cards?$
+r:44c5e91d	^[Cc]lash with an opponent$
+r:44c916fd	^(?:This Vehicle|this Vehicle|~) becomes an artifact creature until end of turn$
+r:48c4178e	^(?:you may )?[Ff]lip (this creature|it|~)$
+r:4987cb92	^Return all (creature|artifact|enchantment|land|permanent) cards from your graveyard to the battlefield$
+r:49b22161	^Adapt (\d+)$
+r:4ac8ba19	^(?:[Tt]his creature|~) has base power and toughness (\d+)/(\d+) until end of turn and (?:gains ([a-z ]+) until end of turn|(can't be blocked) this turn)$
+r:4bdfe474	^If a creature dealt damage this way would die this turn, exile it instead$
+r:4e2fd699	^Each (other )?creature you control that's an? ([A-Z][a-z]+) or an? ([A-Z][a-z]+) gets? ([+-]\d+/[+-]\d+) until end of turn$
+r:4edd27ec	^Sacrifice (.+)$
+r:4fd000a3	^[Yy]ou mill that many cards$
+r:51fdbeb3	^Prevent the next (\d+) damage that would be dealt to (.+?) this turn$
+r:5208cdc7	^(.+?) (gains?|loses?) (\S+) life and (.+?) (gains?|loses?) (\S+) life$
+r:524d2482	^[Dd]ouble the number of ([+-]\d+/[+-]\d+|\w+) counters on (.+)$
+r:54b21362	^(Target player|Each player) shuffles their graveyard into their library$
+r:569ba07b	^Untap (them|those creatures)$
+r:577a3fdb	^Damage can't be prevented this turn$
+r:5926046e	^Investigate$
+r:5aba6471	^[Yy]ou take the initiative$
+r:5b7e82d2	^[Cc]reate (\S+) (?:0/1 colorless Eldrazi (Spawn)|1/1 colorless Eldrazi (Scion)) creature tokens? with "Sacrifice this token: Add \{C\}\."$
+r:5ba664de	^[Tt]ransform (an?|any number of) (.+? you control)$
+r:5bc05905	^(?:~|this|It|it|This creature|This artifact|This enchantment|This permanent|This land) deals (\S+) damage to (.+?)(?: and (.+))?$
+r:5d9e76b3	^(.+?) sacrifices? (a|an|one|two|three|four|five) (.+?) of their choice$
+r:5f8ab9d9	^[Ee]xile (.+), then return those cards to the battlefield under (your|their owner's|their owners') control$
+r:6056eab0	^[Yy]ou become the monarch$
+r:60729032	^Discard your hand$
+r:624c9757	^[Rr]eturn (?:it|him|her|this card from your graveyard) to the battlefield( tapped and)? transformed( under your control| under (?:its|his|her) owner's control)?$
+r:638062c5	^[Ee]xchange control of two target (nonland )?permanents that share a card type$
+r:6811f3e9	^Gain (\S+) life$
+r:6918604d	^[Yy]ou may return an? ([a-z]+) card from your graveyard to your hand$
+r:6a07ca5e	^Prevent all (combat )?damage that would be dealt(?: to (.+?))? this turn$
+r:6a72cd96	^[Cc]reate an? (tapped |tapped and attacking )?token that's a copy of ([^,]+?)(?:, except (.+))?$
+r:6be25f10	^[Tt]hat player draws an additional card$
+r:6c869fe0	^Regenerate (.+)$
+r:6f6de7f3	^[Ee]xchange control of (.+?) and (target .+)$
+r:7136c218	^[Pp]ut an? ((?:[a-z]+|[A-Z][a-z]+)(?:, (?:[a-z]+|[A-Z][a-z]+))*,? (?:or (?:[a-z]+|[A-Z][a-z]+))?|[a-z]+|[A-Z][a-z]+) card from among (them|the milled cards) onto the battlefield$
+r:72746a52	^[Dd]ouble the number of each kind of counter on (.+)$
+r:73365a09	^Distribute (\S+) ([+-]1/[+-]1) counters among (.+)$
+r:778d2a21	^(?:It|it|This creature|this creature|~) endures (\d+)$
+r:7822cc47	^(?:~|this|It|it|This creature) deals X damage to (.+?), where X is ((?:\S+ plus )?the number of .+)$
+r:791383be	^Add X mana of any one color, where X is the amount of life you gained this turn$
+r:7a51b67c	^[Ss]earch your library for (a|an|up to that many|up to \S+) ([A-Za-z][A-Za-z -]*?|[a-z]+, [a-z]+, and/or [a-z]+)? ?cards?( with [^,]+)?(?:, where X is ([^,]+))?, (reveal (?:it|them|that card|those cards), )?(?:put (it|them|that card|those cards|one) (into your hand or graveyard|into your hand|into your graveyard|onto the battlefield tapped and the other into your hand|onto the battlefield tapped|onto the battlefield), then shuffle|then shuffle and put that card on top)$
+r:7adbdad1	^Add (\{[WUBRG]\}\{[WUBRG]\}), (\{[WUBRG]\}\{[WUBRG]\}), or (\{[WUBRG]\}\{[WUBRG]\})$
+r:7ae2e36b	^Remove up to (\w+) counters from (.+)$
+r:7b728967	^[Vv]enture into the dungeon$
+r:7c430979	^([Cc]reate|[Yy]ou may create) ((?:[A-Z][^,]*?)(?:, [A-Za-z ]+?)?, a legendary \d+/\d+ (?:colorless|(?:white|blue|black|red|green)(?: and (?:white|blue|black|red|green))?) (?:[A-Z][a-z]+ )+(?:artifact )?creature) token((?: with [a-z ,]+)?)$
+r:7cae29a1	^(.+?) gets? ([+-]\d+/[+-]\d+)(?: and gains? ([a-z ,]+?))?(?: until end of turn)?$
+r:7cda0441	^Return (.+?) to (?:its owner's|your|their owners') hands?$
+r:7d2c16e7	^Draw (\S+) cards?$
+r:7d2ebcd7	^[Yy]ou gain (\d+) life and get ((?:\{E\})+)$
+r:8012c187	^(.+?) blocks (?:this creature|~|it) this turn if able$
+r:8204584e	^[Pp]ut an? loyalty counter on (.+)$
+r:82b59cfe	^[Dd]ouble your life total$
+r:85a8e105	^(.+?) reveals (?:their|his or her) hand$
+r:867da585	^Add one mana of any color$
+r:8784f063	^Exile ~, then return it to the battlefield$
+r:8de088fe	^[Ss]earch your library and/or graveyard for an? ((?:[A-Z][a-z]+ |non[a-z]+ |artifact |creature |enchantment |land |instant |sorcery |planeswalker |legendary |basic |permanent )+)card( with (?:mana value \d+ or (?:less|greater)|power \d+ or (?:less|greater)|toughness \d+ or (?:less|greater)|no abilities))?(, reveal it, and put it into your hand| and put it onto the battlefield)\x{2}$
+r:8e7f2214	^(.+?) gains? ([a-z ,]+?)(?: until end of turn)?$
+r:8fa965f6	^Destroy (.+)$
+r:8fee5ce4	^[Dd]raw cards equal to its (power|toughness)$
+r:8ffed971	^[Ss]acrifice (?:this (?:creature|enchantment|artifact)|it|~) unless you discard (a|two|three) cards?$
+r:9219595b	^Exile (.+)$
+r:921e5258	^[Tt]ransform (this creature|this artifact|this permanent|this enchantment|this land|this Equipment|this Vehicle|it|~)$
+r:92d77bfa	^Add (\{[WUBRGC]\}) or (\{[WUBRGC]\})$
+r:944e199d	^[Dd]iscover (\d+)$
+r:94b6ec85	^[Yy]ou may cast an? (?:(noncreature|creature|artifact|instant|sorcery|instant or sorcery|enchantment|permanent) )?spell(?: with mana value (\d+|X) or less)? from your hand without paying its mana cost$
+r:968cdbb4	^Prevent all (combat )?damage that would be dealt by (target .+?) this turn$
+r:9779daba	^[Rr]emove (.+) from combat$
+r:9819b2d8	^(?:[Yy]ou )?[Ff]orage$
+r:98a33a37	^Proliferate$
+r:9ba85b14	^Return two target (creature|[A-Z][a-z]+) cards that share a creature type from your graveyard to your hand$
+r:9c3a672f	^Each player reveals the top card of their library$
+r:9f86b0dd	^Put target ([a-z]+) card from (a|an opponent's) graveyard onto the battlefield under your control( tapped)?$
+r:9fd2c366	^[Cc]ollect evidence (\d+)$
+r:9ff3bd86	^For each (.+?), (?:you )?create an? ((?:\d+/\d+) (?:colorless|(?:white|blue|black|red|green)(?: and (?:white|blue|black|red|green))?) (?:[A-Z][a-z]+ )+(?:artifact )?creature) token((?: with [a-z ,]+)?)$
+r:a0a26666	^(?:~|this Aura|This Aura|this creature|This creature|this enchantment|This enchantment) deals (\S+) damage to that creature's controller$
+r:a32c0a29	^[Ee]nd the turn$
+r:a3be1f97	^[Ee]arthbend (\d+)$
+r:a4bbedcf	^[Dd]iscard (any number of|up to \w+) cards, then draw that many cards( plus one)?$
+r:a4fbdd2c	^Put an? (.+) card from your hand onto the battlefield( tapped)?$
+r:a5b24222	^[Cc]reate (\S+) tapped ((?:\d+/\d+) (?:colorless|(?:white|blue|black|red|green)(?: and (?:white|blue|black|red|green))?) (?:[A-Z][a-z]+ )+(?:artifact )?creature) tokens?((?: with [a-z ,]+)?)$
+r:a5c33927	^[Dd]ouble (.+?)'s life total$
+r:a6d8e419	^[Yy]ou gain life equal to the sacrificed (creature|artifact)'s (power|toughness|mana value)$
+r:a7670076	^[Ss]acrifice an? (creature|artifact|land|permanent) other than this (?:creature|artifact|enchantment)$
+r:a8066de1	^Return an? ([a-z ]+? you control) to its owner's hand$
+r:a81e05b0	^Counter (target .+?)(?: unless its controller pays ((?:\{[0-9XWUBRGC]+\})+))?$
+r:a8acbf26	^You and permanents you control gain ([a-z ,]+?) until end of turn$
+r:a9a6fb15	^[Tt]arget player draws (\S+) cards?, then discards (\S+) cards?$
+r:ab659c06	^(.+?) must be blocked this turn if able$
+r:abeef03a	^[Yy]ou and target opponent each draw (\S+) cards?$
+r:acc4bcd7	^(?:[Tt]his (?:land|creature|artifact|permanent)|~) doesn't untap during your next untap step$
+r:adae168e	^[Yy]ou gain that much life$
+r:adb49bcb	^For each (.+?), create an? (Treasure|Food|Clue|Blood|Map|Powerstone|Lander) token$
+r:ae47418f	^(.+?) gets? ([+-]\d+/[+-]\d+) until end of turn for each (.+)$
+r:af14d866	^Amass (\w+) (\w+)$
+r:af1d19fb	^Put (a card an opponent owns from exile into that player's graveyard|(\w+) cards your opponents own from exile into their owners' graveyards)$
+r:b161ad16	^[Cc]reate (\S+) ((?:\d+/\d+) (?:colorless|(?:white|blue|black|red|green)(?: and (?:white|blue|black|red|green))?) (?:[A-Z][a-z]+ )+(?:artifact )?creature) tokens?((?: with [a-z ,]+)?)$
+r:b240620d	^[Ii]f you both own and control (?:this creature|this land|~) and a creature named (.+?), exile them, then meld them into (.+)$
+r:b5231ce8	^[Yy]ou gain life equal to the life lost this way$
+r:b6c2040f	^[Ee]arthbend X, where X is the number of (.+)$
+r:b7232f82	^(?:[Ii]t|[Tt]his creature|~) becomes prepared$
+r:ba11bc4e	^(.+?) (?:doesn't untap during its controller's untap step|don't untap during their controllers' untap steps)$
+r:bac2821a	^[Yy]ou draw (\S+) cards? and you lose (\S+) life$
+r:baf5ef98	^Reveal any number of (white|blue|black|red|green|[A-Z][a-z]+) cards in your hand$
+r:bbf6f571	^Remove all counters from (.+)$
+r:be470b40	^Exile (.+) until (?:this (?:creature|enchantment|artifact|permanent|Aura|land|Vehicle|Equipment)|~) leaves the battlefield$
+r:bf05cd1b	^Attach (it|this Equipment) to (.+)$
+r:bfbc1fa9	^[Yy]ou gain (\S+) life and draw (\S+) cards?$
+r:c078f195	^[Bb]olster (\d+)$
+r:c088fe5a	^Add X mana of any one color, where X is the number of (.+)$
+r:c0a26c60	^Players can't gain life this turn$
+r:c0b1da90	^Add X mana of any one color, where X is (?:this creature|~)'s power$
+r:c3eebc2a	^(.+?) can't (block|attack|be blocked|attack or block) this turn$
+r:c534ad37	^[Ll]ook at (target opponent|target player)'s hand$
+r:c53619b4	^Remove (\S+) ([+-]\d/[+-]\d|indestructible|double strike|petrification|first strike|incarnation|enlightened|possession|incubation|deathtouch|collection|bloodstain|fellowship|filibuster|foreshadow|palliation|phylactery|invitation|corruption|depletion|arrowhead|vigilance|ingenuity|conqueror|promotion|bloodline|hoofprint|ghostform|awakening|hatchling|mannequin|influence|isolation|knowledge|rejection|currency|finality|lifelink|hexproof|divinity|devotion|landmark|invasion|impostor|velocity|pressure|training|phyresis|judgment|javelin|healing|crystal|trample|storage|carrion|revival|decayed|feather|exalted|bribery|harmony|eyeball|suspect|charge|shield|mining|scream|credit|unlock|supply|flying|menace|memory|growth|skewer|chorus|blight|muster|bounty|ritual|corpse|plague|burden|silver|spore|quest|level|polyp|brick|sleep|flood|glyph|reach|verse|blood|slime|stash|blaze|point|dream|dread|peace|haste|unity|acorn|study|tower|night|ember|croak|valor|theft|stun|time|tide|fade|lore|page|loot|film|wish|plan|soul|void|omen|luck|hour|hone|fire|fate|nest|coin|bait|bore|hope|gold|task|doom|book|prey|oil|age|ice|net|aim|rev|gem|egg|eon|ki) counters? from (.+)$
+r:c5ac591e	^(.+?) deals damage to itself equal to its power$
+r:c5c5d466	^[Cc]reate (\S+) (tapped )?(Treasure|Food|Clue|Blood|Map|Powerstone|Mutagen|Lander) tokens?$
+r:c6bc913f	^(Tap|Untap) (.+)$
+r:c8a6db8b	^[Ee]mpower Jace (\w+)$
+r:ca549e9b	^(?:~|this|It|it) deals damage to (.+?) equal to the number of (.+)$
+r:ca9c4ffa	^(.+) doesn't untap during its controller's next untap step$
+r:cadd83b5	^[Ee]xchange control of two target (creature|artifact|enchantment|land|permanent)s$
+r:cb193b6a	^(?:~|this|This creature|This artifact|This enchantment|This permanent) deals (\S+) damage divided as you choose among (.+)$
+r:cbd5c8df	^Return (\w+) cards at random from your graveyard to your hand$
+r:cbd86728	^(.+?) (becomes? that type|gains? protection from the chosen color) until end of turn$
+r:cbe9f3d5	^(.+) connives$
+r:cc414b0a	^(.+?) discards? (\S+) cards?$
+r:cd4f0c0d	^[Pp]ut (target .+? card from a graveyard) onto the battlefield( tapped)? under your control$
+r:ce86f9f7	^Monstrosity (\d+|X)$
+r:cf5b2584	^[Cc]reate an? (Treasure|Food|Clue|Blood|Map|Powerstone|Lander) token for each (.+)$
+r:d0e87e8e	^[Dd]ouble the power( and toughness)? of (.+) until end of turn$
+r:d332ab6e	^Add (two|three|four) mana of any one color$
+r:d37e4438	^(.+?) gains? life equal to the number of (.+)$
+r:d3f8d262	^[Dd]iscard an? card at random$
+r:d3ff2c36	^[Yy]ou gain (\S+) life for each (.+)$
+r:d557b065	^(Target player|That player|that player|Target opponent|Each player|Each opponent) exiles (a|two|three|four) cards? from their graveyard$
+r:d56a6ce7	^Draw cards equal to (.+)$
+r:d571e0d2	^Have (.+?) gain ([a-z ,]+?) until end of turn$
+r:d5cd7d8b	^[Cc]reate an X/X ((?:colorless|(?:white|blue|black|red|green)(?: and (?:white|blue|black|red|green))?) (?:[A-Z][a-z]+ )+(?:artifact )?creature) token((?: with [a-z ,]+)?)(?:, where X is (the number of .+|the greatest power among creatures you control))?$
+r:d6ebeb3d	^[Cc]reate an? (Cursed|Monster|Royal|Sorcerer|Virtuous|Wicked|Young Hero) Role token attached to (.+)$
+r:da20c73a	^[Ff]lip a coin$
+r:dac6d424	^[Ll]ook at the top card of (target player|target opponent)'s library$
+r:db20b3ef	^[Cc]reate (\S+) (tapped |tapped and attacking )?tokens that are copies of ([^,]+?)(?:, except (.+))?$
+r:dbc76f43	^(.+?) (becomes?|gains? protection from) the (color|basic land type|creature type) of your choice until end of turn$
+r:dbc9463d	^They gain haste until end of turn$
+r:dd2d3268	^(It|This creature|~) explores$
+r:df05180c	^[Rr]eturn an? ((?:[a-z]+|[A-Z][a-z]+)(?: or (?:[a-z]+|[A-Z][a-z]+))?) card from your graveyard to the battlefield( tapped)?$
+r:dfcf382e	^Return (.+? from your graveyard) to the battlefield( tapped)? with a finality counter on it$
+r:e0257c14	^(Target creature) blocks this turn if able$
+r:e028f165	^([Tt]arget player|[Tt]arget opponent) reveals (\w+) cards from their hand(?:, where X is ([^\x{2}]+))?(?: and you choose one of them|\x{2}You choose (one|two) of (?:them|those cards))\x{2}That player discards (that card|those cards)$
+r:e097c27c	^(Target creature|Target creature an opponent controls) attacks this turn if able$
+r:e2b5cfa9	^Learn$
+r:e2f91922	^[Tt]ap (.+?),? and (it|that creature) doesn't untap during its controller's next untap step$
+r:e3a431b0	^[Yy]ou may cast (target [^,]+? card from your graveyard) this turn$
+r:e4313d21	^(Target opponent|Target player) gains control of (.+)$
+r:e45fd660	^[Ss]upport (\d+)$
+r:e4f28178	^Discard (\S+) cards?$
+r:e53ba152	^(Its controller|Each player|Each opponent) creates (\S+) (Treasure|Food|Clue|Blood|Map|Powerstone|Lander) tokens?$
+r:e570c5b2	^[Rr]ecruit$
+r:e58482b0	^[Aa]irbend (.+)$
+r:e5bc8cb0	^[Ee]xile an? ([a-z]+) you control( other than this (?:creature|artifact|enchantment|permanent))?$
+r:e5e15417	^Detain (.+)$
+r:e65358a7	^[Rr]eturn this card from your graveyard to the battlefield( tapped)? with a finality counter on it$
+r:e93220f8	^(.+?) fights (.+)$
+r:eb0eb2a5	^Put (\S+) ([+-]\d/[+-]\d|indestructible|double strike|petrification|first strike|incarnation|enlightened|possession|incubation|deathtouch|collection|bloodstain|fellowship|filibuster|foreshadow|palliation|phylactery|invitation|corruption|depletion|arrowhead|vigilance|ingenuity|conqueror|promotion|bloodline|hoofprint|ghostform|awakening|hatchling|mannequin|influence|isolation|knowledge|rejection|currency|finality|lifelink|hexproof|divinity|devotion|landmark|invasion|impostor|velocity|pressure|training|phyresis|judgment|javelin|healing|crystal|trample|storage|carrion|revival|decayed|feather|exalted|bribery|harmony|eyeball|suspect|charge|shield|mining|scream|credit|unlock|supply|flying|menace|memory|growth|skewer|chorus|blight|muster|bounty|ritual|corpse|plague|burden|silver|spore|quest|level|polyp|brick|sleep|flood|glyph|reach|verse|blood|slime|stash|blaze|point|dream|dread|peace|haste|unity|acorn|study|tower|night|ember|croak|valor|theft|stun|time|tide|fade|lore|page|loot|film|wish|plan|soul|void|omen|luck|hour|hone|fire|fate|nest|coin|bait|bore|hope|gold|task|doom|book|prey|oil|age|ice|net|aim|rev|gem|egg|eon|ki) counters? on (.+)$
+r:ebc6d4ab	^[Pp]ut (target .+? card from your graveyard) on top of your library$
+r:ecf57166	^[Aa]ll creatures able to block (.+) this turn do so$
+r:ee0972f7	^(.+?) (?:each )?(gains?|loses?) (\S+) life$
+r:efafe74d	^[Pp]opulate$
+r:f1b32c05	^(.+?) deals damage equal to its power to (.+)$
+r:f25ed6dd	^Draw a card for each (.+)$
+r:f28d23e9	^[Tt]ap or untap (.+)$
+r:f396996a	^Choose an? (color|creature type|basic land type)(?: other than ([A-Z]?[a-z]+))?$
+r:f6795195	^[Ii]t deals that much damage to (any target|any other target|target opponent|target player|you)$
+r:f99362d4	^Draw (a|two|three) cards? at the beginning of the next turn's upkeep$
+r:fa01f2f4	^Return (.+? from your graveyard) to the battlefield( tapped)?$
+r:fadc0948	^(?:~|This creature|this creature|It|it) deals damage equal to the sacrificed creature's power to (.+)$
+r:fcde56d1	^[Tt]ake an extra turn after this one$
+r:fd0256c1	^Return ~ to its owner's hand$
+r:fd13d579	^(.+?) has base power (\d+) until end of turn$
+r:fea0d968	^Surveil (\d+)$
+r:fed4528f	^Sacrifice (a|an|another|two|three) ([a-z]+(?: or [a-z]+)?)$
+r:ff77d9e9	^[Mm]anifest dread$
+r:ff9a7f44	^[Tt]ransform (target .+|all .+)$

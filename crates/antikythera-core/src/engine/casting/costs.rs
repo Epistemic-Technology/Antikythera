@@ -1,0 +1,1578 @@
+//! The parts of a total cost (CR 601.2f, 602.2b): what static abilities
+//! and the spell's own text add to or take off a spell's cost, the
+//! requirement of a spell being cast, and what an activated ability or a
+//! special action costs. `cost_of` (`ways`) adds a spell's parts up for
+//! both the offer and the payment; nothing here pays (`payment`).
+
+use super::{EffectCtx, grants};
+use crate::card::{AbilityDef, ActivatedAbility, ActivatedKeyword, Cost, TargetSpec};
+use crate::ids::{ObjId, PlayerId};
+use crate::mana::ManaRequirement;
+use crate::state::{AltCast, Chosen, GameState, Target, Zone};
+use smallvec::SmallVec;
+
+/// {3}: what a face-down spell costs (CR 702.37c).
+fn three() -> ManaRequirement {
+    ManaRequirement {
+        generic: 3,
+        ..ManaRequirement::default()
+    }
+}
+
+/// Apply a cost change to the generic part (CR 601.2f): a reduction
+/// takes off generic mana only, and never below zero.
+pub(super) fn adjust_generic(req: &mut ManaRequirement, delta: i32) {
+    if delta < 0 {
+        // The generic half of a `{2/c}` symbol too (CR 107.4e).
+        req.reduce_generic(delta.unsigned_abs());
+    } else {
+        req.generic = req.generic.saturating_add(delta.unsigned_abs());
+    }
+}
+
+impl GameState {
+    /// CR 702.37c: a face-down spell costs {3}, less what "face-down
+    /// spells you cast this turn cost {1} less" takes off for `p`.
+    pub(super) fn face_down_cost(&self, p: PlayerId) -> ManaRequirement {
+        let mut req = three();
+        let less = self.turn_log.face_down_less[p.index().min(3)];
+        req.generic = req.generic.saturating_sub(less.into());
+        req
+    }
+
+    /// The life `caster`'s spell pays for targeting `t` (CR 601.2f, 119.4):
+    /// "Spells your opponents cast that target this creature cost an
+    /// additional 3 life to cast." of a permanent an opponent controls.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn targeted_life(&self, caster: PlayerId, t: Target) -> u32 {
+        let Target::Object(id) = t else {
+            return 0;
+        };
+        let Some(o) = self.objects.get(id) else {
+            return 0;
+        };
+        if o.zone != Zone::Battlefield || o.controller == caster {
+            return 0;
+        }
+        self.pool
+            .get(o.def)
+            .ability_ids
+            .iter()
+            .map(|a| match self.pool.ability(*a) {
+                AbilityDef::TargetedLife(n) => *n,
+                _ => 0,
+            })
+            .sum()
+    }
+
+    /// The life `spell`'s targets make it pay (`targeted_life`), each
+    /// permanent once, with `extra` among them.
+    pub(in crate::engine) fn targets_life(&self, spell: ObjId, extra: Option<Target>) -> u32 {
+        let o = &self.objects[spell];
+        let ts = &o.targets;
+        // Each target once, with no allocation: this runs for every
+        // target offered.
+        let mut life: u32 = ts
+            .iter()
+            .enumerate()
+            .filter(|(i, t)| !ts[..*i].contains(t))
+            .map(|(_, t)| self.targeted_life(o.controller, *t))
+            .sum();
+        if let Some(t) = extra
+            && !ts.contains(&t)
+        {
+            life += self.targeted_life(o.controller, t);
+        }
+        life
+    }
+
+    /// What plotting for `cost` costs `p` (CR 702.170a): less generic mana
+    /// by the permanents they control that make plotting cheaper ("Plotting
+    /// cards from your hand costs {2} less.").
+    /// The cost for which `p` may plot `card`, the top card of their
+    /// library, by "You may plot nonland cards from the top of your
+    /// library." (Fblthp; CR 702.170a): its own plot cost, or its mana cost
+    /// by "The top card of your library has plot. The plot cost is equal to
+    /// its mana cost." A hand's plot discount doesn't apply.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn top_plot_cost(
+        &self,
+        p: PlayerId,
+        card: ObjId,
+    ) -> Option<crate::mana::ManaCost> {
+        let o = self.objects.get(card)?;
+        if o.zone != Zone::Library || self.player(o.owner).library.last() != Some(&card) {
+            return None;
+        }
+        let def = self.pool.get(o.def);
+        if def.is_land() || !self.has_player_static(p, crate::card::PlayerStaticKind::PlotFromTop) {
+            return None;
+        }
+        if let Some(c) = def.plot.as_deref() {
+            return Some(c.clone());
+        }
+        (!def.no_mana_cost && self.has_player_static(p, crate::card::PlayerStaticKind::TopHasPlot))
+            .then(|| def.mana_cost.clone())
+    }
+
+    pub(in crate::engine) fn plot_requirements(
+        &self,
+        p: PlayerId,
+        cost: &crate::mana::ManaCost,
+    ) -> ManaRequirement {
+        let mut req = cost.requirements(0);
+        if self.pool.plot_discounts {
+            let less: u32 = self
+                .permanents_of(p)
+                .flat_map(|id| self.pool.get(self.objects[id].def).ability_ids.iter())
+                .map(|a| match self.pool.ability(*a) {
+                    AbilityDef::PlotLess(n) => *n,
+                    _ => 0,
+                })
+                .sum();
+            adjust_generic(&mut req, -i32::try_from(less).unwrap_or(i32::MAX));
+        }
+        req
+    }
+
+    /// What turning the face-down permanent `id` face up costs: its morph
+    /// or disguise cost, or a manifested creature card's mana cost (CR
+    /// 701.34a); `None` if it isn't face down or can't be turned up.
+    pub(in crate::engine) fn face_up_cost(&self, id: ObjId) -> Option<Cost> {
+        let o = self.objects.get(id)?;
+        if !self.pool.is_face_down(o.def) || o.zone != Zone::Battlefield {
+            return None;
+        }
+        let card = self.pool.get(o.card);
+        match card.morph.as_deref() {
+            // "This cost is reduced by {1} for each instant and sorcery
+            // card in your graveyard." (Fugitive Codebreaker).
+            Some((cost, _)) if card.morph_less.is_some() => {
+                let sc = card.morph_less.as_ref().expect("checked");
+                // Counted by the card's own counts: face down, the
+                // permanent's definition has none.
+                let ctx = EffectCtx {
+                    source: id,
+                    controller: o.controller,
+                    targets: Vec::new(),
+                    division: Vec::new(),
+                    legal: Vec::new(),
+                    trigger_obj: None,
+                    trigger_player: None,
+                    trigger_other: None,
+                    trigger_amount: 0,
+                    created: None,
+                    revealed: Vec::new(),
+                    x: 0,
+                    did: true,
+                    chosen: Chosen::None,
+                    couldnt: 0,
+                    created_tokens: SmallVec::new(),
+                    counts: Some(o.card),
+                    echo_free: false,
+                    source_left: false,
+                };
+                let n = sc.per.saturating_mul(self.eval_num(sc.times, &ctx));
+                Some(Cost {
+                    mana: cost.mana.less_generic(n),
+                    ..cost.clone()
+                })
+            }
+            Some((cost, _)) => Some(cost.clone()),
+            // Turned face down by an effect, not manifested or cloaked: no
+            // way up without morph (Ixidron).
+            None if !self.turned_face_down.is_empty() && self.turned_face_down.contains(&id) => {
+                None
+            }
+            None if card.is_creature() => Some(Cost {
+                mana: card.mana_cost.clone(),
+                ..Cost::default()
+            }),
+            None => None,
+        }
+    }
+
+    /// CR 701.40c, 701.58c: a manifested or cloaked permanent whose card is
+    /// a creature card with morph or disguise may also be turned face up
+    /// for its mana cost: that cost, beside `face_up_cost`'s morph cost.
+    /// None for one cast face down (it remembers being cast) or turned face
+    /// down by an effect (Ixidron).
+    pub(in crate::engine) fn face_up_mana_cost(&self, id: ObjId) -> Option<Cost> {
+        let o = self.objects.get(id)?;
+        if !self.pool.is_face_down(o.def)
+            || o.zone != Zone::Battlefield
+            || o.cast.cast_from().is_some()
+            || self.turned_face_down.contains(&id)
+        {
+            return None;
+        }
+        let card = self.pool.get(o.card);
+        (card.morph.is_some() && card.is_creature()).then(|| Cost {
+            mana: card.mana_cost.clone(),
+            ..Cost::default()
+        })
+    }
+
+    /// Whether the spell's own conditional cost change (the pool's
+    /// condition `cond`, `CardDef::cond_cost`) applies to `p` casting `id`.
+    pub(in crate::engine) fn cond_cost_holds(&self, p: PlayerId, cond: u16, id: ObjId) -> bool {
+        let cond = self.pool.condition(cond);
+        // "If you've cast another instant or sorcery spell this turn": the
+        // spell being cast isn't cast until its costs are paid (CR
+        // 601.2i), so it is never among the spells counted, even once it
+        // is on the stack paying them.
+        if let crate::card::StaticCondition::Happened { count, cmp, n } = cond
+            && count.kind == crate::card::TurnEvent::Cast
+            && count.other
+            && let Some(filter) = &count.filter
+        {
+            let cast = self
+                .casts_this_turn()
+                .filter(|s| {
+                    s.caster == p
+                        && filter.matches_characteristics(&s.chars)
+                        && filter
+                            .mana_value
+                            .is_none_or(|(cmp, n)| cmp.holds(s.mana_value, u32::from(n)))
+                })
+                .count();
+            cmp.holds(u32::try_from(cast).unwrap_or(u32::MAX), *n)
+        } else {
+            self.condition_now(cond, p, id)
+        }
+    }
+
+    /// The colored mana the spell's own reduction takes off
+    /// (`CardDef::less_colors`), by color: the first conditional one while
+    /// it holds, else the counted one that many times.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn less_colors(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        chosen_x: u32,
+    ) -> [u32; 5] {
+        let times = if let Some((_, cond)) = def.cond_cost {
+            u32::from(self.cond_cost_holds(p, cond, id))
+        } else if let Some(sc) = &def.self_cost {
+            self.eval_num_x(sc.times, id, p, chosen_x)
+        } else {
+            0
+        };
+        def.less_colors.map(|n| u32::from(n).saturating_mul(times))
+    }
+
+    /// `n` evaluated for the spell `id` its controller `p` is casting, X
+    /// being `x`.
+    fn eval_num_x(&self, n: crate::card::Num, id: ObjId, p: PlayerId, x: u32) -> u32 {
+        let ctx = EffectCtx {
+            source: id,
+            controller: p,
+            targets: Vec::new(),
+            division: Vec::new(),
+            legal: Vec::new(),
+            trigger_obj: None,
+            trigger_player: None,
+            trigger_other: None,
+            trigger_amount: 0,
+            created: None,
+            revealed: Vec::new(),
+            x,
+            did: true,
+            chosen: Chosen::None,
+            couldnt: 0,
+            created_tokens: SmallVec::new(),
+            counts: None,
+            echo_free: false,
+            source_left: false,
+        };
+        self.eval_num(n, &ctx)
+    }
+
+    pub(in crate::engine) fn cost_changers(&self) -> SmallVec<[ObjId; 2]> {
+        if self.cost_change_sources == 0 {
+            return SmallVec::new();
+        }
+        // An emblem's static ability (CR 114.4): "You get an emblem with
+        // \"Instant and sorcery spells you cast have storm.\"".
+        self.battlefield
+            .iter()
+            .chain(self.emblems.iter())
+            .copied()
+            .filter(|id| self.flags_of(&self.objects[*id]).has_cost_change())
+            .collect()
+    }
+
+    /// CR 601.2f: how much more (or, below zero, less) generic mana `def`
+    /// costs `p` to cast as the card `id`, from its own text and from
+    /// `changers`' static abilities.
+    pub(in crate::engine) fn cost_delta(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        changers: &[ObjId],
+        chosen_x: u32,
+    ) -> i32 {
+        let mut d = -i32::from(self.next_spell_less[p.index().min(3)]);
+        if !self.turn_spell_changes.is_empty() {
+            d -= self.turn_spell_less(p, def, id);
+        }
+        for (delta, cond) in [def.cond_cost, def.cond_cost2].into_iter().flatten() {
+            if self.cond_cost_holds(p, cond, id) {
+                d += delta;
+            }
+        }
+        // "if you pay {1} more to cast it for each other creature card in
+        // your graveyard" (Risen Executioner): cast from the graveyard.
+        if let Some((per, times)) = def.grave_more
+            && self.objects.get(id).is_some_and(|o| {
+                o.zone == Zone::Graveyard
+                    || (o.zone == Zone::Stack && o.cast.cast_from() == Some(Zone::Graveyard))
+            })
+        {
+            let n = per.saturating_mul(self.eval_num_x(times, id, p, chosen_x));
+            d += i32::try_from(n).unwrap_or(i32::MAX);
+        }
+        if let Some(sc) = &def.self_cost {
+            let mut n = sc
+                .per
+                .saturating_mul(self.eval_num_x(sc.times, id, p, chosen_x));
+            // "can't reduce ... by more than {5}" (Valiant Changeling).
+            if sc.max > 0 {
+                n = n.min(sc.max);
+            }
+            d -= i32::try_from(n).unwrap_or(i32::MAX);
+        }
+        for src in changers {
+            let o = &self.objects[*src];
+            for a in &self.pool.get(o.def).ability_ids {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && self.cost_change_applies(cc, p, def, id, *src)
+                {
+                    // "Spells your opponents cast that target this creature
+                    // cost {2} more to cast.": by the spell's targets.
+                    if let Some(ct) = &cc.target {
+                        let times = self.cost_target_times(ct, cc.generic, p, def, id, *src);
+                        d += cc
+                            .generic
+                            .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX));
+                        continue;
+                    }
+                    // "for each card with the same name as that spell in
+                    // your graveyard": counted against the spell.
+                    if let Some(ps) = cc.per_spell {
+                        let times = self.per_spell_times(ps, def, id, *src);
+                        d += cc
+                            .generic
+                            .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX));
+                        continue;
+                    }
+                    d += match cc.per {
+                        None => cc.generic,
+                        Some(per) => {
+                            // "for each artifact its controller controls":
+                            // the caster's count.
+                            let who = if cc.per_caster { p } else { o.controller };
+                            let times = self.eval_num_of(per, *src, who);
+                            cc.generic
+                                .saturating_mul(i32::try_from(times).unwrap_or(i32::MAX))
+                        }
+                    };
+                    // CR 702.41a: affinity, given to the spell.
+                    if let Some(f) = cc.grant.as_ref().and_then(|g| g.affinity.as_ref()) {
+                        let n = self
+                            .permanents_of(p)
+                            .filter(|q| {
+                                self.characteristics(*q)
+                                    .is_some_and(|c| f.matches(*q, p, &c, Some(*src), Some(p)))
+                            })
+                            .count();
+                        d -= i32::try_from(n).unwrap_or(i32::MAX);
+                    }
+                }
+            }
+        }
+        d
+    }
+
+    /// How many times a `CostChange` of `src` counted by `ps` applies to
+    /// `def`, cast as `id` (CR 601.2f).
+    #[cold]
+    #[inline(never)]
+    fn per_spell_times(
+        &self,
+        ps: crate::card::PerSpell,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        src: ObjId,
+    ) -> u32 {
+        let Some(s) = self.objects.get(src) else {
+            return 0;
+        };
+        match ps {
+            // Locket of Yesterdays: the card being cast isn't counted, even
+            // while it is still in the graveyard (cast from there).
+            crate::card::PerSpell::SameNameInGraveyard => {
+                let name = def.name.as_str();
+                let n = self
+                    .player(s.controller)
+                    .graveyard
+                    .iter()
+                    .filter(|c| **c != id && self.pool.get(self.objects[**c].def).name == name)
+                    .count();
+                u32::try_from(n).unwrap_or(u32::MAX)
+            }
+            // Cemetery Prowler: a card exiled face down has no card types
+            // (CR 406.3a).
+            crate::card::PerSpell::TypesSharedWithExiled => {
+                let Some(chars) = def.printed.as_ref() else {
+                    return 0;
+                };
+                let mut exiled = crate::card::TypeSet::default();
+                for e in self.exiled_with(src) {
+                    let o = &self.objects[e];
+                    if !o.exiled_face_down() {
+                        exiled = exiled.union(self.base_characteristics(o).types);
+                    }
+                }
+                chars.types.intersection(exiled).len()
+            }
+        }
+    }
+
+    /// Whether `t` is a target the cost change `ct` of `src` looks for.
+    fn cost_target_fits(&self, ct: &crate::card::CostTarget, t: Target, src: ObjId) -> bool {
+        let Some(s) = self.objects.get(src) else {
+            return false;
+        };
+        if t.is_none() {
+            return false;
+        }
+        if !ct.this && !ct.you && ct.filter.is_none() {
+            return true;
+        }
+        match t {
+            // "Spells you cast that target enchanted player cost {1} less
+            // to cast." (Infectious Curse): the player the Aura enchants.
+            Target::Player(q) => {
+                (ct.you && q == s.controller)
+                    || ct.filter.as_ref().is_some_and(|f| {
+                        f.enchanted && s.zone == Zone::Battlefield && s.attached_player() == Some(q)
+                    })
+            }
+            Target::Object(id) => {
+                (ct.this && id == src && s.zone == Zone::Battlefield)
+                    || ct.filter.as_ref().is_some_and(|f| {
+                        self.objects
+                            .get(id)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                            && self.target_fits(f, t, s.controller, src)
+                    })
+            }
+        }
+    }
+
+    /// How many times the cost change `ct` of `src` (`generic` more or,
+    /// below zero, less) applies to `def`, the card or spell `id` (CR
+    /// 601.2f): a spell on the stack by its targets, each object or player
+    /// once; a card offered by the targets it could have: a reduction if
+    /// one could fit, an increase if one must.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn cost_target_times(
+        &self,
+        ct: &crate::card::CostTarget,
+        generic: i32,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        src: ObjId,
+    ) -> u32 {
+        let Some(o) = self.objects.get(id) else {
+            return 0;
+        };
+        let n = if o.zone == Zone::Stack {
+            let ts = &o.targets;
+            ts.iter()
+                .enumerate()
+                .filter(|(i, t)| !ts[..*i].contains(t) && self.cost_target_fits(ct, **t, src))
+                .count()
+        } else {
+            let specs = def.cast_targets();
+            specs
+                .iter()
+                .filter(|s| {
+                    let legal = self.legal_targets(p, **s, Some(id));
+                    if generic < 0 {
+                        legal.iter().any(|t| self.cost_target_fits(ct, *t, src))
+                    } else {
+                        !matches!(s, crate::card::TargetSpec::UpTo(_))
+                            && !legal.is_empty()
+                            && legal.iter().all(|t| self.cost_target_fits(ct, *t, src))
+                    }
+                })
+                .count()
+        };
+        let n = u32::try_from(n).unwrap_or(u32::MAX);
+        if ct.each { n } else { n.min(1) }
+    }
+
+    /// How much generic mana choosing `t` as `spell`'s next target adds
+    /// to (below zero, takes off) its cost by the cost changes that look
+    /// at targets (`CostChange::target`), the specs in `later` still to
+    /// be chosen: a reduction a later target could still give counts.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn target_cost_change_delta(
+        &self,
+        spell: ObjId,
+        t: Target,
+        later: &[TargetSpec],
+    ) -> i32 {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        let p = o.controller;
+        let mut d = 0i32;
+        // A cost change granted by another permanent's static (Jubilant
+        // Skybonder): every permanent's current abilities.
+        let granted = self.pool.granted_target_costs;
+        let sources = if granted {
+            self.battlefield
+                .iter()
+                .chain(self.emblems.iter())
+                .copied()
+                .collect()
+        } else {
+            self.cost_changers()
+        };
+        for src in sources {
+            let ids = match self.characteristics(src) {
+                Some(chars) if granted => chars.abilities,
+                _ => self.pool.get(self.objects[src].def).ability_ids,
+            };
+            for a in &ids {
+                let AbilityDef::CostChange(cc) = self.pool.ability(*a) else {
+                    continue;
+                };
+                let Some(ct) = &cc.target else { continue };
+                if !self.cost_change_applies(cc, p, def, spell, src) {
+                    continue;
+                }
+                let ts = &o.targets;
+                let have = ts
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, x)| !ts[..*i].contains(x) && self.cost_target_fits(ct, **x, src))
+                    .count();
+                let mut more = usize::from(!ts.contains(&t) && self.cost_target_fits(ct, t, src));
+                if !ct.each {
+                    more = usize::from(have == 0 && more > 0);
+                }
+                // A reduction a later target could still bring.
+                if cc.generic < 0
+                    && (ct.each || have + more == 0)
+                    && later.iter().any(|s| {
+                        self.legal_targets(p, *s, Some(spell))
+                            .iter()
+                            .any(|x| self.cost_target_fits(ct, *x, src))
+                    })
+                {
+                    more += 1;
+                }
+                d = d.saturating_add(
+                    cc.generic
+                        .saturating_mul(i32::try_from(more).unwrap_or(i32::MAX)),
+                );
+            }
+        }
+        d
+    }
+
+    /// Makes the colored symbols the cost changers in play let `p` pay
+    /// with life (`CostChange::pay_life`) Phyrexian in `req`, the cost of
+    /// `def` cast as `id` (CR 107.4f: each paid with {C} or 2 life).
+    #[cold]
+    #[inline(never)]
+    pub(in crate::engine) fn changer_pay_life(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        changers: &[ObjId],
+        req: &mut ManaRequirement,
+    ) {
+        for src in changers {
+            for a in &self.pool.get(self.objects[*src].def).ability_ids {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && !cc.pay_life.is_colorless()
+                    && self.cost_change_applies(cc, p, def, id, *src)
+                {
+                    Self::make_phyrexian(req, cc.pay_life, cc.pay_life_all);
+                }
+            }
+        }
+    }
+
+    /// One symbol (`all`: every symbol) of each color of `colors` in
+    /// `req` made Phyrexian.
+    fn make_phyrexian(req: &mut ManaRequirement, colors: crate::mana::ColorSet, all: bool) {
+        for c in colors.iter() {
+            let i = c as usize;
+            let n = if all {
+                req.colored[i]
+            } else {
+                req.colored[i].min(1)
+            };
+            let n8 = u8::try_from(n).unwrap_or(u8::MAX);
+            req.colored[i] -= u32::from(n8);
+            req.phyrexian[i] = req.phyrexian[i].saturating_add(n8);
+        }
+    }
+
+    /// "For each {B} in a cost, you may pay 2 life rather than pay that
+    /// mana." (K'rrik, Son of Yawgmoth): the colored symbols of an
+    /// activated ability's cost that `p`, its activator, may pay with
+    /// life by the permanents they control.
+    #[cold]
+    #[inline(never)]
+    fn activation_pay_life(&self, p: PlayerId, req: &mut ManaRequirement) {
+        for id in self.permanents_of(p) {
+            for a in &self.pool.get(self.objects[id].def).ability_ids {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && cc.pay_life_all
+                {
+                    Self::make_phyrexian(req, cc.pay_life, true);
+                }
+            }
+        }
+    }
+
+    /// The colored mana the cost changers in play take off `def`'s cost
+    /// (`CostChange::less_colors`), by color: one of each of a changer's
+    /// colors for each applying changer (that many times with a count);
+    /// those that reduce only colored mana apart.
+    pub(in crate::engine) fn changer_less_colors(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        changers: &[ObjId],
+    ) -> ([u32; 5], [u32; 5]) {
+        let mut out = [0u32; 5];
+        let mut only = [0u32; 5];
+        for src in changers {
+            let o = &self.objects[*src];
+            for a in &self.pool.get(o.def).ability_ids {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && !cc.less_colors.is_colorless()
+                    && self.cost_change_applies(cc, p, def, id, *src)
+                {
+                    // "costs {U} (or {1}) less to cast for each land you
+                    // control with a flood counter on it" (Eluge, the
+                    // Shoreless Sea): that many of each color.
+                    let times = cc
+                        .per
+                        .map_or(1, |per| self.eval_num_of(per, *src, o.controller));
+                    let to = if cc.less_colored_only {
+                        &mut only
+                    } else {
+                        &mut out
+                    };
+                    for c in cc.less_colors.iter() {
+                        to[c as usize] = to[c as usize].saturating_add(times);
+                    }
+                }
+            }
+        }
+        (out, only)
+    }
+
+    /// Whether the turn's change `tc` (`Effect::SpellsThisTurn`) applies
+    /// to `def`, the card or spell `id` that `p` casts.
+    pub(super) fn turn_change_applies(
+        tc: &crate::state::TurnSpellChange,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+    ) -> bool {
+        tc.player == p
+            && def.printed.as_ref().is_some_and(|c| {
+                tc.spells
+                    .mana_value
+                    .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)))
+                    && tc.spells.matches(id, p, c, None, Some(p))
+            })
+    }
+
+    /// How much less generic mana the turn's changes make `def`'s card
+    /// `id` cost `p` (`Effect::SpellsThisTurn`): their amounts, and
+    /// affinity they give it (CR 702.41a).
+    #[cold]
+    #[inline(never)]
+    fn turn_spell_less(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> i32 {
+        let mut d = 0i32;
+        for tc in &self.turn_spell_changes {
+            if !Self::turn_change_applies(tc, p, def, id) {
+                continue;
+            }
+            d = d.saturating_add(i32::try_from(tc.less).unwrap_or(i32::MAX));
+            d = d.saturating_sub(i32::try_from(tc.more).unwrap_or(i32::MAX));
+            if let Some(f) = tc.grant.as_ref().and_then(|g| g.affinity.as_ref()) {
+                let n = self
+                    .permanents_of(p)
+                    .filter(|q| {
+                        self.characteristics(*q)
+                            .is_some_and(|c| f.matches(*q, p, &c, None, Some(p)))
+                    })
+                    .count();
+                d = d.saturating_add(i32::try_from(n).unwrap_or(i32::MAX));
+            }
+        }
+        d
+    }
+
+    /// Whether the cost change (or grant) `cc` of `src` applies to `def`,
+    /// the card or spell `id` that `p` casts.
+    pub(super) fn cost_change_applies(
+        &self,
+        cc: &crate::card::CostChange,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        src: ObjId,
+    ) -> bool {
+        self.cost_change_applies_as(cc, p, def, id, src, false)
+    }
+
+    /// `cost_change_applies`, with the spell taken as kicked if `kicking`
+    /// (its kicker being weighed, `kicked_discount`).
+    fn cost_change_applies_as(
+        &self,
+        cc: &crate::card::CostChange,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        src: ObjId,
+        kicking: bool,
+    ) -> bool {
+        let Some(chars) = def.printed.as_ref() else {
+            return false;
+        };
+        // "Zombie spells you cast cost {1} less" with Leyline of
+        // Transformation: the spell has the type it will have on the stack
+        // (CR 601.2f).
+        let typed;
+        let chars = if self.zone_type_sources > 0 {
+            let mut c = *chars;
+            self.add_zone_types_for(p, &mut c);
+            typed = c;
+            &typed
+        } else {
+            chars
+        };
+        let o = &self.objects[src];
+        // "Spells of the chosen type cost {1} more to cast." (Arachne,
+        // Psionic Weaver): the source's choice (CR 607.2a).
+        let filled;
+        let spells = if cc.spells.chosen {
+            filled = cc.spells.with_chosen(o.chosen, &self.pool);
+            &filled
+        } else if cc
+            .spells
+            .same
+            .is_some_and(|s| matches!(s.of, crate::card::SameOf::Exiled(_)))
+        {
+            // "Spells you cast that share a card type with the exiled card
+            // cost {2} less to cast." (Semblance Anvil, CR 607.2a).
+            filled = self.with_same_of(&cc.spells, Some(src));
+            &filled
+        } else {
+            &cc.spells
+        };
+        // "Spells with the chosen name enchanted player casts cost {2} more
+        // to cast." (Curse of Silence, CR 303.4): cast by the player the
+        // source Aura is attached to (a spell's controller is its caster).
+        let enchanted;
+        let spells = if spells.enchanted_player {
+            enchanted = spells.with_enchanted_player(self.attached_player_of(src));
+            &enchanted
+        } else {
+            spells
+        };
+        let whose = match cc.whose {
+            crate::card::Who::Any => true,
+            crate::card::Who::You => p == o.controller,
+            crate::card::Who::Opponents => p != o.controller,
+        };
+        // "Instant and sorcery spells you cast from your hand have
+        // cascade", "Spells you cast from your graveyard cost {2} less":
+        // from there, or cast from it.
+        let from_ok = cc.from == crate::card::SpellFrom::Anywhere
+            || cc
+                .from
+                .allows(self.objects.get(id).and_then(|c| match c.zone {
+                    Zone::Stack => c.cast.cast_from(),
+                    z => Some(z),
+                }));
+        // "Creature spells you cast with mana value 6 or greater": the
+        // mana value isn't a characteristic `matches` sees.
+        let mv_ok = cc
+            .spells
+            .mana_value
+            .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)))
+            // "a spell you cast with mana value X or less, where X is the
+            // number of time counters on this enchantment" (As Foretold):
+            // a count of the source's.
+            && cc.spells.status.bound.is_none_or(|b| {
+                b.stat != crate::card::Stat::ManaValue || {
+                    let v = b.threshold(self.eval_num_of(b.n, src, o.controller));
+                    b.cmp.holds(i64::from(def.mana_cost.mana_value()), v)
+                }
+            });
+        // "The first creature spell you cast each turn": none cast before
+        // it this turn (the spell being cast isn't cast until its costs
+        // are paid, CR 601.2i); each judged as it was cast
+        // (`casts_this_turn`).
+        //
+        // "The first spell you cast each turn has cascade" (Maelstrom
+        // Nexus) is judged after the spell was cast: its own record isn't
+        // one before it.
+        let first_ok = !cc.first
+            || !(0..self.cast_this_turn.len()).any(|i| {
+                if self.cast_this_turn[i].spell == id {
+                    return false;
+                }
+                let s = self.cast_seen(i);
+                s.caster == p
+                    && (!cc.spells.status.kicked || self.cast_this_turn[i].kicked)
+                    && spells.matches_characteristics(&s.chars)
+                    && cc
+                        .spells
+                        .mana_value
+                        .is_none_or(|(cmp, n)| cmp.holds(s.mana_value, u32::from(n)))
+            });
+        // "Permanent spells you cast that have an Adventure".
+        // "Each creature spell you cast costs {1} less to cast if it has
+        // mutate." (Pollywog Symbiote).
+        let card_ok = !(cc.spells.status.x_in_cost
+            || cc.spells.status.adventure
+            || cc.spells.status.has_mutate)
+            || GameState::card_quals_ok(&cc.spells.status, def);
+        // "Face-down creature spells you cast cost {1} less to cast."
+        // (Obscuring Aether, CR 708.2): only a spell cast face down.
+        let face_down_ok = !cc.spells.status.face_down || self.pool.is_face_down(chars.def);
+        // "The first kicked spell you cast each turn costs {1} less"
+        // (Vine Gecko; CR 702.33d, 601.2f): a spell on the stack with its
+        // kicker (or multikicker) paid, the kicker chosen before the total
+        // cost is (CR 601.2b); never a card not yet cast.
+        let kicked_ok = !cc.spells.status.kicked
+            || self.objects.get(id).is_some_and(|s| {
+                s.zone == Zone::Stack
+                    && (kicking || s.cast.kicked())
+                    && (def.kicker.is_some()
+                        || def.kicker_cost.is_some()
+                        || def.multikicker.is_some())
+            });
+        whose
+            && face_down_ok
+            && kicked_ok
+            && from_ok
+            && mv_ok
+            && first_ok
+            && card_ok
+            && spells.matches(id, p, chars, Some(src), Some(o.controller))
+            && cc
+                .cond
+                .is_none_or(|i| self.condition_now(self.pool.condition(i), o.controller, src))
+            // "except during its controller's turn" (the caster's).
+            && !(cc.off_turn && self.active_player == p)
+    }
+
+    /// The least total mana cost the cost changes `changers` give `p`
+    /// casting `def` as `id` ("each spell that would cost less than three
+    /// mana to cast costs three mana to cast"); 0 for none.
+    pub(in crate::engine) fn cost_floor(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        changers: &[ObjId],
+    ) -> u32 {
+        let mut floor = 0;
+        for src in changers {
+            for a in &self.pool.get(self.objects[*src].def).ability_ids {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && cc.floor > 0
+                    && self.cost_change_applies(cc, p, def, id, *src)
+                {
+                    floor = floor.max(u32::from(cc.floor));
+                }
+            }
+        }
+        floor
+    }
+
+    /// The loyalty counters added to the cost of each loyalty ability `p`
+    /// activates ("cost an additional [+1]", Carth the Lion).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn loyalty_cost_add(&self, p: PlayerId) -> u8 {
+        self.player_statics_of()
+            .map(|(who, kind, _)| match kind {
+                crate::card::PlayerStaticKind::LoyaltyCostAdd { n } if who == p => n,
+                _ => 0,
+            })
+            .fold(0u8, u8::saturating_add)
+    }
+
+    /// The additional cost a spell being cast pays: the second of two if
+    /// that was chosen (CR 601.2b).
+    pub(in crate::engine) fn additional_of(&self, spell: ObjId) -> &Cost {
+        let o = &self.objects[spell];
+        // Jump-start or retrace a permanent gave it: its discard.
+        if let Some(c) = grants::granted_way_additional(o.alt) {
+            return c;
+        }
+        let def = self.pool.get(o.def);
+        // "Flashback—Sacrifice three creatures.": the flashback cost's
+        // chosen permanents are settled like an additional cost's (CR
+        // 702.34a, 601.2h); such a card has no additional cost of its own.
+        if let Some(fb) = def.flashback.as_deref()
+            && (fb.sacrifice.is_some() || fb.discard > 0 || fb.discard_x)
+            && o.cast.flashback()
+        {
+            return fb;
+        }
+        // "Kicker—Sacrifice an artifact or creature.": likewise (CR
+        // 702.33a); such a card has no additional cost either.
+        if let Some(k) = def.kicker_cost.as_deref()
+            && o.cast.kicked()
+        {
+            return k;
+        }
+        // "Entwine—Sacrifice three lands.", "Escalate—Discard a card.":
+        // likewise, with the mode that asks for it (CR 702.42a, 702.120a).
+        if def.mode_cost.is_some()
+            && let Some(c) = self.mode_cost_for(spell, o.cast.mode())
+        {
+            return c;
+        }
+        match &def.additional_or {
+            Some(c) if o.cast.other_cost() => c,
+            _ => &def.additional,
+        }
+    }
+
+    /// The entwine or escalate cost that isn't mana alone
+    /// (`CardDef::mode_cost`) the spell `spell` pays with its mode `mode`:
+    /// entwine's with the set of every mode, escalate's once for each mode
+    /// beyond the first (the mode is the set's bits less 1).
+    pub(in crate::engine) fn mode_cost_for(&self, spell: ObjId, mode: u8) -> Option<&Cost> {
+        let mc = self
+            .pool
+            .get(self.objects[spell].def)
+            .mode_cost
+            .as_deref()?;
+        if mc.entwine {
+            return self
+                .is_entwined_mode(spell, mode)
+                .then(|| mc.costs.first())
+                .flatten();
+        }
+        let extra = (u32::from(mode) + 1).count_ones().checked_sub(1)?;
+        mc.costs.get(usize::try_from(extra).ok()?.checked_sub(1)?)
+    }
+
+    /// How much generic mana the cost changes naming kicked spells take
+    /// off `spell` (being cast, not yet kicked) if it were kicked.
+    #[inline]
+    pub(super) fn kicked_discount(&self, spell: ObjId) -> u32 {
+        if self.cost_change_sources == 0 || self.objects[spell].cast.kicked() {
+            return 0;
+        }
+        self.kicked_discount_slow(spell)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn kicked_discount_slow(&self, spell: ObjId) -> u32 {
+        let o = &self.objects[spell];
+        let def = self.pool.get(o.def);
+        let p = o.controller;
+        let mut off = 0i32;
+        for src in self.cost_changers() {
+            for a in &self.pool.get(self.objects[src].def).ability_ids {
+                if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
+                    && cc.spells.status.kicked
+                    && cc.target.is_none()
+                    && cc.per.is_none()
+                    && self.cost_change_applies_as(cc, p, def, spell, src, true)
+                {
+                    off -= cc.generic;
+                }
+            }
+        }
+        u32::try_from(off).unwrap_or(0)
+    }
+
+    /// The replicate cost of `spell` being cast (CR 702.56a): its own, or
+    /// its mana cost when a static ability gives it replicate ("The
+    /// replicate cost is equal to its mana cost.", Djinn Illuminatus).
+    pub(in crate::engine) fn replicate_cost(&self, spell: ObjId) -> Option<crate::mana::ManaCost> {
+        let o = self.objects.get(spell)?;
+        let def = self.pool.get(o.def);
+        if let Some(c) = &def.replicate {
+            return Some(c.clone());
+        }
+        if self.cost_change_sources == 0 {
+            return None;
+        }
+        let mut granted = false;
+        self.for_spell_grants(o.controller, def, spell, |g| granted |= g.replicate);
+        granted.then(|| def.mana_cost.clone())
+    }
+
+    /// The mana a spell being cast costs with X fixed: its mana cost (or
+    /// its flashback cost, CR 702.34a) plus its kicker if kicked.
+    pub(in crate::engine) fn spell_requirements(&self, spell: ObjId, x: u32) -> ManaRequirement {
+        self.spell_requirements_as(spell, x, self.objects[spell].cast.other_cost())
+    }
+
+    /// The splice costs of the cards spliced onto `spell` (CR 702.47a,
+    /// 601.2f), strive's cost once for each target beyond the first, and
+    /// the replicate cost once for each time it was paid (CR 702.56a).
+    pub(super) fn add_splice_and_strive(
+        &self,
+        spell: ObjId,
+        def: &crate::card::CardDef,
+        targets: usize,
+        req: &mut ManaRequirement,
+    ) {
+        if !self.splices.is_empty()
+            && let Some(sp) = self.splices.iter().find(|s| s.spell == spell)
+        {
+            for (_, d) in &sp.cards {
+                if let Some(c) = &self.pool.get(*d).splice {
+                    req.add(&c.mana.requirements(0));
+                }
+            }
+        }
+        if let Some(s) = &def.strive {
+            for _ in 1..targets {
+                req.add(&s.requirements(0));
+            }
+        }
+        // CR 702.56a: the replicate cost, once for each time it was paid.
+        let times = self.objects[spell].cast.replicated();
+        if times > 0
+            && let Some(r) = &self.replicate_cost(spell)
+        {
+            for _ in 0..times {
+                req.add(&r.requirements(0));
+            }
+        }
+    }
+
+    /// `spell_requirements`, paying the second of two additional costs if
+    /// `other` (CR 601.2b, 601.2f: the total cost includes it).
+    pub(in crate::engine) fn spell_requirements_as(
+        &self,
+        spell: ObjId,
+        x: u32,
+        other: bool,
+    ) -> ManaRequirement {
+        self.spell_requirements_mode(spell, x, other, self.objects[spell].cast.mode())
+    }
+
+    /// `spell_requirements_as` with `mode` chosen, for a spree spell's
+    /// mode costs (CR 702.172a): `cost_of` the spell as it is being cast,
+    /// the requirement its offer judged.
+    pub(in crate::engine) fn spell_requirements_mode(
+        &self,
+        spell: ObjId,
+        x: u32,
+        other: bool,
+        mode: u8,
+    ) -> ManaRequirement {
+        self.cost_of(
+            &self.spell_basis(spell, x, other, mode),
+            &self.cost_changers(),
+        )
+    }
+
+    /// The mana an activated ability of `source` costs `p`, its
+    /// activator: CR 702.193a, a power-up ability of a permanent that
+    /// entered this turn costs its mana cost less (702.193b, 118.7).
+    pub(in crate::engine) fn activation_mana(
+        &self,
+        source: ObjId,
+        ab: &ActivatedAbility,
+        p: PlayerId,
+    ) -> ManaRequirement {
+        // "X can't be 0": the least it may cost is with X 1; "X is the
+        // mana value of that card": X is that (Soul Foundry).
+        let x = if ab.cost.x_exiled_mv {
+            self.exiled_mv_x(source).unwrap_or(0)
+        } else {
+            u32::from(ab.cost.x_not_zero)
+        };
+        self.activation_mana_x(source, ab, x, p)
+    }
+
+    /// "X is the mana value of the exiled card" (Soul Foundry, Prototype
+    /// Portal; CR 107.3): the mana value of the first card exiled with
+    /// `source` still in exile, or `None` with none.
+    pub(in crate::engine) fn exiled_mv_x(&self, source: ObjId) -> Option<u32> {
+        let card = self.exiled_with(source).next()?;
+        let o = self.objects.get(card)?;
+        Some(self.mana_value(o))
+    }
+
+    /// `activation_mana` with X as `x` (CR 107.3); "Spend only black mana
+    /// on X." pays X as that many black symbols.
+    pub(in crate::engine) fn activation_mana_x(
+        &self,
+        source: ObjId,
+        ab: &ActivatedAbility,
+        x: u32,
+        p: PlayerId,
+    ) -> ManaRequirement {
+        let mut req = ab.cost.mana.requirements(x);
+        // "The embalm cost is equal to its mana cost." (CR 702.128a).
+        if ab.cost.own_mana
+            && let Some(o) = self.objects.get(source)
+        {
+            req.add(&self.pool.get(o.def).mana_cost.requirements(x));
+        }
+        if x > 0
+            && req.generic >= x
+            && let Some(o) = self.objects.get(source)
+            && let Some(c) =
+                self.pool
+                    .get(o.def)
+                    .ability_ids
+                    .iter()
+                    .find_map(|a| match self.pool.ability(*a) {
+                        AbilityDef::XManaColor(c) => Some(*c),
+                        _ => None,
+                    })
+        {
+            req.generic -= x;
+            req.colored[c as usize] += x;
+        }
+        // CR 601.2f (by way of 602.2b): increases first, then reductions.
+        if self.player_static_sources > 0 {
+            self.static_activation_cost(source, ab, p, true, &mut req);
+        }
+        if ab.keyword == Some(ActivatedKeyword::PowerUp)
+            && let Some(o) = self.objects.get(source)
+            && o.zone == Zone::Battlefield
+            && o.timestamp >= self.turn_started_at
+        {
+            req.reduce_by(&self.pool.get(o.def).mana_cost);
+        }
+        if let Some(r) = &ab.reduction {
+            self.reduce_activation(source, r, &mut req);
+        }
+        if self.player_static_sources > 0 {
+            self.static_activation_cost(source, ab, p, false, &mut req);
+        }
+        if self.pool.life_for_mana && self.cost_change_sources > 0 {
+            self.activation_pay_life(p, &mut req);
+        }
+        // CR 609.4b: "You may spend mana as though it were mana of any
+        // color." (after the cost is determined).
+        if self.pool.spend_grants && self.cost_change_sources > 0 {
+            self.activation_spend(source).apply(&mut req);
+        }
+        req
+    }
+
+    /// "Activated abilities of artifacts you control cost {1} less to
+    /// activate", "Activated abilities cost {2} more to activate unless
+    /// they're mana abilities" (`PlayerStaticKind::ActivationCost`; CR
+    /// 601.2f by way of 602.2b): the static abilities on the battlefield
+    /// that raise (`more_pass`) or reduce `ab`, an ability of `source`
+    /// activated by `p`.
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_lines)] // one arm per kind of player static
+    fn static_activation_cost(
+        &self,
+        source: ObjId,
+        ab: &ActivatedAbility,
+        p: PlayerId,
+        more_pass: bool,
+        req: &mut ManaRequirement,
+    ) {
+        use crate::card::{AbilitySources, PlayerStaticKind, RulePlayers};
+        let Some(obj) = self.objects.get(source) else {
+            return;
+        };
+        for id in &self.battlefield {
+            let holder = &self.objects[*id];
+            if !self.flags_of(holder).has_player_static() {
+                continue;
+            }
+            // A copy exception's abilities too ("except it has 'This
+            // Equipment's equip abilities cost {2} less to activate.'",
+            // Firion, Wild Rose Warrior).
+            let none = crate::card::AbilitySet::new();
+            let except = holder
+                .except
+                .map_or(&none, |x| &self.pool.get(x).except_ability_ids);
+            for a in self.pool.get(holder.def).ability_ids.iter().chain(except) {
+                // "You may pay {0} rather than pay the equip cost of the
+                // first equip ability you activate each turn."
+                if let AbilityDef::PlayerStatic {
+                    kind: PlayerStaticKind::FirstEquipFree { your_turns },
+                    condition,
+                } = self.pool.ability(*a)
+                {
+                    if !more_pass
+                        && holder.controller == obj.controller
+                        && ab.is_equip()
+                        && self.tallied(crate::card::TurnEvent::Equipped, obj.controller) == 0
+                        && (!*your_turns || self.active_player == obj.controller)
+                        && condition.is_none_or(|i| {
+                            self.condition_now(self.pool.condition(i), obj.controller, *id)
+                        })
+                    {
+                        *req = ManaRequirement::default();
+                    }
+                    continue;
+                }
+                // "As long as you have seven or more cards in hand, you may
+                // pay {0} rather than pay cycling costs."
+                if let AbilityDef::PlayerStatic {
+                    kind: PlayerStaticKind::CyclingFree,
+                    condition,
+                } = self.pool.ability(*a)
+                {
+                    if !more_pass
+                        && holder.controller == p
+                        && ab.cycling
+                        && condition.is_none_or(|i| {
+                            self.condition_now(self.pool.condition(i), holder.controller, *id)
+                        })
+                    {
+                        *req = ManaRequirement::default();
+                    }
+                    continue;
+                }
+                let AbilityDef::PlayerStatic {
+                    kind:
+                        PlayerStaticKind::ActivationCost {
+                            sources,
+                            by,
+                            more,
+                            min_one,
+                            class,
+                            activator,
+                            per,
+                        },
+                    condition,
+                } = self.pool.ability(*a)
+                else {
+                    continue;
+                };
+                let you = holder.controller;
+                if *more != more_pass
+                    || !class.includes(ab)
+                    || match activator {
+                        Some(RulePlayers::You) => p != you,
+                        Some(RulePlayers::Opponents) => p == you,
+                        _ => false,
+                    }
+                    || !match sources {
+                        AbilitySources::Any => true,
+                        // Only permanents' abilities ("of artifacts you
+                        // control").
+                        AbilitySources::Filter(f) => {
+                            self.filter_matches(self.pool.filter(*f), source, *id, you)
+                        }
+                        // "of creature cards in your graveyard".
+                        AbilitySources::GraveyardCards(f) => {
+                            obj.zone == crate::state::Zone::Graveyard
+                                && obj.owner == you
+                                && self.characteristics(source).is_some_and(|c| {
+                                    self.pool.filter(*f).matches(
+                                        source,
+                                        you,
+                                        &c,
+                                        Some(*id),
+                                        Some(you),
+                                    )
+                                })
+                        }
+                        // CR 201.3: the chosen name, in any zone.
+                        AbilitySources::ChosenName => holder
+                            .chosen
+                            .card_ref()
+                            .is_some_and(|d| self.pool.get(d).name == self.pool.get(obj.def).name),
+                    }
+                    || condition
+                        .is_some_and(|i| !self.condition_now(self.pool.condition(i), you, *id))
+                {
+                    continue;
+                }
+                let mut off = u32::from(*by);
+                // "cost {X} less to activate, where X is Agatha's power".
+                if let Some(n) = per {
+                    off = off.saturating_mul(self.eval_num_of(*n, *id, you));
+                }
+                if *more {
+                    req.generic += off;
+                    continue;
+                }
+                // "This effect can't reduce the mana in that cost to less
+                // than one mana."
+                if *min_one {
+                    off = off.min(req.total().saturating_sub(1));
+                }
+                req.generic -= off.min(req.generic);
+            }
+        }
+    }
+
+    /// Whether `ab`'s cost depends on its first target: "This ability
+    /// costs {1} less to activate if it targets a creature with power 3
+    /// or less", or an equip ability while some card has "Equip abilities
+    /// you activate that target this creature cost {2} less".
+    pub(in crate::engine) fn target_reduces(&self, ab: &ActivatedAbility) -> bool {
+        ab.reduction
+            .as_ref()
+            .is_some_and(|r| r.target.is_some() || r.per_target.is_some())
+            || (self.pool.equip_discounts && ab.is_equip())
+            || (self.pool.equip_discounts && !ab.targets.is_empty())
+    }
+
+    /// CR 601.2f (by way of 602.2b): what `t` as the first target takes
+    /// off the cost of `ab`, an ability of `source`.
+    #[cold]
+    pub(in crate::engine) fn reduce_for_target(
+        &self,
+        p: PlayerId,
+        source: ObjId,
+        ab: &ActivatedAbility,
+        t: Target,
+        req: &mut ManaRequirement,
+    ) {
+        if let Some(r) = &ab.reduction
+            && let Some(f) = &r.target
+            && self.target_fits(f, t, p, source)
+        {
+            req.reduce_by(&r.by);
+        }
+        if let Some(r) = &ab.reduction
+            && let Some(per) = r.per_target
+            && let Target::Object(id) = t
+        {
+            let n = match per {
+                crate::card::PerTarget::Counters(k) => {
+                    self.objects.get(id).map_or(0, |o| o.counters(k))
+                }
+                crate::card::PerTarget::Colors => self.characteristics(id).map_or(0, |c| {
+                    u32::try_from(c.colors.iter().count()).unwrap_or(u32::MAX)
+                }),
+            };
+            for _ in 0..n.min(64) {
+                req.reduce_by(&r.by);
+            }
+        }
+        if self.pool.equip_discounts
+            && ab.is_equip()
+            && let Target::Object(id) = t
+            && let Some(o) = self.objects.get(id)
+        {
+            let off = u32::from(self.pool.get(o.def).equip_discount);
+            req.generic -= off.min(req.generic);
+        } else if self.pool.equip_discounts
+            && let Target::Object(id) = t
+            && let Some(o) = self.objects.get(id)
+            && self.pool.get(o.def).equipment_discount
+            && self.objects.get(source).is_some_and(|s| s.controller == p)
+            && self
+                .characteristics(source)
+                .is_some_and(|c| c.has_subtype(crate::card::Subtype::EQUIPMENT))
+        {
+            // "Activated abilities of Equipment you control that target
+            // this creature cost {1} less to activate." (Bladegraft
+            // Aspirant): any ability of an Equipment, equip or not.
+            let off = u32::from(self.pool.get(o.def).equip_discount);
+            req.generic -= off.min(req.generic);
+        }
+    }
+
+    /// `req` for `ab` with its cheapest legal first target (an ability
+    /// whose cost depends on it is offered if some target makes it
+    /// payable; the targets are then limited to those, CR 601.2c).
+    #[cold]
+    #[inline(never)]
+    pub(super) fn cheapest_target_mana(
+        &self,
+        p: PlayerId,
+        source: ObjId,
+        ab: &ActivatedAbility,
+        req: ManaRequirement,
+    ) -> ManaRequirement {
+        let Some(spec) = ab.targets.first() else {
+            return req;
+        };
+        self.legal_targets(p, *spec, Some(source))
+            .into_iter()
+            .map(|t| {
+                let mut r = req;
+                self.reduce_for_target(p, source, ab, t, &mut r);
+                r
+            })
+            .min_by_key(ManaRequirement::total)
+            .unwrap_or(req)
+    }
+
+    /// CR 601.2f (by way of 602.2b): "This ability costs {1} less to
+    /// activate for each Town you control", "... if you've drawn three or
+    /// more cards this turn".
+    #[cold]
+    fn reduce_activation(
+        &self,
+        source: ObjId,
+        r: &crate::card::ActivationReduction,
+        req: &mut ManaRequirement,
+    ) {
+        let Some(p) = self.objects.get(source).map(|o| o.controller) else {
+            return;
+        };
+        let times = match (&r.each, &r.condition) {
+            (Some(count), _) => {
+                let ctx = EffectCtx {
+                    source,
+                    controller: p,
+                    targets: Vec::new(),
+                    division: Vec::new(),
+                    legal: Vec::new(),
+                    trigger_obj: None,
+                    trigger_player: None,
+                    trigger_other: None,
+                    trigger_amount: 0,
+                    created: None,
+                    revealed: Vec::new(),
+                    x: 0,
+                    did: true,
+                    chosen: Chosen::None,
+                    couldnt: 0,
+                    created_tokens: SmallVec::new(),
+                    counts: None,
+                    echo_free: false,
+                    source_left: false,
+                };
+                self.eval_count(count, &ctx)
+            }
+            (None, Some(c)) => u32::from(self.condition_now(c, p, source)),
+            (None, None) => 0,
+        };
+        // Past the ability's whole cost, more reductions change nothing.
+        for _ in 0..times.min(32) {
+            req.reduce_by(&r.by);
+        }
+    }
+
+    /// The reduction of a cost `req` of `spell` (the card or the spell)
+    /// by the permanent `c` sacrificed for it: emerge's by its mana value,
+    /// generic mana only (CR 702.119a); offering's by its mana cost,
+    /// colored mana included, any excess off generic (CR 702.48c, 118.7).
+    pub(in crate::engine) fn reduce_for_sacrifice(
+        &self,
+        spell: ObjId,
+        req: &mut ManaRequirement,
+        c: ObjId,
+    ) {
+        let card = self.pool.get(self.objects[spell].card);
+        if card.offering {
+            let by = &self.pool.get(self.objects[c].def).mana_cost;
+            req.reduce_by(by);
+        } else {
+            let mv = self.mana_value(&self.objects[c]);
+            adjust_generic(req, -i32::try_from(mv).unwrap_or(i32::MAX));
+        }
+    }
+
+    /// Whether `t` matches a target-cost filter (a permanent's current
+    /// characteristics and state).
+    pub(in crate::engine) fn target_fits(
+        &self,
+        f: &crate::card::ObjFilter,
+        t: Target,
+        p: PlayerId,
+        source: ObjId,
+    ) -> bool {
+        let Target::Object(id) = t else {
+            return false;
+        };
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        // "if it targets a spell or ability that targets a creature you
+        // control with power 7 or greater" (Not of This World): a spell
+        // or ability on the stack, judged by its targets alone.
+        if let Some(t) = &f.targeting
+            && o.zone == crate::state::Zone::Stack
+        {
+            return self.spell_targets(o, t, p, Some(source));
+        }
+        self.characteristics(id)
+            .is_some_and(|c| f.matches(id, o.controller, &c, Some(source), Some(p)))
+            && self.status_ok(f, id)
+    }
+
+    /// The sources `p` may tap to foretell a card (CR 702.143a): restricted
+    /// mana that allows it first.
+    /// The foretell special action's cost for `p` (CR 702.143a): {2}, {1}
+    /// less for each "Foretelling cards from your hand costs {1} less"
+    /// (Cosmos Charger).
+    pub(in crate::engine) fn foretell_cost(&self, p: PlayerId) -> crate::mana::ManaCost {
+        let less = if self.player_static_sources > 0 {
+            self.player_statics()
+                .filter(|(who, k)| {
+                    *who == p && *k == crate::card::PlayerStaticKind::ForetellCheaperAnyTurn
+                })
+                .count()
+        } else {
+            0
+        };
+        crate::mana::ManaCost::parse(match less {
+            0 => "{2}",
+            1 => "{1}",
+            _ => "{0}",
+        })
+        .expect("a mana cost")
+    }
+
+    /// The total mana cost `spell` pays as its casting finishes (CR
+    /// 601.2f): `spell_requirements`, emerge's reduction by the creature
+    /// sacrificed.
+    pub(super) fn cast_requirements(
+        &self,
+        spell: ObjId,
+        sacrifice: Option<ObjId>,
+    ) -> ManaRequirement {
+        let obj = &self.objects[spell];
+        let mut req = self.spell_requirements(spell, self.x_of(spell));
+        // CR 702.119a: emerge's cost is reduced by the sacrificed
+        // creature's mana value (generic mana only, CR 601.2f).
+        // CR 702.48c: offering's by its mana cost.
+        if ((self.pool.get(obj.def).emerge || self.pool.get(obj.card).offering)
+            && obj.alt == AltCast::AltCost
+            || obj.alt == AltCast::Granted && self.granted_emerge(spell))
+            && let Some(c) = sacrifice.filter(|c| self.characteristics(*c).is_some())
+        {
+            self.reduce_for_sacrifice(spell, &mut req, c);
+        }
+        req
+    }
+}

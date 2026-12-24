@@ -6,6 +6,8 @@
 //! `data/sources.lock`, which is committed. Nothing here runs at build time.
 
 pub mod author;
+pub mod cache;
+pub mod check;
 pub mod evidence;
 pub mod gate;
 pub mod http;
@@ -14,9 +16,15 @@ pub mod legality;
 pub mod llm;
 pub mod lock;
 pub mod mechanics;
+pub mod oracle_index;
+pub mod provenance;
 pub mod report;
+pub mod revalidate;
 pub mod scryfall;
+pub mod session;
 pub mod sets;
+pub mod similar;
+pub mod sources;
 pub mod stats;
 pub mod xmage;
 

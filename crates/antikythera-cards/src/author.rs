@@ -501,6 +501,10 @@ pub struct Report {
     pub existing: usize,
     pub authored: Vec<Authored>,
     pub skipped: Vec<(String, Skip)>,
+    /// What each authored card was written with.
+    pub provenance: BTreeMap<String, crate::provenance::Provenance>,
+    /// The patterns of the rules `provenance` names, by id.
+    pub patterns: BTreeMap<String, String>,
 }
 
 impl Report {
@@ -557,11 +561,19 @@ pub fn author_format(
             report.existing += 1;
             continue;
         }
-        match author_card(&card, corpus).and_then(|a| {
+        crate::provenance::start();
+        let authored = author_card(&card, corpus).and_then(|a| {
             compiles(&mut pool, corpus, &a)?;
             Ok(a)
-        }) {
-            Ok(a) => report.authored.push(a),
+        });
+        let text = authored.as_ref().map_or("", |a| a.text.as_str());
+        let (provenance, patterns) = crate::provenance::finish(&card.name, text, "template");
+        match authored {
+            Ok(a) => {
+                report.provenance.insert(a.name.clone(), provenance);
+                report.patterns.extend(patterns);
+                report.authored.push(a);
+            }
             Err(skip) => report.skipped.push((card.name.clone(), skip)),
         }
     }
@@ -4605,6 +4617,7 @@ impl Templates {
                     if std::env::var_os("MTG_AUTHOR_TRACE").is_some() {
                         eprintln!("rule {} | {s} | {out}", re.as_str());
                     }
+                    crate::provenance::rule(re.as_str(), &out);
                     return Some(out);
                 }
                 *targets = before;
@@ -9826,6 +9839,7 @@ const DASH_KEYWORDS: &[&str] = &[
 /// that card writes it ("Creatures entering don't cause abilities to
 /// trigger." from Torpor Orb). The key is the line as the author reads
 /// Oracle text (reminder text dropped, the card's name as `~`).
+#[allow(clippy::too_many_lines)] // one pass over the corpus
 fn corpus_lines(corpus: &[Card]) -> &'static std::collections::HashMap<String, String> {
     use std::collections::HashMap;
     use std::sync::OnceLock;
@@ -9834,6 +9848,8 @@ fn corpus_lines(corpus: &[Card]) -> &'static std::collections::HashMap<String, S
         let by_name: HashMap<&str, &Card> = corpus.iter().map(|c| (c.name.as_str(), c)).collect();
         let lookup: &dyn Lookup = &by_name;
         let mut out: HashMap<String, String> = HashMap::new();
+        // The card each line, and each statement, is first seen on.
+        let mut sources = CorpusSources::default();
         // A double-faced card's front (the card's own abilities) and each
         // face, each read as a card of its own.
         let fronts = corpus
@@ -9920,12 +9936,36 @@ fn corpus_lines(corpus: &[Card]) -> &'static std::collections::HashMap<String, S
                     st.push('\n');
                     st.push_str(l);
                 }
+                sources.0.insert(key.clone(), c.name.clone());
+                sources
+                    .1
+                    .entry(st.clone())
+                    .or_insert_with(|| c.name.clone());
                 out.insert(key, st);
             }
         }
         dump_index(&out);
+        let _ = CORPUS_SOURCES.set(sources);
         out
     })
+}
+
+/// The corpus card each line of `corpus_lines`, and each statement, comes
+/// from (template provenance).
+type CorpusSources = (
+    std::collections::HashMap<String, String>,
+    std::collections::HashMap<String, String>,
+);
+static CORPUS_SOURCES: std::sync::OnceLock<CorpusSources> = std::sync::OnceLock::new();
+
+/// The corpus card the Oracle line `line` is indexed from.
+fn line_card(line: &str) -> Option<String> {
+    CORPUS_SOURCES.get()?.0.get(line).cloned()
+}
+
+/// The corpus card the statement `st` is indexed from.
+fn statement_card(st: &str) -> Option<String> {
+    CORPUS_SOURCES.get()?.1.get(st).cloned()
 }
 
 /// `MTG_AUTHOR_KEYS=<file>`: the index written there, a line and its
@@ -10034,15 +10074,15 @@ fn corpus_statement(
     let mut seen = std::collections::HashSet::new();
     candidates.retain(|c| seen.insert(c.clone()));
     let first = candidates.first()?.clone();
-    match frame {
-        Some(frame) if candidates.len() > 1 => Some(
-            candidates
-                .into_iter()
-                .find(|st| line_renders(corpus, frame, st, line))
-                .unwrap_or(first),
-        ),
-        _ => Some(first),
-    }
+    let chosen = match frame {
+        Some(frame) if candidates.len() > 1 => candidates
+            .into_iter()
+            .find(|st| line_renders(corpus, frame, st, line))
+            .unwrap_or(first),
+        _ => first,
+    };
+    crate::provenance::corpus_statement(line, &chosen, statement_card);
+    Some(chosen)
 }
 
 /// A triggered or activated line as its head (the trigger or the cost) and
@@ -10180,7 +10220,9 @@ fn corpus_recombine(corpus: &[Card], line: &str) -> Option<String> {
     };
     let head = put_in(heads, oh)?;
     let body = put_in(bodies, &lowercase_first(ob))?;
-    Some(format!("{head}: {body}"))
+    let out = format!("{head}: {body}");
+    crate::provenance::corpus_from(line, None, &out);
+    Some(out)
 }
 
 /// The header lines of the file `author_card` writes for `s` (name, cost,
@@ -10442,6 +10484,7 @@ fn corpus_statement_words(corpus: &[Card], line: &str) -> Vec<String> {
                 }
             })
             .into_owned();
+        let source = st;
         let st = if their_words == line {
             out
         } else {
@@ -10450,6 +10493,7 @@ fn corpus_statement_words(corpus: &[Card], line: &str) -> Vec<String> {
             };
             st
         };
+        crate::provenance::candidate(&st, source);
         found.push((changed, st));
     }
     // Stable: of equal changes, the index's order.
@@ -10625,13 +10669,17 @@ fn corpus_effect(s: &str, targets: &mut usize) -> Option<String> {
             key = format!("~ deals {rest}");
         }
     }
-    let p = exact.get(&key).cloned().or_else(|| {
-        let (shape, _) = line_shape(&key);
-        shapes
-            .get(&shape)?
-            .iter()
-            .find_map(|(theirs, p)| numbers_into(theirs, p, &key))
-    })?;
+    // The effect, and the corpus sentence it is written from.
+    let (p, theirs) = exact
+        .get(&key)
+        .map(|p| (p.clone(), key.clone()))
+        .or_else(|| {
+            let (shape, _) = line_shape(&key);
+            shapes
+                .get(&shape)?
+                .iter()
+                .find_map(|(theirs, p)| numbers_into(theirs, p, &key).map(|p| (p, theirs.clone())))
+        })?;
     let n = cached_regex(r"\btarget\b")
         .expect("a target pattern")
         .find_iter(&key)
@@ -10640,6 +10688,7 @@ fn corpus_effect(s: &str, targets: &mut usize) -> Option<String> {
         return None;
     }
     *targets += n;
+    crate::provenance::corpus_from(&key, line_card(&format!("{theirs}.")), &p);
     Some(p)
 }
 
@@ -10660,6 +10709,7 @@ fn corpus_statement_numbers(corpus: &[Card], line: &str) -> Vec<String> {
     static SHAPES: OnceLock<Shapes> = OnceLock::new();
     let exact = corpus_lines(corpus);
     if let Some(st) = exact.get(line) {
+        crate::provenance::candidate(st, st);
         return vec![st.clone()];
     }
     let shapes = SHAPES.get_or_init(|| {
@@ -10695,6 +10745,7 @@ fn corpus_statement_numbers(corpus: &[Card], line: &str) -> Vec<String> {
             map.get(&c[0])
                 .map_or_else(|| c[0].to_string(), |b| (*b).to_string())
         });
+        crate::provenance::candidate(&out, st);
         found.push(out.into_owned());
     }
     found

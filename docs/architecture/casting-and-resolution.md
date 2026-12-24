@@ -4,10 +4,14 @@ How a spell or ability gets from an option at priority to its effects, which fun
 
 | File | Owns |
 |---|---|
-| [`engine/casting.rs`](../../crates/antikythera-core/src/engine/casting.rs) | Listing what a player can do, paying, finishing a cast, resolving |
+| [`engine/casting.rs`](../../crates/antikythera-core/src/engine/casting.rs) | Listing what a player can do, finishing a cast or an activation, resolving |
 | [`engine/cast_way.rs`](../../crates/antikythera-core/src/engine/cast_way.rs) | `CastWay`: how this cast was allowed (zone, permission, alternative cost, face), and putting the card on the stack |
 | [`casting/ways.rs`](../../crates/antikythera-core/src/engine/casting/ways.rs) | `CostBasis`, `cost_of`: what a cast costs, and what mana may pay for it |
+| [`casting/payment.rs`](../../crates/antikythera-core/src/engine/casting/payment.rs) | Mana sources and what their mana may be spent on, whether a cost can be paid (`payable`), the plan that pays it (`payment_plan_from`), and paying: mana (`pay_from`) and the rest (`pay_other_costs`) |
+| [`casting/permissions.rs`](../../crates/antikythera-core/src/engine/casting/permissions.rs) | Whether a spell may be cast or an ability activated now: timing and flash, the zone, and permissions to play the top card of a library, a card in exile, or a spell without paying |
+| [`casting/costs.rs`](../../crates/antikythera-core/src/engine/casting/costs.rs) | The parts of a total cost: what static abilities and the spell's own text add or take off (`cost_delta`), the requirement of a spell being cast (`spell_requirements`), what an ability or a special action costs (`activation_mana`). Nothing here pays |
 | [`casting/grants.rs`](../../crates/antikythera-core/src/engine/casting/grants.rs) | Abilities a permanent gives cards in other zones, such as flashback |
+| [`casting/targets.rs`](../../crates/antikythera-core/src/engine/casting/targets.rs) | Target legality: the legal targets for a spec (`legal_targets`), whether a spell or ability has the targets it needs (`targets_available`), and which chosen targets are still legal on resolution (`targets_legal`) |
 | [`engine/ability_mana.rs`](../../crates/antikythera-core/src/engine/ability_mana.rs) | Payments that need mana abilities with costs of their own |
 | [`engine/mod.rs`](../../crates/antikythera-core/src/engine/mod.rs) | The order of announcement, undoing a cast |
 | [`engine/triggers.rs`](../../crates/antikythera-core/src/engine/triggers.rs) | Resolving an ability (`resolve_ability`) |
@@ -24,7 +28,9 @@ priority_options ─► cast_choice ─► after_mode ─► after_... ─► ta
 
 ### 1. Offer
 
-`priority_options` lists the legal actions. A spell is listed if `castable` says that its timing is right, that its targets exist, and that the player can pay. The last uses `cost_of` and `basis_payable`, which the payment itself uses too. `activation_options` does the same for abilities, with one option for each way of paying a sacrifice or discard. General prohibitions are `cast_forbidden` and `play_from_banned` in [`state.rs`](../../crates/antikythera-core/src/state.rs).
+`priority_options` lists the legal actions. A spell is listed if `castable` (`casting/permissions.rs`, with the checks for each other way to cast: `alt_castable`, `exile_castable`, `top_castable`) says that its timing is right, that its targets exist, and that the player can pay. The last uses `cost_of` and `basis_payable`, which the payment itself uses too. `activation_options` does the same for abilities, with one option for each way of paying a sacrifice or discard. An ability's own restrictions are `activation_allowed`. General prohibitions are `cast_forbidden` and `play_from_banned` in [`state.rs`](../../crates/antikythera-core/src/state.rs).
+
+Whether targets exist is `spell_targets_available` and `mode_targets_available` in `casting/targets.rs`. They and the list of targets offered during announcement (`legal_targets`) put the same question to each candidate, `is_legal_target_for` in `state.rs`, which resolution asks again.
 
 An effect that lets a player cast a card while it resolves doesn't nest a cast inside the resolution. It queues the card in `exile_casts.pending`, and the main loop begins that cast before checking state-based actions.
 
@@ -49,7 +55,7 @@ A step with a new choice belongs in this chain, so that the order can be read in
 
 `finish_cast` does the rest without giving anyone priority:
 
-1. `cast_requirements` fixes the total cost, now that the spell is on the stack and everything is chosen.
+1. `cast_requirements` (`casting/costs.rs`) fixes the total cost, now that the spell is on the stack and everything is chosen.
 2. If it can't be paid, `undo_cast` takes the cast back.
 3. It asks how to pay Phyrexian mana, or whether to spend mana that makes the spell uncounterable. After each answer it starts again from the top.
 4. Delve and permanents tapped as a cost come first, then mana, including convoke and improvise (`pay_from`), then other costs (`pay_other_costs`). A permanent tapped or chosen for one cost can't also make mana.
@@ -57,13 +63,15 @@ A step with a new choice belongs in this chain, so that the order can be read in
 
 Mana is paid by a plan the engine picks (`payment_plan_from`), not by tapping lands one at a time. If no plan of plain mana sources works, it looks for one that uses mana abilities with costs.
 
+The steps of the payment are in `finish_cast`, in `casting.rs`; what each step calls is in `casting/payment.rs`. Payment doesn't ask again whether the spell may be cast. It does decide which mana abilities may be activated to pay: `mana_sources` and `restricted_sources` leave out a permanent whose abilities can't be activated (CR 302.6, 602.5) with tests of their own, written beside the ones in `activation_options`.
+
 ### Abilities
 
 An activated ability goes on the stack as an object of `ObjKind::Ability`. It chooses targets through the same `Flow::Casting`, then `finish_ability_targets` leads to `finish_activation`, which pays. Triggered abilities choose targets the same way and have nothing to pay.
 
 ### What must stay true
 
-- **Offered means castable.** The offer and the payment must agree. Both take the cost from `cost_of` and the usable mana from `basis_sources`; a cost change added to only one of them offers a cast that is then undone, or hides a legal one.
+- **Offered means castable.** The offer and the payment must agree. Both take the cost from `cost_of` and the usable mana from `basis_sources`; a cost change added to only one of them offers a cast that is then undone, or hides a legal one. `cost_of` adds up the parts in `casting/costs.rs`; a new cost change is a part there, read by `cost_of`.
 - **Nothing is paid until everything is chosen.** Up to payment, undoing a cast only has to put the card back.
 - **`undo_cast` clears every per-spell record.** X, divisions, bargains, splices and others are kept in lists on `GameState` keyed by the spell. A new one must be cleared there.
 - **The permission is decided once.** `begin_way` records what it allowed and what it adds to the cost. Later steps read that record, since by then the card is a new object in another zone.
@@ -73,7 +81,7 @@ An activated ability goes on the stack as an object of `ObjKind::Ability`. It ch
 `resolve_top` takes the top object of the stack:
 
 1. An ability goes to `resolve_ability`, which first checks its "if" condition again (CR 603.4).
-2. `targets_legal` checks each target. If all are illegal, `Event::Fizzle` is emitted and the spell leaves the stack with no effect.
+2. `targets_legal` (`casting/targets.rs`) checks each target. If all are illegal (`all_illegal`), `Event::Fizzle` is emitted and the spell leaves the stack with no effect.
 3. Otherwise it builds an `EffectCtx` and runs `apply_effects`.
 4. A permanent spell enters the battlefield through `put_onto_battlefield`. Any other spell leaves through `leave_stack`, unless something sends it elsewhere: buyback, rebound, an Adventure going to exile.
 

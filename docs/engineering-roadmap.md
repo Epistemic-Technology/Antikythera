@@ -41,14 +41,14 @@ Every later phase relies on CI to catch regressions. The `ci` workflow last pass
 
 ### Authoring and scenario tools
 
-- [ ] Support persistent or batched authoring validation so checking one card need not rebuild the full corpus.
-- [ ] Cut card loading back from 2.6 s and 1.2 GB. Replace the compiler's searches of debug-printed ability trees.
-- [ ] Cache Oracle and similar-card indexes.
-- [ ] Index the cards and scenarios affected by each mechanic.
-- [ ] Support bounded parallel scenario execution.
-- [ ] Provide structured authoring diagnostics.
-- [ ] Record template provenance for automatically authored cards.
-- [ ] Use provenance to revalidate related cards when a template changes.
+- [x] Support persistent or batched authoring validation so checking one card need not rebuild the full corpus (`aky-cards check`, `check --serve`).
+- [ ] Cut card loading back from 2.6 s and 1.2 GB. Replace the compiler's searches of debug-printed ability trees. The searches are replaced (`antikythera-dsl/src/walk.rs`) and loading is at about 2.1 s and 555 MB on 2026-12-24; what remains: Oracle text rendered for every ability at load, each ability stored twice, and `ast::Filter` held inline.
+- [x] Cache Oracle and similar-card indexes (`data/cache`).
+- [x] Index the cards and scenarios affected by each mechanic (`aky-cards mechanics`).
+- [x] Support bounded parallel scenario execution (`aky scenario --jobs N`, `AKY_JOBS`).
+- [x] Provide structured authoring diagnostics (`gate --json`, `check --json`).
+- [x] Record template provenance for automatically authored cards (`data/provenance/`, `aky-cards provenance`).
+- [x] Use provenance to revalidate related cards when a template changes (`aky-cards revalidate`).
 
 ### Module splits
 
@@ -60,10 +60,10 @@ Keep announcement order visible in one place. Build on the existing `ways` and `
 
 - [ ] Move the remaining counter handlers into `resolution/effects/counters.rs`.
 - [ ] Extract other effect families from `apply_effect_now` into `resolution/effects/` one family at a time, leaving a dispatcher.
-- [ ] Isolate casting permissions from `engine/casting.rs`.
-- [ ] Separate cost computation from payment.
-- [ ] Extract payment without duplicating permission checks.
-- [ ] Isolate target legality checks.
+- [x] Isolate casting permissions from `engine/casting.rs`.
+- [x] Separate cost computation from payment.
+- [x] Extract payment without duplicating permission checks.
+- [x] Isolate target legality checks.
 
 #### DSL pipeline
 
@@ -78,9 +78,9 @@ Keep DSL and runtime types distinct. Preserve exhaustive matches, public import 
 - [x] Group target specifications and their helpers in focused modules in core `card.rs` and DSL `ast.rs`.
 - [x] Group costs and their helpers in each crate.
 - [x] Group effect conditions and their helpers in each crate.
-- [ ] Extract stack records from `state.rs`.
-- [ ] Extract pending decisions from `state.rs`.
-- [ ] Extract player state from `state.rs`.
+- [x] Extract stack records from `state.rs`.
+- [x] Extract pending decisions from `state.rs`.
+- [x] Extract player state from `state.rs`.
 
 ### Documentation and project organization
 
@@ -92,7 +92,7 @@ Keep DSL and runtime types distinct. Preserve exhaustive matches, public import 
 - [x] Document the card compiler in `docs/architecture/`, then migrate the remaining current architecture topics incrementally.
 - [x] Preserve decision rationale in `docs/decisions/` and link from the original locations.
 - [x] Move dated reports, benchmark results, and coverage waves into `docs/history/`, retaining links from the original locations.
-- [ ] Separate correctness defects in `KNOWN-ISSUES.md` from missing coverage in `docs/coverage-backlog.md`. Cross-link related entries and preserve identifiers used by skipped scenarios.
+- [x] Separate correctness defects in `KNOWN-ISSUES.md` from missing coverage in `docs/coverage-backlog.md`. Cross-link related entries and preserve identifiers used by skipped scenarios.
 - [ ] Ask a contributor to find the counter handler, explain its invariants, and run the checks using only the index and guides. Fix any gaps they identify.
 
 ## Phase 3: Reduce architectural change coupling

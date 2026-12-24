@@ -19,6 +19,9 @@ dist/
 # (data/mtgjson is committed: MTGJSON serves only its latest build, so a
 # pinned hash cannot be fetched again later)
 /data/xmage
+# Indexes the authoring tools derive from the snapshot and the card files
+# (aky-cards: the Oracle index, the similar-card index); rebuilt on demand
+/data/cache
 *.part
 
 # Playwright MCP output
