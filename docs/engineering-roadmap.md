@@ -26,7 +26,7 @@ Every later phase relies on CI to catch regressions. The `ci` workflow last pass
 - [x] Generate a coverage report distinguishing implemented cards from cards exercised by scenarios (`aky-cards report`).
 - [x] Generate the changing statistics in `README.md` from the coverage report (`aky-cards report --readme`; the games-per-second figure is still by hand).
 - [ ] Automatically verify flag and enum-table invariants.
-- [ ] Add a fixed complex-board benchmark suite and record baseline results.
+- [x] Add a fixed complex-board benchmark suite and record baseline results (`scripts/bench-suite.sh`, [baseline](benchmarks/2026-12-23-baseline.md)).
 - [x] Avoid retaining simulation records when the caller does not need them.
 
 ### Trace and extract one counter effect
@@ -42,6 +42,7 @@ Every later phase relies on CI to catch regressions. The `ci` workflow last pass
 ### Authoring and scenario tools
 
 - [ ] Support persistent or batched authoring validation so checking one card need not rebuild the full corpus.
+- [ ] Cut card loading back from 2.6 s and 1.2 GB. Replace the compiler's searches of debug-printed ability trees.
 - [ ] Cache Oracle and similar-card indexes.
 - [ ] Index the cards and scenarios affected by each mechanic.
 - [ ] Support bounded parallel scenario execution.

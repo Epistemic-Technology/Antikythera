@@ -1,0 +1,39 @@
+Deck
+ 1 Aven Initiate
+ 1 Breaker of Armies
+ 1 Cave of Temptation
+ 1 Chronicle of Victory
+ 1 Confiscate
+ 1 Coral Net
+ 1 Crumbling Vestige
+ 1 Curious Inquiry
+ 1 Dawnsire, Sunstar Dreadnought
+ 1 Divining Duelist
+ 1 Ecologist's Terrarium
+ 1 Fervor
+ 1 Font of Fortunes
+ 1 Galvanic Discharge
+ 1 Glistener Seer
+ 1 Howling Mine
+ 1 Imperial Cosmographer
+ 1 Infinite Diversity
+12 Island
+ 1 Leyline of Combustion
+12 Mountain
+ 1 Nesting Grounds
+ 1 Neutralize
+ 1 Orcish Conscripts
+ 1 Plagon, Lord of the Beach
+ 1 Pull from Tomorrow
+ 1 Pym Technologies
+ 1 Qo'noS
+ 1 Quistis Trepe
+ 1 Refocus
+ 1 Shoal Kraken
+ 1 Solar Blast
+ 1 Spontaneous Artist
+ 1 Strategic Planning
+ 1 Tranquil Cove
+ 1 Vector Asp
+ 1 Venarian Gold
+ 1 Waylaying Pirates

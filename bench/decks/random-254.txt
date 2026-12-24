@@ -1,0 +1,39 @@
+Deck
+ 1 Ambush Krotiq
+ 1 Angel of the Dire Hour
+ 1 Ascendant Packleader
+ 1 Avoid Fate
+ 1 Bane of Bala Ged
+ 1 Beyond the Quiet
+ 1 Crystal Grotto
+ 1 Dawnglow Infusion
+ 1 Devout Decree
+ 1 Dire Mimic
+ 1 Federation Outpost
+ 1 Flicker of Fate
+12 Forest
+ 1 Fungal Behemoth
+ 1 Harvestrite Host
+ 1 Haunted Ridge
+ 1 Honor's Reward
+ 1 Keep Out
+ 1 Mind's Eye
+ 1 Nature's Embrace
+ 1 Nimbus Maze
+12 Plains
+ 1 Portal to Phyrexia
+ 1 Rebuff the Wicked
+ 1 Salt Road Quartermasters
+ 1 Sanctum Weaver
+ 1 Second Harvest
+ 1 Seething Landscape
+ 1 Serra Avatar
+ 1 Silkenfist Order
+ 1 Starlit Sanctum
+ 1 Sunset Revelry
+ 1 Tome of Legends
+ 1 Tomik, Distinguished Advokist
+ 1 Untamed Might
+ 1 Watcher in the Web
+ 1 Wild Pack Squad
+ 1 Yasova Dragonclaw

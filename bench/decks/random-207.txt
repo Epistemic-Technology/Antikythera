@@ -1,0 +1,39 @@
+Deck
+ 1 Basilica Guards
+ 1 Blazethorn Scarecrow
+ 1 Bonds of Faith
+ 1 Caretaker's Talent
+ 1 Compulsive Research
+ 1 Consider
+ 1 Contaminated Aquifer
+ 1 Courageous Outrider
+ 1 Demotion
+ 1 Domestication
+ 1 Enervate
+ 1 Geist of the Archives
+ 1 Glimmer of Genius
+ 1 Hallowed Burial
+ 1 Hologram Janeway
+ 1 Honest Work
+ 1 Ichorclaw Myr
+ 1 Into the Fae Court
+12 Island
+ 1 Jawbone Skulkin
+ 1 Lat-Nam's Legacy
+ 1 Leitmotif Composer
+ 1 Muzzio, Visionary Architect
+ 1 Niveous Wisps
+12 Plains
+ 1 Pulse of the Fields
+ 1 Rabble Rousing
+ 1 Rootwire Amalgam
+ 1 Shield-Wall Sentinel
+ 1 Shore Keeper
+ 1 Snow Day
+ 1 Sparring Construct
+ 1 Stratus Walk
+ 1 Surge Engine
+ 1 Thundercloud Elemental
+ 1 Torch Drake
+ 1 Wild Unraveling
+ 1 Wu Scout

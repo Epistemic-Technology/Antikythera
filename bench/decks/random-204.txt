@@ -1,0 +1,39 @@
+Deck
+ 1 Abhorrent Oculus
+ 1 Altar's Reap
+ 1 Bloodbond Vampire
+ 1 Cemetery Reaper
+ 1 Deathless Pilot
+ 1 Dragonologist
+ 1 Faerie Seer
+ 1 Foul Renewal
+ 1 Funeral Room // Awakening Hall
+ 1 Grifter's Blade
+ 1 Haunted Mire
+ 1 Honden of Night's Reach
+12 Island
+ 1 Jousting Dummy
+ 1 Lawless Broker
+ 1 Mephitic Draught
+ 1 Oathsworn Vampire
+ 1 Osseous Sticktwister
+ 1 Priest of Yawgmoth
+ 1 Raffine's Silencer
+ 1 Rakdos Carnarium
+ 1 Relentless Drednok
+ 1 Rise of the Deathbringer
+ 1 River Merfolk
+ 1 Seething Landscape
+ 1 Shell Shield
+ 1 Sigil of Valor
+ 1 Skeletal Crocodile
+ 1 Sunhome, Fortress of the Legion
+12 Swamp
+ 1 Treasure Cruise
+ 1 Twisted Landscape
+ 1 Uldaros Theorix
+ 1 Undercity Shade
+ 1 Urborg Volcano
+ 1 Volition Reins
+ 1 Vulshok Replica
+ 1 Windstorm Drake
