@@ -1,0 +1,6 @@
+card "Prismatic Lace" {
+  oracle_id d4a3c9a5-3c91-4135-a19d-98eb5bcf5e00
+  cost {U}
+  type Instant
+  spell: target permanent becomes colors of choice indefinitely
+}

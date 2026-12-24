@@ -1,0 +1,12 @@
+scenario "paying strips cards of the chosen color" {
+  battlefield A: "Crosis, the Purger", 3 "Swamp"
+  hand B: "Shock", "Grizzly Bears", "Lightning Bolt"
+  start turn 3 A
+  turn 3 A: attack "Crosis, the Purger"
+  turn 3 A: choose red
+  run_to turn 3 postcombat_main
+  assert life B 14
+  assert graveyard B contains "Shock"
+  assert graveyard B contains "Lightning Bolt"
+  assert hand B contains "Grizzly Bears"
+}

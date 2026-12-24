@@ -1,0 +1,8 @@
+card "Norn's Choirmaster" {
+  oracle_id bad6a5a9-7010-418d-b042-182926aa999d
+  cost {3}{W}{W}
+  type Creature — Phyrexian Angel
+  pt 5/4
+  keywords flying, first strike
+  triggered whenever commander you control enters or whenever commander you control attacks: proliferate
+}

@@ -1,0 +1,8 @@
+card "Bronzebeak Foragers" {
+  oracle_id 0f5f6f3e-1b3c-43e2-b11d-bd454366845c
+  cost {3}{W}
+  type Creature — Dinosaur
+  pt 3/4
+  triggered when this enters: for each opponent, exile up to 1 target nonland permanent that opponent controls until this leaves
+  activated {X}{W}: put target card with mana value X exiled with this into graveyard; you gain X life
+}

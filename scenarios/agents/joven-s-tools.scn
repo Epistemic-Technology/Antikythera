@@ -1,0 +1,18 @@
+scenario "a non-Wall cannot block" {
+  battlefield A: "Joven's Tools", 4 "Forest", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Joven's Tools" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "a Wall can still block" {
+  battlefield A: "Joven's Tools", 4 "Forest", "Grizzly Bears"
+  battlefield B: "Wall of Wood"
+  turn 1 A: activate "Joven's Tools" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Wall of Wood"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

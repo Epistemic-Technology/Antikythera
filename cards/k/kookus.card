@@ -1,0 +1,9 @@
+card "Kookus" {
+  oracle_id 4c8196e0-c392-4402-b77c-e3d009e9899c
+  cost {3}{R}{R}
+  type Creature — Djinn
+  pt 3/5
+  keywords trample
+  triggered at beginning of your upkeep if you don't control creature named "Keeper of Kookus": this deals 3 damage to you and attacks this turn if able
+  activated {R}: this gets +1/+0 until end of turn
+}

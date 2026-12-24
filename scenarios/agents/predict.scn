@@ -1,0 +1,20 @@
+scenario "naming the milled card draws two" {
+  battlefield A: 2 "Island"
+  hand A: "Predict"
+  library B: "Grizzly Bears", "Plains"
+  turn 1 A: cast "Predict" targeting player B
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A count 2
+}
+scenario "wrong name draws one" {
+  battlefield A: 2 "Island"
+  hand A: "Predict"
+  library B: "Grizzly Bears", "Plains"
+  turn 1 A: cast "Predict" targeting player B
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert hand A count 1
+}

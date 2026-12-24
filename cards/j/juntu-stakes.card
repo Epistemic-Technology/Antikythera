@@ -1,0 +1,6 @@
+card "Juntu Stakes" {
+  oracle_id efd73b8a-1caa-4fc8-855a-cad33ea54097
+  cost {2}
+  type Artifact
+  static creature with power 1 or less: has doesn't untap during its controller's untap step
+}

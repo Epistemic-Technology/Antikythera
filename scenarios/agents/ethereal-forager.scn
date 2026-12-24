@@ -1,0 +1,10 @@
+scenario "Ethereal Forager returns a card it delved" {
+  battlefield A: 5 "Island"
+  hand A: "Ethereal Forager"
+  graveyard A: "Lightning Bolt"
+  turn 1 A: cast "Ethereal Forager"
+  turn 3 declare_attackers A: attack "Ethereal Forager"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Lightning Bolt"
+  assert exile A lacks "Lightning Bolt"
+}

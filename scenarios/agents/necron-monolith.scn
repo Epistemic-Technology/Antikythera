@@ -1,0 +1,9 @@
+scenario "necron-monolith 1" {
+  battlefield A: "Necron Monolith", "Craw Wurm"
+  library A: "Grizzly Bears", "Forest", "Hill Giant", "Plains"
+  turn 1 begin_combat A: activate "Necron Monolith"
+  turn 1 A: attack "Necron Monolith"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Necron Warrior"
+  assert life B 13
+}

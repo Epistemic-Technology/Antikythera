@@ -1,0 +1,5 @@
+card "Rainbow Vale" {
+  oracle_id 76695b15-d0ba-41eb-85f1-52ba5d14b8ba
+  type Land
+  activated {T}: add any; delayed this: an opponent gains control of this land at beginning of the next end step
+}

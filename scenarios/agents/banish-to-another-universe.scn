@@ -1,0 +1,19 @@
+scenario "Banish exiles a nonland permanent until it leaves" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Banish to Another Universe"
+  turn 1 A: cast "Banish to Another Universe"
+  turn 1 A: trigger "Banish to Another Universe" targeting "Hill Giant"
+  run_to turn 1 end
+  assert battlefield B lacks "Hill Giant"
+  assert exile B contains "Hill Giant"
+}
+scenario "Affinity for historic permanents reduces the cost" {
+  battlefield A: 3 "Plains", "Cao Cao, Lord of Wei", "Venom, Eddie Brock"
+  battlefield B: "Hill Giant"
+  hand A: "Banish to Another Universe"
+  turn 1 A: cast "Banish to Another Universe"
+  run_to turn 1 end
+  assert battlefield A contains "Banish to Another Universe"
+  assert exile B contains "Hill Giant"
+}

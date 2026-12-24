@@ -1,0 +1,12 @@
+scenario "enters as a copy and draws on combat damage" {
+  battlefield A: 5 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Pirated Copy"
+  library A: "Forest", "Swamp", "Mountain", "Plains"
+  turn 1 A: cast "Pirated Copy"
+  turn 1 A: copy "Grizzly Bears"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert hand A count 2
+}

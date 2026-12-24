@@ -1,0 +1,10 @@
+scenario "redirects its damage to another creature" {
+  battlefield A: "Shaman en-Kor", "Hill Giant", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: activate "Shaman en-Kor" targeting "Hill Giant"
+  turn 1 A: activate "Shaman en-Kor" targeting "Hill Giant"
+  turn 1 begin_combat A: cast "Lightning Bolt" targeting "Shaman en-Kor"
+  run_to turn 1 end_combat
+  assert battlefield A contains "Shaman en-Kor"
+  assert damage "Hill Giant" 2
+}

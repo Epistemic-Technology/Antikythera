@@ -1,0 +1,6 @@
+card "Commando Raid" {
+  oracle_id 3bd57758-00a6-4d49-b1fc-b14f8203da0b
+  cost {2}{R}
+  type Instant
+  spell: until end of turn, target creature you control gains ability { triggered when this deals combat damage to a player: you may this deals damage equal power to target creature that player controls }
+}

@@ -1,0 +1,17 @@
+scenario "other attacker becomes indestructible" {
+  battlefield A: "Fey Steed", "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  start turn 3 A
+  turn 3 A: attack "Fey Steed", "Grizzly Bears"
+  turn 3 B: block "Grizzly Bears" with "Serra Angel"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "draw when your creature is targeted by an opponent" {
+  battlefield A: "Fey Steed", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A count 1
+}

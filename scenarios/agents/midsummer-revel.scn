@@ -1,0 +1,12 @@
+scenario "revel makes a beast per verse counter" {
+  battlefield A: "Midsummer Revel", "Forest"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  library B: "Forest", "Forest", "Forest", "Forest"
+  start turn 2 A
+  turn 2 A: accept "Midsummer Revel"
+  turn 4 A: accept "Midsummer Revel"
+  turn 4 A: activate "Midsummer Revel"
+  run_to turn 4 postcombat_main
+  assert graveyard A contains "Midsummer Revel"
+  assert battlefield A contains 2 "Beast"
+}

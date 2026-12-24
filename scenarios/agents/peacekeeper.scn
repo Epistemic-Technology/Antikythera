@@ -1,0 +1,11 @@
+scenario "peacekeeper stops attacks" {
+  battlefield A: "Peacekeeper", "Grizzly Bears", 2 "Plains"
+  illegal turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 end
+}
+scenario "peacekeeper sacrificed unpaid" {
+  start turn 3 A
+  battlefield A: "Peacekeeper"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Peacekeeper"
+}

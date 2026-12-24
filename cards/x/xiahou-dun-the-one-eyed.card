@@ -1,0 +1,8 @@
+card "Xiahou Dun, the One-Eyed" {
+  oracle_id 9602f262-62cb-4c1e-91b6-d94780e571cf
+  cost {2}{B}{B}
+  type Legendary Creature — Human Soldier
+  pt 3/2
+  keywords horsemanship
+  activated sacrifice this, during your turn before attackers: return target black card from your graveyard to hand
+}

@@ -1,0 +1,8 @@
+card "Shaman en-Kor" {
+  oracle_id 4d9d5dbb-25ab-41a5-a277-3ee5f9ef579b
+  cost {1}{W}
+  type Creature — Kor Cleric Shaman
+  pt 1/2
+  activated {0}: this turn, replace damage to this: redirect next 1 to target creature you control
+  activated {1}{W}: this turn, replace damage from chosen source to target creature: redirect next time to this
+}

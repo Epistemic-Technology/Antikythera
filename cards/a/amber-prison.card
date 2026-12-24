@@ -1,0 +1,7 @@
+card "Amber Prison" {
+  oracle_id 1c69fdcf-ba87-480a-88df-70aa4ec9fff0
+  cost {4}
+  type Artifact
+  keywords may choose not to untap
+  activated {4}, {T}: tap target artifact or creature or land; that target 1 gains doesn't untap during its controller's untap step for as long as this remains tapped
+}

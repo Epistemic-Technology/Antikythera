@@ -1,0 +1,10 @@
+card "Dáin of the Ancient Halls" {
+  oracle_id 84702796-389a-4d7b-804b-de6ebd80a883
+  cost {3}{R}{W}
+  type Legendary Creature — Dwarf Noble
+  pt 4/5
+  short_name "Dáin"
+  pronoun he
+  keywords vigilance, haste
+  triggered whenever this attacks: deal damage equal Dwarf you control to each opponent
+}

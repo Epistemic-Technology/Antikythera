@@ -1,0 +1,18 @@
+scenario "Venom grows when another creature dies, no card for a non-Villain" {
+  battlefield A: "Venom, Eddie Brock", 1 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Venom, Eddie Brock" +1/+1 1
+  assert hand A count 0
+}
+scenario "Venom draws a card when a Villain dies" {
+  battlefield A: "Venom, Eddie Brock", 1 "Mountain"
+  battlefield B: "Agents of HYDRA"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Agents of HYDRA"
+  run_to turn 1 end
+  assert counters "Venom, Eddie Brock" +1/+1 1
+  assert hand A count 1
+}

@@ -1,0 +1,12 @@
+scenario "troi makes a faerie when the opponent draws on your turn" {
+  battlefield A: "Troi, Winging It", "Island", "Island"
+  hand A: "Vision Skeins"
+  turn 1 A: cast "Vision Skeins"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Faerie"
+}
+scenario "no faerie for draws on the opponent's turn" {
+  battlefield A: "Troi, Winging It"
+  run_to turn 2 precombat_main
+  assert battlefield A lacks "Faerie"
+}

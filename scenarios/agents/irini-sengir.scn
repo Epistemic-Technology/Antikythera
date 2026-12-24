@@ -1,0 +1,15 @@
+scenario "white enchantment costs two more" {
+  battlefield A: "Irini Sengir", "Grizzly Bears", 2 "Plains"
+  hand A: "Blue Ward"
+  illegal turn 1 A: cast "Blue Ward" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A count 1
+}
+scenario "with three lands it can be cast" {
+  battlefield A: "Irini Sengir", "Grizzly Bears", 3 "Plains"
+  hand A: "Blue Ward"
+  turn 1 A: cast "Blue Ward" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains "Blue Ward"
+  assert tapped_count "Plains" 3
+}

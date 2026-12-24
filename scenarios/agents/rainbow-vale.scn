@@ -1,0 +1,8 @@
+scenario "vale passes to the opponent at the end step" {
+  battlefield A: "Rainbow Vale"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert battlefield B contains "Rainbow Vale"
+  assert life B 18
+}

@@ -1,0 +1,7 @@
+token "2/2 green Alien Salamander creature with islandwalk" {
+  name "Alien Salamander"
+  type Creature — Alien Salamander
+  pt 2/2
+  color green
+  keywords islandwalk
+}

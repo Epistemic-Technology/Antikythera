@@ -1,0 +1,6 @@
+card "Hornet Cannon" {
+  oracle_id 595ae6f1-e66a-4774-943a-9d5368f4a3b4
+  cost {4}
+  type Artifact
+  activated {3}, {T}: create 1 "1/1 colorless Insect artifact creature with flying and haste named Hornet"; delayed that token: destroy it at beginning of the next end step
+}

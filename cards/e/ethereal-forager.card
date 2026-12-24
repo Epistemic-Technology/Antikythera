@@ -1,0 +1,8 @@
+card "Ethereal Forager" {
+  oracle_id a3f3a5b5-b931-4961-828c-501a33e5a0a0
+  cost {4}{U}{U}
+  type Creature — Elemental Whale
+  pt 3/3
+  keywords delve, flying
+  triggered whenever this attacks: you may return 1 instant or sorcery card exiled with this to hand
+}

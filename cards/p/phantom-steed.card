@@ -1,0 +1,12 @@
+card "Phantom Steed" {
+  oracle_id 22c643b1-62dd-477c-8944-97b3becdfdbe
+  cost {3}{U}
+  type Creature — Horse Illusion
+  pt 4/3
+  keywords flash
+  triggered when this enters: exile another target creature you control until this leaves
+  triggered whenever this attacks: create tapped and attacking token copy of exiled card with exceptions; delayed that token: sacrifice that token at end of combat
+  except {
+    subtypes Illusion
+  }
+}

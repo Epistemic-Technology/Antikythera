@@ -1,0 +1,6 @@
+card "Eumidian Hatchery" {
+  oracle_id 5b6d933e-2830-4f5a-b244-a421aa9615dc
+  type Land
+  activated {T}, pay 1 life: add {B}; put 1 hatchling counter on this
+  triggered when this is put into a graveyard from the battlefield: create count foreach hatchling counter on it "1/1 black Insect creature with flying"
+}

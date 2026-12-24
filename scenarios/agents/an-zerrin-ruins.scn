@@ -1,0 +1,12 @@
+scenario "chosen type stays tapped" {
+  battlefield A: "Mountain", "Mountain", "Mountain", "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "An-Zerrin Ruins"
+  library B: "Forest", "Forest"
+  turn 1 A: cast "An-Zerrin Ruins"
+  turn 1 A: choose Bear
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 4 upkeep
+  assert tapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+}

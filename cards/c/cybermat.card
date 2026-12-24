@@ -1,0 +1,8 @@
+card "Cybermat" {
+  oracle_id ca173221-1661-41f6-a353-29a32d6ccce0
+  cost {2}
+  type Artifact Creature — Robot
+  pt 2/1
+  keywords skulk
+  triggered whenever this attacks and isn't blocked: this gets +1/+0 count where attacking artifact creature until end of turn
+}

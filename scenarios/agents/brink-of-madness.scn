@@ -1,0 +1,17 @@
+scenario "empty hand at upkeep: sacrifice and opponent discards" {
+  battlefield A: "Brink of Madness"
+  hand B: "Grizzly Bears", "Hill Giant"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Brink of Madness"
+  assert hand B count 0
+}
+scenario "with a card in hand nothing happens" {
+  battlefield A: "Brink of Madness"
+  hand A: "Plains"
+  hand B: "Grizzly Bears"
+  start turn 3 A untap
+  run_to turn 3 precombat_main
+  assert battlefield A contains "Brink of Madness"
+  assert hand B count 1
+}

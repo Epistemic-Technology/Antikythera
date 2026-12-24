@@ -1,0 +1,10 @@
+scenario "needs another spell first" {
+  battlefield A: 2 "Island", "Mountain"
+  hand A: "Skyshroud Condor", "Lightning Bolt"
+  illegal turn 1 A: cast "Skyshroud Condor"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Skyshroud Condor"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Skyshroud Condor"
+}

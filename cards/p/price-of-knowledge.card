@@ -1,0 +1,7 @@
+card "Price of Knowledge" {
+  oracle_id 1c586aa7-7a61-464f-abba-b33f9a525f0e
+  cost {6}{B}
+  type Enchantment
+  hand size players none
+  triggered at beginning of each opponent's upkeep step: deal count equal that players hand damage to that player
+}
