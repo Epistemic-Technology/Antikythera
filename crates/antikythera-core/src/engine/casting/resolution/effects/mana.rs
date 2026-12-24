@@ -4,6 +4,7 @@
 use crate::card::{AbilityId, Effect, ManaRestriction, Num, ObjFilter, Who};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
+use crate::ids::ObjId;
 use crate::mana::{Color, ColorSet, Mana};
 use crate::state::{Chosen, GameState};
 use smallvec::SmallVec;
@@ -44,7 +45,7 @@ impl GameState {
     /// `Effect::AddManaOneOf`.
     pub(in crate::engine::casting) fn add_mana_one_of_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         mana: &[crate::mana::Mana],
     ) {
         let p = ctx.controller;
@@ -118,7 +119,7 @@ impl GameState {
     }
 
     /// `Effect::AddManaProduced`.
-    pub(in crate::engine::casting) fn add_mana_produced_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn add_mana_produced_effect(&mut self, ctx: &EffectCtx) {
         // CR 106.12: a kind of mana the tapped permanent made, the
         // player's choice of several (the one it made most of
         // first).
@@ -174,7 +175,7 @@ impl GameState {
     /// `Effect::AddManaExiledColors`, `Effect::AddManaColorAmong`, `Effect::AddManaSourceColor`.
     pub(in crate::engine::casting) fn add_mana_exiled_colors_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         effect: &Effect,
     ) {
         let p = ctx.controller;
@@ -201,7 +202,7 @@ impl GameState {
     /// `Effect::AddManaColorsAmong`, `Effect::AddManaEachExiledColor`.
     pub(in crate::engine::casting) fn add_mana_colors_among_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         effect: &Effect,
     ) {
         let p = ctx.controller;
@@ -220,7 +221,7 @@ impl GameState {
     /// `Effect::AddManaLandCould`.
     pub(in crate::engine::casting) fn add_mana_land_could_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         whose: Who,
         basic: bool,
         any_type: bool,
@@ -265,7 +266,7 @@ impl GameState {
     /// `Effect::AddManaTwoColors`.
     pub(in crate::engine::casting) fn add_mana_two_colors_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         n: u8,
     ) {
         // One color, then another.
@@ -288,7 +289,7 @@ impl GameState {
     /// `Effect::AddManaCombination`.
     pub(in crate::engine::casting) fn add_mana_combination_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         count: Num,
         colors: ColorSet,
         different: bool,
@@ -320,7 +321,7 @@ impl GameState {
     /// `Effect::AddManaOneOfTimes`.
     pub(in crate::engine::casting) fn add_mana_one_of_times_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         colors: crate::mana::ColorSet,
         count: Num,
     ) {
@@ -347,7 +348,7 @@ impl GameState {
     }
 
     /// `Effect::DoublePool`.
-    pub(in crate::engine::casting) fn double_pool_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn double_pool_effect(&mut self, ctx: &EffectCtx) {
         // "Double the amount of each type of unspent mana you have."
         let p = ctx.controller;
         let pool = &mut self.player_mut(p).mana_pool;
@@ -491,7 +492,7 @@ impl GameState {
     }
 
     /// `Effect::Firebend`.
-    pub(in crate::engine::casting) fn firebend_effect(&mut self, ctx: &mut EffectCtx, n: Num) {
+    pub(in crate::engine::casting) fn firebend_effect(&mut self, ctx: &EffectCtx, n: Num) {
         let n = self.eval_num(n, ctx);
         let ps = self.player_mut(ctx.controller);
         ps.mana_pool.colored[crate::mana::Color::Red as usize] += n;
@@ -499,5 +500,37 @@ impl GameState {
         self.bump();
         // CR 702.189b: a firebending ability resolved.
         self.note_bend(ctx.controller, crate::card::KeywordAction::Firebend);
+    }
+}
+
+/// What only this family calls.
+impl GameState {
+    /// The chosen values in `r` filled in from `source` ("a creature spell
+    /// of the chosen type").
+    fn filled_restriction(
+        &self,
+        r: &crate::card::ManaRestriction,
+        source: ObjId,
+    ) -> crate::card::ManaRestriction {
+        let chosen = r.spells.as_ref().is_some_and(|f| f.chosen)
+            || r.ability_source.as_ref().is_some_and(|f| f.chosen);
+        let mut out = r.clone();
+        if chosen {
+            let c = self
+                .objects
+                .get(source)
+                .map(|o| o.chosen)
+                .unwrap_or_default();
+            let fill = |f: &crate::card::ObjFilter| {
+                if f.chosen {
+                    f.with_chosen(c, &self.pool)
+                } else {
+                    f.clone()
+                }
+            };
+            out.spells = r.spells.as_ref().map(fill);
+            out.ability_source = r.ability_source.as_ref().map(fill);
+        }
+        out
     }
 }

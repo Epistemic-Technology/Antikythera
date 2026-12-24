@@ -15,6 +15,7 @@ How a spell or ability gets from an option at priority to its effects, which fun
 | [`engine/ability_mana.rs`](../../crates/antikythera-core/src/engine/ability_mana.rs) | Payments that need mana abilities with costs of their own |
 | [`engine/mod.rs`](../../crates/antikythera-core/src/engine/mod.rs) | The order of announcement, undoing a cast |
 | [`engine/triggers.rs`](../../crates/antikythera-core/src/engine/triggers.rs) | Resolving an ability (`resolve_ability`) |
+| [`casting/resolution/context.rs`](../../crates/antikythera-core/src/engine/casting/resolution/context.rs) | `EffectCtx`: what a resolving spell or ability knows ([below](#the-resolution-context)) |
 | [`casting/resolution/effects/`](../../crates/antikythera-core/src/engine/casting/resolution/effects.rs) | Handlers for effects, one module for each family ([below](#effect-families)) |
 
 ## Casting (CR 601.2)
@@ -98,20 +99,37 @@ These functions and `EffectCtx` are in [`casting.rs`](../../crates/antikythera-c
 | `apply_effect_now` | Matches the effect and calls its handler. Every effect has an arm in this one match |
 | `recipients` | Turns a `Recipient` ("target 1", "you", "each creature") into the objects and players affected |
 
-`EffectCtx` carries what one instruction tells the next:
+### The resolution context
 
-| Field | Holds |
-|---|---|
-| `source`, `controller` | What the effect comes from, and "you" |
-| `targets`, `legal`, `division` | The targets, which are still legal, and how much each gets |
-| `trigger_obj`, `trigger_player`, `trigger_amount` | What set off a triggered ability |
-| `x`, `did`, `created`, `chosen` | X, whether the last instruction did anything ("if you do"), what it made or chose |
+`EffectCtx` ([`context.rs`](../../crates/antikythera-core/src/engine/casting/resolution/context.rs)) is what a resolving spell or ability knows: what its instructions are given, and what one of them tells the next. One is built for each resolution and passed to every handler.
+
+| Field | Holds | Set by |
+|---|---|---|
+| `source`, `controller` | What the effect comes from, and "you" | Whoever builds the context. "That player does X" swaps `controller` for the nested instruction |
+| `targets`, `legal`, `division` | The targets, which are still legal, and how much each gets | The stack object. Handlers read them through `recipients` |
+| `trigger_obj`, `trigger_player`, `trigger_other` | What set off a triggered ability: "that creature", "that player", "that Aura" | The trigger |
+| `trigger_amount` | "That much": the triggering event's amount, or what an earlier instruction counted | The trigger, then handlers |
+| `x` | X of the spell, or of an instruction that sets it | The cast, then handlers |
+| `counts`, `source_left` | Whose counts a `Num::Count` indexes; whether an activated ability's source is gone | The ability |
+| `did` | Whether the last instruction did anything, for "if you do" | Handlers |
+| `created`, `created_tokens`, `revealed`, `chosen`, `couldnt` | What the last instruction made, moved, revealed or chose, and who couldn't do it | Handlers |
+| `echo_free` | That echo's cost is paid with nothing | The echo trigger |
+
+- **Take it by `&` or `&mut`.** A handler that only reads takes `&EffectCtx`; one that leaves something for later instructions takes `&mut EffectCtx`. The signature says which. A handler that needs none of it takes no context.
+- **Build it with `EffectCtx::new(source, controller)`**, and set what differs with struct update syntax. A new field is then one line in the struct and one in `new`.
+- **What goes in it** is state several families read or write between instructions. The fields are ids and small values, never borrows of the state: a handler holds the state mutably. What one effect needs is an argument of its handler. What must outlast the resolution is on the state.
 
 "This way" text reads a separate record on the state, opened by `begin_this_way`. It starts with what was moved to pay the costs, so a spell can refer to the creature sacrificed for it.
 
 ### Effect families
 
-`apply_effect_now` is a dispatcher. An arm passes the effect's fields to a handler named after the effect: `Effect::GainLife` goes to `gain_life_effect`. Handlers are methods of `GameState`, grouped by family:
+`apply_effect_now` is a dispatcher. An arm passes the context and the effect's fields to a handler named after the effect: `Effect::GainLife` goes to `gain_life_effect`. Handlers are methods of `GameState`, and all have the same shape:
+
+```rust
+pub(in crate::engine::casting) fn gain_life_effect(&mut self, ctx: &EffectCtx, amount: Num, who: Recipient)
+```
+
+They are grouped by family:
 
 | Module | Effects |
 |---|---|
@@ -140,6 +158,7 @@ These functions and `EffectCtx` are in [`casting.rs`](../../crates/antikythera-c
 
 - **Short arms stay.** An arm of three lines or fewer has nothing to move but a call.
 - **Order is in the match.** Where an effect has several arms, the first that matches runs, and each handler's comment says which case it takes.
+- **Helpers follow their family.** A method only one family calls is in that family's module, after its handlers and private to it: `search_library_of` in `library.rs`, `choose_act` in `flow.rs`, `cast_free` in `play.rs`. One that several families or the casting side call stays in `casting.rs`, and so does one called only from an arm left in the match.
 - **Many fields, one argument.** A handler for an effect with many fields takes the whole effect and destructures it. Its `unreachable!` covers only the variants the match never sends it.
 
 ### What must stay true

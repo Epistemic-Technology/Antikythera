@@ -13,7 +13,7 @@ impl GameState {
     /// `Effect::DrawCards`.
     pub(in crate::engine::casting) fn draw_cards_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         count: Num,
         who: Recipient,
     ) {
@@ -35,10 +35,7 @@ impl GameState {
     }
 
     /// `Effect::ExchangeHandGraveyard`.
-    pub(in crate::engine::casting) fn exchange_hand_graveyard_effect(
-        &mut self,
-        ctx: &mut EffectCtx,
-    ) {
+    pub(in crate::engine::casting) fn exchange_hand_graveyard_effect(&mut self, ctx: &EffectCtx) {
         let p = ctx.controller;
         let hand = self.player(p).hand.clone();
         let graveyard = self.player(p).graveyard.clone();
@@ -57,7 +54,7 @@ impl GameState {
     }
 
     /// `Effect::ExchangeHandLibrary`.
-    pub(in crate::engine::casting) fn exchange_hand_library_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn exchange_hand_library_effect(&mut self, ctx: &EffectCtx) {
         let p = ctx.controller;
         let hand = self.player(p).hand.clone();
         let library = self.player(p).library.clone();
@@ -122,7 +119,7 @@ impl GameState {
     /// `Effect::DiscardAllButOne`.
     pub(in crate::engine::casting) fn discard_all_but_one_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         let players = self.recipients(ctx, who);
@@ -582,7 +579,7 @@ impl GameState {
     /// `Effect::RevealRandomDiscardNonland`.
     pub(in crate::engine::casting) fn reveal_random_discard_nonland_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         count: u8,
     ) {
@@ -821,7 +818,7 @@ impl GameState {
     /// `Effect::DiscardUnless`.
     pub(in crate::engine::casting) fn discard_unless_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         count: Num,
         filter: &ObjFilter,
@@ -907,7 +904,7 @@ impl GameState {
     /// `Effect::LookAtPlayer`.
     pub(in crate::engine::casting) fn look_at_player_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         let bit = 1 << ctx.controller.index().min(7);
@@ -947,7 +944,7 @@ impl GameState {
     /// `Effect::CrossReveal`.
     pub(in crate::engine::casting) fn cross_reveal_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         let ps: SmallVec<[PlayerId; 2]> = self
@@ -984,7 +981,7 @@ impl GameState {
     /// `Effect::NoMaxHandSize`.
     pub(in crate::engine::casting) fn no_max_hand_size_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         until_next_turn: bool,
     ) {
@@ -1005,7 +1002,7 @@ impl GameState {
     /// `Effect::ReduceMaxHandSize`.
     pub(in crate::engine::casting) fn reduce_max_hand_size_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         by: u8,
     ) {
         let pl = self.player_mut(ctx.controller);

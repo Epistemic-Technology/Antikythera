@@ -13,7 +13,7 @@ impl GameState {
     /// `Effect::DealDamage`.
     pub(in crate::engine::casting) fn deal_damage_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         amount: Num,
         to: Recipient,
     ) {
@@ -81,7 +81,7 @@ impl GameState {
     /// `Effect::DealDamageEvenly`.
     pub(in crate::engine::casting) fn deal_damage_evenly_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         amount: Num,
         to: Recipient,
     ) {
@@ -100,7 +100,7 @@ impl GameState {
     /// `Effect::Fight`.
     pub(in crate::engine::casting) fn fight_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         a: Recipient,
         b: Recipient,
     ) {
@@ -149,7 +149,7 @@ impl GameState {
     /// `Effect::ToughnessEachOther`.
     pub(in crate::engine::casting) fn toughness_each_other_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         a: Recipient,
         b: Recipient,
     ) {
@@ -170,7 +170,7 @@ impl GameState {
     /// `Effect::Bite` whose source is its recipient.
     pub(in crate::engine::casting) fn bite_self_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         source: Recipient,
         twice: bool,
     ) {
@@ -192,7 +192,7 @@ impl GameState {
     /// `Effect::Bite`.
     pub(in crate::engine::casting) fn bite_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         source: Recipient,
         to: Recipient,
         twice: bool,
@@ -275,7 +275,7 @@ impl GameState {
     /// `Effect::DamageFrom`.
     pub(in crate::engine::casting) fn damage_from_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         source: Recipient,
         amount: Num,
         to: Recipient,
@@ -345,7 +345,7 @@ impl GameState {
     /// `Effect::DamageFromEachToOwn`.
     pub(in crate::engine::casting) fn damage_from_each_to_own_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         source: Recipient,
         amount: Num,
         attached: bool,

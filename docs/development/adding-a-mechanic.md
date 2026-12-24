@@ -33,6 +33,14 @@ Search for the names below; line numbers would go stale.
 
 Don't confuse it with other effects that take counters off, which have handlers of their own in the same file: `RemoveCounterChosen` ("remove a counter", "remove up to three counters") and `RemoveAllCounters` ("remove all counters").
 
+Its signature is the context, then the effect's fields:
+
+```rust
+pub(in crate::engine::casting) fn remove_counters_effect(&mut self, ctx: &mut EffectCtx, kind: CounterKind, count: Num, to: Recipient)
+```
+
+`ctx` is the [resolution context](../architecture/casting-and-resolution.md#the-resolution-context): the source, the controller, the targets, and what earlier instructions did. Take `&EffectCtx` if the handler only reads it, and `&mut EffectCtx` if, like this one, it reports something. If several families need a piece of resolution state that isn't there, add a field to `EffectCtx` and its default to `EffectCtx::new`; no handler's signature changes.
+
 ### Invariants
 
 When the handler is called:

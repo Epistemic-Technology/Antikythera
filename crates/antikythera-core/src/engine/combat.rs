@@ -340,25 +340,8 @@ impl GameState {
     /// doing it, `id` the source.
     fn attack_cost_ctx(&self, id: ObjId, a: crate::card::AbilityId) -> super::casting::EffectCtx {
         super::casting::EffectCtx {
-            source: id,
-            controller: self.objects[id].controller,
-            targets: Vec::new(),
-            division: Vec::new(),
-            legal: Vec::new(),
-            trigger_obj: None,
-            trigger_player: None,
-            trigger_other: None,
-            trigger_amount: 0,
-            created: None,
-            revealed: Vec::new(),
-            x: 0,
-            did: true,
-            chosen: crate::state::Chosen::None,
-            couldnt: 0,
-            created_tokens: SmallVec::new(),
             counts: self.pool.counts_owner(a),
-            echo_free: false,
-            source_left: false,
+            ..super::casting::EffectCtx::new(id, self.objects[id].controller)
         }
     }
 
