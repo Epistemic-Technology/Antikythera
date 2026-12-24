@@ -53,7 +53,7 @@ The dependency goes one way: the compiler knows the engine's types, and the engi
 - **Refusals.** Statements that parse but mean nothing are errors, not ignored. Tests such as [`refusals16.rs`](../../crates/antikythera-dsl/tests/refusals16.rs) hold these.
 - **Whole-tree checks.** A check that asks whether a tree mentions something anywhere (a `Granter`, a second target) uses the visitor in [`walk.rs`](../../crates/antikythera-dsl/src/walk.rs), which reads the tree's structure. Don't search a tree's debug print.
 - **Effects inside effects.** A check of every effect of a compiled ability uses `AbilityDef::all_effects` or `Effect::with_nested`, both built on `Effect::held` in [`card/nested.rs`](../../crates/antikythera-core/src/card/nested.rs), the one list of which engine effects hold others. Don't match on effects to find the ones inside them. [`tests/nested_effects.rs`](../../crates/antikythera-dsl/tests/nested_effects.rs) checks that list against the types' structure.
-- **Flags.** `CardPool` stores each filter, condition and ability once, and works out facts the engine asks for often, such as whether an ability can ask a question.
+- **Flags.** `CardPool` stores each filter, condition and ability once, and works out facts the engine asks for often, such as whether an ability can ask a question. [Static analysis](static-analysis.md) lists them. Set a pool-wide flag in `CardPool::caps_of`, not from the compiler: `CardPool::audit` works the flags out again from the finished pool and a test compares.
 
 ## Loading
 
