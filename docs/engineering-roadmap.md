@@ -42,10 +42,10 @@ Every later phase relies on CI to catch regressions. The `ci` workflow last pass
 ### Authoring and scenario tools
 
 - [ ] Support persistent or batched authoring validation so checking one card need not rebuild the full corpus.
-- [ ] Cut card loading back from 2.6 s and 1.2 GB. Replace the compiler's searches of debug-printed ability trees.
+- [ ] Cut card loading back from 2.6 s and 1.2 GB. Replace the compiler's searches of debug-printed ability trees. The searches are replaced (`antikythera-dsl/src/walk.rs`) and loading is at about 2.1 s and 555 MB on 2026-12-24; what remains: Oracle text rendered for every ability at load, each ability stored twice, and `ast::Filter` held inline.
 - [ ] Cache Oracle and similar-card indexes.
-- [ ] Index the cards and scenarios affected by each mechanic.
-- [ ] Support bounded parallel scenario execution.
+- [x] Index the cards and scenarios affected by each mechanic (`aky-cards mechanics`).
+- [x] Support bounded parallel scenario execution (`aky scenario --jobs N`, `AKY_JOBS`).
 - [ ] Provide structured authoring diagnostics.
 - [ ] Record template provenance for automatically authored cards.
 - [ ] Use provenance to revalidate related cards when a template changes.
@@ -92,7 +92,7 @@ Keep DSL and runtime types distinct. Preserve exhaustive matches, public import 
 - [x] Document the card compiler in `docs/architecture/`, then migrate the remaining current architecture topics incrementally.
 - [x] Preserve decision rationale in `docs/decisions/` and link from the original locations.
 - [x] Move dated reports, benchmark results, and coverage waves into `docs/history/`, retaining links from the original locations.
-- [ ] Separate correctness defects in `KNOWN-ISSUES.md` from missing coverage in `docs/coverage-backlog.md`. Cross-link related entries and preserve identifiers used by skipped scenarios.
+- [x] Separate correctness defects in `KNOWN-ISSUES.md` from missing coverage in `docs/coverage-backlog.md`. Cross-link related entries and preserve identifiers used by skipped scenarios.
 - [ ] Ask a contributor to find the counter handler, explain its invariants, and run the checks using only the index and guides. Fix any gaps they identify.
 
 ## Phase 3: Reduce architectural change coupling
