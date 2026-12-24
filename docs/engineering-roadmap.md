@@ -25,7 +25,7 @@ Every later phase relies on CI to catch regressions. The `ci` workflow last pass
 - [ ] Adjudicate the 369 scenarios skipped as `unadjudicated` (of 390 skipped on 2026-12-23, after refreshing the converted XMage tests): fix each, or link it to a known issue.
 - [x] Generate a coverage report distinguishing implemented cards from cards exercised by scenarios (`aky-cards report`).
 - [x] Generate the changing statistics in `README.md` from the coverage report (`aky-cards report --readme`; the games-per-second figure is still by hand).
-- [ ] Automatically verify flag and enum-table invariants.
+- [x] Automatically verify flag and enum-table invariants (`crates/antikythera-core/tests/tables.rs`). Nested-effect traversal is in Phase 3.
 - [x] Add a fixed complex-board benchmark suite and record baseline results (`scripts/bench-suite.sh`, [baseline](benchmarks/2026-12-23-baseline.md)).
 - [x] Avoid retaining simulation records when the caller does not need them.
 
