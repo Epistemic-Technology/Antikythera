@@ -62,3 +62,37 @@ scenario "the Raider attacks again in the second combat" {
 "#,
     );
 }
+
+/// CR 608.2h: the number of counters an effect removes from each of
+/// several permanents is determined once, as the effect is applied, not
+/// again for each one after the earlier removals changed it
+/// (`remove_counters_effect`). No corpus card removes a counted number
+/// from more than one permanent.
+#[test]
+fn a_counted_removal_from_each_is_counted_once() {
+    run_with(
+        r#"card "Test Leveler" {
+  cost {2}
+  type Artifact
+  activated {T}: remove count where charge counters on this charge counters from each artifact you control
+}
+"#,
+        r#"
+scenario "the Leveler first: two come off the other artifact as well" {
+  battlefield A: "Test Leveler" with 2 charge, "Ornithopter" with 3 charge
+  turn 1 A: activate "Test Leveler"
+  run_to turn 1 end
+  assert counters "Test Leveler" charge 0
+  assert counters "Ornithopter" charge 1
+}
+
+scenario "the Leveler last: the same" {
+  battlefield A: "Ornithopter" with 3 charge, "Test Leveler" with 2 charge
+  turn 1 A: activate "Test Leveler"
+  run_to turn 1 end
+  assert counters "Test Leveler" charge 0
+  assert counters "Ornithopter" charge 1
+}
+"#,
+    );
+}
