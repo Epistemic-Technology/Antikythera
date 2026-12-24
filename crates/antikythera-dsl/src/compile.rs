@@ -17403,6 +17403,21 @@ fn unlabeled(a: &Ability) -> &Ability {
 /// Split multi-choice mana abilities so each compiles to one
 /// `TapForMana`.
 pub fn split_mana(card: &mut Card) {
+    // A face's own ("Old-Growth Grove": "{T}: Add {B} or {G}.").
+    for f in &mut card.faces {
+        split_mana(f);
+    }
+    // Few cards have one to split, and an `Ability` is large: the rest
+    // keep their list as it is, less the room it grew with.
+    let splits = |a: &Ability| match a {
+        Ability::Mana(m) => m.len() > 1,
+        Ability::RestrictedMana { mana, .. } => mana.len() > 1,
+        _ => false,
+    };
+    if !card.abilities.iter().any(splits) {
+        card.abilities.shrink_to_fit();
+        return;
+    }
     let mut out = Vec::with_capacity(card.abilities.len());
     for a in card.abilities.drain(..) {
         match a {
@@ -17423,10 +17438,6 @@ pub fn split_mana(card: &mut Card) {
         }
     }
     card.abilities = out;
-    // A face's own ("Old-Growth Grove": "{T}: Add {B} or {G}.").
-    for f in &mut card.faces {
-        split_mana(f);
-    }
 }
 
 impl From<Mana> for Ability {
