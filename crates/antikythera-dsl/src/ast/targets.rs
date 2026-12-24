@@ -6,11 +6,12 @@
 //! `ast`, which is the path the other modules use.
 
 use antikythera_core::card::{Num, TargetSpec, Who};
+use serde::Serialize;
 
 use super::Filter;
 
 /// How `Effect::IfTarget` words its check.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // each is one printed wording
 pub struct TargetCheck {
     pub tense: TargetTense,
@@ -62,7 +63,7 @@ pub struct TargetCheck {
 pub const IT_TRIGGER: usize = usize::MAX;
 
 /// How a negated target check prints its "not".
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum NotWording {
     /// `isnt`: "isn't".
     Isnt,
@@ -70,7 +71,7 @@ pub enum NotWording {
     IsNot,
 }
 
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum TargetTense {
     /// `if target 1 was`: "If that creature was ...".
     #[default]
@@ -95,7 +96,7 @@ pub enum TargetTense {
 
 /// What a target-dependent cost's filter names: a permanent, a spell, or a
 /// card (in a graveyard).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 pub enum TargetNoun {
     #[default]
     Permanent,
@@ -108,7 +109,7 @@ pub enum TargetNoun {
 }
 
 /// What a spell targets ("that targets you or a creature").
-#[derive(Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Clone, Eq, PartialEq, Debug, Default, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // each is one printed qualifier
 pub struct Targeting {
     pub you: bool,
@@ -131,7 +132,7 @@ pub struct Targeting {
 }
 
 /// What a spell or ability targets (one entry per "target").
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::large_enum_variant)] // a syntax tree, not a hot structure
 pub enum Target {
     Spec(TargetSpec),
@@ -233,7 +234,7 @@ impl Target {
 /// `that target this`, `that target you or <filter>`, `that target
 /// <filter>`, `for each target [<filter>]` (none of `this`, `you`,
 /// `filter`: any target).
-#[derive(Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub struct CostTarget {
     pub this: bool,
     pub you: bool,

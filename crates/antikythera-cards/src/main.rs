@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use antikythera_cards::{
-    DataDir, author, evidence, gate, ingest, legality, llm, report, sets, stats, xmage,
+    DataDir, author, evidence, gate, ingest, legality, llm, mechanics, report, sets, stats, xmage,
 };
 use anyhow::{Context as _, Result};
 use clap::{Parser, Subcommand};
@@ -98,6 +98,10 @@ enum Command {
         /// Show every skipped test with its reason.
         #[arg(long)]
         verbose: bool,
+        /// Tests run at once (default: `AKY_JOBS`, else one per core up
+        /// to 8).
+        #[arg(long)]
+        jobs: Option<usize>,
     },
     /// How much of a format the corpus covers, and (with --scenarios) which
     /// corpus cards no scenario exercises (gate 2 of design.md §6.3).
@@ -123,6 +127,44 @@ enum Command {
     /// Fetch the cards printed in each set from Scryfall and rewrite
     /// `data/formats/sets.tsv` (for `report --readme`).
     Sets,
+    /// The cards that use a mechanic and the scenarios that name those
+    /// cards; or, with --card, a card's mechanics. A mechanic is an enum
+    /// variant of the card syntax tree: `Effect::Dig`, `Trigger::Dies`,
+    /// a bare variant (`Dig`), a DSL keyword (`first strike`), or a type
+    /// (`Keyword`: all of them). With neither, every mechanic with how
+    /// many cards use it.
+    Mechanics {
+        /// Mechanics to look up; cards using any of them are listed.
+        queries: Vec<String>,
+        /// List this card's mechanics and the scenarios that name it.
+        #[arg(long)]
+        card: Option<String>,
+        /// Print JSON.
+        #[arg(long)]
+        json: bool,
+        /// Print only the scenario files to run, one per line (for
+        /// `aky scenario`).
+        #[arg(long, conflicts_with = "json")]
+        files: bool,
+        /// The scenario directory (default: the repository's).
+        #[arg(long)]
+        scenarios: Option<PathBuf>,
+        /// Where the index is kept between runs (default:
+        /// target/aky-cache).
+        #[arg(long)]
+        cache_dir: Option<PathBuf>,
+        /// Build the index afresh and don't keep it.
+        #[arg(long)]
+        no_cache: bool,
+    },
+    /// Print a SHA-256 of the compiled card pool, for checking that a
+    /// change to the card compiler leaves every definition as it was.
+    PoolDigest {
+        /// Also write the text that is hashed (one definition or ability
+        /// per line) to this file, to diff two builds.
+        #[arg(long)]
+        dump: Option<PathBuf>,
+    },
     /// Report pool sizes from the local snapshot.
     Stats {
         /// Also query live Scryfall totals and fail if any format differs by
@@ -311,11 +353,13 @@ fn with_mana_taps(
     with_lenient_targets(pool, &text)
 }
 
-/// Run every converted test, on all cores; the results are in their order.
+/// Run every converted test, `jobs` at a time; the results are in their
+/// order.
 fn run_converted(
     pool: &std::sync::Arc<antikythera_core::card::CardPool>,
     tests: &[antikythera_cards::xmage::Converted],
     verdicts: &std::collections::BTreeMap<String, (String, String)>,
+    jobs: usize,
 ) -> Vec<Converted> {
     let one = |c: &antikythera_cards::xmage::Converted| {
         let parsed = match antikythera_scenario::parse(&c.text) {
@@ -343,30 +387,118 @@ fn run_converted(
                 .map_or(Converted::Fails(message), Converted::PassesLenient),
         }
     };
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let threads = std::thread::available_parallelism().map_or(1, usize::from);
-    let mut done: Vec<(usize, Converted)> = std::thread::scope(|s| {
-        let workers: Vec<_> = (0..threads)
-            .map(|_| {
-                s.spawn(|| {
-                    let mut mine = Vec::new();
-                    loop {
-                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        let Some(c) = tests.get(i) else {
-                            return mine;
-                        };
-                        mine.push((i, one(c)));
+    let mut done = Vec::with_capacity(tests.len());
+    antikythera_scenario::in_order(tests, jobs, one, |_, c| done.push(c));
+    done
+}
+
+/// `mechanics`: print what the index has for the queries or the card.
+fn mechanics_command(
+    index: &mechanics::Index,
+    dir: &std::path::Path,
+    queries: &[String],
+    card: Option<&str>,
+    json: bool,
+    files: bool,
+) -> Result<ExitCode> {
+    for (file, message) in &index.unparsed {
+        eprintln!("not indexed: {}: {message}", dir.join(file).display());
+    }
+    let mut out = String::new();
+    if card.is_none() && queries.is_empty() {
+        let counts = index.counts();
+        if json {
+            let rows: Vec<_> = counts
+                .iter()
+                .map(|(m, n)| serde_json::json!({ "mechanic": m, "cards": n }))
+                .collect();
+            writeln!(out, "{}", serde_json::to_string_pretty(&rows)?)?;
+        } else {
+            for (m, n) in counts {
+                writeln!(out, "{n}\t{m}")?;
+            }
+        }
+        return Ok(print_all(&out));
+    }
+    let found = if let Some(name) = card {
+        anyhow::ensure!(queries.is_empty(), "give mechanics or --card, not both");
+        let Some(found) = index.card(name) else {
+            anyhow::bail!("no card named {name:?} in the corpus");
+        };
+        found
+    } else {
+        let mut wanted = Vec::new();
+        for q in queries {
+            let m = index.resolve(q);
+            if m.is_empty() {
+                let near = index.suggestions(q);
+                anyhow::bail!(
+                    "no mechanic {q:?}{}",
+                    if near.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" (near: {})", near.join(", "))
                     }
-                })
-            })
-            .collect();
-        workers
-            .into_iter()
-            .flat_map(|w| w.join().expect("a worker catches its tests' panics"))
-            .collect()
-    });
-    done.sort_by_key(|(i, _)| *i);
-    done.into_iter().map(|(_, c)| c).collect()
+                );
+            }
+            wanted.extend(m);
+        }
+        index.using(&wanted)
+    };
+    if files {
+        for f in found.files() {
+            writeln!(out, "{}", dir.join(f).display())?;
+        }
+    } else if json {
+        // Scenario files are relative to `scenario_dir`.
+        let mut value = serde_json::to_value(&found)?;
+        value["scenario_dir"] = serde_json::json!(dir.display().to_string());
+        writeln!(out, "{}", serde_json::to_string_pretty(&value)?)?;
+    } else {
+        // With --card the mechanics are the card's; else those asked for,
+        // and each card says which of them it uses.
+        for m in &found.mechanics {
+            writeln!(out, "mechanic\t{m}")?;
+        }
+        for c in &found.cards {
+            if card.is_some() {
+                writeln!(out, "{}\t{}", c.kind, c.name)?;
+            } else {
+                writeln!(out, "{}\t{}\t{}", c.kind, c.name, c.mechanics.join(" "))?;
+            }
+        }
+        for s in &found.scenarios {
+            writeln!(
+                out,
+                "{}\t{}:{}\t{}\t{}",
+                if s.skipped { "skipped" } else { "scenario" },
+                dir.join(s.file).display(),
+                s.line,
+                s.name,
+                s.cards.join("; ")
+            )?;
+        }
+        eprintln!(
+            "{} mechanics, {} cards, {} scenarios in {} files to run",
+            found.mechanics.len(),
+            found.cards.len(),
+            found.scenarios.len(),
+            found.files().len()
+        );
+    }
+    Ok(print_all(&out))
+}
+
+/// Print `text`; a reader that stops early (`| head`) is not an error.
+fn print_all(text: &str) -> ExitCode {
+    use std::io::Write as _;
+    match std::io::stdout().lock().write_all(text.as_bytes()) {
+        Err(e) if e.kind() != std::io::ErrorKind::BrokenPipe => {
+            eprintln!("error: writing the output: {e}");
+            ExitCode::FAILURE
+        }
+        _ => ExitCode::SUCCESS,
+    }
 }
 
 struct ModelAuthorArgs {
@@ -703,7 +835,8 @@ fn run() -> Result<ExitCode> {
                 names,
             },
         ),
-        Command::ConvertXmage { out, verbose } => {
+        Command::ConvertXmage { out, verbose, jobs } => {
+            let jobs = jobs.unwrap_or_else(antikythera_scenario::default_jobs);
             let root = data
                 .root()
                 .join("xmage/Mage.Tests/src/test/java/org/mage/test");
@@ -757,7 +890,7 @@ fn run() -> Result<ExitCode> {
                 std::collections::HashMap::new();
             let mut by_file: std::collections::BTreeMap<String, Vec<String>> =
                 std::collections::BTreeMap::new();
-            let outcomes = run_converted(&pool, &report.converted, &verdicts);
+            let outcomes = run_converted(&pool, &report.converted, &verdicts, jobs);
             for (c, outcome) in report.converted.iter().zip(outcomes) {
                 let name = format!("{}.{}", c.class, c.method);
                 let text = match outcome {
@@ -992,6 +1125,37 @@ fn run() -> Result<ExitCode> {
                 let old = std::fs::read_to_string(&path)?;
                 std::fs::write(&path, report::readme(&old, &data, &cards, &corpus)?)?;
             }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Mechanics {
+            queries,
+            card,
+            json,
+            files,
+            scenarios,
+            cache_dir,
+            no_cache,
+        } => {
+            let dir = scenarios.unwrap_or_else(antikythera_scenario::corpus_dir);
+            let cache = (!no_cache).then(|| cache_dir.unwrap_or_else(mechanics::default_cache_dir));
+            let index = mechanics::Index::load(&dir, cache.as_deref())?;
+            mechanics_command(&index, &dir, &queries, card.as_deref(), json, files)
+        }
+        Command::PoolDigest { dump } => {
+            use sha2::Digest as _;
+            let pool = antikythera_dsl::try_builtin_pool()?;
+            let mut text = String::new();
+            pool.write_canonical(&mut text)?;
+            if let Some(path) = dump {
+                std::fs::write(&path, &text)
+                    .with_context(|| format!("writing {}", path.display()))?;
+            }
+            println!(
+                "{}  {} definitions, {} abilities",
+                hex::encode(sha2::Sha256::digest(text.as_bytes())),
+                pool.len(),
+                pool.ability_count()
+            );
             Ok(ExitCode::SUCCESS)
         }
         Command::Sets => {

@@ -8,6 +8,7 @@ use antikythera_core::card::{
     Supertype, Who,
 };
 pub use antikythera_core::card::{CounteredTo, LibraryPlace};
+use serde::Serialize;
 
 mod conditions;
 pub use conditions::{
@@ -28,7 +29,7 @@ pub use targets::{
 
 /// One choice of `Ability::BecomesChoice`: "a 1/6 Wall artifact creature
 /// with defender".
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub struct ChoiceForm {
     pub power: i32,
     pub toughness: i32,
@@ -46,7 +47,7 @@ pub struct ChoiceForm {
 /// it"), `costs {2} more` (". A spell cast this way costs {2} more to
 /// cast"; `costs {2} more opponent`: "A spell cast by an opponent this way
 /// ...", only for an owner who is an opponent).
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // each is one printed rider
 pub struct Rider {
     pub spend: antikythera_core::card::SpendAs,
@@ -84,7 +85,7 @@ pub struct Rider {
 }
 
 /// How a `Rider` words its spending.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum SpendWording {
     /// "mana of any type can be spent to cast that spell" (or "them").
     #[default]
@@ -122,7 +123,7 @@ pub enum SpendWording {
 
 /// How `Effect::DiscardChosen` words what happens to the chosen card
 /// (wording only).
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum HandWords {
     #[default]
     Plain,
@@ -158,7 +159,7 @@ pub enum HandWords {
 }
 
 /// How `Effect::IfYouDont` words what didn't happen.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum DontWords {
     /// `if you dont, ...`: "If you don't, ...".
     #[default]
@@ -193,7 +194,7 @@ pub enum DontWords {
 }
 
 /// How `Effect::PutCard` names the cards it moves.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum CardWords {
     /// `it`: "it".
     It,
@@ -251,7 +252,7 @@ pub enum CardWords {
 }
 
 /// How `Effect::CastFree`'s "exile it instead" is worded (wording only).
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum CastExileWords {
     /// `exile instead`: "If that spell would be put into your graveyard,
     /// exile it instead."
@@ -266,7 +267,7 @@ pub enum CastExileWords {
 }
 
 /// How `Effect::CastAmong` names the cards it may cast.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum AmongWords {
     /// `it`: "it" (the resolution's card).
     It,
@@ -326,7 +327,7 @@ impl AmongWords {
 }
 
 /// How a library placement is worded (`Effect::PutInLibrary`).
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum LibraryWording {
     /// `put ...`: "Put target creature on top of its owner's library",
     /// "Shuffle enchanted creature into its owner's library".
@@ -369,7 +370,7 @@ use antikythera_core::mana::{Color, Mana, ManaCost};
 use antikythera_core::turn::Step;
 
 /// What a definition is.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum Kind {
     Card,
     /// A token definition (CR 111): created by effects, never in a deck.
@@ -380,7 +381,7 @@ pub enum Kind {
 
 /// What restricted mana may be spent on (CR 106.6); see
 /// `antikythera_core::card::ManaRestriction`.
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // independent permissions and wordings
 pub struct ManaRestriction {
     pub spells: Option<Filter>,
@@ -407,7 +408,7 @@ pub struct ManaRestriction {
 /// The pronoun a character's text uses for it after its name: `pronoun
 /// he` ("He fights up to one target creature", "shuffles him into their
 /// library"), `pronoun she`. Wording only.
-#[derive(Clone, Copy, Eq, PartialEq, Debug)]
+#[derive(Clone, Copy, Eq, PartialEq, Debug, Serialize)]
 pub enum Pronoun {
     He,
     She,
@@ -417,7 +418,11 @@ pub enum Pronoun {
 }
 
 /// One definition: a `card`, `token`, or `emblem` block.
-#[derive(Clone, Eq, PartialEq, Debug)]
+///
+/// The parts few cards have and that are large (extra and alternative
+/// costs, casting conditions) are boxed: held inline they made every card
+/// 20 KB, and the corpus half a gigabyte.
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // each is one printed wording
 pub struct Card {
     pub kind: Kind,
@@ -444,13 +449,13 @@ pub struct Card {
     /// In the order written, which is the order printed.
     pub keywords: Vec<Keyword>,
     /// "As an additional cost to cast this spell, ..." (CR 601.2b).
-    pub additional: Option<Cost>,
+    pub additional: Option<Box<Cost>>,
     /// `additional cost or {3}`: the other of two additional costs, after
     /// "or" ("sacrifice a creature or pay {3}").
-    pub additional_or: Option<Cost>,
+    pub additional_or: Option<Box<Cost>>,
     /// `additional cost may collect evidence 6`: "As an additional cost to
     /// cast this spell, you may collect evidence 6." (CR 601.2b).
-    pub optional_cost: Option<Cost>,
+    pub optional_cost: Option<Box<Cost>>,
     /// `additional cost copies` after `additional cost may sacrifice one
     /// or more creature`: "When you do, copy this spell for each creature
     /// sacrificed this way." (Plumb the Forbidden).
@@ -459,13 +464,13 @@ pub struct Card {
     /// {2} each`: "As an additional cost to cast this spell, you may exile
     /// any number of white cards from your hand. This spell costs {2} less
     /// to cast for each card exiled this way." (the Kamigawa Marches).
-    pub hand_exile_less: Option<(Filter, u8)>,
+    pub hand_exile_less: Option<Box<(Filter, u8)>>,
     /// `alternative cost sacrifice Mountain`: "You may sacrifice a
     /// Mountain rather than pay this spell's mana cost." (CR 118.9).
-    pub alt_cost: Option<AltCost>,
+    pub alt_cost: Option<Box<AltCost>>,
     /// `flash as long as you control Merfolk`: "This spell has flash as
     /// long as you control a Merfolk." (CR 702.8).
-    pub flash_if: Option<StaticCond>,
+    pub flash_if: Option<Box<StaticCond>>,
     /// `flash if you control Human`: the same, printed "You may cast this
     /// spell as though it had flash if you control a Human."
     /// `flash named as long as you control Desert`: "Colossal Rattlewurm
@@ -490,7 +495,7 @@ pub struct Card {
     /// <condition>`: "This spell has cascade as long as ..." (Bloodbraid
     /// Marauder). Judged once, as the spell becomes cast
     /// (`CardDef::keywords_if`); the wording follows the condition.
-    pub keywords_if: Option<(Vec<Keyword>, StaticCond)>,
+    pub keywords_if: Option<Box<(Vec<Keyword>, StaticCond)>>,
     /// `label "Delirium" spell has ...`: the ability word before it.
     pub keywords_if_label: Option<String>,
     /// `label "From the Future" cast only not early turn`: the ability
@@ -534,7 +539,7 @@ pub struct Card {
     pub kicked_drops: Option<usize>,
     /// `cast only during combat`, `cast only if you control creature`:
     /// "Cast this spell only during combat." (CR 601.3).
-    pub cast_only: Option<StaticCond>,
+    pub cast_only: Option<Box<StaticCond>>,
     /// `cast only unless threshold`: "Threshold — You can't cast this
     /// spell unless there are seven or more cards in your graveyard."
     /// (Proft, Sinister Mastermind); wording only.
@@ -551,16 +556,16 @@ pub struct Card {
     pub x_nonzero: bool,
     /// `kicker sacrifice 2 land`: "Kicker—Sacrifice two lands." (CR
     /// 702.33a), a kicker cost other than mana.
-    pub kicker_cost: Option<Cost>,
+    pub kicker_cost: Option<Box<Cost>>,
     /// The spell's targets from this index on are declared in its `if
     /// kicked, ...` and chosen only if it is kicked (CR 601.2c); set by
     /// the parser, never written.
     pub kicker_targets: Option<u8>,
     /// `flashback {4}{R}` or `flashback {1}{U}, pay 3 life` (CR 702.34).
-    pub flashback: Option<Cost>,
+    pub flashback: Option<Box<Cost>>,
     /// `cast from graveyard ...`: "You may cast this card from your
     /// graveyard ..." (CR 601.3).
-    pub graveyard_cast: Option<GraveyardCast>,
+    pub graveyard_cast: Option<Box<GraveyardCast>>,
     /// `cast from exile`: "You may cast this card from exile." (Khan,
     /// Vengeful Heart; CR 601.3).
     pub exile_cast: bool,
@@ -666,13 +671,13 @@ impl Card {
 }
 
 /// A variable amount and how Oracle words it.
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub struct Count {
     pub expr: CountExpr,
     pub style: CountStyle,
 }
 
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum CountStyle {
     /// `count where ...`: "X ..., where X is the number of ...".
     Where,
@@ -705,7 +710,7 @@ pub enum CountStyle {
 }
 
 /// How a count names the card revealed before (`CountExpr::CardManaValue`).
-#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash, Serialize)]
 pub enum CardWord {
     /// "that card's".
     ThatCard,
@@ -718,7 +723,7 @@ pub enum CardWord {
     ItsShort,
 }
 
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::large_enum_variant)] // a syntax tree, not a hot structure
 pub enum CountExpr {
     /// A filter: "creatures you control"; written with `on battlefield`
@@ -1677,7 +1682,7 @@ pub const NONCREATURE_NONLAND_TYPES: [CardType; 7] = [
 /// to", worded so (after "you may", choosing none is not doing it).
 pub const ONE_OR_MORE: u32 = u32::MAX - 1;
 
-#[derive(Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Clone, Eq, PartialEq, Debug, Default, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // one per exception line
 pub struct Except {
     pub subtypes: Vec<String>,
@@ -1758,7 +1763,7 @@ pub struct Except {
 }
 
 /// How "copy it" and "you may cast the copy" join (`Effect::CastCopy`).
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum CopyCastWording {
     /// "Copy it. You may cast the copy."
     #[default]
@@ -1782,7 +1787,7 @@ pub enum CopyCastWording {
 }
 
 /// How many of the copies `Effect::CastCopy` lets its controller cast.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum CopyMany {
     /// "You may cast the copy."
     #[default]
@@ -1831,7 +1836,7 @@ pub fn mana_value_x_filter() -> Filter {
 }
 
 /// Which objects something applies to; see `antikythera_core::card::ObjFilter`.
-#[derive(Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Clone, Eq, PartialEq, Debug, Default, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // each is one printed qualifier
 pub struct Filter {
     pub who: Option<Who>,
@@ -2289,7 +2294,7 @@ impl Filter {
 }
 
 /// How a search prints its filter's alternative.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum OrCard {
     /// One noun: "a basic Forest, Plains, or Island card".
     #[default]
@@ -2306,7 +2311,7 @@ pub enum OrCard {
 }
 
 /// The rarer parts of a search (`Effect::Search::more`).
-#[derive(Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Clone, Eq, PartialEq, Debug, Default, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // independent wording flags
 pub struct SearchMore {
     /// `search black card and green card and blue card ...`, `card named
@@ -2372,7 +2377,7 @@ pub struct SearchMore {
 }
 
 /// How a search's "different names" prints.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum NamesWording {
     /// "with different names".
     #[default]
@@ -2384,7 +2389,7 @@ pub enum NamesWording {
 }
 
 /// The zones a search names beyond the library.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum SearchZones {
     /// The library (or `library or graveyard`, `Effect::Search::graveyard`).
     #[default]
@@ -2411,7 +2416,7 @@ pub enum SearchZones {
 }
 
 /// How a search's destination prints (wording only).
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum SearchWording {
     #[default]
     Plain,
@@ -2462,7 +2467,7 @@ pub enum SearchWording {
 }
 
 /// A filter's combat relation to the source, as printed.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum CombatRef {
     /// `blocking this`: "blocking this creature".
     BlockingThis,
@@ -2491,7 +2496,7 @@ pub enum CombatRef {
 }
 
 /// A filter's block with another creature (`Filter::blocked_with`).
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub struct BlockHist {
     /// `Blocking`: the object blocked the other; `BlockedBy`: the other
     /// blocked it; `BlockingOrBlockedBy`: either.
@@ -2501,7 +2506,7 @@ pub struct BlockHist {
 }
 
 /// The other creature of a `BlockHist`.
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum BlockHistOther {
     /// Any creature of this kind as the block began (`Zombie`,
     /// `legendary creature`): types, supertypes and one subtype only.
@@ -2520,7 +2525,7 @@ pub enum BlockHistOther {
 }
 
 /// What a filter's objects must be attached to.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum AttachedRef {
     /// `attached to this`: "attached to it" (the source).
     Source,
@@ -2546,7 +2551,7 @@ pub enum AttachedRef {
 }
 
 /// What a `SameRef::Shares` relation compares.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum ShareWhat {
     /// `color`: "a color".
     Color,
@@ -2562,7 +2567,7 @@ pub enum ShareWhat {
 }
 
 /// The object a `SameRef::Shares` relation is about.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum ShareObj {
     /// `equipped`: "equipped creature" (what the source is attached to).
     Equipped,
@@ -2590,7 +2595,7 @@ pub enum ShareObj {
 }
 
 /// A filter's relation to the source or a target.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum SameRef {
     /// `named this`: "named ~" (the card's own name, CR 201.4b).
     NamedThis,
@@ -2711,7 +2716,7 @@ pub enum SameRef {
 
 /// How a filter refers to a chosen color or type, as printed after the
 /// rest of the filter.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum OfChosen {
     /// `of chosen color`: "of the chosen color".
     ChosenColor,
@@ -2775,7 +2780,7 @@ impl Filter {
 
 /// What the searched player does for each card exiled from their hand
 /// (`Effect::ExileChosenName`).
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum PerHand {
     Draw,
     /// The token's description, as `create` names it.
@@ -2784,7 +2789,7 @@ pub enum PerHand {
 
 /// What a player chooses: `color [except blue]`, `creature type [except
 /// Wall]`, `land type` (all five basic land types) or `Plains or Island`.
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum ChoiceKind {
     Color {
         except: Option<Color>,
@@ -2861,7 +2866,7 @@ pub enum ChoiceKind {
 }
 
 /// What `Ability::CardGrant` gives its cards (`GrantedWay`).
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum Granted {
     /// `flashback` ("has flashback. The flashback cost is equal to that
     /// card's mana cost."), `flashback {1}`.
@@ -2912,7 +2917,7 @@ pub enum Granted {
 
 /// Whose activated abilities an `Ability::ActivationCost` changes
 /// (`antikythera_core::card::AbilitySources`).
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum ActivationSources {
     /// `of <filter>`.
     Filter(Box<Filter>),
@@ -2925,7 +2930,7 @@ pub enum ActivationSources {
     GraveyardCards(Box<Filter>),
 }
 
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum Ability {
     /// A keyword printed among the abilities rather than first (a bridge
     /// land's "Indestructible" after "enters tapped").
@@ -3933,7 +3938,7 @@ pub enum Ability {
 }
 
 /// How `Recipient::OneExiledWith` names the source.
-#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize)]
 pub enum ExiledWord {
     /// "exiled with this land".
     This,
@@ -3944,7 +3949,7 @@ pub enum ExiledWord {
 }
 
 /// Keyword abilities with a parameter (CR 702).
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum Mechanic {
     /// `evoke exile white card from hand`: "Evoke—Exile a white card from
     /// your hand." (CR 702.74a, Solitude), `entwine sacrifice 3 land`
@@ -4524,7 +4529,7 @@ pub enum Mechanic {
 }
 
 /// A blocking restriction on this creature.
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum BlockRule {
     NotBy(Filter),
     /// `can't block this: <filter>`: `NotBy` worded from the blockers'
@@ -4576,7 +4581,7 @@ pub enum BlockRule {
 
 /// The rest of `Ability::PlayExiled`, written before `lands` / `spells`
 /// (and the condition last).
-#[derive(Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Clone, Eq, PartialEq, Debug, Default, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // one per clause of the text
 pub struct PlayExiledMore {
     /// `any type`: "Mana of any type can be spent to cast those spells."
@@ -4630,7 +4635,7 @@ pub struct PlayExiledMore {
 /// your graveyard this turn") and as a count (`CountExpr::Tally`: "the
 /// number of times you descended this turn"). One row per kind: its words
 /// in the card language, its noun phrase, and what it counts.
-#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize)]
 pub enum Tally {
     /// "cards left your graveyard this turn".
     LeftGraveyard,
@@ -4903,7 +4908,7 @@ impl Tally {
 
 /// The head of a modal ability other than "choose one", "choose one or
 /// both" and "choose two" (CR 700.2).
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum ModeHead {
     /// `choose one or more`: "Choose one or more —", any nonempty set of
     /// the modes.
@@ -4960,7 +4965,7 @@ pub enum ModeHead {
     ReturnTargets(u8),
 }
 
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub struct Mode {
     pub targets: Vec<Target>,
     pub effects: Vec<Sentence>,
@@ -4970,7 +4975,7 @@ pub struct Mode {
 }
 
 /// What a gift gives the chosen opponent (CR 702.174d-h).
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum GiftKind {
     /// "Gift a card": they draw a card.
     Card,
@@ -5013,7 +5018,7 @@ impl GiftKind {
 /// bargained, put the revealed cards onto the battlefield. Otherwise, put
 /// the revealed cards into your hand."). `end` prints the sentence after
 /// the one about the rest, `rest` repeats "and the rest ..." in it.
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // each is one printed wording
 pub struct DigAlt {
     pub cond: InsteadCond,
@@ -5051,7 +5056,7 @@ pub struct DigAlt {
 /// less haste`: "If that card has mana value 2 or less, you may put it onto
 /// the battlefield and it gains haste until end of turn. If you didn't put
 /// the revealed card onto the battlefield this way, put it into your hand."
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub struct DigField {
     pub cond: Option<StaticCond>,
     pub max_mv: Option<u32>,
@@ -5059,7 +5064,7 @@ pub struct DigField {
 }
 
 /// Where "instead" and the condition print.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum InsteadWording {
     /// `if kicked, instead ...`: "If this spell was kicked, instead ...".
     Lead,
@@ -5080,7 +5085,7 @@ pub enum InsteadWording {
 
 /// Effects that print as one sentence ("target player loses 1 life and you
 /// gain 1 life").
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // independent wording flags
 pub struct Sentence {
     pub effects: Vec<Effect>,
@@ -5118,7 +5123,7 @@ pub struct Sentence {
 
 /// How a filter's "not chosen this way" (`StatusQuals::unchosen`) is
 /// printed.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum UnchosenWording {
     /// `unchosen`: "other".
     #[default]
@@ -5134,7 +5139,7 @@ pub enum UnchosenWording {
 
 /// A line whose rule a two-player game makes moot (CR 104.2a: the game
 /// ends as one player loses, the other winning), printed as written.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum TwoPlayerLine {
     /// `as this transforms choose opponent`: "As this creature transforms
     /// into Shinryu, choose an opponent." (the one
@@ -5147,7 +5152,7 @@ pub enum TwoPlayerLine {
 }
 
 /// Who makes an `Effect::ChooseFor` choice, as worded.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum ChooseBy {
     /// `each player chooses ...`: each player for their own.
     Each,
@@ -5170,7 +5175,7 @@ pub enum ChooseBy {
 
 /// A row of a results table (CR 706.3a): `result 1 to 9`, `result 20`,
 /// `result 20 or more` ("20+", `hi` `None`).
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub struct DieRow {
     pub lo: u32,
     pub hi: Option<u32>,
@@ -5178,7 +5183,7 @@ pub struct DieRow {
 }
 
 /// How clauses of one sentence connect: "A and B", "A, then B".
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum Join {
     And,
     Then,
@@ -5211,7 +5216,7 @@ impl Sentence {
     }
 }
 
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub struct Replacement {
     pub event: Replaces,
     pub outcome: Outcome,
@@ -5233,7 +5238,7 @@ pub struct Replacement {
 }
 
 /// How a prevention's effects (`{ ... }`) are printed.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum ThenWording {
     /// A sentence of their own: "... prevent that damage. Put a +1/+1
     /// counter on that creature for each 1 damage prevented this way."
@@ -5275,7 +5280,7 @@ pub enum ThenWording {
     AdditionalToken,
 }
 
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::large_enum_variant)]
 pub enum Replaces {
     /// `damage [from <source>] to <affects>`; `from` is an object (`this`,
@@ -5443,7 +5448,7 @@ pub enum Replaces {
 }
 
 /// Where "Prevent all damage" names a damage source (CR 609.7).
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum DamageWording {
     /// `damage from S to A this turn`: "that would be dealt to A by S this
     /// turn".
@@ -5471,7 +5476,7 @@ pub enum DamageWording {
     FromSource,
 }
 
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum Affects {
     /// `except from <filter>` after an effect's `prevent all ... this turn`
     /// (a damage source only): any source but those ("Prevent all combat
@@ -5532,7 +5537,7 @@ pub enum Affects {
     DamagedByThis,
 }
 
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum Trigger {
     /// `when you control no Island`: a state trigger (CR 603.8), "When you
     /// control no Islands".
@@ -6444,7 +6449,7 @@ pub enum Trigger {
     },
 }
 
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::large_enum_variant)]
 pub enum TriggerObj {
     This,
@@ -6456,7 +6461,7 @@ pub enum TriggerObj {
 
 /// How a permission to play from the top of a library words "lands and
 /// spells" (`TopMore::wording`).
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum TopWording {
     /// "play lands and cast spells from the top of your library".
     #[default]
@@ -6469,7 +6474,7 @@ pub enum TopWording {
 
 /// The rest of a permission to play from the top of a library
 /// (`Ability::PlayFromTop`, `Effect::TopPermission`).
-#[derive(Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Clone, Eq, PartialEq, Debug, Default, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // one per clause of the text
 pub struct TopMore {
     /// `may look top and ...`: "You may look at the top card of your
@@ -6497,7 +6502,7 @@ pub struct TopMore {
 }
 
 /// `Effect::TopPermission`: what is permitted until end of turn.
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub struct TopPlayAst {
     pub lands: bool,
     pub spells: Option<Filter>,
@@ -6506,7 +6511,7 @@ pub struct TopPlayAst {
 
 /// The word before a group in "has all activated abilities of ...":
 /// wording only.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum GroupWord {
     /// "of creatures you control ..." (Marvin).
     #[default]
@@ -6523,7 +6528,7 @@ pub enum GroupWord {
     Crafted,
 }
 
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::large_enum_variant)]
 pub enum Mod {
     AddTypes(Vec<CardType>),
@@ -6709,7 +6714,7 @@ pub enum Mod {
 
 /// How a back-reference to a group named earlier in the ability is
 /// printed (`Recipient::Those`).
-#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize)]
 pub enum Those {
     /// `them`: "them" as an object, "they" as a subject.
     Them,
@@ -6736,7 +6741,7 @@ pub enum Those {
 
 /// Where `Effect::CopySpells` prints "You may choose new targets for the
 /// copy." (wording only).
-#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Default, Serialize)]
 pub enum NewTargetsAt {
     /// Right after the copy ("Copy it. You may choose new targets for the
     /// copy.").
@@ -6759,7 +6764,7 @@ pub enum NewTargetsAt {
     Additional,
 }
 
-#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize)]
 pub enum Recipient {
     /// The `n`th target (0-based), declared by its first mention; printed
     /// as "it" after that.
@@ -7298,7 +7303,7 @@ pub enum Recipient {
 }
 
 /// How a delayed "dies this turn" trigger about a target names it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 pub enum DiesWord {
     /// `when that creature dies this turn`: "When that creature dies this
     /// turn".
@@ -7334,7 +7339,7 @@ pub enum DiesWord {
 }
 
 /// How "can't be regenerated" names what was destroyed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 pub enum RegenNoun {
     /// "It can't be regenerated."
     #[default]
@@ -7345,7 +7350,7 @@ pub enum RegenNoun {
     The,
 }
 
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::large_enum_variant)]
 pub enum Effect {
     /// "deals N damage to A and B" (one effect per recipient once compiled).
@@ -10269,7 +10274,7 @@ pub enum Effect {
     /// hand".
     Dig {
         count: Num,
-        filter: Option<Filter>,
+        filter: Option<Box<Filter>>,
         optional: bool,
         all: bool,
         rest_graveyard: bool,
@@ -10292,11 +10297,11 @@ pub enum Effect {
         total_mv: Option<Num>,
         /// `take creature card and land card`: "a creature card and/or a
         /// land card".
-        also: Option<Filter>,
+        also: Option<Box<Filter>>,
         /// `take Angel card and Demon card and Dragon card`: "an Angel
         /// card, a Demon card, and/or a Dragon card" (Kaalia, Zenith
         /// Seeker): one card more after `also`.
-        also2: Option<Filter>,
+        also2: Option<Box<Filter>>,
         /// `rest bottom random`: "in a random order".
         random: bool,
         /// `dig 3 then take card rest graveyard`: "look at the top three
@@ -10333,7 +10338,7 @@ pub enum Effect {
         /// ("Put all land cards revealed this way onto the battlefield
         /// tapped and put all creature cards revealed this way into your
         /// hand."); the second filter names the others.
-        split: Option<(Filter, Filter)>,
+        split: Option<Box<(Filter, Filter)>>,
         /// `among`, wording only, with `take all`: "Put all enchantment
         /// cards from among them into your hand" for "... revealed this
         /// way ...".
@@ -11378,7 +11383,7 @@ pub enum Effect {
 
 /// How a converge count names the object it reads (`CountExpr::SpentColors`):
 /// wording only.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 pub enum SpentOf {
     /// "this spell" on an instant or sorcery, "it" otherwise.
     #[default]
@@ -11407,7 +11412,7 @@ pub fn exert_parts(effects: &[Sentence]) -> (&[Target], &[Sentence]) {
 }
 
 /// How `Recipient::Declined` names its players.
-#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize)]
 pub struct Declined {
     /// "each player who ..." rather than "each opponent who ...".
     pub player: bool,
@@ -11418,7 +11423,7 @@ pub struct Declined {
 }
 
 /// "didn't", "doesn't", or "can't".
-#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize)]
 pub enum DeclinedTense {
     Didnt,
     Doesnt,

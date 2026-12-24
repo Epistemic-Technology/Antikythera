@@ -11,6 +11,7 @@ pub mod format;
 pub mod lex;
 pub mod parse;
 pub mod render;
+pub mod walk;
 
 use std::collections::HashMap;
 

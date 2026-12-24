@@ -65,6 +65,7 @@ Run these one at a time; two cargo builds at once can exhaust the machine's memo
 cargo build --profile iter -p antikythera-cli -p antikythera-cards
 target/iter/aky-cards gate "Fury Charm"
 target/iter/aky scenario scenarios/m5/remove-counters.scn
+target/iter/aky scenario $(target/iter/aky-cards mechanics Effect::RemoveCounters --files --scenarios scenarios)
 target/iter/aky scenario scenarios
 cargo test -p antikythera-core -p antikythera-dsl
 cargo clippy --workspace --all-targets -- -D warnings

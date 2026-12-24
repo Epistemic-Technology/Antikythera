@@ -22,6 +22,7 @@ use crate::ast::{
     TriggerObj,
 };
 use crate::render::{self, Lookup};
+use crate::walk::{self, Value};
 
 mod counters;
 
@@ -751,26 +752,11 @@ impl Compiler<'_> {
     ) -> Result<(), CompileError> {
         use crate::ast::CountExpr as A;
         use antikythera_core::card::{CountExpr as C, Stat};
-        fn uses(dbg: &str) -> Vec<usize> {
-            let b = dbg.as_bytes();
-            let mut out = Vec::new();
-            for (at, _) in dbg.match_indices("Count(") {
-                if at > 0 && b[at - 1].is_ascii_alphanumeric() {
-                    continue;
-                }
-                let rest = &dbg[at + 6..];
-                let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
-                if !digits.is_empty() && rest[digits.len()..].starts_with(')') {
-                    out.extend(digits.parse::<usize>());
-                }
-            }
-            out
-        }
-        let inside = uses(&format!("{effects:?}"));
+        let inside = count_uses(effects);
         if inside.is_empty() {
             return Ok(());
         }
-        let all = uses(&format!("{:?}", self.card.abilities));
+        let all = count_uses(&self.card.abilities);
         for &i in &inside {
             let Some(c) = self.card.counts.get(i) else {
                 continue;
@@ -823,16 +809,29 @@ impl Compiler<'_> {
             // Or a removal of every counter of a kind as an effect ("Remove
             // all charge counters from this artifact. Add one mana of any
             // color for each charge counter removed this way.").
-            && !format!("{:?}", card.abilities).contains("count: N(4294967295)")
+            && !walk::field_is(
+                &card.abilities,
+                |f| f.ends_with("count"),
+                |v| {
+                    *v == Value::Variant {
+                        name: "N",
+                        first: Some(u32::MAX.into()),
+                    }
+                },
+            )
             // ... worded "remove all of them" (Sarulf, Realm Eater).
-            && !format!("{:?}", card.abilities).contains("RemoveAllWorded")
+            && !walk::mentions(&card.abilities, "RemoveAllWorded")
             // Or a chosen removal (`ChooseAct::RemoveCounter`), whose
             // counters removed are the resolution's X (Garnet, Princess of
             // Alexandria).
-            && !format!("{:?}", card.abilities).contains("RemoveCounter(")
+            && !walk::has_tuple(&card.abilities, "RemoveCounter")
             // Or "Remove up to X counters from target permanent" (Hex
             // Parasite), X then the number removed.
-            && !format!("{:?}", card.abilities).contains("up_to_x: true")
+            && !walk::field_is(
+                &card.abilities,
+                |f| f.ends_with("up_to_x"),
+                |v| *v == Value::Bool(true),
+            )
         {
             return self.err("`counters removed this way` needs a `remove X ... counters` cost");
         }
@@ -1765,7 +1764,7 @@ impl Compiler<'_> {
             // other of two costs being nothing (CR 601.2b).
             b = b.additional_or(CoreCost::default());
         }
-        if let Some((f, n)) = &card.hand_exile_less {
+        if let Some((f, n)) = card.hand_exile_less.as_deref() {
             let f = self.filter(f);
             b = b.hand_exile_less(f, *n);
         }
@@ -1806,11 +1805,11 @@ impl Compiler<'_> {
         }
         // "... as though it had flash if you pay {2} more to cast it": the
         // {2} too, while a sorcery couldn't be cast.
-        if let Some(StaticCond::FlashPay(n)) = &card.flash_if {
+        if let Some(StaticCond::FlashPay(n)) = card.flash_if.as_deref() {
             let c = self.static_cond(&StaticCond::FlashPay(*n));
             b = b.cond_cost(i32::from(*n), self.pool.intern_condition(c));
         }
-        if let Some(c) = &card.flash_if {
+        if let Some(c) = card.flash_if.as_deref() {
             // "... if you behold a Dragon as an additional cost": castable
             // so while a Dragon could be beheld, and then beheld.
             let c = if *c == StaticCond::FlashBehold {
@@ -1834,7 +1833,7 @@ impl Compiler<'_> {
             };
             b = b.flash_if(self.pool.intern_condition(c));
         }
-        if let Some((ks, c)) = &card.keywords_if {
+        if let Some((ks, c)) = card.keywords_if.as_deref() {
             let c = self.static_cond(c);
             b = b.keywords_if(
                 KeywordSet::of(ks.iter().copied()),
@@ -1855,7 +1854,7 @@ impl Compiler<'_> {
         }
         // "secretly choose ..." (A Killer Among Us): the kept choice is
         // hidden.
-        if format!("{:?}", card.abilities).contains("ChooseSecretly(") {
+        if walk::has_tuple(&card.abilities, "ChooseSecretly") {
             b = b.secret_choice();
         }
         if let Some(n) = card.unkicked_targets {
@@ -5546,7 +5545,11 @@ impl Compiler<'_> {
                 .iter()
                 .take_while(|t| matches!(t, Target::UpTo(_)))
                 .count();
-            if u > 0 && format!("{effects:?}").contains(&format!("Targets({m}, {})", u + 1)) {
+            if u > 0
+                && walk::hits(effects, |n| n.ends_with("Targets"))
+                    .iter()
+                    .any(|h| h.parts == 2 && h.numbers == [m as u64, u as u64 + 1])
+            {
                 self.tmap.group = Some((m, ts.len()));
                 self.tmap.ups = u;
             }
@@ -6035,10 +6038,11 @@ impl Compiler<'_> {
                 // 608.2c).
                 let start = if (instead_label.is_some() || s.label.is_some())
                     && effects.iter().any(|s| {
-                        s.effects
-                            .iter()
-                            .map(|e| format!("{e:?}"))
-                            .any(|d| d.contains("ThoseCards(0, ") || d.contains("ThoseTargets(0, "))
+                        walk::hits(&s.effects, |n| {
+                            n.ends_with("ThoseCards") || n.ends_with("ThoseTargets")
+                        })
+                        .iter()
+                        .any(|h| h.parts >= 2 && h.numbers.first() == Some(&0))
                     }) {
                     0
                 } else {
@@ -6283,6 +6287,9 @@ impl Compiler<'_> {
             }
             prev = Some((start, s));
         }
+        // A list grown by pushing holds room for four (large) effects;
+        // most have one, and the whole corpus is kept.
+        out.shrink_to_fit();
         Ok(out)
     }
 
@@ -9194,7 +9201,11 @@ impl Compiler<'_> {
                 // The acting player is "you" inside: "they control" there
                 // is another player's and finds nothing (w28-wording-04,
                 // Reservoir Kraken writes `you control`).
-                if format!("{inner:?}").contains("they_control: true") {
+                if walk::field_is(
+                    inner,
+                    |f| f.ends_with("they_control"),
+                    |v| *v == Value::Bool(true),
+                ) {
                     return self.err(
                         "`any player may` / `any opponent may`: the acting player is `you` there; write `you control`, not `they control`",
                     );
@@ -9250,7 +9261,6 @@ impl Compiler<'_> {
                 // `it` there compiles to the source (the mana ability's
                 // permanent), which is wrong too: refused with it.
                 if then.iter().any(|e| {
-                    let text = format!("{e:?}");
                     // A keyword given until end of turn is carried to
                     // the permanent the spell becomes
                     // (`GameState::spell_grants`: Generator Servant).
@@ -9265,7 +9275,9 @@ impl Compiler<'_> {
                                 what: antikythera_core::card::Recipient::TriggeringObject,
                                 ..
                             }
-                    ) && (text.contains("TriggeringObject") || text.contains("Source"))
+                    ) && walk::names(e, |n| {
+                        n.contains("TriggeringObject") || n.contains("Source")
+                    })
                 }) {
                     return self.err(
                         "`spent on ...`: \"it\" is the spell, and an effect on it would end as it resolves",
@@ -9562,7 +9574,7 @@ impl Compiler<'_> {
                         act: antikythera_core::card::ChooseAct::Tap,
                         ..
                     })
-                ) && format!("{:?}", self.pool.ability(id)).contains("ThatMuch")
+                ) && walk::mentions(self.pool.ability(id), "ThatMuch")
                 {
                     // "Tap any number of untapped artifacts you control.
                     // When you do, this Saga deals that much damage ..."
@@ -10031,8 +10043,9 @@ impl Compiler<'_> {
                 // creating ability's targets: the delayed ability has none
                 // to read (it would be 0).
                 if own_targets.is_empty() {
-                    let dbg = format!("{effects:?}");
-                    if dbg.contains("TargetStat") || dbg.contains("TargetManaValue") {
+                    if walk::names(&effects, |n| {
+                        n.contains("TargetStat") || n.contains("TargetManaValue")
+                    }) {
                         return self.err(
                             "a delayed ability reads a target's power, toughness, or mana value only of the target it is about (`delayed target 1: ... mana value of that target 1`)",
                         );
@@ -10042,11 +10055,7 @@ impl Compiler<'_> {
                     // to that creature.": the delayed ability has no
                     // targets, so a creating ability's target names
                     // nothing there.
-                    let b = dbg.as_bytes();
-                    if dbg
-                        .match_indices("Target(")
-                        .any(|(at, _)| at == 0 || !b[at - 1].is_ascii_alphanumeric())
-                    {
+                    if !walk::hits(&effects, |n| n == "Target").is_empty() {
                         return self.err(
                             "a delayed ability can't act on a target of the ability that created it (it has no targets of its own)",
                         );
@@ -10109,7 +10118,7 @@ impl Compiler<'_> {
                     trigger
                 };
                 // A delayed ability doesn't carry the granter.
-                if format!("{effects:?}").contains("Granter") {
+                if walk::mentions(&effects, "Granter") {
                     return self.err("`granter` isn't supported in a delayed ability");
                 }
                 // "add an amount of {C} equal to the amount of mana spent to
@@ -10154,7 +10163,9 @@ impl Compiler<'_> {
                 if fixed.is_none()
                     && self.card.counts.iter().enumerate().any(|(i, c)| {
                         matches!(c.expr, crate::ast::CountExpr::ManaSpentTarget(_))
-                            && format!("{effects:?}").contains(&format!("Count({i})"))
+                            && walk::hits(&effects, |n| n.ends_with("Count"))
+                                .iter()
+                                .any(|h| h.parts == 1 && h.numbers == [i as u64])
                     })
                 {
                     return self.err(
@@ -11204,7 +11215,7 @@ impl Compiler<'_> {
                     onto: *onto,
                     shuffle: *shuffle,
                     at_random: *at_random,
-                    split: split.as_ref().map(|(f, _)| self.filter(f)),
+                    split: split.as_deref().map(|(f, _)| self.filter(f)),
                     until: *until,
                 };
                 // CR 608.2c: "If this spell was kicked, put two of those
@@ -12782,7 +12793,7 @@ impl Compiler<'_> {
         {
             return self.err("an ability naming its `granter` can't also have a chosen cost");
         }
-        if !named && format!("{def:?}").contains("Granter") {
+        if !named && walk::mentions(def, "Granter") {
             return self.err("`granter` isn't supported in this effect");
         }
         Ok(())
@@ -13260,10 +13271,12 @@ impl Compiler<'_> {
                     // spell has no trigger: it would copy nothing
                     // (w28-rules-05, Odds // Ends writes `copy that
                     // target 1`).
-                    if es
-                        .iter()
-                        .any(|e| format!("{e:?}").contains("CopySpells { what: TriggeringObject"))
-                    {
+                    if walk::first_field(
+                        &es,
+                        |n| n.ends_with("CopySpells"),
+                        "what",
+                        |n| n.starts_with("TriggeringObject"),
+                    ) {
                         return self.err(
                             "`copy that spell` in a spell's own text copies nothing (a spell has no triggering spell): name the spell as `that target N`",
                         );
@@ -13431,7 +13444,7 @@ impl Compiler<'_> {
                     // (Geistflame Reservoir): "that much" is the number
                     // removed, the cost's X.
                     if (cost.remove_x || cost.remove_all)
-                        && format!("{es:?}").contains("ThatMuch")
+                        && walk::mentions(&es, "ThatMuch")
                     {
                         vec![CoreEffect::FixAmount {
                             n: antikythera_core::card::Num::X,
@@ -13543,10 +13556,7 @@ impl Compiler<'_> {
                 limit: antikythera_core::card::TurnLimit::Do,
                 effects,
                 ..
-            } if {
-                let dbg = format!("{effects:?}");
-                !dbg.contains("YouMay") && !dbg.contains("Cast")
-            } =>
+            } if !walk::names(effects, |n| n.contains("YouMay") || n.contains("Cast")) =>
             {
                 return self.err(
                     "`do once each turn` limits a `you may` (or a cast) in the ability's effects",
@@ -17494,9 +17504,7 @@ fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
     }
     let mut free = 0u16;
     for (i, s) in targets.iter().enumerate() {
-        let text = format!("{s:?}");
-        if !text.contains("Other")
-            && !text.contains("Random")
+        if !walk::names(s, |n| n.contains("Other") || n.contains("Random"))
             && targets.iter().enumerate().any(|(j, t)| j != i && t == s)
         {
             free |= 1 << i;
@@ -17507,7 +17515,7 @@ fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
     }
     let mut named = 0u16;
     for e in effects.iter().flat_map(|s| &s.effects) {
-        let (single, ranged) = target_refs(&format!("{e:?}"), targets.len());
+        let (single, ranged) = target_refs(e, targets.len());
         // A range, or two like targets in one instruction: one word.
         free &= !ranged;
         for i in 0..targets.len() {
@@ -17523,38 +17531,35 @@ fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
     Some(free & named).filter(|b| *b != 0)
 }
 
-/// The targets an instruction refers to, read from its debug form: those
-/// it names one at a time (`Target(i)` and its kin, `ThatTarget(i)`), and
-/// those in a range (`Targets(first, count)`), as bit sets over `len`
-/// targets.
-fn target_refs(text: &str, len: usize) -> (u16, u16) {
+/// The indexes of the card's counts read in `root` (`Num::Count`), one
+/// for each time one is read.
+fn count_uses<T: serde::Serialize + ?Sized>(root: &T) -> Vec<usize> {
+    walk::hits(root, |n| n == "Count")
+        .iter()
+        .filter(|h| h.parts == 1)
+        .filter_map(|h| usize::try_from(*h.numbers.first()?).ok())
+        .collect()
+}
+
+/// The targets an instruction refers to: those it names one at a time
+/// (`Target(i)` and its kin, `ThatTarget(i)`), and those in a range
+/// (`Targets(first, count)`), as bit sets over `len` targets.
+fn target_refs(e: &Effect, len: usize) -> (u16, u16) {
     let (mut single, mut ranged) = (0u16, 0u16);
-    let bytes = text.as_bytes();
-    let number = |from: usize| -> Option<(usize, usize)> {
-        let end = (from..bytes.len()).find(|k| !bytes[*k].is_ascii_digit())?;
-        text[from..end].parse().ok().map(|n| (n, end))
-    };
-    let mut at = 0;
-    while let Some(k) = text[at..].find("Target") {
-        at += k + "Target".len();
-        let rest = &text[at..];
-        if rest.starts_with('(') {
-            if let Some((i, _)) = number(at + 1)
-                && i < len
-            {
-                single |= 1 << i;
-            }
-        } else if rest.starts_with("s(") {
-            let Some((first, end)) = number(at + 2) else {
-                continue;
-            };
-            let count = text[end..]
-                .strip_prefix(", ")
-                .and_then(|_| number(end + 2))
-                .map_or(usize::MAX, |(n, _)| n);
+    for h in walk::hits(e, |n| n.ends_with("Target") || n.ends_with("Targets")) {
+        let Some(first) = h.numbers.first().and_then(|n| usize::try_from(*n).ok()) else {
+            continue;
+        };
+        if h.name.ends_with("Targets") {
+            let count = h
+                .numbers
+                .get(1)
+                .map_or(usize::MAX, |n| usize::try_from(*n).unwrap_or(usize::MAX));
             for i in first..len.min(first.saturating_add(count)) {
                 ranged |= 1 << i;
             }
+        } else if first < len {
+            single |= 1 << first;
         }
     }
     (single, ranged)

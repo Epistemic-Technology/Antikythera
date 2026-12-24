@@ -19560,6 +19560,9 @@ impl CardPool {
         // Taken before any face of this card is added: the slot is the
         // card's own.
         let slot = self.reserved.remove(&def.name);
+        // A list grown by pushing holds room for four (large) abilities;
+        // most cards have one or two, and every definition is kept.
+        def.abilities.shrink_to_fit();
         self.equip_discounts |= def.equip_discount > 0;
         self.card_grants |= def
             .abilities
@@ -20599,6 +20602,33 @@ impl CardPool {
             .iter()
             .enumerate()
             .map(|(i, d)| (CardRef(u32::try_from(i).unwrap_or(u32::MAX)), d))
+    }
+
+    /// Write the whole pool's debug print to `out`, the same for equal
+    /// pools: the name indexes are written sorted (a `HashMap` prints in
+    /// an order that differs from run to run). For comparing what two
+    /// builds of the card compiler produce (`aky-cards pool-digest`).
+    pub fn write_canonical(&self, out: &mut impl std::fmt::Write) -> std::fmt::Result {
+        use std::collections::BTreeMap;
+        let mut rest = self.clone();
+        let by_name: BTreeMap<_, _> = std::mem::take(&mut rest.by_name).into_iter().collect();
+        let reserved: BTreeMap<_, _> = std::mem::take(&mut rest.reserved).into_iter().collect();
+        let subtype_ids: BTreeMap<_, _> =
+            std::mem::take(&mut rest.subtype_ids).into_iter().collect();
+        let name_index: BTreeMap<_, _> = std::mem::take(&mut rest.name_index).into_iter().collect();
+        writeln!(out, "by_name: {by_name:?}")?;
+        writeln!(out, "reserved: {reserved:?}")?;
+        writeln!(out, "subtype_ids: {subtype_ids:?}")?;
+        writeln!(out, "name_index: {name_index:?}")?;
+        for (i, d) in rest.defs.iter().enumerate() {
+            writeln!(out, "def {i}: {d:?}")?;
+        }
+        for (i, a) in rest.abilities.iter().enumerate() {
+            writeln!(out, "ability {i}: {a:?}")?;
+        }
+        rest.defs.clear();
+        rest.abilities.clear();
+        writeln!(out, "pool: {rest:?}")
     }
 }
 

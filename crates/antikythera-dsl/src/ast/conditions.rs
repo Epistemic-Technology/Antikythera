@@ -6,12 +6,13 @@
 //! path the other modules use.
 
 use antikythera_core::card::{Condition, CounterKind};
+use serde::Serialize;
 
 use super::{CountExpr, Filter, Tally, TargetCheck};
 
 /// An intervening "if" (CR 603.4): one of the engine's trigger conditions,
 /// or a static condition ("if you control an artifact").
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::large_enum_variant)]
 pub enum TrigCond {
     Core(Condition),
@@ -107,7 +108,7 @@ pub enum TrigCond {
 }
 
 /// What `TrigCond::ItIs` asks of the triggering object.
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum ItIs {
     /// `if it's <filter>`.
     Filter(Box<Filter>),
@@ -123,7 +124,7 @@ pub enum ItIs {
 }
 
 /// What `TrigCond::ItsStat` compares.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum ItStat {
     Power,
     Toughness,
@@ -131,7 +132,7 @@ pub enum ItStat {
 }
 
 /// How a graveyard-card condition is worded.
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum GraveyardWording {
     /// "there are two or more creature cards in your graveyard".
     ThereAre,
@@ -149,7 +150,7 @@ pub enum GraveyardWording {
 }
 
 /// What an opponent did this turn (`StaticCond::OpponentDid`).
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum OppDid {
     /// "an opponent had two or more lands enter the battlefield under
     /// their control this turn" (with a filter).
@@ -171,7 +172,7 @@ pub enum OppDid {
 }
 
 /// What a conditional static ability checks.
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::large_enum_variant)] // a syntax tree, not a hot structure
 pub enum StaticCond {
     /// `7 cards in your graveyard`: "seven or more cards are in your
@@ -1405,7 +1406,7 @@ pub enum StaticCond {
 }
 
 /// What an `instead` sentence checks.
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum InsteadCond {
     /// `kicked`: "this spell was kicked".
     Kicked,
@@ -1438,7 +1439,7 @@ pub enum InsteadCond {
 }
 
 /// How a conditional sentence prints its condition.
-#[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub enum IfWording {
     /// "If <condition>, <effect>."
     #[default]
@@ -1469,7 +1470,7 @@ pub enum IfWording {
 
 /// `<filter> was exiled this way`, `you discarded card this way`, `the
 /// sacrificed creature was Human`.
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub struct ThisWayCond {
     pub verb: antikythera_core::card::ThisWay,
     pub filter: Option<Filter>,
@@ -1559,7 +1560,7 @@ pub fn this_way_verb(w: &str) -> Option<antikythera_core::card::ThisWay> {
     .find(|v| this_way_word(*v) == w)
 }
 
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum ThisWayWording {
     /// "If a creature card was exiled this way".
     Was,

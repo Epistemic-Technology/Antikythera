@@ -35,8 +35,19 @@ scenario "deathtouch kills regardless of toughness" {
 ```
 target/iter/aky scenario                      # all of them
 target/iter/aky scenario -v scenarios/m1      # some, with events when one fails
+target/iter/aky scenario --jobs 2             # two files at a time
 cargo test -p antikythera-scenario            # all, plus the checks on skips
 ```
+
+Files run 8 at a time, or as many as `--jobs N` or `AKY_JOBS=N` says. The output is in the same order whatever the number. `AKY_JOBS` also bounds the corpus test, `aky-cards convert-xmage` and `aky-cards report`.
+
+To run only the scenarios that name cards using one mechanic:
+
+```
+target/iter/aky scenario $(target/iter/aky-cards mechanics Effect::RemoveCounters --files --scenarios scenarios)
+```
+
+`aky-cards mechanics` takes an enum variant of the syntax tree, a keyword such as `first strike`, or a type such as `Trigger` ([details](../architecture/overview.md#what-checks-what)).
 
 The runner plays through the engine's normal decisions. An action the engine doesn't offer fails the scenario, and `illegal` checks that something isn't offered. The language is in [`SYNTAX.md`](../../crates/antikythera-scenario/SYNTAX.md).
 
@@ -91,6 +102,10 @@ To settle a failing test, add a line to [`VERDICTS.tsv`](../../scenarios/xmage/V
 ## The Oracle gate
 
 `aky-cards gate` compares every card's text with Scryfall's ([details](../architecture/card-compiler.md#the-oracle-gate)). `cargo test -p antikythera-cards` runs the same check. Without the downloaded data the test passes without checking anything, unless `AKY_REQUIRE_SNAPSHOT=1` is set.
+
+## The pool digest
+
+`aky-cards pool-digest` prints a hash of every compiled definition. A change to the compiler or the syntax tree that should leave the cards alone gives the same hash before and after. `--dump FILE` writes the text that was hashed, to diff when it doesn't.
 
 ## Other tests
 

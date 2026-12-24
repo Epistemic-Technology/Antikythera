@@ -25,6 +25,9 @@ More: [The card compiler](card-compiler.md). The language is described in its [`
 | [`compile.rs`](../../crates/antikythera-dsl/src/compile.rs) | Syntax tree to engine definitions: resolves targets, tokens and references | `compile_all`, `add_card` |
 | [`format.rs`](../../crates/antikythera-dsl/src/format.rs) | Syntax tree back to card file text | `format` |
 | [`render.rs`](../../crates/antikythera-dsl/src/render.rs) | Syntax tree to Oracle text | `oracle_text` |
+| [`walk.rs`](../../crates/antikythera-dsl/src/walk.rs) | Visits every struct, variant and field of a syntax tree or an engine definition. The compiler's whole-tree checks and the mechanic index are visitors | `walk`, `hits`, `mentions` |
+
+`aky-cards pool-digest` prints a hash of the whole compiled pool. A compiler change that should leave every definition alone gives the same hash before and after; `--dump` writes the text to diff when it doesn't.
 
 There are two `Effect` types: `ast::Effect` (what the card says) and `antikythera_core::card::Effect` (what the engine does). Several of the first can compile to one of the second.
 
@@ -93,3 +96,11 @@ A `CardDef` carries flags computed when it's compiled, so common checks don't wa
 | `scripts/bench-suite.sh` | Speed against another binary | |
 
 `aky-cards report` lists which cards a scenario has exercised.
+
+`aky-cards mechanics Effect::RemoveCounters` lists the cards that use a mechanic (an enum variant of the syntax tree, a DSL keyword such as `first strike`, or a type such as `Trigger`) and the scenarios that name those cards. `--card NAME` lists a card's mechanics instead, `--json` prints either as JSON, and `--files` prints only the scenario files, to run just those:
+
+```
+target/iter/aky scenario $(target/iter/aky-cards mechanics Effect::RemoveCounters --files --scenarios scenarios)
+```
+
+The index is read off the parsed cards ([`mechanics.rs`](../../crates/antikythera-cards/src/mechanics.rs), `mechanics::Index`) and kept in `target/aky-cache` until a card file, a scenario file or the binary changes.

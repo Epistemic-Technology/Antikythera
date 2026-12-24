@@ -6,12 +6,13 @@
 
 use antikythera_core::card::{CounterKind, Num, Who};
 use antikythera_core::mana::ManaCost;
+use serde::Serialize;
 
 use super::{CountExpr, Filter, StaticCond};
 
 /// What takes an activated ability's cost down (`reduced {1} each Town you
 /// control`, `reduced {4}{B} if drew 3 cards this turn`).
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum ReduceBy {
     Each(CountExpr),
     /// `reduced {1} where differently named land you control`: the same
@@ -34,7 +35,7 @@ pub enum ReduceBy {
 /// turn` (CR 118.9): mana, and `count` permanents sacrificed or returned
 /// (the cost's `sacrifice` filter); the cost's condition says when it's
 /// offered.
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub struct AltCost {
     pub cost: Cost,
     pub count: u32,
@@ -62,7 +63,7 @@ pub struct AltCost {
 /// graveyard [as long as <cond> | if <cond>] [by paying <mana> rather than
 /// paying its mana cost | by <cost> in addition to paying its other
 /// costs]." (CR 601.3): not exiled as it leaves the stack (but with `exile instead`).
-#[derive(Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Clone, Eq, PartialEq, Debug, Default, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // one per printed part
 pub struct GraveyardCast {
     pub cond: Option<StaticCond>,
@@ -102,7 +103,7 @@ pub struct GraveyardCast {
 /// One alternative of a ward cost (`Mechanic::WardAlts`): a cost, or
 /// `pay count ... life` ("Pay life equal to ..."), or `get N poison
 /// counters` (`you get`: "You get N poison counters").
-#[derive(Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Clone, Eq, PartialEq, Debug, Default, Serialize)]
 pub struct WardAlt {
     pub cost: Cost,
     pub life: Option<Num>,
@@ -113,7 +114,7 @@ pub struct WardAlt {
 
 /// A cost (CR 118): of an activated ability or the additional cost of a
 /// spell.
-#[derive(Clone, Eq, PartialEq, Debug, Default)]
+#[derive(Clone, Eq, PartialEq, Debug, Default, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // each is one printed cost part
 pub struct Cost {
     pub mana: ManaCost,
@@ -347,7 +348,7 @@ pub struct Cost {
 /// `behold Kithkin`: "behold a Kithkin" (CR 701.69a); `and exile`: "and
 /// exile it"; `may` (a spell's additional cost): "you may behold a
 /// Dragon", an optional additional cost.
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // independent wording flags
 pub struct Behold {
     pub filter: Filter,
@@ -373,7 +374,7 @@ pub struct Behold {
 
 /// A cost exiling cards from the graveyard: `n` (or X) cards matching
 /// `filter`.
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::struct_excessive_bools)] // independent cost options
 pub struct ExileCards {
     pub n: u32,
@@ -396,7 +397,7 @@ pub struct ExileCards {
     pub any: bool,
 }
 
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum CostItem {
     /// `exile 2 cards from graveyard`.
     ExileCards,
@@ -457,7 +458,7 @@ pub enum CostItem {
     SacAlso,
 }
 
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::large_enum_variant)] // a syntax tree, not a hot structure
 pub enum SacCost {
     This,
@@ -468,7 +469,7 @@ pub enum SacCost {
 }
 
 /// Craft's materials (`Mechanic::Craft`, CR 702.167a).
-#[derive(Clone, Eq, PartialEq, Debug)]
+#[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 pub struct CraftMaterials {
     /// One material for each filter (`count` of each when there is one
     /// filter); none is any object ("one or more").
@@ -483,7 +484,7 @@ pub struct CraftMaterials {
 /// "Evoke—Exile a white card from your hand.", "Entwine—Sacrifice three
 /// lands.", "Escalate—Discard a card.", "Freerunning—Return a blue
 /// creature you control to its owner's hand."
-#[derive(Clone, Copy, Eq, PartialEq, Debug)]
+#[derive(Clone, Copy, Eq, PartialEq, Debug, Serialize)]
 pub enum CostKeyword {
     Evoke,
     Entwine,
@@ -539,7 +540,7 @@ impl CostKeyword {
 
 /// An activation restriction, in the order written and printed ("Activate
 /// only if ... and only as a sorcery").
-#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+#[derive(Copy, Clone, Eq, PartialEq, Debug, Serialize)]
 pub enum Restrict {
     Sorcery,
     /// `instant`: "Activate only as an instant." on a mana ability (Diamond

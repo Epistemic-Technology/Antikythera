@@ -49,11 +49,14 @@ The dependency goes one way: the compiler knows the engine's types, and the engi
 - **Faces.** Each face of a multi-face card is a definition of its own, added before the card.
 - **Keywords.** The engine implements most keywords itself. The rest are expanded from text in the card language (`KEYWORD_EXPANSIONS`).
 - **Refusals.** Statements that parse but mean nothing are errors, not ignored. Tests such as [`refusals16.rs`](../../crates/antikythera-dsl/tests/refusals16.rs) hold these.
+- **Whole-tree checks.** A check that asks whether a tree mentions something anywhere (a `Granter`, a second target) uses the visitor in [`walk.rs`](../../crates/antikythera-dsl/src/walk.rs), which reads the tree's structure. Don't search a tree's debug print.
 - **Flags.** `CardPool` stores each filter, condition and ability once, and works out facts the engine asks for often, such as whether an ability can ask a question.
 
 ## Loading
 
 [`build.rs`](../../crates/antikythera-dsl/build.rs) puts every file in `cards/` into the binary. `builtin_pool` parses and compiles them all when a program starts, which takes a couple of seconds ([baseline](../history/benchmarks/2026-12-23-baseline.md)).
+
+A `Card` is about 1 KB because the parts few cards have (extra and alternative costs, casting conditions) are boxed. Box a large new field that most cards leave empty. `aky-cards pool-digest` hashes the compiled pool, to show that a change here leaves every definition alone ([Testing](../development/testing.md#the-pool-digest)).
 
 `MTG_CARDS_DIR=drafts:cards` reads directories at run time instead, so card changes need no rebuild. The first directory with a card wins. A file that fails to parse or compile is skipped with a message.
 

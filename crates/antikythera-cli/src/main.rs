@@ -94,6 +94,10 @@ enum Command {
         /// Print the event log of each failing scenario.
         #[arg(long, short)]
         verbose: bool,
+        /// Scenario files run at once (default: `AKY_JOBS`, else one per
+        /// core up to 8). The output is the same for any number.
+        #[arg(long, short)]
+        jobs: Option<usize>,
     },
     /// Run the fixed benchmark workloads (see scripts/bench-suite.sh).
     BenchSuite,
@@ -232,7 +236,15 @@ fn main() -> Result<()> {
                 std::process::exit(1);
             }
         }
-        Command::Scenario { paths, verbose } => run_scenarios(paths, verbose),
+        Command::Scenario {
+            paths,
+            verbose,
+            jobs,
+        } => run_scenarios(
+            paths,
+            verbose,
+            jobs.unwrap_or_else(antikythera_scenario::default_jobs),
+        ),
         Command::BenchSuite => {
             suite::run(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))?;
         }
@@ -260,7 +272,7 @@ fn main() -> Result<()> {
     Ok(())
 }
 
-fn run_scenarios(paths: Vec<PathBuf>, verbose: bool) {
+fn run_scenarios(paths: Vec<PathBuf>, verbose: bool, jobs: usize) {
     let pool = Arc::new(builtin_pool());
     let paths = if paths.is_empty() {
         vec![antikythera_scenario::corpus_dir()]
@@ -276,13 +288,14 @@ fn run_scenarios(paths: Vec<PathBuf>, verbose: bool) {
         }
     }
     let (mut passed, mut failed, mut skipped) = (0, 0, 0);
-    for path in &files {
-        let reports = match antikythera_scenario::run_file(&pool, path) {
+    // Each file's lines are printed once it and those before it are done.
+    antikythera_scenario::run_files(&pool, &files, jobs, |path, reports| {
+        let reports = match reports {
             Ok(r) => r,
             Err(e) => {
                 println!("ERROR {e}");
                 failed += 1;
-                continue;
+                return;
             }
         };
         for r in reports {
@@ -306,7 +319,7 @@ fn run_scenarios(paths: Vec<PathBuf>, verbose: bool) {
                 println!("ok    {at} \"{}\" ({} decisions)", r.name, r.decisions);
             }
         }
-    }
+    });
     println!("{passed} passed, {failed} failed, {skipped} skipped");
     if failed > 0 {
         std::process::exit(1);

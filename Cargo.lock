@@ -156,6 +156,7 @@ name = "antikythera-dsl"
 version = "0.1.0"
 dependencies = [
  "antikythera-core",
+ "serde",
  "thiserror",
 ]
 
