@@ -52,6 +52,12 @@ scripts/bench.sh mono-red mono-red /tmp/aky-before target/release/aky
 
 Baselines are in [`docs/history/benchmarks`](../history/benchmarks/2026-12-23-baseline.md), named by date. Record one after work that changes performance noticeably:
 
+| Record | What it measures |
+|---|---|
+| [2026-12-23 baseline](../history/benchmarks/2026-12-23-baseline.md) | The suite when it was added |
+| [2026-12-24 layer invalidation](../history/benchmarks/2026-12-24-layer-invalidation.md) | Before and after keeping the characteristics cache through events off the board |
+
+
 1. Build with `--release` and run `scripts/bench-suite.sh target/release/aky`.
 2. Save the output with the command, the profile and the commit, including the line naming the processor.
 3. Say what stands out.

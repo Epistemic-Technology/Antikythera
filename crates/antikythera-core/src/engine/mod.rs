@@ -3,6 +3,7 @@
 //! choice and runs until the next one or the end of the game.
 
 mod ability_mana;
+mod cache_check;
 mod cast_way;
 mod casting;
 mod combat;
@@ -5382,8 +5383,10 @@ impl GameState {
                 crate::state::Affected::Filter { .. } => Vec::new(),
             })
             .collect();
+        let effects_before = self.effects.len();
         self.effects
             .retain(|e| !e.duration.ends_at_cleanup(p, turn));
+        let effects_ended = self.effects.len() != effects_before;
         self.replacements.retain(|e| !e.duration.ends_with_turn());
         self.rules.retain(|e| !e.duration.ends_with_turn());
         // "for the rest of the game" (Stigma Lasher) stays.
@@ -5423,12 +5426,22 @@ impl GameState {
         if !ended.is_empty() {
             self.sba_touch();
         }
+        // The effects that ended were on the board. The rest of what ends
+        // with the turn (damage, rules, grants, permissions) is off it.
+        let ended_bump = |state: &mut GameState| {
+            if effects_ended {
+                state.cbump();
+            } else {
+                state.off_board_bump();
+                state.sba_touch();
+            }
+        };
         // Before the events: what watches them reads characteristics.
-        self.cbump();
+        ended_bump(self);
         for affected in ended {
             self.emit(Event::EffectEnded { affected });
         }
-        self.cbump();
+        ended_bump(self);
         // Control effects that ended: permanents go back to their owners
         // (or to whatever effect still applies).
         self.return_ended_control();
@@ -6178,7 +6191,8 @@ impl GameState {
                     pe.until != crate::card::PlayUntil::UntilYourNextTurn || pe.own_ends != me
                 });
             }
-            if self.effects.iter().any(|e| e.duration == ends) {
+            let effects_ended = self.effects.iter().any(|e| e.duration == ends);
+            if effects_ended {
                 self.effects.retain(|e| e.duration != ends);
             }
             if self.replacements.iter().any(|e| e.duration == ends) {
@@ -6277,9 +6291,14 @@ impl GameState {
                 self.end_temp_copies(Some(self.active_player));
             }
             // "During your turn" static abilities (CR 611.3a) change with
-            // it; nothing a state-based action looks at does.
-            self.version += 1;
-            self.cversion += 1;
+            // it; nothing a state-based action looks at does. Whose turn
+            // it is is off the board; the effects that ended were on it.
+            if effects_ended {
+                self.version += 1;
+                self.cversion += 1;
+            } else {
+                self.off_board_bump();
+            }
             self.step = Step::Untap;
             self.emit(Event::TurnBegin {
                 turn: self.turn_number,

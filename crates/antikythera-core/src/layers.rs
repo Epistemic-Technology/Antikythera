@@ -154,6 +154,21 @@ impl Work<'_> {
             .is_some_and(|o| o.zone == Zone::Battlefield)
     }
 
+    /// Notes a read off the board if `matching` makes one for `filter`:
+    /// only a filter judged by working characteristics, controllers and
+    /// attachments alone reads nothing else.
+    fn note_filter(&self, filter: &ObjFilter) {
+        if filter.paired
+            || filter.chosen_linked
+            || filter.same.is_some()
+            || filter.combat_with.is_some()
+            || filter.needs_state_any()
+            || (filter.no_abilities && !self.state.encoded.is_empty())
+        {
+            read_off_board();
+        }
+    }
+
     /// Objects a filter matches, judged for an effect from `source`
     /// controlled by `controller`.
     fn matching(
@@ -162,6 +177,7 @@ impl Work<'_> {
         source: Option<ObjId>,
         controller: Option<PlayerId>,
     ) -> SmallVec<[ObjId; 4]> {
+        self.note_filter(filter);
         // Soulbond (CR 702.95b): the source and its partner, if paired.
         if filter.paired {
             return source
@@ -426,6 +442,36 @@ pub fn compute_battlefield(state: &GameState) -> Derived {
 }
 
 thread_local! {
+    /// Set by a pass that read something off the board (`read_off_board`).
+    static OFF_BOARD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Notes that the pass under way read something off the board. The board
+/// is what a change to always invalidates the cache: the permanents on
+/// the battlefield (their definitions, counters, attachments, controllers
+/// and choices), the emblems and the stored effects. Everything else is
+/// off it: whose turn and what step it is, what has happened this turn,
+/// the cards in the other zones, life totals, damage, combat, and whether
+/// a permanent is tapped.
+///
+/// Every reader the pass has that might read such a thing calls this:
+/// each condition, each count, each filter that judges more than
+/// characteristics, and the parts that read exiled or graveyard cards. A
+/// new reader that can't show it reads only the board must call it too.
+fn read_off_board() {
+    OFF_BOARD.with(|f| f.set(true));
+}
+
+/// `compute_battlefield`, and whether the pass read only the board: its
+/// result then holds until the board changes, whatever else does
+/// (`GameState::off_board_bump`).
+pub(crate) fn compute_battlefield_noting(state: &GameState) -> (Derived, bool) {
+    OFF_BOARD.with(|f| f.set(false));
+    let derived = compute(state, None);
+    (derived, !OFF_BOARD.with(std::cell::Cell::get))
+}
+
+thread_local! {
     /// Set by a pass for an entering object: whether it would become a
     /// basic land type and so lose its rules text (CR 305.7).
     static ENTERING_LOST: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
@@ -652,6 +698,20 @@ fn pass(
     };
 
     let mut live = stored_effects(state);
+    // A source in a graveyard, or the spell or ability on the stack whose
+    // resolution made an effect, is off the board.
+    if state.graveyard_static_cards > 0
+        || live.iter().any(|l| {
+            l.source.is_some_and(|s| {
+                state
+                    .objects
+                    .get(s)
+                    .is_some_and(|o| o.zone != Zone::Battlefield && !state.emblems.contains(&s))
+            })
+        })
+    {
+        read_off_board();
+    }
 
     // Each object's static abilities' layers, for `gather_statics`: only
     // layer 6 changes abilities, so these hold through layer 5 and, worked
@@ -1105,6 +1165,7 @@ fn condition_attach_ok(
 /// out so far.
 #[allow(clippy::too_many_lines)] // one arm per condition
 fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId) -> bool {
+    read_off_board();
     let state = work.state;
     let you = work.controller_of(source);
     let chars: &[Characteristics] = match &work.settled {
@@ -1922,6 +1983,17 @@ fn exiled_keyword_parts(
     mut parts: SmallVec<[Modification; 2]>,
 ) -> SmallVec<[Modification; 2]> {
     let mut granted: SmallVec<[crate::card::AbilityId; 4]> = SmallVec::new();
+    if parts.iter().any(|p| {
+        matches!(
+            p,
+            Modification::ExiledKeywords(_)
+                | Modification::ExiledCreatureKeywords(_)
+                | Modification::GraveyardCreatureKeywords(_)
+                | Modification::ProtectionFromExiledTypes(_)
+        )
+    }) {
+        read_off_board();
+    }
     for p in &mut parts {
         let st = work.state;
         let shared = match p {
@@ -2226,6 +2298,7 @@ fn per_count(
     count: &crate::card::CountExpr,
 ) -> i32 {
     use crate::card::CountExpr;
+    read_off_board();
     let state = work.state;
     let Some(you) = controller.or_else(|| source.map(|s| work.controller_of(s))) else {
         return 0;
@@ -2895,6 +2968,7 @@ fn same_filled<'f>(
     if f.same.is_none() {
         return std::borrow::Cow::Borrowed(f);
     }
+    read_off_board();
     // "for each land on the battlefield with the same name as the exiled
     // card": the cards in exile, which no layer changes.
     if f.same
@@ -2953,6 +3027,7 @@ fn activated_of(
     from: &crate::card::CountExpr,
 ) -> SmallVec<[AbilityId; 8]> {
     use crate::card::CountExpr;
+    read_off_board();
     let state = work.state;
     let mut out: SmallVec<[AbilityId; 8]> = SmallVec::new();
     let Some(you) = controller.or_else(|| source.map(|s| work.controller_of(s))) else {

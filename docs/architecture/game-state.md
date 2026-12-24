@@ -48,11 +48,16 @@ One calculation covers the whole battlefield and is kept until `cversion` change
 
 | Call | When the change can affect |
 |---|---|
-| `cbump` | Characteristics: the battlefield, counters, effects, attachments, graveyards |
+| `cbump` | Characteristics: the battlefield, counters, effects, attachments |
+| `off_board_bump` | Characteristics, but only through a static ability that reads something off the board: whose turn it is, a graveyard, what the cleanup step ends other than effects, a card exiled with a permanent |
 | `combat_bump` | Combat status |
 | `sba_touch` | State-based actions only: damage, life |
 | `bump` | Neither, such as tapping |
 
-Debug builds check this. They recalculate a sample of cached answers, and run the state-based check even when it would be skipped, and fail if either finds a difference. Code inside `layers.rs` must read the working characteristics of the calculation; asking `characteristics` from there also fails in a debug build.
+The board is the permanents on the battlefield, the emblems and the stored effects. Each layer pass notes whether it read anything else (`read_off_board` in `layers.rs`): a condition, a count, a filter that judges more than characteristics. After a pass that didn't, `off_board_bump` keeps the cache, since the same pass would give the same answer. A new reader in the layer pass must call `read_off_board` unless it reads only the board.
+
+Verification checks this. With `AKY_VERIFY_CACHE=1` or `aky --verify-cache`, every use of the cache at a new `version` of the state is compared with a calculation from scratch, as are the lists kept beside it (mana sources, sources of player-level statics, power and toughness off the battlefield), and the first difference stops the game with a report ([`state/verify.rs`](../../crates/antikythera-core/src/state/verify.rs)). Off, it costs nothing: while it is on the cache is stored under a key no lookup matches, so only the miss path asks whether it is on. The tests that run it are listed under [Cache equivalence](../development/testing.md#cache-equivalence).
+
+Debug builds also recalculate a sample of cached answers, and run the state-based check even when it would be skipped, and fail if either finds a difference. Code inside `layers.rs` must read the working characteristics of the calculation; asking `characteristics` from there also fails in a debug build.
 
 Counts such as `trigger_sources` and `replacement_sources` let boards without such cards skip work. A new source of an ability must be counted.

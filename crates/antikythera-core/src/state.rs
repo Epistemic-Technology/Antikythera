@@ -32,6 +32,9 @@ pub use pending::{DamageAssignment, Flow, MidDecision};
 mod player;
 pub use player::{FATE_SKIP_COMBAT, FATE_SKIP_DRAW, FATE_SKIP_MAIN, LossReason, PlayerState};
 
+mod verify;
+pub use verify::{set_verify_cache, verify_cache};
+
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum Zone {
     Library,
@@ -1310,6 +1313,12 @@ pub struct DerivedCache(
     /// cards off the battlefield (`GameState::cda_off_battlefield`), each
     /// for the `GameState::version` it was worked out at.
     pub(crate) RefCell<CdaCache>,
+    /// Cache verification's notes (`verify`); unused while it is off.
+    pub(crate) std::cell::Cell<verify::VerifyMark>,
+    /// Whether the pass that filled the cache read only the board
+    /// (`layers::compute_battlefield_noting`): `GameState::off_board_bump`
+    /// then leaves it be.
+    pub(crate) std::cell::Cell<bool>,
 );
 
 /// A current borrow of the characteristics cache
@@ -3544,6 +3553,29 @@ impl GameState {
         self.sba_dirty = true;
     }
 
+    /// A change to something off the board that a static ability may read
+    /// (the turn, a graveyard, a link to an exiled card): characteristics
+    /// change with it only if the layer pass that filled the cache read
+    /// something off the board (`layers::read_off_board`). A pass that
+    /// read only the board (the permanents, the emblems and the stored
+    /// effects, every change to which is a `cbump`) would give the same
+    /// answer again, so the cache stays. The lists of mana sources, which
+    /// read more than characteristics, are still worked out again.
+    ///
+    /// Unlike `cbump` it leaves `sba_dirty` alone.
+    pub fn off_board_bump(&mut self) {
+        self.version += 1;
+        let current = matches!(&*self.cache.0.borrow(),
+            Some((v, _)) if *v & !verify::VERIFY_KEY == self.cversion);
+        if current && self.cache.7.get() && self.top_static_sources == 0 {
+            for e in &mut self.tap_epoch {
+                *e = e.wrapping_add(1);
+            }
+        } else {
+            self.cversion += 1;
+        }
+    }
+
     /// A change a state-based action may act on that does not alter
     /// characteristics (damage, life, a draw from an empty library).
     pub fn sba_touch(&mut self) {
@@ -4364,19 +4396,7 @@ impl GameState {
     /// each time made those loops quadratic.
     fn player_static_ids(&self) -> SmallVec<[ObjId; 4]> {
         let key = self.cversion + 1;
-        let fresh = || -> SmallVec<[ObjId; 4]> {
-            self.battlefield
-                .iter()
-                .chain(self.emblems.iter())
-                .filter(|id| {
-                    self.pool
-                        .get(self.objects[**id].def)
-                        .flags()
-                        .has_player_static()
-                })
-                .copied()
-                .collect()
-        };
+        let fresh = || self.player_static_ids_fresh();
         {
             let cached = self.cache.4.borrow();
             if cached.0 == key {
@@ -4394,6 +4414,21 @@ impl GameState {
         let ids = fresh();
         *self.cache.4.borrow_mut() = (key, ids.clone());
         ids
+    }
+
+    /// `player_static_ids`, scanned now.
+    fn player_static_ids_fresh(&self) -> SmallVec<[ObjId; 4]> {
+        self.battlefield
+            .iter()
+            .chain(self.emblems.iter())
+            .filter(|id| {
+                self.pool
+                    .get(self.objects[**id].def)
+                    .flags()
+                    .has_player_static()
+            })
+            .copied()
+            .collect()
     }
 
     /// "Your devotion ... is increased by one." (Altar of the Pantheon):
@@ -6343,15 +6378,27 @@ impl GameState {
         let fresh = matches!(&*self.cache.0.borrow(), Some((v, _)) if *v == self.cversion)
             && (self.top_static_sources == 0 || self.cache.2.get() == self.top_key());
         if !fresh {
-            let derived = crate::layers::compute_battlefield(self);
-            *self.cache.0.borrow_mut() = Some((self.cversion, derived));
-            if self.top_static_sources > 0 {
-                self.cache.2.set(self.top_key());
-            }
+            self.refill_cache();
         }
         BattlefieldChars {
             pool: &self.pool,
             cache: self.cache.0.borrow(),
+        }
+    }
+
+    /// A layer pass into the stale cache, for `battlefield_chars`.
+    #[cold]
+    #[inline(never)]
+    fn refill_cache(&self) {
+        if verify_cache() {
+            self.verified_cache();
+            return;
+        }
+        let (derived, board_only) = crate::layers::compute_battlefield_noting(self);
+        self.cache.7.set(board_only);
+        *self.cache.0.borrow_mut() = Some((self.cversion, derived));
+        if self.top_static_sources > 0 {
+            self.cache.2.set(self.top_key());
         }
     }
 
@@ -6360,7 +6407,17 @@ impl GameState {
     #[cold]
     #[inline(never)]
     fn characteristics_miss(&self, id: ObjId, obj: &GameObject) -> Option<Characteristics> {
-        let derived = crate::layers::compute_battlefield(self);
+        if verify_cache() {
+            // The cache is kept under a key the hit path never matches, so
+            // every lookup comes here to be checked (`verify`).
+            self.verified_cache();
+            return match self.cache.0.borrow().as_ref() {
+                Some((_, Derived::Printed)) => Some(self.printed(obj.def)),
+                Some((_, Derived::Battlefield(map))) => map.get(&id).copied(),
+                None => None,
+            };
+        }
+        let (derived, board_only) = crate::layers::compute_battlefield_noting(self);
         debug_assert!(
             !matches!(derived, Derived::Printed) || (obj.except.is_none() && obj.sized == 0)
         );
@@ -6368,6 +6425,7 @@ impl GameState {
             Derived::Printed => Some(self.printed(obj.def)),
             Derived::Battlefield(map) => map.get(&id).copied(),
         };
+        self.cache.7.set(board_only);
         *self.cache.0.borrow_mut() = Some((self.cversion, derived));
         if self.top_static_sources > 0 {
             self.cache.2.set(self.top_key());

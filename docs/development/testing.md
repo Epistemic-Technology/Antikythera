@@ -149,7 +149,14 @@ scripts/fuzz-random.sh target/iter/aky 1000   # random decks from every card
 
 Both exit with an error if a game panics or doesn't finish, or a run takes longer than `FUZZ_TIMEOUT` seconds (600). Logs go to `target/fuzz`.
 
-A debug build also checks the [characteristics cache](../architecture/game-state.md#the-cache) and questions asked [without a snapshot](../architecture/decisions.md#questions-in-the-middle-of-an-action). It is slower, so play fewer games:
+`VERIFY_CACHE=1` also checks every use of the [characteristics cache](../architecture/game-state.md#the-cache) against a fresh calculation, as described under [Cache equivalence](#cache-equivalence):
+
+```
+VERIFY_CACHE=1 scripts/fuzz.sh target/iter/aky
+VERIFY_CACHE=1 scripts/fuzz-random.sh target/iter/aky 300
+```
+
+A debug build checks a sample of the cache's answers and questions asked [without a snapshot](../architecture/decisions.md#questions-in-the-middle-of-an-action). It is slower, so play fewer games:
 
 ```
 cargo build -p antikythera-cli
@@ -176,6 +183,28 @@ cargo test -p antikythera-sim --test legality                           # a few 
 The second test is narrow. Carrying a cast out trusts the choice it is given (it doesn't ask again whether the card has a mana cost or whether an additional cost can be paid), so those are counted as barring the card, and the test finds only what the timing rules and prohibitions would let through.
 
 Over the scenarios the check reports 43 today, each an action offered that no choice of X and targets can finish; KNOWN-ISSUES.md has the two entries ("offered when no choice of X and targets can finish it", "Distribute ... among up to N targets"). In seeded games of random decks the same entry shows as Incriminate and Cannibalize.
+
+## Cache equivalence
+
+The engine keeps derived characteristics until something that can change them happens ([the cache](../architecture/game-state.md#the-cache)). With verification on, each use of the cache is compared with a layer pass made from scratch, and the first difference stops the game with a report: the permanent, the characteristic, the cached and fresh values, and the events since the cache was filled.
+
+```
+target/iter/aky --verify-cache scenario
+target/iter/aky --verify-cache sim --deck1 layers --deck2 copy --logging
+AKY_VERIFY_CACHE=1 <any program that runs the engine>
+```
+
+| Test | Runs with verification |
+|---|---|
+| [`antikythera-scenario/tests/cache_equivalence.rs`](../../crates/antikythera-scenario/tests/cache_equivalence.rs) | Every scenario |
+| [`antikythera-sim/tests/cache_equivalence.rs`](../../crates/antikythera-sim/tests/cache_equivalence.rs) | Seeded games on the benchmark suite's decks |
+
+Both are part of `cargo test --workspace`, so CI runs them. In a debug build the first takes about 20 seconds, 2 more than the corpus without verification, and the second about 12. Run them, and a verified fuzz, after any change to what calls `cbump` or `off_board_bump`, or to what the layer pass reads. A failure means one of two things:
+
+| Cause | Fix |
+|---|---|
+| A change to the state affects characteristics and doesn't say so | Add the `cbump`, and a scenario in `scenarios/m5` that fails without it |
+| The layer pass reads something off the board without noting it, so `off_board_bump` kept a cache it shouldn't have | Call `read_off_board` where the pass reads it |
 
 ## CI
 
