@@ -49,7 +49,7 @@ scenario "AshPartyCrasherTest.noCelebrationOnLand" {
 }
 
 scenario "AshPartyCrasherTest.celebrationBearThenItself" {
-  skip "unadjudicated: cast 'Ash, Party Crasher' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  skip "known issue: XMage converter: a test that depends on which lands pay for a spell fails (ran: cast 'Ash, Party Crasher' is not legal for A at turn 1 precombat_main; legal options: [pass])"
   # from cards/single/woe/AshPartyCrasherTest.java
   lenient combat
   hand A: "Ash, Party Crasher"

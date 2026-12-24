@@ -1312,7 +1312,14 @@ fn parse_assertion(line: &mut Line) -> Result<Assertion, ParseError> {
         }
         "can_cast" | "cannot_cast" => Assertion::CanCast(line.string()?, what == "can_cast"),
         "can_activate" | "cannot_activate" => {
-            Assertion::CanActivate(line.string()?, what == "can_activate")
+            let name = line.string()?;
+            let nth = if line.peek_ident("ability") {
+                line.pos += 1;
+                Some(line.count()?)
+            } else {
+                None
+            };
+            Assertion::CanActivate(name, what == "can_activate", nth)
         }
         "pt" => {
             let r = line.obj_ref()?;

@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "AutumnsVeilTest.test_BlueCounter" {
-  skip "unadjudicated: scripted cast for B at turn 1 precombat_main was never offered a decision there (now at turn 1 begin_combat)"
   # from cards/single/m11/AutumnsVeilTest.java
   hand A: "Autumn's Veil"
   hand A: "Elvish Mystic"
@@ -14,7 +13,6 @@ scenario "AutumnsVeilTest.test_BlueCounter" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Autumn's Veil" any_cost targeting auto
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Elvish Mystic" any_cost targeting auto
   turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Elvish Mystic" in response to "Elvish Mystic"
   run_through turn 1 postcombat_main
@@ -23,7 +21,7 @@ scenario "AutumnsVeilTest.test_BlueCounter" {
 }
 
 scenario "AutumnsVeilTest.test_WhiteCounter" {
-  skip "unadjudicated: scripted cast for B at turn 1 precombat_main was never offered a decision there (now at turn 1 begin_combat)"
+  # Not asked here: a cost that can't be paid isn't asked about
   # from cards/single/m11/AutumnsVeilTest.java
   hand A: "Autumn's Veil"
   hand A: "Elvish Mystic"
@@ -34,10 +32,9 @@ scenario "AutumnsVeilTest.test_WhiteCounter" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Autumn's Veil" any_cost targeting auto
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Elvish Mystic" any_cost targeting auto
   turn 1 precombat_main B: cast "Mana Tithe" any_cost targeting any "Elvish Mystic" in response to "Elvish Mystic"
-  answer A: no
+  # XMage asks: answer A: no
   run_through turn 1 postcombat_main
   assert graveyard A contains 1 "Elvish Mystic"
   assert graveyard B contains 1 "Mana Tithe"

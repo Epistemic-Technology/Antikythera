@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "SageOfAncientLoreTest.testFrontFacePowerToughness" {
-  skip "unadjudicated: copies of 'Sage of Ancient Lore' in A's Battlefield is 0, expected 1"
+  skip "known issue: Scenario runner: a werewolf set up on the battlefield transforms at the first upkeep (ran: copies of 'Sage of Ancient Lore' in A's Battlefield is 0, expected 1)"
   # from cards/single/soi/SageOfAncientLoreTest.java
   battlefield A: "Sage of Ancient Lore"
   hand A: 3 "Island"

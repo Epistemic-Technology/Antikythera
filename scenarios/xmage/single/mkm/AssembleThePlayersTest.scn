@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "AssembleThePlayersTest.testNormalAndMorph" {
-  skip "unadjudicated: 'Glacial Stalker' is not in A's hand (hand: 'Seacoast Drake')"
   # from cards/single/mkm/AssembleThePlayersTest.java
   battlefield A: 3 "Island"
   battlefield A: "Assemble the Players"

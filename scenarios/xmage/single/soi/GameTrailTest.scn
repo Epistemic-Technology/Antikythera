@@ -41,7 +41,6 @@ scenario "GameTrailTest.test_NotReveal" {
 }
 
 scenario "GameTrailTest.test_RevealAfterCultivate" {
-  skip "unadjudicated: 0 of 1 'Game Trail' on the battlefield are untapped"
   # from cards/single/soi/GameTrailTest.java
   hand A: "Game Trail"
   hand A: "Cultivate"

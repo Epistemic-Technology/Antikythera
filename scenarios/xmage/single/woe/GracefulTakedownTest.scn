@@ -21,7 +21,7 @@ scenario "GracefulTakedownTest.oneCreatureDealingDamage" {
 }
 
 scenario "GracefulTakedownTest.twoCreaturesDealingDamage" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Bear Cub', pick: None }) is not a legal target; legal targets: ['Indomitable Ancients']"
+  skip "known issue: Scenario runner: queued targets are taken in the order the engine asks for them (ran: Object(ObjRef { player: None, name: 'Bear Cub', pick: None }) is not a legal target; legal targets: ['Indomitable Ancients'])"
   # from cards/single/woe/GracefulTakedownTest.java
   battlefield A: 3 "Bayou"
   battlefield A: "Bear Cub"

@@ -14,8 +14,8 @@ scenario "EladamriKorvecdalTest.test_Activation_FromHand_NonCreature" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Eladamri, Korvecdal" targeting auto
   answer A: "Memnite"
-  answer A: "Ornithopter"
-  # XMage asks: answer A: yes
+  # XMage asks: answer A: "Ornithopter"
+  answer A: yes
   target A: "Swamp"
   run_through turn 1 begin_combat
   assert tapped_count "Forest" 1
@@ -37,8 +37,8 @@ scenario "EladamriKorvecdalTest.test_Activation_FromHand_Creature" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Eladamri, Korvecdal" targeting auto
   answer A: "Memnite"
-  answer A: "Ornithopter"
-  # XMage asks: answer A: yes
+  # XMage asks: answer A: "Ornithopter"
+  answer A: yes
   target A: "Grizzly Bears"
   run_through turn 1 begin_combat
   assert tapped_count "Forest" 1
@@ -49,7 +49,6 @@ scenario "EladamriKorvecdalTest.test_Activation_FromHand_Creature" {
 }
 
 scenario "EladamriKorvecdalTest.test_Activation_FromTop_Creature" {
-  skip "unadjudicated: copies of 'Grizzly Bears' in A's Battlefield is 0, expected 1"
   # from cards/single/mh3/EladamriKorvecdalTest.java
   battlefield A: "Eladamri, Korvecdal"
   battlefield A: "Memnite"

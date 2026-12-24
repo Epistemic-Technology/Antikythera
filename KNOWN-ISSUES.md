@@ -16,12 +16,12 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 97 |
-| 3. The engine chooses for the player | 14 |
+| 2. Wrong in a specific interaction | 98 |
+| 3. The engine chooses for the player | 15 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
-| 7. Tools and performance | 52 |
+| 7. Tools and performance | 56 |
 
 ## 1. Wrong in ordinary play
 
@@ -208,6 +208,16 @@ touch the most played cards come first.
 - **The Flagbearer rule is approximated.** It forces only the last eligible
   target, a group of "any number of" targets counts as one, and a forced "up
   to one" target can't be declined.
+- **A card being offered for casting is judged as an ability's source by
+  protection from spells and by hexproof from abilities.** Target legality
+  tells a spell from an ability by whether its source is on the stack
+  (`legal_target` in state.rs, for `Untargetable` and `protected_from`), and
+  as casts are listed the card is still in its owner's hand. Murder is
+  offered with only Emrakul, the World Anew (protection from spells) to
+  target, and the cast is reversed when the target is chosen (CR 702.16b,
+  601.2c); it is not offered with only Volatile Stormdrake ("hexproof from
+  activated and triggered abilities") to target, which it may target (CR
+  702.11d). A fix tells the listing of a cast from that of an activation.
 - **`change target of <spell> to <recipient>` takes the recipient's first
   object and no player.** Captured by the Consulate's redirection can't pick
   among several objects and never retargets to a player.
@@ -587,6 +597,13 @@ hand first.
   choice isn't kept on the spell (`granted_alt_rest`, `granted_emerge`
   look it up again), so a fix offers one `Choice::CastAlt` per grant and
   records the grant used on the spell.
+- **Teamwork's creatures are chosen for the player.** A spell cast using
+  teamwork taps the least powerful untapped creature that is enough alone,
+  else the most powerful first, creatures that make mana last
+  (`teamwork_tappers` in state.rs); the player chooses which creatures to
+  tap as the cost is paid (CR 601.2b, 601.2h). Go Nuts! with Agent Maria
+  Hill, Silvercoat Lion and Grizzly Bears: she is tapped (and her "tapped
+  for teamwork" ability triggers) where the two others would do.
 - **"Pay {0} for the first equip each turn" is always taken.** Kíli: the
   player may choose to pay the normal cost. `static_activation_cost` zeroes
   the cost before the activation is offered, so a fix offers both
@@ -1448,6 +1465,29 @@ wrong.
   line is checked.
 - **Scenario runner: `battlefield` setup doesn't apply "enters with
   counters".**
+- **Scenario runner: a Saga set up on the battlefield has no lore counter and
+  no first chapter.** `battlefield` setup doesn't make it enter (CR 714.3a),
+  so its first chapter triggers in its controller's first precombat main
+  phase. The converted XMage tests that set a Saga up expect it one chapter
+  further on, as XMage's setup does put the counter on.
+- **XMage converter: a test that depends on which lands pay for a spell
+  fails.** `activateManaAbility` with a plain "{T}: Add {R}" is dropped, and
+  payment picks the lands itself: a test that taps its Mountains for the
+  first spell to keep its Islands for the second finds the Islands tapped.
+  Unscripted, XMage's payment also keeps a dual land for a later spell
+  (Grizzly Bears, then Ash, Party Crasher, from two Plateaus and two
+  Forests), where the engine's taps a Plateau for the Bears' generic mana.
+- **Scenario runner: a werewolf set up on the battlefield transforms at the
+  first upkeep.** "If no spells were cast last turn" holds in the game's
+  first turn, which no game reaches with a permanent and no rule covers;
+  scenarios use it to set up a night side. XMage has it false there, and
+  the converted tests that set a werewolf up expect the day side.
+- **Scenario runner: queued targets are taken in the order the engine asks
+  for them.** A spell with several groups of targets asks for them in the
+  order of its card file, which is not always the printed order XMage asks
+  in (Graceful Takedown: the creature bitten, then the "up to one other",
+  then the enchanted creatures), and `lenient targets` doesn't reorder a
+  converted test's `target` lines.
 - **Scenario runner: a bare token with toughness 0 named in setup dies at the
   first state check.**
 - **Scenario runner: a back face set up directly is not a real double-faced

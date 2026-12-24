@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "UmezawasJitteTest.testTrampleSingleDamageTrigger" {
-  # Not asked here: the damage division is asked as one question
   # from cards/single/bok/UmezawasJitteTest.java
   lenient combat
   battlefield A: "Umezawa's Jitte"
@@ -17,8 +16,8 @@ scenario "UmezawasJitteTest.testTrampleSingleDamageTrigger" {
   turn 1 A: attack "Spiked Baloth" at player B
   turn 1 B: block "Spiked Baloth" with "Memnite"
   turn 1 B: block "Spiked Baloth" with "Darksteel Myr"
-  # XMage asks: answer A: x 1
-  # XMage asks: answer A: x 1
+  answer A: x 1
+  answer A: x 1
   run_through turn 1 postcombat_main
   assert life B 18
   assert graveyard B contains 1 "Memnite"

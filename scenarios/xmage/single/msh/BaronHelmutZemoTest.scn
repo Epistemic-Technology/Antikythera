@@ -18,7 +18,6 @@ scenario "BaronHelmutZemoTest.test_Connivies" {
 }
 
 scenario "BaronHelmutZemoTest.test_Boast_FirstTime" {
-  skip "unadjudicated: life of A is 20, expected 23"
   # from cards/single/msh/BaronHelmutZemoTest.java
   lenient combat
   battlefield A: "Baron Helmut Zemo"

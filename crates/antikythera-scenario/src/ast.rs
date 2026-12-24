@@ -474,10 +474,10 @@ pub enum Assertion {
     Pt(ObjRef, i32, i32),
     /// `can_cast "X"` / `cannot_cast "X"`, `can_activate "X"` /
     /// `cannot_activate "X"`: whether the player with priority may cast (or
-    /// play) the card, or activate an ability of the permanent. Only in a
-    /// `check`.
+    /// play) the card, or activate an ability of the permanent (`ability
+    /// N`: its Nth activated ability). Only in a `check`.
     CanCast(String, bool),
-    CanActivate(String, bool),
+    CanActivate(String, bool, Option<usize>),
     /// `tapped_count "X" 2` / `untapped_count "X" 2`: how many permanents
     /// named X are tapped (untapped).
     TappedCount(String, bool, usize),

@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "NahirisSacrificeTest.testNahirisSacrifice" {
-  skip "unadjudicated: copies of 'Balduvian Bears' in B's Graveyard is 0, expected 1"
   # from cards/single/one/NahirisSacrificeTest.java
   hand A: "Nahiri's Sacrifice"
   battlefield A: "Balduvian Bears"
@@ -11,7 +10,7 @@ scenario "NahirisSacrificeTest.testNahirisSacrifice" {
   battlefield B: "Balduvian Bears"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: cast "Nahiri's Sacrifice" any_cost targeting any "Balduvian Bears"
+  turn 1 precombat_main A: cast "Nahiri's Sacrifice" any_cost targeting any B "Balduvian Bears"
   answer A: x 2
   answer A: "Balduvian Bears"
   run_through turn 1 end
