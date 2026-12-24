@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use antikythera_cards::{
-    DataDir, author, evidence, gate, ingest, legality, llm, report, sets, stats, xmage,
+    DataDir, author, evidence, gate, ingest, legality, llm, mechanics, report, sets, stats, xmage,
 };
 use anyhow::{Context as _, Result};
 use clap::{Parser, Subcommand};
@@ -127,6 +127,36 @@ enum Command {
     /// Fetch the cards printed in each set from Scryfall and rewrite
     /// `data/formats/sets.tsv` (for `report --readme`).
     Sets,
+    /// The cards that use a mechanic and the scenarios that name those
+    /// cards; or, with --card, a card's mechanics. A mechanic is an enum
+    /// variant of the card syntax tree: `Effect::Dig`, `Trigger::Dies`,
+    /// a bare variant (`Dig`), a DSL keyword (`first strike`), or a type
+    /// (`Keyword`: all of them). With neither, every mechanic with how
+    /// many cards use it.
+    Mechanics {
+        /// Mechanics to look up; cards using any of them are listed.
+        queries: Vec<String>,
+        /// List this card's mechanics and the scenarios that name it.
+        #[arg(long)]
+        card: Option<String>,
+        /// Print JSON.
+        #[arg(long)]
+        json: bool,
+        /// Print only the scenario files to run, one per line (for
+        /// `aky scenario`).
+        #[arg(long, conflicts_with = "json")]
+        files: bool,
+        /// The scenario directory (default: the repository's).
+        #[arg(long)]
+        scenarios: Option<PathBuf>,
+        /// Where the index is kept between runs (default:
+        /// target/aky-cache).
+        #[arg(long)]
+        cache_dir: Option<PathBuf>,
+        /// Build the index afresh and don't keep it.
+        #[arg(long)]
+        no_cache: bool,
+    },
     /// Print a SHA-256 of the compiled card pool, for checking that a
     /// change to the card compiler leaves every definition as it was.
     PoolDigest {
@@ -305,6 +335,115 @@ fn run_converted(
     let mut done = Vec::with_capacity(tests.len());
     antikythera_scenario::in_order(tests, jobs, one, |_, c| done.push(c));
     done
+}
+
+/// `mechanics`: print what the index has for the queries or the card.
+fn mechanics_command(
+    index: &mechanics::Index,
+    dir: &std::path::Path,
+    queries: &[String],
+    card: Option<&str>,
+    json: bool,
+    files: bool,
+) -> Result<ExitCode> {
+    for (file, message) in &index.unparsed {
+        eprintln!("not indexed: {}: {message}", dir.join(file).display());
+    }
+    let mut out = String::new();
+    if card.is_none() && queries.is_empty() {
+        let counts = index.counts();
+        if json {
+            let rows: Vec<_> = counts
+                .iter()
+                .map(|(m, n)| serde_json::json!({ "mechanic": m, "cards": n }))
+                .collect();
+            writeln!(out, "{}", serde_json::to_string_pretty(&rows)?)?;
+        } else {
+            for (m, n) in counts {
+                writeln!(out, "{n}\t{m}")?;
+            }
+        }
+        return Ok(print_all(&out));
+    }
+    let found = if let Some(name) = card {
+        anyhow::ensure!(queries.is_empty(), "give mechanics or --card, not both");
+        let Some(found) = index.card(name) else {
+            anyhow::bail!("no card named {name:?} in the corpus");
+        };
+        found
+    } else {
+        let mut wanted = Vec::new();
+        for q in queries {
+            let m = index.resolve(q);
+            if m.is_empty() {
+                let near = index.suggestions(q);
+                anyhow::bail!(
+                    "no mechanic {q:?}{}",
+                    if near.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" (near: {})", near.join(", "))
+                    }
+                );
+            }
+            wanted.extend(m);
+        }
+        index.using(&wanted)
+    };
+    if files {
+        for f in found.files() {
+            writeln!(out, "{}", dir.join(f).display())?;
+        }
+    } else if json {
+        // Scenario files are relative to `scenario_dir`.
+        let mut value = serde_json::to_value(&found)?;
+        value["scenario_dir"] = serde_json::json!(dir.display().to_string());
+        writeln!(out, "{}", serde_json::to_string_pretty(&value)?)?;
+    } else {
+        // With --card the mechanics are the card's; else those asked for,
+        // and each card says which of them it uses.
+        for m in &found.mechanics {
+            writeln!(out, "mechanic\t{m}")?;
+        }
+        for c in &found.cards {
+            if card.is_some() {
+                writeln!(out, "{}\t{}", c.kind, c.name)?;
+            } else {
+                writeln!(out, "{}\t{}\t{}", c.kind, c.name, c.mechanics.join(" "))?;
+            }
+        }
+        for s in &found.scenarios {
+            writeln!(
+                out,
+                "{}\t{}:{}\t{}\t{}",
+                if s.skipped { "skipped" } else { "scenario" },
+                dir.join(s.file).display(),
+                s.line,
+                s.name,
+                s.cards.join("; ")
+            )?;
+        }
+        eprintln!(
+            "{} mechanics, {} cards, {} scenarios in {} files to run",
+            found.mechanics.len(),
+            found.cards.len(),
+            found.scenarios.len(),
+            found.files().len()
+        );
+    }
+    Ok(print_all(&out))
+}
+
+/// Print `text`; a reader that stops early (`| head`) is not an error.
+fn print_all(text: &str) -> ExitCode {
+    use std::io::Write as _;
+    match std::io::stdout().lock().write_all(text.as_bytes()) {
+        Err(e) if e.kind() != std::io::ErrorKind::BrokenPipe => {
+            eprintln!("error: writing the output: {e}");
+            ExitCode::FAILURE
+        }
+        _ => ExitCode::SUCCESS,
+    }
 }
 
 struct ModelAuthorArgs {
@@ -920,6 +1059,20 @@ fn run() -> Result<ExitCode> {
                 std::fs::write(&path, report::readme(&old, &data, &cards, &corpus)?)?;
             }
             Ok(ExitCode::SUCCESS)
+        }
+        Command::Mechanics {
+            queries,
+            card,
+            json,
+            files,
+            scenarios,
+            cache_dir,
+            no_cache,
+        } => {
+            let dir = scenarios.unwrap_or_else(antikythera_scenario::corpus_dir);
+            let cache = (!no_cache).then(|| cache_dir.unwrap_or_else(mechanics::default_cache_dir));
+            let index = mechanics::Index::load(&dir, cache.as_deref())?;
+            mechanics_command(&index, &dir, &queries, card.as_deref(), json, files)
         }
         Command::PoolDigest { dump } => {
             use sha2::Digest as _;
