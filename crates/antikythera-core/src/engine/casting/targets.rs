@@ -1,0 +1,650 @@
+//! Target legality (CR 115, 601.2c, 608.2b): the legal targets for a spec
+//! of a spell or ability, whether a spell or ability has the targets it
+//! needs to be cast or put on the stack, and which chosen targets are
+//! still legal as it resolves. The test of one object or player against
+//! one spec is `GameState::is_legal_target_for` (state.rs).
+
+use crate::card::TargetSpec;
+use crate::decision::Choice;
+use crate::ids::{ObjId, PlayerId};
+use crate::state::{GameState, Target, Zone};
+use smallvec::SmallVec;
+
+/// CR 608.2b: a spell or ability with targets, all of them now illegal,
+/// doesn't resolve. Declined optional targets (`Target::none`) are not
+/// targets; with none chosen it resolves.
+pub(in crate::engine) fn all_illegal(legal: &[bool], targets: &[Target]) -> bool {
+    let mut any = false;
+    for (l, t) in legal.iter().zip(targets) {
+        if t.is_none() {
+            continue;
+        }
+        if *l {
+            return false;
+        }
+        any = true;
+    }
+    any
+}
+
+/// Where each part of a combined mode after the first begins among its
+/// targets (`Mode::split`, `split2`, `more`).
+pub(in crate::engine) fn mode_target_starts(m: &crate::card::Mode) -> SmallVec<[usize; 4]> {
+    m.split
+        .into_iter()
+        .chain(m.split2)
+        .chain(m.more.iter().copied())
+        .map(|(_, t)| usize::from(t))
+        .collect()
+}
+
+impl GameState {
+    /// A modal spell needs some mode to have its targets (CR 601.2b); any
+    /// other, its targets (`spell_targets_available`).
+    #[inline]
+    pub(super) fn way_targets_available(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+    ) -> bool {
+        match def.modes() {
+            Some(modes) => modes
+                .iter()
+                .any(|m| self.targets_available(p, &m.targets, Some(id))),
+            None => self.spell_targets_available(p, def, id),
+        }
+    }
+
+    /// Whether some object is a legal target for `spec` of `spell` with X
+    /// as `x`.
+    pub(super) fn x_fits(&self, caster: PlayerId, spec: TargetSpec, spell: ObjId, x: u32) -> bool {
+        // An ability's source is the permanent (protection judges it).
+        let source = self.objects[spell].ability.map_or(spell, |a| a.source);
+        self.x_fits_from(caster, spec, spell, source, x)
+    }
+
+    /// `x_fits` for an object `spell` (not itself a target) with source
+    /// `source`; before an ability is on the stack, both are its source.
+    pub(super) fn x_fits_from(
+        &self,
+        caster: PlayerId,
+        spec: TargetSpec,
+        spell: ObjId,
+        source: ObjId,
+        x: u32,
+    ) -> bool {
+        let fits = |id: &ObjId| {
+            *id != spell
+                && self.is_legal_target_x(caster, spec, Target::Object(*id), Some(source), Some(x))
+        };
+        if matches!(
+            self.pool.base_spec(spec),
+            TargetSpec::GraveyardOrExile { .. }
+        ) {
+            self.players_in_game().any(|p| {
+                self.player(p).graveyard.iter().any(fits) || self.player(p).exile.iter().any(fits)
+            })
+        } else if self.pool.base_spec(spec).is_graveyard() {
+            self.players_in_game()
+                .any(|p| self.player(p).graveyard.iter().any(fits))
+        } else if self.pool.base_spec(spec).is_exile() {
+            self.players_in_game()
+                .any(|p| self.player(p).exile.iter().any(fits))
+        } else if matches!(
+            self.pool.base_spec(spec),
+            TargetSpec::PermanentOrSuspended(_)
+        ) {
+            self.battlefield.iter().any(fits)
+                || self
+                    .players_in_game()
+                    .any(|p| self.player(p).exile.iter().any(fits))
+        } else if self.pool.base_spec(spec).is_spell() {
+            // "counter target spell with mana value X".
+            self.stack.iter().any(fits)
+        } else {
+            self.battlefield.iter().any(fits)
+        }
+    }
+
+    /// How many targets `spell` may choose for its variable group `i`
+    /// (CR 601.2c): X is the spell's; a divided amount needs a target for
+    /// each part and at least one target to divide among (CR 601.2d).
+    pub(in crate::engine) fn many_bounds(&self, spell: ObjId, i: u16) -> (usize, usize) {
+        let m = self.pool.many(i);
+        let x = self.x_of(spell);
+        // "up to that many target creatures": a triggered ability's event
+        // amount (the life gained).
+        // "up to X target creatures ..., where X is ...": the card's count,
+        // judged as the targets are chosen.
+        let eval = |n: crate::card::Num| match n {
+            crate::card::Num::ThatMuch => self
+                .objects
+                .get(spell)
+                .and_then(|o| o.ability)
+                .map_or(0, |a| a.trigger_amount),
+            crate::card::Num::Count(_) => self.objects.get(spell).map_or(0, |o| {
+                let source = o.ability.map_or(spell, |a| a.source);
+                self.eval_num_of(n, source, o.controller)
+            }),
+            n => n.eval(x),
+        };
+        let mut min = eval(m.min) as usize;
+        let mut max = m.max.map_or(usize::MAX, |n| eval(n) as usize);
+        if let Some(total) = self.divided_total(spell) {
+            max = max.min(total as usize);
+            if total > 0 {
+                min = min.max(1);
+            }
+        }
+        (min.min(max), max)
+    }
+
+    /// Whether a nonmodal spell can be cast for its targets: those it has
+    /// unkicked, or, for a gift whose promise replaces its targets ("If
+    /// the gift was promised, instead ... target ...", CR 702.174m), those
+    /// it has with the gift promised (an opponent can always be promised
+    /// it).
+    pub(in crate::engine) fn spell_targets_available(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+    ) -> bool {
+        // A fused split spell: each half's "target" words are its own
+        // (CR 115.3).
+        if let Some((_, t)) = def.fused {
+            let specs = def.cast_targets();
+            return self.plain_targets_in_parts(p, specs, &[usize::from(t)], Some(id))
+                && self.related_targets_available(p, specs, Some(id), None);
+        }
+        // Separate "target" words that may name one object (CR 115.3):
+        // each needs one legal target, the others as usual.
+        if def.free_targets != 0 {
+            let specs = def.cast_targets();
+            let free = |i: usize| i < 16 && def.free_targets & (1 << i) != 0;
+            let rest: Vec<TargetSpec> = specs
+                .iter()
+                .enumerate()
+                .filter(|(i, _)| !free(*i))
+                .map(|(_, s)| *s)
+                .collect();
+            return specs.iter().enumerate().all(|(i, s)| {
+                if free(i) {
+                    self.plain_target_available(p, &[*s], *s, Some(id))
+                } else {
+                    self.plain_target_available(p, &rest, *s, Some(id))
+                }
+            }) && self.related_targets_available(p, specs, Some(id), None);
+        }
+        self.targets_available(p, def.unkicked_cast_targets(), Some(id))
+            || (def.gift.is_some()
+                && def.kicked_drops.is_some()
+                && self.players_in_game().any(|q| q != p)
+                && self.targets_available(p, def.kicked_cast_targets(), Some(id)))
+            || (def.teamwork > 0
+                && def.kicked_drops.is_some()
+                && self.teamwork_tappers(p, def.teamwork).is_some()
+                && self.targets_available(p, def.kicked_cast_targets(), Some(id)))
+            // "If this spell was kicked, instead counter target spell"
+            // (Highly Illogical): kicking is chosen before targets (CR
+            // 601.2b-c), so the kicked targets alone make it castable.
+            || (def.kicker.is_some()
+                && def.kicked_drops.is_some()
+                && self.targets_available(p, def.kicked_cast_targets(), Some(id))
+                && self.kicker_payable(id))
+    }
+
+    /// Whether every one of `specs` has a legal target for `p` (for an
+    /// ability of `source`).
+    pub(in crate::engine) fn targets_available(
+        &self,
+        p: PlayerId,
+        specs: &[TargetSpec],
+        source: Option<ObjId>,
+    ) -> bool {
+        self.targets_available_for(p, specs, source, None)
+    }
+
+    /// `targets_available` for a mode of a modal spell or ability. A
+    /// combined mode ("choose two") is several modes' "target" words, and
+    /// one object may be chosen for each of them (CR 115.3): only targets
+    /// within one part must differ.
+    pub(in crate::engine) fn mode_targets_available(
+        &self,
+        p: PlayerId,
+        m: &crate::card::Mode,
+        source: Option<ObjId>,
+    ) -> bool {
+        if m.split.is_none() {
+            return self.targets_available(p, &m.targets, source);
+        }
+        let starts = mode_target_starts(m);
+        self.plain_targets_in_parts(p, &m.targets, &starts, source)
+            && self.related_targets_available(p, &m.targets, source, None)
+    }
+
+    /// `targets_available` for a triggered ability whose triggering player
+    /// is `trigger_player` ("target creature that player controls").
+    pub(in crate::engine) fn targets_available_for(
+        &self,
+        p: PlayerId,
+        specs: &[TargetSpec],
+        source: Option<ObjId>,
+        trigger_player: Option<PlayerId>,
+    ) -> bool {
+        self.plain_targets_in_parts(p, specs, &[], source)
+            && self.related_targets_available(p, specs, source, trigger_player)
+    }
+
+    /// The "that player" part of `targets_available_for`.
+    fn related_targets_available(
+        &self,
+        p: PlayerId,
+        specs: &[TargetSpec],
+        source: Option<ObjId>,
+        trigger_player: Option<PlayerId>,
+    ) -> bool {
+        // "that player": some choice of the targets it relates to leaves
+        // one for it.
+        specs
+            .iter()
+            .enumerate()
+            .all(|(i, s)| match self.that_player_of(*s) {
+                // A target player relation restricts groups and counts, not
+                // targets.
+                None
+                | Some(
+                    crate::card::ThatPlayer::Target(_)
+                    | crate::card::ThatPlayer::TargetOrController { .. }
+                    | crate::card::ThatPlayer::Acting
+                    | crate::card::ThatPlayer::Targets
+                    | crate::card::ThatPlayer::Chosen,
+                ) => true,
+                Some(crate::card::ThatPlayer::Triggering) => {
+                    matches!(s, TargetSpec::UpTo(_))
+                        || self
+                            .legal_targets(p, *s, source)
+                            .into_iter()
+                            .any(|t| self.that_player_ok(*s, t, trigger_player, &[]))
+                }
+                Some(crate::card::ThatPlayer::ControllerOf(n)) => {
+                    let Some(first) = specs.get(usize::from(n)) else {
+                        return true;
+                    };
+                    self.legal_targets(p, *first, source)
+                        .into_iter()
+                        .any(|t0| self.related_target_exists(p, specs, i, t0, n, source))
+                }
+            })
+    }
+
+    /// Whether spec `i`, relating to target `n` chosen as `t0`, has a legal
+    /// target controlled by `t0`'s controller other than `t0` (CR 115.3).
+    pub(in crate::engine) fn related_target_exists(
+        &self,
+        p: PlayerId,
+        specs: &[TargetSpec],
+        i: usize,
+        t0: Target,
+        n: u8,
+        source: Option<ObjId>,
+    ) -> bool {
+        let mut chosen = vec![Target::Player(p); usize::from(n) + 1];
+        chosen[usize::from(n)] = t0;
+        self.legal_targets(p, specs[i], source)
+            .into_iter()
+            .any(|t| t != t0 && self.that_player_ok(specs[i], t, None, &chosen))
+    }
+
+    /// The Flagbearer rule (`PlayerStaticKind::Flagbearer`): while no
+    /// target chosen so far is a Flagbearer, the last target that could be
+    /// one must be one if a Flagbearer is among `options` (an earlier one
+    /// is left free, since a later one can still satisfy the rule; a
+    /// variable group counts as one target). Returns whether `options` was
+    /// narrowed, so declining is no longer offered.
+    pub(in crate::engine) fn force_flagbearer(
+        &self,
+        spell: ObjId,
+        specs: &[TargetSpec],
+        next: usize,
+        caster: PlayerId,
+        source: Option<ObjId>,
+        options: &mut Vec<Choice>,
+    ) -> bool {
+        let Some(fb) = self.pool.subtype_lookup("Flagbearer") else {
+            return false;
+        };
+        let is_fb = |id: ObjId| {
+            self.objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+                && self.characteristics(id).is_some_and(|c| c.has_subtype(fb))
+        };
+        let offered = |c: &Choice| matches!(c, Choice::Target(Target::Object(id)) if is_fb(*id));
+        if !options.iter().any(offered)
+            || self.objects[spell]
+                .targets
+                .iter()
+                .any(|t| matches!(t, Target::Object(id) if is_fb(*id)))
+        {
+            return false;
+        }
+        let later = specs.iter().skip(next + 1).any(|spec| {
+            self.battlefield.iter().any(|id| {
+                is_fb(*id) && self.is_legal_target_for(caster, *spec, Target::Object(*id), source)
+            })
+        });
+        if later {
+            return false;
+        }
+        options.retain(offered);
+        true
+    }
+
+    /// Target options for `spec` of stack object `spell` held to "that
+    /// player" (`ObjFilter::that_player`): a target controlled by the
+    /// triggering player or an earlier target's controller, and a target a
+    /// later one relates to only if it leaves that one a choice ("Target
+    /// creature an opponent controls deals damage ... to another target
+    /// creature that player controls", CR 601.2c).
+    pub(in crate::engine) fn retain_that_player(
+        &self,
+        spell: ObjId,
+        specs: &[TargetSpec],
+        spec: TargetSpec,
+        options: &mut Vec<Choice>,
+    ) {
+        let o = &self.objects[spell];
+        let index = o.targets.len();
+        // "that share a card type" (`SameWhat::SharesType`) relates to an
+        // earlier target too.
+        // "attached to that creature" (Fiery Annihilation) too.
+        let shares = matches!(
+            self.pool.base_spec(spec),
+            TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. } if matches!(
+                self.pool.filter(f).same,
+                Some(crate::card::Same {
+                    what: crate::card::SameWhat::SharesType
+                        | crate::card::SameWhat::SharesPermanentType
+                        | crate::card::SameWhat::SharesCreatureType
+                        | crate::card::SameWhat::SharesNoCreatureType
+                        | crate::card::SameWhat::DifferentController
+                        | crate::card::SameWhat::SameController,
+                    ..
+                })
+            ) || matches!(
+                self.pool.filter(f).attached_to,
+                Some(crate::card::AttachedTo::Target(_))
+            )
+        );
+        if shares || self.that_player_of(spec).is_some() {
+            let trigger_player = o.ability.and_then(|a| a.trigger_player);
+            options.retain(|c| match c {
+                Choice::Target(t) => self.that_player_ok(spec, *t, trigger_player, &o.targets),
+                _ => true,
+            });
+        }
+        // "with lesser mana value", "other than that creature": against
+        // the triggering object.
+        // A bound read from the triggering event's amount is judged
+        // here too (`count_reads_trigger`).
+        if let Some(a) = o.ability {
+            options.retain(|c| match c {
+                Choice::Target(t) => {
+                    self.trigger_rel_ok(spec, *t, a.trigger_obj, Some(a.source), a.trigger_amount)
+                }
+                _ => true,
+            });
+        }
+        let related: SmallVec<[usize; 2]> = (index + 1..specs.len())
+            .filter(|i| {
+                matches!(
+                    self.that_player_of(specs[*i]),
+                    Some(crate::card::ThatPlayer::ControllerOf(n)) if usize::from(n) == index
+                )
+            })
+            .collect();
+        if related.is_empty() {
+            return;
+        }
+        let source = Some(o.ability.map_or(spell, |a| a.source));
+        let n = u8::try_from(index).unwrap_or(u8::MAX);
+        options.retain(|c| match c {
+            Choice::Target(t) => related.iter().all(|i| {
+                matches!(specs[*i], TargetSpec::UpTo(_))
+                    || self.related_target_exists(o.controller, specs, *i, *t, n, source)
+            }),
+            _ => true,
+        });
+    }
+
+    /// The "that player" relation of a target spec's filter, if any.
+    pub(in crate::engine) fn that_player_of(
+        &self,
+        spec: TargetSpec,
+    ) -> Option<crate::card::ThatPlayer> {
+        match self.pool.base_spec(spec) {
+            TargetSpec::Filtered(f) | TargetSpec::GraveyardCard { filter: f, .. } => {
+                self.pool.filter(f).that_player
+            }
+            _ => None,
+        }
+    }
+
+    /// `starts`: where each part of a combined mode after the first begins
+    /// (targets of different parts may be the same object).
+    fn plain_targets_in_parts(
+        &self,
+        p: PlayerId,
+        all: &[TargetSpec],
+        starts: &[usize],
+        source: Option<ObjId>,
+    ) -> bool {
+        all.iter().enumerate().all(|(i, s)| {
+            let lo = starts
+                .iter()
+                .copied()
+                .filter(|&b| b <= i)
+                .max()
+                .unwrap_or(0);
+            let hi = starts
+                .iter()
+                .copied()
+                .filter(|&b| b > i)
+                .min()
+                .unwrap_or(all.len());
+            self.plain_target_available(p, &all[lo..hi.max(lo)], *s, source)
+        })
+    }
+
+    /// Whether `s`, one of `specs`, has enough legal targets: CR 115.3,
+    /// "two target lands" needs two different lands.
+    fn plain_target_available(
+        &self,
+        p: PlayerId,
+        specs: &[TargetSpec],
+        s: TargetSpec,
+        source: Option<ObjId>,
+    ) -> bool {
+        match s {
+            TargetSpec::UpTo(_) => true,
+            // "One or two target creatures" needs one; X can be 0.
+            TargetSpec::Many(i) => match self.pool.many(i).min {
+                crate::card::Num::N(n) => self.has_legal_targets(p, s, source, n as usize),
+                _ => true,
+            },
+            // "Move all counters from target creature onto another target
+            // creature": the other target is a different creature too.
+            TargetSpec::OtherCreature
+            | TargetSpec::OtherPermanent
+            | TargetSpec::AnyOther
+            | TargetSpec::AnyOtherHost => {
+                let base = match s {
+                    TargetSpec::OtherCreature => TargetSpec::Creature,
+                    TargetSpec::AnyOther | TargetSpec::AnyOtherHost => TargetSpec::Any,
+                    _ => TargetSpec::Permanent,
+                };
+                let need = specs.iter().filter(|x| **x == s || **x == base).count();
+                self.has_legal_targets(p, s, source, need)
+            }
+            _ => {
+                let need = specs.iter().filter(|x| **x == s).count();
+                self.has_legal_targets(p, s, source, need)
+            }
+        }
+    }
+
+    /// Legal targets for `spec` chosen by `caster`, for a spell or an
+    /// ability of `source`.
+    pub(in crate::engine) fn legal_targets(
+        &self,
+        caster: PlayerId,
+        spec: TargetSpec,
+        source: Option<ObjId>,
+    ) -> Vec<Target> {
+        let mut out = Vec::new();
+        self.visit_legal_targets(caster, spec, source, |t| {
+            out.push(t);
+            true
+        });
+        out
+    }
+
+    /// Whether `spec` has at least `n` legal targets (`legal_targets`
+    /// without collecting them, stopping at the `n`th): asked for every
+    /// castable card at every priority.
+    fn has_legal_targets(
+        &self,
+        caster: PlayerId,
+        spec: TargetSpec,
+        source: Option<ObjId>,
+        n: usize,
+    ) -> bool {
+        let mut found = 0;
+        n == 0
+            || !self.visit_legal_targets(caster, spec, source, |_| {
+                found += 1;
+                found < n
+            })
+    }
+
+    /// Call `f` with each legal target of `legal_targets`, in its order,
+    /// while `f` returns true; false if `f` stopped the walk.
+    fn visit_legal_targets(
+        &self,
+        caster: PlayerId,
+        spec: TargetSpec,
+        source: Option<ObjId>,
+        mut f: impl FnMut(Target) -> bool,
+    ) -> bool {
+        let spec = self.pool.base_spec(spec);
+        if spec.is_graveyard() {
+            for p in self.players_in_game() {
+                for id in &self.player(p).graveyard {
+                    let t = Target::Object(*id);
+                    // A spell cast from a graveyard is on the stack by the
+                    // time it targets (CR 601.2a, 601.2c).
+                    if Some(*id) != source
+                        && self.is_legal_target_for(caster, spec, t, source)
+                        && !f(t)
+                    {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+        // "target creature on the battlefield or creature card in a
+        // graveyard": the graveyards, then the permanents; "target ...
+        // card from your graveyard or exiled card ...": the graveyards,
+        // then exile.
+        if matches!(
+            spec,
+            TargetSpec::PermanentOrGraveyard(_) | TargetSpec::GraveyardOrExile { .. }
+        ) {
+            for p in self.players_in_game() {
+                for id in &self.player(p).graveyard {
+                    let t = Target::Object(*id);
+                    if Some(*id) != source
+                        && self.is_legal_target_for(caster, spec, t, source)
+                        && !f(t)
+                    {
+                        return false;
+                    }
+                }
+            }
+        }
+        if spec.is_exile()
+            || matches!(
+                spec,
+                TargetSpec::PermanentOrSuspended(_) | TargetSpec::GraveyardOrExile { .. }
+            )
+        {
+            for p in self.players_in_game() {
+                for id in &self.player(p).exile {
+                    let t = Target::Object(*id);
+                    if self.is_legal_target_for(caster, spec, t, source) && !f(t) {
+                        return false;
+                    }
+                }
+            }
+            // "target permanent or suspended card": the permanents too.
+            if spec.is_exile() || matches!(spec, TargetSpec::GraveyardOrExile { .. }) {
+                return true;
+            }
+        }
+        if spec.is_spell() || matches!(spec, TargetSpec::SpellOr(_)) {
+            for id in &self.stack {
+                let t = Target::Object(*id);
+                if Some(*id) != source && self.is_legal_target_for(caster, spec, t, source) && !f(t)
+                {
+                    return false;
+                }
+            }
+            if spec.is_spell() {
+                return true;
+            }
+        }
+        for id in &self.battlefield {
+            let t = Target::Object(*id);
+            if self.is_legal_target_for(caster, spec, t, source) && !f(t) {
+                return false;
+            }
+        }
+        for p in self.players_in_game() {
+            let t = Target::Player(p);
+            if self.is_legal_target_for(caster, spec, t, source) && !f(t) {
+                return false;
+            }
+        }
+        true
+    }
+
+    /// Per chosen target, whether it is still legal for its spec (CR
+    /// 608.2b); a variable group's spec covers the rest of the list.
+    #[allow(clippy::too_many_arguments)] // the triggering event's parts
+    pub(in crate::engine) fn targets_legal(
+        &self,
+        controller: PlayerId,
+        specs: &[TargetSpec],
+        targets: &[Target],
+        source: Option<ObjId>,
+        trigger_player: Option<PlayerId>,
+        trigger_obj: Option<ObjId>,
+        trigger_amount: u32,
+    ) -> Vec<bool> {
+        targets
+            .iter()
+            .enumerate()
+            .map_while(|(i, t)| {
+                crate::card::spec_for(specs, i).map(|spec| {
+                    !t.is_none()
+                        && self.is_legal_target_for(controller, spec, *t, source)
+                        && self.that_player_ok(spec, *t, trigger_player, targets)
+                        && self.trigger_rel_ok(spec, *t, trigger_obj, source, trigger_amount)
+                })
+            })
+            .collect()
+    }
+}

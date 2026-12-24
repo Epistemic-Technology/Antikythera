@@ -11,6 +11,7 @@ How a spell or ability gets from an option at priority to its effects, which fun
 | [`casting/permissions.rs`](../../crates/antikythera-core/src/engine/casting/permissions.rs) | Whether a spell may be cast or an ability activated now: timing and flash, the zone, and permissions to play the top card of a library, a card in exile, or a spell without paying |
 | [`casting/costs.rs`](../../crates/antikythera-core/src/engine/casting/costs.rs) | The parts of a total cost: what static abilities and the spell's own text add or take off (`cost_delta`), the requirement of a spell being cast (`spell_requirements`), what an ability or a special action costs (`activation_mana`). Nothing here pays |
 | [`casting/grants.rs`](../../crates/antikythera-core/src/engine/casting/grants.rs) | Abilities a permanent gives cards in other zones, such as flashback |
+| [`casting/targets.rs`](../../crates/antikythera-core/src/engine/casting/targets.rs) | Target legality: the legal targets for a spec (`legal_targets`), whether a spell or ability has the targets it needs (`targets_available`), and which chosen targets are still legal on resolution (`targets_legal`) |
 | [`engine/ability_mana.rs`](../../crates/antikythera-core/src/engine/ability_mana.rs) | Payments that need mana abilities with costs of their own |
 | [`engine/mod.rs`](../../crates/antikythera-core/src/engine/mod.rs) | The order of announcement, undoing a cast |
 | [`engine/triggers.rs`](../../crates/antikythera-core/src/engine/triggers.rs) | Resolving an ability (`resolve_ability`) |
@@ -28,6 +29,8 @@ priority_options ─► cast_choice ─► after_mode ─► after_... ─► ta
 ### 1. Offer
 
 `priority_options` lists the legal actions. A spell is listed if `castable` (`casting/permissions.rs`, with the checks for each other way to cast: `alt_castable`, `exile_castable`, `top_castable`) says that its timing is right, that its targets exist, and that the player can pay. The last uses `cost_of` and `basis_payable`, which the payment itself uses too. `activation_options` does the same for abilities, with one option for each way of paying a sacrifice or discard. An ability's own restrictions are `activation_allowed`. General prohibitions are `cast_forbidden` and `play_from_banned` in [`state.rs`](../../crates/antikythera-core/src/state.rs).
+
+Whether targets exist is `spell_targets_available` and `mode_targets_available` in `casting/targets.rs`. They and the list of targets offered during announcement (`legal_targets`) put the same question to each candidate, `is_legal_target_for` in `state.rs`, which resolution asks again.
 
 An effect that lets a player cast a card while it resolves doesn't nest a cast inside the resolution. It queues the card in `exile_casts.pending`, and the main loop begins that cast before checking state-based actions.
 
@@ -78,7 +81,7 @@ An activated ability goes on the stack as an object of `ObjKind::Ability`. It ch
 `resolve_top` takes the top object of the stack:
 
 1. An ability goes to `resolve_ability`, which first checks its "if" condition again (CR 603.4).
-2. `targets_legal` checks each target. If all are illegal, `Event::Fizzle` is emitted and the spell leaves the stack with no effect.
+2. `targets_legal` (`casting/targets.rs`) checks each target. If all are illegal (`all_illegal`), `Event::Fizzle` is emitted and the spell leaves the stack with no effect.
 3. Otherwise it builds an `EffectCtx` and runs `apply_effects`.
 4. A permanent spell enters the battlefield through `put_onto_battlefield`. Any other spell leaves through `leave_stack`, unless something sends it elsewhere: buyback, rebound, an Adventure going to exile.
 
