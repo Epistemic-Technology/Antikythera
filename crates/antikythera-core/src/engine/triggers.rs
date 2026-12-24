@@ -470,6 +470,11 @@ impl GameState {
             self.activated_ever.push(key);
             return true;
         }
+        // CR 603.2h: "Do this only once each turn." triggers only while it
+        // hasn't been done this turn.
+        if limit == crate::card::TurnLimit::Do {
+            return !self.limited_this_turn.contains(&key);
+        }
         let crate::card::TurnLimit::Triggers(n) = limit else {
             return true;
         };

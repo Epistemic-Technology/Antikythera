@@ -206,7 +206,6 @@ scenario "BargainTest.testCantBargainOn7ManaGlutton" {
 }
 
 scenario "BargainTest.testCantBargainWithRestriction" {
-  skip "unadjudicated: cast 'Hamlet Glutton' is legal for A; legal options: [cast 'Hamlet Glutton'; pass]"
   # from cards/abilities/keywords/BargainTest.java
   battlefield B: "Yasharn, Implacable Earth"
   hand A: "Hamlet Glutton"

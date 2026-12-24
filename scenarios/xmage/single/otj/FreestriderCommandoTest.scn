@@ -52,7 +52,6 @@ scenario "FreestriderCommandoTest.test_Blink" {
 }
 
 scenario "FreestriderCommandoTest.test_DoubleMajor" {
-  skip "unadjudicated: power of 'Freestrider Commando' is 3, expected 5"
   # from cards/single/otj/FreestriderCommandoTest.java
   battlefield A: 6 "Tropical Island"
   hand A: "Freestrider Commando"

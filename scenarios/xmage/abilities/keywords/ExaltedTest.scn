@@ -20,7 +20,6 @@ scenario "ExaltedTest.test_OwnAndGainAbilities" {
 }
 
 scenario "ExaltedTest.test_StackedAbilityCounters" {
-  skip "unadjudicated: power/toughness of 'Snare Thopter' is [(4, 3)], expected 6/5"
   # from cards/abilities/keywords/ExaltedTest.java
   lenient combat
   hand A: 2 "Emissary of Soulfire"

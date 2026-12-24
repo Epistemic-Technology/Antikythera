@@ -7,7 +7,7 @@ Context Protocol (MCP).
 
 <!-- generated: summary -->
 - **26,130 cards available** in the engine.
-- **34,330 rules-test scenarios** pass, including tests converted from
+- **34,340 rules-test scenarios** pass, including tests converted from
   [XMage](https://github.com/magefree/mage).
 <!-- end generated -->
 - **About 3,800 games per second per core** with random agents on simple

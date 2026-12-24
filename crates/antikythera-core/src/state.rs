@@ -9074,6 +9074,13 @@ impl GameState {
         (total >= n).then_some(out)
     }
 
+    /// Whether permanent `id` may be sacrificed as a cost: it can be
+    /// sacrificed, and nothing bars doing so for a cost (CR 101.2; Yasharn,
+    /// Implacable Earth).
+    fn may_pay_with(&self, id: ObjId) -> bool {
+        self.can_be_sacrificed(id) && !self.cost_sac_banned(id)
+    }
+
     /// CR 702.153a: the creatures with power `n` or greater `p` could
     /// sacrifice for casualty.
     pub fn casualty_candidates(&self, p: PlayerId, n: u8) -> Vec<ObjId> {
@@ -9087,6 +9094,7 @@ impl GameState {
                             && (n == crate::card::CASUALTY_X && c.power >= 0
                                 || c.power >= i16::from(n))
                     })
+                    && self.may_pay_with(*id)
             })
             .collect()
     }
@@ -9105,12 +9113,11 @@ impl GameState {
                             c.types.contains(crate::card::CardType::Artifact)
                                 || c.types.contains(crate::card::CardType::Enchantment)
                         }))
+                    && self.may_pay_with(*id)
             })
             .collect()
     }
 
-    /// The mana spent to cast `id` (or the spell it was), none if it
-    /// wasn't cast or its text doesn't ask (CR 601.2h).
     /// The mana values of the cards in `p`'s graveyard, `except` aside: what
     /// collecting evidence may exile (CR 701.59a), by card.
     pub fn evidence_cards(&self, p: PlayerId, except: ObjId) -> Vec<(ObjId, u32)> {
@@ -9553,6 +9560,8 @@ impl GameState {
         Some(picks)
     }
 
+    /// The mana spent to cast `id` (or the spell it was), none if it
+    /// wasn't cast or its text doesn't ask (CR 601.2h).
     pub fn spent_on(&self, id: ObjId) -> SpentMana {
         if self.spent_mana.is_empty() {
             return SpentMana::default();

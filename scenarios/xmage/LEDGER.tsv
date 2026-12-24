@@ -351,7 +351,7 @@ pass	cards/abilities/keywords/BargainTest.java	BargainTest.testBargainOn5ManaGlu
 pass	cards/abilities/keywords/BargainTest.java	BargainTest.testBargainOn7ManaGlutton	
 pass	cards/abilities/keywords/BargainTest.java	BargainTest.testNoBargainOn7ManaGlutton	
 pass	cards/abilities/keywords/BargainTest.java	BargainTest.testCantBargainOn7ManaGlutton	
-fail	cards/abilities/keywords/BargainTest.java	BargainTest.testCantBargainWithRestriction	cast "Hamlet Glutton" is legal for A; legal options: [cast "Hamlet Glutton"; pass]
+pass	cards/abilities/keywords/BargainTest.java	BargainTest.testCantBargainWithRestriction	
 pass	cards/abilities/keywords/BattleCryTest.java	BattleCryTest.testBoostDurationUntilEndTurn	
 pass	cards/abilities/keywords/BattleCryTest.java	BattleCryTest.testBoostDurationNotNextTurn	
 pass	cards/abilities/keywords/BeamMeUpTest.java	BeamMeUpTest.testNormalCastDoesNotRequireReturningACreatureOrExile	
@@ -675,7 +675,7 @@ pass	cards/abilities/keywords/EvolveTest.java	EvolveTest.testMultipleCreaturesCo
 fail	cards/abilities/keywords/EvolveTest.java	EvolveTest.testMultipleCreaturesComeIntoPlaySuddenDisappearance	power/toughness of "Battering Krasis" is [(2, 1)], expected 3/2
 pass	cards/abilities/keywords/EvolveTest.java	EvolveTest.testRenegadeKrasis	
 pass	cards/abilities/keywords/ExaltedTest.java	ExaltedTest.test_OwnAndGainAbilities	without prompts the engine doesn't show
-fail	cards/abilities/keywords/ExaltedTest.java	ExaltedTest.test_StackedAbilityCounters	power/toughness of "Snare Thopter" is [(4, 3)], expected 6/5
+pass	cards/abilities/keywords/ExaltedTest.java	ExaltedTest.test_StackedAbilityCounters	
 pass	cards/abilities/keywords/ExertTest.java	ExertTest.exertGustWalker	
 pass	cards/abilities/keywords/ExertTest.java	ExertTest.exertHoodedBrawler	
 pass	cards/abilities/keywords/ExertTest.java	ExertTest.exertBitterbladeWarrior	
@@ -2059,7 +2059,7 @@ multiplayer	cards/continuous/SerraAscendantTest.java	SerraAscendantTest.testSile
 pass	cards/continuous/SetBasePTSourceTest.java	SetBasePTSourceTest.testCDAsetPT	
 pass	cards/continuous/SetBasePTSourceTest.java	SetBasePTSourceTest.testLayer7b	
 pass	cards/continuous/SetBasePTSourceTest.java	SetBasePTSourceTest.testSvogthos	
-fail	cards/continuous/SetBasePTSourceTest.java	SetBasePTSourceTest.testSuturedGhoul	power/toughness of "Sutured Ghoul" is [(8, 5)], expected 8/9
+known-issue	cards/continuous/SetBasePTSourceTest.java	SetBasePTSourceTest.testSuturedGhoul	A card off the battlefield gets its characteristic-defining power and toughness as if entering (ran: power/toughness of "Sutured Ghoul" is [(8, 5)], expected 8/9)
 untranslated	cards/continuous/SetPowerToughnessTest.java	SetPowerToughnessTest.testBoostedVsBasePT	unsupported: assertBasePowerToughness
 untranslated	cards/continuous/SetPowerToughnessTest.java	SetPowerToughnessTest.testBaseChangeAndCounter	unsupported: assertBasePowerToughness
 untranslated	cards/continuous/SetPowerToughnessTest.java	SetPowerToughnessTest.testBaseChangeLasts	unsupported: assertBasePowerToughness
@@ -3607,7 +3607,7 @@ pass	cards/rules/CantCastTest.java	CantCastTest.testAlhammarret	without prompts 
 uncovered	cards/rules/CantDrawTest.java	CantDrawTest.testCardsNotDrawnFromLibraryEffect	uncovered card: Leovold, Emissary of Trest; uncovered card: Sylvan Library
 uncovered	cards/rules/CantDrawTest.java	CantDrawTest.testCardsNotDrawnFromLibraryEffectNoUse	uncovered card: Leovold, Emissary of Trest; uncovered card: Sylvan Library
 uncovered	cards/rules/CantSearchTest.java	CantSearchTest.testStranglehold	uncovered card: Stranglehold
-fail	cards/rules/DoThisOnlyOnceEachTurnTest.java	DoThisOnlyOnceEachTurnTest.testAbilityCantTriggerSameTurn	objects on the stack is 1, expected 0
+pass	cards/rules/DoThisOnlyOnceEachTurnTest.java	DoThisOnlyOnceEachTurnTest.testAbilityCantTriggerSameTurn	
 pass	cards/rules/DoThisOnlyOnceEachTurnTest.java	DoThisOnlyOnceEachTurnTest.testAbilityFizzlesSameTurn	
 pass	cards/rules/DoThisOnlyOnceEachTurnTest.java	DoThisOnlyOnceEachTurnTest.testAbilityTriggersNextTurn	
 pass	cards/rules/DoThisOnlyOnceEachTurnTest.java	DoThisOnlyOnceEachTurnTest.testAbilityRefusedThenTriggers	
@@ -6013,7 +6013,7 @@ pass	cards/single/otj/FreestriderCommandoTest.java	FreestriderCommandoTest.test_
 pass	cards/single/otj/FreestriderCommandoTest.java	FreestriderCommandoTest.test_OmniscienceCast	
 uncovered	cards/single/otj/FreestriderCommandoTest.java	FreestriderCommandoTest.test_PlotCast_WithTax	uncovered card: Sphere of Resistance
 pass	cards/single/otj/FreestriderCommandoTest.java	FreestriderCommandoTest.test_Blink	
-fail	cards/single/otj/FreestriderCommandoTest.java	FreestriderCommandoTest.test_DoubleMajor	power of "Freestrider Commando" is 3, expected 5
+pass	cards/single/otj/FreestriderCommandoTest.java	FreestriderCommandoTest.test_DoubleMajor	
 pass	cards/single/otj/KambalProfiteeringMayorTest.java	KambalProfiteeringMayorTest.Test_KrenkosCommand	
 pass	cards/single/otj/KambalProfiteeringMayorTest.java	KambalProfiteeringMayorTest.Test_BestialMenace	
 pass	cards/single/otj/KambalProfiteeringMayorTest.java	KambalProfiteeringMayorTest.Test_Chatterfang	
@@ -6732,7 +6732,7 @@ untranslated	cards/single/woe/StrokeOfMidnightTest.java	StrokeOfMidnightTest.des
 untranslated	cards/single/woe/StrokeOfMidnightTest.java	StrokeOfMidnightTest.indestructiblePermanent	unsupported: assertTokenCount
 pass	cards/single/woe/TheAkroanWarTest.java	TheAkroanWarTest.test_SimplePlay	
 pass	cards/single/woe/ThePrincessTakesFlightTest.java	ThePrincessTakesFlightTest.test_SimplePlay	
-fail	cards/single/woe/ThePrincessTakesFlightTest.java	ThePrincessTakesFlightTest.testFlicker	copies of "Memnite" in A's Exile is 0, expected 1
+pass	cards/single/woe/ThePrincessTakesFlightTest.java	ThePrincessTakesFlightTest.testFlicker	
 uncovered	cards/single/woe/ThePrincessTakesFlightTest.java	ThePrincessTakesFlightTest.test_TokenCopy	uncovered card: Ondu Spiritdancer
 uncovered	cards/single/woe/ThePrincessTakesFlightTest.java	ThePrincessTakesFlightTest.test_SpellCopy	uncovered card: The Sixth Doctor
 uncovered	cards/single/wth/ErtaisFamiliarTest.java	ErtaisFamiliarTest.test_phaseout	uncovered card: Ertai's Familiar

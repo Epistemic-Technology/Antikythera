@@ -3272,7 +3272,17 @@ fn apply_counters(work: &mut Work<'_>, layer: Layer) {
                 if *n > 0
                     && let Some(kw) = k.keyword()
                 {
-                    work.chars[i].keywords = work.chars[i].keywords.with(kw);
+                    let c = &mut work.chars[i];
+                    // Each exalted counter is an instance of exalted (CR
+                    // 113.2c), which triggers separately: the first is
+                    // the keyword, if it hasn't that already.
+                    if let Some(a) = work.state.pool.keyword_trigger(kw) {
+                        let extra = n - u32::from(!c.keywords.contains(kw));
+                        for _ in 0..extra {
+                            c.abilities.push(a);
+                        }
+                    }
+                    c.keywords = c.keywords.with(kw);
                 }
             }
             // CR 702.62a: a creature cast by suspend has haste; CR
