@@ -69,6 +69,7 @@ cargo test -p antikythera-dsl -p antikythera-cards
 |---|---|
 | The language can't say it | Leave the card out and add it to the [coverage backlog](../coverage-backlog.md) under what it needs |
 | It says it, but the wording comes out different | The same, marked *(wording)*, or fix [`render.rs`](../../crates/antikythera-dsl/src/render.rs) |
+| The gate matches, but the form means something else | Write it another way. Add the form to section 6 of [`KNOWN-ISSUES.md`](../../KNOWN-ISSUES.md#6-card-language-traps), and the card to the backlog if no other form works |
 | The gate matches but the engine is wrong | Add the fault to [`KNOWN-ISSUES.md`](../../KNOWN-ISSUES.md) and give the scenario a [`skip`](testing.md#skipped-scenarios) line naming it |
 
 ## Many cards at once

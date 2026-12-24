@@ -71,7 +71,7 @@ A `skip` line must give a reason in one of these forms. [`tests/skips.rs`](../..
 | `adjudicated: <why>` | The test is wrong about the rules |
 | `unadjudicated: <failure>` | A converted XMage test that no one has judged. The number of these is fixed by `UNADJUDICATED` in the test |
 
-A skipped scenario that passes fails the test, so fixing a fault means removing its skips. Renaming an entry in `KNOWN-ISSUES.md` means changing the skips that name it.
+A skipped scenario that passes fails the test, so fixing a fault means removing its skips. Renaming an entry in `KNOWN-ISSUES.md` means changing the skips and verdicts that name it. Only defects are listed there; a missing card or feature goes in the [coverage backlog](../coverage-backlog.md), which a skip can't cite.
 
 ### XMage's tests
 

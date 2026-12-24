@@ -42,8 +42,8 @@ Why it was built this way:
 
 | Page | Holds |
 |---|---|
-| [Known issues](../KNOWN-ISSUES.md) | What the engine gets wrong |
-| [Coverage backlog](coverage-backlog.md) | Cards not written yet, and what they need |
+| [Known issues](../KNOWN-ISSUES.md) | Defects: what the engine, card language, cards and tools get wrong |
+| [Coverage backlog](coverage-backlog.md) | Missing coverage: cards not written yet, and what they need |
 | [1.0 requirements](v1-requirements.md) | What the release must have |
 | [Engineering roadmap](engineering-roadmap.md) | Work on the code itself |
 | [Design](../design.md) | Purpose, principles, milestones, open questions |
