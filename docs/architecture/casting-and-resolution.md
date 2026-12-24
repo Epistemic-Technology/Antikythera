@@ -121,6 +121,8 @@ An Aura spell with an illegal target doesn't resolve, unless it was cast with be
 | [`effects/play.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/play.rs) | Permission to cast or play cards, bans, cost changes, casting while resolving |
 | [`effects/characteristics.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/characteristics.rs) | Power and toughness, abilities, types, colors, protection |
 | [`effects/turns.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/turns.rs) | Extra and skipped turns, phases and steps; rule changes; replacement effects |
+| [`effects/flow.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/flow.rs) | Conditions, repetition, "for each", delayed and reflexive triggers |
+| [`effects/optional.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/optional.rs) | "You may", "unless", and payments made while resolving |
 | [`effects/choices.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/choices.rs) | Choices and votes |
 | [`effects/random.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/random.rs) | Coin flips, die rolls, clashes |
 

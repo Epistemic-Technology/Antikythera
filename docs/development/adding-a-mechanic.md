@@ -51,7 +51,7 @@ Where a stage sends a family to its own module, the build breaks at the list of 
 | `walk` (`card.rs`) | It contains other effects | Every check that uses `with_nested` misses what is inside |
 | `nums_of` (`render.rs`) | It has an amount that can be X or a count | "where X is ..." is left out of the Oracle text; the gate catches it |
 | `clause_of` (`render.rs`) | Neighbouring wording depends on it | Wrong Oracle text; the gate catches it |
-| "You may" check (`Effect::YouMay` in `casting.rs`) | It can be impossible to do | The player is offered something that can't be done |
+| "You may" check (`you_may_effect` in [`effects/optional.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/optional.rs)) | It can be impossible to do | The player is offered something that can't be done |
 | `score_target` ([`greedy.rs`](../../crates/antikythera-agents/src/greedy.rs)) | It helps or harms its target | The greedy agent picks poor targets |
 | Special cases in `replace.rs` | It can follow "prevent that damage" | Follow-ups count wrongly. `RemoveCounters` has two such cases |
 
