@@ -254,7 +254,7 @@ internals	cards/abilities/enters/WarpWorldTest.java	WarpWorldTest.testWarpWorld	
 uncovered	cards/abilities/equipped/AsBecomesAttachedTest.java	AsBecomesAttachedTest.test_SanctuaryBladeAbility	uncovered card: Sanctuary Blade; activateAbility source: 0 match(es) for "Equip"; assertAbility: ProtectionAbility
 pass	cards/abilities/equipped/BatterskullTest.java	BatterskullTest.testEquippedToGerm	
 internals	cards/abilities/equipped/EquipRestrictedTest.java	EquipRestrictedTest.testEquipKondasBannerToNonLegendary	internals: raw Java
-fail	cards/abilities/equipped/EquipRestrictedTest.java	EquipRestrictedTest.testEquipQualityRestrictionDoesNotBlockDirectAttach	"Auriok Windwalker"'s ability takes 2 target(s) but 1 were scripted
+pass	cards/abilities/equipped/EquipRestrictedTest.java	EquipRestrictedTest.testEquipQualityRestrictionDoesNotBlockDirectAttach	
 pass	cards/abilities/equipped/EquipRestrictedTest.java	EquipRestrictedTest.testEquipKondasBannerFollowsLegendarySupertype	
 untranslated	cards/abilities/equipped/EquipRestrictedTest.java	EquipRestrictedTest.testMagneticTheftAttachesAcrossControllers	assertAttachedTo form
 internals	cards/abilities/equipped/EquipRestrictedTest.java	EquipRestrictedTest.testEquipGateSmasherAndUnattached	internals: raw Java
@@ -652,11 +652,11 @@ pass	cards/abilities/keywords/EnlistTest.java	EnlistTest.testAttackWithBoth
 pass	cards/abilities/keywords/EnlistTest.java	EnlistTest.testHaste	
 pass	cards/abilities/keywords/EnlistTest.java	EnlistTest.testVigilance	
 pass	cards/abilities/keywords/EntwineTest.java	EntwineTest.test_CastWithoutEntwine	without prompts the engine doesn't show
-fail	cards/abilities/keywords/EntwineTest.java	EntwineTest.test_CastEntwine_Normal	life of A is 20, expected 17
+pass	cards/abilities/keywords/EntwineTest.java	EntwineTest.test_CastEntwine_Normal	
 internals	cards/abilities/keywords/EntwineTest.java	EntwineTest.test_CastEntwine_CostReduction	internals: card built in Java
 internals	cards/abilities/keywords/EntwineTest.java	EntwineTest.test_CastEntwine_CostIncreasing	internals: card built in Java
-fail	cards/abilities/keywords/EntwineTest.java	EntwineTest.test_CastEntwine_FreeFromHand	life of A is 20, expected 17
-fail	cards/abilities/keywords/EntwineTest.java	EntwineTest.test_ToothAndNail	copies of "Silvercoat Lion" in A's Battlefield is 0, expected 1
+pass	cards/abilities/keywords/EntwineTest.java	EntwineTest.test_CastEntwine_FreeFromHand	
+pass	cards/abilities/keywords/EntwineTest.java	EntwineTest.test_ToothAndNail	
 pass	cards/abilities/keywords/EpicTest.java	EpicTest.testEndlessSwarm	
 pass	cards/abilities/keywords/EpicTest.java	EpicTest.testEndlessSwarmCopied	
 untranslated	cards/abilities/keywords/EscalateTest.java	EscalateTest.testUseOneMode	unknown name: mode=2Silvercoat Lion
@@ -726,7 +726,7 @@ untranslated	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testSnapc
 untranslated	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testSnapcasterMageWithBlaze	activateAbility source: 0 match(es) for "Flashback"
 pass	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testUnburialRites	
 untranslated	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testFlashbackWithConverge	activateAbility source: 0 match(es) for "Flashback {3}{W}"
-fail	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testConflagrate	life of A is 14, expected 20
+pass	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testConflagrate	
 untranslated	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testFlashbackAncestralVision	activateAbility source: 0 match(es) for "Flashback"
 fail	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testFlashbackReturnToHandAndCastAgain	"Silent Departure" is not in A's graveyard (graveyard: "Runic Repetition")
 untranslated	cards/abilities/keywords/FlashbackTest.java	FlashbackTest.testAltarsReap	activateAbility source: 0 match(es) for "Flashback"
@@ -785,7 +785,7 @@ untranslated	cards/abilities/keywords/HarmonizeTest.java	HarmonizeTest.testNoTap
 untranslated	cards/abilities/keywords/HarmonizeTest.java	HarmonizeTest.testTap	activateAbility source: 0 match(es) for "Harmonize"
 internals	cards/abilities/keywords/HauntTest.java	HauntTest.testAddHaunt	internals: raw Java
 internals	cards/abilities/keywords/HauntTest.java	HauntTest.testRemoveHaunt	internals: raw Java
-fail	cards/abilities/keywords/HauntTest.java	HauntTest.testHauntToken	life of A is 20, expected 22
+pass	cards/abilities/keywords/HauntTest.java	HauntTest.testHauntToken	
 untranslated	cards/abilities/keywords/HeroicTest.java	HeroicTest.testHeroicWithModal	unknown name: mode=3Lagonna-Band Trailblazer
 internals	cards/abilities/keywords/HexproofTest.java	HexproofTest.testOneTargetOneGainingHexproof	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	cards/abilities/keywords/HexproofTest.java	HexproofTest.testTwoTargetsOneGainingHexproof	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
@@ -1281,7 +1281,7 @@ internals	cards/abilities/keywords/RiotTest.java	RiotTest.RiotRhythmOfTheWildNot
 internals	cards/abilities/keywords/RiotTest.java	RiotTest.RiotRhythmOfTheWildNotCastHaste	internals: card built in Java
 pass	cards/abilities/keywords/RippleTest.java	RippleTest.testRippleWhenSameCardNotFound	
 pass	cards/abilities/keywords/RippleTest.java	RippleTest.testRippleWhenSameCardFoundOnce	
-fail	cards/abilities/keywords/RippleTest.java	RippleTest.testRippleWhenSameCardFoundMoreThanOnce	the engine asked for a target but no scripted cast is in progress
+pass	cards/abilities/keywords/RippleTest.java	RippleTest.testRippleWhenSameCardFoundMoreThanOnce	
 internals	cards/abilities/keywords/SaddleTest.java	SaddleTest.testNoSaddle	internals: card built in Java; internals: raw Java
 internals	cards/abilities/keywords/SaddleTest.java	SaddleTest.testSaddle	internals: card built in Java; internals: raw Java
 internals	cards/abilities/keywords/SaddleTest.java	SaddleTest.testSaddledThisTurn	internals: raw Java
@@ -1542,7 +1542,7 @@ pass	cards/abilities/oneshot/damage/LightningBoltTest.java	LightningBoltTest.tes
 pass	cards/abilities/oneshot/damage/LightningBoltTest.java	LightningBoltTest.testDamageBigCreatureTwice	
 pass	cards/abilities/oneshot/damage/LightningBoltTest.java	LightningBoltTest.testDamageTarmagoyf	
 uncovered	cards/abilities/oneshot/damage/PowerSurgeTest.java	PowerSurgeTest.testDamageInPlayer	uncovered card: Power Surge
-fail	cards/abilities/oneshot/damage/PsionicBlastTest.java	PsionicBlastTest.testDamageInPlayer	life of A is 14, expected 18
+pass	cards/abilities/oneshot/damage/PsionicBlastTest.java	PsionicBlastTest.testDamageInPlayer	
 untranslated	cards/abilities/oneshot/damage/RuneflareTrapTest.java	RuneflareTrapTest.testDamageFromInstantToPlayer	unknown name: Runeflare
 pass	cards/abilities/oneshot/damage/SatyrFiredancerTest.java	SatyrFiredancerTest.testDamageFromInstantToPlayer	
 pass	cards/abilities/oneshot/damage/SatyrFiredancerTest.java	SatyrFiredancerTest.testDamageFromAttackWontTrigger	
@@ -1611,7 +1611,7 @@ untranslated	cards/abilities/oneshot/library/SurveilTest.java	SurveilTest.Survei
 untranslated	cards/abilities/oneshot/library/SurveilTest.java	SurveilTest.SurveilX_two_Yard	helper method: assertLibrary
 internals	cards/abilities/oneshot/regenerate/NecrobiteRegenerateTest.java	NecrobiteRegenerateTest.testRegenerateAndDeathtouch	internals: raw Java
 pass	cards/abilities/oneshot/sacrifice/BarterInBloodTest.java	BarterInBloodTest.testSacrifice	
-fail	cards/abilities/oneshot/sacrifice/MorticianBeetleTest.java	MorticianBeetleTest.testSacrifice	cards in B's Battlefield is 1, expected 0
+pass	cards/abilities/oneshot/sacrifice/MorticianBeetleTest.java	MorticianBeetleTest.testSacrifice	
 pass	cards/abilities/oneshot/sacrifice/ProtectionSacrificeTest.java	ProtectionSacrificeTest.gethVerdictVersusProtectionFromBlack	
 uncovered	cards/abilities/oneshot/sacrifice/ProtectionSacrificeTest.java	ProtectionSacrificeTest.martyrBondVersusProtectionFromWhite	uncovered card: Martyr's Bond
 uncovered	cards/abilities/oneshot/sacrifice/ProtectionSacrificeTest.java	ProtectionSacrificeTest.martyrBondVersusShroud	uncovered card: Martyr's Bond
@@ -2326,7 +2326,7 @@ known-issue	cards/copy/IdentityThiefTest.java	IdentityThiefTest.testCopyPrimalCl
 pass	cards/copy/IdentityThiefTest.java	IdentityThiefTest.testShouldNotCopyP1P1Counters	
 pass	cards/copy/InfiniteReflectionTest.java	InfiniteReflectionTest.testCopyAsEnters	
 pass	cards/copy/IsochronScepterTest.java	IsochronScepterTest.testImprint	
-fail	cards/copy/IsochronScepterTest.java	IsochronScepterTest.testCopyCard	the engine asked for a target but no scripted cast is in progress
+pass	cards/copy/IsochronScepterTest.java	IsochronScepterTest.testCopyCard	
 pass	cards/copy/IsochronScepterTest.java	IsochronScepterTest.testCopyCardButDontCast	
 pass	cards/copy/IsochronScepterTest.java	IsochronScepterTest.testAngelsGrace	
 untranslated	cards/copy/IsochronScepterTest.java	IsochronScepterTest.testSilence	unknown name: Silvercoat
@@ -2394,7 +2394,7 @@ internals	cards/copy/SparkDoubleTest.java	SparkDoubleTest.test_CopyPlaneswalkerW
 untranslated	cards/copy/SparkDoubleTest.java	SparkDoubleTest.test_CopyOfSparksCopy_BySpell	unknown name: Akroma, Angel of Wrath[only copy]
 internals	cards/copy/SparkDoubleTest.java	SparkDoubleTest.test_CopyOfSparksCopy_ByAbility	internals: card built in Java; internals: raw Java; activateAbility source: 0 match(es) for "create a token that"; unknown name: Akroma, Angel of Wrath[only copy]
 pass	cards/copy/SparkDoubleTest.java	SparkDoubleTest.test_SparkCopyEachOther	
-fail	cards/copy/SpelltwineTest.java	SpelltwineTest.testCopyCards	the engine asked for a target but no scripted cast is in progress
+pass	cards/copy/SpelltwineTest.java	SpelltwineTest.testCopyCards	
 pass	cards/copy/SpelltwineTest.java	SpelltwineTest.testCopyCardsMirari	
 untranslated	cards/copy/SplinterTwinTest.java	SplinterTwinTest.testCopyCreature	activateAbility source: 0 match(es) for "{T}: Create a token"; unknown name: {T}: Create a token
 uncovered	cards/copy/TheMimeoplasmTest.java	TheMimeoplasmTest.testCloneMimeoplasm	uncovered card: The Mimeoplasm
@@ -2536,10 +2536,10 @@ pass	cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java	CastFromHan
 pass	cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java	CastFromHandWithoutPayingManaCostTest.testCastingWithTrinisphere	
 untranslated	cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java	CastFromHandWithoutPayingManaCostTest.testCastingFusedSpell	unknown name: fused Far // Away; setChoice cast cost before its cast
 pass	cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java	CastFromHandWithoutPayingManaCostTest.testCastingWithFutureSight	
-fail	cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java	CastFromHandWithoutPayingManaCostTest.testCastingWithCyclonicRiftWithOverload	life of B is 20, expected 17
+pass	cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java	CastFromHandWithoutPayingManaCostTest.testCastingWithCyclonicRiftWithOverload	
 pass	cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java	CastFromHandWithoutPayingManaCostTest.testCastingUnpayableCost	
 pass	cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java	CastFromHandWithoutPayingManaCostTest.test_OmniscienceAndJodah	
-pass	cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java	CastFromHandWithoutPayingManaCostTest.testJelevaCastingSavageBeatingFromExile	without prompts the engine doesn't show
+pass	cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java	CastFromHandWithoutPayingManaCostTest.testJelevaCastingSavageBeatingFromExile	
 uncovered	cards/cost/alternate/CastFromLibraryWithoutPayingManaCostTest.java	CastFromLibraryWithoutPayingManaCostTest.testCastCardFromLibraryTwice	uncovered card: Sunforger; activateAbility source: 0 match(es) for "Equip"; activateAbility source: 0 match(es) for "{R}{W}, Unattach"
 uncovered	cards/cost/alternate/CastFromLibraryWithoutPayingManaCostTest.java	CastFromLibraryWithoutPayingManaCostTest.testCastCardFromHandAndThenFromLibrary	uncovered card: Sunforger; activateAbility source: 0 match(es) for "Equip"; activateAbility source: 0 match(es) for "{R}{W}, Unattach"
 uncovered	cards/cost/alternate/UseAlternateSourceCostsTest.java	UseAlternateSourceCostsTest.DreamHallsCastColoredSpell	uncovered card: Dream Halls
@@ -2554,7 +2554,7 @@ ignored	cards/cost/alternate/UseAlternateSourceCostsTest.java	UseAlternateSource
 pass	cards/cost/alternate/UseAlternateSourceCostsTest.java	UseAlternateSourceCostsTest.testSetXOnStack	
 untranslated	cards/cost/custom/SerraAvengerTest.java	SerraAvengerTest.testCard	activateAbility source: 0 match(es) for "Serra Avenger"
 pass	cards/cost/custom/SerraAvengerTest.java	SerraAvengerTest.testWithExtraTurns	
-fail	cards/cost/kicker/GatekeeperOfMalakirTest.java	GatekeeperOfMalakirTest.testCard	copies of "Gatekeeper of Malakir" in A's Battlefield is 0, expected 1
+pass	cards/cost/kicker/GatekeeperOfMalakirTest.java	GatekeeperOfMalakirTest.testCard	
 variant	cards/cost/modaldoublefaced/ModalDoubleFacedCardsInCommanderTest.java	ModalDoubleFacedCardsInCommanderTest.test_Triggers_MustAddTriggersOneTimeOnly	variant: commander (base CardTestCommanderDuelBase)
 variant	cards/cost/modaldoublefaced/ModalDoubleFacedCardsInCommanderTest.java	ModalDoubleFacedCardsInCommanderTest.test_Triggers_MustWorkFromCommandZone	variant: commander (base CardTestCommanderDuelBase)
 pass	cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java	ModalDoubleFacedCardsTest.test_Playable_AsCreature	
@@ -2816,9 +2816,9 @@ uncovered	cards/dynamicvalue/PartyCountTest.java	PartyCountTest.test_PartyCount_
 uncovered	cards/dynamicvalue/PartyCountTest.java	PartyCountTest.test_PartyCount_FullPartyOnlyByBestCount_ArchpriestOfIona	uncovered card: Wandering Mage; uncovered card: Smirking Spelljacker; uncovered card: Swashbuckler Extraordinaire
 pass	cards/dynamicvalue/SavedDamageValueTest.java	SavedDamageValueTest.ArmadilloCloakTest	
 uncovered	cards/dynamicvalue/SewerNemesisTest.java	SewerNemesisTest.test1	uncovered card: Sewer Nemesis
-fail	cards/dynamicvalue/SweepTest.java	SweepTest.testSweep1x	copies of "Plains" in A's Battlefield is 0, expected 4
-fail	cards/dynamicvalue/SweepTest.java	SweepTest.testSweep2x	copies of "Plains" in A's Battlefield is 0, expected 3
-fail	cards/dynamicvalue/SweepTest.java	SweepTest.testSweep3x	copies of "Plains" in A's Battlefield is 0, expected 2
+pass	cards/dynamicvalue/SweepTest.java	SweepTest.testSweep1x	
+pass	cards/dynamicvalue/SweepTest.java	SweepTest.testSweep2x	
+pass	cards/dynamicvalue/SweepTest.java	SweepTest.testSweep3x	
 fail	cards/dynamicvalue/SweepTest.java	SweepTest.testSweep0x	None is not a legal target; legal targets: ["Raging Goblin"]
 untranslated	cards/emblems/AddEmblemTest.java	AddEmblemTest.test_ElpethSunChampionEmblem	unsupported: addEmblem; unsupported: assertCommandZoneCount
 untranslated	cards/emblems/AddEmblemTest.java	AddEmblemTest.test_ChandraTorchOfDefianceEmblem	unsupported: addEmblem; unsupported: assertCommandZoneCount
@@ -3215,7 +3215,7 @@ internals	cards/planeswalker/NissaStewardOfElementsTest.java	NissaStewardOfEleme
 internals	cards/planeswalker/NissaStewardOfElementsTest.java	NissaStewardOfElementsTest.test2Counters	expression: 2; internals: raw Java
 internals	cards/planeswalker/NissaStewardOfElementsTest.java	NissaStewardOfElementsTest.test10Counters	expression: 10; internals: raw Java
 untranslated	cards/planeswalker/NissaVastwoodSeerTest.java	NissaVastwoodSeerTest.NissaVastwoodSeerAnimationTest	activateAbility source: 0 match(es) for "+1: Reveal"; activateAbility source: 0 match(es) for "-7: Untap up to six target"
-fail	cards/planeswalker/RalZarekTest.java	RalZarekTest.testFirstAbility	"Ral Zarek"'s ability takes 2 target(s) but 1 were scripted
+pass	cards/planeswalker/RalZarekTest.java	RalZarekTest.testFirstAbility	
 untranslated	cards/planeswalker/UginTest.java	UginTest.testCard	activateAbility source: 0 match(es) for "-2: Create Ashaya, the Awoken World, a legendary 4/4 green Elemental creature token."
 untranslated	cards/planeswalker/VivienTest.java	VivienTest.test_Distribute_NoTargets	unsupported: addTargetAmount
 untranslated	cards/planeswalker/VivienTest.java	VivienTest.test_Distribute_OneTarget	unsupported: addTargetAmount
@@ -3234,7 +3234,7 @@ pass	cards/prevention/PreventAllDamageTest.java	PreventAllDamageTest.test_HazeFr
 pass	cards/prevention/PreventAttachedEffectTest.java	PreventAttachedEffectTest.testDamageToPlayerPrevented	
 pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_OathswornKnight_CounterRemoval	
 pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler	
-fail	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked	copies of "Magma Pummeler" in A's Battlefield is 0, expected 1
+pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked	
 fail	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_KilledByMore	life of B is 7, expected 15
 fail	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_Die	life of B is 17, expected 15
 pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_UndergrowthChampion_DoubleBlocked	
@@ -4253,8 +4253,8 @@ pass	cards/single/dka/FeedThePackTest.java	FeedThePackTest.testCard
 pass	cards/single/dka/FiendOfTheShadowsTest.java	FiendOfTheShadowsTest.testCard	
 pass	cards/single/dka/FiendOfTheShadowsTest.java	FiendOfTheShadowsTest.testCardExile1	
 pass	cards/single/dka/FiendOfTheShadowsTest.java	FiendOfTheShadowsTest.testCardExile2	
-fail	cards/single/dka/FlayerOfTheHateboundTest.java	FlayerOfTheHateboundTest.testCard	life of B is 20, expected 15
-fail	cards/single/dka/FlayerOfTheHateboundTest.java	FlayerOfTheHateboundTest.testCard1	life of B is 20, expected 19
+pass	cards/single/dka/FlayerOfTheHateboundTest.java	FlayerOfTheHateboundTest.testCard	
+pass	cards/single/dka/FlayerOfTheHateboundTest.java	FlayerOfTheHateboundTest.testCard1	
 pass	cards/single/dka/FlayerOfTheHateboundTest.java	FlayerOfTheHateboundTest.testCard2	
 untranslated	cards/single/dka/GrafdiggersCageTest.java	GrafdiggersCageTest.testFlashback	activateAbility source: 0 match(es) for "Flashback"
 pass	cards/single/dka/GrafdiggersCageTest.java	GrafdiggersCageTest.testBeingPutOnBattlefieldFromGraveyard	
@@ -5832,9 +5832,9 @@ pass	cards/single/msh/TaskmasterMercenaryMimicTest.java	TaskmasterMercenaryMimic
 pass	cards/single/msh/TaskmasterMercenaryMimicTest.java	TaskmasterMercenaryMimicTest.test_UpToOne_CopyNothing	
 untranslated	cards/single/msh/TaskmasterMercenaryMimicTest.java	TaskmasterMercenaryMimicTest.test_BlinkInResponse_CreatureOnBattlefield_NoCopy	unknown name: becomes a copy
 untranslated	cards/single/msh/TaskmasterMercenaryMimicTest.java	TaskmasterMercenaryMimicTest.test_BlinkInResponse_CreatureCardInGraveyard_NoCopy	unknown name: becomes a copy
-fail	cards/single/msh/TeamworkTest.java	TeamworkTest.teamworkPaidWithAgentMariaHillChoosesBothModesAndTriggers	0 of 1 "Agent Maria Hill" on the battlefield are tapped
-fail	cards/single/msh/TeamworkTest.java	TeamworkTest.teamworkPaidWithoutAgentMariaHillDoesNotTriggerHer	0 of 1 "Silvercoat Lion" on the battlefield are tapped
-pass	cards/single/msh/TeamworkTest.java	TeamworkTest.teamworkDeclinedChoosesOnlyOneModeAndDoesNotTriggerAgentMariaHill	without prompts the engine doesn't show
+fail	cards/single/msh/TeamworkTest.java	TeamworkTest.teamworkPaidWithAgentMariaHillChoosesBothModesAndTriggers	queued answer Text("1") was never used; decisions it could not answer: Teamwork { spell: ObjId(2v3) } [[accept]]
+fail	cards/single/msh/TeamworkTest.java	TeamworkTest.teamworkPaidWithoutAgentMariaHillDoesNotTriggerHer	0 of 1 "Agent Maria Hill" on the battlefield are untapped
+pass	cards/single/msh/TeamworkTest.java	TeamworkTest.teamworkDeclinedChoosesOnlyOneModeAndDoesNotTriggerAgentMariaHill	
 uncovered	cards/single/ncc/AnheloTest.java	AnheloTest.testWorksForFirstOnly	uncovered card: Anhelo, the Painter
 uncovered	cards/single/ncc/AnheloTest.java	AnheloTest.testNonSorceryOrInstant	uncovered card: Anhelo, the Painter
 uncovered	cards/single/ncc/AnheloTest.java	AnheloTest.testInstantSideMDFC	uncovered card: Anhelo, the Painter
@@ -6143,8 +6143,8 @@ pass	cards/single/roe/ArrogantBloodlordTest.java	ArrogantBloodlordTest.testCardB
 pass	cards/single/roe/ArrogantBloodlordTest.java	ArrogantBloodlordTest.testCardBlocker	
 pass	cards/single/roe/ArrogantBloodlordTest.java	ArrogantBloodlordTest.testCardBlockedNonTrigger	
 pass	cards/single/roe/ArrogantBloodlordTest.java	ArrogantBloodlordTest.testCardBlocksNonTrigger	
-fail	cards/single/roe/CastThroughTimeTest.java	CastThroughTimeTest.testCastWithRebound	the engine asked for a target but no scripted cast is in progress
-fail	cards/single/roe/CastThroughTimeTest.java	CastThroughTimeTest.testCastWithDoubleRebound	the engine asked for a target but no scripted cast is in progress
+pass	cards/single/roe/CastThroughTimeTest.java	CastThroughTimeTest.testCastWithRebound	
+pass	cards/single/roe/CastThroughTimeTest.java	CastThroughTimeTest.testCastWithDoubleRebound	
 internals	cards/single/roe/CastThroughTimeTest.java	CastThroughTimeTest.testReboundTooltipExists	internals: raw Java
 pass	cards/single/roe/CastThroughTimeTest.java	CastThroughTimeTest.testCastWithoutRebound	
 pass	cards/single/roe/CastThroughTimeTest.java	CastThroughTimeTest.testInAnotherZone	
@@ -7282,7 +7282,7 @@ uncovered	cards/triggers/events/UnequipEventTest.java	UnequipEventTest.testGraft
 uncovered	cards/triggers/events/UnequipEventTest.java	UnequipEventTest.testGraftedExoskeletonAndBeastWithinEvent	uncovered card: Nazahn, Revered Bladesmith; uncovered card: Hammer of Nazahn
 uncovered	cards/triggers/state/PhyrexianDevourerTest.java	PhyrexianDevourerTest.testBoostChecked	uncovered card: Phyrexian Devourer; activateAbility source: 0 match(es) for "Exile the top card of your library"
 pass	cards/triggers/state/SynodCenturionTest.java	SynodCenturionTest.testAlone	
-fail	cards/triggers/state/SynodCenturionTest.java	SynodCenturionTest.testWithFlicker	copies of "Synod Centurion" in A's Graveyard is 0, expected 1
+pass	cards/triggers/state/SynodCenturionTest.java	SynodCenturionTest.testWithFlicker	
 pass	cards/triggers/step/EndStepTriggerTest.java	EndStepTriggerTest.testTriggersForEachPlayer	
 uncovered	cards/triggers/step/EndStepTriggerTest.java	EndStepTriggerTest.testSacrificeChildOfAlara	uncovered card: Bound // Determined; uncovered card: Bound
 untranslated	cards/watchers/AggravateTest.java	AggravateTest.testDamagedCreaturesAttack	unsupported: assertAttacking
@@ -7336,7 +7336,7 @@ uncovered	cards/watchers/UnscytheKillerOfKingsTest.java	UnscytheKillerOfKingsTes
 uncovered	cards/watchers/UnscytheKillerOfKingsTest.java	UnscytheKillerOfKingsTest.testDamagedCreatureDiesAfterEquipped	uncovered card: Unscythe, Killer of Kings; activateAbility source: 0 match(es) for "Equip"; castSpell form
 uncovered	cards/watchers/UnscytheKillerOfKingsTest.java	UnscytheKillerOfKingsTest.testTradeAndTrigger	uncovered card: Unscythe, Killer of Kings; activateAbility source: 0 match(es) for "Equip"
 uncovered	cards/watchers/WatchersFromDelayedTriggeredAbilitiesTest.java	WatchersFromDelayedTriggeredAbilitiesTest.test_PsychicTheft_WatcherFromDelayedAbility	uncovered card: Psychic Theft
-fail	cards/watchers/ZuberasTest.java	ZuberasTest.testZuberas	life of B is 20, expected 17
+pass	cards/watchers/ZuberasTest.java	ZuberasTest.testZuberas	
 internals	combat/AttackBlockRestrictionsTest.java	AttackBlockRestrictionsTest.testFlyingVsNonFlying	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	combat/AttackBlockRestrictionsTest.java	AttackBlockRestrictionsTest.testWallofFrost	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	combat/AttackBlockRestrictionsTest.java	AttackBlockRestrictionsTest.testFilteredBlocking	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)

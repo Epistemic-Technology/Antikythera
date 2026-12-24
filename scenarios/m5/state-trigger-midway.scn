@@ -1,0 +1,19 @@
+# A state trigger triggers as soon as the game state matches, though it no
+# longer does when a player would next receive priority (CR 603.8).
+
+scenario "Synod Centurion: the only other artifact blinked" {
+  battlefield A: "Synod Centurion", "Bottle Gnomes", "Plains"
+  hand A: "Cloudshift"
+  turn 1 A: cast "Cloudshift" targeting "Bottle Gnomes"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Synod Centurion"
+  assert battlefield A contains 1 "Bottle Gnomes"
+}
+
+scenario "Synod Centurion: another artifact is still there" {
+  battlefield A: "Synod Centurion", "Bottle Gnomes", "Ornithopter", "Plains"
+  hand A: "Cloudshift"
+  turn 1 A: cast "Cloudshift" targeting "Bottle Gnomes"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Synod Centurion"
+}

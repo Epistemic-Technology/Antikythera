@@ -19,8 +19,8 @@ scenario "IsochronScepterTest.testImprint" {
 }
 
 scenario "IsochronScepterTest.testCopyCard" {
-  skip "unadjudicated: the engine asked for a target but no scripted cast is in progress"
   # from cards/copy/IsochronScepterTest.java
+  lenient targets
   battlefield A: 4 "Forest"
   hand A: "Isochron Scepter"
   hand A: "Lightning Bolt"

@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ZuberasTest.testZuberas" {
-  skip "unadjudicated: life of B is 20, expected 17"
   # from cards/watchers/ZuberasTest.java
+  lenient targets
   battlefield A: 5 "Mountain"
   battlefield A: "Ashen-Skin Zubera"
   battlefield A: "Dripping-Tongue Zubera"

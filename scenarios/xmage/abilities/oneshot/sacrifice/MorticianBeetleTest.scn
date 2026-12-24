@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MorticianBeetleTest.testSacrifice" {
-  skip "unadjudicated: cards in B's Battlefield is 1, expected 0"
   # from cards/abilities/oneshot/sacrifice/MorticianBeetleTest.java
+  lenient targets
   battlefield A: 4 "Swamp"
   hand A: "Cruel Edict"
   hand A: "Geth's Verdict"

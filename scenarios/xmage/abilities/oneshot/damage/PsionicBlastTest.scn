@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PsionicBlastTest.testDamageInPlayer" {
-  skip "unadjudicated: life of A is 14, expected 18"
   # from cards/abilities/oneshot/damage/PsionicBlastTest.java
+  lenient targets
   battlefield A: "Island"
   battlefield A: "Island"
   battlefield A: "Island"

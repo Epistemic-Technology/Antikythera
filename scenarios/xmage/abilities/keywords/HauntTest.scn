@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "HauntTest.testHauntToken" {
-  skip "unadjudicated: life of A is 20, expected 22"
   # from cards/abilities/keywords/HauntTest.java
+  lenient targets
   battlefield A: "Blind Hunter"
   hand A: "Satyr's Cunning"
   hand A: 2 "Lightning Bolt"

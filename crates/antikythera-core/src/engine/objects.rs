@@ -1496,6 +1496,16 @@ impl GameState {
             self.lookback = None;
         }
         self.merged_leaving = false;
+        // CR 603.8: a state trigger triggers as soon as the game state
+        // matches, though it no longer does once the instruction is done
+        // (the only other artifact exiled and returned by Cloudshift).
+        // Permanents leaving at once are judged when all have.
+        if self.state_trigger_sources > 0
+            && old.zone == Zone::Battlefield
+            && self.lookback.is_none()
+        {
+            self.check_state_triggers();
+        }
         // A permanent that can't have counters put on it enters with none
         // (Tatterkite returned by undying; Solemnity).
         if to == Zone::Battlefield

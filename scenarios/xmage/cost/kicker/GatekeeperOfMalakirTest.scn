@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "GatekeeperOfMalakirTest.testCard" {
-  skip "unadjudicated: copies of 'Gatekeeper of Malakir' in A's Battlefield is 0, expected 1"
   # from cards/cost/kicker/GatekeeperOfMalakirTest.java
+  lenient targets
   battlefield A: 3 "Swamp"
   hand A: "Gatekeeper of Malakir"
   battlefield B: "Llanowar Elves"

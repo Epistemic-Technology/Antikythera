@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "FlayerOfTheHateboundTest.testCard" {
-  skip "unadjudicated: life of B is 20, expected 15"
   # from cards/single/dka/FlayerOfTheHateboundTest.java
+  lenient targets
   battlefield A: "Flayer of the Hatebound"
   battlefield A: "Mountain"
   hand A: "Lightning Bolt"
@@ -19,8 +19,8 @@ scenario "FlayerOfTheHateboundTest.testCard" {
 }
 
 scenario "FlayerOfTheHateboundTest.testCard1" {
-  skip "unadjudicated: life of B is 20, expected 19"
   # from cards/single/dka/FlayerOfTheHateboundTest.java
+  lenient targets
   battlefield A: "Flayer of the Hatebound"
   battlefield A: 2 "Swamp"
   graveyard A: "Reassembling Skeleton"

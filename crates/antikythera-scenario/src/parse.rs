@@ -454,8 +454,13 @@ fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError>
             sc.setup.opening_hand = true;
         }
         "lenient" => {
-            line.keyword("combat")?;
-            sc.setup.lenient_combat = true;
+            if line.peek_ident("targets") {
+                line.next();
+                sc.setup.lenient_targets = true;
+            } else {
+                line.keyword("combat")?;
+                sc.setup.lenient_combat = true;
+            }
         }
         "life" => {
             let p = line.player()?;

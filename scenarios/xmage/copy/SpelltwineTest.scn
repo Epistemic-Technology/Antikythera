@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "SpelltwineTest.testCopyCards" {
-  skip "unadjudicated: the engine asked for a target but no scripted cast is in progress"
   # from cards/copy/SpelltwineTest.java
+  lenient targets
   battlefield A: 6 "Island"
   hand A: "Spelltwine"
   graveyard A: "Lightning Bolt"

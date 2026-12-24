@@ -21,7 +21,6 @@ scenario "EntwineTest.test_CastWithoutEntwine" {
 }
 
 scenario "EntwineTest.test_CastEntwine_Normal" {
-  skip "unadjudicated: life of A is 20, expected 17"
   # from cards/abilities/keywords/EntwineTest.java
   hand A: "Barbed Lightning"
   battlefield A: 5 "Mountain"
@@ -39,7 +38,6 @@ scenario "EntwineTest.test_CastEntwine_Normal" {
 }
 
 scenario "EntwineTest.test_CastEntwine_FreeFromHand" {
-  skip "unadjudicated: life of A is 20, expected 17"
   # from cards/abilities/keywords/EntwineTest.java
   battlefield A: "Omniscience"
   hand A: "Barbed Lightning"
@@ -58,7 +56,6 @@ scenario "EntwineTest.test_CastEntwine_FreeFromHand" {
 }
 
 scenario "EntwineTest.test_ToothAndNail" {
-  skip "unadjudicated: copies of 'Silvercoat Lion' in A's Battlefield is 0, expected 1"
   # from cards/abilities/keywords/EntwineTest.java
   battlefield A: 9 "Forest"
   hand A: "Tooth and Nail"

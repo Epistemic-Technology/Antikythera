@@ -208,6 +208,11 @@ struct Runner {
     wait_from: std::collections::HashMap<usize, usize>,
     /// `lenient combat`.
     lenient_combat: bool,
+    /// `lenient targets`.
+    lenient_targets: bool,
+    /// The last decision of each player was a pick a queued name made: once
+    /// the names run out, "any number" stops there.
+    picking: [bool; 2],
 }
 
 /// An engine at the scenario's starting position, its scripted actions
@@ -329,6 +334,8 @@ impl Runner {
             log_at_decision: 0,
             wait_from: std::collections::HashMap::new(),
             lenient_combat: sc.setup.lenient_combat,
+            lenient_targets: sc.setup.lenient_targets,
+            picking: [false; 2],
             engine: Engine::from_setup(pool.clone(), &setup),
             fired: vec![false; actions.len()],
             down_progress: None,
@@ -651,6 +658,20 @@ impl Runner {
                     Some(_) => return Ok(None),
                     None => match self.queued[p].front().cloned() {
                         Some(front) => front,
+                        None if self.lenient_targets => {
+                            let them = PlayerId(1 - d.player.0);
+                            let i = index_of(d, &Choice::Target(Target::Player(them)))
+                                .or_else(|| index_of(d, &Choice::Done))
+                                .unwrap_or(0);
+                            if self
+                                .pending_targets
+                                .as_ref()
+                                .is_some_and(|t| index + 1 >= t.len())
+                            {
+                                self.pending_targets = None;
+                            }
+                            return Ok(Some(i));
+                        }
                         None => return Ok(None),
                     },
                 };
@@ -683,6 +704,7 @@ impl Runner {
             }
             _ => {}
         }
+        let picking = std::mem::take(&mut self.picking[p]);
         // Whether an option is the one a queued name means: its own name
         // ("Grizzly Bears" for `sacrifice "Grizzly Bears"`, `copy B
         // "Grizzly Bears"`, a card found by a search).
@@ -788,6 +810,25 @@ impl Runner {
                                 self.answers[p].pop_front();
                             }
                             return Ok(Some(0));
+                        }
+                        // Entwine: `yes` is all the modes, `no` leaves one
+                        // to choose.
+                        if matches!(d.kind, DecisionKind::ChooseMode { .. })
+                            && let Some(all) = (0..d.options.len())
+                                .filter(|i| d.describe_option(*i, self.state()).contains(" + "))
+                                .last()
+                        {
+                            self.answers[p].pop_front();
+                            // XMage confirms a free cast first, which the
+                            // pick of the card was here: the next answer
+                            // is entwine's.
+                            if matches!(self.answers[p].front(), Some((_, Queued::YesNo(_)))) {
+                                continue;
+                            }
+                            if *yes {
+                                return Ok(Some(idx_u32(all)));
+                            }
+                            continue;
                         }
                         // "Bargain?", "offer a creature?": `yes`, then
                         // the pick itself.
@@ -945,6 +986,8 @@ impl Runner {
             };
             if let Some(i) = found {
                 self.answers[p].pop_front();
+                self.picking[p] =
+                    matches!(d.kind, DecisionKind::ChooseCard) && matches!(item, Queued::Text(_));
                 return Ok(Some(i));
             }
             if let Queued::Text(name) = &item
@@ -962,7 +1005,15 @@ impl Runner {
             && let Some(i) = d.options.iter().position(|c| named(self, c, &r.name))
         {
             self.queued[p].pop_front();
+            self.picking[p] = matches!(d.kind, DecisionKind::ChooseCard);
             return Ok(Some(idx_u32(i)));
+        }
+        // "Any number" stops after the queued names.
+        if picking
+            && matches!(d.kind, DecisionKind::ChooseCard)
+            && let Some(done) = index_of(d, &Choice::Done)
+        {
+            return Ok(Some(done));
         }
         if (!self.answers[p].is_empty() || !self.queued[p].is_empty())
             && self.passed_over[p].len() < 4
@@ -3134,7 +3185,9 @@ impl Runner {
                 let (needed, optional, more) =
                     (specs.len(), optional_count(specs), unbounded(specs));
                 let targets = expand_auto(targets, needed);
-                if (targets.len() > needed && !more) || targets.len() + optional < needed {
+                if (targets.len() > needed && !more)
+                    || targets.len() + optional + self.queued[d.player.index()].len() < needed
+                {
                     return fail(
                         a.line,
                         format!(
