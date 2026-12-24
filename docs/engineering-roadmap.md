@@ -99,7 +99,7 @@ Keep DSL and runtime types distinct. Preserve exhaustive matches, public import 
 
 Update the walkthrough and architecture pages in the same change that moves a responsibility or removes a manual step.
 
-- [ ] Define a shared resolution context based on what the extracted handlers need.
+- [x] Define a shared resolution context based on what the extracted handlers need (`EffectCtx` in `engine/casting/resolution/context.rs`, with `EffectCtx::new`).
 - [x] Remove `decompile.rs`. Nothing used it (this replaces specifying and testing its supported subset).
 - [x] Centralize nested-effect traversal and test that nested effects are visited (`card/nested.rs`, `antikythera-dsl/tests/nested_effects.rs`).
 - [ ] Unify casting proposal validation so action enumeration and execution agree on legality.
