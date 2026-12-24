@@ -114,6 +114,9 @@ An Aura spell with an illegal target doesn't resolve, unless it was cast with be
 | [`effects/destroy.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/destroy.rs) | Destroying, regenerating, sacrificing |
 | [`effects/tokens.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/tokens.rs) | Tokens, token copies and emblems |
 | [`effects/control.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/control.rs) | Control of permanents and of a player's turn |
+| [`effects/combat.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/combat.rs) | Tapping and untapping; who attacks and blocks |
+| [`effects/mana.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/mana.rs) | Adding mana, and limits on spending it |
+| [`effects/stack.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/stack.rs) | Countering, changing targets, what a spell on the stack is given |
 | [`effects/copy.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/copy.rs) | Copying spells, casting copies, becoming a copy |
 
 The other families are still handled in the match itself; they are being moved out one at a time.

@@ -25552,126 +25552,20 @@ impl GameState {
                 who: Some(who),
             } => self.create_emblem_for_effect(ctx, *emblem, *who),
             Effect::CreateEmblem { emblem, who: None } => self.create_emblem_effect(ctx, *emblem),
-            Effect::Counter { to, dest } => {
-                for t in self.recipients(ctx, *to) {
-                    if let Target::Object(id) = t {
-                        // An ability's source, for "that permanent" once
-                        // it is countered (CR 113.7).
-                        let source = self
-                            .objects
-                            .get(id)
-                            .filter(|o| o.zone == Zone::Stack)
-                            .and_then(|o| o.ability)
-                            .map(|a| a.source);
-                        self.counter_spell(id, *dest, ctx.controller);
-                        // "for each spell and ability countered this way"
-                        // (Glen Elendra's Answer): it left the stack.
-                        if self.objects.get(id).is_none_or(|o| o.zone != Zone::Stack)
-                            && let Some(log) = self.this_way.as_mut()
-                        {
-                            log.countered += 1;
-                            log.countered_sources.extend(source);
-                        }
-                        // "You may cast that card ... for as long as it
-                        // remains exiled.": the exiled permanent card; any
-                        // exiled card (Kheru Spellsnatcher).
-                        if matches!(
-                            dest,
-                            crate::card::CounteredTo::ExilePermanent
-                                | crate::card::CounteredTo::Exile
-                        ) {
-                            ctx.created = self.current_object(id).filter(|n| {
-                                self.objects.get(*n).is_some_and(|o| o.zone == Zone::Exile)
-                            });
-                        }
-                    }
-                }
-            }
-            Effect::ChangeTarget { what } => {
-                for t in self.recipients(ctx, *what) {
-                    if let Target::Object(id) = t {
-                        self.change_target(id, ctx.controller);
-                    }
-                }
-            }
+            Effect::Counter { to, dest } => self.counter_effect(ctx, *to, *dest),
+            Effect::ChangeTarget { what } => self.change_target_effect(ctx, *what),
             Effect::ChangeTargetToThis { what, .. } => {
-                for t in self.recipients(ctx, *what) {
-                    if let Target::Object(id) = t {
-                        self.change_target_to(id, ctx.controller, Target::Object(ctx.source));
-                    }
-                }
+                self.change_target_to_this_effect(ctx, *what);
             }
-            Effect::ChangeTargetTo { what, to } => {
-                let new = self
-                    .recipients(ctx, *to)
-                    .into_iter()
-                    .find_map(|t| on_battlefield(self, t));
-                if let Some(new) = new {
-                    for t in self.recipients(ctx, *what) {
-                        if let Target::Object(id) = t {
-                            self.change_target_to(id, ctx.controller, Target::Object(new));
-                        }
-                    }
-                }
-            }
-            Effect::NewTargets { what, how } => {
-                for t in self.recipients(ctx, *what) {
-                    if let Target::Object(id) = t {
-                        self.choose_new_targets(id, ctx.controller, *how == 2);
-                    }
-                }
-            }
+            Effect::ChangeTargetTo { what, to } => self.change_target_to_effect(ctx, *what, *to),
+            Effect::NewTargets { what, how } => self.new_targets_effect(ctx, *what, *how),
             Effect::CounterUnlessPays {
                 to,
                 mana,
                 x,
                 dest,
                 discard,
-            } => {
-                // "{1} for each card in your hand": counted as it resolves.
-                let x = self.eval_num(*x, ctx);
-                for t in self.recipients(ctx, *to) {
-                    let Target::Object(id) = t else {
-                        continue;
-                    };
-                    let Some(o) = self.objects.get(id) else {
-                        continue;
-                    };
-                    if o.zone != Zone::Stack {
-                        continue;
-                    }
-                    let (ctl, def) = (o.controller, o.def);
-                    let req = mana.requirements(x);
-                    // "unless its controller discards a card": that many
-                    // cards in hand (their hand: any, CR 701.9).
-                    let can_pay = match *discard {
-                        0 => self.can_pay(ctl, &req),
-                        u8::MAX => true,
-                        n => self.player(ctl).hand.len() >= usize::from(n),
-                    };
-                    let pays = can_pay
-                        && self.choose_mid(
-                            ctl,
-                            DecisionKind::PayOrCounter { def },
-                            vec![Choice::Accept, Choice::Decline],
-                        ) == 0;
-                    // "If they do, ..." sees the payment.
-                    ctx.did = pays;
-                    if pays && *discard == u8::MAX {
-                        let hand: SmallVec<[ObjId; 8]> =
-                            self.player(ctl).hand.iter().copied().collect();
-                        for card in hand {
-                            self.discard_card(ctl, card);
-                        }
-                    } else if pays && *discard > 0 {
-                        self.discard_n(ctl, u32::from(*discard));
-                    } else if pays {
-                        self.pay(ctl, &req);
-                    } else {
-                        self.counter_spell(id, *dest, ctx.controller);
-                    }
-                }
-            }
+            } => self.counter_unless_pays_effect(ctx, *to, mana, *x, *dest, *discard),
             Effect::BecomeDayNight { night } => {
                 let night = night.unwrap_or(self.desig.day_night != crate::state::DayNight::Night);
                 self.set_day_night(!night);
@@ -25721,190 +25615,15 @@ impl GameState {
                     }
                 }
             }
-            Effect::AddMana(mana) => {
-                let p = ctx.controller;
-                for m in mana {
-                    let m = match *m {
-                        Mana::Any => {
-                            let options: Vec<Choice> =
-                                Color::ALL.into_iter().map(Choice::Color).collect();
-                            let k = self.choose_mid(p, DecisionKind::ChooseColor, options);
-                            let c = Color::ALL[k.min(4)];
-                            // "This creature becomes that color": the color
-                            // of the mana, for the rest of the resolution.
-                            if matches!(ctx.chosen, Chosen::None) {
-                                ctx.chosen = Chosen::Color(c);
-                            }
-                            Mana::Colored(c)
-                        }
-                        // Ruling: no chosen color, no mana.
-                        Mana::Chosen => match self.chosen_color_of(ctx.source) {
-                            Some(c) => Mana::Colored(c),
-                            None => continue,
-                        },
-                        m => m,
-                    };
-                    self.player_mut(p).mana_pool.add(m);
-                }
-                self.bump();
-            }
-            Effect::AddManaOneOf(mana) => {
-                let p = ctx.controller;
-                let chosen = self.chosen_color_of(ctx.source);
-                let options: Vec<Choice> = mana
-                    .iter()
-                    .filter_map(|m| match m {
-                        Mana::Colored(c) => Some(Choice::Color(*c)),
-                        Mana::Chosen => chosen.map(Choice::Color),
-                        _ => None,
-                    })
-                    .collect();
-                let m = if options.len() == mana.len() && !options.is_empty() {
-                    let k = self.choose_mid(p, DecisionKind::ChooseColor, options.clone());
-                    match options[k.min(options.len() - 1)] {
-                        Choice::Color(c) => Mana::Colored(c),
-                        _ => unreachable!("color options"),
-                    }
-                } else {
-                    mana.first().copied().unwrap_or(Mana::Colorless)
-                };
-                self.player_mut(p).mana_pool.add(m);
-                self.bump();
-            }
-            Effect::AddManaTimes { mana, count } => {
-                let p = ctx.controller;
-                // "Choose a color. Add an amount of mana of that color equal
-                // to your devotion to that color." (Nykthos): the color is
-                // chosen before the amount is counted.
-                let early = if *mana == Mana::Any && self.is_devotion_chosen(*count, ctx) {
-                    let options: Vec<Choice> = Color::ALL.into_iter().map(Choice::Color).collect();
-                    let k = self.choose_mid(p, DecisionKind::ChooseColor, options);
-                    let c = Color::ALL[k.min(4)];
-                    ctx.chosen = Chosen::Color(c);
-                    Some(c)
-                } else {
-                    None
-                };
-                let n = self.eval_num(*count, ctx);
-                // "Choose a color. Target player adds three mana of the
-                // chosen color ..." (Radiant Lotus): with no color the
-                // source chose, the one this resolution chose (CR 608.2d:
-                // the controller's, even when another player adds it).
-                let chosen = self.chosen_color_of(ctx.source).or(match ctx.chosen {
-                    Chosen::Color(c) => Some(c),
-                    _ => None,
-                });
-                if n > 0 && (*mana != Mana::Chosen || chosen.is_some()) {
-                    let m = match *mana {
-                        Mana::Any if early.is_some() => {
-                            Mana::Colored(early.unwrap_or(Color::White))
-                        }
-                        Mana::Any => {
-                            let options: Vec<Choice> =
-                                Color::ALL.into_iter().map(Choice::Color).collect();
-                            let k = self.choose_mid(p, DecisionKind::ChooseColor, options);
-                            Mana::Colored(Color::ALL[k.min(4)])
-                        }
-                        Mana::Chosen => Mana::Colored(chosen.unwrap_or(Color::White)),
-                        m => m,
-                    };
-                    for _ in 0..n.min(1000) {
-                        self.player_mut(p).mana_pool.add(m);
-                    }
-                    self.bump();
-                }
-            }
-            Effect::AddManaProduced => {
-                // CR 106.12: a kind of mana the tapped permanent made, the
-                // player's choice of several (the one it made most of
-                // first).
-                let made = self.tapped_produced;
-                let mut best = (made.colorless, Mana::Colorless);
-                for c in Color::ALL {
-                    if made.colored[c as usize] > best.0 {
-                        best = (made.colored[c as usize], Mana::Colored(c));
-                    }
-                }
-                if best.0 > 0 {
-                    let mut kinds: SmallVec<[Mana; 6]> = smallvec::smallvec![best.1];
-                    if made.colorless > 0 && best.1 != Mana::Colorless {
-                        kinds.push(Mana::Colorless);
-                    }
-                    for c in Color::ALL {
-                        if made.colored[c as usize] > 0 && best.1 != Mana::Colored(c) {
-                            kinds.push(Mana::Colored(c));
-                        }
-                    }
-                    let p = ctx.controller;
-                    let m = if kinds.len() == 1 {
-                        best.1
-                    } else if !kinds.contains(&Mana::Colorless) {
-                        let options: Vec<Choice> = kinds
-                            .iter()
-                            .map(|m| match m {
-                                Mana::Colored(c) => Choice::Color(*c),
-                                _ => Choice::Color(Color::White),
-                            })
-                            .collect();
-                        let k = self.choose_mid(p, DecisionKind::ChooseColor, options);
-                        kinds[k.min(kinds.len() - 1)]
-                    } else {
-                        let def = self.source_def(ctx);
-                        let labels = kinds
-                            .iter()
-                            .map(|m| match m {
-                                Mana::Colored(c) => crate::decision::words(&format!("{c:?}")),
-                                _ => "colorless".to_string(),
-                            })
-                            .collect();
-                        let options = (0..kinds.len()).map(Choice::Mode).collect();
-                        let k = self.choose_mid_labeled(
-                            p,
-                            DecisionKind::ChooseOption { def },
-                            options,
-                            labels,
-                        );
-                        kinds[k.min(kinds.len() - 1)]
-                    };
-                    self.player_mut(p).mana_pool.add(m);
-                    self.bump();
-                }
-            }
+            Effect::AddMana(mana) => self.add_mana_effect(ctx, mana),
+            Effect::AddManaOneOf(mana) => self.add_mana_one_of_effect(ctx, mana),
+            Effect::AddManaTimes { mana, count } => self.add_mana_times_effect(ctx, *mana, *count),
+            Effect::AddManaProduced => self.add_mana_produced_effect(ctx),
             Effect::AddManaExiledColors
             | Effect::AddManaColorAmong { .. }
-            | Effect::AddManaSourceColor => {
-                let p = ctx.controller;
-                let colors = if matches!(effect, Effect::AddManaExiledColors) {
-                    self.exiled_colors(ctx.source)
-                } else {
-                    self.color_among_choices(effect, p, ctx.source)
-                };
-                let options: Vec<Choice> = colors.iter().map(Choice::Color).collect();
-                let m = match options.len() {
-                    0 => None,
-                    1 => Some(options[0].clone()),
-                    _ => {
-                        let k = self.choose_mid(p, DecisionKind::ChooseColor, options.clone());
-                        Some(options[k.min(options.len() - 1)].clone())
-                    }
-                };
-                if let Some(Choice::Color(c)) = m {
-                    self.player_mut(p).mana_pool.add(Mana::Colored(c));
-                    self.bump();
-                }
-            }
+            | Effect::AddManaSourceColor => self.add_mana_exiled_colors_effect(ctx, effect),
             Effect::AddManaColorsAmong(_) | Effect::AddManaEachExiledColor => {
-                let p = ctx.controller;
-                let seen = match effect {
-                    Effect::AddManaColorsAmong(filter) => self.colors_among(p, filter, ctx.source),
-                    _ => self.exiled_colors(ctx.source),
-                };
-                for col in seen.iter() {
-                    self.player_mut(p).mana_pool.add(Mana::Colored(col));
-                }
-                if seen.count() > 0 {
-                    self.bump();
-                }
+                self.add_mana_colors_among_effect(ctx, effect);
             }
             Effect::AddManaLandCould {
                 whose,
@@ -25912,107 +25631,15 @@ impl GameState {
                 any_type,
                 gate,
                 times,
-            } => {
-                // CR 106.7: the colors those lands could produce now.
-                let p = ctx.controller;
-                let n = (*times).max(1);
-                let k = self.lands_could_produce(p, *whose, *basic, *gate);
-                // "any type": colorless too (CR 106.1b; bit 5), offered
-                // after the colors so the first option stays a color.
-                let mut options: Vec<Choice> = Color::ALL
-                    .into_iter()
-                    .filter(|c| k & (1 << (*c as u8)) != 0)
-                    .map(Choice::Color)
-                    .collect();
-                if *any_type && k & (1 << 5) != 0 {
-                    options.push(Choice::Colorless);
-                }
-                let c = match options.len() {
-                    0 => None,
-                    1 => Some(options[0].clone()),
-                    n => {
-                        let i = self.choose_mid(p, DecisionKind::ChooseColor, options.clone());
-                        Some(options[i.min(n - 1)].clone())
-                    }
-                };
-                let mana = match c {
-                    Some(Choice::Color(c)) => Some(Mana::Colored(c)),
-                    Some(Choice::Colorless) => Some(Mana::Colorless),
-                    _ => None,
-                };
-                if let Some(mana) = mana {
-                    for _ in 0..n {
-                        self.player_mut(p).mana_pool.add(mana);
-                    }
-                    self.bump();
-                }
-            }
-            Effect::AddManaTwoColors(n) => {
-                // One color, then another.
-                let p = ctx.controller;
-                let options: Vec<Choice> = Color::ALL.into_iter().map(Choice::Color).collect();
-                let k = self.choose_mid(p, DecisionKind::ChooseColor, options);
-                let first = Color::ALL[k.min(4)];
-                let rest: Vec<Color> = Color::ALL.into_iter().filter(|c| *c != first).collect();
-                let options: Vec<Choice> = rest.iter().copied().map(Choice::Color).collect();
-                let k = self.choose_mid(p, DecisionKind::ChooseColor, options);
-                let second = rest[k.min(rest.len() - 1)];
-                for c in [first, second] {
-                    for _ in 0..*n {
-                        self.player_mut(p).mana_pool.add(Mana::Colored(c));
-                    }
-                }
-                self.bump();
-            }
+            } => self.add_mana_land_could_effect(ctx, *whose, *basic, *any_type, *gate, *times),
+            Effect::AddManaTwoColors(n) => self.add_mana_two_colors_effect(ctx, *n),
             Effect::AddManaCombination {
                 count,
                 colors,
                 different,
-            } => {
-                // CR 106.1b: each mana's color is chosen as it is added.
-                let p = ctx.controller;
-                let mut left = *colors;
-                let n = self.eval_num(*count, ctx).min(1000);
-                for _ in 0..n {
-                    let options: Vec<Choice> = left.iter().map(Choice::Color).collect();
-                    let Some(&Choice::Color(c)) = (match options.len() {
-                        0 => None,
-                        1 => options.first(),
-                        n => {
-                            let k = self.choose_mid(p, DecisionKind::ChooseColor, options.clone());
-                            options.get(k.min(n - 1))
-                        }
-                    }) else {
-                        break;
-                    };
-                    if *different {
-                        left = ColorSet::of(left.iter().filter(|x| *x != c));
-                    }
-                    self.player_mut(p).mana_pool.add(Mana::Colored(c));
-                }
-                self.bump();
-            }
+            } => self.add_mana_combination_effect(ctx, *count, *colors, *different),
             Effect::AddManaOneOfTimes { colors, count } => {
-                // One color chosen, then that much of it.
-                let p = ctx.controller;
-                let n = self.eval_num(*count, ctx).min(1000);
-                let options: Vec<Choice> = colors.iter().map(Choice::Color).collect();
-                let c = match options.len() {
-                    0 => None,
-                    1 => options.first().cloned(),
-                    k => {
-                        let i = self.choose_mid(p, DecisionKind::ChooseColor, options.clone());
-                        options.get(i.min(k - 1)).cloned()
-                    }
-                };
-                if let Some(Choice::Color(c)) = c
-                    && n > 0
-                {
-                    for _ in 0..n {
-                        self.player_mut(p).mana_pool.add(Mana::Colored(c));
-                    }
-                    self.bump();
-                }
+                self.add_mana_one_of_times_effect(ctx, *colors, *count);
             }
             Effect::Surveil { count } => {
                 self.scry_or_surveil(ctx.controller, self.eval_num(*count, ctx), true);
@@ -26117,25 +25744,7 @@ impl GameState {
                     self.suspended_count += 1;
                 }
             }
-            // "Double the amount of each type of unspent mana you have."
-            Effect::DoublePool => {
-                let p = ctx.controller;
-                let pool = &mut self.player_mut(p).mana_pool;
-                for n in &mut pool.colored {
-                    *n = n.saturating_mul(2);
-                }
-                pool.colorless = pool.colorless.saturating_mul(2);
-                if !self.restricted_pool.is_empty() {
-                    let more: Vec<_> = self
-                        .restricted_pool
-                        .iter()
-                        .filter(|u| u.player == p)
-                        .cloned()
-                        .collect();
-                    self.restricted_pool.extend(more);
-                }
-                self.bump();
-            }
+            Effect::DoublePool => self.double_pool_effect(ctx),
             Effect::BattlefieldAndGraveyards { group, to_hand } => {
                 self.battlefield_and_graveyards_effect(ctx, *group, *to_hand);
             }
@@ -26299,20 +25908,7 @@ impl GameState {
                 });
                 self.bump();
             }
-            Effect::Tap { to } => {
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        let was = self.objects[id].tapped;
-                        self.tap_by(id, ctx.controller);
-                        // "creatures tapped this way" (Suppression Ray):
-                        // only those this tapped, not those already
-                        // tapped (its ruling; CR 608.2c).
-                        if !was && self.objects[id].tapped {
-                            self.note_tapped_for_cost(id);
-                        }
-                    }
-                }
-            }
+            Effect::Tap { to } => self.tap_effect(ctx, *to),
             Effect::ExtraLandPlays(n) => {
                 // CR 305.2: additional land plays this turn.
                 let p = ctx.controller;
@@ -26323,75 +25919,13 @@ impl GameState {
                 };
                 self.player_mut(p).extra_land_plays += n;
             }
-            Effect::SpellGainsForever(keywords) => {
-                if let Some(id) = ctx.trigger_obj
-                    && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
-                {
-                    self.spell_grants
-                        .push((id, *keywords, ctx.source, ctx.controller, true, None));
-                }
-            }
-            Effect::SpellUncounterable => {
-                if let Some(id) = ctx.trigger_obj
-                    && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
-                {
-                    self.uncounterable_spells.push(id);
-                }
-            }
-            Effect::TargetUncounterable(r) => {
-                for t in self.recipients(ctx, *r) {
-                    if let Target::Object(id) = t
-                        && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
-                    {
-                        self.uncounterable_spells.push(id);
-                    }
-                }
-            }
-            Effect::SpellGains { what, keywords } => {
-                for t in self.recipients(ctx, *what) {
-                    if let Target::Object(id) = t
-                        && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
-                    {
-                        // "it gains rebound" (Ojer Pakpatiq): the spell is
-                        // exiled as it resolves (CR 702.88a), a mark on this
-                        // object (CR 400.7).
-                        if keywords.contains(Keyword::Rebound)
-                            && let Some(o) = self.objects.get_mut(id)
-                        {
-                            o.marks |= crate::state::OBJ_REBOUND;
-                        }
-                        self.spell_gains.push((id, *keywords));
-                    }
-                }
-            }
-            Effect::SpellBloodthirst { what, n } => {
-                for t in self.recipients(ctx, *what) {
-                    if let Target::Object(id) = t
-                        && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
-                    {
-                        self.spell_bloodthirst.push((id, *n));
-                    }
-                }
-            }
+            Effect::SpellGainsForever(keywords) => self.spell_gains_forever_effect(ctx, *keywords),
+            Effect::SpellUncounterable => self.spell_uncounterable_effect(ctx),
+            Effect::TargetUncounterable(r) => self.target_uncounterable_effect(ctx, *r),
+            Effect::SpellGains { what, keywords } => self.spell_gains_effect(ctx, *what, *keywords),
+            Effect::SpellBloodthirst { what, n } => self.spell_bloodthirst_effect(ctx, *what, *n),
             Effect::SpellEntersWith { what, count, kind } => {
-                let n = self.eval_num(*count, ctx);
-                if n > 0 {
-                    for t in self.recipients(ctx, *what) {
-                        if let Target::Object(id) = t
-                            && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
-                        {
-                            if *kind == CounterKind::PlusOnePlusOne {
-                                self.spell_counters.push((id, n));
-                            } else {
-                                // "That planeswalker enters with an
-                                // additional loyalty counter on it." (Dark
-                                // Intimations): taken up as the spell's
-                                // permanent enters (`put_onto_battlefield_with`).
-                                self.copy_counters.push((id, *kind, n));
-                            }
-                        }
-                    }
-                }
+                self.spell_enters_with_effect(ctx, *what, *count, *kind);
             }
             Effect::SpellsThisTurn {
                 spells,
@@ -26512,62 +26046,10 @@ impl GameState {
                 limit,
                 per_hand,
             } => self.exile_chosen_name_effect(ctx, *who, *limit, *per_hand),
-            Effect::TapOrUntap { to } => {
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        // Accept taps, Decline untaps; asked as the source's
-                        // choice.
-                        let def = self
-                            .objects
-                            .get(ctx.source)
-                            .map(|o| o.def)
-                            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
-                            .unwrap_or(self.objects[id].def);
-                        let k = self.choose_mid(
-                            ctx.controller,
-                            DecisionKind::YouMay { def },
-                            vec![Choice::Accept, Choice::Decline],
-                        );
-                        if k == 0 {
-                            self.tap_by(id, ctx.controller);
-                        } else {
-                            self.untap(id);
-                        }
-                    }
-                }
-            }
-            Effect::Untap { to } => {
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.untap(id);
-                    }
-                }
-            }
-            // CR 506.4.
-            Effect::RemoveFromCombat { what } => {
-                for t in self.recipients(ctx, *what) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.remove_from_combat(id);
-                        self.bump();
-                    }
-                }
-            }
-            Effect::BecomeBlocked { what } => {
-                for t in self.recipients(ctx, *what) {
-                    let Some(id) = on_battlefield(self, t) else {
-                        continue;
-                    };
-                    let newly = self
-                        .combat
-                        .as_mut()
-                        .and_then(|c| c.attacker_mut(id))
-                        .is_some_and(|a| !std::mem::replace(&mut a.blocked, true));
-                    if newly {
-                        self.bump();
-                        self.emit(Event::Blocked { attacker: id });
-                    }
-                }
-            }
+            Effect::TapOrUntap { to } => self.tap_or_untap_effect(ctx, *to),
+            Effect::Untap { to } => self.untap_effect(ctx, *to),
+            Effect::RemoveFromCombat { what } => self.remove_from_combat_effect(ctx, *what),
+            Effect::BecomeBlocked { what } => self.become_blocked_effect(ctx, *what),
             Effect::Grant { keywords, to } => {
                 for t in self.recipients(ctx, *to) {
                     // "You gain shroud until end of turn" (CR 702.18c,
@@ -26778,18 +26260,7 @@ impl GameState {
                 }
             }
             Effect::BlocksIfAble { blocker, attacker } => {
-                let attackers: SmallVec<[ObjId; 2]> = self
-                    .recipients(ctx, *attacker)
-                    .into_iter()
-                    .filter_map(|t| on_battlefield(self, t))
-                    .collect();
-                for t in self.recipients(ctx, *blocker) {
-                    if let Some(b) = on_battlefield(self, t) {
-                        for a in &attackers {
-                            self.block_demands.push((b, *a));
-                        }
-                    }
-                }
+                self.blocks_if_able_effect(ctx, *blocker, *attacker);
             }
             Effect::CantBeRegenerated { to } => self.cant_be_regenerated_effect(ctx, *to),
             Effect::DamageUnpreventable => {
@@ -26803,25 +26274,10 @@ impl GameState {
                 }
             }
             Effect::AssignsNoCombatDamage { to, combat } => {
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.no_combat_damage.push((id, *combat));
-                    }
-                }
+                self.assigns_no_combat_damage_effect(ctx, *to, *combat);
             }
             Effect::CantBlockThis { blocker, attacker } => {
-                let attackers: SmallVec<[ObjId; 2]> = self
-                    .recipients(ctx, *attacker)
-                    .into_iter()
-                    .filter_map(|t| on_battlefield(self, t))
-                    .collect();
-                for t in self.recipients(ctx, *blocker) {
-                    if let Some(b) = on_battlefield(self, t) {
-                        for a in &attackers {
-                            self.block_bans.push((b, *a));
-                        }
-                    }
-                }
+                self.cant_block_this_effect(ctx, *blocker, *attacker);
             }
             Effect::SkipNext { who, what } => {
                 let turns = match what {
@@ -26938,42 +26394,7 @@ impl GameState {
                     };
                 }
             }
-            Effect::SkipNextUntap { to } => {
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.objects[id].marks |= crate::state::OBJ_SKIP_UNTAP;
-                    }
-                }
-                // "Creatures and lands target opponent controls", "lands you
-                // control": a rule for the next untap step of each player
-                // whose permanents the group names, so it holds what they
-                // come to control before it too (CR 611.2c; Bontu's Last
-                // Reckoning's ruling: "This includes lands that enter the
-                // battlefield after this spell resolves.").
-                if let Recipient::Group(group) = *to {
-                    let mut players = ctx.targets.iter().filter_map(|t| match t {
-                        Target::Player(p) => Some(*p),
-                        Target::Object(_) => None,
-                    });
-                    let lock = |player| crate::state::UntapLock {
-                        player,
-                        group,
-                        source: ctx.source,
-                        controller: ctx.controller,
-                        targets: ctx.targets.clone(),
-                    };
-                    if let (Some(player), None) = (players.next(), players.next()) {
-                        self.untap_locks.push(lock(player));
-                    } else {
-                        for i in 0..self.num_players() {
-                            let player = PlayerId(u8::try_from(i).unwrap_or(0));
-                            if self.player(player).lost.is_none() {
-                                self.untap_locks.push(lock(player));
-                            }
-                        }
-                    }
-                }
-            }
+            Effect::SkipNextUntap { to } => self.skip_next_untap_effect(ctx, *to),
             Effect::LoseLandTypes { to } => {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
@@ -29937,60 +29358,9 @@ impl GameState {
                 }
             }
             Effect::LookAtPlayer { who } => self.look_at_player_effect(ctx, *who),
-            Effect::Goad { what } => {
-                for t in self.recipients(ctx, *what) {
-                    let Some(id) = on_battlefield(self, t) else {
-                        continue;
-                    };
-                    let d = Duration::UntilYourNextTurn(ctx.controller);
-                    let must =
-                        Modification::AddKeywords(KeywordSet::NONE.with(Keyword::MustAttack));
-                    self.effect_on(ctx, id, smallvec::smallvec![must], d);
-                    if !self.goads.contains(&(id, ctx.controller)) {
-                        self.goads.push((id, ctx.controller));
-                    }
-                }
-            }
+            Effect::Goad { what } => self.goad_effect(ctx, *what),
             Effect::AttackDemand { who, aim, span } => {
-                use crate::card::{DemandAim, DemandWho};
-                let aim = match aim {
-                    DemandAim::Any => None,
-                    DemandAim::You => Some(Target::Player(ctx.controller)),
-                    // A planeswalker gone from the battlefield can't be
-                    // attacked; the requirement then asks nothing.
-                    DemandAim::Source => Some(Target::Object(ctx.source)),
-                };
-                let mut binds: Vec<(Option<ObjId>, PlayerId)> = Vec::new();
-                match who {
-                    DemandWho::Creature(r) => {
-                        for t in self.recipients(ctx, *r) {
-                            if let Some(id) = on_battlefield(self, t) {
-                                binds.push((Some(id), self.objects[id].controller));
-                            }
-                        }
-                    }
-                    DemandWho::CreaturesOf(r) => {
-                        for t in self.recipients(ctx, *r) {
-                            if let Target::Player(p) = t {
-                                binds.push((None, p));
-                            }
-                        }
-                    }
-                    DemandWho::Opponents => {
-                        binds.push((None, self.opponent(ctx.controller)));
-                    }
-                }
-                for (creature, player) in binds {
-                    self.attack_demands.push(crate::state::AttackDemand {
-                        creature,
-                        player,
-                        aim,
-                        span: *span,
-                        by: ctx.controller,
-                        created: self.turn_number,
-                        started: None,
-                    });
-                }
+                self.attack_demand_effect(ctx, *who, *aim, *span);
             }
             Effect::ExileOnLeave { what } => self.exile_on_leave_effect(ctx, *what),
             Effect::PunishEach { life, unless } => self.punish_each(ctx, *life, unless.as_ref()),
@@ -30472,26 +29842,9 @@ impl GameState {
                 toughness,
             } => self.exchange_life_pt_effect(ctx, *who, *with, *toughness),
             Effect::ExchangeLifeBetween { who } => self.exchange_life_between_effect(ctx, *who),
-            // Peace in Our Time: nothing at all (CR 508.1c).
-            Effect::CantAttackThisTurn { who } => {
-                for t in self.recipients(ctx, *who) {
-                    // Any player, planeswalker or battle (`attack_banned`).
-                    if let Target::Player(p) = t
-                        && !self.attack_bans.contains(&(p, p))
-                    {
-                        self.attack_bans.push((p, p));
-                    }
-                }
-            }
+            Effect::CantAttackThisTurn { who } => self.cant_attack_this_turn_effect(ctx, *who),
             Effect::CantAttackYouThisTurn { who } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        let pair = (p, ctx.controller);
-                        if !self.attack_bans.contains(&pair) {
-                            self.attack_bans.push(pair);
-                        }
-                    }
-                }
+                self.cant_attack_you_this_turn_effect(ctx, *who);
             }
             Effect::CantAttackYouUntilYourNextTurn => {
                 if !self.attack_you_bans.contains(&ctx.controller) {
@@ -30501,28 +29854,10 @@ impl GameState {
             Effect::ChooseBlocks {
                 combat_only,
                 must_block,
-            } => {
-                self.combat_choosers.push(crate::state::CombatChooser {
-                    chooser: ctx.controller,
-                    combat: combat_only.then_some(self.combats_this_turn),
-                    attackers: false,
-                    must_block: *must_block,
-                });
-            }
-            Effect::ChooseAttackers => {
-                self.combat_choosers.push(crate::state::CombatChooser {
-                    chooser: ctx.controller,
-                    combat: None,
-                    attackers: true,
-                    must_block: false,
-                });
-            }
+            } => self.choose_blocks_effect(ctx, *combat_only, *must_block),
+            Effect::ChooseAttackers => self.choose_attackers_effect(ctx),
             Effect::AttackTaxUntilYourNextTurn(generic) => {
-                // Each such effect is a tax of its own (two Forbidding
-                // Spirits ask {4} a creature). Looked for from now on:
-                // counted for good, as for a gained "can't attack unless".
-                self.attack_you_taxes.push((ctx.controller, *generic));
-                self.attack_rule_sources += 1;
+                self.attack_tax_until_your_next_turn_effect(ctx, *generic);
             }
             Effect::OpponentsCastFromHandOnly => {
                 if !self.hand_only_casts.contains(&ctx.controller) {
@@ -30603,15 +29938,7 @@ impl GameState {
                     });
                 }
             }
-            Effect::Exert => {
-                if let Some(o) = self.objects.get_mut(ctx.source)
-                    && o.zone == Zone::Battlefield
-                {
-                    o.marks |= crate::state::OBJ_SKIP_UNTAP;
-                    self.exerted.push((ctx.source, ctx.controller));
-                    self.note_exert(ctx.source);
-                }
-            }
+            Effect::Exert => self.exert_effect(ctx),
             Effect::BecomePrepared { what, on } => {
                 for t in self.recipients(ctx, *what) {
                     if let Target::Object(id) = t {
@@ -30747,124 +30074,17 @@ impl GameState {
             Effect::SpendOnly {
                 effects,
                 restriction,
-            } => {
-                let p = ctx.controller;
-                let before = self.player(p).mana_pool;
-                for e in effects {
-                    self.apply_effect(ctx, e);
-                }
-                let r = Box::new(self.filled_restriction(restriction, ctx.source));
-                let after = self.player(p).mana_pool;
-                let mut made: SmallVec<[Mana; 8]> = SmallVec::new();
-                for (c, color) in Color::ALL.into_iter().enumerate() {
-                    for _ in 0..after.colored[c].saturating_sub(before.colored[c]) {
-                        made.push(Mana::Colored(color));
-                    }
-                }
-                for _ in 0..after.colorless.saturating_sub(before.colorless) {
-                    made.push(Mana::Colorless);
-                }
-                // The mana goes into the pool restricted (CR 106.6).
-                self.player_mut(p).mana_pool = before.min_each(&after);
-                for mana in made {
-                    self.restricted_pool.push(crate::state::RestrictedMana {
-                        player: p,
-                        mana,
-                        restriction: r.clone(),
-                        rider: None,
-                        turn: false,
-                    });
-                }
-                self.bump();
-            }
+            } => self.spend_only_effect(ctx, effects, restriction),
             Effect::SpendRider {
                 effects,
                 spells,
                 ability,
-            } => {
-                let p = ctx.controller;
-                let before = self.player(p).mana_pool;
-                for e in effects {
-                    self.apply_effect(ctx, e);
-                }
-                let after = self.player(p).mana_pool;
-                let mut made: SmallVec<[Mana; 8]> = SmallVec::new();
-                for (c, color) in Color::ALL.into_iter().enumerate() {
-                    for _ in 0..after.colored[c].saturating_sub(before.colored[c]) {
-                        made.push(Mana::Colored(color));
-                    }
-                }
-                for _ in 0..after.colorless.saturating_sub(before.colorless) {
-                    made.push(Mana::Colorless);
-                }
-                self.player_mut(p).mana_pool = before.min_each(&after);
-                // Spendable on anything payment offers it for.
-                let any = Box::new(crate::card::ManaRestriction {
-                    spells: Some(crate::card::ObjFilter::default()),
-                    abilities: true,
-                    ability_source: None,
-                    foretell: true,
-                    disturb: false,
-                    wording: crate::card::SpendWording::CastFirst,
-                    plural: crate::card::SpendPlural::One,
-                    bare: false,
-                    ways: crate::card::SpendWays(
-                        crate::card::SpendWays::UNLOCK | crate::card::SpendWays::FACE_UP,
-                    ),
-                    x_spells: None,
-                });
-                let def = self
-                    .objects
-                    .get(ctx.source)
-                    .map_or(crate::card::CardRef(0), |o| o.def);
-                let rider = Box::new(crate::state::ManaRider {
-                    spells: (**spells).clone(),
-                    ability: *ability,
-                    source: ctx.source,
-                    def,
-                });
-                for mana in made {
-                    self.restricted_pool.push(crate::state::RestrictedMana {
-                        player: p,
-                        mana,
-                        restriction: any.clone(),
-                        rider: Some(rider.clone()),
-                        turn: false,
-                    });
-                }
-                self.bump();
-            }
-            Effect::KeepMana(inner) => {
-                let before = self.player(ctx.controller).mana_pool;
-                let restricted = self.restricted_pool.len();
-                for e in inner {
-                    self.apply_effect(ctx, e);
-                }
-                // Restricted mana it adds is kept too ("This mana can't be
-                // spent to cast nonartifact spells. Until end of turn, you
-                // don't lose this mana ...", Karn, Legacy Reforged).
-                for u in self.restricted_pool.iter_mut().skip(restricted) {
-                    u.turn = true;
-                }
-                let ps = self.player_mut(ctx.controller);
-                let after = ps.mana_pool;
-                for c in 0..5 {
-                    ps.turn_mana.colored[c] += after.colored[c].saturating_sub(before.colored[c]);
-                }
-                ps.turn_mana.colorless += after.colorless.saturating_sub(before.colorless);
-            }
+            } => self.spend_rider_effect(ctx, effects, spells, *ability),
+            Effect::KeepMana(inner) => self.keep_mana_effect(ctx, inner),
             Effect::KeepRedManaThisTurn => {
                 self.player_mut(ctx.controller).keep_red_turn = true;
             }
-            Effect::Firebend(n) => {
-                let n = self.eval_num(*n, ctx);
-                let ps = self.player_mut(ctx.controller);
-                ps.mana_pool.colored[crate::mana::Color::Red as usize] += n;
-                ps.combat_mana += n;
-                self.bump();
-                // CR 702.189b: a firebending ability resolved.
-                self.note_bend(ctx.controller, crate::card::KeywordAction::Firebend);
-            }
+            Effect::Firebend(n) => self.firebend_effect(ctx, *n),
             Effect::GraveyardToHand {
                 filter,
                 each_player,
@@ -31484,120 +30704,12 @@ impl GameState {
                 }
             }
             Effect::CreatedBlock { what } | Effect::EnteredBlock { what } => {
-                let attackers: Vec<ObjId> = self
-                    .recipients(ctx, *what)
-                    .into_iter()
-                    .filter_map(|t| match t {
-                        Target::Object(id) => Some(id),
-                        Target::Player(_) => None,
-                    })
-                    .collect();
-                // "put ... onto the battlefield blocking that creature"
-                // (Aetherplasm): the permanent just put there.
-                let entered: SmallVec<[ObjId; 2]> = if matches!(effect, Effect::EnteredBlock { .. })
-                {
-                    ctx.created.into_iter().collect()
-                } else {
-                    ctx.created_tokens.iter().copied().collect()
-                };
-                let tokens: Vec<ObjId> = entered
-                    .into_iter()
-                    .filter(|id| {
-                        self.objects
-                            .get(*id)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                            && self.is_creature_on_battlefield(*id)
-                    })
-                    .collect();
-                let mut changed = false;
-                if let Some(c) = self.combat.as_mut() {
-                    for a in attackers {
-                        if let Some(at) = c.attackers.iter_mut().find(|x| x.id == a) {
-                            for t in &tokens {
-                                if !at.blockers.contains(t) {
-                                    at.blockers.push(*t);
-                                }
-                            }
-                            if !tokens.is_empty() {
-                                at.blocked = true;
-                                changed = true;
-                            }
-                        }
-                    }
-                }
-                if changed {
-                    self.combat_bump();
-                }
+                self.created_block_effect(ctx, *what, effect);
             }
             Effect::CreatedAttack | Effect::EnteredAttack | Effect::CreatedAttackOpponent => {
-                let defender = self
-                    .combat
-                    .as_ref()
-                    .and_then(|c| c.attacker(ctx.source))
-                    .map(|a| a.attacking)
-                    .filter(|_| !matches!(effect, Effect::CreatedAttackOpponent))
-                    .or_else(|| {
-                        self.players_in_game()
-                            .find(|q| *q != ctx.controller)
-                            .map(Target::Player)
-                    });
-                let entered: Vec<ObjId> = if matches!(effect, Effect::EnteredAttack) {
-                    ctx.created.into_iter().collect()
-                } else {
-                    ctx.created_tokens.to_vec()
-                };
-                if let Some(d) = defender {
-                    for id in entered {
-                        if self
-                            .objects
-                            .get(id)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                        {
-                            // CR 508.4: its controller chooses the player,
-                            // planeswalker, or battle it attacks ("that
-                            // opponent" fixes it), the default first.
-                            let d = if matches!(effect, Effect::CreatedAttackOpponent) {
-                                d
-                            } else {
-                                self.choose_entering_defender(ctx.controller, d)
-                            };
-                            self.enter_attacking(id, d);
-                        }
-                    }
-                }
+                self.created_attack_effect(ctx, effect);
             }
-            Effect::EnterAttacking => {
-                let at = self
-                    .ninjutsu
-                    .iter()
-                    .position(|(s, _)| *s == ctx.source)
-                    .map(|i| self.ninjutsu.remove(i).1);
-                // CR 702.49: the card enters only if it's still in the hand.
-                let Some(o) = self.objects.get(ctx.source) else {
-                    return;
-                };
-                if o.zone != Zone::Hand {
-                    return;
-                }
-                let defender = at.unwrap_or_else(|| {
-                    Target::Player(
-                        self.players_in_game()
-                            .find(|q| *q != ctx.controller)
-                            .unwrap_or(ctx.controller),
-                    )
-                });
-                let new = self.put_onto_battlefield_with(
-                    ctx.source,
-                    ctx.controller,
-                    super::replace::Enter {
-                        tapped: true,
-                        counters: None,
-                        attacking_at: Some(defender),
-                        ..super::replace::Enter::default()
-                    },
-                );
-                ctx.created = Some(new);
-            }
+            Effect::EnterAttacking => self.enter_attacking_effect(ctx),
             Effect::CreateTokenCopy { .. } => self.create_token_copy_effect(ctx, effect),
         }
     }

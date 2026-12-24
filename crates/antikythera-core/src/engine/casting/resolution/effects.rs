@@ -6,6 +6,7 @@
 //! `EffectCtx`, and leaves in the context what later instructions read:
 //! `did` ("if you do"), `x`, `trigger_amount` ("that much").
 
+mod combat;
 mod control;
 mod copy;
 mod counters;
@@ -14,6 +15,8 @@ mod destroy;
 mod hand;
 mod library;
 mod life;
+mod mana;
+mod stack;
 mod tokens;
 mod zones;
 
