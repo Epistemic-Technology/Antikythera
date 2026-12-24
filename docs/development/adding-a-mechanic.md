@@ -22,6 +22,7 @@ Search for the names below; line numbers would go stale.
 | 4 | Oracle text | `clause` in [`render/counters.rs`](../../crates/antikythera-dsl/src/render/counters.rs) | "remove two time counters from ..." |
 | 5 | Engine definition | [`card.rs`](../../crates/antikythera-core/src/card.rs), `enum Effect` | The same three fields; `REMOVE_ALL` stands for "all" |
 | 6 | Compiler | Nothing to write: `CounterEffect::lower`, which the table generates | Copies the fields and resolves the recipient. `RemoveAllWorded` is lowered by hand in [`compile/counters.rs`](../../crates/antikythera-dsl/src/compile/counters.rs), to the same engine effect |
+| 6a | Facts | [`card/analysis.rs`](../../crates/antikythera-core/src/card/analysis.rs), `Effect::facts` | In the arm of its own: it asks for the kinds `Any` and `Time`, and names the granter when its recipient is `Granter` |
 | 7 | Dispatch | [`casting.rs`](../../crates/antikythera-core/src/engine/casting.rs), `apply_effect_now` | One line calling the handler |
 | 8 | Handler | [`effects/counters.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/counters.rs), `remove_counters_effect` | See below |
 | 9 | Scenarios | [`remove-counters.scn`](../../scenarios/m5/remove-counters.scn) | One for each branch of the handler |
@@ -39,7 +40,7 @@ When the handler is called:
 
 - **The recipients aren't worked out yet.** It asks `recipients`, which leaves out a target that has become illegal. Having no recipient is normal: nothing comes off.
 - **`REMOVE_ALL` comes with a kind.** The parser refuses `remove all counters from ...` as this effect; that is `RemoveAllCounters`.
-- **There is a snapshot if it might ask.** `Effect::asks` lists the kind `Any` for this.
+- **There is a snapshot if it might ask.** `Effect::facts` gives `ASKS` for the kind `Any`.
 
 What it does:
 
@@ -93,17 +94,19 @@ The parser, the formatter and the Oracle wording are still written by hand. A pr
 
 ## What the compiler won't remind you of
 
-Adding an entry to the table and a variant to the engine's `Effect` breaks the build until the formatter (3), the Oracle text (4) and the dispatch (7) have it, and for a `by_hand` entry the compiler (6) too. For a `same` entry the build also breaks if the two sides' fields differ. No stage has a list of the family to keep in step, and none can panic on an effect it has no arm for: each matches `CounterEffect` without a catch-all.
+Adding an entry to the table and a variant to the engine's `Effect` breaks the build until the formatter (3), the Oracle text (4), the facts (6a) and the dispatch (7) have it, and for a `by_hand` entry the compiler (6) too. For a `same` entry the build also breaks if the two sides' fields differ. No stage has a list of the family to keep in step, and none can panic on an effect it has no arm for: each matches `CounterEffect` without a catch-all.
 
-An effect outside a family is a variant of `ast.rs`'s `enum Effect`, written out in `format.rs`, `render.rs` and `compile.rs`: the build breaks in those three and the dispatch.
+An effect outside a family is a variant of `ast.rs`'s `enum Effect`, written out in `format.rs`, `render.rs` and `compile.rs`: the build breaks in those three, the facts and the dispatch.
+
+`Effect::facts` names every effect and has no catch-all, so the build stops there until the new one is put in a group. The groups are the questions the engine asks about every effect ahead of a game: can it ask a player something, does it add mana, does it name the granting permanent or its trigger's batch, may it put an unknown permanent onto the battlefield. "Nothing here" is one of the groups, and choosing it is a decision. [Static analysis](../architecture/static-analysis.md) says what each answer turns on.
 
 Everything else compiles without it and goes wrong quietly.
 
 | Place | Needed when | If missed |
 |---|---|---|
 | `verb_first` (`parse.rs`) | Always. The order of its arms is the grammar's precedence, so the arm goes there even when the production is in a family's module such as `parse/counters.rs` | No card can use the effect |
-| `Effect::asks` (`card.rs`) | It can ask a player something | Debug assertion: "mid-event decision without a snapshot". Only debug builds have it, so `target/iter` won't show it. `RemoveCounters` is listed for two kinds: `Any`, where the player chooses, and `Time`, where the last one off lets the owner cast the card |
-| `Effect::names_granter` (`card.rs`) | It can act on the permanent that granted the ability | The reference to the granting permanent isn't recognized |
+| The right group in `Effect::facts` | Always. The build only checks that the effect is in some group | Under "nothing here" when it can ask: debug assertion "mid-event decision without a snapshot". Only debug builds have it, so `target/iter` won't show it. `RemoveCounters` asks for two kinds: `Any`, where the player chooses, and `Time`, where the last one off lets the owner cast the card. A way to add mana under "nothing here" fails `static_analysis.rs`, which goes by the name: call it `AddMana...`; one that names the granter there doesn't compile its card |
+| `mana_made_into` and `effect_kinds` ([`ability_mana.rs`](../../crates/antikythera-core/src/engine/ability_mana.rs)) | It adds mana | Payment won't activate the ability itself, and "any type a land could produce" leaves its mana out |
 | `Effect::held` ([`card/nested.rs`](../../crates/antikythera-core/src/card/nested.rs)) | It contains other effects | `cargo test -p antikythera-dsl --test nested_effects` fails: it compares `held` with the type's structure for every variant. Until it is fixed, every check that uses `with_nested` or `all_effects` misses what is inside |
 | `nums_of` (`render.rs`) | It has an amount that can be X or a count | "where X is ..." is left out of the Oracle text; the gate catches it |
 | `clause_of` (`render.rs`) | Neighbouring wording depends on it | Wrong Oracle text; the gate catches it |
@@ -111,7 +114,7 @@ Everything else compiles without it and goes wrong quietly.
 | `score_target` ([`greedy.rs`](../../crates/antikythera-agents/src/greedy.rs)) | It helps or harms its target | The greedy agent picks poor targets |
 | Special cases in `replace.rs` | It can follow "prevent that damage" | Follow-ups count wrongly. `RemoveCounters` has two such cases |
 
-`RemoveCounters` needs no flag of its own. If an effect does need one, `cargo test -p antikythera-core --test tables` checks that its bit is free.
+`RemoveCounters` needs no flag of its own. If an effect does need one, [Static analysis](../architecture/static-analysis.md#adding-to-it) says where it goes: `cargo test -p antikythera-core --test tables` checks that its bit is free, and `static_analysis.rs` that what the pool stored is what `card/analysis.rs` gives.
 
 ## Checking it
 
@@ -134,11 +137,12 @@ cargo fmt --all --check
 | `check` on a card, then the gate on all of them | Stages 1, 2 and 4 agree with the printed text |
 | `corpus.rs` in `antikythera-dsl` | Stages 2 and 3 are inverses, and stage 6 gives the same result for both |
 | `nested_effects.rs` in `antikythera-dsl` | Every effect inside another is reached by `Effect::visit` |
+| `static_analysis.rs` in `antikythera-dsl` | The flags stored for every card are the ones `card/analysis.rs` gives, and a reference to a granter or a batch is known wherever it sits |
 | The focused scenarios | Stages 6, 7 and 8, branch by branch |
 | The scenarios `mechanics` finds | The cards that use the effect still work. It looks up variants of the syntax tree, so name every form that compiles to the effect |
 | The whole corpus | Nothing else changed |
 
-If the handler can ask a question, run its scenarios with a debug build too. Only a debug build checks that `Effect::asks` lists it:
+If the handler can ask a question, run its scenarios with a debug build too. Only a debug build checks that `Effect::facts` says so:
 
 ```
 cargo build -p antikythera-cli
@@ -161,18 +165,21 @@ Phase 3 of the roadmap set out to reduce this work. The first column is the base
 | 4. Oracle text | A line in the family's list in `render.rs` and an arm in `render/counters.rs` | The arm |
 | 5. Engine definition | A variant in `card.rs` | The same |
 | 6. Compiler | A line in the family's list in `compile.rs` and an arm in `compile/counters.rs` copying each field | Nothing: a word beside each field in the table. An arm in `compile/counters.rs` only for a `by_hand` effect |
+| 6a. Facts | A line in `Effect::asks`, and one in `names_granter`, `names_batch` or `adds_mana`, each only if it applied; nothing reminded you | A place in `Effect::facts`, always: the build stops until it has one |
 | 7. Dispatch | A line in `casting.rs` | The same |
 | 8. Handler | A function in the handler's module | The same |
 
 | | Before | Now |
 |---|---|---|
-| Independent edits, stages 1 to 8 | 12 | 8, or 9 for a `by_hand` effect |
-| Files edited by hand, without scenarios and docs | 11: `ast.rs`, `parse.rs`, `format.rs`, `render.rs`, `compile.rs`, `card.rs`, `casting.rs`, and the family's module under each of the four stages, plus the handler's module. The baseline recorded 7: it left out the four family modules | 7: `ast/counters.rs`, `parse.rs`, `parse/counters.rs`, `format/counters.rs`, `render/counters.rs`, `card.rs`, `casting.rs`, plus the handler's module |
+| Independent edits, stages 1 to 8 | 12, and up to 4 more in the per-effect lists in `card.rs` | 9, or 10 for a `by_hand` effect. One more than before the facts were gathered: an effect with nothing to say now says so |
+| Files edited by hand, without scenarios and docs | 11: `ast.rs`, `parse.rs`, `format.rs`, `render.rs`, `compile.rs`, `card.rs`, `casting.rs`, and the family's module under each of the four stages, plus the handler's module. The baseline recorded 7: it left out the four family modules | 8: `ast/counters.rs`, `parse.rs`, `parse/counters.rs`, `format/counters.rs`, `render/counters.rs`, `card.rs`, `card/analysis.rs`, `casting.rs`, plus the handler's module |
 | Hand-kept lists of the family's members | 3, each sending to a module that panicked for a member without an arm | 0 |
-| Edits the compiler forces | 4 | 4: the formatter, the Oracle text, the engine's variant (the table names it) and the dispatch. 5 for a `by_hand` effect |
-| Edits it doesn't mention | The two enum variants, the parser, the handler, and up to 8 of the places above | The table entry, the parser, the handler, and up to 7 of the places above |
+| Edits the compiler forces | 4 | 5: the formatter, the Oracle text, the engine's variant (the table names it), the facts and the dispatch. 6 for a `by_hand` effect |
+| Edits it doesn't mention | The two enum variants, the parser, the handler, and up to 8 of the places above | The table entry, the parser, the handler, and up to 7 of the places above. The four per-effect lists (`asks`, `adds_mana`, `names_granter`, `names_batch`) are now one place the build does mention; which group is right it still can't say |
 | Stages that only copy the same fields | 1: the compiler | 0 |
 | Flags | 0 | 0 |
+| Lists with a default for an effect nobody added | 5 in `card.rs`: `asks`, `adds_mana`, `names_granter`, `names_batch`, and the one in `CardPool::register` for what may enter | 0 for those five. `effect_kinds`, `mana_made_into` and `rest_ok` in `ability_mana.rs` still have one |
+| Places a pool-wide or per-card flag is worked out | `CardPool::add` (two stretches), `register`, `DefFlags::of`, `add_room_doors`, and the compiler for one flag | `card/analysis.rs`, with `add_room_doors` and the compiler's one flag as recorded exceptions; `CardPool::audit` and a test compare the stored flags with it |
 | Checks for a missed nested effect | None | `nested_effects.rs`, for every variant |
 
 What didn't change: the parser, the formatter, the Oracle text, the handler and the scenarios are each still written once by hand, and the engine's `Effect` variant is still a second definition of the fields. The table only checks that second definition against the first.

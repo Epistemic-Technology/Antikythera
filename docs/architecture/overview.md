@@ -35,7 +35,7 @@ There are two `Effect` types: `ast::Effect` (what the card says) and `antikyther
 
 | File | Job |
 |---|---|
-| [`card.rs`](../../crates/antikythera-core/src/card.rs) | Definitions: `CardDef`, `AbilityDef`, `Effect`, filters, counts, and flags computed from them. Target specifications are in [`card/targets.rs`](../../crates/antikythera-core/src/card/targets.rs), costs in [`card/costs.rs`](../../crates/antikythera-core/src/card/costs.rs) and conditions in [`card/conditions.rs`](../../crates/antikythera-core/src/card/conditions.rs); `card` re-exports them |
+| [`card.rs`](../../crates/antikythera-core/src/card.rs) | Definitions: `CardDef`, `AbilityDef`, `Effect`, filters and counts. The flags computed from them are in [`card/analysis.rs`](../../crates/antikythera-core/src/card/analysis.rs). Target specifications are in [`card/targets.rs`](../../crates/antikythera-core/src/card/targets.rs), costs in [`card/costs.rs`](../../crates/antikythera-core/src/card/costs.rs) and conditions in [`card/conditions.rs`](../../crates/antikythera-core/src/card/conditions.rs); `card` re-exports them |
 | [`state.rs`](../../crates/antikythera-core/src/state.rs) | `GameState`, objects, `emit` ([more](game-state.md)) |
 | [`layers.rs`](../../crates/antikythera-core/src/layers.rs) | Current characteristics (CR 613) |
 | [`engine/mod.rs`](../../crates/antikythera-core/src/engine/mod.rs) | `Engine`, the main loop, turn structure |
@@ -70,7 +70,7 @@ Two consequences for anyone writing a handler:
 
 ### Flags
 
-A `CardDef` carries flags computed when it's compiled, so common checks don't walk its abilities. [`tests/tables.rs`](../../crates/antikythera-core/tests/tables.rs) checks that no two flags share a bit. It can't tell whether a flag is set for every card that needs it.
+A `CardDef` carries flags computed when it's compiled, so common checks don't walk its abilities; the pool carries flags for "some card here does this". [Static analysis](static-analysis.md) lists them all, where each is set, and what a new effect gets by default. [`tests/tables.rs`](../../crates/antikythera-core/tests/tables.rs) checks that no two flags share a bit and that every effect is classified. It can't tell whether a flag is set for every card that needs it.
 
 ## The other crates
 

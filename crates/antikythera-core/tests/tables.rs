@@ -175,6 +175,51 @@ fn counter_kinds_are_named_once() {
     assert_eq!(missing, Vec::<String>::new(), "not in CounterKind::NAMED");
 }
 
+/// `Effect::facts` (`card/analysis.rs`) names every effect, so that the
+/// compiler refuses a new one until someone says what it is. A catch-all
+/// arm would let it through as "nothing here".
+#[test]
+fn effect_facts_has_no_catch_all() {
+    let analysis = include_str!("../src/card/analysis.rs");
+    let body: Vec<&str> = analysis
+        .lines()
+        .skip_while(|l| l.trim() != "pub fn facts(&self) -> EffectFacts {")
+        .take_while(|l| *l != "    }")
+        .collect();
+    assert!(
+        body.len() > 400,
+        "`Effect::facts` not found, or moved: {} lines",
+        body.len()
+    );
+    // Each effect is named once: no arm has a guard.
+    let named: usize = body
+        .iter()
+        .filter(|l| !l.trim_start().starts_with("//"))
+        .map(|l| l.matches("Effect::").count())
+        .sum();
+    let all = CARD
+        .lines()
+        .skip_while(|l| *l != "pub enum Effect {")
+        .take_while(|l| *l != "}")
+        .filter(|l| {
+            l.strip_prefix("    ")
+                .is_some_and(|v| v.starts_with(|c: char| c.is_ascii_uppercase()))
+        })
+        .count();
+    assert!(all > 400, "only {all} effects found in card.rs");
+    assert_eq!(
+        named, all,
+        "`Effect::facts` names {named} effects of {all}: is there a catch-all?"
+    );
+    for l in &body {
+        let arm = l.trim_start();
+        assert!(
+            !arm.starts_with("_ ") && !arm.contains("| _ "),
+            "`Effect::facts` has a catch-all: {l}"
+        );
+    }
+}
+
 #[test]
 fn literals_are_read() {
     assert_eq!(literal("262_144"), Some(262_144));

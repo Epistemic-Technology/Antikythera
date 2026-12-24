@@ -26,6 +26,7 @@ New to the code? Read the [architecture overview](architecture/overview.md), the
 | [Casting and resolution](architecture/casting-and-resolution.md) | From an option at priority to its effects |
 | [Events](architecture/events.md) | Replacement effects, triggers, state-based actions |
 | [Game state](architecture/game-state.md) | Objects, characteristics and the cache |
+| [Static analysis](architecture/static-analysis.md) | Facts worked out about cards before a game: every flag, where it is set, and its default |
 | [Decisions](architecture/decisions.md) | What players are asked, hidden information, game records |
 | [Interfaces](architecture/interfaces.md) | Command line, Python, MCP, review |
 | [Card data](architecture/card-data.md) | Scryfall and MTGJSON files |
