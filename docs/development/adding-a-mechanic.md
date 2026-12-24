@@ -22,7 +22,7 @@ Search for the names below; line numbers would go stale.
 | 4 | Oracle text | [`render.rs`](../../crates/antikythera-dsl/src/render.rs), `clause_inner`, which calls `clause` in [`render/counters.rs`](../../crates/antikythera-dsl/src/render/counters.rs) | "remove two time counters from ..." |
 | 5 | Engine definition | [`card.rs`](../../crates/antikythera-core/src/card.rs), `enum Effect` | The same three fields; `REMOVE_ALL` stands for "all" |
 | 6 | Compiler | [`compile.rs`](../../crates/antikythera-dsl/src/compile.rs), `effect_match`, which calls `counter_effect` in [`compile/counters.rs`](../../crates/antikythera-dsl/src/compile/counters.rs) | Copies the fields and resolves the recipient. `RemoveAllWorded` compiles to it too |
-| 7 | Dispatch | [`casting.rs`](../../crates/antikythera-core/src/engine/casting.rs), `apply_effect_now` | One line calling the handler |
+| 7 | Dispatch | [`casting.rs`](../../crates/antikythera-core/src/engine/casting.rs), `apply_effect_now` | One arm calling the handler |
 | 8 | Handler | [`effects/counters.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/counters.rs), `remove_counters_effect` | See below |
 | 9 | Scenarios | [`remove-counters.scn`](../../scenarios/m5/remove-counters.scn) | One for each branch of the handler |
 | 10 | Language docs | [`SYNTAX.md`](../../crates/antikythera-dsl/SYNTAX.md), "Effects" | The new form, with a card that uses it |
@@ -31,11 +31,44 @@ Search for the names below; line numbers would go stale.
 
 `remove_counters_effect` decides what to remove from where. The removal itself, and the events it emits, are in `remove_counters` ([`objects.rs`](../../crates/antikythera-core/src/engine/objects.rs)) and `remove_exiled_counters` (`casting.rs`), which other code uses too. Put rules about counters there, and rules about this instruction in the handler. A new effect's handler goes in the module of its family; [Casting and resolution](../architecture/casting-and-resolution.md#effect-families) lists them.
 
-What it must keep true:
+Don't confuse it with other effects that take counters off, which have handlers of their own in the same file: `RemoveCounterChosen` ("remove a counter", "remove up to three counters") and `RemoveAllCounters` ("remove all counters").
 
-- **Report what happened.** `ctx.did` says whether any counter came off, for "if you do" (CR 608.2c). For "remove all", `ctx.x` is how many, and so is `ctx.trigger_amount` outside a triggered ability.
-- **Not only the battlefield.** A suspended card is in exile (CR 702.62b), and so may the ability's own source be.
-- **The controller chooses** each counter when no kind is named (CR 122.8), so this can stop to ask. The handler then runs again from the start with the answer.
+### Invariants
+
+When the handler is called:
+
+- **The recipients aren't worked out yet.** It asks `recipients`, which leaves out a target that has become illegal. Having no recipient is normal: nothing comes off.
+- **`REMOVE_ALL` comes with a kind.** The parser refuses `remove all counters from ...` as this effect; that is `RemoveAllCounters`.
+- **There is a snapshot if it might ask.** `Effect::asks` lists the kind `Any` for this.
+
+What it does:
+
+- **It takes no more than is there.** Asked for two with one there, it removes one.
+- **It looks beyond the battlefield.** It also acts on a suspended card, which is in exile (CR 702.62b), and on the ability's own source if that is in exile. Any other recipient is skipped.
+- **The controller chooses** each counter when no kind is named (CR 608.2d), in `remove_counters_chosen`. It asks only when there is more than one kind to choose from. On a card in exile, no kind named means time counters, and nothing is asked.
+- **It can run more than once.** A question replays the whole action, so the handler may depend only on the state and the answers.
+
+What it leaves for the next instruction:
+
+| Field | Value |
+|---|---|
+| `ctx.did` | Whether any counter came off any recipient, for "if you do" (CR 608.2c). Always set |
+| `ctx.x` | For "remove all" only: how many came off permanents. Counters taken from a card in exile aren't added in |
+| `ctx.trigger_amount` | For "remove all" only: the same number, for "that much", but only if no trigger has set `trigger_obj`, `trigger_player` or `trigger_amount` |
+
+Replacement effects and events:
+
+- **Removing counters can't be replaced.** Putting them on goes through `propose` (`Proposed::AddCounters`); taking them off has no such event.
+- **`remove_counters` emits `Event::CountersRemoved`** with the object, the kind and the number, and marks the cache with `cbump`. Counters the player chooses one at a time are one event each.
+- **`remove_exiled_counters` emits it only if** a card in the game has an ability that works from exile (`exile_works_cards`).
+- **The last counter can matter.** The last defense counter off a Siege queues its trigger (CR 310.12b), and the last time counter off a card exiled with suspend queues the one that lets its owner cast it (CR 702.62a). Both are in the shared functions, not the handler.
+
+A change here can break:
+
+- "If you do", "when you do" and "that much" text after the instruction, which reads the fields above.
+- "Prevent that damage and remove a counter": `replace.rs` runs the effect itself, sets `ctx.did` again from its own count, and treats a single removal of a fixed number as one rider for damage dealt at once.
+- "You may remove ...": `you_may_effect` decides whether it is possible with a test of its own, which must agree with the handler.
+- Costs, loyalty, damage to planeswalkers and battles, and shield and stun counters, if the change is to `remove_counters` and not to the handler.
 
 ## What the compiler won't remind you of
 
@@ -46,7 +79,7 @@ Where a stage sends a family to its own module, the build breaks at the list of 
 | Place | Needed when | If missed |
 |---|---|---|
 | `verb_first` (`parse.rs`) | Always. The order of its arms is the grammar's precedence, so the arm goes there even when the production is in a family's module such as `parse/counters.rs` | No card can use the effect |
-| `Effect::asks` (`card.rs`) | It can ask a player something | Debug assertion: "mid-event decision without a snapshot". `RemoveCounters` is listed for two kinds: `Any`, where the player chooses, and `Time`, where the last one off offers a cast |
+| `Effect::asks` (`card.rs`) | It can ask a player something | Debug assertion: "mid-event decision without a snapshot". Only debug builds have it, so `target/iter` won't show it. `RemoveCounters` is listed for two kinds: `Any`, where the player chooses, and `Time`, where the last one off lets the owner cast the card |
 | `Effect::names_granter` (`card.rs`) | It can act on the permanent that granted the ability | The reference to the granting permanent isn't recognized |
 | `walk` (`card.rs`) | It contains other effects | Every check that uses `with_nested` misses what is inside |
 | `nums_of` (`render.rs`) | It has an amount that can be X or a count | "where X is ..." is left out of the Oracle text; the gate catches it |
@@ -59,24 +92,36 @@ Where a stage sends a family to its own module, the build breaks at the list of 
 
 ## Checking it
 
-Run these one at a time; two cargo builds at once can exhaust the machine's memory.
+Run these one at a time; two cargo builds at once can exhaust the machine's memory ([limits](testing.md#on-a-shared-machine)). The gate needs the Scryfall snapshot ([setup](adding-a-card.md#setup)).
 
 ```
 cargo build --profile iter -p antikythera-cli -p antikythera-cards
-target/iter/aky-cards gate "Fury Charm"
+target/iter/aky-cards check --diff "Fury Charm"
+target/iter/aky-cards gate
 target/iter/aky scenario scenarios/m5/remove-counters.scn
-target/iter/aky scenario $(target/iter/aky-cards mechanics Effect::RemoveCounters --files --scenarios scenarios)
+target/iter/aky scenario $(target/iter/aky-cards mechanics Effect::RemoveCounters Effect::RemoveAllWorded --files --scenarios scenarios)
 target/iter/aky scenario scenarios
 cargo test -p antikythera-core -p antikythera-dsl
 cargo clippy --workspace --all-targets -- -D warnings
+cargo fmt --all --check
 ```
 
 | Check | What it proves here |
 |---|---|
-| Gate on a card | Stages 1, 2 and 4 agree with the printed text |
+| `check` on a card, then the gate on all of them | Stages 1, 2 and 4 agree with the printed text |
 | `corpus.rs` in `antikythera-dsl` | Stages 2 and 3 are inverses, and stage 6 gives the same result for both |
 | The focused scenarios | Stages 6, 7 and 8, branch by branch |
+| The scenarios `mechanics` finds | The cards that use the effect still work. It looks up variants of the syntax tree, so name every form that compiles to the effect |
 | The whole corpus | Nothing else changed |
+
+If the handler can ask a question, run its scenarios with a debug build too. Only a debug build checks that `Effect::asks` lists it:
+
+```
+cargo build -p antikythera-cli
+target/debug/aky scenario scenarios/m5/remove-counters.scn
+```
+
+For a change to the engine, [fuzz](testing.md#fuzzing) as well.
 
 A passing scenario only helps if it can fail. Break each branch of the handler once and check that its scenario notices. For `RemoveCounters`, 10 of 11 such breaks were caught. The other changes `ctx.did` after removing a counter from a card in exile, which no current card reads.
 

@@ -89,6 +89,8 @@ An Aura spell with an illegal target doesn't resolve, unless it was cast with be
 
 ### Effects
 
+These functions and `EffectCtx` are in [`casting.rs`](../../crates/antikythera-core/src/engine/casting.rs), as is `resolve_top`.
+
 | Function | Does |
 |---|---|
 | `apply_effects` | Runs a list in order. Neighbouring damage instructions that happen together are one event |
@@ -147,4 +149,4 @@ An Aura spell with an illegal target doesn't resolve, unless it was cast with be
 - **Set `ctx.did` honestly.** "If you do" and "when you do" read it.
 - **Change the board through the pipeline** ([Events](events.md)). Otherwise replacement effects and triggers miss the change.
 
-[Adding a mechanic](../development/adding-a-mechanic.md) follows one effect through these steps.
+[Adding a mechanic](../development/adding-a-mechanic.md) follows one effect through these steps, and lists its handler's [invariants](../development/adding-a-mechanic.md#invariants).

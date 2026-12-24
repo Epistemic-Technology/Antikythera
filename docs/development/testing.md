@@ -2,7 +2,11 @@
 
 What tests there are, how to run them, and what to do when one fails. Which check shows what is in the [overview](../architecture/overview.md#what-checks-what).
 
-Run one cargo command at a time, and don't run all scenarios during a build. Either can use up the machine's memory or all its cores.
+## On a shared machine
+
+Run one cargo command at a time, counting every checkout, worktree and agent, and don't run all scenarios during a build. Either can use up the machine's memory or all its cores. [`CLAUDE.md`](../../CLAUDE.md) has the rules, and [`.cargo/config.toml`](../../.cargo/config.toml) the limits on jobs and test threads.
+
+While working, test only the crates you changed (`-p`). `cargo test --workspace` is for CI and for a last check. `cargo test --profile iter -p <crate>` reuses the `iter` build, but leaves out debug assertions.
 
 ## Which to run
 
@@ -10,7 +14,7 @@ Run one cargo command at a time, and don't run all scenarios during a build. Eit
 |---|---|
 | A card | `aky-cards gate "Name"` and its scenarios ([Adding a card](adding-a-card.md)) |
 | The card language | `cargo test -p antikythera-dsl -p antikythera-cards` |
-| The rules engine | `aky scenario`, `cargo test -p antikythera-core`, fuzzing |
+| The rules engine | `aky scenario`, `cargo test -p antikythera-core`, [fuzzing](#fuzzing). For the handler of an effect, [these commands](adding-a-mechanic.md#checking-it) |
 | How decisions are listed or described | Also `cargo test -p antikythera-mcp -p antikythera-review -p antikythera-sim` |
 | Game records or replay | `cargo test -p antikythera-core record` ([Replaying records](#replaying-records)) |
 | Anything, before it lands | What CI runs, below |
@@ -48,7 +52,7 @@ To run only the scenarios that name cards using one mechanic:
 target/iter/aky scenario $(target/iter/aky-cards mechanics Effect::RemoveCounters --files --scenarios scenarios)
 ```
 
-`aky-cards mechanics` takes an enum variant of the syntax tree, a keyword such as `first strike`, or a type such as `Trigger` ([details](../architecture/overview.md#what-checks-what)).
+`aky-cards mechanics` takes one or more mechanics: an enum variant of the syntax tree, a keyword such as `first strike`, or a type such as `Trigger` ([details](../architecture/overview.md#what-checks-what)).
 
 The runner plays through the engine's normal decisions. An action the engine doesn't offer fails the scenario, and `illegal` checks that something isn't offered. The language is in [`SYNTAX.md`](../../crates/antikythera-scenario/SYNTAX.md).
 
