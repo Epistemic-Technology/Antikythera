@@ -7,6 +7,7 @@ How a spell or ability gets from an option at priority to its effects, which fun
 | [`engine/casting.rs`](../../crates/antikythera-core/src/engine/casting.rs) | Listing what a player can do, paying, finishing a cast, resolving |
 | [`engine/cast_way.rs`](../../crates/antikythera-core/src/engine/cast_way.rs) | `CastWay`: how this cast was allowed (zone, permission, alternative cost, face), and putting the card on the stack |
 | [`casting/ways.rs`](../../crates/antikythera-core/src/engine/casting/ways.rs) | `CostBasis`, `cost_of`: what a cast costs, and what mana may pay for it |
+| [`casting/permissions.rs`](../../crates/antikythera-core/src/engine/casting/permissions.rs) | Whether a spell may be cast or an ability activated now: timing and flash, the zone, and permissions to play the top card of a library, a card in exile, or a spell without paying |
 | [`casting/grants.rs`](../../crates/antikythera-core/src/engine/casting/grants.rs) | Abilities a permanent gives cards in other zones, such as flashback |
 | [`engine/ability_mana.rs`](../../crates/antikythera-core/src/engine/ability_mana.rs) | Payments that need mana abilities with costs of their own |
 | [`engine/mod.rs`](../../crates/antikythera-core/src/engine/mod.rs) | The order of announcement, undoing a cast |
@@ -24,7 +25,7 @@ priority_options ─► cast_choice ─► after_mode ─► after_... ─► ta
 
 ### 1. Offer
 
-`priority_options` lists the legal actions. A spell is listed if `castable` says that its timing is right, that its targets exist, and that the player can pay. The last uses `cost_of` and `basis_payable`, which the payment itself uses too. `activation_options` does the same for abilities, with one option for each way of paying a sacrifice or discard. General prohibitions are `cast_forbidden` and `play_from_banned` in [`state.rs`](../../crates/antikythera-core/src/state.rs).
+`priority_options` lists the legal actions. A spell is listed if `castable` (`casting/permissions.rs`, with the checks for each other way to cast: `alt_castable`, `exile_castable`, `top_castable`) says that its timing is right, that its targets exist, and that the player can pay. The last uses `cost_of` and `basis_payable`, which the payment itself uses too. `activation_options` does the same for abilities, with one option for each way of paying a sacrifice or discard. An ability's own restrictions are `activation_allowed`. General prohibitions are `cast_forbidden` and `play_from_banned` in [`state.rs`](../../crates/antikythera-core/src/state.rs).
 
 An effect that lets a player cast a card while it resolves doesn't nest a cast inside the resolution. It queues the card in `exile_casts.pending`, and the main loop begins that cast before checking state-based actions.
 

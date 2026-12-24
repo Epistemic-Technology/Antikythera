@@ -39,7 +39,7 @@ There are two `Effect` types: `ast::Effect` (what the card says) and `antikyther
 | [`state.rs`](../../crates/antikythera-core/src/state.rs) | `GameState`, objects, `emit` ([more](game-state.md)) |
 | [`layers.rs`](../../crates/antikythera-core/src/layers.rs) | Current characteristics (CR 613) |
 | [`engine/mod.rs`](../../crates/antikythera-core/src/engine/mod.rs) | `Engine`, the main loop, turn structure |
-| [`engine/casting.rs`](../../crates/antikythera-core/src/engine/casting.rs) | Priority actions, casting, paying, resolving ([more](casting-and-resolution.md)) |
+| [`engine/casting.rs`](../../crates/antikythera-core/src/engine/casting.rs) | Priority actions, casting, paying, resolving; the parts split out of it are in `engine/casting/` ([more](casting-and-resolution.md)) |
 | [`engine/replace.rs`](../../crates/antikythera-core/src/engine/replace.rs) | Replacement and prevention (CR 614–616; [more](events.md)) |
 | [`engine/triggers.rs`](../../crates/antikythera-core/src/engine/triggers.rs) | Detecting triggered abilities, putting them on the stack, resolving them |
 | [`engine/sba.rs`](../../crates/antikythera-core/src/engine/sba.rs) | State-based actions (CR 704) |
