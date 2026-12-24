@@ -20612,7 +20612,32 @@ impl GameState {
             self.shuffle_library(owner);
             return;
         }
+        let controller = o.controller;
         let new = self.move_object(spell, Zone::Exile, true);
+        if controller != owner {
+            // CR 715.3d: the spell's controller exiles it and is the
+            // player who may play it, though not as an Adventure, for as
+            // long as it stays exiled; its owner may not.
+            if self.objects[new].zone == Zone::Exile {
+                let e = self.exile_casts.get_or_insert_with(Box::default);
+                e.playable.push(crate::state::PlayableExile {
+                    one_of: false,
+                    two: false,
+                    card: new,
+                    player: controller,
+                    until: crate::card::PlayUntil::Forever,
+                    cond: None,
+                    own_ends: 0,
+                    cast_only: false,
+                    free: false,
+                    source: new,
+                    adventure: false,
+                    faces: 1,
+                    rider: crate::card::CastRider::default(),
+                });
+            }
+            return;
+        }
         self.objects[new].cast.set_adventure(true);
         self.player_mut(owner).adventures_in_exile += 1;
     }
