@@ -1066,10 +1066,7 @@ impl GameState {
         // "... as though it had flash if you behold a Dragon as an
         // additional cost": cast when a sorcery couldn't have been, the
         // behold is the cost (Molten Exhale).
-        let must_first = def.flash_with_additional
-            && !(o.controller == self.active_player
-                && self.step.is_main()
-                && self.stack.iter().all(|s| *s == spell));
+        let must_first = def.flash_with_additional && !self.sorcery_time(o.controller, Some(spell));
         std::iter::once(&def.additional)
             .chain(def.additional_or.as_deref())
             .enumerate()

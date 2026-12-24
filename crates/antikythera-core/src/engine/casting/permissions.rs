@@ -117,8 +117,7 @@ impl GameState {
     pub(in crate::engine) fn hand_action_barred(&self, p: PlayerId, id: ObjId) -> bool {
         let o = &self.objects[id];
         let def = self.pool.get(o.def);
-        let sorcery_timing =
-            p == self.active_player && self.step.is_main() && self.stack.is_empty();
+        let sorcery_timing = self.sorcery_time(p, None);
         if self.play_from_bans(p).0
             || (!self.rules.is_empty() && self.rule_in_force(crate::card::RuleKind::NoPlayFromHand))
         {
@@ -133,7 +132,7 @@ impl GameState {
         }
         // A split card is cast as one of its halves (CR 709.3).
         def.layout == crate::card::Layout::Split
-            || !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+            || !self.timing_ok(p, def, id, sorcery_timing)
             || def
                 .cast_only
                 .is_some_and(|c| !self.condition_now(self.pool.condition(c), p, id))
@@ -164,7 +163,8 @@ impl GameState {
         let face = self.pool.get(face_ref);
         // CR 601.3b: flash given to Aura spells covers it bestowed.
         if def.bestow.is_none()
-            || !(sorcery_timing || self.has_flash(p, def, id) || self.has_flash(p, face, id))
+            || !(self.permanent_timing_ok(p, def, id, sorcery_timing)
+                || self.has_flash(p, face, id))
         {
             return false;
         }
@@ -191,7 +191,7 @@ impl GameState {
         sources: &Sources,
         changers: &[ObjId],
     ) -> bool {
-        if def.mutate.is_none() || !(sorcery_timing || self.has_flash(p, def, id)) {
+        if def.mutate.is_none() || !self.permanent_timing_ok(p, def, id, sorcery_timing) {
             return false;
         }
         let face = self.pool.get(face_ref);
@@ -214,9 +214,7 @@ impl GameState {
         sources: &Sources,
         changers: &[ObjId],
     ) -> bool {
-        if def.overload.is_none()
-            || !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
-        {
+        if def.overload.is_none() || !self.timing_ok(p, def, id, sorcery_timing) {
             return false;
         }
         let face = self.pool.get(face_ref);
@@ -238,9 +236,7 @@ impl GameState {
         sources: &Sources,
         changers: &[ObjId],
     ) -> bool {
-        if def.awaken.is_none()
-            || !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
-        {
+        if def.awaken.is_none() || !self.timing_ok(p, def, id, sorcery_timing) {
             return false;
         }
         let face = self.pool.get(face_ref);
@@ -266,7 +262,7 @@ impl GameState {
             return false;
         };
         let face = self.pool.get(face_ref);
-        if !(sorcery_timing || face.is_instant() || self.has_flash(p, face, id)) {
+        if !self.timing_ok(p, face, id, sorcery_timing) {
             return false;
         }
         self.targets_available(p, face.cast_targets(), Some(id))
@@ -293,7 +289,7 @@ impl GameState {
     ) {
         // Its own harmonize cost, or one given to it: its mana cost
         // (`cost_of`).
-        if !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+        if !self.timing_ok(p, def, id, sorcery_timing)
             || !self.additional_payable(p, &def.additional, id)
         {
             return;
@@ -352,7 +348,7 @@ impl GameState {
         if def.no_mana_cost || self.graveyard_only_elsewhere(def, id) {
             return false;
         }
-        if !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id)) {
+        if !self.timing_ok(p, def, id, sorcery_timing) {
             return false;
         }
         let b = self.offer_basis(p, id, def, AltCast::None);
@@ -390,7 +386,7 @@ impl GameState {
         sources: &Sources,
         changers: &[ObjId],
     ) -> bool {
-        if !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id)) {
+        if !self.timing_ok(p, def, id, sorcery_timing) {
             return false;
         }
         let b = CostBasis {
@@ -415,7 +411,7 @@ impl GameState {
         let face = self.pool.get(self.pool.face_down(false));
         // CR 601.3b: a flash permission is judged on the spell as it
         // would be cast, a colorless creature spell with no name.
-        if !(sorcery_timing || self.has_flash(p, face, id)) {
+        if !self.permanent_timing_ok(p, face, id, sorcery_timing) {
             return;
         }
         let b = self.offer_basis(p, id, face, AltCast::None);
@@ -499,7 +495,7 @@ impl GameState {
         let ps = self.player(p);
         let def = self.pool.get(self.objects[id].def);
         if let Some((n, cost)) = def.suspend.as_deref()
-            && (sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+            && self.timing_ok(p, def, id, sorcery_timing)
             && self.payable(
                 p,
                 sources,
@@ -693,12 +689,11 @@ impl GameState {
     ) -> bool {
         let def = self.pool.get(face.unwrap_or(self.objects[top].def));
         let perms: SmallVec<[&TopPerm; 2]> = perms.iter().filter(|t| t.life).collect();
-        let instant_speed = def.is_instant() || self.has_flash(p, def, top);
         let mv = match face {
             Some(_) => def.mana_cost.mana_value(),
             None => self.mana_value(&self.objects[top]),
         };
-        (instant_speed || sorcery_timing || perms.iter().any(|t| t.flash))
+        self.timing_ok(p, def, top, sorcery_timing || perms.iter().any(|t| t.flash))
             && self.payable_cost_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX)
             && self.alt_payable(p, top, def, AltCast::PayLife, sources, changers)
             && ((!def.spree.is_empty() || !def.tiered.is_empty()) && def.modes().is_some()
@@ -1019,6 +1014,36 @@ impl GameState {
         }
     }
 
+    /// CR 117.1a, 304.5, 307.1: whether this is a time `p` may cast `def`'s
+    /// card `id`: any time they have priority for an instant or a spell
+    /// with flash (`has_flash`), otherwise only when `sorcery_timing` holds
+    /// (`sorcery_time`, or a permission's own "as though it had flash").
+    /// Every way of casting asks this.
+    #[inline]
+    pub(in crate::engine) fn timing_ok(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+    ) -> bool {
+        sorcery_timing || def.is_instant() || self.has_flash(p, def, id)
+    }
+
+    /// `timing_ok` for a way of casting that only permanent cards have
+    /// (evoke, dash, bestow, mutate, warp, impending, face down): the
+    /// card's type isn't asked.
+    #[inline]
+    pub(in crate::engine) fn permanent_timing_ok(
+        &self,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        sorcery_timing: bool,
+    ) -> bool {
+        sorcery_timing || self.has_flash(p, def, id)
+    }
+
     /// Whether `p` may cast `def`'s card `id` as though it had flash: the
     /// keyword (CR 702.8), or "This spell has flash as long as you control
     /// a Merfolk" while that holds.
@@ -1228,7 +1253,7 @@ impl GameState {
         sources: &Sources,
         changers: &[ObjId],
     ) -> bool {
-        (sorcery_timing || self.has_flash(p, def, id))
+        self.permanent_timing_ok(p, def, id, sorcery_timing)
             && (def.warp_life == 0 || self.payable_cost_life(p) >= i32::from(def.warp_life))
             && self.alt_payable(p, id, def, AltCast::Warp, sources, changers)
             && self.targets_available(p, def.unkicked_cast_targets(), Some(id))
@@ -1249,9 +1274,7 @@ impl GameState {
         };
         // CR 702.48a: cast with its offering, any time an instant could be.
         // Qasali Ambusher: "... and as though it had flash" (CR 702.8a).
-        let instant_speed =
-            def.is_instant() || def.offering || alt.flash || self.has_flash(p, def, id);
-        if !(instant_speed || sorcery_timing)
+        if !self.timing_ok(p, def, id, sorcery_timing || def.offering || alt.flash)
             || def.additional.sacrifice.is_some()
             || def.additional_or.is_some()
         {
@@ -1324,7 +1347,7 @@ impl GameState {
         if def.web_slinging.is_none() {
             return false;
         }
-        if !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+        if !self.timing_ok(p, def, id, sorcery_timing)
             || def.additional.sacrifice.is_some()
             || def.additional_or.is_some()
             || self.web_slinging_returns(p).is_empty()
@@ -1397,8 +1420,7 @@ impl GameState {
         if def.is_land() || !self.mayhem_discarded.contains(&card) {
             return false;
         }
-        let instant = def.is_instant() || self.has_flash(p, def, card);
-        if !(instant || sorcery_timing) {
+        if !self.timing_ok(p, def, card, sorcery_timing) {
             return false;
         }
         let sources = self.mana_sources(p);
@@ -1429,8 +1451,7 @@ impl GameState {
         let Some(&(_, n, types)) = def.escape.as_deref() else {
             return false;
         };
-        let instant = def.is_instant() || self.has_flash(p, def, card);
-        if !(instant || sorcery_timing) {
+        if !self.timing_ok(p, def, card, sorcery_timing) {
             return false;
         }
         // "Exile any number of other cards from your graveyard with four

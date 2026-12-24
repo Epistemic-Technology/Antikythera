@@ -33,6 +33,12 @@ priority_options ─► cast_choice ─► after_mode ─► after_... ─► ta
 
 Whether targets exist is `spell_targets_available` and `mode_targets_available` in `casting/targets.rs`. They and the list of targets offered during announcement (`legal_targets`) put the same question to each candidate, `is_legal_target_for` in `state.rs`, which resolution asks again.
 
+Some questions are the same for every way of casting a spell or activating an ability. Each has one answer, in `casting/permissions.rs` unless another file is named; a new way to cast or activate asks them and doesn't write them again.
+
+| Question | Answered by | Asked by |
+|---|---|---|
+| Is this a time the player may cast this card? (CR 117.1a, 307.1) | `timing_ok`: an instant or a spell with flash (`has_flash`) any time, others when a sorcery could be cast. `sorcery_time` in `state.rs` says when that is, for an empty stack or one holding only the spell being cast | Every `*_castable` function, `priority_options`, the listers in `casting/grants.rs`; `begin_way`, `x_options` and `additional_cost_options` for a spell cast when a sorcery couldn't be |
+
 An effect that lets a player cast a card while it resolves doesn't nest a cast inside the resolution. It queues the card in `exile_casts.pending`, and the main loop begins that cast before checking state-based actions.
 
 ### 2. Begin

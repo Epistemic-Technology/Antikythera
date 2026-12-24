@@ -51,8 +51,7 @@ impl GameState {
         if options.capacity() == 0 {
             options.reserve(8);
         }
-        let sorcery_timing =
-            p == self.active_player && self.step.is_main() && self.stack.is_empty();
+        let sorcery_timing = self.sorcery_time(p, None);
         let ps = self.player(p);
         let sources = self.mana_sources_ref(p);
         let changers = self.cost_changers();
@@ -152,7 +151,7 @@ impl GameState {
             }
             // Timing first, as `castable` does: off-timing cards, most of
             // the hand at most priorities, skip the call.
-            if (sorcery_timing || def.is_instant() || self.has_flash(p, def, *id))
+            if self.timing_ok(p, def, *id, sorcery_timing)
                 && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
                 && self.undone_cast != Some((*id, self.version))
             {
@@ -161,7 +160,7 @@ impl GameState {
             // "You may cast spells from your hand without paying their
             // mana costs." (Omniscience), with the usual timing.
             if free_from_hand
-                && (sorcery_timing || def.is_instant() || self.has_flash(p, def, *id))
+                && self.timing_ok(p, def, *id, sorcery_timing)
                 && self.free_cast_permission(p, *id).is_some()
                 && self.exile_castable(p, *id, AltCast::Free)
             {
@@ -182,7 +181,7 @@ impl GameState {
             // CR 702.74a: cast for the evoke cost instead, with the card's
             // usual timing (flash: Briarhorn).
             if def.evoke.is_some()
-                && (sorcery_timing || self.has_flash(p, def, *id))
+                && self.permanent_timing_ok(p, def, *id, sorcery_timing)
                 && self.basis_payable(
                     &CostBasis {
                         evoked: true,
@@ -203,7 +202,7 @@ impl GameState {
             }
             // CR 702.109a: cast for the dash cost instead.
             if def.dash.is_some()
-                && (sorcery_timing || self.has_flash(p, def, *id))
+                && self.permanent_timing_ok(p, def, *id, sorcery_timing)
                 && self.alt_payable(p, *id, def, AltCast::Dash, &sources, &changers)
                 && self.targets_available(p, def.unkicked_cast_targets(), Some(*id))
             {
@@ -229,7 +228,7 @@ impl GameState {
             }
             // CR 702.176a: cast for the impending cost.
             if def.impending.is_some()
-                && (sorcery_timing || self.has_flash(p, def, *id))
+                && self.permanent_timing_ok(p, def, *id, sorcery_timing)
                 && self.alt_payable(p, *id, def, AltCast::Impending, &sources, &changers)
                 && self.targets_available(p, def.unkicked_cast_targets(), Some(*id))
             {
@@ -347,8 +346,7 @@ impl GameState {
                         .exile_casts
                         .as_ref()
                         .is_some_and(|e| e.foretold_this_turn.contains(id));
-                    let timing_ok =
-                        sorcery_timing || def.is_instant() || self.has_flash(p, def, *id);
+                    let timing_ok = self.timing_ok(p, def, *id, sorcery_timing);
                     if timing_ok && later && self.exile_castable(p, *id, AltCast::Foretell) {
                         options.push(Choice::Cast(*id));
                     }
@@ -359,8 +357,7 @@ impl GameState {
                         && let Some(&back) = def.faces.first()
                     {
                         let bd = self.pool.get(back);
-                        let timing_ok =
-                            sorcery_timing || bd.is_instant() || self.has_flash(p, bd, *id);
+                        let timing_ok = self.timing_ok(p, bd, *id, sorcery_timing);
                         if timing_ok
                             && later
                             && self.exile_castable_as(p, *id, AltCast::Foretell, back)
@@ -374,8 +371,7 @@ impl GameState {
                 // timing; a land can't be played this way.
                 if o.alt == AltCast::Airbent {
                     let def = self.pool.get(o.def);
-                    let timing_ok =
-                        sorcery_timing || def.is_instant() || self.has_flash(p, def, *id);
+                    let timing_ok = self.timing_ok(p, def, *id, sorcery_timing);
                     if timing_ok && !def.is_land() && self.exile_castable(p, *id, AltCast::Airbend)
                     {
                         options.push(Choice::Cast(*id));
@@ -519,7 +515,7 @@ impl GameState {
                     };
                     let mv = def.mana_cost.mana_value();
                     if pe.allows_face(None)
-                        && (sorcery_timing || def.is_instant() || self.has_flash(p, def, pe.card))
+                        && self.timing_ok(p, def, pe.card, sorcery_timing)
                         && (alt != AltCast::PayLife
                             || self.payable_cost_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX))
                         && self.exile_castable(p, pe.card, alt)
@@ -545,9 +541,7 @@ impl GameState {
                                 card: pe.card,
                                 face: u8::try_from(i).unwrap_or(0),
                             };
-                            if (sorcery_timing
-                                || face.is_instant()
-                                || self.has_flash(p, face, pe.card))
+                            if self.timing_ok(p, face, pe.card, sorcery_timing)
                                 && self.exile_castable_as(p, pe.card, AltCast::Free, *f)
                                 && !options.contains(&choice)
                             {
@@ -665,17 +659,11 @@ impl GameState {
                     let ok = counters_ok
                         && if more.free {
                             // "... without paying its mana cost" (CR 118.9).
-                            (sorcery_timing
-                                || flash
-                                || def.is_instant()
-                                || self.has_flash(p, def, card))
+                            self.timing_ok(p, def, card, sorcery_timing || flash)
                                 && self.exile_castable(p, card, AltCast::Free)
                         } else if more.life {
                             let mv = def.mana_cost.mana_value();
-                            (sorcery_timing
-                                || flash
-                                || def.is_instant()
-                                || self.has_flash(p, def, card))
+                            self.timing_ok(p, def, card, sorcery_timing || flash)
                                 && self.payable_cost_life(p)
                                     >= i32::try_from(mv).unwrap_or(i32::MAX)
                                 && self.exile_castable(p, card, AltCast::PayLife)
@@ -838,10 +826,7 @@ impl GameState {
         if free_from_hand
             && let Some(&top) = ps.library.last()
             && !self.pool.get(self.objects[top].def).is_land()
-            && (sorcery_timing || {
-                let def = self.pool.get(self.objects[top].def);
-                def.is_instant() || self.has_flash(p, def, top)
-            })
+            && self.timing_ok(p, self.pool.get(self.objects[top].def), top, sorcery_timing)
             && self.free_cast_permission(p, top).is_some()
             && self.exile_castable(p, top, AltCast::Free)
         {
@@ -1076,8 +1061,7 @@ impl GameState {
                 {
                     continue;
                 }
-                let instant_speed = def.is_instant() || self.has_flash(p, def, *id);
-                if !(instant_speed || sorcery_timing) {
+                if !self.timing_ok(p, def, *id, sorcery_timing) {
                     continue;
                 }
                 // The flashback cost, the card's additional costs, and its
@@ -8614,9 +8598,7 @@ impl GameState {
         let max_x = match self.pool.get(self.objects[spell].def).flash_if {
             Some(c)
                 if ability.is_none()
-                    && !(caster == self.active_player
-                        && self.step.is_main()
-                        && self.stack.len() <= 1)
+                    && !self.sorcery_time(caster, Some(spell))
                     && !self.flash_besides_own(caster, spell) =>
             {
                 match self.pool.condition(c) {

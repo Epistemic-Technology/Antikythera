@@ -547,8 +547,7 @@ impl GameState {
         let card = way.card;
         let from = self.objects[card].zone;
         // CR 307.1: whether a sorcery could have been cast now.
-        let sorcery_timing =
-            player == self.active_player && self.step.is_main() && self.stack.is_empty();
+        let sorcery_timing = self.sorcery_time(player, None);
         // A copy of a card cast from exile (cipher, CR 702.99a) is a copy
         // on the stack too (CR 707.12).
         let copy = self.objects[card].cast.copy();

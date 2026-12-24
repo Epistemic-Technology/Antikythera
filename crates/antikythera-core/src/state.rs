@@ -4550,6 +4550,15 @@ impl GameState {
             })
     }
 
+    /// CR 307.1: whether `p` could cast a sorcery now: a main phase of
+    /// their own turn, the stack empty (`on_stack`: or holding nothing but
+    /// that spell, for a question asked while it is being cast).
+    pub fn sorcery_time(&self, p: PlayerId, on_stack: Option<ObjId>) -> bool {
+        p == self.active_player
+            && self.step.is_main()
+            && self.stack.iter().all(|s| Some(*s) == on_stack)
+    }
+
     /// Whether `p` may play another land now (CR 305.2): one a turn, plus
     /// additional plays from effects and static abilities.
     pub fn may_play_another_land(&self, p: PlayerId) -> bool {
@@ -8996,11 +9005,7 @@ impl GameState {
                 .any(|p| count(filter, p) == 0),
             C::Or(a, b) => self.condition_now(a, you, source) || self.condition_now(b, you, source),
             C::Not(a) => !self.condition_now(a, you, source),
-            C::SorceryTiming => {
-                you == self.active_player
-                    && self.step.is_main()
-                    && self.stack.iter().all(|s| *s == source)
-            }
+            C::SorceryTiming => self.sorcery_time(you, Some(source)),
             // "Exile Emergency Powers. Addendum — If you cast this spell
             // during your main phase, ...": the spell as it last existed,
             // once the resolution has moved it.
