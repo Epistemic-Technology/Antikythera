@@ -729,11 +729,9 @@ but keeps names where the engine interns ids and keeps the author's
 sentence structure. `compile.rs` turns it into `CardDef`s in a
 `CardPool` (tokens and emblems first, so `create "Goblin"` resolves);
 `render.rs` prints Oracle text; `format.rs` prints canonical DSL text
-(`parse(format(x)) == x`, tested over the corpus); `decompile.rs` goes
-from a `CardDef` back to the tree, which is how the M2 pool was ported
-(it round-tripped 138 of 138 definitions on the first run) and is a
-standing check that the language can express everything the engine
-holds. `build.rs` embeds `cards/` so `antikythera_dsl::builtin_pool()` needs no
+(`parse(format(x)) == x`, tested over the corpus). (`decompile.rs`, from a
+`CardDef` back to the tree, ported the M2 pool; it was unused after that and
+was removed on 2026-12-23.) `build.rs` embeds `cards/` so `antikythera_dsl::builtin_pool()` needs no
 files at run time; a pool builds in about 1 ms (release). Keywords stay keywords
 (the engine implements CR 702 directly); multi-face cards are not yet
 in the grammar (M5).

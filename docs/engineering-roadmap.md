@@ -33,7 +33,7 @@ Every later phase relies on CI to catch regressions. The `ci` workflow last pass
 
 - [ ] Publish `docs/architecture/overview.md` describing the current engine and card compiler.
 - [ ] Write `docs/development/adding-a-mechanic.md` around one existing counter effect. Link its parser, AST, formatter, Oracle renderer, compiler, runtime definition, handler, and scenario.
-- [ ] Record the manual edits, flags, nested-effect checks, decompiler support, and what each test proves. Use this as the Phase 3 baseline.
+- [ ] Record the manual edits, flags, nested-effect checks, and what each test proves. Use this as the Phase 3 baseline.
 - [ ] Confirm a focused scenario captures the current behavior before moving the handler. Add coverage if needed.
 - [ ] Extract the handler from `apply_effect_now` into `resolution/effects/counters.rs`, leaving dispatch in place. Rerun the scenario and update the walkthrough links.
 
@@ -100,7 +100,7 @@ Keep DSL and runtime types distinct. Preserve exhaustive matches, public import 
 Update the walkthrough and architecture pages in the same change that moves a responsibility or removes a manual step.
 
 - [ ] Define a shared resolution context based on what the extracted handlers need.
-- [ ] Specify the supported subset of `decompile.rs` and test it explicitly.
+- [x] Remove `decompile.rs`. Nothing used it (this replaces specifying and testing its supported subset).
 - [ ] Centralize nested-effect traversal and test that nested effects are visited.
 - [ ] Unify casting proposal validation so action enumeration and execution agree on legality.
 - [ ] Generate repetitive DSL transformations for the Phase 1 counter family from one definition.
