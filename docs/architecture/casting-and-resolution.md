@@ -125,8 +125,8 @@ An Aura spell with an illegal target doesn't resolve, unless it was cast with be
 | [`effects/optional.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/optional.rs) | "You may", "unless", and payments made while resolving |
 | [`effects/choices.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/choices.rs) | Choices and votes |
 | [`effects/random.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/random.rs) | Coin flips, die rolls, clashes |
-
-The other families are still handled in the match itself; they are being moved out one at a time.
+| [`effects/faces.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/faces.rs) | Transforming, flipping, melding, face-down permanents |
+| [`effects/keyword_actions.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/keyword_actions.rs) | Other keyword actions and designations |
 
 - **Short arms stay.** An arm of three lines or fewer has nothing to move but a call.
 - **Order is in the match.** Where an effect has several arms, the first that matches runs, and each handler's comment says which case it takes.

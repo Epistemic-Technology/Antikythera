@@ -5,7 +5,7 @@ use smallvec::SmallVec;
 mod grants;
 mod resolution;
 mod ways;
-use resolution::effects::on_battlefield;
+
 use ways::CostBasis;
 
 use crate::card::{
@@ -25557,37 +25557,8 @@ impl GameState {
             Effect::Meld { partner, into } => {
                 self.meld(ctx.source, ctx.controller, partner, into);
             }
-            Effect::Flip { what } => {
-                for t in self.recipients(ctx, *what) {
-                    if let Target::Object(id) = t {
-                        self.flip_now(id);
-                    }
-                }
-            }
-            Effect::Transform { what } => {
-                // CR 701.27f: an ability of a permanent transforms it only
-                // if it hasn't transformed since the ability was put on
-                // the stack, or, a delayed one, since it was created
-                // (three "transform Archangel Avacyn" at one upkeep).
-                let face_then = self
-                    .stack
-                    .last()
-                    .and_then(|s| self.objects.get(*s))
-                    .and_then(|o| o.ability)
-                    .filter(|a| a.source == ctx.source)
-                    .map(|a| a.def);
-                for t in self.recipients(ctx, *what) {
-                    if let Target::Object(id) = t {
-                        if id == ctx.source
-                            && face_then
-                                .is_some_and(|d| self.objects.get(id).is_some_and(|o| o.def != d))
-                        {
-                            continue;
-                        }
-                        self.transform_by_effect(id);
-                    }
-                }
-            }
+            Effect::Flip { what } => self.flip_effect(ctx, *what),
+            Effect::Transform { what } => self.transform_effect(ctx, *what),
             Effect::AddMana(mana) => self.add_mana_effect(ctx, mana),
             Effect::AddManaOneOf(mana) => self.add_mana_one_of_effect(ctx, mana),
             Effect::AddManaTimes { mana, count } => self.add_mana_times_effect(ctx, *mana, *count),
@@ -25954,39 +25925,7 @@ impl GameState {
                 tapped,
                 attached,
             } => self.create_token_effect(ctx, *token, *count, *who, *tapped, *attached),
-            Effect::Attach { what, to } => {
-                let Some(host) = self
-                    .recipients(ctx, *to)
-                    .into_iter()
-                    .find_map(|t| on_battlefield(self, t))
-                else {
-                    return;
-                };
-                let objs: SmallVec<[ObjId; 2]> = if *what == Recipient::Source {
-                    self.current_object(ctx.source)
-                        .filter(|s| self.objects[*s].zone == Zone::Battlefield)
-                        .into_iter()
-                        .collect()
-                } else {
-                    self.recipients(ctx, *what)
-                        .into_iter()
-                        .filter_map(|t| on_battlefield(self, t))
-                        .collect()
-                };
-                for obj in objs {
-                    let before = self.objects[obj].attached_to;
-                    self.attach(obj, host);
-                    // "When one or more Equipment become attached to that
-                    // creature this way" (Thorin, Mountain-king): one
-                    // already attached to it doesn't become attached.
-                    if before != Some(host)
-                        && self.objects[obj].attached_to == Some(host)
-                        && let Some(log) = self.this_way.as_mut()
-                    {
-                        log.attached.push((obj, host));
-                    }
-                }
-            }
+            Effect::Attach { what, to } => self.attach_effect(ctx, *what, *to),
             Effect::ReattachSameController {
                 what,
                 auras_on,
@@ -25995,17 +25934,7 @@ impl GameState {
             } => {
                 self.reattach_same_controller(ctx, *what, *auras_on, *any_creature, *any_permanent);
             }
-            Effect::Unattach { what } => {
-                for t in self.recipients(ctx, *what) {
-                    let Some(id) = on_battlefield(self, t) else {
-                        continue;
-                    };
-                    if let Some(from) = self.objects[id].attached_to.take() {
-                        self.cbump();
-                        self.emit(Event::Unattached { obj: id, from });
-                    }
-                }
-            }
+            Effect::Unattach { what } => self.unattach_effect(ctx, *what),
             Effect::Animate { .. } => self.animate_effect(ctx, effect),
             Effect::Assimilated { to, borg } => self.assimilated_effect(ctx, *to, *borg),
             Effect::BecomeColor {
@@ -26181,20 +26110,8 @@ impl GameState {
             Effect::AddPoison { count, who } => self.add_poison_effect(ctx, *count, *who),
             Effect::Proliferate { times } => self.proliferate_effect(ctx, *times),
             Effect::BecomeStage(stage) => self.become_stage(ctx.source, *stage),
-            Effect::BecomeMonarch { who } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        self.become_monarch(p);
-                    }
-                }
-            }
-            Effect::TakeInitiative { who } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        self.take_initiative(p);
-                    }
-                }
-            }
+            Effect::BecomeMonarch { who } => self.become_monarch_effect(ctx, *who),
+            Effect::TakeInitiative { who } => self.take_initiative_effect(ctx, *who),
             Effect::Venture { undercity } => self.venture(ctx.controller, *undercity),
             Effect::RingTempts => self.ring_tempts(ctx.controller),
             Effect::IncreaseSpeed => self.increase_speed(ctx.controller),
@@ -26231,196 +26148,19 @@ impl GameState {
                 let less = &mut self.turn_log.face_down_less[i];
                 *less = less.saturating_add(u8::try_from(*n).unwrap_or(u8::MAX));
             }
-            Effect::TurnFaceUp { what } => {
-                ctx.did = true;
-                for t in self.recipients(ctx, *what) {
-                    // "Turn the exiled card face up." (Clone Shell, CR
-                    // 406.3): a face-down card in exile becomes an
-                    // ordinary face-up one, the same object.
-                    if let Target::Object(id) = t
-                        && self
-                            .objects
-                            .get(id)
-                            .is_some_and(crate::state::GameObject::exiled_face_down)
-                    {
-                        let o = &mut self.objects[id];
-                        o.marks &= !crate::state::OBJ_FACE_DOWN_EXILE;
-                        o.revealed = u8::MAX;
-                        // "If it's a creature card, put it onto the
-                        // battlefield": the resolution's card.
-                        ctx.created = Some(id);
-                        self.cbump();
-                        continue;
-                    }
-                    let Some(id) = on_battlefield(self, t) else {
-                        continue;
-                    };
-                    let o = &self.objects[id];
-                    if !self.pool.is_face_down(o.def) {
-                        continue;
-                    }
-                    // "Turn this creature face up. If you can't, ..."
-                    // (Etrata, Deadly Fugitive): it stays face down.
-                    if self.face_up_banned(id) {
-                        ctx.did = false;
-                        continue;
-                    }
-                    if self.pool.get(o.card).is_permanent_card() {
-                        self.turn_face_up(id, false);
-                        self.log_event(crate::card::TurnEvent::TurnedFaceUp, ctx.controller, 1);
-                    } else {
-                        // CR 701.40g: revealed, it stays face down.
-                        self.objects[id].revealed = u8::MAX;
-                        ctx.did = false;
-                    }
-                }
-            }
-            Effect::TurnFaceDown { what } => {
-                for t in self.recipients(ctx, *what) {
-                    let Some(id) = on_battlefield(self, t) else {
-                        continue;
-                    };
-                    let o = &self.objects[id];
-                    // CR 708.2b, 712.16: nothing happens (a double-faced
-                    // or melded permanent can't be turned face down).
-                    if self.pool.is_face_down(o.def)
-                        || matches!(
-                            self.pool.get(o.card).layout,
-                            Layout::Transform | Layout::ModalDfc
-                        )
-                        || self.melded.iter().any(|(m, _)| *m == id)
-                        // CR 730.2j: nor a merged permanent with a
-                        // double-faced card among its components.
-                        || self.merged.iter().any(|m| {
-                            m.perm == id
-                                && m.cards.iter().any(|c| {
-                                    self.objects.get(*c).is_some_and(|o| {
-                                        matches!(
-                                            self.pool.get(o.card).layout,
-                                            Layout::Transform | Layout::ModalDfc
-                                        )
-                                    })
-                                })
-                        })
-                    {
-                        continue;
-                    }
-                    self.turn_face_down(id);
-                }
-            }
+            Effect::TurnFaceUp { what } => self.turn_face_up_effect(ctx, *what),
+            Effect::TurnFaceDown { what } => self.turn_face_down_effect(ctx, *what),
             Effect::FlickerWith { also } => self.flicker_with_effect(ctx, also),
             Effect::ReturnFaceDownTurnUp { what } => {
-                for t in self.recipients(ctx, *what) {
-                    let Target::Object(id) = t else {
-                        continue;
-                    };
-                    let id = if self.objects.contains_key(id) {
-                        id
-                    } else {
-                        match self.current_object(id) {
-                            Some(c) => c,
-                            None => continue,
-                        }
-                    };
-                    let Some(o) = self.objects.get(id) else {
-                        continue;
-                    };
-                    if o.zone != Zone::Graveyard
-                        || o.kind != ObjKind::Card
-                        || !self.pool.get(o.card).is_permanent_card()
-                    {
-                        continue;
-                    }
-                    let owner = o.owner;
-                    self.objects[id].def = self.pool.face_down(false);
-                    let new = self.put_onto_battlefield(id, owner);
-                    ctx.created = Some(new);
-                    if self.objects.get(new).is_some_and(|o| {
-                        o.zone == Zone::Battlefield && self.pool.is_face_down(o.def)
-                    }) && !self.face_up_banned(new)
-                    {
-                        self.turn_face_up(new, false);
-                        self.log_event(crate::card::TurnEvent::TurnedFaceUp, ctx.controller, 1);
-                    }
-                }
+                self.return_face_down_turn_up_effect(ctx, *what);
             }
             Effect::ReturnFaceDown {
                 what,
                 yours,
                 either,
-            } => {
-                for t in self.recipients(ctx, *what) {
-                    let Target::Object(id) = t else {
-                        continue;
-                    };
-                    let id = if self.objects.contains_key(id) {
-                        id
-                    } else {
-                        match self.current_object(id) {
-                            Some(c) => c,
-                            None => continue,
-                        }
-                    };
-                    let Some(o) = self.objects.get(id) else {
-                        continue;
-                    };
-                    if !matches!(o.zone, Zone::Graveyard | Zone::Exile) || o.kind != ObjKind::Card {
-                        continue;
-                    }
-                    let who = if *yours { ctx.controller } else { o.owner };
-                    let card = o.card;
-                    // "face up or face down": face up is the first option.
-                    if *either
-                        && self.choose_mid(
-                            ctx.controller,
-                            DecisionKind::ChooseOption { def: card },
-                            vec![Choice::Mode(0), Choice::Mode(1)],
-                        ) == 0
-                    {
-                        ctx.created = Some(self.put_onto_battlefield(id, who));
-                        continue;
-                    }
-                    self.objects[id].def = self.pool.face_down(false);
-                    self.objects[id].marks &= !crate::state::OBJ_FACE_DOWN_EXILE;
-                    ctx.created = Some(self.put_onto_battlefield(id, who));
-                }
-            }
-            Effect::RevealFaceDown { what } => {
-                for t in self.recipients(ctx, *what) {
-                    let Some(id) = on_battlefield(self, t) else {
-                        continue;
-                    };
-                    let (def, card) = (self.objects[id].def, self.objects[id].card);
-                    if !self.pool.is_face_down(def) {
-                        continue;
-                    }
-                    self.objects[id].revealed = u8::MAX;
-                    if !self.pool.get(card).is_creature() || self.face_up_banned(id) {
-                        continue;
-                    }
-                    let p = ctx.controller;
-                    // The question names the ability's source.
-                    let def = self.objects.get(ctx.source).map_or(card, |o| o.def);
-                    if self.choose_mid(
-                        p,
-                        DecisionKind::YouMay { def },
-                        vec![Choice::Accept, Choice::Decline],
-                    ) == 0
-                    {
-                        self.turn_face_up(id, false);
-                        self.log_event(crate::card::TurnEvent::TurnedFaceUp, p, 1);
-                    }
-                }
-            }
-            Effect::LookAtFaceDown { what } => {
-                for t in self.recipients(ctx, *what) {
-                    if let Some(id) = on_battlefield(self, t)
-                        && self.pool.is_face_down(self.objects[id].def)
-                    {
-                        self.objects[id].revealed |= 1 << ctx.controller.index().min(7);
-                    }
-                }
-            }
+            } => self.return_face_down_effect(ctx, *what, *yours, *either),
+            Effect::RevealFaceDown { what } => self.reveal_face_down_effect(ctx, *what),
+            Effect::LookAtFaceDown { what } => self.look_at_face_down_effect(ctx, *what),
             Effect::LookAtPlayer { who } => self.look_at_player_effect(ctx, *who),
             Effect::Goad { what } => self.goad_effect(ctx, *what),
             Effect::AttackDemand { who, aim, span } => {
@@ -26443,27 +26183,7 @@ impl GameState {
                 other,
             } => self.add_counter_by_type_effect(ctx, *to, *creature, *other),
             Effect::NoPhaseIn => self.no_phase_in_effect(ctx),
-            Effect::Explore { what, times } => {
-                let times = self.eval_num(*times, ctx);
-                for _ in 0..times {
-                    for t in self.recipients(ctx, *what) {
-                        if let Target::Object(id) = t {
-                            let nothing = self
-                                .objects
-                                .get(id)
-                                .is_some_and(|o| self.player(o.controller).library.is_empty());
-                            let land = self.explore(ctx, id);
-                            // CR 701.44c: it explored, whatever was revealed
-                            // and even if it has left the battlefield.
-                            self.emit(Event::Explored {
-                                obj: id,
-                                land,
-                                nothing,
-                            });
-                        }
-                    }
-                }
-            }
+            Effect::Explore { what, times } => self.explore_effect(ctx, *what, *times),
             Effect::Endure { what, count, token } => self.endure_effect(ctx, *what, *count, *token),
             Effect::Amass { count, token } => self.amass_effect(ctx, *count, *token),
             Effect::EmpowerJace { count, token } => self.empower_jace_effect(ctx, *count, *token),
@@ -26522,26 +26242,13 @@ impl GameState {
             Effect::CumulativeUpkeep(cost) => self.cumulative_upkeep_effect(ctx, cost),
             Effect::CumulativeUpkeepCost(cost) => self.cumulative_upkeep_cost_effect(ctx, cost),
             Effect::CumulativeUpkeepDo(effects) => self.cumulative_upkeep_do_effect(ctx, effects),
-            Effect::Adapt(n) => {
-                if let Some(id) = self.current_object(ctx.source)
-                    && self.objects[id].zone == Zone::Battlefield
-                    && self.objects[id].counters(CounterKind::PlusOnePlusOne) == 0
-                {
-                    self.add_counters(id, CounterKind::PlusOnePlusOne, *n);
-                }
-            }
+            Effect::Adapt(n) => self.adapt_effect(ctx, *n),
             Effect::Bolster(n) => {
                 let n = self.eval_num(*n, ctx);
                 self.bolster(ctx, n);
             }
             Effect::Populate => self.populate(ctx),
-            Effect::Harness => {
-                if let Some(o) = self.objects.get_mut(ctx.source)
-                    && o.zone == Zone::Battlefield
-                {
-                    o.marks |= crate::state::OBJ_HARNESSED;
-                }
-            }
+            Effect::Harness => self.harness_effect(ctx),
             Effect::ExchangeControl { a, b } => self.exchange_control_effect(ctx, *a, *b),
             Effect::TokenPtX(n) => {
                 self.token_pt = Some(i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX));
@@ -26597,39 +26304,9 @@ impl GameState {
             } => self.incubate_effect(ctx, *count, *token, *times),
             Effect::Fabricate { count, token } => self.fabricate(ctx, *count, *token),
             Effect::EntersWith { kind, count } => self.enters_with_effect(ctx, *kind, *count),
-            Effect::BecomeRenowned => {
-                // CR 702.112b: only a permanent; one that has left the
-                // battlefield doesn't become renowned.
-                if let Some(o) = self.objects.get_mut(ctx.source)
-                    && o.zone == Zone::Battlefield
-                {
-                    o.marks |= crate::state::OBJ_RENOWNED;
-                    // "Whenever a creature you control becomes renowned".
-                    let player = o.controller;
-                    // "As long as this creature is renowned" (Goblin Glory
-                    // Chaser).
-                    self.cbump();
-                    self.emit(Event::Acted {
-                        player,
-                        obj: Some(ctx.source),
-                        action: crate::card::KeywordAction::Renowned,
-                        n: 1,
-                    });
-                }
-            }
+            Effect::BecomeRenowned => self.become_renowned_effect(ctx),
             Effect::Exert => self.exert_effect(ctx),
-            Effect::BecomePrepared { what, on } => {
-                for t in self.recipients(ctx, *what) {
-                    if let Target::Object(id) = t {
-                        if *on {
-                            self.become_prepared(id);
-                        } else if let Some(id) = on_battlefield(self, t) {
-                            // "It becomes unprepared" (CR 722.3a).
-                            self.objects[id].marks &= !crate::state::OBJ_PREPARED;
-                        }
-                    }
-                }
-            }
+            Effect::BecomePrepared { what, on } => self.become_prepared_effect(ctx, *what, *on),
             Effect::BecomePlotted { what } => self.become_plotted_effect(ctx, *what),
             Effect::Door { what, own, lock } => self.door_effect(ctx, *what, *own, *lock),
             Effect::ExileWithCounter {
@@ -26638,47 +26315,8 @@ impl GameState {
                 on_resolve,
             } => self.exile_with_counter_effect(ctx, *what, *kind, *on_resolve),
             Effect::PlotOnResolve { what } => self.plot_on_resolve_effect(ctx, *what),
-            Effect::Suspect { what, on } => {
-                for t in self.recipients(ctx, *what) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        // CR 701.60b: a permanent already suspected can't
-                        // become suspected again; nothing changes.
-                        // "can't become suspected" (Airtight Alibi).
-                        if *on
-                            && self
-                                .characteristics(id)
-                                .is_some_and(|c| c.has(Keyword::CantBeSuspected))
-                        {
-                            continue;
-                        }
-                        if *on {
-                            self.objects[id].marks |= crate::state::OBJ_SUSPECTED;
-                        } else {
-                            self.objects[id].marks &= !crate::state::OBJ_SUSPECTED;
-                        }
-                    }
-                }
-                self.cbump();
-            }
-            Effect::BlightBy { who, n } => {
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else { continue };
-                    let options: Vec<Choice> = self
-                        .creatures_of(p)
-                        .map(|id| Choice::Target(Target::Object(id)))
-                        .collect();
-                    if options.is_empty() {
-                        continue;
-                    }
-                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
-                    if let Choice::Target(Target::Object(id)) = options[k] {
-                        // CR 701.68a: the blighting player puts them.
-                        let was = self.effect_controller.replace(p);
-                        self.add_counters(id, CounterKind::MinusOneMinusOne, *n);
-                        self.effect_controller = was;
-                    }
-                }
-            }
+            Effect::Suspect { what, on } => self.suspect_effect(ctx, *what, *on),
+            Effect::BlightBy { who, n } => self.blight_by_effect(ctx, *who, *n),
             Effect::DoublePt {
                 to,
                 toughness,
@@ -26726,187 +26364,15 @@ impl GameState {
             Effect::GraveyardToBattlefield { .. } => {
                 self.graveyard_to_battlefield_effect(ctx, effect);
             }
-            Effect::CloakTop { of } => {
-                // CR 701.58a: face down as a 2/2 creature with ward {2}.
-                for t in self.recipients(ctx, *of) {
-                    let Target::Player(p) = t else { continue };
-                    let Some(&top) = self.player(p).library.last() else {
-                        continue;
-                    };
-                    ctx.created = Some(self.cloak_card(top, ctx.controller));
-                }
-            }
+            Effect::CloakTop { of } => self.cloak_top_effect(ctx, *of),
             Effect::Cloak { from } => self.cloak(ctx, *from),
             Effect::ExilePile { .. } => self.exile_pile_effect(ctx, effect),
-            Effect::Airbend { what } => {
-                // CR 701.65a: exile the permanents and/or spells; each card
-                // exiled this way may be cast by its owner for {2} rather
-                // than its mana cost for as long as it remains exiled. A
-                // token or a copy of a spell ceases to exist (CR 111.7,
-                // 707.10a).
-                let mut bent = false;
-                for t in self.recipients(ctx, *what) {
-                    let Target::Object(id) = t else { continue };
-                    let Some(o) = self.objects.get(id) else {
-                        continue;
-                    };
-                    if !matches!(o.zone, Zone::Battlefield | Zone::Stack) {
-                        continue;
-                    }
-                    let card = o.kind == crate::state::ObjKind::Card
-                        && !(o.zone == Zone::Stack && o.cast.copy());
-                    let new = self.move_object(id, Zone::Exile, true);
-                    ctx.created = Some(new);
-                    bent = true;
-                    if card
-                        && let Some(n) = self.objects.get_mut(new)
-                        && n.zone == Zone::Exile
-                    {
-                        n.alt = AltCast::Airbent;
-                        let owner = n.owner;
-                        self.player_mut(owner).adventures_in_exile += 1;
-                    }
-                }
-                // CR 701.65b: one or more objects exiled to airbend.
-                if bent {
-                    self.note_bend(ctx.controller, crate::card::KeywordAction::Airbend);
-                }
-            }
+            Effect::Airbend { what } => self.airbend_effect(ctx, *what),
             Effect::Recruit { token } => self.recruit_effect(ctx, *token),
-            Effect::Earthbend { count, to } => {
-                // CR 701.66a: the land becomes a 0/0 creature with haste
-                // in addition to its other types, gets N +1/+1 counters,
-                // and returns tapped when it dies or is put into exile.
-                let effects = [
-                    Effect::Animate {
-                        to: *to,
-                        types: crate::card::TypeSet::of([crate::card::CardType::Creature]),
-                        subtypes: crate::card::SubtypeSet::default(),
-                        pt: Some((0, 0)),
-                        colors: None,
-                        keywords: crate::card::KeywordSet::NONE.with(Keyword::Haste),
-                        indefinite: true,
-                        loses_abilities: false,
-                        in_addition: true,
-                        supertype: None,
-                        name: None,
-                        size: None,
-                        set_types: false,
-                    },
-                    Effect::AddCounters {
-                        kind: CounterKind::PlusOnePlusOne,
-                        count: *count,
-                        to: *to,
-                    },
-                    Effect::Delayed {
-                        ability: self.pool.builtin(crate::card::Builtin::EarthbendReturn),
-                        about: *to,
-                        this_turn: false,
-                        watch_source: false,
-                    },
-                ];
-                for e in &effects {
-                    self.apply_effect(ctx, e);
-                }
-                // CR 701.66b: the delayed trigger was created, for a land
-                // still there to be its subject.
-                if self
-                    .recipients(ctx, *to)
-                    .iter()
-                    .any(|t| matches!(t, Target::Object(id) if self.objects.get(*id).is_some_and(|o| o.zone == Zone::Battlefield)))
-                {
-                    self.note_bend(ctx.controller, crate::card::KeywordAction::Earthbend);
-                }
-            }
-            Effect::Monstrosity(n) => {
-                // CR 701.37a: only a permanent that isn't monstrous; one
-                // that has left the battlefield does nothing.
-                let n = self.eval_num(*n, ctx);
-                if let Some(id) = self.current_object(ctx.source)
-                    && self.objects[id].zone == Zone::Battlefield
-                    && !self.objects[id].monstrous()
-                {
-                    self.add_counters(id, CounterKind::PlusOnePlusOne, n);
-                    self.objects[id].marks |= crate::state::OBJ_MONSTROUS;
-                    // "As long as this creature is monstrous" (CR 701.37b).
-                    self.cbump();
-                    // "When this creature becomes monstrous" (CR 701.37b);
-                    // its N is the trigger's amount ("X", CR 701.37c).
-                    let player = self.objects[id].controller;
-                    self.emit(Event::Acted {
-                        player,
-                        obj: Some(id),
-                        action: crate::card::KeywordAction::Monstrous,
-                        n,
-                    });
-                }
-            }
-            Effect::ConniveN { what, n } => {
-                let n = self.eval_num(*n, ctx);
-                for t in self.recipients(ctx, *what) {
-                    let Target::Object(id) = t else { continue };
-                    self.before_connive_or_explore(id, false);
-                    let Some(p) = self.objects.get(id).map(|o| o.controller) else {
-                        continue;
-                    };
-                    // CR 701.50e: draw X, then discard X; a counter for
-                    // each nonland card discarded this way.
-                    self.draw_n(p, n);
-                    let mut nonland = 0;
-                    for _ in 0..n {
-                        let options: Vec<Choice> = self
-                            .player(p)
-                            .hand
-                            .iter()
-                            .map(|c| Choice::Discard {
-                                card: *c,
-                                def: self.objects[*c].def,
-                            })
-                            .collect();
-                        if options.is_empty() {
-                            break;
-                        }
-                        let k = self.choose_mid(p, DecisionKind::Discard, options.clone());
-                        if let Choice::Discard { card, def } = options[k] {
-                            nonland += u32::from(!self.pool.get(def).is_land());
-                            self.discard_card(p, card);
-                        }
-                    }
-                    if nonland > 0 && self.objects.contains_key(id) {
-                        self.add_counters(id, CounterKind::PlusOnePlusOne, nonland);
-                    }
-                }
-            }
-            Effect::Connive { what } => {
-                for t in self.recipients(ctx, *what) {
-                    let Target::Object(id) = t else { continue };
-                    self.before_connive_or_explore(id, false);
-                    let Some(p) = self.objects.get(id).map(|o| o.controller) else {
-                        continue;
-                    };
-                    self.draw_n(p, 1);
-                    let options: Vec<Choice> = self
-                        .player(p)
-                        .hand
-                        .iter()
-                        .map(|c| Choice::Discard {
-                            card: *c,
-                            def: self.objects[*c].def,
-                        })
-                        .collect();
-                    if options.is_empty() {
-                        continue;
-                    }
-                    let k = self.choose_mid(p, DecisionKind::Discard, options.clone());
-                    if let Choice::Discard { card, def } = options[k] {
-                        let nonland = !self.pool.get(def).is_land();
-                        self.discard_card(p, card);
-                        if nonland && self.objects.contains_key(id) {
-                            self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
-                        }
-                    }
-                }
-            }
+            Effect::Earthbend { count, to } => self.earthbend_effect(ctx, *count, *to),
+            Effect::Monstrosity(n) => self.monstrosity_effect(ctx, *n),
+            Effect::ConniveN { what, n } => self.connive_n_effect(ctx, *what, *n),
+            Effect::Connive { what } => self.connive_effect(ctx, *what),
             Effect::Dig { .. } => self.dig_effect(ctx, effect),
             Effect::DigSplit {
                 count,
@@ -26928,219 +26394,38 @@ impl GameState {
             }
             Effect::ChooseLinked(f) => self.choose_linked_effect(ctx, f),
             Effect::PlayOneExiledWith => self.play_one_exiled_with_effect(ctx),
-            Effect::Manifest => {
-                let p = ctx.controller;
-                if let Some(top) = self.player(p).library.last().copied() {
-                    // Face down before it moves, so nothing sees the card's
-                    // own characteristics enter (CR 701.34a).
-                    self.objects[top].def = self.pool.face_down(false);
-                    let new = self.put_onto_battlefield(top, p);
-                    ctx.created = Some(new);
-                }
-            }
+            Effect::Manifest => self.manifest_effect(ctx),
             Effect::ManifestTop(n) => {
                 for _ in 0..*n {
                     self.apply_effect(ctx, &Effect::Manifest);
                 }
             }
-            Effect::Blight(n) => {
-                // CR 701.68: a creature of the controller's choice.
-                let p = ctx.controller;
-                let options: Vec<Choice> = self
-                    .creatures_of(p)
-                    .map(|id| Choice::Target(Target::Object(id)))
-                    .collect();
-                if options.is_empty() {
-                    ctx.did = false;
-                } else {
-                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
-                    if let Choice::Target(Target::Object(id)) = options[k] {
-                        self.add_counters(id, CounterKind::MinusOneMinusOne, *n);
-                        // "the blighted creature" (Grub, Notorious Auntie).
-                        ctx.created = Some(id);
-                    }
-                }
-            }
-            // "you may collect evidence X. When you do, ...": X chosen as
-            // it happens, up to the total mana value in the graveyard (CR
-            // 107.3, 701.59a); the reflexive ability's X is it.
+            Effect::Blight(n) => self.blight_effect(ctx, *n),
             Effect::CollectEvidence(crate::card::COLLECT_EVIDENCE_X) => {
-                let p = ctx.controller;
-                let total: u32 = self
-                    .evidence_cards(p, ctx.source)
-                    .iter()
-                    .map(|(_, mv)| *mv)
-                    .sum();
-                let max = total.min(99);
-                let pick = self.choose_mid(
-                    p,
-                    DecisionKind::ChooseX { spell: ctx.source },
-                    (0..=max).rev().map(Choice::X).collect(),
-                );
-                let x = max.saturating_sub(u32::try_from(pick).unwrap_or(0));
-                ctx.x = x;
-                ctx.did = self.collect_evidence(p, x, ctx.source);
+                self.collect_evidence_x_effect(ctx);
             }
             Effect::CollectEvidence(n) => {
                 ctx.did = self.collect_evidence(ctx.controller, *n, ctx.source);
             }
-            Effect::BecomeAura => {
-                if let Some(o) = self.objects.get(ctx.source)
-                    && o.zone == Zone::Battlefield
-                    && let Some(face) = self.pool.get(o.card).aura_face
-                {
-                    let (flags, legend) = (self.flags_of(o), self.legend_of(o));
-                    self.count_sources(flags, legend, false);
-                    self.objects[ctx.source].def = face;
-                    let o = &self.objects[ctx.source];
-                    let (flags, legend) = (self.flags_of(o), self.legend_of(o));
-                    self.count_sources(flags, legend, true);
-                    self.cbump();
-                }
-            }
-            Effect::Forage => {
-                let def = self
-                    .objects
-                    .get(ctx.source)
-                    .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
-                    .map(|o| o.def);
-                ctx.did = self.forage(ctx.controller, ctx.source, def);
-            }
+            Effect::BecomeAura => self.become_aura_effect(ctx),
+            Effect::Forage => self.forage_effect(ctx),
             Effect::ReturnTransformed => self.return_transformed_effect(ctx),
             Effect::ManifestDread => {
                 if let Some(new) = self.manifest_dread(ctx.controller) {
                     ctx.created = Some(new);
                 }
             }
-            Effect::ManifestOneOfTopTwo => {
-                let p = ctx.controller;
-                let top: Vec<ObjId> = self
-                    .player(p)
-                    .library
-                    .iter()
-                    .rev()
-                    .take(2)
-                    .copied()
-                    .collect();
-                // "Look at the top two cards": the controller knows them.
-                let bits = 1u8 << p.index().min(7);
-                for id in &top {
-                    self.objects[*id].revealed |= bits;
-                }
-                if let Some(&first) = top.first() {
-                    let pick = if top.len() > 1 {
-                        let options: Vec<Choice> = top
-                            .iter()
-                            .map(|id| Choice::Target(Target::Object(*id)))
-                            .collect();
-                        top[self.choose_mid(p, DecisionKind::ChooseCard, options)]
-                    } else {
-                        first
-                    };
-                    self.objects[pick].def = self.pool.face_down(false);
-                    ctx.created = Some(self.put_onto_battlefield(pick, p));
-                    // "then put the other on the top or bottom of your
-                    // library": its owner's choice (`accept` the top).
-                    for id in top {
-                        if id != pick
-                            && self
-                                .objects
-                                .get(id)
-                                .is_some_and(|o| o.zone == Zone::Library)
-                        {
-                            self.put_in_library(id, crate::card::LibraryPlace::TopOrBottom);
-                            // Still known to the controller where it went.
-                            if let Some(new) = self.current_object(id)
-                                && let Some(o) = self.objects.get_mut(new)
-                            {
-                                o.revealed |= bits;
-                            }
-                        }
-                    }
-                }
-            }
-            Effect::Behold(b) => {
-                if self.behold_candidates(ctx.controller, b, ctx.source).len() < b.n as usize {
-                    ctx.did = false;
-                } else {
-                    self.pay_behold(ctx.controller, b, ctx.source);
-                }
-            }
-            Effect::ReduceSpeed { who } => {
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    let s = self.desig.speed(p);
-                    let greatest = self
-                        .players_in_game()
-                        .filter(|q| *q != p)
-                        .all(|q| self.desig.speed(q) < s);
-                    if greatest && s > 1 {
-                        self.set_speed(p, s - 1);
-                    }
-                }
-            }
+            Effect::ManifestOneOfTopTwo => self.manifest_one_of_top_two_effect(ctx),
+            Effect::Behold(b) => self.behold_effect(ctx, b),
+            Effect::ReduceSpeed { who } => self.reduce_speed_effect(ctx, *who),
             Effect::GaveGift => self.emit(Event::GaveGift {
                 player: ctx.controller,
             }),
-            Effect::ManifestDreadTimes { count } => {
-                let n = self.eval_num(*count, ctx);
-                let mut group = Vec::new();
-                for _ in 0..n {
-                    if let Some(new) = self.manifest_dread(ctx.controller) {
-                        ctx.created = Some(new);
-                        group.push(new);
-                    }
-                }
-                // "then put X +1/+1 counters on each of those creatures".
-                if let Some(log) = self.this_way.as_mut() {
-                    log.group = group;
-                }
-            }
-            Effect::ManifestDreadBy { who } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t
-                        && let Some(new) = self.manifest_dread(p)
-                    {
-                        ctx.created = Some(new);
-                    }
-                }
-            }
-            Effect::ClearEcho => {
-                if let Some(id) = self.current_object(ctx.source)
-                    && let Some(o) = self.objects.get_mut(id)
-                {
-                    o.marks &= !crate::state::OBJ_ECHO_DUE;
-                }
-                // "You may pay {0} rather than pay the echo cost for
-                // permanents you control." (CR 118.9): the engine takes it.
-                ctx.echo_free =
-                    self.has_player_static(ctx.controller, crate::card::PlayerStaticKind::EchoFree);
-            }
-            Effect::BecomeSaddled => {
-                // The Mount whose ability this is; one blinked in response
-                // is a new object (CR 400.7).
-                if let Some(id) = Some(ctx.source).filter(|id| self.objects.contains_key(*id))
-                    && self.objects[id].zone == Zone::Battlefield
-                    && !self.saddled.contains(&id)
-                {
-                    self.saddled.push(id);
-                    self.bump();
-                    self.emit(Event::BecameSaddled { obj: id });
-                }
-            }
-            Effect::BecomeSaddledTarget { what } => {
-                for t in self.recipients(ctx, *what) {
-                    if let Some(id) = on_battlefield(self, t)
-                        && !self.saddled.contains(&id)
-                    {
-                        self.saddled.push(id);
-                        self.bump();
-                        self.emit(Event::BecameSaddled { obj: id });
-                    }
-                }
-            }
+            Effect::ManifestDreadTimes { count } => self.manifest_dread_times_effect(ctx, *count),
+            Effect::ManifestDreadBy { who } => self.manifest_dread_by_effect(ctx, *who),
+            Effect::ClearEcho => self.clear_echo_effect(ctx),
+            Effect::BecomeSaddled => self.become_saddled_effect(ctx),
+            Effect::BecomeSaddledTarget { what } => self.become_saddled_target_effect(ctx, *what),
             Effect::CreatedBlock { what } | Effect::EnteredBlock { what } => {
                 self.created_block_effect(ctx, *what, effect);
             }

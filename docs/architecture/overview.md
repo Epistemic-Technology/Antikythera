@@ -64,7 +64,7 @@ Two consequences for anyone writing a handler:
 
 1. `resolve_top` takes the top of the stack, checks its targets, and builds an `EffectCtx`: the source, controller, targets, X, and what earlier instructions did.
 2. `apply_effect` wraps each instruction with what must happen around it, such as grouping simultaneous damage and entering permanents.
-3. `apply_effect_now` matches the effect and calls its handler. The handlers are in `engine/casting/resolution/effects/`, one module for each family of effects ([list](casting-and-resolution.md#effect-families)). Some families are still handled in the match itself.
+3. `apply_effect_now` matches the effect and calls its handler. The handlers are in `engine/casting/resolution/effects/`, one module for each family of effects ([list](casting-and-resolution.md#effect-families)).
 4. Changes that can be replaced go through `replace.rs` before they happen.
 5. `GameState::emit` records each event, and triggered abilities watching for it trigger.
 

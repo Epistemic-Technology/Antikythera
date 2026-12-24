@@ -1,0 +1,578 @@
+//! Keyword actions and designations as an effect resolves (CR 701) that
+//! don't belong to another family: attaching, exploring, conniving, the
+//! monarch and the initiative, and the like.
+
+use super::on_battlefield;
+use crate::card::{Behold, CounterKind, Effect, Keyword, Num, Recipient};
+use crate::decision::{Choice, DecisionKind};
+use crate::engine::casting::EffectCtx;
+use crate::event::Event;
+use crate::ids::ObjId;
+use crate::state::{AltCast, GameState, Target, Zone};
+use smallvec::SmallVec;
+
+impl GameState {
+    /// `Effect::Attach`.
+    pub(in crate::engine::casting) fn attach_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+        to: Recipient,
+    ) {
+        let Some(host) = self
+            .recipients(ctx, to)
+            .into_iter()
+            .find_map(|t| on_battlefield(self, t))
+        else {
+            return;
+        };
+        let objs: SmallVec<[ObjId; 2]> = if what == Recipient::Source {
+            self.current_object(ctx.source)
+                .filter(|s| self.objects[*s].zone == Zone::Battlefield)
+                .into_iter()
+                .collect()
+        } else {
+            self.recipients(ctx, what)
+                .into_iter()
+                .filter_map(|t| on_battlefield(self, t))
+                .collect()
+        };
+        for obj in objs {
+            let before = self.objects[obj].attached_to;
+            self.attach(obj, host);
+            // "When one or more Equipment become attached to that
+            // creature this way" (Thorin, Mountain-king): one
+            // already attached to it doesn't become attached.
+            if before != Some(host)
+                && self.objects[obj].attached_to == Some(host)
+                && let Some(log) = self.this_way.as_mut()
+            {
+                log.attached.push((obj, host));
+            }
+        }
+    }
+
+    /// `Effect::Unattach`.
+    pub(in crate::engine::casting) fn unattach_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+    ) {
+        for t in self.recipients(ctx, what) {
+            let Some(id) = on_battlefield(self, t) else {
+                continue;
+            };
+            if let Some(from) = self.objects[id].attached_to.take() {
+                self.cbump();
+                self.emit(Event::Unattached { obj: id, from });
+            }
+        }
+    }
+
+    /// `Effect::BecomeMonarch`.
+    pub(in crate::engine::casting) fn become_monarch_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        who: Recipient,
+    ) {
+        for t in self.recipients(ctx, who) {
+            if let Target::Player(p) = t {
+                self.become_monarch(p);
+            }
+        }
+    }
+
+    /// `Effect::TakeInitiative`.
+    pub(in crate::engine::casting) fn take_initiative_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        who: Recipient,
+    ) {
+        for t in self.recipients(ctx, who) {
+            if let Target::Player(p) = t {
+                self.take_initiative(p);
+            }
+        }
+    }
+
+    /// `Effect::Explore`.
+    pub(in crate::engine::casting) fn explore_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+        times: Num,
+    ) {
+        let times = self.eval_num(times, ctx);
+        for _ in 0..times {
+            for t in self.recipients(ctx, what) {
+                if let Target::Object(id) = t {
+                    let nothing = self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| self.player(o.controller).library.is_empty());
+                    let land = self.explore(ctx, id);
+                    // CR 701.44c: it explored, whatever was revealed
+                    // and even if it has left the battlefield.
+                    self.emit(Event::Explored {
+                        obj: id,
+                        land,
+                        nothing,
+                    });
+                }
+            }
+        }
+    }
+
+    /// `Effect::Adapt`.
+    pub(in crate::engine::casting) fn adapt_effect(&mut self, ctx: &mut EffectCtx, n: u32) {
+        if let Some(id) = self.current_object(ctx.source)
+            && self.objects[id].zone == Zone::Battlefield
+            && self.objects[id].counters(CounterKind::PlusOnePlusOne) == 0
+        {
+            self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+        }
+    }
+
+    /// `Effect::Harness`.
+    pub(in crate::engine::casting) fn harness_effect(&mut self, ctx: &mut EffectCtx) {
+        if let Some(o) = self.objects.get_mut(ctx.source)
+            && o.zone == Zone::Battlefield
+        {
+            o.marks |= crate::state::OBJ_HARNESSED;
+        }
+    }
+
+    /// `Effect::BecomeRenowned`.
+    pub(in crate::engine::casting) fn become_renowned_effect(&mut self, ctx: &mut EffectCtx) {
+        // CR 702.112b: only a permanent; one that has left the
+        // battlefield doesn't become renowned.
+        if let Some(o) = self.objects.get_mut(ctx.source)
+            && o.zone == Zone::Battlefield
+        {
+            o.marks |= crate::state::OBJ_RENOWNED;
+            // "Whenever a creature you control becomes renowned".
+            let player = o.controller;
+            // "As long as this creature is renowned" (Goblin Glory
+            // Chaser).
+            self.cbump();
+            self.emit(Event::Acted {
+                player,
+                obj: Some(ctx.source),
+                action: crate::card::KeywordAction::Renowned,
+                n: 1,
+            });
+        }
+    }
+
+    /// `Effect::BecomePrepared`.
+    pub(in crate::engine::casting) fn become_prepared_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+        on: bool,
+    ) {
+        for t in self.recipients(ctx, what) {
+            if let Target::Object(id) = t {
+                if on {
+                    self.become_prepared(id);
+                } else if let Some(id) = on_battlefield(self, t) {
+                    // "It becomes unprepared" (CR 722.3a).
+                    self.objects[id].marks &= !crate::state::OBJ_PREPARED;
+                }
+            }
+        }
+    }
+
+    /// `Effect::Suspect`.
+    pub(in crate::engine::casting) fn suspect_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+        on: bool,
+    ) {
+        for t in self.recipients(ctx, what) {
+            if let Some(id) = on_battlefield(self, t) {
+                // CR 701.60b: a permanent already suspected can't
+                // become suspected again; nothing changes.
+                // "can't become suspected" (Airtight Alibi).
+                if on
+                    && self
+                        .characteristics(id)
+                        .is_some_and(|c| c.has(Keyword::CantBeSuspected))
+                {
+                    continue;
+                }
+                if on {
+                    self.objects[id].marks |= crate::state::OBJ_SUSPECTED;
+                } else {
+                    self.objects[id].marks &= !crate::state::OBJ_SUSPECTED;
+                }
+            }
+        }
+        self.cbump();
+    }
+
+    /// `Effect::BlightBy`.
+    pub(in crate::engine::casting) fn blight_by_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        who: Recipient,
+        n: u32,
+    ) {
+        for t in self.recipients(ctx, who) {
+            let Target::Player(p) = t else { continue };
+            let options: Vec<Choice> = self
+                .creatures_of(p)
+                .map(|id| Choice::Target(Target::Object(id)))
+                .collect();
+            if options.is_empty() {
+                continue;
+            }
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+            if let Choice::Target(Target::Object(id)) = options[k] {
+                // CR 701.68a: the blighting player puts them.
+                let was = self.effect_controller.replace(p);
+                self.add_counters(id, CounterKind::MinusOneMinusOne, n);
+                self.effect_controller = was;
+            }
+        }
+    }
+
+    /// `Effect::Airbend`.
+    pub(in crate::engine::casting) fn airbend_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+    ) {
+        // CR 701.65a: exile the permanents and/or spells; each card
+        // exiled this way may be cast by its owner for {2} rather
+        // than its mana cost for as long as it remains exiled. A
+        // token or a copy of a spell ceases to exist (CR 111.7,
+        // 707.10a).
+        let mut bent = false;
+        for t in self.recipients(ctx, what) {
+            let Target::Object(id) = t else { continue };
+            let Some(o) = self.objects.get(id) else {
+                continue;
+            };
+            if !matches!(o.zone, Zone::Battlefield | Zone::Stack) {
+                continue;
+            }
+            let card =
+                o.kind == crate::state::ObjKind::Card && !(o.zone == Zone::Stack && o.cast.copy());
+            let new = self.move_object(id, Zone::Exile, true);
+            ctx.created = Some(new);
+            bent = true;
+            if card
+                && let Some(n) = self.objects.get_mut(new)
+                && n.zone == Zone::Exile
+            {
+                n.alt = AltCast::Airbent;
+                let owner = n.owner;
+                self.player_mut(owner).adventures_in_exile += 1;
+            }
+        }
+        // CR 701.65b: one or more objects exiled to airbend.
+        if bent {
+            self.note_bend(ctx.controller, crate::card::KeywordAction::Airbend);
+        }
+    }
+
+    /// `Effect::Earthbend`.
+    pub(in crate::engine::casting) fn earthbend_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        count: Num,
+        to: Recipient,
+    ) {
+        // CR 701.66a: the land becomes a 0/0 creature with haste
+        // in addition to its other types, gets N +1/+1 counters,
+        // and returns tapped when it dies or is put into exile.
+        let effects = [
+            Effect::Animate {
+                to,
+                types: crate::card::TypeSet::of([crate::card::CardType::Creature]),
+                subtypes: crate::card::SubtypeSet::default(),
+                pt: Some((0, 0)),
+                colors: None,
+                keywords: crate::card::KeywordSet::NONE.with(Keyword::Haste),
+                indefinite: true,
+                loses_abilities: false,
+                in_addition: true,
+                supertype: None,
+                name: None,
+                size: None,
+                set_types: false,
+            },
+            Effect::AddCounters {
+                kind: CounterKind::PlusOnePlusOne,
+                count,
+                to,
+            },
+            Effect::Delayed {
+                ability: self.pool.builtin(crate::card::Builtin::EarthbendReturn),
+                about: to,
+                this_turn: false,
+                watch_source: false,
+            },
+        ];
+        for e in &effects {
+            self.apply_effect(ctx, e);
+        }
+        // CR 701.66b: the delayed trigger was created, for a land
+        // still there to be its subject.
+        if self
+            .recipients(ctx, to)
+            .iter()
+            .any(|t| matches!(t, Target::Object(id) if self.objects.get(*id).is_some_and(|o| o.zone == Zone::Battlefield)))
+        {
+            self.note_bend(ctx.controller, crate::card::KeywordAction::Earthbend);
+        }
+    }
+
+    /// `Effect::Monstrosity`.
+    pub(in crate::engine::casting) fn monstrosity_effect(&mut self, ctx: &mut EffectCtx, n: Num) {
+        // CR 701.37a: only a permanent that isn't monstrous; one
+        // that has left the battlefield does nothing.
+        let n = self.eval_num(n, ctx);
+        if let Some(id) = self.current_object(ctx.source)
+            && self.objects[id].zone == Zone::Battlefield
+            && !self.objects[id].monstrous()
+        {
+            self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+            self.objects[id].marks |= crate::state::OBJ_MONSTROUS;
+            // "As long as this creature is monstrous" (CR 701.37b).
+            self.cbump();
+            // "When this creature becomes monstrous" (CR 701.37b);
+            // its N is the trigger's amount ("X", CR 701.37c).
+            let player = self.objects[id].controller;
+            self.emit(Event::Acted {
+                player,
+                obj: Some(id),
+                action: crate::card::KeywordAction::Monstrous,
+                n,
+            });
+        }
+    }
+
+    /// `Effect::ConniveN`.
+    pub(in crate::engine::casting) fn connive_n_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+        n: Num,
+    ) {
+        let n = self.eval_num(n, ctx);
+        for t in self.recipients(ctx, what) {
+            let Target::Object(id) = t else { continue };
+            self.before_connive_or_explore(id, false);
+            let Some(p) = self.objects.get(id).map(|o| o.controller) else {
+                continue;
+            };
+            // CR 701.50e: draw X, then discard X; a counter for
+            // each nonland card discarded this way.
+            self.draw_n(p, n);
+            let mut nonland = 0;
+            for _ in 0..n {
+                let options: Vec<Choice> = self
+                    .player(p)
+                    .hand
+                    .iter()
+                    .map(|c| Choice::Discard {
+                        card: *c,
+                        def: self.objects[*c].def,
+                    })
+                    .collect();
+                if options.is_empty() {
+                    break;
+                }
+                let k = self.choose_mid(p, DecisionKind::Discard, options.clone());
+                if let Choice::Discard { card, def } = options[k] {
+                    nonland += u32::from(!self.pool.get(def).is_land());
+                    self.discard_card(p, card);
+                }
+            }
+            if nonland > 0 && self.objects.contains_key(id) {
+                self.add_counters(id, CounterKind::PlusOnePlusOne, nonland);
+            }
+        }
+    }
+
+    /// `Effect::Connive`.
+    pub(in crate::engine::casting) fn connive_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+    ) {
+        for t in self.recipients(ctx, what) {
+            let Target::Object(id) = t else { continue };
+            self.before_connive_or_explore(id, false);
+            let Some(p) = self.objects.get(id).map(|o| o.controller) else {
+                continue;
+            };
+            self.draw_n(p, 1);
+            let options: Vec<Choice> = self
+                .player(p)
+                .hand
+                .iter()
+                .map(|c| Choice::Discard {
+                    card: *c,
+                    def: self.objects[*c].def,
+                })
+                .collect();
+            if options.is_empty() {
+                continue;
+            }
+            let k = self.choose_mid(p, DecisionKind::Discard, options.clone());
+            if let Choice::Discard { card, def } = options[k] {
+                let nonland = !self.pool.get(def).is_land();
+                self.discard_card(p, card);
+                if nonland && self.objects.contains_key(id) {
+                    self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
+                }
+            }
+        }
+    }
+
+    /// `Effect::Blight`.
+    pub(in crate::engine::casting) fn blight_effect(&mut self, ctx: &mut EffectCtx, n: u32) {
+        // CR 701.68: a creature of the controller's choice.
+        let p = ctx.controller;
+        let options: Vec<Choice> = self
+            .creatures_of(p)
+            .map(|id| Choice::Target(Target::Object(id)))
+            .collect();
+        if options.is_empty() {
+            ctx.did = false;
+        } else {
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+            if let Choice::Target(Target::Object(id)) = options[k] {
+                self.add_counters(id, CounterKind::MinusOneMinusOne, n);
+                // "the blighted creature" (Grub, Notorious Auntie).
+                ctx.created = Some(id);
+            }
+        }
+    }
+
+    /// `Effect::CollectEvidence` of `COLLECT_EVIDENCE_X`.
+    pub(in crate::engine::casting) fn collect_evidence_x_effect(&mut self, ctx: &mut EffectCtx) {
+        // "you may collect evidence X. When you do, ...": X chosen as
+        // it happens, up to the total mana value in the graveyard (CR
+        // 107.3, 701.59a); the reflexive ability's X is it.
+        let p = ctx.controller;
+        let total: u32 = self
+            .evidence_cards(p, ctx.source)
+            .iter()
+            .map(|(_, mv)| *mv)
+            .sum();
+        let max = total.min(99);
+        let pick = self.choose_mid(
+            p,
+            DecisionKind::ChooseX { spell: ctx.source },
+            (0..=max).rev().map(Choice::X).collect(),
+        );
+        let x = max.saturating_sub(u32::try_from(pick).unwrap_or(0));
+        ctx.x = x;
+        ctx.did = self.collect_evidence(p, x, ctx.source);
+    }
+
+    /// `Effect::BecomeAura`.
+    pub(in crate::engine::casting) fn become_aura_effect(&mut self, ctx: &mut EffectCtx) {
+        if let Some(o) = self.objects.get(ctx.source)
+            && o.zone == Zone::Battlefield
+            && let Some(face) = self.pool.get(o.card).aura_face
+        {
+            let (flags, legend) = (self.flags_of(o), self.legend_of(o));
+            self.count_sources(flags, legend, false);
+            self.objects[ctx.source].def = face;
+            let o = &self.objects[ctx.source];
+            let (flags, legend) = (self.flags_of(o), self.legend_of(o));
+            self.count_sources(flags, legend, true);
+            self.cbump();
+        }
+    }
+
+    /// `Effect::Forage`.
+    pub(in crate::engine::casting) fn forage_effect(&mut self, ctx: &mut EffectCtx) {
+        let def = self
+            .objects
+            .get(ctx.source)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+            .map(|o| o.def);
+        ctx.did = self.forage(ctx.controller, ctx.source, def);
+    }
+
+    /// `Effect::Behold`.
+    pub(in crate::engine::casting) fn behold_effect(&mut self, ctx: &mut EffectCtx, b: &Behold) {
+        if self.behold_candidates(ctx.controller, b, ctx.source).len() < b.n as usize {
+            ctx.did = false;
+        } else {
+            self.pay_behold(ctx.controller, b, ctx.source);
+        }
+    }
+
+    /// `Effect::ReduceSpeed`.
+    pub(in crate::engine::casting) fn reduce_speed_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        who: Recipient,
+    ) {
+        for t in self.recipients(ctx, who) {
+            let Target::Player(p) = t else {
+                continue;
+            };
+            let s = self.desig.speed(p);
+            let greatest = self
+                .players_in_game()
+                .filter(|q| *q != p)
+                .all(|q| self.desig.speed(q) < s);
+            if greatest && s > 1 {
+                self.set_speed(p, s - 1);
+            }
+        }
+    }
+
+    /// `Effect::ClearEcho`.
+    pub(in crate::engine::casting) fn clear_echo_effect(&mut self, ctx: &mut EffectCtx) {
+        if let Some(id) = self.current_object(ctx.source)
+            && let Some(o) = self.objects.get_mut(id)
+        {
+            o.marks &= !crate::state::OBJ_ECHO_DUE;
+        }
+        // "You may pay {0} rather than pay the echo cost for
+        // permanents you control." (CR 118.9): the engine takes it.
+        ctx.echo_free =
+            self.has_player_static(ctx.controller, crate::card::PlayerStaticKind::EchoFree);
+    }
+
+    /// `Effect::BecomeSaddled`.
+    pub(in crate::engine::casting) fn become_saddled_effect(&mut self, ctx: &mut EffectCtx) {
+        // The Mount whose ability this is; one blinked in response
+        // is a new object (CR 400.7).
+        if let Some(id) = Some(ctx.source).filter(|id| self.objects.contains_key(*id))
+            && self.objects[id].zone == Zone::Battlefield
+            && !self.saddled.contains(&id)
+        {
+            self.saddled.push(id);
+            self.bump();
+            self.emit(Event::BecameSaddled { obj: id });
+        }
+    }
+
+    /// `Effect::BecomeSaddledTarget`.
+    pub(in crate::engine::casting) fn become_saddled_target_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+    ) {
+        for t in self.recipients(ctx, what) {
+            if let Some(id) = on_battlefield(self, t)
+                && !self.saddled.contains(&id)
+            {
+                self.saddled.push(id);
+                self.bump();
+                self.emit(Event::BecameSaddled { obj: id });
+            }
+        }
+    }
+}
