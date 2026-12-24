@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PhyrexianMetamorphTest.testCopyCreature" {
-  skip "unadjudicated: life of A is 24, expected 22"
   # from cards/copy/PhyrexianMetamorphTest.java
+  lenient targets
   battlefield A: "Island"
   battlefield A: 5 "Plains"
   hand A: "Phyrexian Metamorph"

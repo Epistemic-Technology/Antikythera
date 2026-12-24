@@ -33,7 +33,6 @@ scenario "EmbodimentOfAgoniesTest.testSplitCards2" {
 }
 
 scenario "EmbodimentOfAgoniesTest.testEmptyManaCosts" {
-  skip "unadjudicated: copies of 'Embodiment of Agonies' in A's Graveyard is 0, expected 1"
   # from cards/single/m20/EmbodimentOfAgoniesTest.java
   battlefield A: 3 "Swamp"
   hand A: "Embodiment of Agonies"

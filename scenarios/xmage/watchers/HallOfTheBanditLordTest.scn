@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "HallOfTheBanditLordTest.testGainsHaste" {
-  skip "unadjudicated: cast 'Goblin Roughrider' is not legal for A at turn 1 precombat_main; legal options: [activate 'Hall of the Bandit Lord'; pass]"
   # from cards/watchers/HallOfTheBanditLordTest.java
+  lenient targets
   battlefield A: 2 "Mountain"
   battlefield A: "Hall of the Bandit Lord" tapped
   hand A: "Goblin Roughrider"
@@ -28,8 +28,8 @@ scenario "HallOfTheBanditLordTest.testNotGainsHaste" {
 }
 
 scenario "HallOfTheBanditLordTest.testGainsHasteCopied" {
-  skip "unadjudicated: cast 'Goblin Piker' is not legal for A at turn 3 precombat_main; legal options: [play 'Mountain'; play 'Mountain'; activate 'Hall of the Bandit Lord'; activate 'Hall of the Bandit Lord'; pass]"
   # from cards/watchers/HallOfTheBanditLordTest.java
+  lenient targets
   battlefield A: "Mountain"
   hand A: "Mountain"
   battlefield A: "Hall of the Bandit Lord" tapped

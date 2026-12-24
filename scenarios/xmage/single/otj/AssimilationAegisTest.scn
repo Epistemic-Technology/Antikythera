@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "AssimilationAegisTest.test_Equip_Equip_Disenchant" {
-  skip "unadjudicated: copies of 'Grizzly Bears' in A's Exile is 0, expected 1"
   # from cards/single/otj/AssimilationAegisTest.java
   battlefield A: 9 "Tundra"
   hand A: "Assimilation Aegis"
@@ -16,7 +15,7 @@ scenario "AssimilationAegisTest.test_Equip_Equip_Disenchant" {
   turn 1 precombat_main A: cast "Assimilation Aegis" any_cost targeting auto
   target A: "Grizzly Bears"
   turn 1 precombat_main A: wait
-  turn 1 precombat_main A: check exile A contains 1 "Grizzly Bears"
+  turn 1 precombat_main A: check exile B contains 1 "Grizzly Bears"
   turn 1 precombat_main A: check battlefield A lacks "Grizzly Bears"
   turn 1 precombat_main A: check battlefield A contains 1 "Goblin Piker"
   turn 1 precombat_main A: check battlefield A contains 1 "Elite Vanguard"

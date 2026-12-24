@@ -1127,7 +1127,11 @@ impl Runner {
                     || (combats == n && overdue)
                     || pos.step >= antikythera_core::turn::Step::End;
             }
-            if overdue && a.illegal {
+            // Lenient: an attack or block there was no legal way to make is
+            // not made, as in XMage.
+            let unable =
+                self.lenient_combat && matches!(a.action, Action::Attack(_) | Action::Block { .. });
+            if overdue && (a.illegal || unable) {
                 self.fired[i] = true;
                 continue;
             }
@@ -1441,6 +1445,10 @@ impl Runner {
     /// How many Phyrexian symbols of the spell being cast are paid with
     /// life: the scripted `paying_life N`, else the fewest.
     fn choose_life(&mut self, d: &Decision) -> Res<ChoiceId> {
+        // Lenient: with life for every symbol, as XMage's test player.
+        if self.lenient_targets && self.pending_life.is_none() {
+            return Ok(idx_u32(d.options.len().saturating_sub(1)));
+        }
         let Some(n) = self.pending_life.take() else {
             return Ok(0);
         };
@@ -1457,6 +1465,10 @@ impl Runner {
     /// X for the spell being cast: the scripted `x N`, else 0.
     fn choose_x(&mut self, d: &Decision) -> Res<ChoiceId> {
         let Some(x) = self.pending_x.take() else {
+            // Lenient: the greatest there is, as XMage's test player.
+            if self.lenient_targets && matches!(d.kind, DecisionKind::ChooseX { .. }) {
+                return Ok(idx_u32(d.options.len().saturating_sub(1)));
+            }
             return Ok(0);
         };
         let line = self.current_cast_line();
@@ -2778,6 +2790,11 @@ impl Runner {
                     if !instant_speed && !self.state().stack.is_empty() {
                         break;
                     }
+                    if matches!(a.action, Action::Cast { .. })
+                        && let Some(k) = self.lenient_mana(d)
+                    {
+                        return Ok(k);
+                    }
                     return fail(
                         a.line,
                         format!(
@@ -3463,6 +3480,25 @@ impl Runner {
             .map(|(a, _)| a.line)
             .next_back()
             .unwrap_or(0)
+    }
+
+    /// Lenient targets: a spell that can't be paid for yet has a mana
+    /// ability the engine leaves to the player activated for it (one that
+    /// costs life or a sacrifice, Boseiju, Who Shelters All), as `XMage`'s
+    /// test player pays with any mana source.
+    fn lenient_mana(&self, d: &Decision) -> Option<ChoiceId> {
+        if !self.lenient_targets {
+            return None;
+        }
+        let pool = &self.state().pool;
+        d.options
+            .iter()
+            .position(|c| {
+                matches!(c, Choice::Activate { ability, .. }
+                    if matches!(pool.ability(*ability),
+                        AbilityDef::Activated(ab) if ab.is_mana_ability()))
+            })
+            .map(idx_u32)
     }
 
     /// How many `wait one` lines at the same point, the players taking

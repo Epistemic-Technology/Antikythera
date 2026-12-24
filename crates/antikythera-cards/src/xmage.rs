@@ -1859,7 +1859,31 @@ impl Conv<'_> {
                         _ => return Self::fail("checkLife form"),
                     },
                     "checkPermanentCount" => zone_check(self, "battlefield")?,
-                    "checkExileCount" => zone_check(self, "exile")?,
+                    // Whoever's card it is (`TestPlayer.assertExileCount`):
+                    // its owner's exile here.
+                    "checkExileCount" => {
+                        let mut checks = zone_check(self, "exile")?;
+                        if let [.., name, _] = rest {
+                            let name = self.string(name)?;
+                            let mut owners: Vec<char> = self
+                                .zones
+                                .iter()
+                                .filter(|(_, _, c)| *c == name)
+                                .map(|(q, _, _)| *q)
+                                .collect();
+                            owners.sort_unstable();
+                            owners.dedup();
+                            if let [q] = owners.as_slice()
+                                && *q != p
+                            {
+                                for c in &mut checks {
+                                    *c =
+                                        c.replacen(&format!("exile {p}"), &format!("exile {q}"), 1);
+                                }
+                            }
+                        }
+                        checks
+                    }
                     "checkGraveyardCount" => zone_check(self, "graveyard")?,
                     "checkHandCardCount" => zone_check(self, "hand")?,
                     "checkHandCount" => match rest {

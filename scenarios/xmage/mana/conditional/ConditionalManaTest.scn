@@ -32,8 +32,8 @@ scenario "ConditionalManaTest.testWorkingWithReflectingPool" {
 }
 
 scenario "ConditionalManaTest.testPayColorlessWithConditionalMana" {
-  skip "unadjudicated: cast 'Kozilek, the Great Distortion' is not legal for A at turn 1 precombat_main; legal options: [activate 'Shrine of the Forsaken Gods'; pass]"
   # from cards/mana/conditional/ConditionalManaTest.java
+  lenient targets
   battlefield A: "Shrine of the Forsaken Gods"
   battlefield A: 8 "Plains"
   hand A: "Kozilek, the Great Distortion"

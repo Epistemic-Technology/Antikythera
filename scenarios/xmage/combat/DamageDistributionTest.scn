@@ -45,7 +45,7 @@ scenario "DamageDistributionTest.testDoubleStrikeTrampleVersusIndestructible" {
 }
 
 scenario "DamageDistributionTest.testDoubleStrikeTrampleVersusIndestructibleGod" {
-  skip "unadjudicated: scripted block for A at turn 2 declare_blockers was never offered a decision there (now at turn 2 first_strike_damage)"
+  skip "unadjudicated: life of A is 8, expected 14"
   # from combat/DamageDistributionTest.java
   lenient combat
   battlefield A: "Heliod, God of the Sun"

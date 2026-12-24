@@ -1,0 +1,21 @@
+# Embodiment of Agonies counts different mana costs among nonland cards in
+# your graveyard: "A card with no mana cost is never counted by Embodiment of
+# Agonies. A card with a mana cost of {0} is counted." (its ruling).
+
+scenario "Embodiment of Agonies: a card with no mana cost isn't counted" {
+  battlefield A: 3 "Swamp"
+  hand A: "Embodiment of Agonies"
+  graveyard A: "Ancestral Vision", "Grizzly Bears"
+  turn 1 A: cast "Embodiment of Agonies"
+  run_to turn 1 postcombat_main
+  assert counters "Embodiment of Agonies" +1/+1 1
+}
+
+scenario "Embodiment of Agonies: a card with mana cost {0} is counted" {
+  battlefield A: 3 "Swamp"
+  hand A: "Embodiment of Agonies"
+  graveyard A: "Ornithopter", "Grizzly Bears"
+  turn 1 A: cast "Embodiment of Agonies"
+  run_to turn 1 postcombat_main
+  assert counters "Embodiment of Agonies" +1/+1 2
+}
