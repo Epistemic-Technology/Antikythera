@@ -19,7 +19,7 @@ scenario "HardenedScaleTest.hangarBackHardenedScalesMetallicMimicTest" {
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Metallic Mimic"
   assert battlefield A contains 1 "Hangarback Walker"
-  assert counters any "Hangarback Walker" +1/+1 3
+  assert counters any A "Hangarback Walker" +1/+1 3
   assert pt any A "Hangarback Walker" 3 3
 }
 
@@ -39,7 +39,7 @@ scenario "HardenedScaleTest.testWithVigorMortis" {
   run_through turn 3 begin_combat
   assert battlefield A contains 1 "Metallic Mimic"
   assert battlefield A contains 1 "Silvercoat Lion"
-  assert counters any "Silvercoat Lion" +1/+1 3
+  assert counters any A "Silvercoat Lion" +1/+1 3
   assert pt any A "Silvercoat Lion" 5 5
   assert graveyard A contains 1 "Vigor Mortis"
 }

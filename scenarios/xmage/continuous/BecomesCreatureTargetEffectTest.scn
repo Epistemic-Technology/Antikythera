@@ -69,7 +69,7 @@ scenario "BecomesCreatureTargetEffectTest.test_BecomeArtifactCreature_LifecraftA
   answer A: x 2
   run_through turn 1 postcombat_main
   assert is any "Mind Stone" artifact
-  assert counters any "Mind Stone" +1/+1 2
+  assert counters any A "Mind Stone" +1/+1 2
   assert pt any A "Mind Stone" 2 2
   assert is any "Mind Stone" creature
   assert is any "Mind Stone" construct
@@ -88,7 +88,7 @@ scenario "BecomesCreatureTargetEffectTest.test_BecomeArtifactCreature_LifecraftA
   assert is any "Ornithopter" artifact
   assert is any "Ornithopter" creature
   assert is any "Ornithopter" thopter
-  assert counters any "Ornithopter" +1/+1 2
+  assert counters any A "Ornithopter" +1/+1 2
   assert pt any A "Ornithopter" 2 4
   assert is not any "Ornithopter" construct
 }
@@ -111,7 +111,7 @@ scenario "BecomesCreatureTargetEffectTest.test_BecomeInAddition_DoesMachines" {
   target A: "Mind Stone"
   run_through turn 1 postcombat_main
   assert is any "Mind Stone" artifact
-  assert counters any "Mind Stone" +1/+1 3
+  assert counters any A "Mind Stone" +1/+1 3
   assert pt any A "Mind Stone" 3 3
   assert is any "Mind Stone" creature
   assert is any "Mind Stone" robot
@@ -130,7 +130,7 @@ scenario "BecomesCreatureTargetEffectTest.test_BecomeInAddition_PizzaFace" {
   target A: "Mind Stone"
   run_through turn 2 upkeep
   assert is any "Mind Stone" artifact
-  assert counters any "Mind Stone" +1/+1 3
+  assert counters any A "Mind Stone" +1/+1 3
   assert pt any A "Mind Stone" 3 3
   assert is any "Mind Stone" creature
   assert is any "Mind Stone" mutant

@@ -12,7 +12,7 @@ scenario "AmbitiousAugmenterTest.test_Simple" {
   turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Ambitious Augmenter"
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Fractal"
-  assert counters any "Fractal" +1/+1 1
+  assert counters any A "Fractal" +1/+1 1
 }
 
 scenario "AmbitiousAugmenterTest.test_Condition" {
@@ -46,8 +46,8 @@ scenario "AmbitiousAugmenterTest.test_MultiCounters" {
   turn 1 precombat_main B: wait
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Fractal"
-  assert counters any "Fractal" +1/+1 1
-  assert counters any "Fractal" trample 1
+  assert counters any A "Fractal" +1/+1 1
+  assert counters any A "Fractal" trample 1
 }
 
 scenario "AmbitiousAugmenterTest.test_MultiTokens" {
@@ -61,7 +61,7 @@ scenario "AmbitiousAugmenterTest.test_MultiTokens" {
   turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Ambitious Augmenter"
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Fractal"
-  assert counters any "Fractal" +1/+1 1
+  assert counters any A "Fractal" +1/+1 1
   assert battlefield A contains 1 "Squirrel"
-  assert counters any "Squirrel" +1/+1 1
+  assert counters any A "Squirrel" +1/+1 1
 }

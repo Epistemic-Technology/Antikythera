@@ -26,9 +26,9 @@ scenario "TeamworkTest.teamworkPaidWithAgentMariaHillChoosesBothModesAndTriggers
   run_through turn 1 begin_combat
   assert tapped all "Agent Maria Hill"
   assert tapped all "Silvercoat Lion"
-  assert counters any "Agent Maria Hill" +1/+1 1
+  assert counters any A "Agent Maria Hill" +1/+1 1
   assert hand A count 1
-  assert counters any "Grizzly Bears" +1/+1 1
+  assert counters any A "Grizzly Bears" +1/+1 1
   assert battlefield A contains 1 "Grizzly Bears"
   assert graveyard B contains 1 "Elite Vanguard"
   assert graveyard A contains 1 "Go Nuts!"
@@ -59,9 +59,9 @@ scenario "TeamworkTest.teamworkPaidWithoutAgentMariaHillDoesNotTriggerHer" {
   assert untapped all "Agent Maria Hill"
   assert tapped all "Silvercoat Lion"
   assert tapped all "Grizzly Bears"
-  assert counters any "Agent Maria Hill" +1/+1 0
+  assert counters any A "Agent Maria Hill" +1/+1 0
   assert hand A count 0
-  assert counters any "Silvercoat Lion" +1/+1 1
+  assert counters any A "Silvercoat Lion" +1/+1 1
   assert graveyard B contains 1 "Elite Vanguard"
   assert graveyard A contains 1 "Go Nuts!"
 }
@@ -82,8 +82,8 @@ scenario "TeamworkTest.teamworkDeclinedChoosesOnlyOneModeAndDoesNotTriggerAgentM
   target A: "Grizzly Bears"
   run_through turn 1 begin_combat
   assert untapped all "Agent Maria Hill"
-  assert counters any "Agent Maria Hill" +1/+1 0
-  assert counters any "Grizzly Bears" +1/+1 1
+  assert counters any A "Agent Maria Hill" +1/+1 0
+  assert counters any A "Grizzly Bears" +1/+1 1
   assert battlefield B contains 1 "Elite Vanguard"
   assert graveyard A contains 1 "Go Nuts!"
 }

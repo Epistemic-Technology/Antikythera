@@ -16,7 +16,7 @@ scenario "Vault87ForcedEvolutionTest.test_SimplePlay" {
   turn 5 upkeep A: check battlefield A contains 1 "Memnite"
   run_through turn 5 postcombat_main
   assert battlefield B contains 1 "Memnite"
-  assert counters any "Memnite" +1/+1 1
+  assert counters any B "Memnite" +1/+1 1
   assert is any "Memnite" mutant
   assert is any "Memnite" construct
   assert hand A count 4

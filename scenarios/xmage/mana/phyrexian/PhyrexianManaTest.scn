@@ -47,7 +47,6 @@ scenario "PhyrexianManaTest.testKrrikTriggeredAbility" {
 }
 
 scenario "PhyrexianManaTest.testKrrikActivatedAbility" {
-  skip "unadjudicated: life of A is 20, expected 18"
   # from cards/mana/phyrexian/PhyrexianManaTest.java
   battlefield A: "Swamp"
   battlefield A: "K'rrik, Son of Yawgmoth"

@@ -2,6 +2,21 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "OminousRoostTest.doesNotTriggerFromOtherZones" {
+  # from cards/single/mid/OminousRoostTest.java
+  battlefield A: 3 "Mountain"
+  exile A: "Ominous Roost"
+  graveyard A: "Ominous Roost"
+  hand A: "Ominous Roost"
+  graveyard A: "Strike It Rich"
+  library A: "Ominous Roost", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Strike It Rich" from graveyard targeting auto
+  run_through turn 1 end
+  assert battlefield A lacks "Ominous Roost"
+  assert battlefield A lacks "Bird"
+}
+
 scenario "OminousRoostTest.triggersOnOwnETB" {
   # from cards/single/mid/OminousRoostTest.java
   hand A: "Ominous Roost"

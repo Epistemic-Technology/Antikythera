@@ -29,7 +29,7 @@ scenario "AgathasSoulCauldronTest.testExileTriggerAddAbility" {
   run_through turn 1 end
   assert tapped all "Agatha's Soul Cauldron"
   assert tapped all "Grizzly Bears"
-  assert counters any "Grizzly Bears" +1/+1 1
+  assert counters any A "Grizzly Bears" +1/+1 1
   assert life A 21
   assert exile A contains 1 "Stone Haven Medic"
 }

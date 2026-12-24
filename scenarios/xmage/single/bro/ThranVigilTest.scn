@@ -18,7 +18,7 @@ scenario "ThranVigilTest.test_Panharmonicon_CardEntersBattlefield_TriggersAdditi
   target A: "Ornithopter"
   run_through turn 1 end
   assert battlefield A contains 1 "Grizzly Bears"
-  assert counters any "Ornithopter" +1/+1 2
+  assert counters any A "Ornithopter" +1/+1 2
 }
 
 scenario "ThranVigilTest.test_Panharmonicon_CardExiled_NoAdditionalTrigger" {
@@ -35,5 +35,5 @@ scenario "ThranVigilTest.test_Panharmonicon_CardExiled_NoAdditionalTrigger" {
   target A: "Ornithopter"
   run_through turn 1 end
   assert exile A contains 1 "Grizzly Bears"
-  assert counters any "Ornithopter" +1/+1 1
+  assert counters any A "Ornithopter" +1/+1 1
 }

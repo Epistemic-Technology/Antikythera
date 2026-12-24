@@ -15,5 +15,5 @@ scenario "SpitefulSquadTest.test_Simple" {
   turn 1 precombat_main B: wait
   target A: "Squire"
   run_through turn 1 postcombat_main
-  assert counters any "Squire" +1/+1 2
+  assert counters any A "Squire" +1/+1 2
 }

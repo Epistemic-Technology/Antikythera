@@ -50,7 +50,7 @@ scenario "VorinclexMonstrousRaiderTest.testIDoubleCountersOnPlaneswalker" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Chandra, Fire Artisan" any_cost targeting auto
   run_through turn 1 end
-  assert counters any "Chandra, Fire Artisan" loyalty 8
+  assert counters any A "Chandra, Fire Artisan" loyalty 8
 }
 
 scenario "VorinclexMonstrousRaiderTest.testTheyHalveCountersOnTheirStuff" {

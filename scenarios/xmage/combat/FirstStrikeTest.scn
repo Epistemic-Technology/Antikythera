@@ -258,5 +258,5 @@ scenario "FirstStrikeTest.ninjutsuTwice" {
   assert life A 20
   assert life B 14
   assert battlefield A contains 2 "Illusion"
-  assert counters any "Celebrity Fencer" +1/+1 4
+  assert counters any A "Celebrity Fencer" +1/+1 4
 }

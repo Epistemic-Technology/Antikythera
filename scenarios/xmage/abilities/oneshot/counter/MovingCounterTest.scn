@@ -13,8 +13,8 @@ scenario "MovingCounterTest.testWeaponRack" {
   turn 1 postcombat_main A: activate "Weapon Rack" targeting any "Fathom Mage"
   answer A: yes
   run_through turn 1 end
-  assert counters any "Weapon Rack" +1/+1 2
-  assert counters any "Fathom Mage" +1/+1 1
+  assert counters any A "Weapon Rack" +1/+1 2
+  assert counters any A "Fathom Mage" +1/+1 1
 }
 
 scenario "MovingCounterTest.testArcboundFiend" {
@@ -29,8 +29,8 @@ scenario "MovingCounterTest.testArcboundFiend" {
   answer A: yes
   target A: "Hagra Constrictor"
   run_through turn 3 end
-  assert counters any "Arcbound Fiend" +1/+1 4
-  assert counters any "Hagra Constrictor" +1/+1 1
+  assert counters any A "Arcbound Fiend" +1/+1 4
+  assert counters any A "Hagra Constrictor" +1/+1 1
 }
 
 scenario "MovingCounterTest.testCantBeCounteredNormal" {

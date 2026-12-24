@@ -19,7 +19,7 @@ scenario "DrivnodCarnageDominusTest.test_OneOrMoreCreaturesDie_TriggersAdditiona
   run_through turn 1 end
   assert graveyard A contains 1 "Grizzly Bears"
   assert graveyard B contains 1 "Grizzly Bears"
-  assert counters any "Chainsaw" rev 2
+  assert counters any A "Chainsaw" rev 2
 }
 
 scenario "DrivnodCarnageDominusTest.test_DiesAtSameTimeAsOtherCreatures_TriggersAdditionalTime" {
@@ -36,5 +36,5 @@ scenario "DrivnodCarnageDominusTest.test_DiesAtSameTimeAsOtherCreatures_Triggers
   run_through turn 1 end
   assert graveyard A contains 1 "Drivnod, Carnage Dominus"
   assert graveyard A contains 1 "Grizzly Bears"
-  assert counters any "Chainsaw" rev 2
+  assert counters any A "Chainsaw" rev 2
 }

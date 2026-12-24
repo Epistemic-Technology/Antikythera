@@ -108,3 +108,7 @@ ExpendTest.test_Expend8_Cast7Drop_NoTrigger	prompt	a color is asked for each man
 ReturnToHandEffectsTest.testStormfrontRidersTriggerForToken	prompt	a cost that can't be paid isn't asked about
 ZadaHedronGrinderTest.testTargetsByTestPlayer	prompt	which copy goes on the stack first is asked as a pick that can't be skipped
 UmezawasJitteTest.testTrampleSingleDamageTrigger	prompt	the damage division is asked as one question
+AlteredEgoTest.copyXCreature	prompt	the two "enters with" effects add the same counters in either order
+OathOfKayaTest.test_AttackingTwoPlaneswalkers	rules	the card's ruling: attacking more than one planeswalker triggers it once for each; the test expects one trigger
+AcademyManufactorTest.testTokenLimit	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
+SearchShuffleTest.testEvent	rules	Cosi's Trickster triggers when an opponent shuffles; in the test only its controller does

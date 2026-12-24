@@ -5174,8 +5174,21 @@ impl GameState {
     fn source_left_with_trigger(&self, ctx: &EffectCtx) -> bool {
         // A batch trigger ("whenever one or more other Cats you control
         // die", Ajani, Nacatl Pariah) may name no one object.
+        // "When this enters, ... exile it" is about the source, but it
+        // left after the ability triggered (Archfiend's Vessel's ruling);
+        // "when this dies, exile it" follows it to the graveyard.
+        let on_entering = || {
+            self.stack
+                .last()
+                .and_then(|s| self.objects.get(*s)?.ability)
+                .is_some_and(|a| {
+                    a.source == ctx.source
+                        && matches!(self.pool.ability(a.ability), AbilityDef::Triggered(t)
+                            if matches!(t.trigger, crate::card::TriggerSpec::Enters(_)))
+                })
+        };
         !self.objects.contains_key(ctx.source)
-            && ctx.trigger_obj != Some(ctx.source)
+            && (ctx.trigger_obj != Some(ctx.source) || on_entering())
             && self
                 .lki
                 .get(&ctx.source)
@@ -14227,7 +14240,11 @@ impl GameState {
         // announced before the costs are paid; the player chooses when
         // more than one way can be paid.
         let mut life_symbols = None;
-        if ab.cost.mana.requirements(0).phyrexian_count() > 0 && !ab.is_mana_ability() {
+        // Also a {B} that K'rrik lets its controller pay with life
+        // (`activation_pay_life`).
+        let symbols = ab.cost.mana.requirements(0).phyrexian_count() > 0
+            || self.pool.life_for_mana && self.cost_change_sources > 0;
+        if symbols && !ab.is_mana_ability() {
             if let Some(i) = self.phyrexian_life.iter().position(|(s, _)| *s == obj) {
                 life_symbols = Some(self.phyrexian_life.swap_remove(i).1);
             } else {

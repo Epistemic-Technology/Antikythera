@@ -143,7 +143,6 @@ scenario "ZoneChangeReplacementTest.testWhipOfErebos" {
 }
 
 scenario "ZoneChangeReplacementTest.testAnafenzaExileInCombat" {
-  skip "unadjudicated: copies of 'Skyraker Giant' in B's Exile is 0, expected 1"
   # from cards/replacement/ZoneChangeReplacementTest.java
   lenient combat
   battlefield A: "Anafenza, the Foremost"

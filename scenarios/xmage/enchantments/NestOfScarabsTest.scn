@@ -14,7 +14,7 @@ scenario "NestOfScarabsTest.scarabs_SoulStinger_TwoCountersTwoTokens" {
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Nest of Scarabs"
   assert battlefield A contains 1 "Soulstinger"
-  assert counters any "Soulstinger" -1/-1 2
+  assert counters any A "Soulstinger" -1/-1 2
   assert pt any A "Soulstinger" 2 3
   assert battlefield A contains 2 "Insect"
 }
@@ -40,8 +40,8 @@ scenario "NestOfScarabsTest.scarabs_BlackSunsZenithTargettingSelfAndOpponent_4Co
   assert graveyard B contains 1 "Memnite"
   assert battlefield B contains 1 "Grizzly Bears"
   assert battlefield B contains 1 "Hill Giant"
-  assert counters any "Grizzly Bears" -1/-1 1
-  assert counters any "Hill Giant" -1/-1 1
+  assert counters any B "Grizzly Bears" -1/-1 1
+  assert counters any B "Hill Giant" -1/-1 1
   assert pt any B "Grizzly Bears" 1 1
   assert pt any B "Hill Giant" 2 2
   assert battlefield A contains 4 "Insect"
@@ -70,8 +70,8 @@ scenario "NestOfScarabsTest.scarabsForBothPlayers_BlackSunsZenithTargettingSelfA
   assert graveyard B contains 1 "Memnite"
   assert battlefield B contains 1 "Grizzly Bears"
   assert battlefield B contains 1 "Hill Giant"
-  assert counters any "Grizzly Bears" -1/-1 1
-  assert counters any "Hill Giant" -1/-1 1
+  assert counters any B "Grizzly Bears" -1/-1 1
+  assert counters any B "Hill Giant" -1/-1 1
   assert pt any B "Grizzly Bears" 1 1
   assert pt any B "Hill Giant" 2 2
   assert battlefield B lacks "Insect"
@@ -92,7 +92,7 @@ scenario "NestOfScarabsTest.scarab_infectDamageTriggers" {
   assert life B 20
   assert poison B 0
   assert pt any B "Wall of Omens" -1 3
-  assert counters any "Wall of Omens" -1/-1 1
+  assert counters any B "Wall of Omens" -1/-1 1
   assert battlefield A contains 1 "Insect"
 }
 
@@ -109,7 +109,7 @@ scenario "NestOfScarabsTest.scarab_witherDamageTriggers" {
   run_through turn 3 end_combat
   assert life B 20
   assert pt any B "Wall of Omens" -2 2
-  assert counters any "Wall of Omens" -1/-1 2
+  assert counters any B "Wall of Omens" -1/-1 2
   assert battlefield A contains 2 "Insect"
 }
 

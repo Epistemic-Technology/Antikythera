@@ -82,6 +82,22 @@ scenario "FlashbackTest.testFlashbackReturnToHandAndCastAgain" {
   assert graveyard A contains 1 "Runic Repetition"
 }
 
+scenario "FlashbackTest.testCombinedFlashbackCosts" {
+  # from cards/abilities/keywords/FlashbackTest.java
+  battlefield A: 2 "Island"
+  graveyard A: "Deep Analysis"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Deep Analysis" from graveyard targeting auto
+  target A: player A
+  run_through turn 1 begin_combat
+  assert graveyard A lacks "Deep Analysis"
+  assert life A 17
+  assert life B 20
+  assert hand A count 2
+  assert tapped_count "Island" 2
+}
+
 scenario "FlashbackTest.battleScreechFlashback" {
   # from cards/abilities/keywords/FlashbackTest.java
   graveyard A: "Battle Screech"
@@ -97,4 +113,22 @@ scenario "FlashbackTest.battleScreechFlashback" {
   assert tapped all "White Knight"
   assert exile A contains 1 "Battle Screech"
   assert battlefield A contains 2 "Bird"
+}
+
+scenario "FlashbackTest.dreadReturnFlashback" {
+  # from cards/abilities/keywords/FlashbackTest.java
+  graveyard A: "Dread Return"
+  graveyard A: "Bronze Sable"
+  battlefield A: "Yoked Ox"
+  battlefield A: "Elite Vanguard"
+  battlefield A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dread Return" from graveyard targeting auto
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Elite Vanguard"
+  assert graveyard A contains 1 "Yoked Ox"
+  assert graveyard A contains 1 "Memnite"
+  assert exile A contains 1 "Dread Return"
+  assert battlefield A contains 1 "Bronze Sable"
 }

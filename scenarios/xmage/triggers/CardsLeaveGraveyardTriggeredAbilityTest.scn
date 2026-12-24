@@ -15,7 +15,7 @@ scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_TwoCardsReturnToHand_OneT
   target A: "Grizzly Bears"
   run_through turn 1 end
   assert hand A contains 2 "Grizzly Bears"
-  assert counters any "Willow Geist" +1/+1 1
+  assert counters any A "Willow Geist" +1/+1 1
 }
 
 scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_CastFromGraveyard" {
@@ -28,7 +28,7 @@ scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_CastFromGraveyard" {
   turn 1 precombat_main A: cast "Think Twice" from graveyard targeting auto
   run_through turn 1 end
   assert exile A contains 1 "Think Twice"
-  assert counters any "Willow Geist" +1/+1 1
+  assert counters any A "Willow Geist" +1/+1 1
 }
 
 scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_OpponentGraveyard_NoTrigger" {
@@ -42,7 +42,7 @@ scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_OpponentGraveyard_NoTrigg
   target A: player B
   run_through turn 1 end
   assert exile B count 2
-  assert counters any "Willow Geist" +1/+1 0
+  assert counters any A "Willow Geist" +1/+1 0
 }
 
 scenario "CardsLeaveGraveyardTriggeredAbilityTest.test_Filter_CreatureCards" {

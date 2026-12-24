@@ -42,6 +42,6 @@ scenario "IdentityThiefTest.testShouldNotCopyP1P1Counters" {
   assert graveyard A contains 1 "Battlegrowth"
   assert battlefield B lacks "Identity Thief"
   assert battlefield B contains 1 "Sylvan Advocate"
-  assert counters any "Sylvan Advocate" +1/+1 0
+  assert counters any B "Sylvan Advocate" +1/+1 0
   assert pt any B "Sylvan Advocate" 2 3
 }

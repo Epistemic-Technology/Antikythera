@@ -64,7 +64,7 @@ scenario "AttackRequirementTest.test_SpecificDefender" {
   turn 2 upkeep A: activate "Alluring Siren" targeting any "Grizzly Bears"
   run_through turn 2 postcombat_main
   assert life A 18
-  assert counters any "Ajani Goldmane" loyalty 4
+  assert counters any A "Ajani Goldmane" loyalty 4
 }
 
 scenario "AttackRequirementTest.test_SpecificDefender_AttackCost_NotForced" {
@@ -78,6 +78,6 @@ scenario "AttackRequirementTest.test_SpecificDefender_AttackCost_NotForced" {
   turn 2 upkeep A: activate "Alluring Siren" targeting any "Grizzly Bears"
   run_through turn 2 postcombat_main
   assert life A 20
-  assert counters any "Ajani Goldmane" loyalty 4
+  assert counters any A "Ajani Goldmane" loyalty 4
   assert untapped all "Grizzly Bears"
 }

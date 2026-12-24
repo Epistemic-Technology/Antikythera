@@ -51,7 +51,7 @@ scenario "TriggerAbilityOnlyLimitedTimesTest.testTriggerOnceEachGame" {
   turn 3 A: attack "Acrobatic Cheerleader" at player B
   turn 5 A: attack "Acrobatic Cheerleader" at player B
   run_through turn 5 end
-  assert counters any "Acrobatic Cheerleader" flying 1
+  assert counters any A "Acrobatic Cheerleader" flying 1
 }
 
 scenario "TriggerAbilityOnlyLimitedTimesTest.testTriggerTwiceSameGameIfBlinked" {
@@ -66,5 +66,5 @@ scenario "TriggerAbilityOnlyLimitedTimesTest.testTriggerTwiceSameGameIfBlinked" 
   turn 3 end A: cast "Momentary Blink" any_cost targeting any "Acrobatic Cheerleader"
   turn 5 A: attack "Acrobatic Cheerleader" at player B
   run_through turn 5 end
-  assert counters any "Acrobatic Cheerleader" flying 1
+  assert counters any A "Acrobatic Cheerleader" flying 1
 }

@@ -33,6 +33,21 @@ scenario "CyclingTest.cycleSharkTyphoon" {
   assert tapped_count "Island" 8
 }
 
+scenario "CyclingTest.cycleFromGraveyard" {
+  # from cards/abilities/keywords/CyclingTest.java
+  battlefield A: 5 "Swamp"
+  graveyard A: "Decree of Pain"
+  battlefield B: "Disciple of Grace"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_activate "Decree of Pain"
+  run_through turn 1 begin_combat
+  assert hand A count 0
+  assert hand B count 0
+  assert graveyard A contains 1 "Decree of Pain"
+  assert battlefield B contains 1 "Disciple of Grace"
+}
+
 scenario "CyclingTest.cycleFromHomingSliver" {
   skip "unadjudicated: activating 'Homing Sliver' is not legal for A at turn 1 precombat_main; legal options: [activate 'Winged Sliver'; pass]"
   # from cards/abilities/keywords/CyclingTest.java

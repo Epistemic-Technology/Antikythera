@@ -95,7 +95,7 @@ scenario "BecomesTargetTriggerTest.testGlyphKeeperCountersFirstAbilityButNotSeco
   assert battlefield A contains 1 "Cartouche of Strength"
   assert graveyard B contains 1 "Memnite"
   assert pt all A "Glyph Keeper" 6 4
-  assert counters any "Glyph Keeper" -1/-1 0
+  assert counters any A "Glyph Keeper" -1/-1 0
 }
 
 scenario "BecomesTargetTriggerTest.testDiffusionSliver" {

@@ -14,7 +14,7 @@ scenario "SalvationSwanTest.test_Simple" {
   turn 1 postcombat_main A: check exile A contains 1 "Grizzly Bears"
   run_through turn 2 upkeep
   assert battlefield A contains 1 "Grizzly Bears"
-  assert counters any "Grizzly Bears" flying 1
+  assert counters any A "Grizzly Bears" flying 1
 }
 
 scenario "SalvationSwanTest.test_Meld" {
@@ -34,7 +34,7 @@ scenario "SalvationSwanTest.test_Meld" {
   turn 1 postcombat_main A: check exile A contains 1 "Hanweir Garrison"
   run_through turn 2 upkeep
   assert battlefield A contains 1 "Hanweir Battlements"
-  assert counters any "Hanweir Battlements" flying 1
+  assert counters any A "Hanweir Battlements" flying 1
   assert battlefield A contains 1 "Hanweir Garrison"
-  assert counters any "Hanweir Garrison" flying 1
+  assert counters any A "Hanweir Garrison" flying 1
 }

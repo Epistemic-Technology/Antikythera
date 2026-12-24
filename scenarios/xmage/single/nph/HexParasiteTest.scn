@@ -15,6 +15,6 @@ scenario "HexParasiteTest.remove0Counters" {
   # XMage asks: answer A: yes
   target A: "Urza's Saga"
   run_through turn 1 end
-  assert counters any "Urza's Saga" lore 1
+  assert counters any A "Urza's Saga" lore 1
   assert life A 18
 }

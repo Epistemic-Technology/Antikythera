@@ -18,7 +18,7 @@ scenario "RalZarekTest.testFirstAbility" {
   target A: "Mountain"
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Ral Zarek"
-  assert counters any "Ral Zarek" loyalty 5
+  assert counters any A "Ral Zarek" loyalty 5
   assert untapped all "Mountain"
   assert tapped all "Silvercoat Lion"
 }

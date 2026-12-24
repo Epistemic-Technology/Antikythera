@@ -12,7 +12,7 @@ scenario "EmergentSequenceTest.test_PlayFirst" {
   target A: "Swamp"
   run_through turn 1 end
   assert is any "Swamp" creature
-  assert counters any "Swamp" +1/+1 1
+  assert counters any A "Swamp" +1/+1 1
   assert pt any A "Swamp" 1 1
 }
 
@@ -29,6 +29,6 @@ scenario "EmergentSequenceTest.test_PlayAfterLand" {
   run_through turn 1 end
   assert battlefield A contains 1 "Island"
   assert is any "Swamp" creature
-  assert counters any "Swamp" +1/+1 2
+  assert counters any A "Swamp" +1/+1 2
   assert pt any A "Swamp" 2 2
 }

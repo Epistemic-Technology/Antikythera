@@ -88,7 +88,7 @@ scenario "KickerTest.test_Conditional_TriggeredAbilityMustSeeMultikickedStatus" 
   answer A: no
   target A: player B
   run_through turn 1 begin_combat
-  assert counters any "Hallar, the Firefletcher" +1/+1 1
+  assert counters any A "Hallar, the Firefletcher" +1/+1 1
   assert life B 17
 }
 
@@ -172,7 +172,7 @@ scenario "KickerTest.test_FreeCast_Normal" {
   answer A: yes
   answer A: yes
   run_through turn 1 end
-  assert counters any "Ardent Soldier" +1/+1 1
+  assert counters any A "Ardent Soldier" +1/+1 1
 }
 
 scenario "KickerTest.test_ConditionOnStackNotKicked" {

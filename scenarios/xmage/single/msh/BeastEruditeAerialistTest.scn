@@ -15,7 +15,7 @@ scenario "BeastEruditeAerialistTest.test_CounterOnBeast_GainsFlyingThisTurnOnly"
   turn 1 precombat_main A: check has A "Beast, Erudite Aerialist" flying
   turn 3 precombat_main A: check has not A "Beast, Erudite Aerialist" flying
   run_through turn 3 end
-  assert counters any "Beast, Erudite Aerialist" +1/+1 1
+  assert counters any A "Beast, Erudite Aerialist" +1/+1 1
 }
 
 scenario "BeastEruditeAerialistTest.test_CounterOnAnotherCreature_NoFlying" {

@@ -21,6 +21,6 @@ scenario "PawpatchRecruitTest.testCopiedTriggerAbility" {
   run_through turn 1 begin_combat
   assert tapped all "Pawpatch Recruit"
   assert tapped all "Bear Cub"
-  assert counters any "Pawpatch Recruit" +1/+1 1
-  assert counters any "Bear Cub" +1/+1 1
+  assert counters any B "Pawpatch Recruit" +1/+1 1
+  assert counters any B "Bear Cub" +1/+1 1
 }

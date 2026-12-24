@@ -27,7 +27,7 @@ scenario "GarnetPrincessOfAlexandriaTest.test_Targets_1" {
   turn 1 A: attack "Garnet, Princess of Alexandria" at player B
   answer A: "Summon: Choco/Mog"
   run_through turn 2 precombat_main
-  assert counters any "Summon: Choco/Mog" lore 0
+  assert counters any A "Summon: Choco/Mog" lore 0
   assert life B 16
 }
 
@@ -49,6 +49,6 @@ scenario "GarnetPrincessOfAlexandriaTest.test_Targets_2" {
   answer A: "Summon: Choco/Mog"
   answer A: "Summon: Choco/Mog"
   run_through turn 2 precombat_main
-  assert counters any "Summon: Choco/Mog" lore 0
+  assert counters any A "Summon: Choco/Mog" lore 0
   assert life B 14
 }

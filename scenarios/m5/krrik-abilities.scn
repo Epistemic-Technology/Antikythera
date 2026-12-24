@@ -1,0 +1,21 @@
+# "For each {B} in a cost, you may pay 2 life rather than pay that mana."
+# (K'rrik, Son of Yawgmoth): the player chooses for an activated ability's
+# cost too (CR 602.2b, 601.2b).
+
+scenario "K'rrik: {B} in an activation cost paid with life, though the mana is there" {
+  battlefield A: "K'rrik, Son of Yawgmoth", "Frozen Shade", "Swamp"
+  turn 1 A: activate "Frozen Shade"
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert untapped "Swamp"
+}
+
+scenario "K'rrik: the mana is paid when the player doesn't choose life" {
+  battlefield A: "K'rrik, Son of Yawgmoth", "Frozen Shade", "Swamp"
+  turn 1 A: activate "Frozen Shade"
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert tapped "Swamp"
+}

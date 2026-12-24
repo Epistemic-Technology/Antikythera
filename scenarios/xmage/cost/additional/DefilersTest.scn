@@ -15,7 +15,7 @@ scenario "DefilersTest.testRegularAccept" {
   run_through turn 1 end
   assert life A 18
   assert battlefield A contains 1 "Grizzly Bears"
-  assert counters any "Defiler of Vigor" +1/+1 1
+  assert counters any A "Defiler of Vigor" +1/+1 1
   assert tapped_count "Forest" 1
 }
 
@@ -31,7 +31,7 @@ scenario "DefilersTest.testRegularDecline" {
   run_through turn 1 end
   assert life A 20
   assert battlefield A contains 1 "Grizzly Bears"
-  assert counters any "Defiler of Vigor" +1/+1 1
+  assert counters any A "Defiler of Vigor" +1/+1 1
   assert tapped_count "Forest" 2
 }
 
@@ -50,7 +50,7 @@ scenario "DefilersTest.testDoubleReduceOne" {
   run_through turn 1 end
   assert life A 16
   assert battlefield A contains 1 "Grizzly Bears"
-  assert counters any "Defiler of Vigor" +1/+1 2
+  assert counters any A "Defiler of Vigor" +1/+1 2
   assert tapped_count "Forest" 1
 }
 
@@ -68,7 +68,7 @@ scenario "DefilersTest.testDoubleReduceBoth" {
   run_through turn 1 end
   assert life A 16
   assert battlefield A contains 1 "Kalonian Tusker"
-  assert counters any "Defiler of Vigor" +1/+1 2
+  assert counters any A "Defiler of Vigor" +1/+1 2
 }
 
 scenario "DefilersTest.testTwoColors" {
@@ -88,5 +88,5 @@ scenario "DefilersTest.testTwoColors" {
   assert life A 16
   assert life B 19
   assert battlefield A contains 1 "Scarwood Goblins"
-  assert counters any "Defiler of Vigor" +1/+1 1
+  assert counters any A "Defiler of Vigor" +1/+1 1
 }

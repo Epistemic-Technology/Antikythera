@@ -20,7 +20,6 @@ scenario "PyromancersGauntletTest.basicTest" {
 }
 
 scenario "PyromancersGauntletTest.opponentsPyromancersGauntletAppliedToOwnPlaneswalkerTest" {
-  skip "unadjudicated: loyalty counters on 'Chandra, Novice Pyromancer' is 1, expected 3"
   # from cards/single/m14/PyromancersGauntletTest.java
   lenient combat
   battlefield A: "Chandra, Novice Pyromancer"
@@ -37,6 +36,6 @@ scenario "PyromancersGauntletTest.opponentsPyromancersGauntletAppliedToOwnPlanes
   assert life A 13
   assert life B 18
   assert battlefield B contains 1 "Barbarian Horde"
-  assert counters any "Chandra, Novice Pyromancer" loyalty 1
-  assert counters any "Chandra, Novice Pyromancer" loyalty 3
+  assert counters any A "Chandra, Novice Pyromancer" loyalty 1
+  assert counters any B "Chandra, Novice Pyromancer" loyalty 3
 }

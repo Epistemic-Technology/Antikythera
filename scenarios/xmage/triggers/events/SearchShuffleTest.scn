@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "SearchShuffleTest.testEvent" {
-  skip "unadjudicated: +1/+1 counters on 'Cosi's Trickster' is 0, expected 1"
+  skip "adjudicated: Cosi's Trickster triggers when an opponent shuffles; in the test only its controller does (ran: +1/+1 counters on 'Cosi's Trickster' is 0, expected 1)"
   # from cards/triggers/events/SearchShuffleTest.java
   battlefield A: "Cosi's Trickster"
   battlefield A: "Leonin Arbiter"

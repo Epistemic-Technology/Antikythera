@@ -2,6 +2,36 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "PutCardFromOneOfTwoZonesOntoBattlefieldEffectTest.testNissaCanPlay" {
+  # from cards/abilities/oneshot/PutCardFromOneOfTwoZonesOntoBattlefieldEffectTest.java
+  battlefield A: "Nissa of Shadowed Boughs"
+  hand A: "Swift Warkite"
+  battlefield A: 5 "Mountain"
+  hand A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Mountain"
+  turn 1 postcombat_main A: activate "Nissa of Shadowed Boughs" ability 2 targeting auto
+  answer A: "Swift Warkite"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Nissa of Shadowed Boughs"
+  assert battlefield A contains 1 "Swift Warkite"
+  assert counters any "Swift Warkite" +1/+1 2
+}
+
+scenario "PutCardFromOneOfTwoZonesOntoBattlefieldEffectTest.testNissaCantPlay" {
+  # from cards/abilities/oneshot/PutCardFromOneOfTwoZonesOntoBattlefieldEffectTest.java
+  battlefield A: "Nissa of Shadowed Boughs"
+  hand A: "Swift Warkite"
+  hand A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Mountain"
+  turn 1 postcombat_main A: activate "Nissa of Shadowed Boughs" ability 2 targeting auto
+  run_through turn 1 end
+  assert graveyard A contains 1 "Nissa of Shadowed Boughs"
+}
+
 scenario "PutCardFromOneOfTwoZonesOntoBattlefieldEffectTest.testSwiftWarkite" {
   # from cards/abilities/oneshot/PutCardFromOneOfTwoZonesOntoBattlefieldEffectTest.java
   battlefield A: 5 "Mountain"

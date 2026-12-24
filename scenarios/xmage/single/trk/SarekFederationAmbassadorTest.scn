@@ -24,7 +24,7 @@ scenario "SarekFederationAmbassadorTest.test_FiveTypes_DrawOne_NoCounters" {
   library B: 30 "Mountain"
   run_through turn 2 end
   assert hand A count 1
-  assert counters any "Sarek, Federation Ambassador" +1/+1 0
+  assert counters any A "Sarek, Federation Ambassador" +1/+1 0
 }
 
 scenario "SarekFederationAmbassadorTest.test_FourteenTypes_DrawTwo_NoCounters" {
@@ -45,7 +45,7 @@ scenario "SarekFederationAmbassadorTest.test_FourteenTypes_DrawTwo_NoCounters" {
   library B: 30 "Mountain"
   run_through turn 1 postcombat_main
   assert hand A count 2
-  assert counters any "Sarek, Federation Ambassador" +1/+1 0
+  assert counters any A "Sarek, Federation Ambassador" +1/+1 0
 }
 
 scenario "SarekFederationAmbassadorTest.test_FifteenTypes_DrawThree_CountersOnEachCreature" {
@@ -92,7 +92,7 @@ scenario "SarekFederationAmbassadorTest.test_BorgAndChangelingTypesNotCounted" {
   library B: 30 "Mountain"
   run_through turn 1 postcombat_main
   assert hand A count 2
-  assert counters any "Sarek, Federation Ambassador" +1/+1 0
+  assert counters any A "Sarek, Federation Ambassador" +1/+1 0
 }
 
 scenario "SarekFederationAmbassadorTest.test_DrawnLessThanThree_NoCounters" {
@@ -114,5 +114,5 @@ scenario "SarekFederationAmbassadorTest.test_DrawnLessThanThree_NoCounters" {
   library B: 30 "Mountain"
   run_through turn 1 postcombat_main
   assert hand A count 1
-  assert counters any "Sarek, Federation Ambassador" +1/+1 0
+  assert counters any A "Sarek, Federation Ambassador" +1/+1 0
 }

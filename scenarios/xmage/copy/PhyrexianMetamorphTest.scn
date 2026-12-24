@@ -9,7 +9,7 @@ scenario "PhyrexianMetamorphTest.testCopyCreature" {
   battlefield A: 5 "Plains"
   hand A: "Phyrexian Metamorph"
   hand A: "Cloudshift"
-  battlefield B: "Aven Riftwatcher"
+  battlefield B: "Aven Riftwatcher" with 3 time
   battlefield B: "Ponyback Brigade"
   library A: 30 "Mountain"
   library B: 30 "Mountain"

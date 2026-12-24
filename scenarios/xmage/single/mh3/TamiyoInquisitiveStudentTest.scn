@@ -46,5 +46,5 @@ scenario "TamiyoInquisitiveStudentTest.test_PlusTwo" {
   run_through turn 2 end_combat
   assert life B 19
   assert life A 18
-  assert counters any "Tamiyo, Seasoned Scholar" loyalty 3
+  assert counters any A "Tamiyo, Seasoned Scholar" loyalty 3
 }

@@ -14,7 +14,7 @@ scenario "FinalityCounterTest.testCounterAdded" {
   assert battlefield A lacks "Soulcoil Viper"
   assert graveyard A contains 1 "Soulcoil Viper"
   assert graveyard A lacks "Walking Corpse"
-  assert counters any "Walking Corpse" finality 1
+  assert counters any A "Walking Corpse" finality 1
 }
 
 scenario "FinalityCounterTest.testCounterApplies" {

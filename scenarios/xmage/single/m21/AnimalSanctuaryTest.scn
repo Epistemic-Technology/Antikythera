@@ -11,7 +11,7 @@ scenario "AnimalSanctuaryTest.boostBird" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Birds of Paradise"
   run_through turn 1 postcombat_main
-  assert counters any "Birds of Paradise" +1/+1 1
+  assert counters any A "Birds of Paradise" +1/+1 1
 }
 
 scenario "AnimalSanctuaryTest.boostCat" {
@@ -23,7 +23,7 @@ scenario "AnimalSanctuaryTest.boostCat" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Ajani's Pridemate"
   run_through turn 1 postcombat_main
-  assert counters any "Ajani's Pridemate" +1/+1 1
+  assert counters any A "Ajani's Pridemate" +1/+1 1
 }
 
 scenario "AnimalSanctuaryTest.boostDog" {
@@ -35,7 +35,7 @@ scenario "AnimalSanctuaryTest.boostDog" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Wild Mongrel"
   run_through turn 1 postcombat_main
-  assert counters any "Wild Mongrel" +1/+1 1
+  assert counters any A "Wild Mongrel" +1/+1 1
 }
 
 scenario "AnimalSanctuaryTest.boostGoat" {
@@ -47,7 +47,7 @@ scenario "AnimalSanctuaryTest.boostGoat" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Mountain Goat"
   run_through turn 1 postcombat_main
-  assert counters any "Mountain Goat" +1/+1 1
+  assert counters any A "Mountain Goat" +1/+1 1
 }
 
 scenario "AnimalSanctuaryTest.boostOx" {
@@ -59,7 +59,7 @@ scenario "AnimalSanctuaryTest.boostOx" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Raging Bull"
   run_through turn 1 postcombat_main
-  assert counters any "Raging Bull" +1/+1 1
+  assert counters any A "Raging Bull" +1/+1 1
 }
 
 scenario "AnimalSanctuaryTest.boostSnake" {
@@ -71,5 +71,5 @@ scenario "AnimalSanctuaryTest.boostSnake" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Animal Sanctuary" targeting any "Anaconda"
   run_through turn 1 postcombat_main
-  assert counters any "Anaconda" +1/+1 1
+  assert counters any A "Anaconda" +1/+1 1
 }

@@ -13,7 +13,7 @@ scenario "EnterWithCountersDoubleFacedCardTest.test_ReturnFromGraveyardWithCount
   answer A: "1"
   target A: "Kytheon, Hero of Akros"
   run_through turn 1 end
-  assert counters any "Kytheon, Hero of Akros" +1/+1 1
+  assert counters any A "Kytheon, Hero of Akros" +1/+1 1
 }
 
 scenario "EnterWithCountersDoubleFacedCardTest.test_ExileThenReturnWithCounter_PlanarIncision" {
@@ -25,7 +25,7 @@ scenario "EnterWithCountersDoubleFacedCardTest.test_ExileThenReturnWithCounter_P
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Planar Incision" any_cost targeting any "Kytheon, Hero of Akros"
   run_through turn 1 end
-  assert counters any "Kytheon, Hero of Akros" +1/+1 1
+  assert counters any A "Kytheon, Hero of Akros" +1/+1 1
 }
 
 scenario "EnterWithCountersDoubleFacedCardTest.test_DiesAndReturnWithCounter_FeignDeath" {
@@ -42,7 +42,7 @@ scenario "EnterWithCountersDoubleFacedCardTest.test_DiesAndReturnWithCounter_Fei
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Kytheon, Hero of Akros"
   run_through turn 1 end
-  assert counters any "Kytheon, Hero of Akros" +1/+1 1
+  assert counters any A "Kytheon, Hero of Akros" +1/+1 1
   assert tapped all "Kytheon, Hero of Akros"
 }
 
@@ -56,5 +56,5 @@ scenario "EnterWithCountersDoubleFacedCardTest.test_CustomEffect_GhostVacuum" {
   turn 1 precombat_main A: activate "Ghost Vacuum" targeting any "Kytheon, Hero of Akros"
   turn 3 precombat_main A: activate "Ghost Vacuum" ability 2 targeting auto
   run_through turn 3 end
-  assert counters any "Kytheon, Hero of Akros" flying 1
+  assert counters any A "Kytheon, Hero of Akros" flying 1
 }

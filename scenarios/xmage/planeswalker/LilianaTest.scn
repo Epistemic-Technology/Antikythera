@@ -24,7 +24,7 @@ scenario "LilianaTest.testCreatureGainsZombieAsAdditionalType" {
   assert battlefield A contains 1 "Liliana, Death's Majesty"
   assert battlefield A contains 1 "Winged Shepherd"
   assert battlefield B contains 1 "Yoked Ox"
-  assert counters any "Liliana, Death's Majesty" loyalty 2
+  assert counters any A "Liliana, Death's Majesty" loyalty 2
   assert is any "Winged Shepherd" creature
   assert is any "Winged Shepherd" zombie
   assert is any "Winged Shepherd" creature
@@ -47,7 +47,7 @@ scenario "LilianaTest.testCastingCreaturesFromGraveTriggerDesecratedTomb" {
   turn 1 postcombat_main A: cast "Carrion Feeder" from graveyard any_cost targeting auto
   run_through turn 1 end
   assert battlefield A contains 1 "Liliana, Untouched by Death"
-  assert counters any "Liliana, Untouched by Death" loyalty 1
+  assert counters any A "Liliana, Untouched by Death" loyalty 1
   assert battlefield A contains 1 "Carrion Feeder"
   assert battlefield A contains 1 "Bat"
 }

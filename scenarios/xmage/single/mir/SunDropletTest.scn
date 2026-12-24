@@ -12,7 +12,7 @@ scenario "SunDropletTest.test_Trigger_Combat" {
   turn 1 A: attack "Grizzly Bears"
   turn 1 A: attack "Grizzly Bears"
   run_through turn 1 end
-  assert counters any "Sun Droplet" charge 4
+  assert counters any B "Sun Droplet" charge 4
   assert life B 16
 }
 
@@ -25,7 +25,7 @@ scenario "SunDropletTest.test_Trigger_NonCombat" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   run_through turn 1 begin_combat
-  assert counters any "Sun Droplet" charge 3
+  assert counters any B "Sun Droplet" charge 3
   assert life B 17
 }
 
@@ -38,6 +38,6 @@ scenario "SunDropletTest.test_NoTrigger_OtherPlayer" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
   run_through turn 1 begin_combat
-  assert counters any "Sun Droplet" charge 0
+  assert counters any B "Sun Droplet" charge 0
   assert life A 17
 }

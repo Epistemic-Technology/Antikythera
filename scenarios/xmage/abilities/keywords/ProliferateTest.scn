@@ -18,14 +18,13 @@ scenario "ProliferateTest.testCastFromHandMovedToExile" {
 }
 
 scenario "ProliferateTest.testValidTargets" {
-  skip "unadjudicated: +1/+1 counters on 'Sporeback Troll' is 0, expected 3"
   # from cards/abilities/keywords/ProliferateTest.java
   battlefield A: "Forest"
   battlefield A: 3 "Island"
   battlefield A: "Silvercoat Lion"
   hand A: "Battlegrowth"
   hand A: "Steady Progress"
-  battlefield B: "Sporeback Troll"
+  battlefield B: "Sporeback Troll" with 2 +1/+1
   battlefield B: 3 "Swamp"
   hand B: "Grim Affliction"
   library A: 30 "Mountain"

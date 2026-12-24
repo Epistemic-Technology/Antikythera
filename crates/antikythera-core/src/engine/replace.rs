@@ -902,6 +902,20 @@ impl GameState {
         out
     }
 
+    /// Whether the copy exception of `except` has the permanent enter with X
+    /// counters.
+    fn excepts_with_x(&self, except: CardRef) -> bool {
+        self.pool.get(except).copy_except.as_ref().is_some_and(|x| {
+            x.abilities.iter().any(|a| {
+                matches!(a, AbilityDef::Replacement(r)
+                if matches!(r.replacement, Replacement::EnterWithCounters {
+                    n: crate::card::Num::X,
+                    ..
+                }))
+            })
+        })
+    }
+
     /// Every replacement or prevention effect that applies to `ev` and has
     /// not yet applied, in a stable order: battlefield statics, the
     /// entering permanent's own, then stored effects.
@@ -1029,7 +1043,8 @@ impl GameState {
         // leave as one event, so a "would die" effect of one that has
         // already gone in this batch still applies to the others
         // (Kalitas, Traitor of Ghet destroyed by Damnation with the
-        // creatures it exiles).
+        // creatures it exiles; Anafenza, the Foremost and the creature
+        // blocking her).
         if let Some(lb) = &self.lookback
             && let Proposed::ZoneChange {
                 obj,
@@ -1042,6 +1057,32 @@ impl GameState {
                 .is_some_and(|o| o.zone == Zone::Battlefield)
         {
             for l in lb {
+                // "If this permanent would be put into a graveyard" granted
+                // by one that has gone (Pulmonic Sliver's ruling: it
+                // applies to any Slivers that would die with it).
+                if l.id == *obj {
+                    for ability in l.characteristics.abilities.iter().copied() {
+                        let AbilityDef::Replacement(r) = self.pool.ability(ability) else {
+                            continue;
+                        };
+                        let key = Key::Ability {
+                            source: l.id,
+                            ability,
+                        };
+                        if matches!(r.replaces, Replaces::ThisToGraveyard)
+                            && !applied.contains(&key)
+                            && !out.iter().any(|c: &Candidate| c.key == key)
+                        {
+                            out.push(Candidate {
+                                key,
+                                def: l.characteristics.def,
+                                source: l.id,
+                                controller: l.controller,
+                                ability: r.clone(),
+                            });
+                        }
+                    }
+                }
                 if self
                     .objects
                     .get(l.id)
@@ -1053,7 +1094,12 @@ impl GameState {
                     let AbilityDef::Replacement(r) = self.pool.ability(ability) else {
                         continue;
                     };
-                    if !matches!(r.replaces, Replaces::Dies { .. }) {
+                    if !matches!(
+                        r.replaces,
+                        Replaces::Dies { .. }
+                            | Replaces::ToGraveyard { .. }
+                            | Replaces::FilteredToGraveyard { .. }
+                    ) {
                         continue;
                     }
                     let key = Key::Ability {
@@ -3312,6 +3358,20 @@ impl GameState {
                             source_left: false,
                         };
                         self.eval_num(n, &ctx)
+                    }
+                    // "If the chosen creature has {X} in its mana cost, that
+                    // X is considered to be 0. The value of X in Altered
+                    // Ego's last ability will be whatever value was chosen
+                    // for X while casting Altered Ego." (its rulings): X is
+                    // the spell's only for the copy exception's ability.
+                    crate::card::Num::X
+                        if self.objects.get(obj).is_some_and(|o| {
+                            o.except.is_some_and(|e| self.excepts_with_x(e))
+                                && matches!(c.key, Key::Ability { ability, .. }
+                                    if self.pool.get(o.def).ability_ids.contains(&ability))
+                        }) =>
+                    {
+                        0
                     }
                     n => n.eval(self.x_of(obj)),
                 };

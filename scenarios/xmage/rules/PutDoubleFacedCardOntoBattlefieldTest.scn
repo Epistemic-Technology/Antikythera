@@ -28,8 +28,8 @@ scenario "PutDoubleFacedCardOntoBattlefieldTest.test_CallOfTheDeathDweller" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Call of the Death-Dweller" any_cost targeting any "Kytheon, Hero of Akros"
   run_through turn 1 end
-  assert counters any "Kytheon, Hero of Akros" deathtouch 1
-  assert counters any "Kytheon, Hero of Akros" menace 1
+  assert counters any A "Kytheon, Hero of Akros" deathtouch 1
+  assert counters any A "Kytheon, Hero of Akros" menace 1
 }
 
 scenario "PutDoubleFacedCardOntoBattlefieldTest.test_GhostVacuum" {
@@ -79,5 +79,5 @@ scenario "PutDoubleFacedCardOntoBattlefieldTest.test_SmileAtDeath" {
   library B: 30 "Mountain"
   target A: "Kytheon, Hero of Akros"
   run_through turn 1 precombat_main
-  assert counters any "Kytheon, Hero of Akros" +1/+1 1
+  assert counters any A "Kytheon, Hero of Akros" +1/+1 1
 }

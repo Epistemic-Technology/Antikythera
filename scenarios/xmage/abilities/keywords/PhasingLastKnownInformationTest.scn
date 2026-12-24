@@ -36,7 +36,7 @@ scenario "PhasingLastKnownInformationTest.test_Damage_PhasedOutSource_InfectFrom
   turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting any "Hill Giant"
   turn 1 precombat_main A: cast "Reality Ripple" any_cost targeting any "Prodigal Pyromancer"
   run_through turn 1 end
-  assert counters any "Hill Giant" -1/-1 1
+  assert counters any B "Hill Giant" -1/-1 1
   assert pt any B "Hill Giant" 2 2
 }
 
@@ -74,9 +74,9 @@ scenario "PhasingLastKnownInformationTest.test_Explore_PhasedOutBeforeExploring"
   answer A: yes
   run_through turn 3 precombat_main
   assert graveyard A contains 1 "Grizzly Bears"
-  assert counters any "Wildgrowth Walker" +1/+1 1
+  assert counters any A "Wildgrowth Walker" +1/+1 1
   assert life A 23
-  assert counters any "Merfolk Branchwalker" +1/+1 0
+  assert counters any A "Merfolk Branchwalker" +1/+1 0
   assert pt any A "Merfolk Branchwalker" 2 1
 }
 
@@ -98,7 +98,7 @@ scenario "PhasingLastKnownInformationTest.test_Connive_PhasedOutBeforeConniving"
   run_through turn 3 precombat_main
   assert graveyard A contains 1 "Grizzly Bears"
   assert hand B contains 1 "Sol Ring"
-  assert counters any "Psychic Pickpocket" +1/+1 0
+  assert counters any A "Psychic Pickpocket" +1/+1 0
   assert pt any A "Psychic Pickpocket" 3 2
 }
 
@@ -136,6 +136,6 @@ scenario "PhasingLastKnownInformationTest.test_Power_PhasedOutTarget_FixedTarget
   turn 1 precombat_main A: cast "Reality Ripple" any_cost targeting any "Grizzly Bears"
   answer A: yes
   run_through turn 1 end
-  assert counters any "Hamletback Goliath" +1/+1 3
+  assert counters any A "Hamletback Goliath" +1/+1 3
   assert pt any A "Hamletback Goliath" 10 10
 }

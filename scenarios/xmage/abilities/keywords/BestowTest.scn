@@ -218,7 +218,7 @@ scenario "BestowTest.testBestowSubtype" {
   run_through turn 1 end
   assert battlefield A contains 2 "Hopeful Eidolon"
   assert pt any A "Waxmane Baku" 3 3
-  assert counters any "Waxmane Baku" ki 1
+  assert counters any A "Waxmane Baku" ki 1
   assert life A 22
 }
 
