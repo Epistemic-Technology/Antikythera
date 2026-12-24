@@ -250,7 +250,7 @@ fn clone_cost(pool: &Arc<CardPool>, root: &Path, names: [&String; 2]) {
         let mut agents = [GreedyAgent::default(), GreedyAgent::default()];
         while let StepResult::Decision(d) = engine.current() {
             let n = engine.history().len();
-            if n > 0 && n % 100 == 0 {
+            if n > 0 && n.is_multiple_of(100) {
                 let s = engine.state();
                 let before = counts();
                 let whole = nanos(|| s.clone());
