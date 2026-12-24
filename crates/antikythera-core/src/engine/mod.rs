@@ -2693,6 +2693,14 @@ impl GameState {
                             }
                             _ => true,
                         });
+                        // Small creatures under Reverence can attack only
+                        // the planeswalker, and another already does: this
+                        // one can't attack (CR 508.1c).
+                        if options.is_empty() {
+                            let remaining = remaining[1..].iter().copied().collect();
+                            self.flow = Flow::AttackTargets { chosen, remaining };
+                            continue;
+                        }
                     }
                     // CR 508.1d, 508.1h: only targets whose taxes can be
                     // paid, the attackers still to choose attacking what
