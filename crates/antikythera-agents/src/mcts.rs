@@ -89,9 +89,12 @@ impl MctsAgent {
             let mut expanded = false;
             let mut steps = 0u32;
             let result = loop {
+                // The decision is read where it is: copying it (its list
+                // of options) for every step of a playout was a quarter
+                // of a simulation's allocations.
                 let decision = match sim.current() {
                     StepResult::Over(r) => break Some(*r),
-                    StepResult::Decision(x) => x.clone(),
+                    StepResult::Decision(x) => x,
                 };
                 if steps >= self.playout_cap {
                     break None;
@@ -101,13 +104,13 @@ impl MctsAgent {
                     && Self::searched(decision.kind)
                     && decision.options.len() > 1;
                 let choice = if mine && !expanded {
-                    let (c, next, new) = self.select(&mut nodes, node, &decision);
+                    let (c, next, new) = self.select(&mut nodes, node, decision);
                     node = next;
                     path.push(node);
                     expanded = new;
                     c
                 } else {
-                    agents[decision.player.index()].choose_in(&sim, &decision)
+                    agents[decision.player.index()].choose_in(&sim, decision)
                 };
                 if sim.step(choice).is_err() {
                     break None;
