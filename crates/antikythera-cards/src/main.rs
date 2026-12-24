@@ -2,7 +2,9 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use antikythera_cards::{DataDir, author, gate, ingest, legality, llm, stats, xmage};
+use antikythera_cards::{
+    DataDir, author, evidence, gate, ingest, legality, llm, report, sets, stats, xmage,
+};
 use anyhow::{Context as _, Result};
 use clap::{Parser, Subcommand};
 
@@ -107,6 +109,20 @@ enum Command {
         #[arg(long)]
         scenarios: bool,
     },
+    /// Run every scenario and report what it shows about each card:
+    /// whether it acted, was only in play, was only named, or isn't there.
+    /// This measures use, not correctness.
+    Report {
+        /// Rewrite the generated parts of README.md.
+        #[arg(long)]
+        readme: bool,
+        /// Write each card's evidence to this tab-separated file.
+        #[arg(long)]
+        cards: Option<PathBuf>,
+    },
+    /// Fetch the cards printed in each set from Scryfall and rewrite
+    /// `data/formats/sets.tsv` (for `report --readme`).
+    Sets,
     /// Report pool sizes from the local snapshot.
     Stats {
         /// Also query live Scryfall totals and fail if any format differs by
@@ -746,6 +762,40 @@ fn run() -> Result<ExitCode> {
                     out.display()
                 );
             }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Report {
+            readme,
+            cards: cards_out,
+        } => {
+            let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+            let cards = antikythera_dsl::builtin_cards()?;
+            let pool = std::sync::Arc::new(antikythera_dsl::builtin_pool());
+            let corpus = evidence::collect(&cards, &pool, &root.join("scenarios"))?;
+            println!(
+                "scenarios: {} passed, {} failed, {} skipped",
+                corpus.passed, corpus.failed, corpus.skipped
+            );
+            println!(
+                "{} cards; {} without rules text, left out below\n",
+                corpus.cards.len(),
+                corpus.vanilla.len()
+            );
+            print!("{}", report::evidence_table(&corpus));
+            if let Some(path) = cards_out {
+                std::fs::write(&path, report::card_lines(&corpus))
+                    .with_context(|| format!("writing {}", path.display()))?;
+            }
+            if readme {
+                anyhow::ensure!(corpus.failed == 0, "scenarios fail; README.md not written");
+                let path = root.join("README.md");
+                let old = std::fs::read_to_string(&path)?;
+                std::fs::write(&path, report::readme(&old, &data, &cards, &corpus)?)?;
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Sets => {
+            println!("wrote {} sets", sets::update(&data)?);
             Ok(ExitCode::SUCCESS)
         }
         Command::Coverage { format, scenarios } => {
