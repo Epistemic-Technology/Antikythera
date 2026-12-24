@@ -156,6 +156,27 @@ cargo build -p antikythera-cli
 scripts/fuzz-random.sh target/debug/aky 150
 ```
 
+## The legality check
+
+What a priority decision offers and what carrying an action out accepts must agree. `Engine::legality_disagreements` ([`engine/legality.rs`](../../crates/antikythera-core/src/engine/legality.rs)) checks one priority decision on clones of the game:
+
+- Each action offered is begun and its questions answered, six ways, and up to forty if those all end undone. If every way ends with the cast or activation undone (CR 726), or it panics, the offer was wrong.
+- Each card in the hand that isn't offered, and that no timing rule or prohibition bars, is cast or played anyway. If that works, the offer left out a legal action.
+
+Nothing in a game calls it. Three things run it:
+
+```
+target/iter/aky legality --deck1 random:1 --deck2 random:2 --games 50   # seeded games
+target/iter/aky scenario --legality scenarios                           # every priority decision of every scenario
+cargo test -p antikythera-sim --test legality                           # a few seeded games, in the test suite
+```
+
+`aky legality` prints each disagreement and exits with an error if there is one. With `--legality` a scenario that has a disagreement fails and names it. Both are several times slower than a plain run. A disagreement is a defect: fix it, or give it an entry in [KNOWN-ISSUES.md](../../KNOWN-ISSUES.md).
+
+The second test is narrow. Carrying a cast out trusts the choice it is given (it doesn't ask again whether the card has a mana cost or whether an additional cost can be paid), so those are counted as barring the card, and the test finds only what the timing rules and prohibitions would let through.
+
+Over the scenarios the check reports 43 today, each an action offered that no choice of X and targets can finish; KNOWN-ISSUES.md has the two entries ("offered when no choice of X and targets can finish it", "Distribute ... among up to N targets"). In seeded games of random decks the same entry shows as Incriminate and Cannibalize.
+
 ## CI
 
 [`ci.yml`](../../.github/workflows/ci.yml) runs on pull requests and on pushes to `main`:

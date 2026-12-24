@@ -80,9 +80,16 @@ pub(super) fn cost_pick_choice(c: ObjId, sacrifice: bool) -> Choice {
 pub(in crate::engine) fn without(sources: &Sources, gone: &[ObjId]) -> Sources {
     sources
         .iter()
-        .filter(|(s, _)| !gone.contains(s))
+        .filter(|(s, _)| !gone.iter().any(|g| source_is(*s, *g)))
         .copied()
         .collect()
+}
+
+/// Whether the payment source `s` is the permanent `perm`: `perm` itself,
+/// or a unit of restricted mana it would make (`act_unit_id`). A permanent
+/// tapped or sacrificed as a cost makes neither.
+pub(in crate::engine) fn source_is(s: ObjId, perm: ObjId) -> bool {
+    s == perm || act_unit(s).is_some_and(|(of, _)| of == perm)
 }
 
 /// The first index of the ids that stand for restricted mana in a pool
@@ -1066,10 +1073,7 @@ impl GameState {
         // "... as though it had flash if you behold a Dragon as an
         // additional cost": cast when a sorcery couldn't have been, the
         // behold is the cost (Molten Exhale).
-        let must_first = def.flash_with_additional
-            && !(o.controller == self.active_player
-                && self.step.is_main()
-                && self.stack.iter().all(|s| *s == spell));
+        let must_first = def.flash_with_additional && !self.sorcery_time(o.controller, Some(spell));
         std::iter::once(&def.additional)
             .chain(def.additional_or.as_deref())
             .enumerate()
@@ -1510,7 +1514,7 @@ impl GameState {
         self.reduce_for_target(o.controller, sa.source, ab, t, &mut req);
         let mut sources = self.ability_sources(o.controller, sa.source, ab);
         if ab.cost.tap {
-            sources.retain(|(s, _)| *s != sa.source);
+            sources.retain(|(s, _)| !source_is(*s, sa.source));
         }
         let ps = self.player(o.controller);
         self.payable(
@@ -1557,8 +1561,11 @@ impl GameState {
                 }
                 let mut r = *req;
                 self.reduce_for_sacrifice(spell, &mut r, *c);
-                let left: Vec<(ObjId, Mana)> =
-                    sources.iter().filter(|(s, _)| s != c).copied().collect();
+                let left: Vec<(ObjId, Mana)> = sources
+                    .iter()
+                    .filter(|(s, _)| !source_is(*s, *c))
+                    .copied()
+                    .collect();
                 self.payable_for(p, &left, &r, spend)
             })
             .collect()
@@ -1823,20 +1830,10 @@ impl GameState {
             };
             // CR 302.6: a creature's {T} abilities, mana abilities included,
             // need it to have been controlled since the turn began.
-            if c.is_creature()
-                && !o.controlled_since_turn_start
-                && !c.has(Keyword::Haste)
-                && !self.activates_as_haste(o.controller)
-            {
-                continue;
-            }
             // CR 602.5: no activated abilities, mana abilities included
             // (Encrust on a mana artifact; Voidstone Gargoyle's chosen
             // name).
-            if c.has(Keyword::CantActivate)
-                || (self.player_static_sources > 0
-                    && (self.name_cant_activate(id, true) || self.mana_silenced(p, id)))
-            {
+            if self.summoning_sick(o, c) || self.mana_abilities_barred(p, id, c) {
                 continue;
             }
             let other_use =
@@ -1893,13 +1890,8 @@ impl GameState {
                 let Some(c) = self.characteristics(id) else {
                     continue;
                 };
-                if (c.is_creature()
-                    && !o.controlled_since_turn_start
-                    && !c.has(Keyword::Haste)
-                    && !self.activates_as_haste(o.controller))
-                    || c.has(Keyword::CantActivate)
-                    || (self.player_static_sources > 0
-                        && (self.name_cant_activate(id, true) || self.mana_silenced(p, id)))
+                if self.summoning_sick(o, &c)
+                    || self.mana_abilities_barred(p, id, &c)
                     // "You can't sacrifice Treasure tokens." (Quark,
                     // Humble Proprietor; CR 701.21, 602.2b).
                     || !self.can_be_sacrificed(id)
@@ -2039,12 +2031,7 @@ impl GameState {
                 continue;
             };
             // CR 302.6 and 602.5, as for the other sources.
-            if (c.is_creature()
-                && !o.controlled_since_turn_start
-                && !c.has(Keyword::Haste)
-                && !self.activates_as_haste(o.controller))
-                || c.has(Keyword::CantActivate)
-            {
+            if self.summoning_sick(o, &c) || self.mana_abilities_barred(p, id, &c) {
                 continue;
             }
             // "{T}: Add {C}{C}. Spend this mana only to ..." (Eldrazi
@@ -3988,25 +3975,8 @@ impl GameState {
                     let before = self.player(p).mana_pool;
                     self.tap(perm);
                     let mut ctx = EffectCtx {
-                        source: perm,
-                        controller: p,
-                        targets: Vec::new(),
-                        division: Vec::new(),
-                        legal: Vec::new(),
-                        trigger_obj: None,
-                        trigger_player: None,
-                        trigger_other: None,
-                        trigger_amount: 0,
-                        created: None,
-                        revealed: Vec::new(),
-                        x: 0,
-                        did: true,
-                        chosen: Chosen::None,
-                        couldnt: 0,
-                        created_tokens: SmallVec::new(),
                         counts: pool.counts_owner(a),
-                        echo_free: false,
-                        source_left: false,
+                        ..EffectCtx::new(perm, p)
                     };
                     for e in &ab.effects {
                         self.apply_effect(&mut ctx, e);
@@ -4176,29 +4146,13 @@ impl GameState {
             return;
         };
         let mut ctx = EffectCtx {
-            source: id,
-            controller: p,
-            targets: Vec::new(),
-            division: Vec::new(),
-            legal: Vec::new(),
-            trigger_obj: None,
-            trigger_player: None,
-            trigger_other: None,
-            trigger_amount: 0,
-            created: None,
-            revealed: Vec::new(),
-            x: 0,
-            did: true,
             // "This creature becomes that color": the mana's.
             chosen: match made {
                 [Mana::Colored(c)] => Chosen::Color(*c),
                 _ => Chosen::None,
             },
-            couldnt: 0,
-            created_tokens: SmallVec::new(),
             counts: pool.counts_owner(a),
-            echo_free: false,
-            source_left: false,
+            ..EffectCtx::new(id, p)
         };
         for e in ab.effects.iter().filter(|e| !e.adds_mana()) {
             self.apply_effect(&mut ctx, e);

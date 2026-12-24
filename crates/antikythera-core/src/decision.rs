@@ -341,6 +341,33 @@ pub enum Choice {
 }
 
 impl Choice {
+    /// The card a priority action plays or casts, by any way of casting
+    /// it; `None` for every other choice.
+    pub fn card(&self) -> Option<ObjId> {
+        match *self {
+            Choice::PlayLand(id)
+            | Choice::Cast(id)
+            | Choice::CastEvoke(id)
+            | Choice::CastDash(id)
+            | Choice::CastWarp(id)
+            | Choice::CastPermitted(id)
+            | Choice::CastFree(id)
+            | Choice::CastSneak(id)
+            | Choice::CastImpending(id)
+            | Choice::CastWebSlinging(id)
+            | Choice::CastAlt(id)
+            | Choice::CastBestow(id)
+            | Choice::CastMutate(id)
+            | Choice::CastOverload(id)
+            | Choice::CastAwaken(id)
+            | Choice::CastDisturb(id)
+            | Choice::CastFaceDown(id)
+            | Choice::CastFace { card: id, .. }
+            | Choice::CastHarmonize { card: id, .. } => Some(id),
+            _ => None,
+        }
+    }
+
     /// Human-readable form using card names from `state`.
     #[allow(clippy::too_many_lines)] // one arm per choice kind
     pub fn describe(&self, state: &GameState) -> String {

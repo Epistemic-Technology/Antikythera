@@ -1001,15 +1001,7 @@ impl GameState {
             let AbilityDef::Activated(ab) = self.pool.ability(a) else {
                 continue;
             };
-            if !((!ab.sorcery_speed || sorcery_timing)
-                && self.activation_allowed(ab, a, p, id)
-                && (ab.per_turn == 0
-                    || self
-                        .activated_once
-                        .iter()
-                        .filter(|x| **x == (id, a))
-                        .count()
-                        < usize::from(ab.per_turn))
+            if !(self.activation_permitted(p, id, a, ab, sorcery_timing)
                 && self.payable_for(
                     p,
                     sources,
@@ -1104,7 +1096,7 @@ impl GameState {
                 && !def.is_land()
                 && self.granted_warp(id).is_some()
                 && !options.contains(&Choice::CastWarp(id))
-                && (sorcery_timing || self.has_flash(p, def, id))
+                && self.permanent_timing_ok(p, def, id, sorcery_timing)
                 && self.alt_payable(p, id, def, AltCast::Warp, sources, changers)
                 && self.targets_available(p, def.unkicked_cast_targets(), Some(id))
             {
@@ -1124,7 +1116,7 @@ impl GameState {
         changers: &[ObjId],
     ) -> bool {
         let (def, id) = (b.def, b.id);
-        (sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+        self.timing_ok(p, def, id, sorcery_timing)
             && self.basis_payable(b, sources, changers)
             && ((!def.spree.is_empty() || !def.tiered.is_empty()) && def.modes().is_some()
                 || self.way_targets_available(p, def, id))
@@ -1147,16 +1139,9 @@ impl GameState {
         options: &mut Vec<Choice>,
     ) {
         if !(ab.from_hand
-            && (!ab.sorcery_speed || sorcery_timing)
-            && self.activation_allowed(ab, a, p, id)
-            // "only once each turn" (forecast, CR 702.57b).
-            && (ab.per_turn == 0
-                || self
-                    .activated_once
-                    .iter()
-                    .filter(|x| **x == (id, a))
-                    .count()
-                    < usize::from(ab.per_turn))
+            // Its timing, restrictions, and "only once each turn"
+            // (forecast, CR 702.57b).
+            && self.activation_permitted(p, id, a, ab, sorcery_timing)
             // CR 119.4, 602.2b: life the player can pay for this cost
             // (none above 0 under Karn's Sylex).
             && (ab.cost.life == 0
@@ -1228,8 +1213,7 @@ impl GameState {
         options: &mut Vec<Choice>,
     ) {
         if !((ab.from_graveyard || ab.from_exile)
-            && (!ab.sorcery_speed || sorcery_timing)
-            && self.activation_allowed(ab, a, p, id)
+            && self.activation_permitted(p, id, a, ab, sorcery_timing)
             && self.payable_for(
                 p,
                 sources,
@@ -1378,7 +1362,7 @@ impl GameState {
             matches!(self.pool.ability(a), AbilityDef::CostChange(cc)
                 if cc.grant.as_ref().is_some_and(|g| g.alt_flash))
         };
-        if !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id) || flash()) {
+        if !(self.timing_ok(p, def, id, sorcery_timing) || flash()) {
             return false;
         }
         // "by paying {E}" (CR 107.14).

@@ -51,8 +51,7 @@ impl GameState {
         if options.capacity() == 0 {
             options.reserve(8);
         }
-        let sorcery_timing =
-            p == self.active_player && self.step.is_main() && self.stack.is_empty();
+        let sorcery_timing = self.sorcery_time(p, None);
         let ps = self.player(p);
         let sources = self.mana_sources_ref(p);
         let changers = self.cost_changers();
@@ -152,7 +151,7 @@ impl GameState {
             }
             // Timing first, as `castable` does: off-timing cards, most of
             // the hand at most priorities, skip the call.
-            if (sorcery_timing || def.is_instant() || self.has_flash(p, def, *id))
+            if self.timing_ok(p, def, *id, sorcery_timing)
                 && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
                 && self.undone_cast != Some((*id, self.version))
             {
@@ -161,7 +160,7 @@ impl GameState {
             // "You may cast spells from your hand without paying their
             // mana costs." (Omniscience), with the usual timing.
             if free_from_hand
-                && (sorcery_timing || def.is_instant() || self.has_flash(p, def, *id))
+                && self.timing_ok(p, def, *id, sorcery_timing)
                 && self.free_cast_permission(p, *id).is_some()
                 && self.exile_castable(p, *id, AltCast::Free)
             {
@@ -182,7 +181,7 @@ impl GameState {
             // CR 702.74a: cast for the evoke cost instead, with the card's
             // usual timing (flash: Briarhorn).
             if def.evoke.is_some()
-                && (sorcery_timing || self.has_flash(p, def, *id))
+                && self.permanent_timing_ok(p, def, *id, sorcery_timing)
                 && self.basis_payable(
                     &CostBasis {
                         evoked: true,
@@ -203,7 +202,7 @@ impl GameState {
             }
             // CR 702.109a: cast for the dash cost instead.
             if def.dash.is_some()
-                && (sorcery_timing || self.has_flash(p, def, *id))
+                && self.permanent_timing_ok(p, def, *id, sorcery_timing)
                 && self.alt_payable(p, *id, def, AltCast::Dash, &sources, &changers)
                 && self.targets_available(p, def.unkicked_cast_targets(), Some(*id))
             {
@@ -229,7 +228,7 @@ impl GameState {
             }
             // CR 702.176a: cast for the impending cost.
             if def.impending.is_some()
-                && (sorcery_timing || self.has_flash(p, def, *id))
+                && self.permanent_timing_ok(p, def, *id, sorcery_timing)
                 && self.alt_payable(p, *id, def, AltCast::Impending, &sources, &changers)
                 && self.targets_available(p, def.unkicked_cast_targets(), Some(*id))
             {
@@ -347,8 +346,7 @@ impl GameState {
                         .exile_casts
                         .as_ref()
                         .is_some_and(|e| e.foretold_this_turn.contains(id));
-                    let timing_ok =
-                        sorcery_timing || def.is_instant() || self.has_flash(p, def, *id);
+                    let timing_ok = self.timing_ok(p, def, *id, sorcery_timing);
                     if timing_ok && later && self.exile_castable(p, *id, AltCast::Foretell) {
                         options.push(Choice::Cast(*id));
                     }
@@ -359,8 +357,7 @@ impl GameState {
                         && let Some(&back) = def.faces.first()
                     {
                         let bd = self.pool.get(back);
-                        let timing_ok =
-                            sorcery_timing || bd.is_instant() || self.has_flash(p, bd, *id);
+                        let timing_ok = self.timing_ok(p, bd, *id, sorcery_timing);
                         if timing_ok
                             && later
                             && self.exile_castable_as(p, *id, AltCast::Foretell, back)
@@ -374,8 +371,7 @@ impl GameState {
                 // timing; a land can't be played this way.
                 if o.alt == AltCast::Airbent {
                     let def = self.pool.get(o.def);
-                    let timing_ok =
-                        sorcery_timing || def.is_instant() || self.has_flash(p, def, *id);
+                    let timing_ok = self.timing_ok(p, def, *id, sorcery_timing);
                     if timing_ok && !def.is_land() && self.exile_castable(p, *id, AltCast::Airbend)
                     {
                         options.push(Choice::Cast(*id));
@@ -519,7 +515,7 @@ impl GameState {
                     };
                     let mv = def.mana_cost.mana_value();
                     if pe.allows_face(None)
-                        && (sorcery_timing || def.is_instant() || self.has_flash(p, def, pe.card))
+                        && self.timing_ok(p, def, pe.card, sorcery_timing)
                         && (alt != AltCast::PayLife
                             || self.payable_cost_life(p) >= i32::try_from(mv).unwrap_or(i32::MAX))
                         && self.exile_castable(p, pe.card, alt)
@@ -545,9 +541,7 @@ impl GameState {
                                 card: pe.card,
                                 face: u8::try_from(i).unwrap_or(0),
                             };
-                            if (sorcery_timing
-                                || face.is_instant()
-                                || self.has_flash(p, face, pe.card))
+                            if self.timing_ok(p, face, pe.card, sorcery_timing)
                                 && self.exile_castable_as(p, pe.card, AltCast::Free, *f)
                                 && !options.contains(&choice)
                             {
@@ -665,17 +659,11 @@ impl GameState {
                     let ok = counters_ok
                         && if more.free {
                             // "... without paying its mana cost" (CR 118.9).
-                            (sorcery_timing
-                                || flash
-                                || def.is_instant()
-                                || self.has_flash(p, def, card))
+                            self.timing_ok(p, def, card, sorcery_timing || flash)
                                 && self.exile_castable(p, card, AltCast::Free)
                         } else if more.life {
                             let mv = def.mana_cost.mana_value();
-                            (sorcery_timing
-                                || flash
-                                || def.is_instant()
-                                || self.has_flash(p, def, card))
+                            self.timing_ok(p, def, card, sorcery_timing || flash)
                                 && self.payable_cost_life(p)
                                     >= i32::try_from(mv).unwrap_or(i32::MAX)
                                 && self.exile_castable(p, card, AltCast::PayLife)
@@ -838,10 +826,7 @@ impl GameState {
         if free_from_hand
             && let Some(&top) = ps.library.last()
             && !self.pool.get(self.objects[top].def).is_land()
-            && (sorcery_timing || {
-                let def = self.pool.get(self.objects[top].def);
-                def.is_instant() || self.has_flash(p, def, top)
-            })
+            && self.timing_ok(p, self.pool.get(self.objects[top].def), top, sorcery_timing)
             && self.free_cast_permission(p, top).is_some()
             && self.exile_castable(p, top, AltCast::Free)
         {
@@ -1076,8 +1061,7 @@ impl GameState {
                 {
                     continue;
                 }
-                let instant_speed = def.is_instant() || self.has_flash(p, def, *id);
-                if !(instant_speed || sorcery_timing) {
+                if !self.timing_ok(p, def, *id, sorcery_timing) {
                     continue;
                 }
                 // The flashback cost, the card's additional costs, and its
@@ -1128,215 +1112,9 @@ impl GameState {
             }
         }
         self.activation_options(p, sorcery_timing, &sources, &mut options);
-        if !self.player_rules.is_empty() {
-            self.forbid_by_player_rules(p, &mut options);
-        }
-        // "... they can't play cards from their hand" (Memory Vessel).
-        if !self.rules.is_empty() && self.rule_in_force(crate::card::RuleKind::NoPlayFromHand) {
-            let objects = &self.objects;
-            let in_hand = |id: &ObjId| objects.get(*id).is_some_and(|o| o.zone == Zone::Hand);
-            options.retain(|c| match c {
-                Choice::PlayLand(id)
-                | Choice::Cast(id)
-                | Choice::CastEvoke(id)
-                | Choice::CastDash(id)
-                | Choice::CastFree(id)
-                | Choice::CastPermitted(id)
-                | Choice::CastWarp(id)
-                | Choice::CastSneak(id)
-                | Choice::CastWebSlinging(id)
-                | Choice::CastImpending(id)
-                | Choice::CastHarmonize { card: id, .. }
-                | Choice::CastAlt(id)
-                | Choice::CastFaceDown(id)
-                | Choice::CastBestow(id)
-                | Choice::CastMutate(id) => !in_hand(id),
-                Choice::CastFace { card, .. } => !in_hand(card),
-                _ => true,
-            });
-        }
-        // "Spells with the chosen name can't be cast." (CR 201.3); "lands
-        // with the chosen name can't be played" (Conjurer's Ban).
-        if self.player_static_sources > 0
-            || !self.name_rules.is_empty()
-            || !self.hand_only_casts.is_empty()
-            || !self.cast_bans.is_empty()
-        {
-            let banned = |def: crate::card::CardRef| {
-                self.name_cant_be_cast(def, p) || self.spell_cant_be_cast(def, p)
-            };
-            let lands_banned = self.lands_banned(p);
-            let unplayable = |def: crate::card::CardRef| {
-                lands_banned || !self.name_rules.is_empty() && self.name_cant_be_played(def, p)
-            };
-            options.retain(|c| match c {
-                Choice::PlayLand(id) => !self.objects.get(*id).is_some_and(|o| unplayable(o.def)),
-                Choice::CastFace { card, face } if self.land_face(*card, *face).is_some() => {
-                    !self.objects.get(*card).is_some_and(|o| {
-                        self.pool
-                            .get(o.def)
-                            .faces
-                            .get(usize::from(*face))
-                            .is_some_and(|f| unplayable(*f))
-                    })
-                }
-                // CR 715.3a-b, 712.11c: judged as the face being cast.
-                Choice::CastFace { card, face } => !self.objects.get(*card).is_some_and(|o| {
-                    self.cast_from_hand_only(*card, p)
-                        || self
-                            .pool
-                            .get(o.def)
-                            .faces
-                            .get(usize::from(*face))
-                            .is_some_and(|f| banned(*f) || self.cast_from_banned_as(*card, *f))
-                }),
-                Choice::Cast(id)
-                | Choice::CastEvoke(id)
-                | Choice::CastDash(id)
-                | Choice::CastFree(id)
-                | Choice::CastPermitted(id)
-                | Choice::CastWarp(id)
-                | Choice::CastSneak(id)
-                | Choice::CastAlt(id)
-                | Choice::CastBestow(id)
-                | Choice::CastMutate(id)
-                | Choice::CastOverload(id)
-                | Choice::CastAwaken(id)
-                | Choice::CastWebSlinging(id)
-                | Choice::CastImpending(id)
-                | Choice::CastHarmonize { card: id, .. } => {
-                    !self.objects.get(*id).is_some_and(|o| banned(o.def))
-                        && !self.cast_from_banned(*id)
-                        && !self.cast_from_hand_only(*id, p)
-                }
-                // CR 702.146a: cast transformed, as its back face.
-                Choice::CastDisturb(id) => !self.objects.get(*id).is_some_and(|o| {
-                    self.cast_from_hand_only(*id, p)
-                        || self
-                            .pool
-                            .get(o.def)
-                            .faces
-                            .get(1)
-                            .copied()
-                            .is_some_and(|f| banned(f) || self.cast_from_banned_as(*id, f))
-                }),
-                _ => true,
-            });
-        }
-        // "Your opponents can't cast spells from anywhere other than their
-        // hands.", "You can't play lands or cast spells from your hand."
-        // (CR 601.3, 305.1).
-        if self.player_static_sources > 0 {
-            let (hand, other) = self.play_from_bans(p);
-            if hand || other {
-                let objects = &self.objects;
-                let banned = |id: &ObjId| {
-                    objects
-                        .get(*id)
-                        .is_some_and(|o| if o.zone == Zone::Hand { hand } else { other })
-                };
-                options.retain(|c| match c {
-                    Choice::PlayLand(id) => {
-                        !(hand && objects.get(*id).is_some_and(|o| o.zone == Zone::Hand))
-                    }
-                    Choice::CastFace { card, face } if self.land_face(*card, *face).is_some() => {
-                        !(hand && objects.get(*card).is_some_and(|o| o.zone == Zone::Hand))
-                    }
-                    Choice::Cast(id)
-                    | Choice::CastEvoke(id)
-                    | Choice::CastDash(id)
-                    | Choice::CastFree(id)
-                    | Choice::CastPermitted(id)
-                    | Choice::CastWarp(id)
-                    | Choice::CastSneak(id)
-                    | Choice::CastWebSlinging(id)
-                    | Choice::CastImpending(id)
-                    | Choice::CastHarmonize { card: id, .. }
-                    | Choice::CastAlt(id)
-                    | Choice::CastFaceDown(id)
-                    | Choice::CastBestow(id)
-                    | Choice::CastMutate(id)
-                    | Choice::CastOverload(id)
-                    | Choice::CastAwaken(id)
-                    | Choice::CastDisturb(id) => !banned(id),
-                    Choice::CastFace { card, .. } => !banned(card),
-                    _ => true,
-                });
-            }
-        }
-        // "Your opponents can't cast spells during your turn.", "Each
-        // player can't cast more than one spell each turn." (CR 101.2).
-        if self.cast_forbidden(p) {
-            options.retain(|c| match c {
-                Choice::CastFace { card, face } => self.land_face(*card, *face).is_some(),
-                Choice::Cast(_)
-                | Choice::CastEvoke(_)
-                | Choice::CastDash(_)
-                | Choice::CastFree(_)
-                | Choice::CastPermitted(_)
-                | Choice::CastWarp(_)
-                | Choice::CastSneak(_)
-                | Choice::CastImpending(_)
-                | Choice::CastWebSlinging(_)
-                | Choice::CastHarmonize { .. }
-                | Choice::CastAlt(_)
-                | Choice::CastBestow(_)
-                | Choice::CastMutate(_)
-                | Choice::CastOverload(_)
-                | Choice::CastAwaken(_)
-                | Choice::CastDisturb(_)
-                | Choice::CastFaceDown(_) => false,
-                _ => true,
-            });
-        }
-        // CR 702.61a: with a split second spell on the stack, no spells
-        // are cast and no abilities other than mana abilities activated;
-        // special actions remain (CR 702.61b).
-        if !self.stack.is_empty()
-            && self.stack.iter().any(|s| {
-                self.objects.get(*s).is_some_and(|o| {
-                    self.pool
-                        .get(o.def)
-                        .keywords
-                        .contains(crate::card::Keyword::SplitSecond)
-                        // "Instant and sorcery spells you control have
-                        // split second."
-                        || (((self.pool.stack_grants && self.cost_change_sources > 0)
-                            || !self.spell_gains.is_empty())
-                            && self
-                                .stack_spell_keywords(*s)
-                                .contains(crate::card::Keyword::SplitSecond))
-                })
-            })
-        {
-            options.retain(|c| {
-                matches!(
-                    c,
-                    Choice::TurnFaceUp(_)
-                        | Choice::Unlock { .. }
-                        | Choice::IgnoreSearchBan(_)
-                        | Choice::Suspend(_)
-                        | Choice::Foretell(_)
-                        | Choice::Plot(_)
-                )
-            });
-        }
-        // "Your opponents can't play land cards from graveyards." (Tomik,
-        // Distinguished Advokist).
-        if self.player_static_sources > 0
-            && options.iter().any(|c| {
-                matches!(c, Choice::PlayLand(id)
-                    if self.objects.get(*id).is_some_and(|o| o.zone == Zone::Graveyard))
-            })
-            && self.player_statics().any(|(who, k)| {
-                who != p && k == crate::card::PlayerStaticKind::OpponentsNoGraveyardLands
-            })
-        {
-            options.retain(|c| {
-                !matches!(c, Choice::PlayLand(id)
-                    if self.objects.get(*id).is_some_and(|o| o.zone == Zone::Graveyard))
-            });
-        }
+        // What a "can't" rule forbids (CR 101.2), last: each is one test
+        // of a choice, the same for every way of listing it.
+        self.retain_permitted(p, &mut options);
         options.push(Choice::Pass);
         options
     }
@@ -6691,15 +6469,11 @@ impl GameState {
                 Spend::Ability(Some(&c), crate::card::SpendWays::default()),
             );
             let source_sources = restricted.as_ref().unwrap_or(all_sources);
-            let sick = c.is_creature()
-                && !o.controlled_since_turn_start
-                && !c.has(Keyword::Haste)
-                && !self.activates_as_haste(o.controller);
+            let sick = self.summoning_sick(o, &c);
             // CR 602.5: "its activated abilities can't be activated"
             // (Arrest), or all but its mana abilities (CR 605.1a).
             let barred = c.has(Keyword::CantActivate);
             let barred_nonmana = c.has(Keyword::CantActivateNonMana);
-            let granted_once = self.flags_of(o).has_granted_once();
             for a in &c.abilities {
                 let AbilityDef::Activated(ab) = self.pool.ability(*a) else {
                     continue;
@@ -6716,41 +6490,16 @@ impl GameState {
                 if !allowed {
                     continue;
                 }
-                // Jace's Machinations: loyalty abilities any time an instant
-                // could be cast.
-                // Jace's Machinations, Teferi, Master of Time, Leonin
-                // Shikari: any time an instant could be cast.
-                let instant_ok = (ab.is_loyalty() && self.loyalty_any_time_for(p, id))
-                    || (self.player_static_sources > 0 && self.activate_rule(p, id, ab, false));
-                if ab.sorcery_speed && !sorcery_timing && !instant_ok {
+                // An ability of a card in another zone isn't a permanent's.
+                if ab.from_hand || (ab.from_graveyard && !ab.also_battlefield) || ab.from_exile {
                     continue;
                 }
-                if !self.activation_allowed(ab, *a, p, id) {
+                // Timing, the ability's restrictions, and its uses.
+                if !self.activation_permitted(p, id, *a, ab, sorcery_timing) {
                     continue;
                 }
                 // "X is the mana value of that card": none exiled, no X.
                 if ab.cost.x_exiled_mv && self.exiled_with(id).next().is_none() {
-                    continue;
-                }
-                if ab.from_hand
-                    || (ab.from_graveyard && !ab.also_battlefield)
-                    || ab.from_exile
-                    || (ab.per_turn > 0
-                        && self
-                            .activated_once
-                            .iter()
-                            .filter(|x| **x == (id, *a))
-                            .count()
-                            >= usize::from(ab.per_turn))
-                    || (granted_once
-                        && self.once_granted(id, *a)
-                        && self.activated_once.contains(&(id, *a)))
-                {
-                    continue;
-                }
-                if let Some(k) = ab.keyword
-                    && !self.keyword_allows(k, id, *a)
-                {
                     continue;
                 }
                 // CR 302.6: a creature's {T} needs it to have been controlled
@@ -6812,7 +6561,7 @@ impl GameState {
                 };
                 // A source tapped as a cost cannot also tap for mana.
                 let payable = if ab.cost.tap {
-                    let rest: Sources = sources.iter().filter(|(s, _)| *s != id).copied().collect();
+                    let rest = without(sources, &[id]);
                     self.payable(p, &rest, &pool, &req, life, Some(id))
                 } else {
                     self.payable(p, sources, &pool, &req, life, Some(id))
@@ -6866,16 +6615,8 @@ impl GameState {
                 {
                     continue;
                 }
-                // CR 606.3: one loyalty ability per planeswalker per turn, at
-                // sorcery speed; CR 606.5: a −N cost needs N loyalty.
+                // CR 606.5: a −N cost needs N loyalty.
                 if ab.is_loyalty() {
-                    if !(sorcery_timing
-                        || self.loyalty_any_time_for(p, id)
-                        || (self.player_static_sources > 0 && self.activate_rule(p, id, ab, false)))
-                        || !self.loyalty_room(p, id, ab)
-                    {
-                        continue;
-                    }
                     let need = u32::try_from(
                         -ab.cost.loyalty
                             - if self.player_static_sources > 0 {
@@ -7399,9 +7140,7 @@ impl GameState {
         let max_x = match self.pool.get(self.objects[spell].def).flash_if {
             Some(c)
                 if ability.is_none()
-                    && !(caster == self.active_player
-                        && self.step.is_main()
-                        && self.stack.len() <= 1)
+                    && !self.sorcery_time(caster, Some(spell))
                     && !self.flash_besides_own(caster, spell) =>
             {
                 match self.pool.condition(c) {

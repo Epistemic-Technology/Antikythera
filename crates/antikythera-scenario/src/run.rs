@@ -58,6 +58,18 @@ impl Report {
 
 type Res<T> = Result<T, Failure>;
 
+/// Whether every priority decision of every scenario is checked for
+/// legality consistency (`Engine::legality_disagreements`); off unless
+/// `check_legality` turns it on.
+static LEGALITY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Turn the legality check on or off for scenarios run from now on
+/// (`aky scenario --legality`). A scenario with a disagreement fails,
+/// naming each one; it is several times slower.
+pub fn check_legality(on: bool) {
+    LEGALITY.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// How `XMage` names a permanent or card that must be a copy.
 const ONLY_COPY: &str = "[only copy]";
 
@@ -109,6 +121,12 @@ pub fn run(pool: &Arc<CardPool>, sc: &Scenario) -> Report {
             })
         }
     };
+    let failure = failure.or_else(|| {
+        (!runner.disagreements.is_empty()).then(|| Failure {
+            line: sc.line,
+            message: format!("legality: {}", runner.disagreements.join("; ")),
+        })
+    });
     Report {
         name: sc.name.clone(),
         line: sc.line,
@@ -136,6 +154,8 @@ struct ScryScript {
 #[allow(clippy::struct_excessive_bools)] // one flag per scripted cost choice
 struct Runner {
     engine: Engine,
+    /// With the legality check on: what it found, each once.
+    disagreements: Vec<String>,
     actions: Vec<ScriptedAction>,
     fired: Vec<bool>,
     /// A scry or surveil of more cards than one decision lists asks a card
@@ -333,6 +353,7 @@ impl Runner {
             }
         }
         Ok(Runner {
+            disagreements: Vec::new(),
             answers,
             queued,
             passed_over: [Vec::new(), Vec::new()],
@@ -1523,6 +1544,14 @@ impl Runner {
                     line,
                     format!("game did not reach the target within {MAX_DECISIONS} decisions"),
                 );
+            }
+            if LEGALITY.load(std::sync::atomic::Ordering::Relaxed) {
+                for d in self.engine.legality_disagreements() {
+                    let text = format!("{:?}: {}", d.kind, d.text);
+                    if !self.disagreements.contains(&text) {
+                        self.disagreements.push(text);
+                    }
+                }
             }
             let choice = self.decide(&decision, pos)?;
             // The pass that would end the step: the other player's, with

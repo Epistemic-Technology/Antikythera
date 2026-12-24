@@ -247,6 +247,120 @@ pub fn batch_with(
     stats
 }
 
+/// A disagreement between what a priority decision offered and what
+/// carrying an action out accepts (`Engine::legality_disagreements`), found
+/// by [`legality_batch`].
+#[derive(Clone, Debug)]
+pub struct LegalityFinding {
+    pub seed: u64,
+    /// How many decisions the game had taken.
+    pub decision: usize,
+    pub disagreement: antikythera_core::engine::legality::Disagreement,
+}
+
+/// A seat that checks the legality of every priority decision it is asked
+/// before its agent answers.
+struct LegalityChecked<'a> {
+    agent: Box<dyn Agent>,
+    checked: &'a std::cell::Cell<usize>,
+    found: &'a std::cell::RefCell<Vec<(usize, antikythera_core::engine::legality::Disagreement)>>,
+}
+
+impl Controller for LegalityChecked<'_> {
+    fn decide(
+        &mut self,
+        engine: &Engine,
+        decision: &antikythera_core::decision::Decision,
+    ) -> Result<seat::Answer, seat::SeatError> {
+        if matches!(
+            decision.kind,
+            antikythera_core::decision::DecisionKind::PriorityAction
+        ) {
+            self.checked.set(self.checked.get() + 1);
+            let at = engine.history().len();
+            self.found
+                .borrow_mut()
+                .extend(engine.legality_disagreements().into_iter().map(|d| (at, d)));
+        }
+        Ok(self.agent.choose_in(engine, decision).into())
+    }
+}
+
+/// Play `games` games as `batch` does, checking every priority decision
+/// for legality consistency: the priority decisions checked, and the
+/// disagreements in order of seed. Many times slower than `batch`: each
+/// offered action is tried on a clone of the game.
+///
+/// # Panics
+/// If an agent name is unknown.
+pub fn legality_batch(
+    pool: &Arc<CardPool>,
+    decks: &[Vec<CardRef>; 2],
+    sideboards: &[Vec<CardRef>],
+    games: usize,
+    base_seed: u64,
+    agent_names: [&str; 2],
+) -> (usize, Vec<LegalityFinding>) {
+    for n in agent_names {
+        assert!(
+            antikythera_agents::by_name(n, 0).is_some(),
+            "unknown agent {n}"
+        );
+    }
+    let mut per_game: Vec<(usize, Vec<LegalityFinding>)> = (0..games)
+        .into_par_iter()
+        .map(|i| {
+            let seed = base_seed + i as u64;
+            let config = GameConfig {
+                decks: decks.to_vec(),
+                starting_life: 20,
+                seed,
+                logging: false,
+                sideboards: sideboards.to_vec(),
+            };
+            let checked = std::cell::Cell::new(0);
+            let found = std::cell::RefCell::new(Vec::new());
+            let seat = |k: usize| LegalityChecked {
+                agent: antikythera_agents::by_name(
+                    agent_names[k],
+                    seed.wrapping_mul(31).wrapping_add(k as u64 + 1),
+                )
+                .expect("checked above"),
+                checked: &checked,
+                found: &found,
+            };
+            let (mut a, mut b) = (seat(0), seat(1));
+            let mut engine = Engine::new(pool.clone(), &config);
+            // A game that panics is `batch`'s to report; what was found
+            // before it is kept.
+            let _ = catch_unwind(AssertUnwindSafe(|| {
+                let mut seats: [&mut dyn Controller; 2] = [&mut a, &mut b];
+                let _ = seat::play(
+                    &mut engine,
+                    &mut seats,
+                    &Rules::limit(MAX_DECISIONS),
+                    &mut Vec::new(),
+                );
+            }));
+            let found = found
+                .into_inner()
+                .into_iter()
+                .map(|(decision, disagreement)| LegalityFinding {
+                    seed,
+                    decision,
+                    disagreement,
+                })
+                .collect();
+            (checked.get(), found)
+        })
+        .collect();
+    let checked = per_game.iter().map(|(n, _)| n).sum();
+    (
+        checked,
+        per_game.drain(..).flat_map(|(_, found)| found).collect(),
+    )
+}
+
 /// Measure `GameState::clone` on a mid-game state: play `warmup` random
 /// decisions, then clone `iterations` times. Returns mean time per clone.
 pub fn clone_cost(

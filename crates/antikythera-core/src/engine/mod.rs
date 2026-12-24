@@ -8,6 +8,7 @@ mod casting;
 mod combat;
 mod control;
 mod designations;
+pub mod legality;
 mod mutate;
 mod objects;
 mod replace;
@@ -885,6 +886,7 @@ impl GameState {
             linked_durations: 0,
             combat_durations: 0,
             undone_cast: None,
+            undone_actions: 0,
             top_hidden: None,
             exile_abilities: Vec::new(),
             face_down_count: 0,
@@ -2924,6 +2926,14 @@ impl GameState {
 
     #[allow(clippy::too_many_lines)] // one arm per (`Flow`, `Choice`) pair
     fn apply_choice(&mut self, player: PlayerId, choice: Choice) {
+        // A land played, a spell cast or an ability activated was offered:
+        // no "can't" rule forbids it.
+        debug_assert!(
+            !(matches!(self.flow, Flow::Priority)
+                && (choice.card().is_some() || matches!(choice, Choice::Activate { .. })))
+                || !self.choice_prohibited(player, &choice),
+            "a forbidden action was chosen: {choice:?}"
+        );
         match (self.flow_now(), choice) {
             // "... you may exile all the cards from your hand, then draw
             // that many cards." (Serum Powder): the same player decides
@@ -5063,6 +5073,16 @@ impl GameState {
         }
         let o = &self.objects[spell];
         let (controller, source, def) = (o.controller, o.ability.map(|a| a.source), o.def);
+        // Counted for the legality check: a spell or an activated ability,
+        // not a triggered ability removed for want of a target.
+        if o.ability.as_ref().is_none_or(|a| {
+            matches!(
+                self.pool.ability(a.ability),
+                crate::card::AbilityDef::Activated(_)
+            )
+        }) {
+            self.undone_actions += 1;
+        }
         if is_ability {
             // A Saga whose last chapter ability is removed for want of
             // a target is sacrificed (CR 714.4): the state-based check

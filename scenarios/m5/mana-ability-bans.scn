@@ -1,0 +1,51 @@
+# A permanent whose activated abilities can't be activated makes no mana
+# (CR 602.5, 605.1a: a mana ability is an activated ability), whichever
+# way its mana ability is written: here one whose mana may be spent only
+# on some costs (CR 106.6), under a chosen-name ban and under a "can't
+# activate abilities" effect on the player.
+
+scenario "Voidstone Gargoyle: nor a mana ability whose mana is restricted" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Chandra's Embercat"
+  hand A: "Voidstone Gargoyle"
+  hand B: "Akoum Hellhound"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Voidstone Gargoyle"
+  turn 1 A: choose "Chandra's Embercat"
+  illegal turn 2 B: cast "Akoum Hellhound"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Akoum Hellhound"
+}
+
+scenario "Voidstone Gargoyle: another name leaves the restricted mana ability alone" {
+  battlefield A: 5 "Plains"
+  battlefield B: "Chandra's Embercat"
+  hand A: "Voidstone Gargoyle"
+  hand B: "Akoum Hellhound"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Voidstone Gargoyle"
+  turn 1 A: choose "Grizzly Bears"
+  turn 2 B: cast "Akoum Hellhound"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Akoum Hellhound"
+}
+
+# Grand Abolisher stops the mana abilities of artifacts, creatures and
+# enchantments too; a land's ability may still be activated, but not paid
+# for with an artifact creature's mana.
+scenario "Grand Abolisher: an artifact creature's restricted mana can't pay for a land's ability" {
+  battlefield A: "Grand Abolisher", "Plains"
+  battlefield B: "Automated Artificer", "Rishadan Port"
+  illegal turn 1 B: activate "Rishadan Port" targeting "Plains"
+  run_to turn 1 postcombat_main
+  assert untapped "Rishadan Port"
+}
+
+scenario "Grand Abolisher: on the opponent's own turn the restricted mana pays" {
+  battlefield A: "Grand Abolisher", "Plains"
+  battlefield B: "Automated Artificer", "Rishadan Port"
+  start turn 2 B
+  turn 2 B: activate "Rishadan Port" targeting "Plains"
+  run_to turn 2 postcombat_main
+  assert tapped "Rishadan Port"
+}
