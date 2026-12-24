@@ -60,10 +60,10 @@ Keep announcement order visible in one place. Build on the existing `ways` and `
 
 - [ ] Move the remaining counter handlers into `resolution/effects/counters.rs`.
 - [ ] Extract other effect families from `apply_effect_now` into `resolution/effects/` one family at a time, leaving a dispatcher.
-- [ ] Isolate casting permissions from `engine/casting.rs`.
-- [ ] Separate cost computation from payment.
-- [ ] Extract payment without duplicating permission checks.
-- [ ] Isolate target legality checks.
+- [x] Isolate casting permissions from `engine/casting.rs`.
+- [x] Separate cost computation from payment.
+- [x] Extract payment without duplicating permission checks.
+- [x] Isolate target legality checks.
 
 #### DSL pipeline
 
