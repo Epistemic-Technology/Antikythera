@@ -297,8 +297,12 @@ fn plain_payment_plan(
         // a basic land before a dual land before a land of any color, so
         // a source that could pay another symbol is kept for it and for
         // the next spell. Ties stay in the order given.
+        // Only for the kinds the cost has: the others' lists aren't read.
         let mut order: [SmallVec<[usize; 8]>; 6] = Default::default();
         for (k, list) in order.iter_mut().enumerate() {
+            if !kinds.contains(&k) {
+                continue;
+            }
             let mut named: SmallVec<[usize; 8]> = (0..srcs.len())
                 .filter(|v| srcs[*v].exact & (1 << k) != 0)
                 .collect();
