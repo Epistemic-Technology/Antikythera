@@ -12,7 +12,7 @@ scenario "AgelessEntityTest.test_Simple" {
   turn 1 precombat_main A: cast "Dosan's Oldest Chant" any_cost targeting auto
   run_through turn 1 begin_combat
   assert life A 26
-  assert counters any "Ageless Entity" +1/+1 6
+  assert counters any A "Ageless Entity" +1/+1 6
 }
 
 scenario "AgelessEntityTest.test_Lifelink" {
@@ -25,5 +25,5 @@ scenario "AgelessEntityTest.test_Lifelink" {
   turn 1 A: attack "Child of Night" at player B
   run_through turn 1 postcombat_main
   assert life A 22
-  assert counters any "Ageless Entity" +1/+1 2
+  assert counters any A "Ageless Entity" +1/+1 2
 }

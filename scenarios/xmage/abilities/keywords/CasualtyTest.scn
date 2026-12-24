@@ -36,3 +36,24 @@ scenario "CasualtyTest.testCanOnlyPayCasualtyOnce" {
   assert graveyard A contains 1 "Aetherwind Basker"
   assert battlefield A contains 1 "Aetherwind Basker"
 }
+
+scenario "CasualtyTest.testVariableCasualtyOnCreature" {
+  # from cards/abilities/keywords/CasualtyTest.java
+  battlefield A: "Aetherwind Basker"
+  battlefield A: 2 "Swamp"
+  battlefield A: "Mountain"
+  hand A: "Ob Nixilis, the Adversary"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Ob Nixilis, the Adversary" any_cost targeting auto
+  answer A: "Aetherwind Basker"
+  turn 1 postcombat_main A: activate "Ob Nixilis, the Adversary" ability 3 targeting auto
+  target A: player A
+  run_through turn 1 precombat_main
+  assert graveyard A contains 1 "Aetherwind Basker"
+  assert battlefield A contains 2 "Ob Nixilis, the Adversary"
+  run_through turn 1 postcombat_main
+  assert battlefield A contains 1 "Ob Nixilis, the Adversary"
+  assert life A 13
+  assert hand A count 7
+}

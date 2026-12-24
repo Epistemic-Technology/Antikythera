@@ -19,7 +19,6 @@ scenario "ArchfiendsVesselTest.enterFromGraveyard" {
 }
 
 scenario "ArchfiendsVesselTest.diesWithAbilityStack" {
-  skip "unadjudicated: A's Battlefield contains 'Demon' but should not"
   # from cards/single/m21/ArchfiendsVesselTest.java
   graveyard A: "Archfiend's Vessel"
   hand A: "Exhume"

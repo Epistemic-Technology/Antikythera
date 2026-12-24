@@ -29,7 +29,7 @@ scenario "AttackLimitTest.test_LimitAndEnterAttacking_TheEternalWanderer" {
   target A: "The Eternal Wanderer"
   run_through turn 1 end_combat
   assert tapped all "Warrior"
-  assert counters any "The Eternal Wanderer" loyalty 1
+  assert counters any B "The Eternal Wanderer" loyalty 1
 }
 
 scenario "AttackLimitTest.test_LimitAndEnterAttacking_TomikOrzhovLawmage" {

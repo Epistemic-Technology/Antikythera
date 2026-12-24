@@ -11,5 +11,5 @@ scenario "SPDrPilotedByPeniTest.testBasic" {
   turn 1 precombat_main A: cast "SP//dr, Piloted by Peni" any_cost targeting auto
   target A: "SP//dr, Piloted by Peni"
   run_through turn 1 postcombat_main
-  assert counters any "SP//dr, Piloted by Peni" +1/+1 1
+  assert counters any A "SP//dr, Piloted by Peni" +1/+1 1
 }

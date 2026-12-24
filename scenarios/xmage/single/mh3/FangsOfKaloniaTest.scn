@@ -20,11 +20,10 @@ scenario "FangsOfKaloniaTest.test_Basic" {
 }
 
 scenario "FangsOfKaloniaTest.test_Overload" {
-  skip "unadjudicated: power/toughness of 'Arcbound Lancer' is [], expected 10/10"
   # from cards/single/mh3/FangsOfKaloniaTest.java
   hand A: "Fangs of Kalonia"
   battlefield A: "Grizzly Bears"
-  battlefield A: "Arcbound Lancer"
+  battlefield A: "Arcbound Lancer" with 4 +1/+1
   battlefield A: 6 "Forest"
   library A: 30 "Mountain"
   library B: 30 "Mountain"

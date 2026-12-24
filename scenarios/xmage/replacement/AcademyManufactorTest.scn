@@ -39,7 +39,7 @@ scenario "AcademyManufactorTest.testMultipleReplacementEffect" {
 }
 
 scenario "AcademyManufactorTest.testTokenLimit" {
-  skip "unadjudicated: cards in A's Battlefield is 737, expected 508"
+  skip "adjudicated: no rule caps the number of tokens; the test asserts XMage's limit of 500 (ran: cards in A's Battlefield is 737, expected 508)"
   # from cards/replacement/AcademyManufactorTest.java
   battlefield A: 6 "Academy Manufactor"
   battlefield A: "Plains"

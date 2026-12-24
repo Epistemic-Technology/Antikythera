@@ -39,3 +39,26 @@ scenario "AshiokWickedManipulatorTest.ReplacementPoet" {
   assert life A 20
   assert exile A count 2
 }
+
+scenario "AshiokWickedManipulatorTest.TokensTrigger" {
+  # from cards/single/woe/AshiokWickedManipulatorTest.java
+  battlefield A: "Ashiok, Wicked Manipulator"
+  battlefield A: "Arrogant Poet"
+  library A: "Arrogant Poet", "Silvercoat Lion", "Arrogant Poet", "Silvercoat Lion", "Arrogant Poet", "Silvercoat Lion", "Arrogant Poet", "Silvercoat Lion", "Arrogant Poet", "Silvercoat Lion", "Arrogant Poet", "Silvercoat Lion", "Arrogant Poet", "Silvercoat Lion", "Arrogant Poet", "Silvercoat Lion", "Arrogant Poet", "Silvercoat Lion", "Arrogant Poet", "Silvercoat Lion"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Ashiok, Wicked Manipulator" ability 2 targeting auto
+  turn 3 precombat_main A: activate "Ashiok, Wicked Manipulator" targeting auto
+  target A: "Arrogant Poet"
+  answer A: "At the beginning of combat on your turn,"
+  run_through turn 1 postcombat_main
+  assert pt any A "Nightmare" 1 1
+  turn 5 precombat_main A: activate "Ashiok, Wicked Manipulator" targeting auto
+  target A: "Silvercoat Lion"
+  answer A: "At the beginning of combat on your turn,"
+  run_through turn 3 postcombat_main
+  assert pt any A "Nightmare" 2 2
+  run_through turn 5 postcombat_main
+  assert pt any A "Nightmare" 3 3
+  run_through turn 7 postcombat_main
+  assert pt any A "Nightmare" 3 3
+}

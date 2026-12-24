@@ -17,14 +17,13 @@ scenario "DreamFractureTest.testSpellOpponent" {
   run_through turn 1 end
   assert graveyard A contains 1 "Dream Fracture"
   assert graveyard B contains 1 "Shock"
-  assert counters any "Lorescale Coatl" +1/+1 1
-  assert counters any "Lorescale Coatl" +1/+1 1
+  assert counters any A "Lorescale Coatl" +1/+1 1
+  assert counters any B "Lorescale Coatl" +1/+1 1
   assert life A 20
   assert life B 20
 }
 
 scenario "DreamFractureTest.testSpellOwn" {
-  skip "unadjudicated: +1/+1 counters on 'Lorescale Coatl' is 2, expected 0"
   # from cards/single/eve/DreamFractureTest.java
   battlefield A: 4 "Volcanic Island"
   hand A: "Dream Fracture"
@@ -39,8 +38,8 @@ scenario "DreamFractureTest.testSpellOwn" {
   run_through turn 1 end
   assert graveyard A contains 1 "Dream Fracture"
   assert graveyard A contains 1 "Shock"
-  assert counters any "Lorescale Coatl" +1/+1 2
-  assert counters any "Lorescale Coatl" +1/+1 0
+  assert counters any A "Lorescale Coatl" +1/+1 2
+  assert counters any B "Lorescale Coatl" +1/+1 0
   assert life A 20
   assert life B 20
 }

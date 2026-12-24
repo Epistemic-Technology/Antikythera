@@ -16,7 +16,7 @@ scenario "AquitectsWillTest.testProduceBlueDuringCast" {
   assert hand A count 3
   assert graveyard A contains 1 "Aquitect's Will"
   assert graveyard A contains 1 "Ancestral Recall"
-  assert counters any "Mountain" flood 1
+  assert counters any A "Mountain" flood 1
   assert is any "Mountain" mountain
   assert is any "Mountain" island
 }
@@ -35,7 +35,7 @@ scenario "AquitectsWillTest.testProduceBlueOutsideCast" {
   assert hand A count 3
   assert graveyard A contains 1 "Aquitect's Will"
   assert graveyard A contains 1 "Ancestral Recall"
-  assert counters any "Mountain" flood 1
+  assert counters any A "Mountain" flood 1
   assert is any "Mountain" mountain
   assert is any "Mountain" island
 }
@@ -53,7 +53,7 @@ scenario "AquitectsWillTest.testEffectTiedToCounter" {
   run_through turn 1 end
   assert graveyard A contains 1 "Aquitect's Will"
   assert graveyard A contains 1 "Vampire Hexmage"
-  assert counters any "Mountain" flood 0
+  assert counters any A "Mountain" flood 0
   assert is any "Mountain" mountain
   assert is not any "Mountain" island
 }

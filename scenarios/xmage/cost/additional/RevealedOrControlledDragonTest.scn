@@ -178,7 +178,7 @@ scenario "RevealedOrControlledDragonTest.testSentinelsHand" {
   answer A: "Shivan Dragon"
   run_through turn 1 end
   assert battlefield A contains 1 "Scaleguard Sentinels"
-  assert counters any "Scaleguard Sentinels" +1/+1 1
+  assert counters any A "Scaleguard Sentinels" +1/+1 1
 }
 
 scenario "RevealedOrControlledDragonTest.testSentinelsBattlefield" {
@@ -191,7 +191,7 @@ scenario "RevealedOrControlledDragonTest.testSentinelsBattlefield" {
   turn 1 precombat_main A: cast "Scaleguard Sentinels" any_cost targeting auto
   run_through turn 1 end
   assert battlefield A contains 1 "Scaleguard Sentinels"
-  assert counters any "Scaleguard Sentinels" +1/+1 1
+  assert counters any A "Scaleguard Sentinels" +1/+1 1
 }
 
 scenario "RevealedOrControlledDragonTest.testSentinelsFalse" {
@@ -203,5 +203,5 @@ scenario "RevealedOrControlledDragonTest.testSentinelsFalse" {
   turn 1 precombat_main A: cast "Scaleguard Sentinels" any_cost targeting auto
   run_through turn 1 end
   assert battlefield A contains 1 "Scaleguard Sentinels"
-  assert counters any "Scaleguard Sentinels" +1/+1 0
+  assert counters any A "Scaleguard Sentinels" +1/+1 0
 }

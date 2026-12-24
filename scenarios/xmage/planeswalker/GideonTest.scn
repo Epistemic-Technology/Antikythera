@@ -18,7 +18,7 @@ scenario "GideonTest.testGideonChampionOfJusticeSecondAbility" {
   run_through turn 5 begin_combat
   assert graveyard A lacks "Gideon, Champion of Justice"
   assert battlefield A contains 1 "Gideon, Champion of Justice"
-  assert counters any "Gideon, Champion of Justice" loyalty 7
+  assert counters any A "Gideon, Champion of Justice" loyalty 7
   assert pt any A "Gideon, Champion of Justice" 7 7
 }
 
@@ -35,7 +35,7 @@ scenario "GideonTest.testGideonJuraNoPrevention" {
   run_through turn 1 end
   assert is any "Gideon Jura" creature
   assert damage any A "Gideon Jura" 3
-  assert counters any "Gideon Jura" loyalty 3
+  assert counters any A "Gideon Jura" loyalty 3
 }
 
 scenario "GideonTest.testGideonJuraNoPreventionCombat" {
@@ -52,6 +52,6 @@ scenario "GideonTest.testGideonJuraNoPreventionCombat" {
   run_through turn 1 end
   assert is any "Gideon Jura" creature
   assert damage any A "Gideon Jura" 2
-  assert counters any "Gideon Jura" loyalty 4
+  assert counters any A "Gideon Jura" loyalty 4
   assert graveyard B contains 1 "Grizzly Bears"
 }

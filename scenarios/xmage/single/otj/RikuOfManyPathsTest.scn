@@ -20,7 +20,7 @@ scenario "RikuOfManyPathsTest.testModeChoice" {
   run_through turn 1 end
   assert tapped all "Grizzly Bears"
   assert graveyard A contains 1 "Silvercoat Lion"
-  assert counters any "Riku of Many Paths" +1/+1 1
+  assert counters any A "Riku of Many Paths" +1/+1 1
   assert has any A "Riku of Many Paths" trample
   assert battlefield A contains 1 "Bird"
 }

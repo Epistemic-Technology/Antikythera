@@ -40,7 +40,7 @@ scenario "UndyingTest.testUndyingEvil" {
   turn 1 precombat_main A: cast "Undying Evil" any_cost targeting any "Elite Vanguard"
   run_through turn 1 end_combat
   assert battlefield A contains 1 "Elite Vanguard"
-  assert counters any "Elite Vanguard" +1/+1 1
+  assert counters any A "Elite Vanguard" +1/+1 1
   assert pt any A "Elite Vanguard" 3 2
 }
 
@@ -62,7 +62,7 @@ scenario "UndyingTest.testUndyingControlledReturnsToOwner" {
   assert graveyard A contains 1 "Lightning Bolt"
   assert battlefield B lacks "Strangleroot Geist"
   assert battlefield A contains 1 "Strangleroot Geist"
-  assert counters any "Strangleroot Geist" +1/+1 1
+  assert counters any A "Strangleroot Geist" +1/+1 1
   assert pt any A "Strangleroot Geist" 3 2
 }
 
@@ -87,7 +87,6 @@ scenario "UndyingTest.testReplacementEffectPreventsReturnOfUndying" {
 }
 
 scenario "UndyingTest.testReplacementEffectPreventsReturnOfUndyingWrath" {
-  skip "unadjudicated: A's Battlefield contains 'Butcher Ghoul' but should not"
   # from cards/abilities/keywords/UndyingTest.java
   battlefield A: 2 "Swamp"
   hand A: "Butcher Ghoul"
@@ -118,7 +117,7 @@ scenario "UndyingTest.testUndyingMikaeusTheUnhallowed" {
   assert graveyard A contains 1 "Lightning Bolt"
   assert battlefield A contains 1 "Silvercoat Lion"
   assert battlefield A contains 1 "Mikaeus, the Unhallowed"
-  assert counters any "Silvercoat Lion" +1/+1 1
+  assert counters any A "Silvercoat Lion" +1/+1 1
   assert pt any A "Silvercoat Lion" 4 4
 }
 
@@ -175,6 +174,6 @@ scenario "UndyingTest.testUndyingCreatureReturnsUnderOwnersControl" {
   assert graveyard B contains 1 "Doom Blade"
   assert battlefield B contains 1 "Vorapede"
   assert battlefield A lacks "Vorapede"
-  assert counters any "Vorapede" +1/+1 1
+  assert counters any B "Vorapede" +1/+1 1
   assert pt any B "Vorapede" 6 5
 }

@@ -35,7 +35,7 @@ scenario "DeepSpace9Test.test_Station9_CreaturesYouControlGetBoost" {
   turn 1 precombat_main A: activate "Deep Space 9" targeting auto
   answer A: "Memnite"
   run_through turn 1 end
-  assert counters any "Deep Space 9" charge 9
+  assert counters any A "Deep Space 9" charge 9
   assert pt any A "Grizzly Bears" 5 5
   assert pt any A "Quilled Slagwurm" 11 11
   assert pt any B "Silvercoat Lion" 2 2
@@ -51,5 +51,5 @@ scenario "DeepSpace9Test.test_EntersTrigger_ExileHappensBeforePermanentsEnter" {
   turn 1 precombat_main A: cast "Deep Space 9" any_cost targeting auto
   run_through turn 1 end
   assert battlefield A contains 1 "Stonebinder's Familiar"
-  assert counters any "Stonebinder's Familiar" +1/+1 0
+  assert counters any A "Stonebinder's Familiar" +1/+1 0
 }

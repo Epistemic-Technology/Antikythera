@@ -17,7 +17,7 @@ scenario "RobotDominationTest.test_SeveralCreatureCardsAtOnce_OneTrigger" {
   assert graveyard B contains 1 "Silvercoat Lion"
   assert hand A count 1
   assert life A 19
-  assert counters any "Robot Domination" plan 1
+  assert counters any A "Robot Domination" plan 1
 }
 
 scenario "RobotDominationTest.test_NoncreatureOrOpponentCreatureCard_NoTrigger" {
@@ -34,7 +34,7 @@ scenario "RobotDominationTest.test_NoncreatureOrOpponentCreatureCard_NoTrigger" 
   assert graveyard B contains 1 "Grizzly Bears"
   assert hand A count 0
   assert life A 20
-  assert counters any "Robot Domination" plan 0
+  assert counters any A "Robot Domination" plan 0
 }
 
 scenario "RobotDominationTest.test_ThirdCounter_SacrificeAndTokens" {

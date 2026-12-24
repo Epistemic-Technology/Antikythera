@@ -14,7 +14,7 @@ scenario "RakshasaVizierTest.test_CardsExiledFromGraveyard_ThatManyCounters" {
   target A: player A
   run_through turn 1 end
   assert exile A count 3
-  assert counters any "Rakshasa Vizier" +1/+1 3
+  assert counters any A "Rakshasa Vizier" +1/+1 3
 }
 
 scenario "RakshasaVizierTest.test_CardsExiledFromOpponentGraveyard_NoTrigger" {
@@ -28,5 +28,5 @@ scenario "RakshasaVizierTest.test_CardsExiledFromOpponentGraveyard_NoTrigger" {
   target A: player B
   run_through turn 1 end
   assert exile B count 2
-  assert counters any "Rakshasa Vizier" +1/+1 0
+  assert counters any A "Rakshasa Vizier" +1/+1 0
 }

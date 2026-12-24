@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/acr/AdrestiaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AdrestiaTest.testAdrestia" {
+  # from cards/single/acr/AdrestiaTest.java
+  lenient combat
+  battlefield A: "Adrestia"
+  battlefield A: "Nekrataal"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Adrestia" targeting auto
+  answer A: "Nekrataal"
+  turn 1 A: attack "Adrestia"
+  run_through turn 1 postcombat_main
+  assert is any "Adrestia" vehicle
+  assert is any "Adrestia" creature
+  assert is any "Adrestia" artifact
+  assert is any "Adrestia" assassin
+  assert hand A count 1
+}

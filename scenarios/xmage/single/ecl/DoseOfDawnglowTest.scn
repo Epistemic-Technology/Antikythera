@@ -16,7 +16,7 @@ scenario "DoseOfDawnglowTest.test_BlightOutsideMainPhase" {
   assert battlefield A contains 1 "Grizzly Bears"
   assert graveyard A lacks "Grizzly Bears"
   assert battlefield A contains 1 "Hill Giant"
-  assert counters any "Hill Giant" -1/-1 2
+  assert counters any A "Hill Giant" -1/-1 2
   assert pt any A "Hill Giant" 1 1
 }
 
@@ -32,6 +32,6 @@ scenario "DoseOfDawnglowTest.test_NoBlightDuringMainPhase" {
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Grizzly Bears"
   assert graveyard A lacks "Grizzly Bears"
-  assert counters any "Hill Giant" -1/-1 0
+  assert counters any A "Hill Giant" -1/-1 0
   assert pt any A "Hill Giant" 3 3
 }

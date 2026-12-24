@@ -12,7 +12,7 @@ scenario "CompleatedTest.testLifePaid" {
   # XMage asks: answer A: yes
   turn 1 precombat_main A: cast "Tamiyo, Compleated Sage" any_cost targeting auto
   run_through turn 1 end
-  assert counters any "Tamiyo, Compleated Sage" loyalty 3
+  assert counters any A "Tamiyo, Compleated Sage" loyalty 3
 }
 
 scenario "CompleatedTest.testManaPaid" {
@@ -24,5 +24,5 @@ scenario "CompleatedTest.testManaPaid" {
   answer A: no
   turn 1 precombat_main A: cast "Tamiyo, Compleated Sage" any_cost targeting auto
   run_through turn 1 end
-  assert counters any "Tamiyo, Compleated Sage" loyalty 5
+  assert counters any A "Tamiyo, Compleated Sage" loyalty 5
 }

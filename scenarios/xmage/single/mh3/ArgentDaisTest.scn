@@ -12,7 +12,7 @@ scenario "ArgentDaisTest.test_Attack_One_No_Trigger" {
   turn 1 A: attack "Grizzly Bears" at player B
   run_through turn 1 postcombat_main
   assert life B 18
-  assert counters any "Argent Dais" oil 2
+  assert counters any A "Argent Dais" oil 2
 }
 
 scenario "ArgentDaisTest.test_Attack_Two_Trigger" {
@@ -27,7 +27,7 @@ scenario "ArgentDaisTest.test_Attack_Two_Trigger" {
   turn 1 A: attack "Memnite" at player B
   run_through turn 1 postcombat_main
   assert life B 17
-  assert counters any "Argent Dais" oil 3
+  assert counters any A "Argent Dais" oil 3
 }
 
 scenario "ArgentDaisTest.test_Attack_Two_OtherPlayer_Trigger" {
@@ -42,7 +42,7 @@ scenario "ArgentDaisTest.test_Attack_Two_OtherPlayer_Trigger" {
   turn 1 A: attack "Memnite" at player B
   run_through turn 1 postcombat_main
   assert life B 17
-  assert counters any "Argent Dais" oil 3
+  assert counters any B "Argent Dais" oil 3
 }
 
 scenario "ArgentDaisTest.test_Activate_On_Own_Creature" {

@@ -13,7 +13,7 @@ scenario "DriftgloomCoyoteTest.test_ExiledCreatureHadPowerTwo" {
   target A: "Grizzly Bears"
   run_through turn 1 begin_combat
   assert exile B contains 1 "Grizzly Bears"
-  assert counters any "Driftgloom Coyote" +1/+1 1
+  assert counters any A "Driftgloom Coyote" +1/+1 1
   assert pt any A "Driftgloom Coyote" 4 5
 }
 
@@ -28,6 +28,6 @@ scenario "DriftgloomCoyoteTest.test_ExiledCreatureHadPowerThree" {
   target A: "Hill Giant"
   run_through turn 1 begin_combat
   assert exile B contains 1 "Hill Giant"
-  assert counters any "Driftgloom Coyote" +1/+1 0
+  assert counters any A "Driftgloom Coyote" +1/+1 0
   assert pt any A "Driftgloom Coyote" 3 4
 }

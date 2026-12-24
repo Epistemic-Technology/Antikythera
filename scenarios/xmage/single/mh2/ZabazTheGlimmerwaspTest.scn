@@ -3,10 +3,9 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ZabazTheGlimmerwaspTest.testModularETB" {
-  skip "unadjudicated: power/toughness of 'Zabaz, the Glimmerwasp' is [], expected 1/1"
   # from cards/single/mh2/ZabazTheGlimmerwaspTest.java
   battlefield A: "Island"
-  battlefield A: "Zabaz, the Glimmerwasp"
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1
   hand A: "Arcbound Worker"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
@@ -17,10 +16,9 @@ scenario "ZabazTheGlimmerwaspTest.testModularETB" {
 }
 
 scenario "ZabazTheGlimmerwaspTest.testModularDies" {
-  skip "unadjudicated: power/toughness of 'Zabaz, the Glimmerwasp' is [], expected 3/3"
   # from cards/single/mh2/ZabazTheGlimmerwaspTest.java
   battlefield A: "Island"
-  battlefield A: "Zabaz, the Glimmerwasp"
+  battlefield A: "Zabaz, the Glimmerwasp" with 1 +1/+1
   battlefield A: "Atog"
   hand A: "Arcbound Worker"
   library A: 30 "Mountain"

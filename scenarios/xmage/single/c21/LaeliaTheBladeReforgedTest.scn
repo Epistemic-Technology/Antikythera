@@ -17,7 +17,7 @@ scenario "LaeliaTheBladeReforgedTest.controllerExilesOwnCards" {
   answer A: "Llanowar Elves"
   answer A: "Llanowar Elves"
   run_through turn 1 end
-  assert counters any "Laelia, the Blade Reforged" +1/+1 1
+  assert counters any A "Laelia, the Blade Reforged" +1/+1 1
 }
 
 scenario "LaeliaTheBladeReforgedTest.opponentExilesControllersCards" {
@@ -35,7 +35,7 @@ scenario "LaeliaTheBladeReforgedTest.opponentExilesControllersCards" {
   answer A: "Llanowar Elves"
   answer A: "Llanowar Elves"
   run_through turn 1 end
-  assert counters any "Laelia, the Blade Reforged" +1/+1 1
+  assert counters any B "Laelia, the Blade Reforged" +1/+1 1
 }
 
 scenario "LaeliaTheBladeReforgedTest.controllerExilesOpponentsCards" {
@@ -53,7 +53,7 @@ scenario "LaeliaTheBladeReforgedTest.controllerExilesOpponentsCards" {
   answer A: "Llanowar Elves"
   answer A: "Llanowar Elves"
   run_through turn 1 end
-  assert counters any "Laelia, the Blade Reforged" +1/+1 0
+  assert counters any A "Laelia, the Blade Reforged" +1/+1 0
 }
 
 scenario "LaeliaTheBladeReforgedTest.opponentExilesOwnCards" {
@@ -71,5 +71,5 @@ scenario "LaeliaTheBladeReforgedTest.opponentExilesOwnCards" {
   answer A: "Llanowar Elves"
   answer A: "Llanowar Elves"
   run_through turn 1 end
-  assert counters any "Laelia, the Blade Reforged" +1/+1 0
+  assert counters any B "Laelia, the Blade Reforged" +1/+1 0
 }

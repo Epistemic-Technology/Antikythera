@@ -12,7 +12,7 @@ scenario "FontOfAgoniesTest.test_Fetchland" {
   target A: "Mountain"
   run_through turn 1 postcombat_main
   assert life A 19
-  assert counters any "Font of Agonies" blood 1
+  assert counters any A "Font of Agonies" blood 1
 }
 
 scenario "FontOfAgoniesTest.test_Pay2" {
@@ -25,5 +25,5 @@ scenario "FontOfAgoniesTest.test_Pay2" {
   turn 1 precombat_main A: activate "Book of Rass" targeting auto
   run_through turn 1 postcombat_main
   assert life A 18
-  assert counters any "Font of Agonies" blood 2
+  assert counters any A "Font of Agonies" blood 2
 }

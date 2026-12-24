@@ -11,7 +11,7 @@ scenario "ExpendTest.test_Expend4_OnPayingSingleSpell_4Mana_Trigger" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Axebane Beast" any_cost targeting auto
   run_through turn 1 begin_combat
-  assert counters any "Wandertale Mentor" +1/+1 1
+  assert counters any A "Wandertale Mentor" +1/+1 1
 }
 
 scenario "ExpendTest.test_Expend4_OnPayingSingleSpell_5Mana_Trigger" {
@@ -23,7 +23,7 @@ scenario "ExpendTest.test_Expend4_OnPayingSingleSpell_5Mana_Trigger" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Blanchwood Treefolk" any_cost targeting auto
   run_through turn 1 begin_combat
-  assert counters any "Wandertale Mentor" +1/+1 1
+  assert counters any A "Wandertale Mentor" +1/+1 1
 }
 
 scenario "ExpendTest.test_Expend4_OnPayingSingleSpell_3Mana_NoTrigger" {
@@ -35,7 +35,7 @@ scenario "ExpendTest.test_Expend4_OnPayingSingleSpell_3Mana_NoTrigger" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Alpine Grizzly" any_cost targeting auto
   run_through turn 1 begin_combat
-  assert counters any "Wandertale Mentor" +1/+1 0
+  assert counters any A "Wandertale Mentor" +1/+1 0
 }
 
 scenario "ExpendTest.test_CaresAboutYouSpendingMana" {
@@ -47,7 +47,7 @@ scenario "ExpendTest.test_CaresAboutYouSpendingMana" {
   library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Cloaked Siren" any_cost targeting auto
   run_through turn 1 begin_combat
-  assert counters any "Wandertale Mentor" +1/+1 0
+  assert counters any A "Wandertale Mentor" +1/+1 0
 }
 
 scenario "ExpendTest.test_RememberManaSpentBefore_Trigger" {
@@ -62,7 +62,7 @@ scenario "ExpendTest.test_RememberManaSpentBefore_Trigger" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
   run_through turn 1 begin_combat
-  assert counters any "Wandertale Mentor" +1/+1 1
+  assert counters any A "Wandertale Mentor" +1/+1 1
 }
 
 scenario "ExpendTest.test_RememberManaSpentBefore_NoTrigger" {
@@ -80,7 +80,7 @@ scenario "ExpendTest.test_RememberManaSpentBefore_NoTrigger" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Axebane Beast" any_cost targeting auto
   run_through turn 1 begin_combat
-  assert counters any "Wandertale Mentor" +1/+1 0
+  assert counters any A "Wandertale Mentor" +1/+1 0
 }
 
 scenario "ExpendTest.test_ActivatedAbility_NoTrigger" {
@@ -92,7 +92,7 @@ scenario "ExpendTest.test_ActivatedAbility_NoTrigger" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Devkarin Dissident" targeting auto
   run_through turn 1 begin_combat
-  assert counters any "Wandertale Mentor" +1/+1 0
+  assert counters any A "Wandertale Mentor" +1/+1 0
 }
 
 scenario "ExpendTest.test_JustTappingForMana_NoTrigger" {
@@ -102,7 +102,7 @@ scenario "ExpendTest.test_JustTappingForMana_NoTrigger" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   run_through turn 1 begin_combat
-  assert counters any "Wandertale Mentor" +1/+1 0
+  assert counters any A "Wandertale Mentor" +1/+1 0
 }
 
 scenario "ExpendTest.test_CastAdventure_Trigger" {
@@ -114,7 +114,7 @@ scenario "ExpendTest.test_CastAdventure_Trigger" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Welcome Home" any_cost targeting auto
   run_through turn 1 begin_combat
-  assert counters any "Wandertale Mentor" +1/+1 1
+  assert counters any A "Wandertale Mentor" +1/+1 1
   assert battlefield A contains 3 "Bear"
 }
 
@@ -128,8 +128,8 @@ scenario "ExpendTest.test_Kick_Trigger" {
   turn 1 precombat_main A: cast "Gnarlid Colony" any_cost targeting auto
   answer A: yes
   run_through turn 1 begin_combat
-  assert counters any "Wandertale Mentor" +1/+1 1
-  assert counters any "Gnarlid Colony" +1/+1 2
+  assert counters any A "Wandertale Mentor" +1/+1 1
+  assert counters any A "Gnarlid Colony" +1/+1 2
 }
 
 scenario "ExpendTest.test_Cycling_NoTrigger" {
@@ -141,7 +141,7 @@ scenario "ExpendTest.test_Cycling_NoTrigger" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Stir the Sands" targeting auto
   run_through turn 1 begin_combat
-  assert counters any "Wandertale Mentor" +1/+1 0
+  assert counters any A "Wandertale Mentor" +1/+1 0
   assert battlefield A contains 1 "Zombie"
 }
 
@@ -155,8 +155,8 @@ scenario "ExpendTest.test_Expend4_XSpell_4_Trigger" {
   turn 1 precombat_main A: cast "Endless One" any_cost targeting auto
   answer A: x 4
   run_through turn 1 begin_combat
-  assert counters any "Wandertale Mentor" +1/+1 1
-  assert counters any "Endless One" +1/+1 4
+  assert counters any A "Wandertale Mentor" +1/+1 1
+  assert counters any A "Endless One" +1/+1 4
 }
 
 scenario "ExpendTest.test_Expend4_XSpell_3_NoTrigger" {
@@ -169,8 +169,8 @@ scenario "ExpendTest.test_Expend4_XSpell_3_NoTrigger" {
   turn 1 precombat_main A: cast "Endless One" any_cost targeting auto
   answer A: x 3
   run_through turn 1 begin_combat
-  assert counters any "Wandertale Mentor" +1/+1 0
-  assert counters any "Endless One" +1/+1 3
+  assert counters any A "Wandertale Mentor" +1/+1 0
+  assert counters any A "Endless One" +1/+1 3
 }
 
 scenario "ExpendTest.test_OneTriggerEachTurn" {
@@ -183,7 +183,7 @@ scenario "ExpendTest.test_OneTriggerEachTurn" {
   turn 1 precombat_main A: cast "Axebane Beast" any_cost targeting auto
   turn 3 precombat_main A: cast "Axebane Beast" any_cost targeting auto
   run_through turn 3 begin_combat
-  assert counters any "Wandertale Mentor" +1/+1 2
+  assert counters any A "Wandertale Mentor" +1/+1 2
 }
 
 scenario "ExpendTest.test_Expend8_Cast8Drop_Trigger" {

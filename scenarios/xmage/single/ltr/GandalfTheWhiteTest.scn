@@ -35,7 +35,7 @@ scenario "GandalfTheWhiteTest.test_OneOrMoreArtifactsDie_TriggersAdditionalTime"
   run_through turn 1 end
   assert graveyard A contains 1 "Ornithopter"
   assert graveyard B contains 1 "Grizzly Bears"
-  assert counters any "Chainsaw" rev 2
+  assert counters any A "Chainsaw" rev 2
 }
 
 scenario "GandalfTheWhiteTest.test_ArtifactDiesButNotCauseTrigger_NoAdditionalTrigger" {
@@ -54,5 +54,5 @@ scenario "GandalfTheWhiteTest.test_ArtifactDiesButNotCauseTrigger_NoAdditionalTr
   run_through turn 1 end
   assert graveyard A contains 1 "Grizzly Bears"
   assert graveyard B contains 1 "Ornithopter"
-  assert counters any "Vengeful Townsfolk" +1/+1 1
+  assert counters any A "Vengeful Townsfolk" +1/+1 1
 }

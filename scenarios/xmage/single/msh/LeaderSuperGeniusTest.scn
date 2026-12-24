@@ -12,7 +12,7 @@ scenario "LeaderSuperGeniusTest.testBeginCombatConniveGetsExtraDrawAndCounter" {
   target A: "Silvercoat Lion"
   answer A: "Lightning Bolt"
   run_through turn 1 declare_attackers
-  assert counters any "Silvercoat Lion" +1/+1 1
+  assert counters any A "Silvercoat Lion" +1/+1 1
   assert hand A count 2
   assert graveyard A contains 1 "Lightning Bolt"
 }

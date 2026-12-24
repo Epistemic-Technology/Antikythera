@@ -2,8 +2,33 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "ForetellTest.testForetellKeyword" {
+  # from cards/abilities/keywords/ForetellTest.java
+  battlefield A: 2 "Island"
+  hand A: "Behold the Multiverse"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: foretell "Behold the Multiverse"
+  run_through turn 1 postcombat_main
+  assert exile A contains 1 "Behold the Multiverse"
+}
+
+scenario "ForetellTest.testForetoldCastOtherTurnAsForetold" {
+  # from cards/abilities/keywords/ForetellTest.java
+  battlefield A: 4 "Island"
+  hand A: "Behold the Multiverse"
+  library A: "Millstone", "Altar of Dementia", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: foretell "Behold the Multiverse"
+  turn 2 precombat_main A: cast "Behold the Multiverse" targeting auto
+  target A: "Millstone"
+  run_through turn 2 end
+  assert exile A lacks "Behold the Multiverse"
+  assert graveyard A contains 1 "Behold the Multiverse"
+  assert hand A count 2
+}
+
 scenario "ForetellTest.testForetellWatcherPlayerB" {
-  skip "unadjudicated: scripted foretell for B at turn 4 precombat_main was never offered a decision there (now at turn 4 begin_combat)"
   # from cards/abilities/keywords/ForetellTest.java
   battlefield A: 5 "Swamp"
   battlefield B: 5 "Swamp"
@@ -16,7 +41,7 @@ scenario "ForetellTest.testForetellWatcherPlayerB" {
   turn 1 precombat_main A: cast "Scorn Effigy" any_cost targeting auto
   turn 2 precombat_main B: foretell "Poison the Cup"
   turn 2 precombat_main B: check exile B contains 1 "Poison the Cup"
-  turn 4 precombat_main B: foretell "Poison the Cup"
+  turn 4 precombat_main B: cast "Poison the Cup" targeting any "Flamespeaker Adept"
   target B: "Devilthorn Fox"
   run_through turn 4 end
   assert pt any A "Scorn Effigy" 2 3

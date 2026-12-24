@@ -11,7 +11,7 @@ scenario "EmpowerJaceEffectTest.empowerJaceCreatesTokenAndAddsLoyaltyCounters" {
   turn 1 precombat_main A: cast "No Admittance" any_cost targeting player B
   run_through turn 1 end
   assert battlefield A contains 1 "Jace"
-  assert counters any "Jace" loyalty 1
+  assert counters any A "Jace" loyalty 1
 }
 
 scenario "EmpowerJaceEffectTest.empowerJaceEmpowersExistingJaceWhenCastingTwoNoAdmittances" {
@@ -26,7 +26,7 @@ scenario "EmpowerJaceEffectTest.empowerJaceEmpowersExistingJaceWhenCastingTwoNoA
   turn 1 precombat_main A: cast "No Admittance" any_cost targeting player B
   run_through turn 1 end
   assert battlefield A contains 1 "Jace"
-  assert counters any "Jace" loyalty 2
+  assert counters any A "Jace" loyalty 2
 }
 
 scenario "EmpowerJaceEffectTest.empowerJaceWithDoublingSeasonCreatesTwoTokensAndOnlyOneSurvives" {
@@ -40,5 +40,5 @@ scenario "EmpowerJaceEffectTest.empowerJaceWithDoublingSeasonCreatesTwoTokensAnd
   turn 1 precombat_main A: cast "No Admittance" any_cost targeting player B
   run_through turn 1 end
   assert battlefield A contains 1 "Jace"
-  assert counters any "Jace" loyalty 2
+  assert counters any A "Jace" loyalty 2
 }

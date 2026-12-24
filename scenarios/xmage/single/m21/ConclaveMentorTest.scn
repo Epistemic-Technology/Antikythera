@@ -12,7 +12,7 @@ scenario "ConclaveMentorTest.testIncreaseCounters" {
   turn 1 precombat_main A: cast "Bond Beetle" any_cost targeting auto
   target A: "Conclave Mentor"
   run_through turn 1 postcombat_main
-  assert counters any "Conclave Mentor" +1/+1 2
+  assert counters any A "Conclave Mentor" +1/+1 2
 }
 
 scenario "ConclaveMentorTest.diesTrigger" {

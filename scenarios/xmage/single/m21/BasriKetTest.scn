@@ -11,7 +11,7 @@ scenario "BasriKetTest.addCounterOnCreature" {
   turn 1 precombat_main A: activate "Basri Ket" targeting auto
   target A: "Grizzly Bears"
   run_through turn 1 postcombat_main
-  assert counters any "Grizzly Bears" +1/+1 1
+  assert counters any A "Grizzly Bears" +1/+1 1
   assert has any A "Grizzly Bears" indestructible
 }
 

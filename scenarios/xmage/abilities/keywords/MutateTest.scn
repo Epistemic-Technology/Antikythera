@@ -967,9 +967,9 @@ scenario "MutateTest.testMutateCardUnderPersistCard" {
   target A: "Dreamtail Heron"
   run_through turn 1 end
   assert battlefield A contains 1 "Brokkos, Apex of Forever"
-  assert counters any "Brokkos, Apex of Forever" -1/-1 1
+  assert counters any A "Brokkos, Apex of Forever" -1/-1 1
   assert battlefield A contains 1 "Aerie Ouphes"
-  assert counters any "Aerie Ouphes" -1/-1 1
+  assert counters any A "Aerie Ouphes" -1/-1 1
   assert battlefield B contains 1 "Dreamtail Heron"
 }
 
@@ -992,9 +992,9 @@ scenario "MutateTest.testMutateCardOverPersistCard" {
   target A: "Dreamtail Heron"
   run_through turn 1 end
   assert battlefield A contains 1 "Brokkos, Apex of Forever"
-  assert counters any "Brokkos, Apex of Forever" -1/-1 1
+  assert counters any A "Brokkos, Apex of Forever" -1/-1 1
   assert battlefield A contains 1 "Aerie Ouphes"
-  assert counters any "Aerie Ouphes" -1/-1 1
+  assert counters any A "Aerie Ouphes" -1/-1 1
   assert battlefield B lacks "Dreamtail Heron"
 }
 
@@ -1020,9 +1020,9 @@ scenario "MutateTest.testMutateCardUnderUndyingCard" {
   turn 1 postcombat_main B: cast "Murder" any_cost targeting any "Young Wolf"
   run_through turn 1 end
   assert battlefield A contains 1 "Brokkos, Apex of Forever"
-  assert counters any "Brokkos, Apex of Forever" +1/+1 1
+  assert counters any A "Brokkos, Apex of Forever" +1/+1 1
   assert battlefield A contains 1 "Young Wolf"
-  assert counters any "Young Wolf" +1/+1 1
+  assert counters any A "Young Wolf" +1/+1 1
 }
 
 scenario "MutateTest.testMutateCardOverUndyingCard" {
@@ -1047,9 +1047,9 @@ scenario "MutateTest.testMutateCardOverUndyingCard" {
   turn 1 postcombat_main B: cast "Murder" any_cost targeting any "Brokkos, Apex of Forever"
   run_through turn 1 end
   assert battlefield A contains 1 "Brokkos, Apex of Forever"
-  assert counters any "Brokkos, Apex of Forever" +1/+1 1
+  assert counters any A "Brokkos, Apex of Forever" +1/+1 1
   assert battlefield A contains 1 "Young Wolf"
-  assert counters any "Young Wolf" +1/+1 1
+  assert counters any A "Young Wolf" +1/+1 1
 }
 
 scenario "MutateTest.setupTestMutateDiesReturnToHandUnder" {

@@ -14,7 +14,7 @@ scenario "RevivalRevengeTest.test_Revenge_DoubleLifeTotalAndOpponentLosesHalf" {
   turn 1 precombat_main A: cast "Revenge" any_cost targeting player B
   run_through turn 1 end
   assert life A 40
-  assert counters any "Ajani's Pridemate" +1/+1 1
+  assert counters any A "Ajani's Pridemate" +1/+1 1
   assert life B 7
 }
 

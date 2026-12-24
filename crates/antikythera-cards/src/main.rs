@@ -640,6 +640,11 @@ fn run() -> Result<ExitCode> {
                 .context("reading the Scryfall snapshot")?
             {
                 let card = card?;
+                // An art card has the name of the card it shows, and no
+                // text.
+                if card.layout == "art_series" {
+                    continue;
+                }
                 let mut whole = card.oracle_text.clone().unwrap_or_default();
                 for f in &card.card_faces {
                     known.insert(f.name.clone());

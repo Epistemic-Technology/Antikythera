@@ -1,0 +1,65 @@
+# Permanents put into a graveyard at the same time leave as one event, so a
+# replacement effect of one of them applies to the others whichever is
+# handled first (CR 616.1, 603.10a).
+
+scenario "Anafenza and the creature that kills her: it's exiled" {
+  battlefield A: "Anafenza, the Foremost"
+  battlefield B: "Skyraker Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Skyraker Giant"
+  turn 2 A: block "Skyraker Giant" with "Anafenza, the Foremost"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Anafenza, the Foremost"
+  assert exile B contains "Skyraker Giant"
+}
+
+scenario "Anafenza that died earlier exiles nothing" {
+  battlefield A: "Anafenza, the Foremost", 3 "Mountain"
+  hand A: "Shock", "Murder"
+  battlefield A: 3 "Swamp"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: cast "Murder" targeting "Anafenza, the Foremost"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Pulmonic Sliver dying with another Sliver: both go to the library" {
+  battlefield A: "Pulmonic Sliver", "Venom Sliver"
+  battlefield B: 4 "Swamp"
+  hand B: "Damnation"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Damnation"
+  answer A: yes
+  answer A: yes
+  run_to turn 2 postcombat_main
+  assert graveyard A lacks "Venom Sliver"
+  assert graveyard A lacks "Pulmonic Sliver"
+  assert library A contains 1 "Venom Sliver"
+  assert library A contains 1 "Pulmonic Sliver"
+}
+
+# Rulings on the cards themselves.
+scenario "Archfiend's Vessel that died before its trigger resolves makes no Demon" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Archfiend's Vessel"
+  hand A: "Exhume", "Fatal Push"
+  turn 1 A: cast "Exhume"
+  turn 1 A: wait one
+  turn 1 B: wait one
+  turn 1 A: cast "Fatal Push" targeting "Archfiend's Vessel"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Demon"
+  assert graveyard A contains "Archfiend's Vessel"
+}
+
+scenario "Altered Ego: the copied creature's own X is 0" {
+  battlefield A: 7 "Tropical Island"
+  battlefield B: "Endless One" with 2 +1/+1
+  hand A: "Altered Ego"
+  turn 1 A: cast "Altered Ego" x 3
+  turn 1 A: copy "Endless One"
+  run_to turn 1 postcombat_main
+  assert counters A "Endless One" +1/+1 3
+}

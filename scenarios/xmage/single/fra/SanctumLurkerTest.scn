@@ -13,7 +13,7 @@ scenario "SanctumLurkerTest.test_ZeroLoyalty_YourPlaneswalkerStays" {
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Liliana of the Veil"
   run_through turn 1 end
   assert battlefield A contains 1 "Liliana of the Veil"
-  assert counters any "Liliana of the Veil" loyalty 0
+  assert counters any A "Liliana of the Veil" loyalty 0
   assert graveyard A lacks "Liliana of the Veil"
 }
 
@@ -60,5 +60,5 @@ scenario "SanctumLurkerTest.test_Enters_EmpowerJace" {
   run_through turn 1 end
   assert battlefield A contains 1 "Sanctum Lurker"
   assert battlefield A contains 1 "Jace"
-  assert counters any "Jace" loyalty 1
+  assert counters any A "Jace" loyalty 1
 }

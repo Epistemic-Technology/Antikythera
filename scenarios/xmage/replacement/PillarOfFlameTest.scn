@@ -3,11 +3,10 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PillarOfFlameTest.testNotTriggeringExileItInstead" {
-  skip "unadjudicated: life of B is 17, expected 16"
   # from cards/replacement/PillarOfFlameTest.java
   lenient combat
   battlefield A: "Lightning Mauler"
-  battlefield A: "Rakdos Cackler"
+  battlefield A: "Rakdos Cackler" with 1 +1/+1
   hand A: "Pillar of Flame"
   hand A: "Stonewright"
   battlefield A: 3 "Mountain"

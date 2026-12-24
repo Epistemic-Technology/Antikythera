@@ -49,8 +49,8 @@ scenario "ChangelingTest.testTokensHaveTypesAsTheyEnter" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Irregular Cohort" any_cost targeting auto
   run_through turn 1 end
-  assert counters any "Irregular Cohort" +1/+1 1
-  assert counters any "Shapeshifter" +1/+1 1
+  assert counters any A "Irregular Cohort" +1/+1 1
+  assert counters any A "Shapeshifter" +1/+1 1
 }
 
 scenario "ChangelingTest.testTokensCanLoseTypes" {

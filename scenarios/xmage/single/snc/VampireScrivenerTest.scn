@@ -13,7 +13,7 @@ scenario "VampireScrivenerTest.test_LoseLife_Twice" {
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
   run_through turn 1 begin_combat
   assert life A 16
-  assert counters any "Vampire Scrivener" +1/+1 2
+  assert counters any A "Vampire Scrivener" +1/+1 2
 }
 
 scenario "VampireScrivenerTest.test_RakdosCharm" {
@@ -28,7 +28,7 @@ scenario "VampireScrivenerTest.test_RakdosCharm" {
   answer A: "3"
   run_through turn 1 begin_combat
   assert life A 16
-  assert counters any "Vampire Scrivener" +1/+1 1
+  assert counters any A "Vampire Scrivener" +1/+1 1
 }
 
 scenario "VampireScrivenerTest.test_RakdosCharm_NotYourTurn" {
@@ -43,5 +43,5 @@ scenario "VampireScrivenerTest.test_RakdosCharm_NotYourTurn" {
   answer A: "3"
   run_through turn 2 begin_combat
   assert life A 16
-  assert counters any "Vampire Scrivener" +1/+1 0
+  assert counters any A "Vampire Scrivener" +1/+1 0
 }

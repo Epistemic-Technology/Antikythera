@@ -64,10 +64,9 @@ scenario "ModularTest.testInkmothNexus" {
 }
 
 scenario "ModularTest.testMinusCounters" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Arcbound Bruiser', pick: Some(Any) }) is not a legal target; legal targets: ['Memnite'; player A; player B]"
   # from cards/abilities/keywords/ModularTest.java
   battlefield A: 3 "Mountain"
-  battlefield A: "Arcbound Bruiser"
+  battlefield A: "Arcbound Bruiser" with 3 +1/+1
   battlefield A: "Memnite"
   hand A: "Puncture Blast"
   library A: 30 "Mountain"

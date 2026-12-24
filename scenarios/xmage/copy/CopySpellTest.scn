@@ -207,7 +207,7 @@ scenario "CopySpellTest.test_CopyForEachItCouldTarget_MustBeLegalForEachTargetWo
   target A: none
   target A: "Ink-Treader Nephilim"
   run_through turn 1 begin_combat
-  assert counters any "Ink-Treader Nephilim" +1/+1 1
-  assert counters any "Silvercoat Lion" +1/+1 0
-  assert counters any "Grizzly Bears" +1/+1 0
+  assert counters any A "Ink-Treader Nephilim" +1/+1 1
+  assert counters any A "Silvercoat Lion" +1/+1 0
+  assert counters any B "Grizzly Bears" +1/+1 0
 }

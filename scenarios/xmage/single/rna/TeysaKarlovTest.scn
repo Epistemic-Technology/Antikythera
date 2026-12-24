@@ -37,7 +37,7 @@ scenario "TeysaKarlovTest.test_OneOrMoreCreaturesDie_TriggersAdditionalTime" {
   run_through turn 1 end
   assert graveyard A contains 1 "Grizzly Bears"
   assert graveyard B contains 1 "Grizzly Bears"
-  assert counters any "Chainsaw" rev 2
+  assert counters any A "Chainsaw" rev 2
 }
 
 scenario "TeysaKarlovTest.test_DiesAtSameTimeAsOtherCreatures_TriggersAdditionalTime" {
@@ -54,5 +54,5 @@ scenario "TeysaKarlovTest.test_DiesAtSameTimeAsOtherCreatures_TriggersAdditional
   run_through turn 1 end
   assert graveyard A contains 1 "Teysa Karlov"
   assert graveyard A contains 1 "Grizzly Bears"
-  assert counters any "Chainsaw" rev 2
+  assert counters any A "Chainsaw" rev 2
 }

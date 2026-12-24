@@ -21,7 +21,6 @@ scenario "PulmonicSliverTest.testKillSpellOnOtherSliver" {
 }
 
 scenario "PulmonicSliverTest.testDamnationOnSlivers" {
-  skip "unadjudicated: A's Graveyard contains 'Venom Sliver' but should not"
   # from cards/replacement/PulmonicSliverTest.java
   battlefield A: "Pulmonic Sliver"
   battlefield A: "Venom Sliver"

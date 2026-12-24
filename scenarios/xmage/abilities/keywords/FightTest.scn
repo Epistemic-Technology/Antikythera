@@ -67,6 +67,6 @@ scenario "FightTest.testFightEvent" {
   run_through turn 2 upkeep
   assert life A 20
   assert life B 20
-  assert counters any "Foe-Razer Regent" +1/+1 2
-  assert counters any "Mammoth Spider" +1/+1 0
+  assert counters any A "Foe-Razer Regent" +1/+1 2
+  assert counters any B "Mammoth Spider" +1/+1 0
 }

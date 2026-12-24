@@ -101,3 +101,22 @@ scenario "YasharnImplacableEarthTest.canPayLifeForTriggeredAbility" {
   assert life A 18
   assert has any A "Arrogant Poet" flying
 }
+
+scenario "YasharnImplacableEarthTest.canSacWithGrist" {
+  skip "unadjudicated: loyalty counters on 'Grist, the Hunger Tide' is 3, expected 1"
+  # from cards/single/znr/YasharnImplacableEarthTest.java
+  battlefield A: "Grist, the Hunger Tide"
+  battlefield A: "Yasharn, Implacable Earth"
+  battlefield A: "Bear Cub"
+  battlefield B: "Grist, the Hunger Tide"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate A "Grist, the Hunger Tide" ability 2 targeting auto
+  answer A: yes
+  answer A: "Bear Cub"
+  target A: "Grist, the Hunger Tide"
+  run_through turn 1 end
+  assert counters any "Grist, the Hunger Tide" loyalty 1
+  assert graveyard B contains 1 "Grist, the Hunger Tide"
+  assert graveyard A contains 1 "Bear Cub"
+}

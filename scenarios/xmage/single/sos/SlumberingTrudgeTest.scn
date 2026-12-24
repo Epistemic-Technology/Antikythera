@@ -13,7 +13,7 @@ scenario "SlumberingTrudgeTest.test_X_0" {
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Slumbering Trudge"
   assert tapped all "Slumbering Trudge"
-  assert counters any "Slumbering Trudge" stun 3
+  assert counters any A "Slumbering Trudge" stun 3
 }
 
 scenario "SlumberingTrudgeTest.test_X_1" {
@@ -27,7 +27,7 @@ scenario "SlumberingTrudgeTest.test_X_1" {
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Slumbering Trudge"
   assert tapped all "Slumbering Trudge"
-  assert counters any "Slumbering Trudge" stun 2
+  assert counters any A "Slumbering Trudge" stun 2
 }
 
 scenario "SlumberingTrudgeTest.test_X_2" {
@@ -41,7 +41,7 @@ scenario "SlumberingTrudgeTest.test_X_2" {
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Slumbering Trudge"
   assert tapped all "Slumbering Trudge"
-  assert counters any "Slumbering Trudge" stun 1
+  assert counters any A "Slumbering Trudge" stun 1
 }
 
 scenario "SlumberingTrudgeTest.test_X_3" {
@@ -55,5 +55,5 @@ scenario "SlumberingTrudgeTest.test_X_3" {
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Slumbering Trudge"
   assert untapped all "Slumbering Trudge"
-  assert counters any "Slumbering Trudge" stun 0
+  assert counters any A "Slumbering Trudge" stun 0
 }

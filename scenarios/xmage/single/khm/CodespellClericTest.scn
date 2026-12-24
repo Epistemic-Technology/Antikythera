@@ -10,7 +10,7 @@ scenario "CodespellClericTest.testFirstSpell" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Codespell Cleric" any_cost targeting auto
   run_through turn 1 end
-  assert counters any "Codespell Cleric" +1/+1 0
+  assert counters any A "Codespell Cleric" +1/+1 0
 }
 
 scenario "CodespellClericTest.testSecondSpell" {
@@ -23,7 +23,7 @@ scenario "CodespellClericTest.testSecondSpell" {
   turn 1 precombat_main A: cast "Darksteel Relic" any_cost targeting auto
   turn 1 postcombat_main A: cast "Codespell Cleric" any_cost targeting auto
   run_through turn 1 end
-  assert counters any "Codespell Cleric" +1/+1 1
+  assert counters any A "Codespell Cleric" +1/+1 1
 }
 
 scenario "CodespellClericTest.testThirdSpell" {
@@ -39,5 +39,5 @@ scenario "CodespellClericTest.testThirdSpell" {
   turn 1 precombat_main A: cast "Darksteel Relic" any_cost targeting auto
   turn 1 postcombat_main A: cast "Codespell Cleric" any_cost targeting auto
   run_through turn 1 end
-  assert counters any "Codespell Cleric" +1/+1 0
+  assert counters any A "Codespell Cleric" +1/+1 0
 }

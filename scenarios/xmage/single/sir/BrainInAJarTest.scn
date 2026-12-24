@@ -18,5 +18,5 @@ scenario "BrainInAJarTest.test_scry2" {
   target A: "Ancient Amphitheater"
   answer A: "Ancient Amphitheater"
   run_through turn 7 postcombat_main
-  assert counters any "Brain in a Jar" charge 1
+  assert counters any A "Brain in a Jar" charge 1
 }

@@ -13,7 +13,7 @@ scenario "LiveLongAndProsperTest.test_DoubleLifeTotal_IsLifeGain" {
   turn 1 precombat_main A: cast "Live Long and Prosper" any_cost targeting auto
   run_through turn 1 end
   assert life A 40
-  assert counters any "Ajani's Pridemate" +1/+1 1
+  assert counters any A "Ajani's Pridemate" +1/+1 1
 }
 
 scenario "LiveLongAndProsperTest.test_DoubleLifeTotal_LifeGainReplaced" {

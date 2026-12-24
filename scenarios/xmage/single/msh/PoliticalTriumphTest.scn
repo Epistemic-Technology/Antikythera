@@ -14,7 +14,7 @@ scenario "PoliticalTriumphTest.test_CreatureEnters_ScryAndCounter" {
   turn 2 precombat_main B: cast "Ornithopter" any_cost targeting auto
   run_through turn 2 postcombat_main
   assert battlefield B contains 1 "Ornithopter"
-  assert counters any "Political Triumph" plan 1
+  assert counters any A "Political Triumph" plan 1
 }
 
 scenario "PoliticalTriumphTest.test_ThirdCounter_NoSacrifice" {
@@ -34,7 +34,7 @@ scenario "PoliticalTriumphTest.test_ThirdCounter_NoSacrifice" {
   turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
   target A: none
   run_through turn 1 end
-  assert counters any "Political Triumph" plan 3
+  assert counters any A "Political Triumph" plan 3
   assert pt all A "Soldier" 1 1
   assert pt any A "Silvercoat Lion" 2 2
 }

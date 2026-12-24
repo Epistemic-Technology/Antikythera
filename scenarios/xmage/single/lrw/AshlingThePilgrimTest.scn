@@ -140,6 +140,6 @@ scenario "AshlingThePilgrimTest.testAshlingStifle" {
   turn 1 postcombat_main A: activate "Ashling the Pilgrim" targeting auto
   run_through turn 1 end
   assert battlefield A contains 1 "Ashling the Pilgrim"
-  assert counters any "Ashling the Pilgrim" +1/+1 2
+  assert counters any A "Ashling the Pilgrim" +1/+1 2
   assert life A 20
 }

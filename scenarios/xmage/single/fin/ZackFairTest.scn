@@ -14,7 +14,7 @@ scenario "ZackFairTest.test_NoEquip" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Zack Fair" targeting any "Squire"
   run_through turn 1 postcombat_main
-  assert counters any "Squire" +1/+1 1
+  assert counters any A "Squire" +1/+1 1
 }
 
 scenario "ZackFairTest.test_OtherCountersToo" {
@@ -33,8 +33,8 @@ scenario "ZackFairTest.test_OtherCountersToo" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main A: activate "Zack Fair" targeting any "Squire"
   run_through turn 1 postcombat_main
-  assert counters any "Squire" +1/+1 1
-  assert counters any "Squire" lifelink 1
+  assert counters any A "Squire" +1/+1 1
+  assert counters any A "Squire" lifelink 1
 }
 
 scenario "ZackFairTest.test_OneEquip" {
@@ -52,6 +52,6 @@ scenario "ZackFairTest.test_OneEquip" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main A: activate "Zack Fair" targeting any "Squire"
   run_through turn 1 postcombat_main
-  assert counters any "Squire" +1/+1 1
+  assert counters any A "Squire" +1/+1 1
   assert attached any "Short Sword" to any "Squire"
 }

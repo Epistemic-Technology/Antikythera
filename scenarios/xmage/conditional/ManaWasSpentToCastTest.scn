@@ -122,7 +122,7 @@ scenario "ManaWasSpentToCastTest.testVerazol" {
   answer A: x 2
   turn 1 precombat_main A: cast "Verazol, the Split Current" any_cost targeting auto
   run_through turn 1 end
-  assert counters any "Verazol, the Split Current" +1/+1 4
+  assert counters any A "Verazol, the Split Current" +1/+1 4
   assert pt any A "Verazol, the Split Current" 4 4
 }
 

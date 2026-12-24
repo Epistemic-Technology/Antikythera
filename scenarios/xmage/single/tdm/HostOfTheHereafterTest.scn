@@ -11,7 +11,7 @@ scenario "HostOfTheHereafterTest.testEntersWithCounters" {
   turn 1 precombat_main A: cast "Host of the Hereafter" any_cost targeting auto
   run_through turn 1 end
   assert battlefield A contains 1 "Host of the Hereafter"
-  assert counters any "Host of the Hereafter" +1/+1 2
+  assert counters any A "Host of the Hereafter" +1/+1 2
 }
 
 scenario "HostOfTheHereafterTest.testDiesMoveCounters" {
@@ -29,7 +29,7 @@ scenario "HostOfTheHereafterTest.testDiesMoveCounters" {
   target A: "Bear Cub"
   run_through turn 2 end
   assert battlefield A contains 1 "Bear Cub"
-  assert counters any "Bear Cub" +1/+1 2
+  assert counters any A "Bear Cub" +1/+1 2
 }
 
 scenario "HostOfTheHereafterTest.exileNoCounters" {
@@ -46,5 +46,5 @@ scenario "HostOfTheHereafterTest.exileNoCounters" {
   turn 1 precombat_main A: cast "Feed the Serpent" any_cost targeting any "Host of the Hereafter"
   run_through turn 2 end
   assert battlefield A contains 1 "Bear Cub"
-  assert counters any "Bear Cub" +1/+1 0
+  assert counters any A "Bear Cub" +1/+1 0
 }

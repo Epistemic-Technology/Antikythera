@@ -856,6 +856,22 @@ impl Conv<'_> {
                 d => d.parse().ok()?,
             };
             Some(format!("{n} {}", &c[2]))
+        })
+        // The counters of a keyword (CR 702.43a, 702.58a, 702.63a, 702.32a),
+        // and unleash's, which XMage takes.
+        .or_else(|| {
+            let c = regex(r"(?m)^(Modular|Graft|Vanishing|Fading) (\d+)|^(Unleash)")
+                .ok()?
+                .captures(text)?;
+            let Some(keyword) = c.get(1) else {
+                return Some("1 +1/+1".to_string());
+            };
+            let kind = match keyword.as_str() {
+                "Vanishing" => "time",
+                "Fading" => "fade",
+                _ => "+1/+1",
+            };
+            Some(format!("{} {kind}", &c[2]))
         });
         (tapped, counters)
     }
@@ -1482,6 +1498,16 @@ impl Conv<'_> {
                             "flashback" => format!(
                                 "turn {turn} {step} {p}: cast \"{front}\" from graveyard targeting {targets}"
                             ),
+                            // "Foretell {1}{U}" once it is foretold: casting it
+                            // for that cost.
+                            "foretell"
+                                if prefix.contains('{')
+                                    && self.actions.iter().any(|l| {
+                                        l.ends_with(&format!("{p}: foretell \"{front}\""))
+                                    }) =>
+                            {
+                                format!("turn {turn} {step} {p}: cast \"{front}\" targeting {targets}")
+                            }
                             _ => format!("turn {turn} {step} {p}: {keyword} \"{front}\""),
                         });
                         return Ok(());
@@ -1986,9 +2012,9 @@ impl Conv<'_> {
                 Ok(())
             }
             "assertCounterCount" => {
-                let (name_expr, kind, n_expr) = match a.len() {
-                    3 => (&a[0], &a[1], &a[2]),
-                    4 => (&a[1], &a[2], &a[3]),
+                let (whose, name_expr, kind, n_expr) = match a.len() {
+                    3 => (None, &a[0], &a[1], &a[2]),
+                    4 => (Some(Self::player(&a[0])?), &a[1], &a[2], &a[3]),
                     _ => return Self::fail("assertCounterCount form"),
                 };
                 if a.len() == 3
@@ -2009,7 +2035,7 @@ impl Conv<'_> {
                 let n = self.int(n_expr)?;
                 self.asserts.push(format!(
                     "assert counters {} {kind} {n}",
-                    Self::one(&name, None)
+                    Self::one(&name, whose)
                 ));
                 Ok(())
             }

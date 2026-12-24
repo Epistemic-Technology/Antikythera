@@ -15,9 +15,9 @@ scenario "JacesMachinationsTest.test_ActivateJaceLoyaltyOnOpponentTurn" {
   turn 2 draw A: activate "Jace Beleren" targeting auto
   run_through turn 2 end
   assert graveyard A contains 1 "Jace's Machinations"
-  assert counters any "Jace Beleren" loyalty 5
+  assert counters any A "Jace Beleren" loyalty 5
   assert battlefield A contains 1 "Jace"
-  assert counters any "Jace" loyalty 8
+  assert counters any A "Jace" loyalty 8
 }
 
 scenario "JacesMachinationsTest.test_EffectEndsAtEndOfTurn" {
@@ -33,7 +33,7 @@ scenario "JacesMachinationsTest.test_EffectEndsAtEndOfTurn" {
   turn 2 draw A: check can_activate "Jace Beleren"
   turn 4 draw A: check cannot_activate "Jace Beleren"
   run_through turn 4 end
-  assert counters any "Jace Beleren" loyalty 3
+  assert counters any A "Jace Beleren" loyalty 3
 }
 
 scenario "JacesMachinationsTest.test_EmpowerJaceCreatesToken" {
@@ -45,7 +45,7 @@ scenario "JacesMachinationsTest.test_EmpowerJaceCreatesToken" {
   turn 1 precombat_main A: cast "Jace's Machinations" any_cost targeting auto
   run_through turn 1 end
   assert battlefield A contains 1 "Jace"
-  assert counters any "Jace" loyalty 8
+  assert counters any A "Jace" loyalty 8
 }
 
 scenario "JacesMachinationsTest.test_EmpowerJaceAddsCountersToExistingToken" {
@@ -62,6 +62,6 @@ scenario "JacesMachinationsTest.test_EmpowerJaceAddsCountersToExistingToken" {
   turn 1 precombat_main A: cast "Jace's Machinations" any_cost targeting auto
   run_through turn 1 end
   assert battlefield A contains 1 "Jace"
-  assert counters any "Jace" loyalty 9
+  assert counters any A "Jace" loyalty 9
   assert life B 17
 }

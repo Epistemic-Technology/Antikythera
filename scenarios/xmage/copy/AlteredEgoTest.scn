@@ -36,7 +36,7 @@ scenario "AlteredEgoTest.testNoCreatureToCopyAvailable" {
 }
 
 scenario "AlteredEgoTest.copyXCreature" {
-  skip "unadjudicated: power/toughness of 'Endless One' is [(6, 6)], expected 3/3"
+  # Not asked here: the two "enters with" effects add the same counters in either order
   # from cards/copy/AlteredEgoTest.java
   battlefield A: 2 "Wastes"
   battlefield B: 7 "Tropical Island"
@@ -50,7 +50,7 @@ scenario "AlteredEgoTest.copyXCreature" {
   answer B: x 3
   answer B: yes
   answer B: "Endless One"
-  answer B: "Endless One*put three +1/+1"
+  # XMage asks: answer B: "Endless One*put three +1/+1"
   run_through turn 2 begin_combat
   assert battlefield A contains 1 "Endless One"
   assert pt any A "Endless One" 2 2

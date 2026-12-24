@@ -15,7 +15,7 @@ scenario "EnterAttackingThatPlayerTest.test_EnterAttackingThatPlayerOrPlaneswalk
   target A: "Jace Beleren"
   run_through turn 3 end_combat
   assert tapped all "Human"
-  assert counters any "Jace Beleren" loyalty 2
+  assert counters any B "Jace Beleren" loyalty 2
   assert life B 18
 }
 
@@ -30,6 +30,6 @@ scenario "EnterAttackingThatPlayerTest.test_EnterAttackingThatPlayerOrPlaneswalk
   turn 3 A: attack "Grizzly Bears" at player B
   run_through turn 3 end_combat
   assert tapped all "Human"
-  assert counters any "Invasion of Segovia" defense 4
+  assert counters any A "Invasion of Segovia" defense 4
   assert life B 17
 }

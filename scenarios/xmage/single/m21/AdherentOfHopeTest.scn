@@ -9,7 +9,7 @@ scenario "AdherentOfHopeTest.test_basri_in_play_controllerturn" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   run_through turn 1 postcombat_main
-  assert counters any "Adherent of Hope" +1/+1 1
+  assert counters any A "Adherent of Hope" +1/+1 1
 }
 
 scenario "AdherentOfHopeTest.test_basri_in_play_opponentturn" {
@@ -19,7 +19,7 @@ scenario "AdherentOfHopeTest.test_basri_in_play_opponentturn" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   run_through turn 2 postcombat_main
-  assert counters any "Adherent of Hope" +1/+1 1
+  assert counters any A "Adherent of Hope" +1/+1 1
 }
 
 scenario "AdherentOfHopeTest.test_no_basri_in_play_controllerturn" {
@@ -28,5 +28,5 @@ scenario "AdherentOfHopeTest.test_no_basri_in_play_controllerturn" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   run_through turn 1 postcombat_main
-  assert counters any "Adherent of Hope" +1/+1 0
+  assert counters any A "Adherent of Hope" +1/+1 0
 }
