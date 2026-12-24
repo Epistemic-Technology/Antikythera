@@ -67,9 +67,9 @@ Keep announcement order visible in one place. Build on the existing `ways` and `
 
 #### DSL pipeline
 
-- [ ] Extract counter-effect parsing from `parse.rs`, keeping grammar precedence centralized.
-- [ ] Extract counter-effect wording from `render.rs`, keeping shared English conventions centralized.
-- [ ] Align counter-family module names in `format.rs` and `compile.rs` where that makes the transformations easier to trace.
+- [x] Extract counter-effect parsing from `parse.rs`, keeping grammar precedence centralized.
+- [x] Extract counter-effect wording from `render.rs`, keeping shared English conventions centralized.
+- [x] Align counter-family module names in `format.rs` and `compile.rs` where that makes the transformations easier to trace.
 
 #### Core definitions and state
 
