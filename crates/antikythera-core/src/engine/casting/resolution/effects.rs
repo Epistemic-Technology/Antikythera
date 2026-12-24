@@ -1,6 +1,6 @@
 //! Handlers for effects, one module for each family. `apply_effect_now`
-//! (casting.rs) matches the effect and calls its handler; most effects are
-//! still handled in that match.
+//! (casting.rs) matches the effect and calls its handler; the families
+//! without a module here are still handled in that match.
 //!
 //! A handler takes the effect's fields and the resolving ability's
 //! `EffectCtx`, and leaves in the context what later instructions read:
