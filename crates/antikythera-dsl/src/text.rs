@@ -13,7 +13,9 @@
 //! |---|---|
 //! | `contains` | `has` |
 //! | `find` | `at` |
+//! | `rfind` | `at_last` |
 //! | `split_once` | `cut` |
+//! | `rsplit_once` | `cut_last` |
 //! | `replace` | `sub` |
 //! | `replacen` | `sub_n` |
 //!
@@ -35,14 +37,9 @@ const COMMONNESS: [u8; 256] = {
     table
 };
 
-/// Where `needle` first is in `hay`.
-fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
-    let n = needle.len();
-    if n > hay.len() {
-        return None;
-    }
-    // The byte of the phrase least likely to be in the text, and where it
-    // is in the phrase. The first byte not on the list will do.
+/// Where in `needle` its byte least likely to be in a text is. The first
+/// byte not on the list will do. `None` for an empty phrase.
+fn rarest(needle: &[u8]) -> Option<(usize, u8)> {
     let mut offset = 0;
     let mut least = u8::MAX;
     for (i, b) in needle.iter().enumerate() {
@@ -55,7 +52,16 @@ fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
             }
         }
     }
-    let Some(&rare) = needle.get(offset) else {
+    Some((offset, *needle.get(offset)?))
+}
+
+/// Where `needle` first is in `hay`.
+fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
+    let n = needle.len();
+    if n > hay.len() {
+        return None;
+    }
+    let Some((offset, rare)) = rarest(needle) else {
         // An empty phrase is at the start of any text.
         return Some(0);
     };
@@ -72,14 +78,41 @@ fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
     None
 }
 
+/// Where `needle` last is in `hay`.
+fn find_last(hay: &[u8], needle: &[u8]) -> Option<usize> {
+    let n = needle.len();
+    if n > hay.len() {
+        return None;
+    }
+    let Some((offset, rare)) = rarest(needle) else {
+        // An empty phrase is at the end of any text too.
+        return Some(hay.len());
+    };
+    // The rare byte of a match starting at `s` is at `s + offset`; a
+    // match starts no later than `end - 1`.
+    let mut end = hay.len() - n + 1;
+    while end > 0 {
+        let s = memchr::memrchr(rare, &hay[offset..end + offset])?;
+        if hay[s..s + n] == *needle {
+            return Some(s);
+        }
+        end = s;
+    }
+    None
+}
+
 /// `str`'s searches for a phrase, without the set-up. See the module.
 pub(crate) trait Text {
     /// `str::contains`.
     fn has(&self, phrase: &str) -> bool;
     /// `str::find`.
     fn at(&self, phrase: &str) -> Option<usize>;
+    /// `str::rfind`.
+    fn at_last(&self, phrase: &str) -> Option<usize>;
     /// `str::split_once`.
     fn cut<'a>(&'a self, phrase: &str) -> Option<(&'a str, &'a str)>;
+    /// `str::rsplit_once`.
+    fn cut_last<'a>(&'a self, phrase: &str) -> Option<(&'a str, &'a str)>;
     /// `str::replace`.
     fn sub(&self, phrase: &str, with: &str) -> String;
     /// `str::replacen`.
@@ -101,6 +134,17 @@ impl Text for str {
     fn cut<'a>(&'a self, phrase: &str) -> Option<(&'a str, &'a str)> {
         let i = find(self.as_bytes(), phrase.as_bytes())?;
         // Both ends of a match of a whole phrase are character boundaries.
+        Some((&self[..i], &self[i + phrase.len()..]))
+    }
+
+    #[inline]
+    fn at_last(&self, phrase: &str) -> Option<usize> {
+        find_last(self.as_bytes(), phrase.as_bytes())
+    }
+
+    #[inline]
+    fn cut_last<'a>(&'a self, phrase: &str) -> Option<(&'a str, &'a str)> {
+        let i = find_last(self.as_bytes(), phrase.as_bytes())?;
         Some((&self[..i], &self[i + phrase.len()..]))
     }
 
@@ -188,6 +232,8 @@ mod tests {
                 assert_eq!(t.has(p), t.contains(p), "{t:?} has {p:?}");
                 assert_eq!(t.at(p), t.find(p), "{t:?} at {p:?}");
                 assert_eq!(t.cut(p), t.split_once(p), "{t:?} cut {p:?}");
+                assert_eq!(t.at_last(p), t.rfind(p), "{t:?} at_last {p:?}");
+                assert_eq!(t.cut_last(p), t.rsplit_once(p), "{t:?} cut_last {p:?}");
                 for with in ["", "Q", "abc", "a", "\u{2014}"] {
                     assert_eq!(t.sub(p, with), t.replace(p, with), "{t:?} sub {p:?}");
                     for n in 0..4 {
