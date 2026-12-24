@@ -20,7 +20,7 @@
 use smallvec::SmallVec;
 
 use crate::card::{
-    AbilityDef, AbilityId, ActivatedAbility, CounterKind, Effect, EffectCond, Keyword, SacCost, Who,
+    AbilityDef, AbilityId, ActivatedAbility, CounterKind, Effect, EffectCond, SacCost, Who,
 };
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ManaPool, ManaRequirement};
@@ -274,15 +274,12 @@ impl GameState {
             // CR 602.5, 605.1a: "its activated abilities can't be
             // activated" (Stony Silence, Karn, the Great Creator) includes
             // mana abilities.
-            if c.has(Keyword::CantActivate) {
+            if self.mana_abilities_barred(p, id, &c) {
                 continue;
             }
             // CR 302.6: only a creature's {T} abilities need it to have
             // been controlled since the turn began.
-            let sick = c.is_creature()
-                && !o.controlled_since_turn_start
-                && !c.has(Keyword::Haste)
-                && !self.activates_as_haste(o.controller);
+            let sick = self.summoning_sick(o, &c);
             for a in &c.abilities {
                 let AbilityDef::Activated(ab) = self.pool.ability(*a) else {
                     continue;

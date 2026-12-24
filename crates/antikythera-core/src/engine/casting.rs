@@ -7890,10 +7890,7 @@ impl GameState {
                 Spend::Ability(Some(&c), crate::card::SpendWays::default()),
             );
             let source_sources = restricted.as_ref().unwrap_or(all_sources);
-            let sick = c.is_creature()
-                && !o.controlled_since_turn_start
-                && !c.has(Keyword::Haste)
-                && !self.activates_as_haste(o.controller);
+            let sick = self.summoning_sick(o, &c);
             // CR 602.5: "its activated abilities can't be activated"
             // (Arrest), or all but its mana abilities (CR 605.1a).
             let barred = c.has(Keyword::CantActivate);

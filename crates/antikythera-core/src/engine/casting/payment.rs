@@ -1820,20 +1820,10 @@ impl GameState {
             };
             // CR 302.6: a creature's {T} abilities, mana abilities included,
             // need it to have been controlled since the turn began.
-            if c.is_creature()
-                && !o.controlled_since_turn_start
-                && !c.has(Keyword::Haste)
-                && !self.activates_as_haste(o.controller)
-            {
-                continue;
-            }
             // CR 602.5: no activated abilities, mana abilities included
             // (Encrust on a mana artifact; Voidstone Gargoyle's chosen
             // name).
-            if c.has(Keyword::CantActivate)
-                || (self.player_static_sources > 0
-                    && (self.name_cant_activate(id, true) || self.mana_silenced(p, id)))
-            {
+            if self.summoning_sick(o, c) || self.mana_abilities_barred(p, id, c) {
                 continue;
             }
             let other_use =
@@ -1890,13 +1880,8 @@ impl GameState {
                 let Some(c) = self.characteristics(id) else {
                     continue;
                 };
-                if (c.is_creature()
-                    && !o.controlled_since_turn_start
-                    && !c.has(Keyword::Haste)
-                    && !self.activates_as_haste(o.controller))
-                    || c.has(Keyword::CantActivate)
-                    || (self.player_static_sources > 0
-                        && (self.name_cant_activate(id, true) || self.mana_silenced(p, id)))
+                if self.summoning_sick(o, &c)
+                    || self.mana_abilities_barred(p, id, &c)
                     // "You can't sacrifice Treasure tokens." (Quark,
                     // Humble Proprietor; CR 701.21, 602.2b).
                     || !self.can_be_sacrificed(id)
@@ -2036,12 +2021,7 @@ impl GameState {
                 continue;
             };
             // CR 302.6 and 602.5, as for the other sources.
-            if (c.is_creature()
-                && !o.controlled_since_turn_start
-                && !c.has(Keyword::Haste)
-                && !self.activates_as_haste(o.controller))
-                || c.has(Keyword::CantActivate)
-            {
+            if self.summoning_sick(o, &c) || c.has(Keyword::CantActivate) {
                 continue;
             }
             // "{T}: Add {C}{C}. Spend this mana only to ..." (Eldrazi

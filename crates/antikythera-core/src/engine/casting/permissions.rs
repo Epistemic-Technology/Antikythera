@@ -1573,6 +1573,41 @@ impl GameState {
             )
     }
 
+    /// CR 302.6: whether the permanent `o` is a creature its controller
+    /// hasn't controlled continuously since their most recent turn began,
+    /// without haste: its {T} and {Q} abilities, mana abilities included,
+    /// can't be activated.
+    #[inline]
+    pub(in crate::engine) fn summoning_sick(
+        &self,
+        o: &crate::state::GameObject,
+        c: &crate::state::Characteristics,
+    ) -> bool {
+        c.is_creature()
+            && !o.controlled_since_turn_start
+            && !c.has(Keyword::Haste)
+            && !self.activates_as_haste(o.controller)
+    }
+
+    /// CR 602.5, 605.1a: whether `p` can activate no mana ability of the
+    /// permanent `id` (characteristics `c`) now, whatever it costs: "its
+    /// activated abilities can't be activated" (Arrest, Stony Silence), a
+    /// chosen name (Phyrexian Revoker), or a "can't activate abilities"
+    /// effect on the player that covers mana abilities (Grand Abolisher).
+    /// Every list of mana sources asks this; a mana ability with a cost of
+    /// its own is also judged as an ability (`activation_allowed`).
+    #[inline]
+    pub(in crate::engine) fn mana_abilities_barred(
+        &self,
+        p: PlayerId,
+        id: ObjId,
+        c: &crate::state::Characteristics,
+    ) -> bool {
+        c.has(Keyword::CantActivate)
+            || (self.player_static_sources > 0
+                && (self.name_cant_activate(id, true) || self.mana_silenced(p, id)))
+    }
+
     /// CR 602.5b: an ability's own restrictions on when it may be
     /// activated ("Activate only during your upkeep", "Activate only if you
     /// control an enchantment"), judged for the activating player.
