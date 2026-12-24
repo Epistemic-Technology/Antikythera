@@ -32,7 +32,7 @@ There are two `Effect` types: `ast::Effect` (what the card says) and `antikyther
 
 | File | Job |
 |---|---|
-| [`card.rs`](../../crates/antikythera-core/src/card.rs) | Definitions: `CardDef`, `AbilityDef`, `Effect`, filters, counts, and flags computed from them. Target specifications are in [`card/targets.rs`](../../crates/antikythera-core/src/card/targets.rs) and costs in [`card/costs.rs`](../../crates/antikythera-core/src/card/costs.rs); `card` re-exports them |
+| [`card.rs`](../../crates/antikythera-core/src/card.rs) | Definitions: `CardDef`, `AbilityDef`, `Effect`, filters, counts, and flags computed from them. Target specifications are in [`card/targets.rs`](../../crates/antikythera-core/src/card/targets.rs), costs in [`card/costs.rs`](../../crates/antikythera-core/src/card/costs.rs) and conditions in [`card/conditions.rs`](../../crates/antikythera-core/src/card/conditions.rs); `card` re-exports them |
 | [`state.rs`](../../crates/antikythera-core/src/state.rs) | `GameState`, objects, `emit` ([more](game-state.md)) |
 | [`layers.rs`](../../crates/antikythera-core/src/layers.rs) | Current characteristics (CR 613) |
 | [`engine/mod.rs`](../../crates/antikythera-core/src/engine/mod.rs) | `Engine`, the main loop, turn structure |
