@@ -66,6 +66,36 @@ impl std::ops::Deref for SourcesRef<'_> {
     }
 }
 
+/// A priority listing's mana sources (`mana_sources_ref`), found when
+/// first read: at most priorities nothing listed has a cost to weigh (no
+/// card in the hand may be cast at this time, no permanent has an
+/// ability), and the list isn't needed.
+pub(in crate::engine) struct LazySources<'a> {
+    state: &'a GameState,
+    p: PlayerId,
+    list: std::cell::OnceCell<SourcesRef<'a>>,
+}
+
+impl<'a> LazySources<'a> {
+    pub(in crate::engine) fn new(state: &'a GameState, p: PlayerId) -> Self {
+        LazySources {
+            state,
+            p,
+            list: std::cell::OnceCell::new(),
+        }
+    }
+}
+
+impl std::ops::Deref for LazySources<'_> {
+    type Target = Sources;
+
+    #[inline]
+    fn deref(&self) -> &Sources {
+        self.list
+            .get_or_init(|| self.state.mana_sources_ref(self.p))
+    }
+}
+
 /// `sources` less the permanents in `gone` (tapped for a cost).
 /// The option for one permanent a cost may take: sacrificed, or tapped,
 /// returned or exiled.

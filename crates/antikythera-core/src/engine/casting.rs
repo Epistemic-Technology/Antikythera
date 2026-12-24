@@ -12,7 +12,7 @@ mod resolution;
 mod targets;
 mod ways;
 use costs::adjust_generic;
-use payment::{CrewWay, Spend, cost_pick_choice, without};
+use payment::{CrewWay, LazySources, Spend, cost_pick_choice, without};
 pub(super) use payment::{Sources, pool_unit_index};
 pub(super) use permissions::FreeUse;
 pub(super) use resolution::EffectCtx;
@@ -53,7 +53,7 @@ impl GameState {
         }
         let sorcery_timing = self.sorcery_time(p, None);
         let ps = self.player(p);
-        let sources = self.mana_sources_ref(p);
+        let sources = LazySources::new(self, p);
         let changers = self.cost_changers();
         let free_from_hand = (self.player_static_sources > 0 && self.may_cast_free(p))
             || self.next_spell_free.iter().any(|(who, ..)| *who == p);
@@ -6428,7 +6428,7 @@ impl GameState {
         &self,
         p: PlayerId,
         sorcery_timing: bool,
-        sources: &Sources,
+        sources: &LazySources<'_>,
         options: &mut Vec<Choice>,
     ) {
         let grants = self.grants_exist();
@@ -6437,7 +6437,6 @@ impl GameState {
         }
         let pool = self.player(p).mana_pool;
         let life = self.player(p).life;
-        let all_sources = sources;
         // CR 602.1: "Any player may activate this ability." on another
         // player's permanent.
         let foreign: Vec<ObjId> = if self.foreign_activated_sources > 0 {
@@ -6461,6 +6460,7 @@ impl GameState {
             let Some(c) = self.characteristics(id) else {
                 continue;
             };
+            let all_sources: &Sources = sources;
             // Restricted mana that may be spent on this source's abilities
             // first (CR 106.6).
             let restricted = self.with_restricted(
