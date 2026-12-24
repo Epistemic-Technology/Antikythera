@@ -14,7 +14,7 @@ impl GameState {
     /// `Effect::GainControl`.
     pub(in crate::engine::casting) fn gain_control_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         of: Recipient,
         forever: bool,
     ) {
@@ -64,7 +64,7 @@ impl GameState {
     /// `Effect::ScrambleControl`.
     pub(in crate::engine::casting) fn scramble_control_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         of: Recipient,
     ) {
         // Scrambleverse (CR 613.1b): a random player gains control of
@@ -162,7 +162,7 @@ impl GameState {
     /// `Effect::ControlPlayer`.
     pub(in crate::engine::casting) fn control_player_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         combat_only: bool,
         then_extra: bool,

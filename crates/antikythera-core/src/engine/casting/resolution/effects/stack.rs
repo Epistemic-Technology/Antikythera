@@ -55,7 +55,7 @@ impl GameState {
     /// `Effect::ChangeTarget`.
     pub(in crate::engine::casting) fn change_target_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         for t in self.recipients(ctx, what) {
@@ -68,7 +68,7 @@ impl GameState {
     /// `Effect::ChangeTargetToThis`.
     pub(in crate::engine::casting) fn change_target_to_this_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         for t in self.recipients(ctx, what) {
@@ -81,7 +81,7 @@ impl GameState {
     /// `Effect::ChangeTargetTo`.
     pub(in crate::engine::casting) fn change_target_to_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         to: Recipient,
     ) {
@@ -101,7 +101,7 @@ impl GameState {
     /// `Effect::NewTargets`.
     pub(in crate::engine::casting) fn new_targets_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         how: u8,
     ) {
@@ -169,7 +169,7 @@ impl GameState {
     /// `Effect::SpellGainsForever`.
     pub(in crate::engine::casting) fn spell_gains_forever_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         keywords: KeywordSet,
     ) {
         if let Some(id) = ctx.trigger_obj
@@ -181,7 +181,7 @@ impl GameState {
     }
 
     /// `Effect::SpellUncounterable`.
-    pub(in crate::engine::casting) fn spell_uncounterable_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn spell_uncounterable_effect(&mut self, ctx: &EffectCtx) {
         if let Some(id) = ctx.trigger_obj
             && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
         {
@@ -192,7 +192,7 @@ impl GameState {
     /// `Effect::TargetUncounterable`.
     pub(in crate::engine::casting) fn target_uncounterable_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         r: Recipient,
     ) {
         for t in self.recipients(ctx, r) {
@@ -207,7 +207,7 @@ impl GameState {
     /// `Effect::SpellGains`.
     pub(in crate::engine::casting) fn spell_gains_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         keywords: KeywordSet,
     ) {
@@ -231,7 +231,7 @@ impl GameState {
     /// `Effect::SpellBloodthirst`.
     pub(in crate::engine::casting) fn spell_bloodthirst_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         n: u32,
     ) {
@@ -247,7 +247,7 @@ impl GameState {
     /// `Effect::SpellEntersWith`.
     pub(in crate::engine::casting) fn spell_enters_with_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         count: Num,
         kind: CounterKind,

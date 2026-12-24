@@ -89,7 +89,7 @@ impl GameState {
     /// `Effect::AddCounters`.
     pub(in crate::engine::casting) fn add_counters_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         kind: CounterKind,
         count: Num,
         to: Recipient,
@@ -171,7 +171,7 @@ impl GameState {
     /// `Effect::CountersEachColor`.
     pub(in crate::engine::casting) fn counters_each_color_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         kind: CounterKind,
         count: Num,
         filter: &ObjFilter,
@@ -220,7 +220,7 @@ impl GameState {
     /// `Effect::AddCountersCapped`.
     pub(in crate::engine::casting) fn add_counters_capped_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         kind: CounterKind,
         count: Num,
         to: Recipient,
@@ -251,7 +251,7 @@ impl GameState {
     /// `Effect::DistributeCounters`.
     pub(in crate::engine::casting) fn distribute_counters_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         kind: CounterKind,
         to: Recipient,
     ) {
@@ -332,7 +332,7 @@ impl GameState {
     /// `Effect::AddCounterChosen`.
     pub(in crate::engine::casting) fn add_counter_chosen_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
     ) {
         // Dathon, His Heart Open: a kind among those on it, the
@@ -404,7 +404,7 @@ impl GameState {
     /// `Effect::AddOrRemoveEachKind`.
     pub(in crate::engine::casting) fn add_or_remove_each_kind_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
     ) {
         // "For each kind of counter on target permanent, put another
@@ -455,7 +455,7 @@ impl GameState {
     /// `Effect::RandomCounterKind`.
     pub(in crate::engine::casting) fn random_counter_kind_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         kinds: &[CounterKind],
         to: Recipient,
     ) {
@@ -479,7 +479,7 @@ impl GameState {
     /// `Effect::ChosenCounterKind`.
     pub(in crate::engine::casting) fn chosen_counter_kind_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         kinds: &[CounterKind],
         to: Recipient,
         count: Num,
@@ -528,7 +528,7 @@ impl GameState {
     /// `Effect::KeywordCountersFrom`.
     pub(in crate::engine::casting) fn keyword_counters_from_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         from: Recipient,
         kinds: &[CounterKind],
     ) {
@@ -562,7 +562,7 @@ impl GameState {
     /// `Effect::RemoveAllCounters`.
     pub(in crate::engine::casting) fn remove_all_counters_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
     ) {
         for t in self.recipients(ctx, to) {
@@ -588,7 +588,7 @@ impl GameState {
     /// `Effect::AddEnergy`.
     pub(in crate::engine::casting) fn add_energy_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         count: Num,
         who: Recipient,
     ) {
@@ -665,7 +665,7 @@ impl GameState {
     /// `Effect::AddPoison`.
     pub(in crate::engine::casting) fn add_poison_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         count: Num,
         who: Recipient,
     ) {
@@ -680,11 +680,7 @@ impl GameState {
     }
 
     /// `Effect::Proliferate`.
-    pub(in crate::engine::casting) fn proliferate_effect(
-        &mut self,
-        ctx: &mut EffectCtx,
-        times: Num,
-    ) {
+    pub(in crate::engine::casting) fn proliferate_effect(&mut self, ctx: &EffectCtx, times: Num) {
         // "If you would proliferate, proliferate twice instead."
         // (Tekuthal): each such ability doubles each proliferation
         // (CR 614.5: each applies once to each of them).
@@ -706,7 +702,7 @@ impl GameState {
     /// `Effect::AddCounterByType`.
     pub(in crate::engine::casting) fn add_counter_by_type_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         creature: CounterKind,
         other: CounterKind,
@@ -744,7 +740,7 @@ impl GameState {
     /// `Effect::MoveSourceCounters`.
     pub(in crate::engine::casting) fn move_source_counters_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
     ) {
         let n = self
@@ -771,7 +767,7 @@ impl GameState {
     /// `Effect::EntersWith`.
     pub(in crate::engine::casting) fn enters_with_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         kind: CounterKind,
         count: Num,
     ) {
@@ -792,7 +788,7 @@ impl GameState {
     /// `Effect::DoubleCounters` of every kind.
     pub(in crate::engine::casting) fn double_each_counter_kind_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
     ) {
         // "For each kind of counter on target permanent or player, give
@@ -827,7 +823,7 @@ impl GameState {
     /// `Effect::DoubleCounters`.
     pub(in crate::engine::casting) fn double_counters_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         kind: Option<CounterKind>,
         to: Recipient,
     ) {

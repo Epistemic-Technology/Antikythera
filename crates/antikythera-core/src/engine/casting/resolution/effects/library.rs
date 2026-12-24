@@ -112,7 +112,7 @@ impl GameState {
     /// `Effect::Scry`.
     pub(in crate::engine::casting) fn scry_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         count: Num,
         who: Recipient,
     ) {
@@ -225,7 +225,7 @@ impl GameState {
     /// `Effect::ShuffleIntoLibrary` with `permanents`.
     pub(in crate::engine::casting) fn shuffle_all_into_library_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         hand: bool,
         both: bool,
@@ -282,7 +282,7 @@ impl GameState {
     /// `Effect::ShuffleIntoLibrary` without `permanents`.
     pub(in crate::engine::casting) fn shuffle_into_library_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         hand: bool,
         both: bool,
@@ -324,7 +324,7 @@ impl GameState {
     /// `Effect::GraveyardToBottom`.
     pub(in crate::engine::casting) fn graveyard_to_bottom_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         // "puts all the cards from their graveyard on the bottom of
@@ -353,7 +353,7 @@ impl GameState {
     /// `Effect::PutInLibrary`.
     pub(in crate::engine::casting) fn put_in_library_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         place: LibraryPlace,
     ) {
@@ -410,7 +410,7 @@ impl GameState {
     /// `Effect::LookPayLifeEach`.
     pub(in crate::engine::casting) fn look_pay_life_each_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         count: u8,
         life: u32,
     ) {
@@ -463,7 +463,7 @@ impl GameState {
     /// `Effect::ExileLibrary`.
     pub(in crate::engine::casting) fn exile_library_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         keep: u32,
         face: ExileFace,
@@ -543,7 +543,7 @@ impl GameState {
     /// `Effect::LookExileRandom`.
     pub(in crate::engine::casting) fn look_exile_random_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         look: u8,
         exile: u8,
     ) {
@@ -588,7 +588,7 @@ impl GameState {
     /// `Effect::LookAtTop`.
     pub(in crate::engine::casting) fn look_at_top_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         count: Num,
         who: Recipient,
         looker: Recipient,
@@ -835,7 +835,7 @@ impl GameState {
     }
 
     /// `Effect::RevealCard`.
-    pub(in crate::engine::casting) fn reveal_card_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn reveal_card_effect(&mut self, ctx: &EffectCtx) {
         if let Some(id) = ctx.created.filter(|id| self.objects.contains_key(*id)) {
             if let Some(l) = &mut self.this_way {
                 l.revealed.push(id);
@@ -851,7 +851,7 @@ impl GameState {
     /// `Effect::ShuffleLibrary`.
     pub(in crate::engine::casting) fn shuffle_library_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         for t in self.recipients(ctx, who) {

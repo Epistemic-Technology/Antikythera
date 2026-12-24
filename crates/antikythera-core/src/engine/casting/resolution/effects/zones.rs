@@ -116,7 +116,7 @@ impl GameState {
     /// `Effect::GraveyardKeep`.
     pub(in crate::engine::casting) fn graveyard_keep_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         n: u8,
     ) {
@@ -157,7 +157,7 @@ impl GameState {
     /// `Effect::ExileGraveyard`.
     pub(in crate::engine::casting) fn exile_graveyard_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         filter: Option<&ObjFilter>,
         hand: bool,
@@ -191,7 +191,7 @@ impl GameState {
     /// `Effect::BattlefieldAndGraveyards`.
     pub(in crate::engine::casting) fn battlefield_and_graveyards_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         group: u16,
         to_hand: bool,
     ) {
@@ -240,7 +240,7 @@ impl GameState {
     /// `Effect::EachPutsFromGraveyard`.
     pub(in crate::engine::casting) fn each_puts_from_graveyard_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         filter: &ObjFilter,
         count: u32,
@@ -290,7 +290,7 @@ impl GameState {
     /// `Effect::ThosePlayersPutExiled`.
     pub(in crate::engine::casting) fn those_players_put_exiled_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         verb: ThisWay,
         filter: &ObjFilter,
     ) {
@@ -330,7 +330,7 @@ impl GameState {
     /// `Effect::ExileSameName` with a `player`.
     pub(in crate::engine::casting) fn exile_same_name_from_player_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         who: Recipient,
         library: bool,
@@ -396,7 +396,7 @@ impl GameState {
     /// `Effect::ExileSameName` without a `player`.
     pub(in crate::engine::casting) fn exile_same_name_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         effect: &Effect,
     ) {
         let Effect::ExileSameName {
@@ -497,7 +497,7 @@ impl GameState {
     /// `Effect::ExileChosenName`.
     pub(in crate::engine::casting) fn exile_chosen_name_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         limit: NameSearch,
         per_hand: Option<PerHandExiled>,
@@ -565,7 +565,7 @@ impl GameState {
     /// `Effect::PutInGraveyard`.
     pub(in crate::engine::casting) fn put_in_graveyard_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         // "Put target creature card with mana value X exiled with this
@@ -586,7 +586,7 @@ impl GameState {
     }
 
     /// `Effect::ReorderGraveyard`.
-    pub(in crate::engine::casting) fn reorder_graveyard_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn reorder_graveyard_effect(&mut self, ctx: &EffectCtx) {
         // Fossil Find: the first card chosen ends on top.
         let p = ctx.controller;
         let mut left: Vec<ObjId> = self.player(p).graveyard.iter().rev().copied().collect();
@@ -628,7 +628,7 @@ impl GameState {
     /// `Effect::Champion`.
     pub(in crate::engine::casting) fn champion_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         filter: &ObjFilter,
     ) {
         // CR 702.55a: "exile it haunting target creature": the card,
@@ -681,7 +681,7 @@ impl GameState {
     }
 
     /// `Effect::ExileHaunting`.
-    pub(in crate::engine::casting) fn exile_haunting_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn exile_haunting_effect(&mut self, ctx: &EffectCtx) {
         let Some(card) = self
             .current_object(ctx.source)
             .filter(|id| self.objects[*id].zone == Zone::Graveyard)
@@ -1158,7 +1158,7 @@ impl GameState {
     /// `Effect::ExileOnLeave`.
     pub(in crate::engine::casting) fn exile_on_leave_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         for t in self.recipients(ctx, what) {
@@ -1171,7 +1171,7 @@ impl GameState {
     /// `Effect::PhaseOut`.
     pub(in crate::engine::casting) fn phase_out_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         self.last_phased.clear();
@@ -1190,7 +1190,7 @@ impl GameState {
     }
 
     /// `Effect::NoPhaseIn`.
-    pub(in crate::engine::casting) fn no_phase_in_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn no_phase_in_effect(&mut self, ctx: &EffectCtx) {
         let lock = match self.lasting {
             Some(crate::card::Lasting::EndOfYourNextTurn) => {
                 let p = ctx.controller;
@@ -1329,7 +1329,7 @@ impl GameState {
     /// `Effect::ChooseExiledPlay`.
     pub(in crate::engine::casting) fn choose_exiled_play_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         filter: &ObjFilter,
     ) {
         let you = ctx.controller;
@@ -1396,7 +1396,7 @@ impl GameState {
     /// `Effect::GraveyardToHand`.
     pub(in crate::engine::casting) fn graveyard_to_hand_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         filter: &ObjFilter,
         each_player: bool,
     ) {
@@ -1658,7 +1658,7 @@ impl GameState {
     }
 
     /// `Effect::PlayOneExiledWith`.
-    pub(in crate::engine::casting) fn play_one_exiled_with_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn play_one_exiled_with_effect(&mut self, ctx: &EffectCtx) {
         let p = ctx.controller;
         let cards: Vec<ObjId> = self.exiled_with(ctx.source).collect();
         if !cards.is_empty() {

@@ -532,7 +532,7 @@ impl GameState {
     /// `Effect::OpponentChoosesGraveyardRepeat`.
     pub(in crate::engine::casting) fn opponent_chooses_graveyard_repeat_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         mana: &ManaCost,
     ) {
@@ -595,7 +595,7 @@ impl GameState {
     /// `Effect::BounceEachUnlessPays`.
     pub(in crate::engine::casting) fn bounce_each_unless_pays_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         mana: &ManaCost,
     ) {
@@ -923,7 +923,7 @@ impl GameState {
     /// `Effect::MayOr`.
     pub(in crate::engine::casting) fn may_or_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         sacrifice: Option<&ObjFilter>,
         discard: bool,
@@ -991,7 +991,7 @@ impl GameState {
     /// `Effect::CumulativeUpkeep`.
     pub(in crate::engine::casting) fn cumulative_upkeep_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         cost: &ManaCost,
     ) {
         let Some(id) = self
@@ -1031,7 +1031,7 @@ impl GameState {
     /// `Effect::CumulativeUpkeepCost`.
     pub(in crate::engine::casting) fn cumulative_upkeep_cost_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         cost: &Cost,
     ) {
         let Some(id) = self

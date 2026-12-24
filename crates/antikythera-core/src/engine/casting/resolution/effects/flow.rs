@@ -17,7 +17,7 @@ impl GameState {
     /// `Effect::TriggerAgainWhileTapped`.
     pub(in crate::engine::casting) fn trigger_again_while_tapped_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
     ) {
         // Lwaxana Troi, Charming Guest (CR 603.2d).
@@ -550,7 +550,7 @@ impl GameState {
     /// `Effect::OnExiledReturn`.
     pub(in crate::engine::casting) fn on_exiled_return_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         ability: AbilityId,
     ) {
         // CR 603.12: the reflexive ability triggers now and goes on the
@@ -574,7 +574,7 @@ impl GameState {
     /// `Effect::Reflexive`.
     pub(in crate::engine::casting) fn reflexive_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         ability: AbilityId,
     ) {
         if ctx.did {
@@ -643,7 +643,7 @@ impl GameState {
     #[allow(clippy::too_many_lines)]
     pub(in crate::engine::casting) fn delayed_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         ability: AbilityId,
         about: Recipient,
         this_turn: bool,

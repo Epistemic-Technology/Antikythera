@@ -15,6 +15,7 @@ use costs::adjust_generic;
 use payment::{CrewWay, Spend, cost_pick_choice, without};
 pub(super) use payment::{Sources, pool_unit_index};
 pub(super) use permissions::FreeUse;
+pub(super) use resolution::EffectCtx;
 pub(super) use targets::all_illegal;
 use ways::CostBasis;
 
@@ -1376,25 +1377,9 @@ impl GameState {
         trigger_amount: u32,
     ) -> u32 {
         let ctx = EffectCtx {
-            source,
-            controller,
-            targets: Vec::new(),
-            division: Vec::new(),
-            legal: Vec::new(),
             trigger_obj,
-            trigger_player: None,
-            trigger_other: None,
             trigger_amount,
-            created: None,
-            revealed: Vec::new(),
-            x: 0,
-            did: true,
-            chosen: Chosen::None,
-            couldnt: 0,
-            created_tokens: SmallVec::new(),
-            counts: None,
-            echo_free: false,
-            source_left: false,
+            ..EffectCtx::new(source, controller)
         };
         self.eval_num(n, &ctx)
     }
@@ -1408,27 +1393,7 @@ impl GameState {
         source: ObjId,
         controller: PlayerId,
     ) -> u32 {
-        let ctx = EffectCtx {
-            source,
-            controller,
-            targets: Vec::new(),
-            division: Vec::new(),
-            legal: Vec::new(),
-            trigger_obj: None,
-            trigger_player: None,
-            trigger_other: None,
-            trigger_amount: 0,
-            created: None,
-            revealed: Vec::new(),
-            x: 0,
-            did: true,
-            chosen: Chosen::None,
-            couldnt: 0,
-            created_tokens: SmallVec::new(),
-            counts: None,
-            echo_free: false,
-            source_left: false,
-        };
+        let ctx = EffectCtx::new(source, controller);
         self.eval_count(c, &ctx)
     }
 
@@ -1564,27 +1529,7 @@ impl GameState {
         let Some(crate::card::CountExpr::AsCast(inner)) = def.counts.get(usize::from(i)) else {
             return 0;
         };
-        let ctx = EffectCtx {
-            source: spell,
-            controller: player,
-            targets: Vec::new(),
-            division: Vec::new(),
-            legal: Vec::new(),
-            trigger_obj: None,
-            trigger_player: None,
-            trigger_other: None,
-            trigger_amount: 0,
-            created: None,
-            revealed: Vec::new(),
-            x: 0,
-            did: true,
-            chosen: Chosen::None,
-            couldnt: 0,
-            created_tokens: SmallVec::new(),
-            counts: None,
-            echo_free: false,
-            source_left: false,
-        };
+        let ctx = EffectCtx::new(spell, player);
         self.eval_count(inner, &ctx)
     }
 
@@ -5578,25 +5523,11 @@ impl GameState {
             return true;
         };
         let ctx = EffectCtx {
-            source: sa.source,
-            controller: t.controller,
-            targets: Vec::new(),
-            division: Vec::new(),
-            legal: Vec::new(),
             trigger_obj: sa.trigger_obj,
             trigger_player: sa.trigger_player,
             trigger_amount: sa.trigger_amount,
-            trigger_other: None,
-            created: None,
-            created_tokens: SmallVec::new(),
-            revealed: Vec::new(),
-            x: 0,
-            did: true,
-            chosen: Chosen::None,
-            couldnt: 0,
             counts: self.pool.counts_owner(sa.ability),
-            source_left: false,
-            echo_free: false,
+            ..EffectCtx::new(sa.source, t.controller)
         };
         self.if_condition_holds(&ctx, *cond)
     }
@@ -7158,27 +7089,7 @@ impl GameState {
         // you get an emblem with ...": applied as it transforms, before
         // anything triggers on the transformation.
         if let Some(effects) = self.pool.get(other).as_transforms.clone() {
-            let mut ctx = EffectCtx {
-                source: id,
-                controller: self.objects[id].controller,
-                targets: Vec::new(),
-                division: Vec::new(),
-                legal: Vec::new(),
-                trigger_obj: None,
-                trigger_player: None,
-                trigger_other: None,
-                trigger_amount: 0,
-                created: None,
-                revealed: Vec::new(),
-                x: 0,
-                did: true,
-                chosen: Chosen::None,
-                couldnt: 0,
-                created_tokens: SmallVec::new(),
-                counts: None,
-                echo_free: false,
-                source_left: false,
-            };
+            let mut ctx = EffectCtx::new(id, self.objects[id].controller);
             self.apply_effects(&mut ctx, &effects, &[]);
         }
         self.emit(Event::Transformed { obj: id });
@@ -8966,25 +8877,11 @@ impl GameState {
         }
         let o = &self.objects[spell];
         let ctx = EffectCtx {
-            source: o.ability.map_or(spell, |a| a.source),
-            controller: o.controller,
-            targets: Vec::new(),
-            division: Vec::new(),
-            legal: Vec::new(),
             trigger_obj: o.ability.and_then(|a| a.trigger_obj),
             trigger_player: o.ability.and_then(|a| a.trigger_player),
-            trigger_other: None,
             trigger_amount: o.ability.map_or(0, |a| a.trigger_amount),
-            created: None,
-            revealed: Vec::new(),
             x: self.x_of(spell),
-            did: true,
-            chosen: Chosen::None,
-            couldnt: 0,
-            created_tokens: SmallVec::new(),
-            counts: None,
-            echo_free: false,
-            source_left: false,
+            ..EffectCtx::new(o.ability.map_or(spell, |a| a.source), o.controller)
         };
         let amount = find(self, &ctx, self.effects_of(spell))?;
         Some(self.eval_num(amount, &ctx))
@@ -10067,25 +9964,8 @@ impl GameState {
         self.untap_locks = later;
         for lock in now {
             let ctx = EffectCtx {
-                source: lock.source,
-                controller: lock.controller,
                 targets: lock.targets,
-                division: Vec::new(),
-                legal: Vec::new(),
-                trigger_obj: None,
-                trigger_player: None,
-                trigger_other: None,
-                trigger_amount: 0,
-                created: None,
-                revealed: Vec::new(),
-                x: 0,
-                did: true,
-                chosen: Chosen::None,
-                couldnt: 0,
-                created_tokens: SmallVec::new(),
-                counts: None,
-                echo_free: false,
-                source_left: false,
+                ..EffectCtx::new(lock.source, lock.controller)
             };
             let mut held: SmallVec<[Target; 2]> = SmallVec::new();
             self.group_into(&ctx, lock.group, &mut held);
@@ -11503,25 +11383,11 @@ impl GameState {
                 def: obj.def,
             });
             let mut ctx = EffectCtx {
-                source: spell,
-                controller: obj.controller,
                 targets: obj.targets.to_vec(),
                 division: self.division_of(spell),
                 legal,
-                trigger_obj: None,
-                trigger_player: None,
-                trigger_other: None,
-                trigger_amount: 0,
-                created: None,
-                revealed: Vec::new(),
                 x: self.x_of(spell),
-                did: true,
-                chosen: Chosen::None,
-                couldnt: 0,
-                created_tokens: SmallVec::new(),
-                counts: None,
-                echo_free: false,
-                source_left: false,
+                ..EffectCtx::new(spell, obj.controller)
             };
             let split = self.mode_splits_of(spell);
             let outer = self.begin_this_way(spell);
@@ -12692,26 +12558,11 @@ impl GameState {
             let end = (start + n).min(ctx.targets.len());
             let from = start.min(end);
             let mut part = EffectCtx {
-                source: ctx.source,
-                controller: ctx.controller,
                 targets: ctx.targets[from..end].to_vec(),
-                division: Vec::new(),
                 legal: ctx.legal.get(from..end).unwrap_or(&[]).to_vec(),
-                trigger_obj: None,
-                trigger_player: None,
-                trigger_other: None,
-                trigger_amount: 0,
-                created: None,
-                revealed: Vec::new(),
-                x: 0,
-                did: true,
-                chosen: Chosen::None,
-                couldnt: 0,
-                created_tokens: SmallVec::new(),
                 // A spliced card's counts are its own.
                 counts: Some(*d),
-                echo_free: false,
-                source_left: false,
+                ..EffectCtx::new(ctx.source, ctx.controller)
             };
             start += n;
             let effects = def.spell_ability().map_or(&[][..], |(_, e)| e);
@@ -20110,8 +19961,6 @@ impl GameState {
             match splits.iter().rev().find(|(e, _)| i >= *e).copied() {
                 Some((_, t)) => {
                     let mut second = EffectCtx {
-                        source: ctx.source,
-                        controller: ctx.controller,
                         targets: ctx.targets.get(t..).unwrap_or(&[]).to_vec(),
                         division: ctx.division.clone(),
                         legal: ctx.legal.get(t..).unwrap_or(&[]).to_vec(),
@@ -20127,8 +19976,7 @@ impl GameState {
                         couldnt: ctx.couldnt,
                         created_tokens: std::mem::take(&mut ctx.created_tokens),
                         counts: ctx.counts,
-                        echo_free: false,
-                        source_left: false,
+                        ..EffectCtx::new(ctx.source, ctx.controller)
                     };
                     self.apply_effect(&mut second, effect);
                     ctx.created = second.created;
@@ -20744,67 +20592,6 @@ impl GameState {
             }
         }
     }
-}
-
-/// What a resolving spell or ability knows while its effects apply.
-pub(super) struct EffectCtx {
-    /// The spell, or the ability's source (by the id it had when it
-    /// triggered).
-    pub source: ObjId,
-    pub controller: PlayerId,
-    pub targets: Vec<Target>,
-    /// Per target of a variable group: the damage or counters the caster
-    /// divided onto it (CR 601.2d); empty if nothing is divided.
-    pub division: Vec<u32>,
-    /// Per target: still legal on resolution (CR 608.2b).
-    pub legal: Vec<bool>,
-    pub trigger_obj: Option<ObjId>,
-    pub trigger_player: Option<PlayerId>,
-    /// The triggering event's amount, for "that much".
-    pub trigger_amount: u32,
-    /// `StackAbility::trigger_other`: "that Aura" of an Aura-attached
-    /// trigger.
-    pub trigger_other: Option<ObjId>,
-    /// The object the most recent effect of this resolution created or
-    /// moved (a token, an exiled card), for "sacrifice it" clauses that
-    /// follow (`Recipient::CreatedObject`).
-    pub created: Option<ObjId>,
-    /// The tokens the most recent token-creating effect of this resolution
-    /// created ("those tokens", `Recipient::CreatedTokens`).
-    pub created_tokens: SmallVec<[ObjId; 2]>,
-    /// The cards revealed this way, in the order revealed, still in their
-    /// library ("Put all cards revealed this way into your hand",
-    /// `Effect::RevealUntil`).
-    pub revealed: Vec<ObjId>,
-    /// X of the resolving spell (CR 107.3); 0 for abilities.
-    pub x: u32,
-    /// Whether the last optional action ("you may pay {1}") happened, for
-    /// "If you do"; true until one is declined, so "if you do" after a
-    /// mandatory action ("Sacrifice this creature. If you do, ...")
-    /// follows it.
-    pub did: bool,
-    /// What the controller chose as this resolution went ("Choose a
-    /// creature type.", CR 608.2d), for the filters and effects that refer
-    /// to it later in the resolution.
-    pub chosen: Chosen,
-    /// Players who couldn't do what the last per-player effect asked
-    /// ("each opponent discards a card. For each opponent who can't, you
-    /// draw a card"): those with too few cards in hand to discard.
-    pub couldnt: u32,
-    /// The definition whose counts `Num::Count` indexes when not the
-    /// source's: an ability another card granted it (Galuf's Final Act's
-    /// "equal to its power"), or a spliced card.
-    pub counts: Option<crate::card::CardRef>,
-    /// An activated ability's source left its zone before the ability
-    /// began to resolve (in response, or by its own cost): "this" is a
-    /// new object the ability can't find (CR 400.7), so
-    /// `Recipient::Source` doesn't follow it (w28-rules-15).
-    pub source_left: bool,
-    /// "You may pay {0} rather than pay the echo cost for permanents you
-    /// control." (Thick-Skinned Goblin, CR 118.9): set as an echo
-    /// trigger resolves for a controller with such a permanent, and the
-    /// echo cost is then paid with nothing.
-    pub echo_free: bool,
 }
 
 /// The ways to divide `total` among `k` targets, each getting at least 1

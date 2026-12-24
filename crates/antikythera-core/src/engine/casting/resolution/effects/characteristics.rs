@@ -18,7 +18,7 @@ impl GameState {
     /// `Effect::Pump`.
     pub(in crate::engine::casting) fn pump_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         power: i32,
         toughness: i32,
         to: Recipient,
@@ -38,7 +38,7 @@ impl GameState {
     /// `Effect::Grant`.
     pub(in crate::engine::casting) fn grant_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         keywords: KeywordSet,
         to: Recipient,
     ) {
@@ -70,7 +70,7 @@ impl GameState {
     /// `Effect::GrantShared`.
     pub(in crate::engine::casting) fn grant_shared_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         keywords: KeywordSet,
         holders: &ObjFilter,
         graveyard: bool,
@@ -158,7 +158,7 @@ impl GameState {
     /// `Effect::GrantAbility`.
     pub(in crate::engine::casting) fn grant_ability_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         ability: AbilityId,
         to: Recipient,
     ) {
@@ -261,7 +261,7 @@ impl GameState {
     /// `Effect::LoseLandTypes`.
     pub(in crate::engine::casting) fn lose_land_types_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
     ) {
         for t in self.recipients(ctx, to) {
@@ -278,7 +278,7 @@ impl GameState {
     /// `Effect::CreatureTypes`.
     pub(in crate::engine::casting) fn creature_types_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         all: bool,
     ) {
@@ -295,11 +295,7 @@ impl GameState {
     }
 
     /// `Effect::SwitchPt`.
-    pub(in crate::engine::casting) fn switch_pt_effect(
-        &mut self,
-        ctx: &mut EffectCtx,
-        to: Recipient,
-    ) {
+    pub(in crate::engine::casting) fn switch_pt_effect(&mut self, ctx: &EffectCtx, to: Recipient) {
         for t in self.recipients(ctx, to) {
             if let Some(id) = on_battlefield(self, t) {
                 self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![Modification::SwitchPt]);
@@ -310,7 +306,7 @@ impl GameState {
     /// `Effect::Strip`.
     pub(in crate::engine::casting) fn strip_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         keywords: KeywordSet,
         to: Recipient,
     ) {
@@ -328,7 +324,7 @@ impl GameState {
     /// `Effect::CantBeTargeted`.
     pub(in crate::engine::casting) fn cant_be_targeted_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         ban: TargetBan,
     ) {
@@ -340,11 +336,7 @@ impl GameState {
     }
 
     /// `Effect::Animate`.
-    pub(in crate::engine::casting) fn animate_effect(
-        &mut self,
-        ctx: &mut EffectCtx,
-        effect: &Effect,
-    ) {
+    pub(in crate::engine::casting) fn animate_effect(&mut self, ctx: &EffectCtx, effect: &Effect) {
         let Effect::Animate {
             to,
             types,
@@ -444,7 +436,7 @@ impl GameState {
     /// `Effect::Assimilated`.
     pub(in crate::engine::casting) fn assimilated_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         borg: Subtype,
     ) {
@@ -469,7 +461,7 @@ impl GameState {
     /// `Effect::BecomeColor`.
     pub(in crate::engine::casting) fn become_color_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         colors: ColorSet,
         indefinite: bool,
@@ -495,7 +487,7 @@ impl GameState {
     /// `Effect::TypeChange`.
     pub(in crate::engine::casting) fn type_change_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         add: bool,
         types: TypeSet,
@@ -526,7 +518,7 @@ impl GameState {
     /// `Effect::BecomeLandType`.
     pub(in crate::engine::casting) fn become_land_type_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         land: Color,
         indefinite: bool,
@@ -551,7 +543,7 @@ impl GameState {
     /// `Effect::HexproofFromChosen`.
     pub(in crate::engine::casting) fn hexproof_from_chosen_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         abilities: [AbilityId; 5],
     ) {
@@ -569,7 +561,7 @@ impl GameState {
     /// `Effect::ProtectionFromTypeOfChoice`.
     pub(in crate::engine::casting) fn protection_from_type_of_choice_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         abilities: [AbilityId; 9],
     ) {
@@ -600,7 +592,7 @@ impl GameState {
     /// `Effect::ProtectionOfControllersChoice`.
     pub(in crate::engine::casting) fn protection_of_controllers_choice_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
     ) {
         let def = self.source_def(ctx);
@@ -620,7 +612,7 @@ impl GameState {
     /// `Effect::ProtectionFromChosen`.
     pub(in crate::engine::casting) fn protection_from_chosen_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
     ) {
         let Some(c) = self.resolution_chosen(ctx).color() else {
@@ -641,7 +633,7 @@ impl GameState {
     /// `Effect::BecomeChosen`.
     pub(in crate::engine::casting) fn become_chosen_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         indefinite: bool,
     ) {
@@ -823,7 +815,7 @@ impl GameState {
     /// `Effect::SetBasePt`.
     pub(in crate::engine::casting) fn set_base_pt_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         power: i32,
         toughness: i32,
@@ -846,7 +838,7 @@ impl GameState {
     /// `Effect::LoseSubtype`.
     pub(in crate::engine::casting) fn lose_subtype_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         subtype: Subtype,
     ) {
@@ -864,7 +856,7 @@ impl GameState {
     /// `Effect::SetBaseToughness`.
     pub(in crate::engine::casting) fn set_base_toughness_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         n: Num,
     ) {
@@ -888,7 +880,7 @@ impl GameState {
     /// `Effect::SetBasePower`.
     pub(in crate::engine::casting) fn set_base_power_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         n: Num,
     ) {
@@ -912,7 +904,7 @@ impl GameState {
     /// `Effect::SetBasePtVar`.
     pub(in crate::engine::casting) fn set_base_pt_var_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         n: Num,
     ) {
@@ -936,7 +928,7 @@ impl GameState {
     /// `Effect::UntilYourNextTurn`.
     pub(in crate::engine::casting) fn until_your_next_turn_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         parts: &[Modification],
     ) {
@@ -953,7 +945,7 @@ impl GameState {
     /// `Effect::DoublePt`.
     pub(in crate::engine::casting) fn double_pt_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         toughness: bool,
         triple: bool,

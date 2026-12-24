@@ -11,7 +11,7 @@ use crate::state::{GameState, Target, Zone};
 
 impl GameState {
     /// `Effect::FlipCoins`.
-    pub(in crate::engine::casting) fn flip_coins_effect(&mut self, ctx: &mut EffectCtx, n: u8) {
+    pub(in crate::engine::casting) fn flip_coins_effect(&mut self, ctx: &EffectCtx, n: u8) {
         // CR 705.2: a flip with no call; each coin comes up heads
         // half the time.
         // "those coins come up heads" (Edgar, King of Figaro).
@@ -29,7 +29,7 @@ impl GameState {
     }
 
     /// `Effect::FlipUntilLose`.
-    pub(in crate::engine::casting) fn flip_until_lose_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn flip_until_lose_effect(&mut self, ctx: &EffectCtx) {
         // "Flip a coin until you lose a flip." Edgar, King of Figaro
         // wins only the first flip (one instruction's first coin).
         let mut wins = 0u32;
@@ -103,7 +103,7 @@ impl GameState {
     /// `Effect::DestroyOnTails`.
     pub(in crate::engine::casting) fn destroy_on_tails_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
     ) {
         // "flip a coin for each creature that isn't a Demon, Devil, or
@@ -143,7 +143,7 @@ impl GameState {
     /// `Effect::SacrificeRandomUntilLand`.
     pub(in crate::engine::casting) fn sacrifice_random_until_land_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         // Tyrant of Discord: until a land is sacrificed this way.
@@ -174,7 +174,7 @@ impl GameState {
     /// `Effect::FlipDamageUntilHeads`.
     pub(in crate::engine::casting) fn flip_damage_until_heads_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         with: Recipient,
     ) {
         // Mana Clash: both coins heads on the same flip ends it.

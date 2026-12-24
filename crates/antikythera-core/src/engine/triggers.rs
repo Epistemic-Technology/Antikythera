@@ -4913,8 +4913,6 @@ impl GameState {
             self.emit(Event::BecameCrewed { obj: sa.source });
         }
         let mut ctx = EffectCtx {
-            source: sa.source,
-            controller: obj.controller,
             targets: obj.targets.to_vec(),
             division: self.division_of(id),
             legal,
@@ -4937,12 +4935,7 @@ impl GameState {
                 _ => Vec::new(),
             },
             x,
-            did: true,
-            chosen: Chosen::None,
-            couldnt: 0,
-            created_tokens: SmallVec::new(),
             counts: self.pool.counts_owner(sa.ability),
-            echo_free: false,
             source_left: matches!(self.pool.ability(sa.ability), AbilityDef::Activated(_))
                 && !self.objects.contains_key(sa.source)
                 && match self.cost_moved_source.iter().position(|o| *o == id) {
@@ -4952,6 +4945,7 @@ impl GameState {
                     }
                     None => true,
                 },
+            ..EffectCtx::new(sa.source, obj.controller)
         };
         let outer = self.begin_this_way(id);
         // "Whenever one or more creatures attack you, those creatures get

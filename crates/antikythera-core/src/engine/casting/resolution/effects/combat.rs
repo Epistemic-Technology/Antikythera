@@ -15,7 +15,7 @@ use smallvec::SmallVec;
 
 impl GameState {
     /// `Effect::Tap`.
-    pub(in crate::engine::casting) fn tap_effect(&mut self, ctx: &mut EffectCtx, to: Recipient) {
+    pub(in crate::engine::casting) fn tap_effect(&mut self, ctx: &EffectCtx, to: Recipient) {
         for t in self.recipients(ctx, to) {
             if let Some(id) = on_battlefield(self, t) {
                 let was = self.objects[id].tapped;
@@ -33,7 +33,7 @@ impl GameState {
     /// `Effect::TapOrUntap`.
     pub(in crate::engine::casting) fn tap_or_untap_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
     ) {
         for t in self.recipients(ctx, to) {
@@ -61,7 +61,7 @@ impl GameState {
     }
 
     /// `Effect::Untap`.
-    pub(in crate::engine::casting) fn untap_effect(&mut self, ctx: &mut EffectCtx, to: Recipient) {
+    pub(in crate::engine::casting) fn untap_effect(&mut self, ctx: &EffectCtx, to: Recipient) {
         for t in self.recipients(ctx, to) {
             if let Some(id) = on_battlefield(self, t) {
                 self.untap(id);
@@ -72,7 +72,7 @@ impl GameState {
     /// `Effect::RemoveFromCombat`.
     pub(in crate::engine::casting) fn remove_from_combat_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         // CR 506.4.
@@ -87,7 +87,7 @@ impl GameState {
     /// `Effect::BecomeBlocked`.
     pub(in crate::engine::casting) fn become_blocked_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         for t in self.recipients(ctx, what) {
@@ -109,7 +109,7 @@ impl GameState {
     /// `Effect::BlocksIfAble`.
     pub(in crate::engine::casting) fn blocks_if_able_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         blocker: Recipient,
         attacker: Recipient,
     ) {
@@ -130,7 +130,7 @@ impl GameState {
     /// `Effect::AssignsNoCombatDamage`.
     pub(in crate::engine::casting) fn assigns_no_combat_damage_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         combat: bool,
     ) {
@@ -144,7 +144,7 @@ impl GameState {
     /// `Effect::CantBlockThis`.
     pub(in crate::engine::casting) fn cant_block_this_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         blocker: Recipient,
         attacker: Recipient,
     ) {
@@ -165,7 +165,7 @@ impl GameState {
     /// `Effect::SkipNextUntap`.
     pub(in crate::engine::casting) fn skip_next_untap_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
     ) {
         for t in self.recipients(ctx, to) {
@@ -205,7 +205,7 @@ impl GameState {
     }
 
     /// `Effect::Goad`.
-    pub(in crate::engine::casting) fn goad_effect(&mut self, ctx: &mut EffectCtx, what: Recipient) {
+    pub(in crate::engine::casting) fn goad_effect(&mut self, ctx: &EffectCtx, what: Recipient) {
         for t in self.recipients(ctx, what) {
             let Some(id) = on_battlefield(self, t) else {
                 continue;
@@ -222,7 +222,7 @@ impl GameState {
     /// `Effect::AttackDemand`.
     pub(in crate::engine::casting) fn attack_demand_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: DemandWho,
         aim: DemandAim,
         span: DemandSpan,
@@ -271,7 +271,7 @@ impl GameState {
     /// `Effect::CantAttackThisTurn`.
     pub(in crate::engine::casting) fn cant_attack_this_turn_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         // Peace in Our Time: nothing at all (CR 508.1c).
@@ -288,7 +288,7 @@ impl GameState {
     /// `Effect::CantAttackYouThisTurn`.
     pub(in crate::engine::casting) fn cant_attack_you_this_turn_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         for t in self.recipients(ctx, who) {
@@ -304,7 +304,7 @@ impl GameState {
     /// `Effect::ChooseBlocks`.
     pub(in crate::engine::casting) fn choose_blocks_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         combat_only: bool,
         must_block: bool,
     ) {
@@ -317,7 +317,7 @@ impl GameState {
     }
 
     /// `Effect::ChooseAttackers`.
-    pub(in crate::engine::casting) fn choose_attackers_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn choose_attackers_effect(&mut self, ctx: &EffectCtx) {
         self.combat_choosers.push(crate::state::CombatChooser {
             chooser: ctx.controller,
             combat: None,
@@ -329,7 +329,7 @@ impl GameState {
     /// `Effect::AttackTaxUntilYourNextTurn`.
     pub(in crate::engine::casting) fn attack_tax_until_your_next_turn_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         generic: u32,
     ) {
         // Each such effect is a tax of its own (two Forbidding
@@ -340,7 +340,7 @@ impl GameState {
     }
 
     /// `Effect::Exert`.
-    pub(in crate::engine::casting) fn exert_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn exert_effect(&mut self, ctx: &EffectCtx) {
         if let Some(o) = self.objects.get_mut(ctx.source)
             && o.zone == Zone::Battlefield
         {
@@ -353,7 +353,7 @@ impl GameState {
     /// `Effect::CreatedBlock`, `Effect::EnteredBlock`.
     pub(in crate::engine::casting) fn created_block_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         effect: &Effect,
     ) {
@@ -405,7 +405,7 @@ impl GameState {
     /// `Effect::CreatedAttack`, `Effect::EnteredAttack`, `Effect::CreatedAttackOpponent`.
     pub(in crate::engine::casting) fn created_attack_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         effect: &Effect,
     ) {
         let defender = self

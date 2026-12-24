@@ -15,7 +15,7 @@ impl GameState {
     /// `Effect::Attach`.
     pub(in crate::engine::casting) fn attach_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         to: Recipient,
     ) {
@@ -53,11 +53,7 @@ impl GameState {
     }
 
     /// `Effect::Unattach`.
-    pub(in crate::engine::casting) fn unattach_effect(
-        &mut self,
-        ctx: &mut EffectCtx,
-        what: Recipient,
-    ) {
+    pub(in crate::engine::casting) fn unattach_effect(&mut self, ctx: &EffectCtx, what: Recipient) {
         for t in self.recipients(ctx, what) {
             let Some(id) = on_battlefield(self, t) else {
                 continue;
@@ -72,7 +68,7 @@ impl GameState {
     /// `Effect::BecomeMonarch`.
     pub(in crate::engine::casting) fn become_monarch_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         for t in self.recipients(ctx, who) {
@@ -85,7 +81,7 @@ impl GameState {
     /// `Effect::TakeInitiative`.
     pub(in crate::engine::casting) fn take_initiative_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         for t in self.recipients(ctx, who) {
@@ -98,7 +94,7 @@ impl GameState {
     /// `Effect::Explore`.
     pub(in crate::engine::casting) fn explore_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         times: Num,
     ) {
@@ -124,7 +120,7 @@ impl GameState {
     }
 
     /// `Effect::Adapt`.
-    pub(in crate::engine::casting) fn adapt_effect(&mut self, ctx: &mut EffectCtx, n: u32) {
+    pub(in crate::engine::casting) fn adapt_effect(&mut self, ctx: &EffectCtx, n: u32) {
         if let Some(id) = self.current_object(ctx.source)
             && self.objects[id].zone == Zone::Battlefield
             && self.objects[id].counters(CounterKind::PlusOnePlusOne) == 0
@@ -134,7 +130,7 @@ impl GameState {
     }
 
     /// `Effect::Harness`.
-    pub(in crate::engine::casting) fn harness_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn harness_effect(&mut self, ctx: &EffectCtx) {
         if let Some(o) = self.objects.get_mut(ctx.source)
             && o.zone == Zone::Battlefield
         {
@@ -143,7 +139,7 @@ impl GameState {
     }
 
     /// `Effect::BecomeRenowned`.
-    pub(in crate::engine::casting) fn become_renowned_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn become_renowned_effect(&mut self, ctx: &EffectCtx) {
         // CR 702.112b: only a permanent; one that has left the
         // battlefield doesn't become renowned.
         if let Some(o) = self.objects.get_mut(ctx.source)
@@ -167,7 +163,7 @@ impl GameState {
     /// `Effect::BecomePrepared`.
     pub(in crate::engine::casting) fn become_prepared_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         on: bool,
     ) {
@@ -186,7 +182,7 @@ impl GameState {
     /// `Effect::Suspect`.
     pub(in crate::engine::casting) fn suspect_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         on: bool,
     ) {
@@ -215,7 +211,7 @@ impl GameState {
     /// `Effect::BlightBy`.
     pub(in crate::engine::casting) fn blight_by_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         n: u32,
     ) {
@@ -331,7 +327,7 @@ impl GameState {
     }
 
     /// `Effect::Monstrosity`.
-    pub(in crate::engine::casting) fn monstrosity_effect(&mut self, ctx: &mut EffectCtx, n: Num) {
+    pub(in crate::engine::casting) fn monstrosity_effect(&mut self, ctx: &EffectCtx, n: Num) {
         // CR 701.37a: only a permanent that isn't monstrous; one
         // that has left the battlefield does nothing.
         let n = self.eval_num(n, ctx);
@@ -358,7 +354,7 @@ impl GameState {
     /// `Effect::ConniveN`.
     pub(in crate::engine::casting) fn connive_n_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         n: Num,
     ) {
@@ -399,11 +395,7 @@ impl GameState {
     }
 
     /// `Effect::Connive`.
-    pub(in crate::engine::casting) fn connive_effect(
-        &mut self,
-        ctx: &mut EffectCtx,
-        what: Recipient,
-    ) {
+    pub(in crate::engine::casting) fn connive_effect(&mut self, ctx: &EffectCtx, what: Recipient) {
         for t in self.recipients(ctx, what) {
             let Target::Object(id) = t else { continue };
             self.before_connive_or_explore(id, false);
@@ -477,7 +469,7 @@ impl GameState {
     }
 
     /// `Effect::BecomeAura`.
-    pub(in crate::engine::casting) fn become_aura_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn become_aura_effect(&mut self, ctx: &EffectCtx) {
         if let Some(o) = self.objects.get(ctx.source)
             && o.zone == Zone::Battlefield
             && let Some(face) = self.pool.get(o.card).aura_face
@@ -514,7 +506,7 @@ impl GameState {
     /// `Effect::ReduceSpeed`.
     pub(in crate::engine::casting) fn reduce_speed_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         for t in self.recipients(ctx, who) {
@@ -546,7 +538,7 @@ impl GameState {
     }
 
     /// `Effect::BecomeSaddled`.
-    pub(in crate::engine::casting) fn become_saddled_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn become_saddled_effect(&mut self, ctx: &EffectCtx) {
         // The Mount whose ability this is; one blinked in response
         // is a new object (CR 400.7).
         if let Some(id) = Some(ctx.source).filter(|id| self.objects.contains_key(*id))
@@ -562,7 +554,7 @@ impl GameState {
     /// `Effect::BecomeSaddledTarget`.
     pub(in crate::engine::casting) fn become_saddled_target_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         for t in self.recipients(ctx, what) {

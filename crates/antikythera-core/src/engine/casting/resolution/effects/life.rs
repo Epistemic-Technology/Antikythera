@@ -14,7 +14,7 @@ impl GameState {
     /// `Effect::GainLife`.
     pub(in crate::engine::casting) fn gain_life_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         amount: Num,
         who: Recipient,
     ) {
@@ -62,11 +62,7 @@ impl GameState {
     }
 
     /// `Effect::LoseGame`.
-    pub(in crate::engine::casting) fn lose_game_effect(
-        &mut self,
-        ctx: &mut EffectCtx,
-        who: Recipient,
-    ) {
+    pub(in crate::engine::casting) fn lose_game_effect(&mut self, ctx: &EffectCtx, who: Recipient) {
         // CR 104.3e: "You lose the game."
         for t in self.recipients(ctx, who) {
             if let Target::Player(p) = t
@@ -102,7 +98,7 @@ impl GameState {
     }
 
     /// `Effect::RedistributeLife`.
-    pub(in crate::engine::casting) fn redistribute_life_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn redistribute_life_effect(&mut self, ctx: &EffectCtx) {
         let ps: Vec<PlayerId> = self
             .players_in_game()
             .filter(|p| !self.life_cant_change(*p))
@@ -211,7 +207,7 @@ impl GameState {
     /// `Effect::ExchangeLifePt`.
     pub(in crate::engine::casting) fn exchange_life_pt_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         with: Recipient,
         toughness: bool,
@@ -262,7 +258,7 @@ impl GameState {
     /// `Effect::ExchangeLifeBetween`.
     pub(in crate::engine::casting) fn exchange_life_between_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         let ps: SmallVec<[PlayerId; 2]> = self
@@ -296,7 +292,7 @@ impl GameState {
     /// `Effect::LifeBecomesHalfStarting`.
     pub(in crate::engine::casting) fn life_becomes_half_starting_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         // CR 119.5: the life gained or lost to reach the total.
@@ -316,7 +312,7 @@ impl GameState {
     /// `Effect::LifeBecomes`.
     pub(in crate::engine::casting) fn life_becomes_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         to: LifeTo,
     ) {
@@ -355,11 +351,7 @@ impl GameState {
     }
 
     /// `Effect::WinGame`.
-    pub(in crate::engine::casting) fn win_game_effect(
-        &mut self,
-        ctx: &mut EffectCtx,
-        who: Recipient,
-    ) {
+    pub(in crate::engine::casting) fn win_game_effect(&mut self, ctx: &EffectCtx, who: Recipient) {
         // CR 104.2b: "You win the game."
         for t in self.recipients(ctx, who) {
             if let Target::Player(p) = t
@@ -373,7 +365,7 @@ impl GameState {
     /// `Effect::DoubleLife`.
     pub(in crate::engine::casting) fn double_life_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         for t in self.recipients(ctx, who) {

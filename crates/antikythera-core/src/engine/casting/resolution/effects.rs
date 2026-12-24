@@ -2,9 +2,18 @@
 //! (casting.rs) matches the effect and calls its handler; an arm of three lines
 //! or fewer stays in that match.
 //!
-//! A handler takes the effect's fields and the resolving ability's
-//! `EffectCtx`, and leaves in the context what later instructions read:
-//! `did` ("if you do"), `x`, `trigger_amount` ("that much").
+//! A handler is a method of `GameState` taking the resolving ability's
+//! `EffectCtx` (`resolution/context.rs`), then the effect's fields:
+//!
+//! ```text
+//! pub(in crate::engine::casting) fn x_effect(&mut self, ctx: &EffectCtx, to: Recipient)
+//! ```
+//!
+//! It takes `&EffectCtx` if it only reads the context, and `&mut EffectCtx`
+//! if it leaves in it what later instructions read: `did` ("if you do"),
+//! `x`, `trigger_amount` ("that much"), `created`, `chosen`. A handler that
+//! needs none of it takes no context. State that several families need
+//! goes in `EffectCtx`, not in another argument.
 
 mod characteristics;
 mod choices;

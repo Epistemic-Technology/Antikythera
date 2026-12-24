@@ -11,7 +11,7 @@ use crate::state::{GameState, ObjKind, Target, Zone};
 
 impl GameState {
     /// `Effect::Flip`.
-    pub(in crate::engine::casting) fn flip_effect(&mut self, ctx: &mut EffectCtx, what: Recipient) {
+    pub(in crate::engine::casting) fn flip_effect(&mut self, ctx: &EffectCtx, what: Recipient) {
         for t in self.recipients(ctx, what) {
             if let Target::Object(id) = t {
                 self.flip_now(id);
@@ -22,7 +22,7 @@ impl GameState {
     /// `Effect::Transform`.
     pub(in crate::engine::casting) fn transform_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         // CR 701.27f: an ability of a permanent transforms it only
@@ -101,7 +101,7 @@ impl GameState {
     /// `Effect::TurnFaceDown`.
     pub(in crate::engine::casting) fn turn_face_down_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         for t in self.recipients(ctx, what) {
@@ -228,7 +228,7 @@ impl GameState {
     /// `Effect::RevealFaceDown`.
     pub(in crate::engine::casting) fn reveal_face_down_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         for t in self.recipients(ctx, what) {
@@ -261,7 +261,7 @@ impl GameState {
     /// `Effect::LookAtFaceDown`.
     pub(in crate::engine::casting) fn look_at_face_down_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         for t in self.recipients(ctx, what) {

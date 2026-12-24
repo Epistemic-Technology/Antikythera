@@ -14,7 +14,7 @@ impl GameState {
     #[allow(clippy::too_many_lines)]
     pub(in crate::engine::casting) fn become_copy_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         of: Recipient,
         except: bool,
         who: Option<Recipient>,
@@ -149,7 +149,7 @@ impl GameState {
     }
 
     /// `Effect::CopySpell`.
-    pub(in crate::engine::casting) fn copy_spell_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn copy_spell_effect(&mut self, ctx: &EffectCtx) {
         // Storm's and replicate's one trigger makes every copy.
         for _ in 0..ctx.trigger_amount.max(1) {
             self.copy_spell(ctx);
@@ -157,7 +157,7 @@ impl GameState {
     }
 
     /// `Effect::CastParadigmCopy`.
-    pub(in crate::engine::casting) fn cast_paradigm_copy_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn cast_paradigm_copy_effect(&mut self, ctx: &EffectCtx) {
         // CR 702.192a, 707.12: the copy is made in exile and may be
         // cast free; not cast, it ceases to exist.
         let Some(&(_, card, _)) = self.paradigms.iter().find(|(_, _, s)| *s == ctx.source) else {
@@ -180,7 +180,7 @@ impl GameState {
     }
 
     /// `Effect::CastCipherCopy`.
-    pub(in crate::engine::casting) fn cast_cipher_copy_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn cast_cipher_copy_effect(&mut self, ctx: &EffectCtx) {
         // CR 707.12: the copy is made in exile and cast from there;
         // not cast, it ceases to exist.
         let Some(card) = self

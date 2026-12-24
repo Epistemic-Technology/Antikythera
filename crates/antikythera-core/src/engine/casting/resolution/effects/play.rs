@@ -12,7 +12,7 @@ use smallvec::SmallVec;
 
 impl GameState {
     /// `Effect::SuspendSpell`.
-    pub(in crate::engine::casting) fn suspend_spell_effect(&mut self, ctx: &mut EffectCtx, n: u32) {
+    pub(in crate::engine::casting) fn suspend_spell_effect(&mut self, ctx: &EffectCtx, n: u32) {
         // CR 702.62: exiled with time counters, it is suspended
         // (its owner casts it free as the last is removed), with
         // suspend or not.
@@ -34,7 +34,7 @@ impl GameState {
     /// `Effect::SuspendCard`.
     pub(in crate::engine::casting) fn suspend_card_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
         n: u32,
     ) {
@@ -63,7 +63,7 @@ impl GameState {
     }
 
     /// `Effect::SuspendSelf`.
-    pub(in crate::engine::casting) fn suspend_self_effect(&mut self, ctx: &mut EffectCtx, n: u32) {
+    pub(in crate::engine::casting) fn suspend_self_effect(&mut self, ctx: &EffectCtx, n: u32) {
         // CR 702.62a: the spell, exiled with time counters by its
         // own effect, is suspended.
         let spell = ctx.source;
@@ -85,7 +85,7 @@ impl GameState {
     /// `Effect::CastBan`.
     pub(in crate::engine::casting) fn cast_ban_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         spells: &ObjFilter,
         until: BanUntil,
@@ -119,11 +119,7 @@ impl GameState {
     }
 
     /// `Effect::ExtraLandPlays`.
-    pub(in crate::engine::casting) fn extra_land_plays_effect(
-        &mut self,
-        ctx: &mut EffectCtx,
-        n: u32,
-    ) {
+    pub(in crate::engine::casting) fn extra_land_plays_effect(&mut self, ctx: &EffectCtx, n: u32) {
         // CR 305.2: additional land plays this turn.
         let p = ctx.controller;
         let n = if n == crate::card::EXTRA_LANDS_X {
@@ -137,7 +133,7 @@ impl GameState {
     /// `Effect::SpellsThisTurn`.
     pub(in crate::engine::casting) fn spells_this_turn_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         effect: &Effect,
     ) {
         let Effect::SpellsThisTurn {
@@ -170,7 +166,7 @@ impl GameState {
     /// `Effect::SpellsMoreThisTurn`.
     pub(in crate::engine::casting) fn spells_more_this_turn_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         more: u32,
         spells: &ObjFilter,
@@ -195,7 +191,7 @@ impl GameState {
     /// `Effect::BanChosenName`.
     pub(in crate::engine::casting) fn ban_chosen_name_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         opponents: bool,
         lands: bool,
     ) {
@@ -215,7 +211,7 @@ impl GameState {
     /// `Effect::BanOwnerName`.
     pub(in crate::engine::casting) fn ban_owner_name_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         // CR 608.2h: the name and owner as it last existed, after
@@ -259,7 +255,7 @@ impl GameState {
     /// `Effect::GrantFlashback`.
     pub(in crate::engine::casting) fn grant_flashback_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
         harmonize: bool,
         free: bool,
@@ -289,7 +285,7 @@ impl GameState {
     /// `Effect::GrantGraveyardCast`, `Effect::GrantFlashbackAll`, `Effect::GrantGraveyardPlay`.
     pub(in crate::engine::casting) fn grant_graveyard_cast_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         filter: &ObjFilter,
         effect: &Effect,
     ) {
@@ -452,7 +448,7 @@ impl GameState {
     /// `Effect::MayPlayCard`.
     pub(in crate::engine::casting) fn may_play_card_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         effect: &Effect,
     ) {
         let Effect::MayPlayCard {
@@ -564,7 +560,7 @@ impl GameState {
     /// `Effect::CastExiled`.
     pub(in crate::engine::casting) fn cast_exiled_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         kind: ExileCast,
     ) {
         // CR 702.94a: a miracle card is cast from the hand.
@@ -616,7 +612,7 @@ impl GameState {
     }
 
     /// `Effect::SuspendTick`.
-    pub(in crate::engine::casting) fn suspend_tick_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn suspend_tick_effect(&mut self, ctx: &EffectCtx) {
         let Some(card) = self
             .current_object(ctx.source)
             .filter(|c| self.objects[*c].zone == Zone::Exile)
@@ -630,7 +626,7 @@ impl GameState {
     }
 
     /// `Effect::Discover`.
-    pub(in crate::engine::casting) fn discover_effect(&mut self, ctx: &mut EffectCtx, n: Num) {
+    pub(in crate::engine::casting) fn discover_effect(&mut self, ctx: &EffectCtx, n: Num) {
         let n = self.eval_num(n, ctx);
         self.cascade(ctx, Some(n));
         // "Whenever you discover" (CR 701.57).
@@ -643,7 +639,7 @@ impl GameState {
     /// `Effect::BecomePlotted`.
     pub(in crate::engine::casting) fn become_plotted_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         for t in self.recipients(ctx, what) {
@@ -660,7 +656,7 @@ impl GameState {
     /// `Effect::PlotOnResolve`.
     pub(in crate::engine::casting) fn plot_on_resolve_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         for t in self.recipients(ctx, what) {
@@ -674,10 +670,7 @@ impl GameState {
     }
 
     /// `Effect::MayCastThisFromExile`.
-    pub(in crate::engine::casting) fn may_cast_this_from_exile_effect(
-        &mut self,
-        ctx: &mut EffectCtx,
-    ) {
+    pub(in crate::engine::casting) fn may_cast_this_from_exile_effect(&mut self, ctx: &EffectCtx) {
         // CR 702.185a: the warped permanent is exiled; its owner may
         // cast it from exile on a later turn.
         // CR 601.3: "You may cast this card for as long as it remains
@@ -705,7 +698,7 @@ impl GameState {
     }
 
     /// `Effect::WarpExile`.
-    pub(in crate::engine::casting) fn warp_exile_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn warp_exile_effect(&mut self, ctx: &EffectCtx) {
         for t in self.recipients(ctx, crate::card::Recipient::SameObject) {
             let Target::Object(id) = t else {
                 continue;
@@ -747,7 +740,7 @@ impl GameState {
     #[allow(clippy::too_many_lines)]
     pub(in crate::engine::casting) fn exile_playable_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         effect: &Effect,
     ) {
         let Effect::ExilePlayable {

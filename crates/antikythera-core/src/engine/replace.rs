@@ -33,7 +33,7 @@ use crate::card::{
 use crate::decision::{Choice, Decision, DecisionKind};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
-use crate::state::{Chosen, GameState, LossReason, Target, Zone};
+use crate::state::{GameState, LossReason, Target, Zone};
 
 /// How a permanent enters the battlefield, as modified by replacement
 /// effects (CR 614.1c, 614.12).
@@ -3362,27 +3362,12 @@ impl GameState {
                 let n = match n {
                     crate::card::Num::Count(_) => {
                         let ctx = EffectCtx {
-                            source: if other { c.source } else { obj },
-                            controller: if other { c.controller } else { controller },
-                            targets: Vec::new(),
-                            division: Vec::new(),
-                            legal: Vec::new(),
                             // "for each mana from a Treasure spent to cast them" (Kalain,
                             // Reclusive Painter): the entering object.
                             trigger_obj: other.then_some(obj),
-                            trigger_player: None,
-                            trigger_other: None,
-                            trigger_amount: 0,
-                            created: None,
-                            revealed: Vec::new(),
                             x: self.x_of(obj),
-                            did: true,
-                            chosen: Chosen::None,
-                            couldnt: 0,
-                            created_tokens: SmallVec::new(),
                             counts: other.then_some(c.def),
-                            echo_free: false,
-                            source_left: false,
+                            ..EffectCtx::new(if other { c.source } else { obj }, if other { c.controller } else { controller })
                         };
                         self.eval_num(n, &ctx)
                     }
@@ -3731,25 +3716,8 @@ impl GameState {
                 },
             ) => {
                 let mut ctx = EffectCtx {
-                    source: obj,
-                    controller,
-                    targets: Vec::new(),
-                    division: Vec::new(),
-                    legal: Vec::new(),
-                    trigger_obj: None,
-                    trigger_player: None,
-                    trigger_other: None,
-                    trigger_amount: 0,
-                    created: None,
-                    revealed: Vec::new(),
                     x: self.x_of(obj),
-                    did: true,
-                    chosen: Chosen::None,
-                    couldnt: 0,
-                    created_tokens: SmallVec::new(),
-                    counts: None,
-                    echo_free: false,
-                    source_left: false,
+                    ..EffectCtx::new(obj, controller)
                 };
                 // "Shimatsu enters with that many +1/+1 counters on it": what
                 // these effects did "this way", apart from the resolving
@@ -4047,10 +4015,7 @@ impl GameState {
                 _ => vec![true; targets.len()],
             };
             let mut ctx = EffectCtx {
-                source: c.source,
-                controller: c.controller,
                 targets,
-                division: Vec::new(),
                 legal,
                 trigger_obj: damaged,
                 // "... and that player mills that many cards" (Szadek,
@@ -4063,16 +4028,7 @@ impl GameState {
                 // (`Recipient::DamageSourceController`).
                 trigger_other: ev_source,
                 trigger_amount: that_much,
-                created: None,
-                revealed: Vec::new(),
-                x: 0,
-                did: true,
-                chosen: Chosen::None,
-                couldnt: 0,
-                created_tokens: SmallVec::new(),
-                counts: None,
-                echo_free: false,
-                source_left: false,
+                ..EffectCtx::new(c.source, c.controller)
             };
             // A draw the effects make isn't replaced by this ability again
             // (CR 614.5).
@@ -4489,25 +4445,8 @@ impl GameState {
         for (source, controller, by, r) in found {
             self.emit(Event::Replaced { by });
             let mut ctx = EffectCtx {
-                source,
-                controller,
-                targets: Vec::new(),
-                division: Vec::new(),
-                legal: Vec::new(),
                 trigger_obj: Some(id),
-                trigger_player: None,
-                trigger_other: None,
-                trigger_amount: 0,
-                created: None,
-                revealed: Vec::new(),
-                x: 0,
-                did: true,
-                chosen: Chosen::None,
-                couldnt: 0,
-                created_tokens: SmallVec::new(),
-                counts: None,
-                echo_free: false,
-                source_left: false,
+                ..EffectCtx::new(source, controller)
             };
             for effect in &r.then {
                 self.apply_effect(&mut ctx, effect);

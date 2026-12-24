@@ -14,7 +14,7 @@ impl GameState {
     /// `Effect::CreateEmblem` for the players of `who`.
     pub(in crate::engine::casting) fn create_emblem_for_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         emblem: CardRef,
         who: Recipient,
     ) {
@@ -28,7 +28,7 @@ impl GameState {
     /// `Effect::CreateEmblem` for the controller.
     pub(in crate::engine::casting) fn create_emblem_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         emblem: CardRef,
     ) {
         let id = self.create_emblem(emblem, ctx.controller);
@@ -214,7 +214,7 @@ impl GameState {
     /// `Effect::EmpowerJace`.
     pub(in crate::engine::casting) fn empower_jace_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         count: Num,
         token: CardRef,
     ) {
@@ -247,7 +247,7 @@ impl GameState {
     /// `Effect::CreatedPt`.
     pub(in crate::engine::casting) fn created_pt_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         power: Num,
         toughness: Num,
     ) {

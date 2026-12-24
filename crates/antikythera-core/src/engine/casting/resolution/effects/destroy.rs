@@ -11,11 +11,7 @@ use smallvec::SmallVec;
 
 impl GameState {
     /// `Effect::Destroy`.
-    pub(in crate::engine::casting) fn destroy_effect(
-        &mut self,
-        ctx: &mut EffectCtx,
-        to: Recipient,
-    ) {
+    pub(in crate::engine::casting) fn destroy_effect(&mut self, ctx: &EffectCtx, to: Recipient) {
         let ts = self.recipients(ctx, to);
         let together = self.begin_together(ts.len());
         for t in ts {
@@ -27,11 +23,7 @@ impl GameState {
     }
 
     /// `Effect::Regenerate`.
-    pub(in crate::engine::casting) fn regenerate_effect(
-        &mut self,
-        ctx: &mut EffectCtx,
-        to: Recipient,
-    ) {
+    pub(in crate::engine::casting) fn regenerate_effect(&mut self, ctx: &EffectCtx, to: Recipient) {
         for t in self.recipients(ctx, to) {
             if let Some(id) = on_battlefield(self, t) {
                 self.regenerate(ctx, id);
@@ -42,7 +34,7 @@ impl GameState {
     /// `Effect::DestroyNoRegen`.
     pub(in crate::engine::casting) fn destroy_no_regen_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
     ) {
         let ts = self.recipients(ctx, to);
@@ -58,7 +50,7 @@ impl GameState {
     /// `Effect::CantBeRegenerated`.
     pub(in crate::engine::casting) fn cant_be_regenerated_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
     ) {
         for t in self.recipients(ctx, to) {
@@ -71,7 +63,7 @@ impl GameState {
     /// `Effect::PermanentPilesSacrifice`.
     pub(in crate::engine::casting) fn permanent_piles_sacrifice_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         if let Some(Target::Player(p)) = self.recipients(ctx, who).first().copied() {
@@ -83,7 +75,7 @@ impl GameState {
     /// `Effect::SacrificeAllBut`.
     pub(in crate::engine::casting) fn sacrifice_all_but_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         keep: Num,
     ) {
@@ -224,7 +216,7 @@ impl GameState {
     /// `Effect::Sacrifice`.
     pub(in crate::engine::casting) fn sacrifice_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         what: Recipient,
     ) {
         let ts = self.sacrificed_by(ctx, what);

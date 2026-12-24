@@ -13,7 +13,7 @@ impl GameState {
     /// `Effect::CreateReplacementNext`.
     pub(in crate::engine::casting) fn create_replacement_next_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         r: &ReplacementAbility,
     ) {
         let before = self.replacements.len();
@@ -40,7 +40,7 @@ impl GameState {
     /// `Effect::PlayerRule`.
     pub(in crate::engine::casting) fn player_rule_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         kind: PlayerRuleKind,
     ) {
@@ -69,7 +69,7 @@ impl GameState {
     }
 
     /// `Effect::Rule`.
-    pub(in crate::engine::casting) fn rule_effect(&mut self, ctx: &mut EffectCtx, kind: RuleKind) {
+    pub(in crate::engine::casting) fn rule_effect(&mut self, ctx: &EffectCtx, kind: RuleKind) {
         let duration = self.lasting_or(Duration::UntilEndOfTurn, ctx, ctx.source);
         self.rules.push(RuleEffect { kind, duration });
         self.bump();
@@ -78,7 +78,7 @@ impl GameState {
     /// `Effect::SkipNext`.
     pub(in crate::engine::casting) fn skip_next_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         what: SkipWhat,
     ) {
@@ -114,7 +114,7 @@ impl GameState {
     /// `Effect::ExtraTurns`.
     pub(in crate::engine::casting) fn extra_turns_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         n: Num,
         no_powerup: bool,
@@ -155,7 +155,7 @@ impl GameState {
     /// `Effect::ExtraSteps`.
     pub(in crate::engine::casting) fn extra_steps_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         step: crate::turn::Step,
         n: Num,
         after_phase: bool,
@@ -174,7 +174,7 @@ impl GameState {
     /// `Effect::ChooseSkipThisTurn`.
     pub(in crate::engine::casting) fn choose_skip_this_turn_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         // Fatespinner: the player's choice, as it resolves.
@@ -206,7 +206,7 @@ impl GameState {
     }
 
     /// `Effect::LoyaltyAgain`.
-    pub(in crate::engine::casting) fn loyalty_again_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn loyalty_again_effect(&mut self, ctx: &EffectCtx) {
         // The Chain Veil (CR 606.3): each planeswalker the controller
         // controls now.
         let walkers: SmallVec<[ObjId; 4]> = self
@@ -220,7 +220,7 @@ impl GameState {
     }
 
     /// `Effect::RestartGame`.
-    pub(in crate::engine::casting) fn restart_game_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn restart_game_effect(&mut self, ctx: &EffectCtx) {
         // CR 727: done once this resolution has finished
         // (`restart_game`). What stays in exile is chosen now: every
         // card linked to the source (CR 607.2a, 727.5), whether or not

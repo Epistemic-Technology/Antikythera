@@ -31,6 +31,14 @@ Search for the names below; line numbers would go stale.
 
 `remove_counters_effect` decides what to remove from where. The removal itself, and the events it emits, are in `remove_counters` ([`objects.rs`](../../crates/antikythera-core/src/engine/objects.rs)) and `remove_exiled_counters` (`casting.rs`), which other code uses too. Put rules about counters there, and rules about this instruction in the handler. A new effect's handler goes in the module of its family; [Casting and resolution](../architecture/casting-and-resolution.md#effect-families) lists them.
 
+Its signature is the context, then the effect's fields:
+
+```rust
+pub(in crate::engine::casting) fn remove_counters_effect(&mut self, ctx: &mut EffectCtx, kind: CounterKind, count: Num, to: Recipient)
+```
+
+`ctx` is the [resolution context](../architecture/casting-and-resolution.md#the-resolution-context): the source, the controller, the targets, and what earlier instructions did. Take `&EffectCtx` if the handler only reads it, and `&mut EffectCtx` if, like this one, it reports something. If several families need a piece of resolution state that isn't there, add a field to `EffectCtx` and its default to `EffectCtx::new`; no handler's signature changes.
+
 What it must keep true:
 
 - **Report what happened.** `ctx.did` says whether any counter came off, for "if you do" (CR 608.2c). For "remove all", `ctx.x` is how many, and so is `ctx.trigger_amount` outside a triggered ability.
