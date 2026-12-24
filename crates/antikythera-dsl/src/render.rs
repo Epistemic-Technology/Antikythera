@@ -44655,6 +44655,94 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
 }
 
 pub fn ability_text(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
+    if let Some(i) = remembered_index(card, a, lookup) {
+        if let Some(text) = REMEMBERED.with_borrow(|r| r.as_ref().and_then(|r| r.texts[i].clone()))
+        {
+            return text;
+        }
+        let text = ability_text_fresh(card, a, lookup);
+        // The printing may have nested another card's; this one's list is
+        // back in place by now.
+        REMEMBERED.with_borrow_mut(|r| {
+            if let Some(r) = r.as_mut().filter(|r| r.is_for(card, lookup)) {
+                r.texts[i] = Some(text.clone());
+            }
+        });
+        return text;
+    }
+    ability_text_fresh(card, a, lookup)
+}
+
+/// The texts of one card's abilities, kept while that card is compiled
+/// (`remember`). The compiler prints each ability twice, once in the
+/// card's text and once as the ability's own.
+struct Remembered {
+    /// The card, its ability list and the definitions it was printed
+    /// against, to compare addresses with: never read through.
+    card: *const Card,
+    abilities: *const Ability,
+    lookup: *const (),
+    texts: Vec<Option<String>>,
+}
+
+impl Remembered {
+    fn is_for(&self, card: &Card, lookup: &dyn Lookup) -> bool {
+        std::ptr::eq(self.card, card)
+            && std::ptr::eq(self.lookup, std::ptr::from_ref(lookup).cast())
+    }
+}
+
+thread_local! {
+    static REMEMBERED: std::cell::RefCell<Option<Remembered>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Which of the remembered card's own abilities `a` is, if `card` is that
+/// card and `lookup` what it is being printed against. An ability
+/// elsewhere (inside another, built for the occasion, or another card's)
+/// is none of them.
+fn remembered_index(card: &Card, a: &Ability, lookup: &dyn Lookup) -> Option<usize> {
+    REMEMBERED.with_borrow(|r| {
+        let r = r.as_ref().filter(|r| r.is_for(card, lookup))?;
+        let offset = (std::ptr::from_ref(a) as usize).checked_sub(r.abilities as usize)?;
+        let i = offset / size_of::<Ability>();
+        (offset % size_of::<Ability>() == 0 && i < r.texts.len()).then_some(i)
+    })
+}
+
+/// Ends `remember` when dropped, and holds the card and the definitions
+/// borrowed until then: neither can move or change while the texts are
+/// kept.
+pub(crate) struct Remembering<'a> {
+    before: Option<Remembered>,
+    held: std::marker::PhantomData<(&'a Card, &'a dyn Lookup)>,
+}
+
+impl Drop for Remembering<'_> {
+    fn drop(&mut self) {
+        let before = self.before.take();
+        REMEMBERED.with_borrow_mut(|r| *r = before);
+    }
+}
+
+/// Keep the text `ability_text` gives for each of `card`'s own abilities
+/// printed against `lookup`, until the value returned is dropped: asking
+/// again costs a copy. A text depends on nothing but the card, the ability
+/// and the definitions `lookup` finds.
+pub(crate) fn remember<'a>(card: &'a Card, lookup: &'a dyn Lookup) -> Remembering<'a> {
+    let now = Remembered {
+        card: std::ptr::from_ref(card),
+        abilities: card.abilities.as_ptr(),
+        lookup: std::ptr::from_ref(lookup).cast(),
+        texts: vec![None; card.abilities.len()],
+    };
+    Remembering {
+        before: REMEMBERED.with_borrow_mut(|r| r.replace(now)),
+        held: std::marker::PhantomData,
+    }
+}
+
+fn ability_text_fresh(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
     let text = wording_fixups(card, ability_text_raw(card, a, lookup));
     // Quoted abilities in a list end inside the quote with the list's
     // punctuation, not their own period: 'It gains "This creature attacks

@@ -792,6 +792,8 @@ impl Compiler<'_> {
     #[allow(clippy::too_many_lines)] // one step per header part
     fn card(&mut self) -> Result<antikythera_core::card::CardDef, CompileError> {
         let card = self.card;
+        // Each ability is printed for the card's text and again for its own.
+        let _texts = render::remember(card, self.lookup);
         // "counters removed this way" is the X of a "Remove X counters"
         // cost (`CountExpr::X`): without one it would read 0 or another X.
         if card
