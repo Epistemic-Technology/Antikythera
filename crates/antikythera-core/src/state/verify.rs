@@ -83,7 +83,8 @@ impl GameState {
         let current = matches!(&*self.cache.0.borrow(), Some((v, _)) if *v == key)
             && (self.top_static_sources == 0 || self.cache.2.get() == self.top_key());
         if !current {
-            let derived = crate::layers::compute_battlefield(self);
+            let (derived, board_only) = crate::layers::compute_battlefield_noting(self);
+            self.cache.7.set(board_only);
             *self.cache.0.borrow_mut() = Some((key, derived));
             if self.top_static_sources > 0 {
                 self.cache.2.set(self.top_key());

@@ -6159,7 +6159,8 @@ impl GameState {
                     pe.until != crate::card::PlayUntil::UntilYourNextTurn || pe.own_ends != me
                 });
             }
-            if self.effects.iter().any(|e| e.duration == ends) {
+            let effects_ended = self.effects.iter().any(|e| e.duration == ends);
+            if effects_ended {
                 self.effects.retain(|e| e.duration != ends);
             }
             if self.replacements.iter().any(|e| e.duration == ends) {
@@ -6258,9 +6259,14 @@ impl GameState {
                 self.end_temp_copies(Some(self.active_player));
             }
             // "During your turn" static abilities (CR 611.3a) change with
-            // it; nothing a state-based action looks at does.
-            self.version += 1;
-            self.cversion += 1;
+            // it; nothing a state-based action looks at does. Whose turn
+            // it is is off the board; the effects that ended were on it.
+            if effects_ended {
+                self.version += 1;
+                self.cversion += 1;
+            } else {
+                self.off_board_bump();
+            }
             self.step = Step::Untap;
             self.emit(Event::TurnBegin {
                 turn: self.turn_number,
