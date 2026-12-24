@@ -105,7 +105,7 @@ Update the walkthrough and architecture pages in the same change that moves a re
 - [ ] Unify casting proposal validation so action enumeration and execution agree on legality.
 - [ ] Generate repetitive DSL transformations for the Phase 1 counter family from one definition.
 - [ ] Consolidate static dependency and capability analysis.
-- [ ] Strengthen replay version checks and report where replay diverges.
+- [x] Strengthen replay version checks and report where replay diverges (`aky replay --check`). The engine marker is still the crate version; the decision trace is what catches a change in behaviour.
 - [ ] Compare the next similar mechanic with the Phase 1 baseline. Record whether independent definitions and manual edits across compiler stages decreased, regardless of file names.
 
 ## Phase 4: Improve complex-board performance
