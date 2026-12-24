@@ -75,9 +75,9 @@ Keep announcement order visible in one place. Build on the existing `ways` and `
 
 Keep DSL and runtime types distinct. Preserve exhaustive matches, public import paths, `GameState` cloning, storage, and serialization.
 
-- [ ] Group target specifications and their helpers in focused modules in core `card.rs` and DSL `ast.rs`.
-- [ ] Group costs and their helpers in each crate.
-- [ ] Group effect conditions and their helpers in each crate.
+- [x] Group target specifications and their helpers in focused modules in core `card.rs` and DSL `ast.rs`.
+- [x] Group costs and their helpers in each crate.
+- [x] Group effect conditions and their helpers in each crate.
 - [ ] Extract stack records from `state.rs`.
 - [ ] Extract pending decisions from `state.rs`.
 - [ ] Extract player state from `state.rs`.
