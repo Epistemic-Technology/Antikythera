@@ -7766,7 +7766,10 @@ impl Builder<'_> {
                 .push("keywords doctor's companion".to_string());
             return Ok(());
         }
-        if let Some(c) = cached_regex(r"^Partner (with |\u{2014})([^.]+)$").unwrap().captures(line) {
+        if let Some(c) = cached_regex(r"^Partner (with |\u{2014})([^.]+)$")
+            .unwrap()
+            .captures(line)
+        {
             self.statements.push(if cap(&c, 1) == "with " {
                 format!("partner with \"{}\"", cap(&c, 2))
             } else {

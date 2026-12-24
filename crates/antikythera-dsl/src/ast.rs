@@ -2440,6 +2440,10 @@ pub struct Filter {
     /// recipient that is the opponents ("each opponent and each creature
     /// they control").
     pub they_control: bool,
+    /// `who` is `You`, written and printed "your team controls" (Sylvia
+    /// Brightspear): outside a team game a player's team is that player
+    /// (CR 102.3).
+    pub team_controls: bool,
     /// `who` is `Opponents`, written `that opponent controls` and printed
     /// "that player controls" in a `for each opponent,` sentence ("for
     /// each opponent, tap up to one target creature that player
@@ -4541,6 +4545,14 @@ pub enum Ability {
     /// `damage isn't removed during cleanup`: "Damage isn't removed from
     /// this creature during cleanup steps." (CR 514.2).
     KeepsDamage,
+    /// `can be your commander`: "Will Kenrith can be your commander." (CR
+    /// 903.3a), and `commander color`: "If Faceless One is your commander,
+    /// choose a color before the game begins. Faceless One is the chosen
+    /// color." (`color`). The game has no commanders, so neither has a
+    /// meaning in it.
+    CommanderLine {
+        color: bool,
+    },
     /// `deck any number`: "A deck can have any number of cards named ~."
     /// (CR 100.2a). A deck-building rule with no meaning in a game.
     DeckAnyNumber,
@@ -5795,6 +5807,8 @@ pub enum OppDid {
     CardsToGraveyard,
     /// "an opponent searched their library this turn".
     Searched,
+    /// "a player other than you lost life this turn" (Ludevic).
+    LostLife,
 }
 
 /// What a conditional static ability checks.
@@ -6510,6 +6524,14 @@ pub enum StaticCond {
     /// `cast another spell named this this game`: "you've cast another
     /// spell named Approach of the Second Sun this game".
     CastSelfNamedThisGame,
+    /// `your team gained life this turn` (Regna, the Redeemer): outside a
+    /// team game, "you gained life this turn".
+    TeamGainedLife,
+    /// `you have initiative`: "you have the initiative" (CR 726.1).
+    Initiative,
+    /// `no permanents left this turn`: "no permanents left the battlefield
+    /// this turn" (Sarevok, Deathbringer), under anyone's control.
+    NoPermanentsLeftThisTurn,
     /// `gained life this turn`, `gained or lost life this turn`.
     GainedLifeThisTurn {
         or_lost: bool,
@@ -7924,6 +7946,9 @@ pub enum Trigger {
     /// `whenever this attacks an opponent`: "Whenever Kaalia attacks an
     /// opponent" (a player, not a planeswalker or battle).
     AttacksOpponent(TriggerObj),
+    /// `whenever creature with +1/+1 counter attacks one of your
+    /// opponents` (Soulblade Corrupter): `AttacksOpponent` in other words.
+    AttacksOneOfYourOpponents(TriggerObj),
     /// `deals combat damage to a player or battle` (CR 310.6).
     DealsCombatDamageToPlayerOrBattle(TriggerObj),
     /// `deals combat damage to a player or planeswalker`.
@@ -9804,6 +9829,10 @@ pub enum Effect {
         /// flying, first strike, lifelink, or vigilance on it." (Elspeth
         /// Resplendent).
         plus_one: bool,
+        /// `put choice short reach, menace, trample, haste counter on
+        /// target Dinosaur`: "put your choice of a reach, menace, trample,
+        /// or haste counter on ..." (Owen Grady). Wording only.
+        short: bool,
     },
     RandomCounterKind {
         kinds: Vec<CounterKind>,
@@ -11208,6 +11237,9 @@ pub enum Effect {
         to: Recipient,
         toughness: bool,
         of: bool,
+        /// `double the toughness of each creature you control` (Rasaad yn
+        /// Bashir): not the power.
+        toughness_only: bool,
         /// `triple ...`: "Triple target creature's power and toughness
         /// until end of turn" (Tifa's Limit Break).
         triple: bool,

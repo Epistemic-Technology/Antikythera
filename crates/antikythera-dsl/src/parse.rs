@@ -6004,6 +6004,16 @@ impl P {
                 self.end_stmt()?;
                 Ok(Ability::KeepsDamage)
             }
+            "can" if self.at_words(&["can", "be", "your", "commander"]) => {
+                self.pos += 4;
+                self.end_stmt()?;
+                Ok(Ability::CommanderLine { color: false })
+            }
+            "commander" if self.at_words(&["commander", "color"]) => {
+                self.pos += 2;
+                self.end_stmt()?;
+                Ok(Ability::CommanderLine { color: true })
+            }
             "deck" if self.at_words(&["deck", "up", "to"]) => {
                 self.pos += 3;
                 let n = self.number()?;
@@ -8857,7 +8867,12 @@ impl P {
                 if self.eat_words(&["you", "or"]) {
                     t.you = true;
                 }
-                t.filter = Some(self.filter()?);
+                // `that target plural commander you control`: "that target
+                // one or more commanders you control". Wording only.
+                let plural = self.eat_word("plural");
+                let mut f = self.filter()?;
+                f.plural = plural;
+                t.filter = Some(f);
             }
             Some(t)
         } else {
@@ -9753,6 +9768,9 @@ impl P {
 
     #[allow(clippy::too_many_lines)] // one branch per condition
     fn static_cond_one(&mut self) -> R<StaticCond> {
+        if self.eat_words(&["no", "permanents", "left", "this", "turn"]) {
+            return Ok(StaticCond::NoPermanentsLeftThisTurn);
+        }
         // "if that creature's power is greater than Yorvo's power".
         if self.in_trigger
             && self.eat_words(&["that", "creature", "power", "greater", "than", "this"])
@@ -11117,6 +11135,21 @@ impl P {
             };
             let filter = self.filter()?;
             return Ok(StaticCond::OpponentControls { filter, at_least });
+        }
+        if self.eat_words(&["you", "have", "initiative"]) {
+            return Ok(StaticCond::Initiative);
+        }
+        if self.eat_words(&["your", "team", "gained", "life", "this", "turn"]) {
+            return Ok(StaticCond::TeamGainedLife);
+        }
+        if self.eat_words(&[
+            "player", "other", "than", "you", "lost", "life", "this", "turn",
+        ]) {
+            return Ok(StaticCond::OpponentDid {
+                what: crate::ast::OppDid::LostLife,
+                filter: None,
+                n: 1,
+            });
         }
         if self.eat_words(&["you", "are", "monarch"]) {
             return Ok(StaticCond::Monarch);
@@ -15677,6 +15710,7 @@ impl P {
         let plus_one = self.at_words(&["put", "plus", "choice"]);
         if plus_one || self.at_words(&["put", "choice"]) {
             self.pos += if plus_one { 3 } else { 2 };
+            let short = self.eat_word("short");
             let mut kinds = Vec::new();
             loop {
                 let k = if let Some(Tok::Pt {
@@ -15722,6 +15756,7 @@ impl P {
                 to,
                 count: Num::N(1),
                 plus_one,
+                short,
             });
         }
         // `each player sacrifices in chosen order artifact, creature, land`
@@ -15837,6 +15872,7 @@ impl P {
                 to,
                 count,
                 plus_one: false,
+                short: false,
             });
         }
         // `add or remove counter of each kind on target permanent` (Quarry
@@ -27393,6 +27429,7 @@ impl P {
                     to,
                     toughness,
                     of: false,
+                    toughness_only: false,
                     triple: true,
                     times: None,
                 })
@@ -27427,6 +27464,20 @@ impl P {
                         who: Recipient::You,
                     });
                 }
+                // `double the toughness of each creature you control`
+                // (Rasaad yn Bashir).
+                if self.eat_words(&["the", "toughness", "of"]) {
+                    let to = self.recipient()?;
+                    self.until_end_of_turn();
+                    return Ok(Effect::DoublePt {
+                        to,
+                        toughness: true,
+                        of: true,
+                        toughness_only: true,
+                        triple: false,
+                        times: None,
+                    });
+                }
                 let of = self.eat_words(&["the", "power"]);
                 let (to, toughness) = if of {
                     let toughness = self.eat_words(&["and", "toughness"]);
@@ -27454,6 +27505,7 @@ impl P {
                     to,
                     toughness,
                     of,
+                    toughness_only: false,
                     triple: false,
                     times,
                 })
@@ -30158,6 +30210,7 @@ impl P {
                         card_type(&w).is_some()
                             || w == "other"
                             || w == "attacking"
+                            || w == "tapped"
                             || w.starts_with("non-")
                     }) {
                 self.filter()?
@@ -34150,6 +34203,11 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                     // qualities in a group (Lavinia of the Tenth).
                     f.control_early |= !f.control_late && self.eat_word("early");
                 }
+                "your" if self.at_words(&["your", "team", "controls"]) => {
+                    f.who = Some(Who::You);
+                    f.team_controls = true;
+                    self.pos += 3;
+                }
                 "you" if self.at_words(&["you", "don't", "control"]) => {
                     f.who = Some(Who::Opponents);
                     f.dont_control = true;
@@ -37428,6 +37486,9 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         if self.eat_words(&["a", "player", "loses", "the", "game"]) {
             return Ok(Trigger::LosesGame { whose: Who::Any });
         }
+        if self.eat_words(&["a", "player", "wins", "a", "coin", "flip"]) {
+            return Ok(Trigger::WinsFlip { whose: Who::Any });
+        }
         if self.at_words(&["you", "win", "a", "coin", "flip"]) {
             self.pos += 5;
             return Ok(Trigger::WinsFlip { whose: Who::You });
@@ -39466,6 +39527,9 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 }
                 if self.eat_words(&["a", "battle"]) {
                     return Ok(Trigger::AttacksBattle(obj));
+                }
+                if self.eat_words(&["one", "of", "your", "opponents"]) {
+                    return Ok(Trigger::AttacksOneOfYourOpponents(obj));
                 }
                 if self.eat_words(&["an", "opponent"]) {
                     return Ok(Trigger::AttacksOpponent(obj));

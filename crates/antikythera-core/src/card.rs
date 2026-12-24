@@ -6287,6 +6287,8 @@ pub enum StaticCondition {
     During(TurnTime),
     /// "you're the monarch" (CR 725).
     Monarch,
+    /// "you have the initiative" (CR 726.1).
+    Initiative,
     /// "you've completed a dungeon" (CR 309.7).
     CompletedDungeon,
     /// "you've completed Tomb of Annihilation" (Acererak the Archlich, CR
@@ -11022,6 +11024,9 @@ pub enum Effect {
     DoublePt {
         to: Recipient,
         toughness: bool,
+        /// "Double the toughness of ..." (Rasaad yn Bashir): +0/+Y.
+        #[serde(default)]
+        toughness_only: bool,
         /// "Triple ..." (CR 701.10): +2X/+0 (+2X/+2Y).
         #[serde(default)]
         triple: bool,

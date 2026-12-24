@@ -3742,10 +3742,12 @@ impl Fmt {
                 kinds,
                 to,
                 plus_one,
+                short,
                 ..
             } => format!(
-                "put {}choice {} counter on {}",
+                "put {}choice {}{} counter on {}",
                 if *plus_one { "plus " } else { "" },
+                if *short { "short " } else { "" },
                 kinds
                     .iter()
                     .map(|k| k.name())
@@ -6237,10 +6239,13 @@ impl Fmt {
                 to,
                 toughness,
                 of,
+                toughness_only,
                 triple,
                 times,
             } => {
-                let pt = if *toughness {
+                let pt = if *toughness_only {
+                    "toughness"
+                } else if *toughness {
                     "power and toughness"
                 } else {
                     "power"
@@ -10455,6 +10460,7 @@ fn filter_one(f: &Filter) -> String {
     }
     match f.who {
         Some(Who::You) if f.they_control => words.push("they control".to_string()),
+        Some(Who::You) if f.team_controls => words.push("your team controls".to_string()),
         Some(Who::You) => words.push("you control".to_string()),
         Some(Who::Opponents) if f.dont_control => words.push("you don't control".to_string()),
         Some(Who::Opponents) if f.your_opponents && f.per_opponent => {
@@ -12215,6 +12221,9 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             )
         }
         Trigger::AttacksBattle(o) => format!("whenever {} attacks a battle", trigger_obj(o)),
+        Trigger::AttacksOneOfYourOpponents(o) => {
+            format!("whenever {} attacks one of your opponents", trigger_obj(o))
+        }
         Trigger::AttacksOpponent(o) => {
             format!("whenever {} attacks an opponent", trigger_obj(o))
         }
@@ -12231,6 +12240,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 trigger_obj(o)
             )
         }
+        Trigger::WinsFlip { whose: Who::Any } => "whenever a player wins a coin flip".to_string(),
         Trigger::WinsFlip { .. } => "whenever you win a coin flip".to_string(),
         Trigger::LosesFlip { .. } => "whenever you lose a coin flip".to_string(),
         Trigger::LosesGame { .. } => "whenever a player loses the game".to_string(),
@@ -14202,6 +14212,7 @@ fn static_cond(c: &StaticCond) -> String {
                     format!("opponent has cast {} spell this turn", filter(f))
                 }
                 (OppDid::GainedLife, _) => "opponent gained life this turn".to_string(),
+                (OppDid::LostLife, _) => "player other than you lost life this turn".to_string(),
                 (OppDid::Searched, _) => "opponent searched library this turn".to_string(),
                 (OppDid::Drew, _) => format!("opponent drew {n} cards this turn"),
                 (OppDid::CardsToGraveyard, _) => {
@@ -14768,6 +14779,9 @@ fn static_cond(c: &StaticCond) -> String {
             "all cards exiled with this share a card type".to_string()
         }
         StaticCond::Monarch => "you are monarch".to_string(),
+        StaticCond::Initiative => "you have initiative".to_string(),
+        StaticCond::TeamGainedLife => "your team gained life this turn".to_string(),
+        StaticCond::NoPermanentsLeftThisTurn => "no permanents left this turn".to_string(),
         StaticCond::CompletedDungeon => "completed dungeon".to_string(),
         StaticCond::CompletedDungeonNamed { dungeon, negated } => format!(
             "{}completed {}",
@@ -16100,8 +16114,13 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                         " that target this".to_string()
                     } else {
                         format!(
-                            " that target {}{}",
+                            " that target {}{}{}",
                             if t.you { "you or " } else { "" },
+                            if t.filter.as_ref().is_some_and(|f| f.plural) {
+                                "plural "
+                            } else {
+                                ""
+                            },
                             t.filter.as_ref().map_or_else(String::new, filter)
                         )
                     },
@@ -16658,6 +16677,14 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
         }
         Ability::Companion(text) => {
             let _ = writeln!(out, "{indent}companion \"{text}\"");
+        }
+        Ability::CommanderLine { color } => {
+            let line = if *color {
+                "commander color"
+            } else {
+                "can be your commander"
+            };
+            let _ = writeln!(out, "{indent}{line}");
         }
         Ability::DeckAnyNumber => {
             let _ = writeln!(out, "{indent}deck any number");
