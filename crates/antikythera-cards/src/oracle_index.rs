@@ -15,6 +15,7 @@
 use std::collections::HashMap;
 use std::io::{BufRead, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
@@ -36,9 +37,23 @@ struct Spans {
 
 /// The card records of a snapshot.
 pub struct CardIndex {
-    data: std::fs::File,
+    data: Mutex<std::fs::File>,
     spans: Spans,
 }
+
+/// A bulk file's time of change and size: whether it is the file an index
+/// opened earlier in this process was read from.
+type Stamp = Option<(std::time::SystemTime, u64)>;
+
+fn stamp(path: &Path) -> Stamp {
+    let meta = std::fs::metadata(path).ok()?;
+    Some((meta.modified().ok()?, meta.len()))
+}
+
+/// The indexes this process has opened, by bulk file: a session answering
+/// many requests hashes the snapshot and reads the index once, and again
+/// only when the bulk file's time or size changes.
+static OPENED: Mutex<Vec<(PathBuf, Stamp, Arc<CardIndex>)>> = Mutex::new(Vec::new());
 
 /// The data and index files of a bulk file with this hash.
 fn files(dir: &Path, kind: &str, hash: &str) -> (PathBuf, PathBuf) {
@@ -101,7 +116,10 @@ fn open<S: Serialize + serde::de::DeserializeOwned>(
 }
 
 /// The bytes of one line of a data file.
-fn read_span(mut file: &std::fs::File, (offset, len): Span) -> Result<Vec<u8>> {
+fn read_span(file: &Mutex<std::fs::File>, (offset, len): Span) -> Result<Vec<u8>> {
+    let mut file = file
+        .lock()
+        .map_err(|_| anyhow::anyhow!("the index was left locked"))?;
     let mut buf = vec![0u8; usize::try_from(len).context("a record's length")?];
     file.seek(SeekFrom::Start(offset))?;
     file.read_exact(&mut buf)?;
@@ -125,12 +143,29 @@ impl CardIndex {
     /// The index of the snapshot in `data`, built on first use. `None`
     /// with the caches off, or when the cache can't be written (the
     /// caller then reads the snapshot itself).
-    pub fn open(data: &DataDir) -> Option<Self> {
-        if !cache::enabled() || !data.scryfall_bulk("oracle_cards").exists() {
+    pub fn open(data: &DataDir) -> Option<Arc<Self>> {
+        let source = data.scryfall_bulk("oracle_cards");
+        if !cache::enabled() || !source.exists() {
             return None;
         }
+        let now = stamp(&source);
+        let mut opened = OPENED.lock().ok()?;
+        if let Some((_, _, index)) = opened
+            .iter()
+            .find(|(path, then, _)| *path == source && then.is_some() && *then == now)
+        {
+            return Some(Arc::clone(index));
+        }
         match open(data, "oracle_cards", "oracle-cards", build_cards) {
-            Ok((data, spans)) => Some(Self { data, spans }),
+            Ok((data, spans)) => {
+                let index = Arc::new(Self {
+                    data: Mutex::new(data),
+                    spans,
+                });
+                opened.retain(|(path, _, _)| *path != source);
+                opened.push((source, now, Arc::clone(&index)));
+                Some(index)
+            }
             Err(e) => {
                 eprintln!("no Oracle index ({e:#}); reading the snapshot");
                 None
@@ -178,7 +213,7 @@ fn build_cards(source: &Path, out: &mut dyn Write) -> Result<Spans> {
 /// The rulings of a snapshot: each card's comments, in the snapshot's
 /// order.
 pub struct RulingIndex {
-    data: std::fs::File,
+    data: Mutex<std::fs::File>,
     by_id: HashMap<String, Span>,
 }
 
@@ -189,7 +224,10 @@ impl RulingIndex {
             return None;
         }
         match open(data, "rulings", "rulings", build_rulings) {
-            Ok((data, by_id)) => Some(Self { data, by_id }),
+            Ok((data, by_id)) => Some(Self {
+                data: Mutex::new(data),
+                by_id,
+            }),
             Err(e) => {
                 eprintln!("no rulings index ({e:#}); reading the snapshot");
                 None

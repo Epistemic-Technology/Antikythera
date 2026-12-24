@@ -282,6 +282,31 @@ kinds are fixed words:
 - `not_checked`: a token, an emblem, or a card with no `oracle_id`;
 - `unresolved_definition`: a compile error naming nothing that was read.
 
+## Checking a few cards quickly (`check`)
+
+`aky-cards gate "Name"` reads and compiles every card file to check one
+(four seconds, and ten beside a wave). `aky-cards check` runs the gate's
+comparison on the cards asked for, parsing and compiling only them and
+the tokens and emblems: 0.3 s with `MTG_CARDS_DIR`, 0.14 s on the
+built-in files. The full `gate` stays the check of record.
+
+- Targets are card names, or paths of card files ending in `.card` (a
+  draft anywhere: its cards are checked from that file whatever else
+  defines them). `--all` checks every card and prints what `gate`
+  prints. `MTG_CARDS_DIR` is honoured as `gate` honours it.
+- Unlike `gate`, a requested card with no `oracle_id` fails (`NO ID`).
+- `--diff` and `--json` are `gate`'s; `--similar N` adds to each failing
+  card's JSON entry the `similar` corpus cards (by Oracle text).
+- `check --serve` keeps the card files in memory and answers requests
+  from standard input, one JSON object a line (`{"names": ["A"],
+  "paths": ["drafts/b.card"], "text": "card ...", "all": false,
+  "similar": 3}`, every field optional), each with one line holding the
+  `--json` report, or `{"ok": false, "error": "..."}`. It reads again
+  only the files that changed since the last request, and keeps the
+  Oracle index and the parsed tokens: 35 ms a request on the built-in
+  files, 0.15 s with `MTG_CARDS_DIR` (it looks at every file's time and
+  size).
+
 ## Updating the availability figures
 
 After a wave is merged, run `aky-cards report --readme`: it runs every

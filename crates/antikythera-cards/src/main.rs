@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use antikythera_cards::{
-    DataDir, author, cache, check, evidence, ingest, legality, llm, report, sets, similar, sources,
-    stats, xmage,
+    DataDir, author, cache, check, evidence, ingest, legality, llm, report, session, sets, similar,
+    sources, stats, xmage,
 };
 use anyhow::{Context as _, Result};
 use clap::{Parser, Subcommand};
@@ -47,6 +47,33 @@ enum Command {
         json: bool,
         /// Only these cards (by name).
         names: Vec<String>,
+    },
+    /// Check a few cards as the gate does, parsing and compiling only
+    /// them and the tokens and emblems: for the authoring loop. `gate`
+    /// stays the check of record.
+    Check {
+        /// Show the rendered and Oracle text of every card that differs.
+        #[arg(long)]
+        diff: bool,
+        /// Print the report as JSON (see `gate --json`).
+        #[arg(long)]
+        json: bool,
+        /// Check every card in the card files.
+        #[arg(long)]
+        all: bool,
+        /// With each failing card, list this many corpus cards of similar
+        /// Oracle text (in the JSON report).
+        #[arg(long, default_value_t = 0)]
+        similar: usize,
+        /// Answer requests from standard input until it closes, one JSON
+        /// object a line (`{"names": [...], "paths": [...], "text": "...",
+        /// "all": false, "similar": 0}`), each with one line of JSON.
+        #[arg(long)]
+        serve: bool,
+        /// Card names, or paths of card files (drafts) ending in `.card`:
+        /// a file's cards are checked from that file whatever else
+        /// defines them.
+        targets: Vec<String>,
     },
     /// Author card files from the snapshot for every card in a format whose
     /// Oracle text the templates cover; each is verified against its Oracle
@@ -1059,6 +1086,38 @@ fn run() -> Result<ExitCode> {
             if json {
                 report.paths = definition_paths(&skipped);
                 println!("{}", report.to_json());
+            } else {
+                report.print(diff);
+            }
+            Ok(exit_code(report.ok()))
+        }
+        Command::Check {
+            diff,
+            json,
+            all,
+            similar,
+            serve,
+            targets,
+        } => {
+            let mut checker = session::Session::new(&data);
+            if serve {
+                checker.serve(std::io::stdin().lock(), std::io::stdout().lock())?;
+                return Ok(ExitCode::SUCCESS);
+            }
+            let (paths, names): (Vec<String>, Vec<String>) = targets.into_iter().partition(|t| {
+                std::path::Path::new(t)
+                    .extension()
+                    .is_some_and(|x| x == "card")
+            });
+            let (report, results) = checker.check(&session::Request {
+                names,
+                paths,
+                text: None,
+                all,
+                similar,
+            })?;
+            if json {
+                println!("{}", report.json_with(&results));
             } else {
                 report.print(diff);
             }

@@ -315,14 +315,49 @@ pub fn with_room<T: Send>(f: impl FnOnce() -> T + Send) -> T {
 /// skips a file that doesn't parse, and a second definition of a name;
 /// otherwise each is an error.
 pub fn load(files: &[&SourceFile], lenient: bool) -> Result<Loaded, LoadError> {
-    with_room(|| load_here(files, lenient))
+    with_room(|| load_here(files, lenient, None))
 }
 
-fn load_here(files: &[&SourceFile], lenient: bool) -> Result<Loaded, LoadError> {
+/// Files already parsed, by path: the text that was parsed and what it
+/// gave. A session keeps one, so that the tokens and emblems every check
+/// needs are parsed once.
+#[derive(Debug, Default)]
+pub struct Parsed(HashMap<String, (Arc<str>, Vec<Card>)>);
+
+/// `load`, taking from `parsed` the files it holds unchanged and adding
+/// the rest.
+pub fn load_with(
+    files: &[&SourceFile],
+    lenient: bool,
+    parsed: &mut Parsed,
+) -> Result<Loaded, LoadError> {
+    with_room(|| load_here(files, lenient, Some(parsed)))
+}
+
+fn load_here(
+    files: &[&SourceFile],
+    lenient: bool,
+    mut parsed: Option<&mut Parsed>,
+) -> Result<Loaded, LoadError> {
     let mut out = Loaded::default();
     for f in files {
-        let cards = match antikythera_dsl::parse(&f.text) {
-            Ok(c) => c,
+        let known = parsed
+            .as_ref()
+            .and_then(|p| p.0.get(&f.path))
+            .filter(|(text, _)| Arc::ptr_eq(text, &f.text))
+            .map(|(_, cards)| cards.clone());
+        let cards = match known.map_or_else(|| antikythera_dsl::parse(&f.text), Ok) {
+            Ok(c) => {
+                if let Some(p) = parsed.as_mut()
+                    && !p
+                        .0
+                        .get(&f.path)
+                        .is_some_and(|(text, _)| Arc::ptr_eq(text, &f.text))
+                {
+                    p.0.insert(f.path.clone(), (Arc::clone(&f.text), c.clone()));
+                }
+                c
+            }
             Err(e) if lenient => {
                 out.skipped.push(SkippedFile {
                     path: f.path.clone(),
