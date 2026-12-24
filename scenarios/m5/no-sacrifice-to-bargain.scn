@@ -1,0 +1,19 @@
+# "Players can't pay life or sacrifice nonland permanents to cast spells or
+# activate abilities." (Yasharn, Implacable Earth): bargain is an
+# additional cost (CR 702.166a), so it can't be paid.
+
+scenario "Yasharn: a spell that needs its bargain discount can't be cast" {
+  battlefield B: "Yasharn, Implacable Earth"
+  battlefield A: 5 "Forest", "Darksteel Relic"
+  hand A: "Hamlet Glutton"
+  turn 1 A: check cannot_cast "Hamlet Glutton"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hamlet Glutton"
+}
+
+scenario "without Yasharn, the discount makes it castable" {
+  battlefield A: 5 "Forest", "Darksteel Relic"
+  hand A: "Hamlet Glutton"
+  turn 1 A: check can_cast "Hamlet Glutton"
+  run_to turn 1 postcombat_main
+}

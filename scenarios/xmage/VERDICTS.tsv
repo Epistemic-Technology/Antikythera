@@ -112,3 +112,4 @@ AlteredEgoTest.copyXCreature	prompt	the two "enters with" effects add the same c
 OathOfKayaTest.test_AttackingTwoPlaneswalkers	rules	the card's ruling: attacking more than one planeswalker triggers it once for each; the test expects one trigger
 AcademyManufactorTest.testTokenLimit	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 SearchShuffleTest.testEvent	rules	Cosi's Trickster triggers when an opponent shuffles; in the test only its controller does
+SetBasePTSourceTest.testSuturedGhoul	engine	A card off the battlefield gets its characteristic-defining power and toughness as if entering

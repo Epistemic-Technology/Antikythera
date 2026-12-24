@@ -1,0 +1,21 @@
+# Each instance of exalted triggers separately (CR 113.2c): "A creature
+# with multiple exalted counters will have that many instances of exalted."
+# (Emissary of Soulfire's ruling).
+
+scenario "Emissary of Soulfire: three exalted counters are three triggers" {
+  battlefield A: "Snare Thopter", 6 "Tundra"
+  hand A: 2 "Emissary of Soulfire"
+  turn 1 A: cast "Emissary of Soulfire"
+  turn 1 A: wait
+  turn 1 A: cast "Emissary of Soulfire"
+  turn 1 A: wait
+  turn 1 A: activate "Emissary of Soulfire" targeting "Snare Thopter"
+  turn 1 A: wait
+  turn 1 A: activate "Emissary of Soulfire" targeting "Snare Thopter"
+  turn 1 A: wait
+  turn 1 A: activate "Emissary of Soulfire" targeting "Snare Thopter"
+  turn 1 A: attack "Snare Thopter"
+  run_to turn 1 postcombat_main
+  assert counters "Snare Thopter" exalted 3
+  assert life B 14
+}

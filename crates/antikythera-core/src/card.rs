@@ -16646,9 +16646,9 @@ pub enum TurnLimit {
     /// "This ability triggers only once each turn." (1), "only twice each
     /// turn" (2): past that many, it doesn't trigger at all this turn.
     Triggers(u8),
-    /// "Do this only once each turn.": the ability triggers every time,
-    /// but its first "you may" is offered only until it is done once this
-    /// turn; declining doesn't count.
+    /// "Do this only once each turn.": the ability triggers, and its first
+    /// "you may" is offered, only until it is done once this turn (CR
+    /// 603.2h); declining doesn't count.
     Do,
     /// "This ability triggers only once.": once for the object, ever (a
     /// new object after a zone change starts fresh, CR 400.7).

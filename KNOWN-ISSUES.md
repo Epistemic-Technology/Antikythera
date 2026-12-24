@@ -342,7 +342,8 @@ touch the most played cards come first.
   would apply to the card on the battlefield applies to it first: under
   Humility a Tarmogoyf in a graveyard or library has lost the ability and
   has its printed power. Inside a layer pass such a card has its printed
-  values.
+  values, so Sutured Ghoul counts Tymaret, Chosen from Death's toughness as 0
+  instead of its owner's devotion to black (its ruling has the ability apply).
 - **Vanish into Memory on a melded permanent discards for one card's
   toughness.** Both cards return (CR 712.21c), and "its toughness" then names
   two creatures; the rules don't say which. The engine uses one card's (3,

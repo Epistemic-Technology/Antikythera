@@ -27,7 +27,6 @@ scenario "ThePrincessTakesFlightTest.test_SimplePlay" {
 }
 
 scenario "ThePrincessTakesFlightTest.testFlicker" {
-  skip "unadjudicated: copies of 'Memnite' in A's Exile is 0, expected 1"
   # from cards/single/woe/ThePrincessTakesFlightTest.java
   battlefield A: 5 "Plains"
   hand A: "The Princess Takes Flight"

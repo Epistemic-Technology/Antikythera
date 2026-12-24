@@ -73,7 +73,7 @@ scenario "SetBasePTSourceTest.testSvogthos" {
 }
 
 scenario "SetBasePTSourceTest.testSuturedGhoul" {
-  skip "unadjudicated: power/toughness of 'Sutured Ghoul' is [(8, 5)], expected 8/9"
+  skip "known issue: A card off the battlefield gets its characteristic-defining power and toughness as if entering (ran: power/toughness of 'Sutured Ghoul' is [(8, 5)], expected 8/9)"
   # from cards/continuous/SetBasePTSourceTest.java
   battlefield A: "Walking Corpse"
   graveyard A: "Tymaret, Chosen from Death"

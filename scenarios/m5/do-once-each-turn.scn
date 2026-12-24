@@ -1,0 +1,28 @@
+# "Do this only once each turn.": the ability triggers only if its
+# controller hasn't done it this turn (CR 603.2h).
+
+scenario "Nykthos Paragon: once done, it doesn't trigger again that turn" {
+  battlefield A: "Nykthos Paragon", 4 "Plains"
+  hand A: 2 "Whitesun's Passage"
+  turn 1 A: cast "Whitesun's Passage"
+  answer A: yes
+  turn 1 A: wait
+  turn 1 A: cast "Whitesun's Passage"
+  turn 1 A: wait one
+  turn 1 A: check stack count 0
+  run_to turn 1 postcombat_main
+  assert pt "Nykthos Paragon" 9 11
+}
+
+scenario "Nykthos Paragon: declined, it triggers again" {
+  battlefield A: "Nykthos Paragon", 4 "Plains"
+  hand A: 2 "Whitesun's Passage"
+  turn 1 A: cast "Whitesun's Passage"
+  answer A: no
+  turn 1 A: wait
+  turn 1 A: cast "Whitesun's Passage"
+  answer A: yes
+  run_to turn 1 postcombat_main
+  assert life A 30
+  assert pt "Nykthos Paragon" 9 11
+}

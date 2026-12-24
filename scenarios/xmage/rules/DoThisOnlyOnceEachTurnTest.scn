@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "DoThisOnlyOnceEachTurnTest.testAbilityCantTriggerSameTurn" {
-  skip "unadjudicated: objects on the stack is 1, expected 0"
   # from cards/rules/DoThisOnlyOnceEachTurnTest.java
   battlefield A: 4 "Plains"
   battlefield A: "Nykthos Paragon"

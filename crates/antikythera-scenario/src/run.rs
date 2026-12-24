@@ -2453,17 +2453,10 @@ impl Runner {
                     .count();
                 // `A: wait one` and `B: wait one` written together are one
                 // wait (XMage's `waitStackResolved`): the second counts
-                // from where the first began.
-                let paired = i
-                    .checked_sub(1)
-                    .filter(|j| {
-                        let (p, q) = (&self.actions[*j], &self.actions[i]);
-                        matches!(p.action, Action::WaitOne)
-                            && p.turn == q.turn
-                            && p.step == q.step
-                            && p.player != q.player
-                    })
-                    .and_then(|j| self.wait_from.get(&j).copied());
+                // from where the first began. The next pair is a new wait.
+                let paired = (self.wait_ones_before(i) % 2 == 1)
+                    .then(|| self.wait_from.get(&(i - 1)).copied())
+                    .flatten();
                 let began = *self.wait_from.entry(i).or_insert(paired.unwrap_or(now));
                 if stack == 0 || now > began {
                     self.fired[i] = true;
@@ -3470,6 +3463,21 @@ impl Runner {
             .map(|(a, _)| a.line)
             .next_back()
             .unwrap_or(0)
+    }
+
+    /// How many `wait one` lines at the same point, the players taking
+    /// turns, come directly before action `i`.
+    fn wait_ones_before(&self, i: usize) -> usize {
+        (1..=i)
+            .rev()
+            .take_while(|k| {
+                let (p, q) = (&self.actions[k - 1], &self.actions[*k]);
+                matches!(p.action, Action::WaitOne)
+                    && p.turn == q.turn
+                    && p.step == q.step
+                    && p.player != q.player
+            })
+            .count()
     }
 
     /// Lenient combat: `XMage`'s tests name an attacker again for the turn's
