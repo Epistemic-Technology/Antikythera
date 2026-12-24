@@ -7,6 +7,7 @@
 
 pub mod author;
 pub mod cache;
+pub mod check;
 pub mod evidence;
 pub mod gate;
 pub mod http;

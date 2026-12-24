@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use antikythera_cards::{
-    DataDir, author, cache, evidence, gate, ingest, legality, llm, report, sets, similar, sources,
+    DataDir, author, cache, check, evidence, ingest, legality, llm, report, sets, similar, sources,
     stats, xmage,
 };
 use anyhow::{Context as _, Result};
@@ -41,6 +41,10 @@ enum Command {
         /// Show the rendered and Oracle text of every card that differs.
         #[arg(long)]
         diff: bool,
+        /// Print the report as JSON: `ok`, `counts`, and a result with a
+        /// stable `kind` for each requested card and each failure.
+        #[arg(long)]
+        json: bool,
         /// Only these cards (by name).
         names: Vec<String>,
     },
@@ -521,6 +525,29 @@ fn model_author(data: &DataDir, args: &ModelAuthorArgs) -> Result<ExitCode> {
         "{accepted} accepted, {unsupported} unsupported, {rejected} rejected, {errors} errors; tokens: {input} in ({cached} from cache), {output} out"
     );
     Ok(ExitCode::SUCCESS)
+}
+
+fn exit_code(ok: bool) -> ExitCode {
+    if ok {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+/// The file each definition the gate read came from: the first to declare
+/// it, passing over the files the reader skipped.
+fn definition_paths(
+    skipped: &[antikythera_dsl::SkippedFile],
+) -> std::collections::HashMap<String, String> {
+    let mut all = sources::Sources::read();
+    if !skipped.is_empty() {
+        all.files.retain(|f| {
+            !(skipped.iter().any(|s| f.path.ends_with(&s.path))
+                && antikythera_dsl::parse(&f.text).is_err())
+        });
+    }
+    all.paths(&[])
 }
 
 /// The names `model-author` was given, on the command line and in its
@@ -1026,89 +1053,16 @@ fn run() -> Result<ExitCode> {
             }
             Ok(ExitCode::SUCCESS)
         }
-        Command::Gate { diff, names } => {
+        Command::Gate { diff, json, names } => {
             let (cards, skipped) = antikythera_dsl::builtin_cards_and_skipped()?;
-            let unchecked = gate::unchecked(&names, &cards, &skipped);
-            // A card that parses but doesn't compile (an unknown token, a
-            // form the compiler refuses) breaks every game and scenario, or
-            // is skipped when the cards are read at run time: each one
-            // fails the gate whatever it renders.
-            let compile_errors = antikythera_dsl::compile::compile_errors(&cards);
-            let errors: std::collections::HashMap<&str, &str> = compile_errors
-                .iter()
-                .map(|e| (e.card.as_str(), e.message.as_str()))
-                .collect();
-            // An error naming no card in the corpus (a token a card names
-            // but nobody defines).
-            let mut stray = 0usize;
-            for e in &compile_errors {
-                if !cards.iter().any(|c| c.name == e.card) {
-                    println!("ERROR    {}: {}", e.card, e.message);
-                    stray += 1;
-                }
-            }
-            let cards: Vec<_> = if names.is_empty() {
-                cards
+            let mut report = check::report(&data, cards, &skipped, &names)?;
+            if json {
+                report.paths = definition_paths(&skipped);
+                println!("{}", report.to_json());
             } else {
-                // Tokens and emblems stay: cards that create them render
-                // their descriptions from them.
-                cards
-                    .into_iter()
-                    .filter(|c| {
-                        c.kind != antikythera_dsl::ast::Kind::Card
-                            || names.iter().any(|n| n == &c.name)
-                    })
-                    .collect()
-            };
-            let rows = gate::run(&data, &cards, &errors)?;
-            let mut counts = std::collections::BTreeMap::new();
-            for r in &rows {
-                let key = match &r.status {
-                    gate::Status::Match => "match",
-                    gate::Status::Allowed(_) => "allowed",
-                    gate::Status::Mismatch => "MISMATCH",
-                    gate::Status::Skipped => "skipped",
-                    gate::Status::NotInSnapshot => "NOT IN SNAPSHOT",
-                    gate::Status::HeaderMismatch(_) => "HEADER",
-                    gate::Status::CompileError(_) => "COMPILE ERROR",
-                };
-                *counts.entry(key).or_insert(0usize) += 1;
-                match &r.status {
-                    gate::Status::Match | gate::Status::Skipped => {}
-                    gate::Status::Allowed(reason) => println!("allowed  {}: {reason}", r.name),
-                    gate::Status::NotInSnapshot => println!("missing  {}", r.name),
-                    gate::Status::HeaderMismatch(d) => println!("header   {}: {d}", r.name),
-                    gate::Status::CompileError(e) => println!("ERROR    {}: {e}", r.name),
-                    gate::Status::Mismatch => {
-                        println!("MISMATCH {}", r.name);
-                        if diff {
-                            println!("  rendered:\n    {}", r.rendered.replace('\n', "\n    "));
-                            println!(
-                                "  oracle:\n    {}",
-                                r.oracle.as_deref().unwrap_or("").replace('\n', "\n    ")
-                            );
-                        }
-                    }
-                }
+                report.print(diff);
             }
-            println!();
-            for (k, n) in &counts {
-                println!("{k:<16}{n:>6}");
-            }
-            for u in &unchecked {
-                println!("UNCHECKED {u}");
-            }
-            let bad = unchecked.len()
-                + counts.get("MISMATCH").copied().unwrap_or(0)
-                + counts.get("HEADER").copied().unwrap_or(0)
-                + counts.get("COMPILE ERROR").copied().unwrap_or(0)
-                + stray
-                + counts.get("NOT IN SNAPSHOT").copied().unwrap_or(0);
-            Ok(if bad == 0 {
-                ExitCode::SUCCESS
-            } else {
-                ExitCode::FAILURE
-            })
+            Ok(exit_code(report.ok()))
         }
         Command::Legality { check } => {
             let lock = ingest::verify(&data)?;

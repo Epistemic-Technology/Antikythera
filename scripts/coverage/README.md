@@ -262,6 +262,26 @@ built from, so one built from other inputs is never read:
 `--no-cache` (any command), or `AKY_CARDS_NO_CACHE=1`, reads everything
 as before; the outputs are the same either way.
 
+## Results for a program (`--json`)
+
+`aky-cards gate --json` prints the report as one JSON object: `ok` (the
+exit status), `counts` by kind, and `results`: one entry for each
+requested card, then one for every other card that isn't a match, then
+the compile errors naming nothing that was read. An entry has `name`,
+`kind`, `ok`, `source` (the file that was checked) and, by kind,
+`message`, `line` (of a parse error), `rendered`, `oracle` and
+`first_difference` (the first line at which the two texts part). The
+kinds are fixed words:
+
+- `match`, `allowed` (differs, and the card says why);
+- `mismatch`, `header_mismatch`, `compile_error`, `not_in_snapshot`;
+- `parse_error`: the file declaring the card doesn't parse. This is the
+  card's result, not the verdict on an older definition of the same
+  name;
+- `absent`: no file defines the card;
+- `not_checked`: a token, an emblem, or a card with no `oracle_id`;
+- `unresolved_definition`: a compile error naming nothing that was read.
+
 ## Updating the availability figures
 
 After a wave is merged, run `aky-cards report --readme`: it runs every
