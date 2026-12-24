@@ -118,6 +118,8 @@ An Aura spell with an illegal target doesn't resolve, unless it was cast with be
 | [`effects/mana.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/mana.rs) | Adding mana, and limits on spending it |
 | [`effects/stack.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/stack.rs) | Countering, changing targets, what a spell on the stack is given |
 | [`effects/copy.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/copy.rs) | Copying spells, casting copies, becoming a copy |
+| [`effects/play.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/play.rs) | Permission to cast or play cards, bans, cost changes, casting while resolving |
+| [`effects/turns.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/turns.rs) | Extra and skipped turns, phases and steps; rule changes; replacement effects |
 
 The other families are still handled in the match itself; they are being moved out one at a time.
 
