@@ -1,0 +1,11 @@
+card "Gylwain, Casting Director" {
+  oracle_id e7dfe47f-41fc-4071-9ad3-96cd8d9be52e
+  cost {1}{G}{W}
+  type Legendary Creature — Human Bard
+  pt 2/3
+  triggered whenever this or nontoken creature you control enters: choose one {
+    mode: create 1 "Royal Role" attached to that creature
+    mode: create 1 "Sorcerer Role" attached to that creature
+    mode: create 1 "Monster Role" attached to that creature
+  }
+}

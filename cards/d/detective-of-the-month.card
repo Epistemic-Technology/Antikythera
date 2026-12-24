@@ -1,0 +1,9 @@
+card "Detective of the Month" {
+  oracle_id 10d1d6ca-95f8-48da-8798-37c8aadb1f1f
+  cost {2}{U}
+  type Creature — Human Detective
+  pt 2/3
+  ascend
+  static as long as city's blessing, Detective you control: has can't be blocked
+  triggered whenever you draw your second card each turn: create 1 "2/2 white and blue Detective creature"
+}

@@ -1,0 +1,8 @@
+card "Venom, Deadly Devourer" {
+  oracle_id f064fc04-28fb-423f-a4f3-bb567c71168f
+  cost {2}{B}{G}
+  type Legendary Creature — Symbiote Villain
+  pt 4/4
+  keywords vigilance, menace
+  activated {3}: exile target creature card from a graveyard; when you do, put count where toughness of the exiled card +1/+1 counters on target Symbiote
+}

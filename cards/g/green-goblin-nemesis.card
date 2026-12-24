@@ -1,0 +1,9 @@
+card "Green Goblin, Nemesis" {
+  oracle_id d1f1e48f-f1f4-497f-9112-79159d2f443b
+  cost {2}{B}{R}
+  type Legendary Creature — Goblin Human Villain
+  pt 3/3
+  keywords flying
+  triggered whenever you discard a nonland card: put 1 +1/+1 counter on target Goblin you control
+  triggered whenever you discard a land card: create 1 tapped "Treasure"
+}

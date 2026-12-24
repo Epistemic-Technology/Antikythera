@@ -1,0 +1,7 @@
+scenario "radstag copies itself when it evolves" {
+  battlefield A: "Watchful Radstag", 5 "Mountain"
+  hand A: "Hill Giant"
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Watchful Radstag"
+}

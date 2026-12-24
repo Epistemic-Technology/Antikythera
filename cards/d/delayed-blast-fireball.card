@@ -1,0 +1,7 @@
+card "Delayed Blast Fireball" {
+  oracle_id 99915b5a-5092-4900-8824-6de2aab1b2c1
+  cost {1}{R}{R}
+  type Instant
+  spell: deal 2 damage to each opponent and each creature they control; if cast from exile, it deals 5 damage to each opponent and each creature they control instead
+  foretell {4}{R}{R}
+}

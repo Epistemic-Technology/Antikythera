@@ -1,0 +1,17 @@
+scenario "unblockable attacking the player with the most life" {
+  battlefield A: "Undercover Butler"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Undercover Butler"
+  illegal turn 1 B: block "Undercover Butler" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+scenario "blockable attacking a player with less life" {
+  life B 10
+  battlefield A: "Undercover Butler"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Undercover Butler"
+  turn 1 B: block "Undercover Butler" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 10
+}

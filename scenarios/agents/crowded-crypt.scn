@@ -1,0 +1,12 @@
+scenario "Crowded Crypt counts creature deaths and makes Zombies" {
+  battlefield A: "Crowded Crypt", "Grizzly Bears", "Savannah Lions", 6 "Swamp", 2 "Mountain"
+  hand A: "Shock", "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting "Savannah Lions"
+  turn 1 postcombat_main A: activate "Crowded Crypt"
+  run_to turn 1 end
+  assert graveyard A contains "Crowded Crypt"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains 2 "Zombie"
+}

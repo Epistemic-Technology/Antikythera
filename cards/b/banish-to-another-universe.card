@@ -1,0 +1,7 @@
+card "Banish to Another Universe" {
+  oracle_id ae6ef097-bd52-4bf8-81a8-2e6c643fc805
+  cost {4}{W}
+  type Enchantment
+  affinity for historic permanent
+  triggered when this enters: exile target nonland permanent an opponent controls until this leaves
+}

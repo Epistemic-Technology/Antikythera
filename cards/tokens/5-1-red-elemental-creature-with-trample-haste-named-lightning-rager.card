@@ -1,0 +1,8 @@
+token "5/1 red Elemental creature with trample, haste, and \"At the beginning of the end step, sacrifice this token.\" named Lightning Rager" {
+  name "Lightning Rager"
+  type Creature — Elemental
+  pt 5/1
+  color red
+  keywords trample, haste
+  triggered at beginning of the end step: sacrifice this
+}

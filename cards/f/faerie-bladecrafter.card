@@ -1,0 +1,9 @@
+card "Faerie Bladecrafter" {
+  oracle_id 164b064e-de50-468a-b874-b054897a5be9
+  cost {2}{B}
+  type Creature — Faerie Rogue
+  pt 2/2
+  keywords flying
+  triggered whenever one or more Faerie you control deal combat damage to a player: put 1 +1/+1 counter on this
+  triggered when this dies: each opponent loses count where power life and you gain count where power life
+}

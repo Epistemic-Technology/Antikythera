@@ -1,0 +1,9 @@
+card "Necron Monolith" {
+  oracle_id 20932bca-52be-4288-9c7d-4154650c5ec9
+  cost {7}
+  type Artifact — Vehicle
+  pt 7/7
+  keywords flying, indestructible
+  label "Eternity Gate" triggered whenever this attacks: mill 3 cards; create count foreach creature card milled this way "2/2 black Necron Warrior artifact creature"
+  crew 4
+}

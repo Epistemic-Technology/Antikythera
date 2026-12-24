@@ -1,0 +1,10 @@
+scenario "Faerie Bladecrafter grows on combat damage and drains on death" {
+  battlefield A: "Faerie Bladecrafter", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: attack "Faerie Bladecrafter"
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Faerie Bladecrafter"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Faerie Bladecrafter"
+  assert life B 15
+  assert life A 23
+}

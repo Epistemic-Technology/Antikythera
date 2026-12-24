@@ -1,0 +1,9 @@
+scenario "two copies that fight" {
+  battlefield A: "Hill Giant", 6 "Forest", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  hand A: "Aggressive Biomancy"
+  turn 1 precombat_main A: cast "Aggressive Biomancy" x 2 targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield A contains 3 "Hill Giant"
+}

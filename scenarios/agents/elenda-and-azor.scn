@@ -1,0 +1,12 @@
+scenario "attack draws x and end step makes knights" {
+  battlefield A: "Elenda and Azor", "Plains", "Island", "Swamp", "Plains", "Plains"
+  library A: "Plains", "Plains", "Plains", "Plains"
+  turn 1 A: attack "Elenda and Azor"
+  turn 1 declare_attackers A: accept "Elenda and Azor"
+  answer A: x 2
+  turn 1 end A: accept "Elenda and Azor"
+  run_to turn 2 upkeep
+  assert hand A count 2
+  assert battlefield A contains 2 "Vampire Knight"
+  assert life A 16
+}

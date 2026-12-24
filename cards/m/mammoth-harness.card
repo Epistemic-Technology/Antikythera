@@ -1,0 +1,8 @@
+card "Mammoth Harness" {
+  oracle_id f2e106c6-7666-42cd-9a02-e51327fb80e8
+  cost {3}{G}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: loses flying
+  triggered whenever enchanted creature blocks or becomes blocked by a creature: that creature gains first strike until end of turn
+}

@@ -1,0 +1,7 @@
+card "Stern Judge" {
+  oracle_id b4fbf91c-8eed-49d5-91fa-9ae1c03966b7
+  cost {2}{W}
+  type Creature — Human Cleric
+  pt 2/2
+  activated {T}: each player loses count each Swamp they control life
+}

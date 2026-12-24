@@ -1,0 +1,6 @@
+card "Urza's Workshop" {
+  oracle_id 71099427-e110-488f-ab29-7867241fc7f0
+  type Land — Urza's
+  mana {C}
+  label "Metalcraft" activated {T}, if metalcraft: add {C} count each Urza's land you control
+}

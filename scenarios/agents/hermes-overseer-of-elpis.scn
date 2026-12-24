@@ -1,0 +1,13 @@
+scenario "noncreature spell makes a Bird; attacking with it scries" {
+  battlefield A: "Hermes, Overseer of Elpis", "Mountain"
+  hand A: "Shock"
+  library A: "Forest", "Island", "Swamp", "Plains"
+  start turn 3 A
+  turn 3 A: cast "Shock" targeting player B
+  turn 3 A: wait
+  turn 3 A: check battlefield A contains "Bird"
+  turn 5 A: attack "Bird"
+  turn 5 declare_attackers A: scry "Plains"
+  run_to turn 5 postcombat_main
+  assert life B 17
+}

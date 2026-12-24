@@ -1,0 +1,8 @@
+card "Shielded by Faith" {
+  oracle_id 79085dea-8daa-41c0-a975-61e3e6da2e26
+  cost {1}{W}{W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has indestructible
+  triggered whenever creature enters: you may attach this to that creature
+}

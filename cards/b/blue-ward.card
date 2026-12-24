@@ -1,0 +1,8 @@
+card "Blue Ward" {
+  oracle_id fc0bf1d0-46a2-4305-ab2e-466d79d60ab2
+  cost {W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has protection from blue
+  protection doesn't remove this
+}

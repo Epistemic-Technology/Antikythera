@@ -1,0 +1,15 @@
+scenario "divinity counter gives indestructible" {
+  battlefield A: "Grizzly Bears", 2 "Plains", 3 "Swamp"
+  hand A: "Kindred Boon", "Murder"
+  battlefield A: 4 "Plains"
+  turn 1 A: cast "Kindred Boon"
+  turn 1 A: choose Bear
+  battlefield A: 6 "Swamp"
+  turn 1 postcombat_main A: activate "Kindred Boon" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" divinity 1
+  assert battlefield A contains "Grizzly Bears"
+  assert has "Grizzly Bears" indestructible
+}
