@@ -1,6 +1,6 @@
 # Engineering roadmap
 
-Track progress here. The [repository review, §10](repository-review-2026-12-23.md#10-recommended-engineering-roadmap) explains the priorities and effort estimates. The [1.0 and 1.1 requirements](v1-requirements.md) define release scope.
+Track progress here. The [repository review, §10](history/repository-review-2026-12-23.md#10-recommended-engineering-roadmap) explains the priorities and effort estimates. The [1.0 and 1.1 requirements](v1-requirements.md) define release scope.
 
 All phases come before further work toward 1.0 (decided 2026-12-23). Check off each item once verified, linking the change or results where useful.
 
@@ -26,7 +26,7 @@ Every later phase relies on CI to catch regressions. The `ci` workflow last pass
 - [x] Generate a coverage report distinguishing implemented cards from cards exercised by scenarios (`aky-cards report`).
 - [x] Generate the changing statistics in `README.md` from the coverage report (`aky-cards report --readme`; the games-per-second figure is still by hand).
 - [x] Automatically verify flag and enum-table invariants (`crates/antikythera-core/tests/tables.rs`). Nested-effect traversal is in Phase 3.
-- [x] Add a fixed complex-board benchmark suite and record baseline results (`scripts/bench-suite.sh`, [baseline](benchmarks/2026-12-23-baseline.md)).
+- [x] Add a fixed complex-board benchmark suite and record baseline results (`scripts/bench-suite.sh`, [baseline](history/benchmarks/2026-12-23-baseline.md)).
 - [x] Avoid retaining simulation records when the caller does not need them.
 
 ### Trace and extract one counter effect
