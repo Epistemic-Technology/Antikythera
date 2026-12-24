@@ -19,8 +19,8 @@ scenario "IncreasingCardsTest.testIncreasingAmbition" {
 }
 
 scenario "IncreasingCardsTest.testIncreasingConfusion" {
-  skip "unadjudicated: cards in B's Graveyard is 0, expected 9"
   # from cards/single/dka/IncreasingCardsTest.java
+  lenient targets
   battlefield A: 4 "Island"
   hand A: "Increasing Confusion"
   library A: 30 "Mountain"

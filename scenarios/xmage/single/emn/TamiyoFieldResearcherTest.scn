@@ -99,7 +99,7 @@ scenario "TamiyoFieldResearcherTest.testFieldResearcherFirstEffectAttackAndBlock
 }
 
 scenario "TamiyoFieldResearcherTest.testFieldResearcherFirstEffectOnlyPersistsUntilYourNextTurn" {
-  skip "unadjudicated: scripted attack for A at turn 3 declare_attackers was never offered a decision there (now at turn 3 end_combat)"
+  skip "unadjudicated: copies of 'Tamiyo, Field Researcher' in A's Graveyard is 0, expected 1"
   # from cards/single/emn/TamiyoFieldResearcherTest.java
   lenient combat
   hand A: "Tamiyo, Field Researcher"

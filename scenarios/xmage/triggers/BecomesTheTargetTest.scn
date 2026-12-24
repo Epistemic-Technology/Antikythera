@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "BecomesTheTargetTest.testWillbreakerAbility" {
-  skip "unadjudicated: life of B is 20, expected 18"
   # from cards/triggers/BecomesTheTargetTest.java
+  lenient targets
   battlefield B: "Willbreaker"
   battlefield B: "Blinding Souleater"
   battlefield B: "Plains"

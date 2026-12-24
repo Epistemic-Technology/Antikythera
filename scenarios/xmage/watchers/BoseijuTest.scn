@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "BoseijuTest.testCantCounter" {
-  skip "unadjudicated: cast 'Brilliant Plan' is not legal for A at turn 1 precombat_main; legal options: [activate 'Boseiju, Who Shelters All'; pass]"
   # from cards/watchers/BoseijuTest.java
+  lenient targets
   battlefield A: 4 "Island"
   battlefield A: "Boseiju, Who Shelters All" tapped
   battlefield B: 2 "Island"

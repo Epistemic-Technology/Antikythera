@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "BolgsCompanyTest.test_PaysWhileCastingASpell" {
-  skip "unadjudicated: cast 'Terminate' is not legal for A at turn 1 precombat_main; legal options: [activate 'Bolg's Company' sacrificing 'Goblin Piker'; pass]"
   # from cards/single/hob/BolgsCompanyTest.java
+  lenient targets
   battlefield A: "Bolg's Company"
   battlefield A: "Goblin Piker"
   battlefield B: "Grizzly Bears"

@@ -28,7 +28,6 @@ scenario "GravecrawlerTest.testShouldNotBeCastable" {
 }
 
 scenario "GravecrawlerTest.testCopiedCantBlockAbilityWorks" {
-  skip "unadjudicated: scripted block for A at turn 4 declare_blockers was never offered a decision there (now at turn 4 combat_damage)"
   # from cards/single/dka/GravecrawlerTest.java
   lenient combat
   battlefield A: 3 "Island"

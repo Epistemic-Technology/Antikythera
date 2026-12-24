@@ -41,7 +41,6 @@ scenario "MishraDominationTest.test_Threaten_Boosted" {
 }
 
 scenario "MishraDominationTest.test_CantBlock" {
-  skip "unadjudicated: scripted block for B at turn 1 declare_blockers was never offered a decision there (now at turn 1 combat_damage)"
   # from cards/single/bro/MishraDominationTest.java
   lenient combat
   battlefield A: "Memnite"

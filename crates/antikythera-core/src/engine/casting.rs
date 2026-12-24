@@ -1996,6 +1996,11 @@ impl GameState {
                 let mut seen: Vec<&crate::mana::ManaCost> = Vec::new();
                 for id in &self.player(you).graveyard {
                     let o = &self.objects[*id];
+                    // "A card with no mana cost is never counted" (its
+                    // ruling; CR 202.1b), one of {0} is.
+                    if self.pool.get(o.def).no_mana_cost {
+                        continue;
+                    }
                     let c = self.zone_characteristics(*id, o);
                     if f.is_none_or(|f| {
                         f.matches(*id, o.owner, &c, None, Some(you)) && self.status_ok(f, *id)

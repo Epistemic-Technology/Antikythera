@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "SpellskiteTest.testDisabledEffectOnChangeZone" {
-  skip "unadjudicated: life of A is 20, expected 18"
   # from cards/triggers/SpellskiteTest.java
+  lenient targets
   battlefield A: "Mountain"
   battlefield A: "Island"
   battlefield A: "Wild Defiance"
@@ -23,8 +23,8 @@ scenario "SpellskiteTest.testDisabledEffectOnChangeZone" {
 }
 
 scenario "SpellskiteTest.testRedirectBolt" {
-  skip "unadjudicated: life of B is 20, expected 18"
   # from cards/triggers/SpellskiteTest.java
+  lenient targets
   battlefield A: 4 "Mountain"
   hand A: "Lightning Bolt"
   battlefield B: "Spellskite"

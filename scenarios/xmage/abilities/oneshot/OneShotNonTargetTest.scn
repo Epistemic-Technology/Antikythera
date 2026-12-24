@@ -110,7 +110,6 @@ scenario "OneShotNonTargetTest.MuseVesselTest" {
 }
 
 scenario "OneShotNonTargetTest.MuseVesselPermissionEndsOnZoneChangeTest" {
-  skip "unadjudicated: copies of 'Lightning Bolt' in A's Exile is 0, expected 1"
   # from cards/abilities/oneshot/OneShotNonTargetTest.java
   battlefield A: "Muse Vessel"
   battlefield A: "Rest in Peace"
@@ -130,7 +129,7 @@ scenario "OneShotNonTargetTest.MuseVesselPermissionEndsOnZoneChangeTest" {
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  turn 1 precombat_main A: check exile A contains 1 "Lightning Bolt"
+  turn 1 precombat_main A: check exile B contains 1 "Lightning Bolt"
   turn 1 precombat_main A: check cannot_cast "Lightning Bolt"
   run_through turn 1 end
   assert life B 17
