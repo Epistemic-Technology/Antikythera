@@ -1,0 +1,97 @@
+# Converted from XMage's cards/single/mh3/EmrakulTheWorldAnewTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EmrakulTheWorldAnewTest.test_Madness_And_Triggers" {
+  # from cards/single/mh3/EmrakulTheWorldAnewTest.java
+  hand A: "Emrakul, the World Anew"
+  hand A: "One with Nothing"
+  battlefield A: "Swamp"
+  battlefield A: 6 "Wastes"
+  hand B: "Diabolic Edict"
+  battlefield B: 2 "Swamp"
+  battlefield B: 2 "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "One with Nothing" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: yes
+  target A: player B
+  turn 1 precombat_main A: check battlefield A contains 2 "Memnite"
+  turn 1 postcombat_main B: cast "Diabolic Edict" any_cost targeting player A
+  answer A: "Emrakul, the World Anew"
+  run_through turn 1 end
+  assert graveyard A count 2
+  assert graveyard B contains 2 "Memnite"
+}
+
+scenario "EmrakulTheWorldAnewTest.test_Protection_Spells" {
+  skip "unadjudicated: cast 'Murder' is legal for A; legal options: [cast 'Murder'; cast 'Pyroclasm'; pass]"
+  # from cards/single/mh3/EmrakulTheWorldAnewTest.java
+  battlefield B: "Emrakul, the World Anew"
+  battlefield A: 3 "Swamp"
+  battlefield A: "Mountain"
+  battlefield A: "Plains"
+  hand A: "Murder"
+  hand A: "Pyroclasm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Murder"
+  turn 1 precombat_main A: check can_cast "Pyroclasm"
+  turn 1 precombat_main A: cast "Pyroclasm" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert damage any B "Emrakul, the World Anew" 0
+}
+
+scenario "EmrakulTheWorldAnewTest.test_Protection_CastThisTurn" {
+  skip "unadjudicated: activate 'Chandra, Torch of Defiance' is legal for A; legal options: [activate 'Chandra, Torch of Defiance'; activate 'Chandra, Torch of Defiance'; pass]"
+  # from cards/single/mh3/EmrakulTheWorldAnewTest.java
+  battlefield B: "Emrakul, the World Anew"
+  battlefield A: 4 "Mountain"
+  hand A: "Chandra, Torch of Defiance"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Chandra, Torch of Defiance" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_activate "Chandra, Torch of Defiance"
+  turn 3 precombat_main A: check can_activate "Chandra, Torch of Defiance"
+  turn 3 precombat_main A: activate "Chandra, Torch of Defiance" ability 3 targeting any "Emrakul, the World Anew"
+  run_through turn 3 begin_combat
+  assert damage any B "Emrakul, the World Anew" 4
+}
+
+scenario "EmrakulTheWorldAnewTest.test_NoProtection_IfNotCast" {
+  # from cards/single/mh3/EmrakulTheWorldAnewTest.java
+  battlefield B: "Emrakul, the World Anew"
+  battlefield A: 5 "Badlands"
+  hand A: "Flametongue Kavu"
+  hand A: "Reanimate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Flametongue Kavu" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Flametongue Kavu"
+  turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Flametongue Kavu"
+  target A: "Emrakul, the World Anew"
+  run_through turn 1 begin_combat
+  assert damage any B "Emrakul, the World Anew" 4
+}
+
+scenario "EmrakulTheWorldAnewTest.test_CanBeBlockedByTokens" {
+  # from cards/single/mh3/EmrakulTheWorldAnewTest.java
+  lenient combat
+  battlefield B: "Emrakul, the World Anew"
+  battlefield A: 3 "Plains"
+  hand A: "Midnight Haunting"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: cast "Midnight Haunting" any_cost targeting auto
+  turn 2 B: attack "Emrakul, the World Anew" at player A
+  turn 2 A: block "Emrakul, the World Anew" with "Spirit"
+  run_through turn 2 end_combat
+  assert damage any B "Emrakul, the World Anew" 1
+  assert life A 20
+}

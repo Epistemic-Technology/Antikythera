@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MetallicMiminTest.testMetallicMimic" {
-  skip "known issue: an as-enters choice isn't seen by other replacements of the same entry (Metallic Mimic) (ran: power/toughness of 'Metallic Mimic' is [(2, 1), (2, 1)], expected 3/2)"
   # from cards/continuous/MetallicMiminTest.java
   battlefield A: 4 "Forest"
   hand A: 2 "Metallic Mimic"
@@ -20,7 +19,6 @@ scenario "MetallicMiminTest.testMetallicMimic" {
 }
 
 scenario "MetallicMiminTest.testMetallicMimicBramblewoodParagon" {
-  skip "known issue: an as-enters choice isn't seen by other replacements of the same entry (Metallic Mimic) (ran: power/toughness of 'Metallic Mimic' is [(2, 1)], expected 3/2)"
   # from cards/continuous/MetallicMiminTest.java
   battlefield A: 2 "Forest"
   hand A: 2 "Metallic Mimic"

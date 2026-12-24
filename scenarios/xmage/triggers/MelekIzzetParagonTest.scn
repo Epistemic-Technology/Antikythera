@@ -1,0 +1,17 @@
+# Converted from XMage's cards/triggers/MelekIzzetParagonTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MelekIzzetParagonTest.testCopyZenith" {
+  # from cards/triggers/MelekIzzetParagonTest.java
+  battlefield A: 5 "Mountain"
+  battlefield A: "Melek, Izzet Paragon"
+  library A: "Red Sun's Zenith", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Red Sun's Zenith" any_cost targeting player B
+  answer A: x 4
+  run_through turn 1 begin_combat
+  assert graveyard A lacks "Red Sun's Zenith"
+  assert life A 20
+  assert life B 12
+}

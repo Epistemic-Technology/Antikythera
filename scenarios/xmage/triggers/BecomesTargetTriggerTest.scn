@@ -98,6 +98,27 @@ scenario "BecomesTargetTriggerTest.testGlyphKeeperCountersFirstAbilityButNotSeco
   assert counters any "Glyph Keeper" -1/-1 0
 }
 
+scenario "BecomesTargetTriggerTest.testDiffusionSliver" {
+  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: "Diffusion Sliver"
+  battlefield A: "Metallic Sliver"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  battlefield B: "Cunning Sparkmage"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Metallic Sliver"
+  answer B: no
+  turn 1 postcombat_main B: activate "Cunning Sparkmage" targeting any "Diffusion Sliver"
+  answer B: no
+  run_through turn 1 end
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert tapped all "Cunning Sparkmage"
+  assert battlefield A contains 1 "Diffusion Sliver"
+  assert battlefield A contains 1 "Metallic Sliver"
+}
+
 scenario "BecomesTargetTriggerTest.testThunderbreakRegent" {
   # from cards/triggers/BecomesTargetTriggerTest.java
   battlefield B: "Mountain"

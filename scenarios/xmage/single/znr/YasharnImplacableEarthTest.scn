@@ -1,0 +1,103 @@
+# Converted from XMage's cards/single/znr/YasharnImplacableEarthTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "YasharnImplacableEarthTest.cantPayLifeToCast" {
+  # from cards/single/znr/YasharnImplacableEarthTest.java
+  hand A: "Final Payment"
+  hand A: "K'rrik, Son of Yawgmoth"
+  battlefield A: "Yasharn, Implacable Earth"
+  battlefield A: 2 "Swamp"
+  battlefield A: 5 "Plains"
+  battlefield A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Final Payment"
+  turn 1 precombat_main A: check cannot_cast "K'rrik, Son of Yawgmoth"
+  run_through turn 1 precombat_main
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert life A 20
+}
+
+scenario "YasharnImplacableEarthTest.cantSacrificeNonlandToCast" {
+  # from cards/single/znr/YasharnImplacableEarthTest.java
+  hand A: "Deadly Dispute"
+  battlefield A: "Yasharn, Implacable Earth"
+  battlefield A: "Bear Cub"
+  battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Deadly Dispute"
+  run_through turn 1 precombat_main
+}
+
+scenario "YasharnImplacableEarthTest.canSacrificeLandToCast" {
+  # from cards/single/znr/YasharnImplacableEarthTest.java
+  hand A: "Crop Rotation"
+  battlefield A: "Yasharn, Implacable Earth"
+  battlefield A: "Forest"
+  library A: "Mountain", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Crop Rotation" any_cost targeting auto
+  answer A: "Forest"
+  target A: "Mountain"
+  run_through turn 1 precombat_main
+  assert battlefield A contains 1 "Mountain"
+  assert battlefield A lacks "Forest"
+  assert graveyard A contains 1 "Forest"
+}
+
+scenario "YasharnImplacableEarthTest.canSacrificeLandToActivate" {
+  # from cards/single/znr/YasharnImplacableEarthTest.java
+  battlefield A: "Yasharn, Implacable Earth"
+  battlefield A: "Evolving Wilds"
+  library A: "Island"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Evolving Wilds" targeting auto
+  run_through turn 1 precombat_main
+  assert battlefield A contains 1 "Island"
+  assert graveyard A contains 1 "Evolving Wilds"
+}
+
+scenario "YasharnImplacableEarthTest.canSacrificeTriggeredAbility" {
+  # from cards/single/znr/YasharnImplacableEarthTest.java
+  battlefield A: "Yasharn, Implacable Earth"
+  hand A: "Unscrupulous Contractor"
+  hand B: "Unscrupulous Contractor"
+  battlefield A: "Bear Cub"
+  battlefield B: "Bear Cub"
+  battlefield A: 3 "Swamp"
+  battlefield B: 3 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Unscrupulous Contractor" any_cost targeting auto
+  answer A: yes
+  answer A: "Bear Cub"
+  target A: player A
+  turn 2 precombat_main B: cast "Unscrupulous Contractor" any_cost targeting auto
+  answer B: yes
+  answer B: "Bear Cub"
+  target B: player B
+  run_through turn 2 end
+  assert hand A count 2
+  assert life A 18
+  assert graveyard A contains 1 "Bear Cub"
+  assert hand B count 3
+  assert life B 18
+  assert graveyard B contains 1 "Bear Cub"
+}
+
+scenario "YasharnImplacableEarthTest.canPayLifeForTriggeredAbility" {
+  # from cards/single/znr/YasharnImplacableEarthTest.java
+  lenient combat
+  battlefield A: "Arrogant Poet"
+  battlefield A: "Yasharn, Implacable Earth"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Arrogant Poet"
+  answer A: yes
+  run_through turn 1 postcombat_main
+  assert life B 18
+  assert life A 18
+  assert has any A "Arrogant Poet" flying
+}

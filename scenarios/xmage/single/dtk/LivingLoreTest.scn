@@ -1,0 +1,36 @@
+# Converted from XMage's cards/single/dtk/LivingLoreTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LivingLoreTest.testCountersAdded" {
+  # from cards/single/dtk/LivingLoreTest.java
+  battlefield A: 4 "Island"
+  hand A: "Living Lore"
+  graveyard A: "Natural Connection"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Living Lore" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Living Lore"
+  assert pt any A "Living Lore" 3 3
+}
+
+scenario "LivingLoreTest.testCastSpell" {
+  # from cards/single/dtk/LivingLoreTest.java
+  lenient combat
+  battlefield A: 4 "Island"
+  hand A: "Living Lore"
+  graveyard A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  target A: "Lightning Bolt"
+  turn 1 precombat_main A: cast "Living Lore" any_cost targeting auto
+  turn 3 A: attack "Living Lore" at player B
+  answer A: yes
+  answer A: yes
+  target A: player B
+  run_through turn 3 end_combat
+  assert battlefield A lacks "Living Lore"
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert life B 16
+}

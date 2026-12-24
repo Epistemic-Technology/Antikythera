@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/soi/DeclarationInStoneTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DeclarationInStoneTest.testExileToken_NameShared_ExilesMultipleNoCluesFromTokensExiled" {
+  # from cards/single/soi/DeclarationInStoneTest.java
+  hand A: "Grave Titan"
+  battlefield A: 6 "Swamp"
+  hand B: "Declaration in Stone"
+  battlefield B: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Grave Titan" any_cost targeting auto
+  turn 2 precombat_main B: cast "Declaration in Stone" any_cost targeting any "Zombie"
+  run_through turn 2 begin_combat
+  assert graveyard B contains 1 "Declaration in Stone"
+  assert battlefield A contains 1 "Grave Titan"
+  assert battlefield A lacks "Zombie"
+  assert battlefield A lacks "Clue"
+}

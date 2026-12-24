@@ -1,0 +1,153 @@
+# Converted from XMage's cards/single/grn/PeltCollectorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PeltCollectorTest.test_Simple" {
+  # from cards/single/grn/PeltCollectorTest.java
+  battlefield A: "Forest"
+  battlefield A: 2 "Plains"
+  hand A: "Pelt Collector"
+  hand A: "Silvercoat Lion"
+  battlefield B: "Pelt Collector"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Pelt Collector" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert pt any B "Pelt Collector" 1 1
+  assert pt any A "Silvercoat Lion" 2 2
+  assert pt any A "Pelt Collector" 2 2
+  assert has not any A "Pelt Collector" trample
+  assert has not any B "Pelt Collector" trample
+}
+
+scenario "PeltCollectorTest.test_TrostaniDiscordant" {
+  # from cards/single/grn/PeltCollectorTest.java
+  battlefield A: 2 "Forest"
+  battlefield A: 3 "Plains"
+  hand A: "Pelt Collector"
+  hand A: "Silvercoat Lion"
+  hand A: "Trostani Discordant"
+  battlefield B: "Pelt Collector"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Trostani Discordant" any_cost targeting auto
+  turn 3 precombat_main A: cast "Pelt Collector" any_cost targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  turn 3 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert pt any B "Pelt Collector" 1 1
+  assert pt all A "Soldier" 2 2
+  assert pt any A "Silvercoat Lion" 3 3
+  assert pt any A "Pelt Collector" 3 3
+  assert has not any A "Pelt Collector" trample
+  assert has not any B "Pelt Collector" trample
+}
+
+scenario "PeltCollectorTest.testEntersTrigger" {
+  # from cards/single/grn/PeltCollectorTest.java
+  battlefield A: "Pelt Collector"
+  hand A: "Grizzly Bears"
+  battlefield A: 2 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  run_through turn 1 end
+  assert pt any A "Pelt Collector" 2 2
+  assert counters any "Pelt Collector" +1/+1 1
+}
+
+scenario "PeltCollectorTest.testEntersTrigger2" {
+  # from cards/single/grn/PeltCollectorTest.java
+  battlefield A: "Pelt Collector"
+  hand A: "Karstoderm"
+  battlefield A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Karstoderm" any_cost targeting auto
+  run_through turn 1 end
+  assert pt any A "Pelt Collector" 2 2
+  assert counters any "Pelt Collector" +1/+1 1
+}
+
+scenario "PeltCollectorTest.testDiesTrigger" {
+  # from cards/single/grn/PeltCollectorTest.java
+  battlefield A: "Pelt Collector"
+  hand A: "Grizzly Bears"
+  hand A: "Murder"
+  battlefield A: 5 "Bayou"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Murder" any_cost targeting any "Grizzly Bears"
+  run_through turn 1 end
+  assert pt any A "Pelt Collector" 2 2
+  assert counters any "Pelt Collector" +1/+1 1
+}
+
+scenario "PeltCollectorTest.testDiesTrigger2" {
+  # from cards/single/grn/PeltCollectorTest.java
+  battlefield A: "Pelt Collector"
+  hand A: "Centaur Courser"
+  hand A: "Murder"
+  battlefield A: 6 "Bayou"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Centaur Courser" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Murder" any_cost targeting any "Centaur Courser"
+  run_through turn 1 end
+  assert pt any A "Pelt Collector" 3 3
+  assert counters any "Pelt Collector" +1/+1 2
+}
+
+scenario "PeltCollectorTest.testDiesTrigger3" {
+  # from cards/single/grn/PeltCollectorTest.java
+  battlefield A: "Pelt Collector"
+  hand A: "Karstoderm"
+  hand A: "Murder"
+  battlefield A: 7 "Bayou"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Karstoderm" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Murder" any_cost targeting any "Karstoderm"
+  run_through turn 1 end
+  assert pt any A "Pelt Collector" 3 3
+  assert counters any "Pelt Collector" +1/+1 2
+}
+
+scenario "PeltCollectorTest.testInterveningIf" {
+  # from cards/single/grn/PeltCollectorTest.java
+  battlefield A: "Pelt Collector"
+  hand A: "Grizzly Bears"
+  hand A: "Giant Growth"
+  battlefield A: 3 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: cast "Giant Growth" any_cost targeting any "Pelt Collector"
+  run_through turn 1 end
+  assert pt any A "Pelt Collector" 4 4
+  assert counters any "Pelt Collector" +1/+1 0
+}
+
+scenario "PeltCollectorTest.testInterveningIf2" {
+  # from cards/single/grn/PeltCollectorTest.java
+  battlefield A: "Pelt Collector"
+  hand A: "Grizzly Bears"
+  hand A: "Scar"
+  battlefield A: 3 "Bayou"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: cast "Scar" any_cost targeting any "Grizzly Bears"
+  run_through turn 1 end
+  assert pt any A "Pelt Collector" 1 1
+  assert counters any "Pelt Collector" +1/+1 0
+}

@@ -2,6 +2,26 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "EssenceOfOrthodoxyTest.test_ArgentEtchings_TransformedIncubatorsMustNotTrigger" {
+  skip "unadjudicated: copies of 'Phyrexian' in A's Battlefield is 0, expected 5"
+  # from cards/single/mom/EssenceOfOrthodoxyTest.java
+  battlefield A: "Essence of Orthodoxy"
+  battlefield A: "Elesh Norn"
+  battlefield A: 3 "Silvercoat Lion"
+  battlefield A: 3 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Elesh Norn" targeting auto
+  answer A: "Silvercoat Lion"
+  answer A: "Silvercoat Lion"
+  answer A: "Silvercoat Lion"
+  run_through turn 1 end
+  assert battlefield A contains 1 "The Argent Etchings"
+  assert battlefield A contains 5 "Phyrexian"
+  assert battlefield A lacks "Incubator"
+  assert pt all A "Phyrexian" 2 2
+}
+
 scenario "EssenceOfOrthodoxyTest.test_Incubate_FrontFaceMustNotTrigger" {
   # from cards/single/mom/EssenceOfOrthodoxyTest.java
   battlefield A: "Essence of Orthodoxy"

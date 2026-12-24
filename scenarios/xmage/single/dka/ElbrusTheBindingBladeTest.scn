@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/dka/ElbrusTheBindingBladeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ElbrusTheBindingBladeTest.testCard" {
+  # from cards/single/dka/ElbrusTheBindingBladeTest.java
+  lenient combat
+  battlefield A: "Mountain"
+  battlefield A: "Air Elemental"
+  battlefield A: "Elbrus, the Binding Blade"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Elbrus, the Binding Blade" targeting any "Air Elemental"
+  turn 1 A: attack "Air Elemental"
+  run_through turn 1 end_combat
+  assert life A 20
+  assert life B 15
+  assert battlefield A contains 1 "Air Elemental"
+  assert battlefield A lacks "Elbrus, the Binding Blade"
+  assert battlefield A contains 1 "Withengar Unbound"
+}

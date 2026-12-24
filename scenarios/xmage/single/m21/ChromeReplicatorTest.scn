@@ -1,0 +1,42 @@
+# Converted from XMage's cards/single/m21/ChromeReplicatorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChromeReplicatorTest.controlTwoSameNonTokens" {
+  # from cards/single/m21/ChromeReplicatorTest.java
+  hand A: "Chrome Replicator"
+  battlefield A: 5 "Swamp"
+  battlefield A: 2 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Chrome Replicator" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert battlefield A contains 1 "Construct"
+}
+
+scenario "ChromeReplicatorTest.controlTwoSameLands" {
+  # from cards/single/m21/ChromeReplicatorTest.java
+  hand A: "Chrome Replicator"
+  battlefield A: 5 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Chrome Replicator" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert battlefield A lacks "Construct"
+}
+
+scenario "ChromeReplicatorTest.controlTwoSameTokens" {
+  # from cards/single/m21/ChromeReplicatorTest.java
+  hand A: "Chrome Replicator"
+  battlefield A: 5 "Swamp"
+  battlefield A: 2 "Plains"
+  hand A: "Raise the Alarm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Raise the Alarm" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Chrome Replicator" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert battlefield A lacks "Construct"
+}

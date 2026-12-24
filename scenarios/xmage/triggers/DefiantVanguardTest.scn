@@ -1,0 +1,17 @@
+# Converted from XMage's cards/triggers/DefiantVanguardTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DefiantVanguardTest.testAllDestroyed" {
+  # from cards/triggers/DefiantVanguardTest.java
+  lenient combat
+  battlefield A: "Defiant Vanguard"
+  battlefield B: "Bane Alley Blackguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Bane Alley Blackguard"
+  turn 2 A: block "Bane Alley Blackguard" with "Defiant Vanguard"
+  run_through turn 2 postcombat_main
+  assert graveyard A contains 1 "Defiant Vanguard"
+  assert graveyard B contains 1 "Bane Alley Blackguard"
+}

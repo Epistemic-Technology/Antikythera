@@ -1,0 +1,78 @@
+# Converted from XMage's cards/triggers/SacredGroundTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SacredGroundTest.testSpellDestroyLandReturnsToBattlefield" {
+  # from cards/triggers/SacredGroundTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "Molten Rain"
+  hand B: "Kabira Crossroads"
+  battlefield B: "Sacred Ground"
+  battlefield B: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 postcombat_main B: play "Kabira Crossroads"
+  turn 3 precombat_main A: cast "Molten Rain" any_cost targeting any "Kabira Crossroads"
+  run_through turn 3 begin_combat
+  assert graveyard A contains 1 "Molten Rain"
+  assert battlefield B contains 1 "Kabira Crossroads"
+  assert life A 20
+  assert life B 22
+}
+
+scenario "SacredGroundTest.testSpellSacrificeLandReturnsToBattlefield" {
+  # from cards/triggers/SacredGroundTest.java
+  battlefield A: 3 "Swamp"
+  hand A: "Smallpox"
+  hand B: "Kabira Crossroads"
+  battlefield B: "Sacred Ground"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 postcombat_main B: play "Kabira Crossroads"
+  turn 3 precombat_main A: cast "Smallpox" any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert graveyard A contains 1 "Smallpox"
+  assert battlefield B contains 1 "Kabira Crossroads"
+  assert life A 19
+  assert life B 23
+}
+
+scenario "SacredGroundTest.testTriggeredAbilityReturnedToBattlefield" {
+  skip "unadjudicated: life of B is 22, expected 24"
+  # from cards/triggers/SacredGroundTest.java
+  battlefield A: 7 "Mountain"
+  hand A: "Faultgrinder"
+  hand B: "Kabira Crossroads"
+  battlefield B: "Sacred Ground"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 postcombat_main B: play "Kabira Crossroads"
+  turn 3 precombat_main A: cast "Faultgrinder" any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert battlefield B contains 1 "Kabira Crossroads"
+  assert life A 20
+  assert life B 24
+}
+
+scenario "SacredGroundTest.testWithSurgicalExtraction" {
+  # from cards/triggers/SacredGroundTest.java
+  battlefield A: 2 "Mountain"
+  battlefield A: 2 "Swamp"
+  hand A: "Molten Rain"
+  hand A: "Surgical Extraction"
+  battlefield B: "Caves of Koilos"
+  battlefield B: "Sacred Ground"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Molten Rain" any_cost targeting any "Caves of Koilos"
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: cast "Surgical Extraction" any_cost targeting any "Caves of Koilos"
+  answer A: yes
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Molten Rain"
+  assert graveyard A contains 1 "Surgical Extraction"
+  assert exile B contains 1 "Caves of Koilos"
+  assert life A 18
+  assert life B 18
+}

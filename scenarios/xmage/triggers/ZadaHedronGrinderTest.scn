@@ -22,7 +22,7 @@ scenario "ZadaHedronGrinderTest.testWithStriveSpell" {
 }
 
 scenario "ZadaHedronGrinderTest.testTargetsByTestPlayer" {
-  skip "unadjudicated: queued answer Done was never used"
+  skip "unadjudicated: queued answer Done was never used; decisions it could not answer: ChooseCard [['Silvercoat Lion'; 'Balduvian Bears']]"
   # from cards/triggers/ZadaHedronGrinderTest.java
   battlefield A: "Mountain"
   battlefield A: "Zada, Hedron Grinder"

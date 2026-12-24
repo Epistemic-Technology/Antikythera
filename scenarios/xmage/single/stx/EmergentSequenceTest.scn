@@ -1,0 +1,34 @@
+# Converted from XMage's cards/single/stx/EmergentSequenceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EmergentSequenceTest.test_PlayFirst" {
+  # from cards/single/stx/EmergentSequenceTest.java
+  battlefield A: 2 "Forest"
+  hand A: "Emergent Sequence"
+  library A: "Mountain", "Swamp"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Emergent Sequence" any_cost targeting auto
+  target A: "Swamp"
+  run_through turn 1 end
+  assert is any "Swamp" creature
+  assert counters any "Swamp" +1/+1 1
+  assert pt any A "Swamp" 1 1
+}
+
+scenario "EmergentSequenceTest.test_PlayAfterLand" {
+  # from cards/single/stx/EmergentSequenceTest.java
+  battlefield A: 2 "Forest"
+  hand A: "Emergent Sequence"
+  hand A: "Island"
+  library A: "Mountain", "Swamp"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Island"
+  turn 1 precombat_main A: cast "Emergent Sequence" any_cost targeting auto
+  target A: "Swamp"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Island"
+  assert is any "Swamp" creature
+  assert counters any "Swamp" +1/+1 2
+  assert pt any A "Swamp" 2 2
+}

@@ -1,0 +1,16 @@
+# Converted from XMage's cards/single/dom/HaphazardBombardmentTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HaphazardBombardmentTest.test_DestroyAtRandom" {
+  # from cards/single/dom/HaphazardBombardmentTest.java
+  hand A: "Haphazard Bombardment"
+  battlefield A: 6 "Mountain"
+  battlefield B: 4 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Haphazard Bombardment" any_cost targeting auto
+  turn 1 postcombat_main B: check counters B "Grizzly Bears" aim 1
+  run_through turn 2 precombat_main
+  assert battlefield B contains 3 "Grizzly Bears"
+}

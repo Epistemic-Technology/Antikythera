@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/soi/BriarbridgePatrolTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BriarbridgePatrolTest.dealtDamageToCreatureInvestigate" {
+  # from cards/single/soi/BriarbridgePatrolTest.java
+  lenient combat
+  battlefield A: "Briarbridge Patrol"
+  battlefield B: "Elite Vanguard"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Briarbridge Patrol"
+  turn 1 B: block "Briarbridge Patrol" with "Elite Vanguard"
+  run_through turn 1 postcombat_main
+  assert battlefield A contains 1 "Clue"
+  assert battlefield A contains 1 "Briarbridge Patrol"
+  assert battlefield B lacks "Elite Vanguard"
+  assert graveyard B contains 1 "Elite Vanguard"
+}

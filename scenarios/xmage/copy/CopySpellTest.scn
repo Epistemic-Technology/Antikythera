@@ -112,6 +112,26 @@ scenario "CopySpellTest.ZadaHedronGrinderAndSplicedSpell" {
   assert hand A count 3
 }
 
+scenario "CopySpellTest.testCurseOfEchoes" {
+  # from cards/copy/CopySpellTest.java
+  hand A: "Curse of Echoes"
+  battlefield A: 5 "Island"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Curse of Echoes" any_cost targeting auto
+  target A: player B
+  turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting auto
+  target B: player A
+  answer A: yes
+  target A: player B
+  run_through turn 2 begin_combat
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert life A 17
+  assert life B 17
+}
+
 scenario "CopySpellTest.testSevinnesReclamation" {
   # from cards/copy/CopySpellTest.java
   battlefield A: 5 "Plains"
@@ -128,4 +148,66 @@ scenario "CopySpellTest.testSevinnesReclamation" {
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Mountain"
   assert battlefield A contains 1 "Island"
+}
+
+scenario "CopySpellTest.copySpellWithKicker" {
+  skip "unadjudicated: cast 'Double Major' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  # from cards/copy/CopySpellTest.java
+  hand A: "Thieving Skydiver"
+  hand A: "Double Major"
+  battlefield A: 3 "Island"
+  battlefield A: 3 "Forest"
+  battlefield B: "Sol Ring"
+  battlefield B: "Expedition Map"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Thieving Skydiver" any_cost targeting auto
+  answer A: yes
+  answer A: x 1
+  turn 1 precombat_main A: cast "Double Major" any_cost targeting any "Thieving Skydiver" in response to "Thieving Skydiver"
+  target A: "Sol Ring"
+  target A: "Expedition Map"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Sol Ring"
+  assert battlefield A contains 1 "Expedition Map"
+  assert battlefield B lacks "Sol Ring"
+  assert battlefield B lacks "Expedition Map"
+}
+
+scenario "CopySpellTest.test_CopyForEachItCouldTarget_MustBeLegalForEachTarget" {
+  skip "unadjudicated: copies of 'Silvercoat Lion' in A's Graveyard is 0, expected 1"
+  # from cards/copy/CopySpellTest.java
+  battlefield A: "Ink-Treader Nephilim"
+  hand A: "Soul's Fire"
+  battlefield A: 3 "Mountain"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Soul's Fire" any_cost targeting auto
+  target A: "Ink-Treader Nephilim"
+  target A: "Ink-Treader Nephilim"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert graveyard A contains 1 "Ink-Treader Nephilim"
+}
+
+scenario "CopySpellTest.test_CopyForEachItCouldTarget_MustBeLegalForEachTargetWord" {
+  skip "unadjudicated: +1/+1 counters on 'Ink-Treader Nephilim' is 0, expected 1"
+  # from cards/copy/CopySpellTest.java
+  battlefield A: "Ink-Treader Nephilim"
+  hand A: "Explosive Entry"
+  battlefield A: 2 "Mountain"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Explosive Entry" any_cost targeting auto
+  target A: none
+  target A: "Ink-Treader Nephilim"
+  run_through turn 1 begin_combat
+  assert counters any "Ink-Treader Nephilim" +1/+1 1
+  assert counters any "Silvercoat Lion" +1/+1 0
+  assert counters any "Grizzly Bears" +1/+1 0
 }

@@ -1,0 +1,21 @@
+# Converted from XMage's cards/copy/InfiniteReflectionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "InfiniteReflectionTest.testCopyAsEnters" {
+  # from cards/copy/InfiniteReflectionTest.java
+  battlefield A: "Island"
+  battlefield A: 9 "Swamp"
+  battlefield A: "Silvercoat Lion"
+  graveyard A: "Pillarfield Ox"
+  hand A: "Reanimate"
+  hand A: "Infinite Reflection"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Infinite Reflection" any_cost targeting any "Silvercoat Lion"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Pillarfield Ox"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 2 "Silvercoat Lion"
+}

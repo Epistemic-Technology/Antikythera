@@ -1,0 +1,16 @@
+# Converted from XMage's cards/single/dis/MagewrightStoneTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MagewrightStoneTest.untapRosheenMeanderer" {
+  # from cards/single/dis/MagewrightStoneTest.java
+  battlefield A: 2 "Island"
+  battlefield A: "Rosheen Meanderer" tapped
+  battlefield A: "Magewright's Stone"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Magewright's Stone" targeting any "Rosheen Meanderer"
+  run_through turn 1 postcombat_main
+  assert tapped all "Magewright's Stone"
+  assert untapped all "Rosheen Meanderer"
+}

@@ -1,0 +1,60 @@
+# Converted from XMage's cards/single/m14/ChandraPyromasterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChandraPyromasterTest.testAbility2CastCardFromExile" {
+  # from cards/single/m14/ChandraPyromasterTest.java
+  battlefield A: "Chandra, Pyromaster"
+  battlefield A: 2 "Mountain"
+  battlefield B: "Silvercoat Lion"
+  library A: "Mizzium Mortars", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Chandra, Pyromaster" ability 2 targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Mizzium Mortars" any_cost targeting any "Silvercoat Lion"
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Chandra, Pyromaster"
+  assert graveyard A contains 1 "Mizzium Mortars"
+  assert battlefield B lacks "Silvercoat Lion"
+  assert graveyard B contains 1 "Silvercoat Lion"
+}
+
+scenario "ChandraPyromasterTest.testAbility2AncestralVision" {
+  # from cards/single/m14/ChandraPyromasterTest.java
+  battlefield A: "Chandra, Pyromaster"
+  battlefield A: 2 "Mountain"
+  battlefield B: "Silvercoat Lion"
+  library A: "Ancestral Vision", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Chandra, Pyromaster" ability 2 targeting auto
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Chandra, Pyromaster"
+  assert graveyard A lacks "Ancestral Vision"
+  assert exile A contains 1 "Ancestral Vision"
+}
+
+scenario "ChandraPyromasterTest.testAbility2CastCardFromExileWithOverload" {
+  skip "unadjudicated: 'Mizzium Mortars' is not in A's hand (hand: nothing)"
+  # from cards/single/m14/ChandraPyromasterTest.java
+  battlefield A: "Chandra, Pyromaster"
+  battlefield A: 6 "Mountain"
+  battlefield B: 2 "Silvercoat Lion"
+  library A: "Mizzium Mortars", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Chandra, Pyromaster" ability 2 targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Mizzium Mortars" overloaded targeting auto
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Chandra, Pyromaster"
+  assert graveyard A contains 1 "Mizzium Mortars"
+  assert battlefield B lacks "Silvercoat Lion"
+  assert graveyard B contains 2 "Silvercoat Lion"
+}

@@ -2,6 +2,28 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "GontiLordOfLuxuryEffectTest.testCanBeCastAgain" {
+  # from cards/control/GontiLordOfLuxuryEffectTest.java
+  battlefield A: 8 "Swamp"
+  hand A: "Gonti, Lord of Luxury"
+  battlefield B: 2 "Island"
+  battlefield B: 2 "Forest"
+  hand B: "Aether Tradewinds"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: "Rashmi, Eternities Crafter", 30 "Mountain"
+  turn 1 precombat_main A: cast "Gonti, Lord of Luxury" any_cost targeting auto
+  answer A: "Rashmi, Eternities Crafter"
+  turn 1 postcombat_main A: cast "Rashmi, Eternities Crafter" any_cost targeting auto
+  turn 1 end B: cast "Aether Tradewinds" any_cost targeting any "Silvercoat Lion", any "Rashmi, Eternities Crafter"
+  turn 2 precombat_main B: cast "Rashmi, Eternities Crafter" any_cost targeting auto
+  run_through turn 2 begin_combat
+  assert graveyard B contains 1 "Aether Tradewinds"
+  assert hand B contains 1 "Silvercoat Lion"
+  assert hand B lacks "Rashmi, Eternities Crafter"
+  assert battlefield B contains 1 "Rashmi, Eternities Crafter"
+}
+
 scenario "GontiLordOfLuxuryEffectTest.testCanBeCastAgainCyclonicRift" {
   # from cards/control/GontiLordOfLuxuryEffectTest.java
   battlefield A: 9 "Swamp"

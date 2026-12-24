@@ -1,0 +1,21 @@
+# Converted from XMage's cards/abilities/oneshot/sacrifice/BarterInBloodTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BarterInBloodTest.testSacrifice" {
+  # from cards/abilities/oneshot/sacrifice/BarterInBloodTest.java
+  battlefield A: 4 "Swamp"
+  hand A: "Barter in Blood"
+  battlefield A: "Memnite"
+  battlefield A: "Royal Assassin"
+  battlefield A: "Sengir Vampire"
+  battlefield B: "Island"
+  battlefield B: "Flowering Lumberknot"
+  battlefield B: "Moorland Inquisitor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Barter in Blood" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A count 5
+  assert battlefield B count 1
+}

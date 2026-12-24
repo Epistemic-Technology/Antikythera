@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/emn/NephaliaAcademyTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "NephaliaAcademyTest.testShouldNotApplyToOwnDiscardSpell" {
+  # from cards/single/emn/NephaliaAcademyTest.java
+  battlefield A: "Nephalia Academy"
+  battlefield A: 3 "Island"
+  hand A: "Memnite"
+  hand A: "Sift"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sift" any_cost targeting auto
+  answer A: "Memnite"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Sift"
+  assert hand A lacks "Memnite"
+  assert graveyard A contains 1 "Memnite"
+}

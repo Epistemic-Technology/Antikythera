@@ -19,6 +19,27 @@ scenario "EquipRestrictedTest.testEquipQualityRestrictionDoesNotBlockDirectAttac
   assert pt any B "Silvercoat Lion" 12 2
 }
 
+scenario "EquipRestrictedTest.testEquipKondasBannerFollowsLegendarySupertype" {
+  # from cards/abilities/equipped/EquipRestrictedTest.java
+  battlefield A: 6 "Plains"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Konda's Banner"
+  hand A: "On Serra's Wings"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_activate "Konda's Banner"
+  turn 1 precombat_main A: activate "Konda's Banner" targeting any "Silvercoat Lion"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "On Serra's Wings" any_cost targeting any "Silvercoat Lion"
+  turn 1 end A: check power A "Silvercoat Lion" 3
+  turn 1 end A: check toughness A "Silvercoat Lion" 3
+  turn 3 precombat_main A: activate "Konda's Banner" targeting any "Silvercoat Lion"
+  run_through turn 3 end
+  assert attached any "Konda's Banner" to any "Silvercoat Lion"
+  assert pt any A "Silvercoat Lion" 5 5
+}
+
 scenario "EquipRestrictedTest.testEquipONaginataSustainsItsOwnHost" {
   # from cards/abilities/equipped/EquipRestrictedTest.java
   battlefield A: 3 "Forest"

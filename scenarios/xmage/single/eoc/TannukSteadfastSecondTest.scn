@@ -73,3 +73,16 @@ scenario "TannukSteadfastSecondTest.testWarpTransformingDoubleFacedOther" {
   assert battlefield A lacks "Afflicted Deserter"
   assert exile A contains 1 "Afflicted Deserter"
 }
+
+scenario "TannukSteadfastSecondTest.testWarpModalDoubleFaced" {
+  # from cards/single/eoc/TannukSteadfastSecondTest.java
+  battlefield A: "Tannuk, Steadfast Second"
+  battlefield A: 3 "Mountain"
+  hand A: "Toralf, God of Fury"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Toralf, God of Fury" warped targeting auto
+  run_through turn 1 cleanup
+  assert battlefield A lacks "Toralf, God of Fury"
+  assert exile A contains 1 "Toralf, God of Fury"
+}

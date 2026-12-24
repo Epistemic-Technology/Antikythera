@@ -1,0 +1,41 @@
+# Converted from XMage's cards/single/fut/DaybreakCoronetTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DaybreakCoronetTest.testCanBeCastIfEnchantedByAura" {
+  # from cards/single/fut/DaybreakCoronetTest.java
+  battlefield A: 3 "Plains"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Holy Strength"
+  hand A: "Daybreak Coronet"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Holy Strength" any_cost targeting any "Silvercoat Lion"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Daybreak Coronet" any_cost targeting any "Silvercoat Lion"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Daybreak Coronet"
+}
+
+scenario "DaybreakCoronetTest.testTargetGetsIllegal" {
+  # from cards/single/fut/DaybreakCoronetTest.java
+  battlefield A: 3 "Plains"
+  battlefield A: "Silvercoat Lion"
+  hand A: "Holy Strength"
+  hand A: "Daybreak Coronet"
+  battlefield B: "Plains"
+  hand B: "Demystify"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Holy Strength" any_cost targeting any "Silvercoat Lion"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Daybreak Coronet" any_cost targeting any "Silvercoat Lion"
+  turn 1 postcombat_main B: cast "Demystify" any_cost targeting any "Holy Strength"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Holy Strength"
+  assert graveyard B contains 1 "Demystify"
+  assert battlefield A lacks "Daybreak Coronet"
+  assert graveyard A contains 1 "Daybreak Coronet"
+}

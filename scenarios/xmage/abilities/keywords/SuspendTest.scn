@@ -42,6 +42,22 @@ scenario "SuspendTest.test_Single_Epochrasite_Recast_After_Suspend" {
   assert has not any A "Epochrasite" haste
 }
 
+scenario "SuspendTest.test_Single_JhoiraOfTheGhitu" {
+  # from cards/abilities/keywords/SuspendTest.java
+  battlefield A: 2 "Mountain"
+  hand A: "Silvercoat Lion"
+  battlefield A: "Jhoira of the Ghitu"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 3 precombat_main A: activate "Jhoira of the Ghitu" targeting auto
+  answer A: "Silvercoat Lion"
+  answer A: yes
+  run_through turn 11 precombat_main
+  assert battlefield A contains 1 "Jhoira of the Ghitu"
+  assert hand A lacks "Silvercoat Lion"
+  assert battlefield A contains 1 "Silvercoat Lion"
+}
+
 scenario "SuspendTest.test_Single_Delay" {
   # from cards/abilities/keywords/SuspendTest.java
   battlefield A: 2 "Plains"

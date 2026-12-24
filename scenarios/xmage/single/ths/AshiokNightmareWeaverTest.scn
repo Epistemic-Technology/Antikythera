@@ -1,0 +1,37 @@
+# Converted from XMage's cards/single/ths/AshiokNightmareWeaverTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AshiokNightmareWeaverTest.testFirstAbility" {
+  # from cards/single/ths/AshiokNightmareWeaverTest.java
+  battlefield A: "Ashiok, Nightmare Weaver"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Ashiok, Nightmare Weaver" targeting player B
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert exile B count 3
+  assert counters any "Ashiok, Nightmare Weaver" loyalty 5
+}
+
+scenario "AshiokNightmareWeaverTest.testSecondAbility" {
+  # from cards/single/ths/AshiokNightmareWeaverTest.java
+  battlefield A: "Ashiok, Nightmare Weaver"
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: "Prophet of Kruphix", 30 "Mountain"
+  turn 1 precombat_main A: activate "Ashiok, Nightmare Weaver" targeting player B
+  turn 3 precombat_main A: activate "Ashiok, Nightmare Weaver" ability 2 targeting auto
+  answer A: x 5
+  target A: "Prophet of Kruphix"
+  turn 3 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_through turn 4 precombat_main
+  assert life A 20
+  assert life B 17
+  assert exile B count 2
+  assert battlefield A contains 1 "Prophet of Kruphix"
+  assert graveyard A contains 1 "Ashiok, Nightmare Weaver"
+  assert untapped all "Mountain"
+}

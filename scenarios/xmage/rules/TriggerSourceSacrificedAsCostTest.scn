@@ -30,3 +30,33 @@ scenario "TriggerSourceSacrificedAsCostTest.test_CastTrigger_SourceSacrificedAsC
   assert graveyard A contains 1 "Guttersnipe"
   assert life B 16
 }
+
+scenario "TriggerSourceSacrificedAsCostTest.test_ActivateTrigger_Normal" {
+  # from cards/rules/TriggerSourceSacrificedAsCostTest.java
+  battlefield A: "Rings of Brighthearth"
+  battlefield A: 2 "Wastes"
+  battlefield A: "Atog"
+  battlefield A: "Ornithopter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Atog" targeting auto
+  answer A: "Ornithopter"
+  answer A: yes
+  run_through turn 1 postcombat_main
+  assert graveyard A contains 1 "Ornithopter"
+  assert pt any A "Atog" 5 6
+}
+
+scenario "TriggerSourceSacrificedAsCostTest.test_ActivateTrigger_SourceSacrificedAsCost" {
+  # from cards/rules/TriggerSourceSacrificedAsCostTest.java
+  battlefield A: "Rings of Brighthearth"
+  battlefield A: 2 "Wastes"
+  battlefield A: "Atog"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Atog" targeting auto
+  answer A: "Rings of Brighthearth"
+  run_through turn 1 postcombat_main
+  assert graveyard A contains 1 "Rings of Brighthearth"
+  assert pt any A "Atog" 3 4
+}

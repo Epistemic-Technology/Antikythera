@@ -1,0 +1,39 @@
+# Converted from XMage's cards/single/snc/BallroomBrawlersTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BallroomBrawlersTest.testSoloFirstStrike" {
+  # from cards/single/snc/BallroomBrawlersTest.java
+  lenient combat
+  battlefield A: "Ballroom Brawlers"
+  battlefield A: "Raging Goblin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Ballroom Brawlers"
+  turn 1 A: attack "Raging Goblin"
+  target A: none
+  answer A: "first strike"
+  run_through turn 1 end_combat
+  assert has not any A "Ballroom Brawlers" lifelink
+  assert has not any A "Raging Goblin" lifelink
+  assert has any A "Ballroom Brawlers" first_strike
+  assert has not any A "Raging Goblin" first_strike
+}
+
+scenario "BallroomBrawlersTest.testBothLifelink" {
+  # from cards/single/snc/BallroomBrawlersTest.java
+  lenient combat
+  battlefield A: "Ballroom Brawlers"
+  battlefield A: "Raging Goblin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Ballroom Brawlers"
+  turn 1 A: attack "Raging Goblin"
+  target A: "Raging Goblin"
+  answer A: "lifelink"
+  run_through turn 1 end_combat
+  assert has any A "Ballroom Brawlers" lifelink
+  assert has any A "Raging Goblin" lifelink
+  assert has not any A "Ballroom Brawlers" first_strike
+  assert has not any A "Raging Goblin" first_strike
+}

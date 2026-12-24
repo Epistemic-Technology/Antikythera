@@ -1,0 +1,84 @@
+# Converted from XMage's cards/single/dmu/DanithaBenaliasHopeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DanithaBenaliasHopeTest.testAuraFromGraveyard" {
+  # from cards/single/dmu/DanithaBenaliasHopeTest.java
+  battlefield A: 5 "Plains"
+  graveyard A: "Nimbus Wings"
+  hand A: "Danitha, Benalia's Hope"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Danitha, Benalia's Hope" any_cost targeting auto
+  answer A: yes
+  answer A: "Nimbus Wings"
+  run_through turn 1 end
+  assert pt any A "Danitha, Benalia's Hope" 5 6
+  assert has any A "Danitha, Benalia's Hope" flying
+}
+
+scenario "DanithaBenaliasHopeTest.testNothingToAttach" {
+  # from cards/single/dmu/DanithaBenaliasHopeTest.java
+  battlefield A: 5 "Plains"
+  hand A: "Danitha, Benalia's Hope"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Danitha, Benalia's Hope" any_cost targeting auto
+  answer A: yes
+  run_through turn 1 end
+  assert pt any A "Danitha, Benalia's Hope" 4 4
+}
+
+scenario "DanithaBenaliasHopeTest.testEquipmentFromHand" {
+  # from cards/single/dmu/DanithaBenaliasHopeTest.java
+  battlefield A: 5 "Plains"
+  hand A: "Gorgon Flail"
+  hand A: "Danitha, Benalia's Hope"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Danitha, Benalia's Hope" any_cost targeting auto
+  answer A: yes
+  answer A: "Gorgon Flail"
+  run_through turn 1 end
+  assert pt any A "Danitha, Benalia's Hope" 5 5
+  assert has any A "Danitha, Benalia's Hope" deathtouch
+}
+
+scenario "DanithaBenaliasHopeTest.testEquipmentFromHandButExiled" {
+  # from cards/single/dmu/DanithaBenaliasHopeTest.java
+  battlefield A: 6 "Plains"
+  hand A: "Gorgon Flail"
+  hand A: "Danitha, Benalia's Hope"
+  hand A: "Swords to Plowshares"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Danitha, Benalia's Hope" any_cost targeting auto
+  answer A: yes
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: cast "Swords to Plowshares" any_cost targeting any "Danitha, Benalia's Hope"
+  answer A: "Gorgon Flail"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Gorgon Flail"
+  assert exile A contains 1 "Danitha, Benalia's Hope"
+  assert life A 24
+}
+
+scenario "DanithaBenaliasHopeTest.testAuraFromGraveyardButExiled" {
+  # from cards/single/dmu/DanithaBenaliasHopeTest.java
+  battlefield A: 6 "Plains"
+  graveyard A: "Nimbus Wings"
+  hand A: "Danitha, Benalia's Hope"
+  hand A: "Swords to Plowshares"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Danitha, Benalia's Hope" any_cost targeting auto
+  answer A: yes
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: cast "Swords to Plowshares" any_cost targeting any "Danitha, Benalia's Hope"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Nimbus Wings"
+  assert exile A contains 1 "Danitha, Benalia's Hope"
+  assert life A 24
+}

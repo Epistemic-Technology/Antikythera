@@ -1,0 +1,90 @@
+# Converted from XMage's cards/single/mh3/EladamriKorvecdalTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EladamriKorvecdalTest.test_Activation_FromHand_NonCreature" {
+  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # from cards/single/mh3/EladamriKorvecdalTest.java
+  battlefield A: "Eladamri, Korvecdal"
+  battlefield A: "Memnite"
+  battlefield A: "Ornithopter"
+  battlefield A: "Forest"
+  hand A: "Swamp"
+  library A: "Mountain", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Eladamri, Korvecdal" targeting auto
+  answer A: "Memnite"
+  answer A: "Ornithopter"
+  answer A: yes
+  target A: "Swamp"
+  run_through turn 1 begin_combat
+  assert tapped_count "Forest" 1
+  assert tapped_count "Eladamri, Korvecdal" 1
+  assert tapped_count "Memnite" 1
+  assert tapped_count "Ornithopter" 1
+  assert hand A contains 1 "Swamp"
+}
+
+scenario "EladamriKorvecdalTest.test_Activation_FromHand_Creature" {
+  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # from cards/single/mh3/EladamriKorvecdalTest.java
+  battlefield A: "Eladamri, Korvecdal"
+  battlefield A: "Memnite"
+  battlefield A: "Ornithopter"
+  battlefield A: "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Mountain", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Eladamri, Korvecdal" targeting auto
+  answer A: "Memnite"
+  answer A: "Ornithopter"
+  answer A: yes
+  target A: "Grizzly Bears"
+  run_through turn 1 begin_combat
+  assert tapped_count "Forest" 1
+  assert tapped_count "Eladamri, Korvecdal" 1
+  assert tapped_count "Memnite" 1
+  assert tapped_count "Ornithopter" 1
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "EladamriKorvecdalTest.test_Activation_FromTop_Creature" {
+  skip "unadjudicated: copies of 'Grizzly Bears' in A's Battlefield is 0, expected 1"
+  # from cards/single/mh3/EladamriKorvecdalTest.java
+  battlefield A: "Eladamri, Korvecdal"
+  battlefield A: "Memnite"
+  battlefield A: "Ornithopter"
+  battlefield A: "Forest"
+  hand A: "Mountain"
+  library A: "Grizzly Bears", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Eladamri, Korvecdal" targeting auto
+  answer A: "Memnite"
+  answer A: "Ornithopter"
+  answer A: no
+  run_through turn 1 begin_combat
+  assert tapped_count "Forest" 1
+  assert tapped_count "Eladamri, Korvecdal" 1
+  assert tapped_count "Memnite" 1
+  assert tapped_count "Ornithopter" 1
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "EladamriKorvecdalTest.test_Activation_FromTop_NonCreature" {
+  # from cards/single/mh3/EladamriKorvecdalTest.java
+  battlefield A: "Eladamri, Korvecdal"
+  battlefield A: "Memnite"
+  battlefield A: "Ornithopter"
+  battlefield A: "Forest"
+  library A: "Taiga", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Eladamri, Korvecdal" targeting auto
+  answer A: "Memnite"
+  answer A: "Ornithopter"
+  run_through turn 1 begin_combat
+  assert tapped_count "Forest" 1
+  assert tapped_count "Eladamri, Korvecdal" 1
+  assert tapped_count "Memnite" 1
+  assert tapped_count "Ornithopter" 1
+  assert battlefield A lacks "Taiga"
+}

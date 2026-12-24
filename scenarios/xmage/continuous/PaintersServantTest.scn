@@ -1,0 +1,30 @@
+# Converted from XMage's cards/continuous/PaintersServantTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PaintersServantTest.testColorSpellEnds" {
+  # from cards/continuous/PaintersServantTest.java
+  hand A: "Painter's Servant"
+  battlefield A: 5 "Mountain"
+  hand A: "Pyroblast"
+  hand B: "Green Sun's Zenith"
+  hand B: "Altar's Light"
+  battlefield B: "Forest"
+  battlefield B: 6 "Plains"
+  library A: 30 "Mountain"
+  library B: "Ambush Viper", "Ambush Viper", 30 "Mountain"
+  target B: "Ambush Viper"
+  turn 1 precombat_main A: cast "Painter's Servant" any_cost targeting auto
+  answer A: "Blue"
+  turn 2 precombat_main B: cast "Green Sun's Zenith" any_cost targeting auto
+  answer B: x 2
+  turn 2 precombat_main A: cast "Pyroblast" any_cost targeting any "Green Sun's Zenith"
+  answer A: "1"
+  turn 2 precombat_main B: cast "Altar's Light" any_cost targeting any "Painter's Servant" in response to "Pyroblast"
+  run_through turn 2 begin_combat
+  assert graveyard A contains 1 "Pyroblast"
+  assert graveyard B contains 1 "Altar's Light"
+  assert library B contains 1 "Green Sun's Zenith"
+  assert exile A contains 1 "Painter's Servant"
+  assert battlefield B contains 1 "Ambush Viper"
+}

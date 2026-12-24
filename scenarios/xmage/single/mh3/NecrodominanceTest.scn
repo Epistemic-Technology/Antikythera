@@ -1,0 +1,27 @@
+# Converted from XMage's cards/single/mh3/NecrodominanceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "NecrodominanceTest.test_ReplacementEffect" {
+  # from cards/single/mh3/NecrodominanceTest.java
+  battlefield A: "Necrodominance"
+  battlefield A: "The Meathook Massacre"
+  battlefield B: "Grizzly Bears"
+  battlefield A: 2 "Grizzly Bears"
+  battlefield A: 8 "Swamp"
+  hand A: "Gisa's Bidding"
+  hand A: "Damnation"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Gisa's Bidding" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Damnation" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert life A 21
+  assert life B 20
+  assert battlefield A count 10
+  assert graveyard A count 0
+  assert graveyard B count 1
+  assert exile A count 4
+}

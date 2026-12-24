@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "SearchNameExileTests.testSearchAndExileSplitCards" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
   # from cards/abilities/oneshot/exile/SearchNameExileTests.java
   hand A: "Surgical Extraction"
   graveyard B: 2 "Breaking // Entering"
@@ -26,7 +25,7 @@ scenario "SearchNameExileTests.testSearchAndExileSplitCards" {
 }
 
 scenario "SearchNameExileTests.testSearchAndExileSplitSpell" {
-  skip "known issue: same-name filters compare definitions (a split card's halves) (ran: B's Graveyard contains 'Ready // Willing' but should not)"
+  skip "known issue: A split card's halves aren't compared as names by 'same name' effects (ran: B's Graveyard contains 'Ready // Willing' but should not)"
   # from cards/abilities/oneshot/exile/SearchNameExileTests.java
   hand A: "Test of Talents"
   battlefield A: 2 "Island"
@@ -49,4 +48,23 @@ scenario "SearchNameExileTests.testSearchAndExileSplitSpell" {
   assert hand B lacks "Ready // Willing"
   assert hand B count 1
   assert exile B contains 4 "Ready // Willing"
+}
+
+scenario "SearchNameExileTests.testFailSearchAndExileMDFCSpell" {
+  # from cards/abilities/oneshot/exile/SearchNameExileTests.java
+  hand A: "Test of Talents"
+  battlefield A: 2 "Island"
+  graveyard B: "Flamescroll Celebrant"
+  hand B: 2 "Flamescroll Celebrant"
+  battlefield B: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: "Flamescroll Celebrant", 30 "Mountain"
+  turn 1 precombat_main B: cast "Revel in Silence" any_cost targeting auto
+  turn 1 precombat_main A: cast "Test of Talents" any_cost targeting any "Revel in Silence" in response to "Revel in Silence"
+  run_through turn 1 begin_combat
+  assert graveyard B contains 2 "Flamescroll Celebrant"
+  assert library B contains 1 "Flamescroll Celebrant"
+  assert hand B contains 1 "Flamescroll Celebrant"
+  assert hand B count 1
+  assert exile B lacks "Flamescroll Celebrant"
 }

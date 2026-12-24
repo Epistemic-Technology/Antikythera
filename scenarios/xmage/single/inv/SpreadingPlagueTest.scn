@@ -1,0 +1,35 @@
+# Converted from XMage's cards/single/inv/SpreadingPlagueTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SpreadingPlagueTest.test_ColorlessCreatureMustNotShareColorWithColoredCreatures" {
+  # from cards/single/inv/SpreadingPlagueTest.java
+  hand A: "Golos, Tireless Pilgrim"
+  battlefield A: 5 "Mountain"
+  battlefield A: "Spreading Plague"
+  battlefield A: "Goblin Archaeologist"
+  battlefield A: "Blisterpod"
+  hand A: "Goblin Arsonist"
+  battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check battlefield A contains 1 "Goblin Archaeologist"
+  turn 1 precombat_main A: check battlefield A contains 1 "Blisterpod"
+  turn 1 precombat_main A: cast "Golos, Tireless Pilgrim" any_cost targeting auto
+  answer A: "When {this} enters"
+  answer A: no
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Golos, Tireless Pilgrim"
+  turn 1 precombat_main A: check battlefield A contains 1 "Goblin Archaeologist"
+  turn 1 precombat_main A: check battlefield A contains 1 "Blisterpod"
+  turn 1 precombat_main A: check battlefield A lacks "Goblin Arsonist"
+  turn 1 precombat_main A: cast "Goblin Arsonist" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Golos, Tireless Pilgrim"
+  turn 1 precombat_main A: check battlefield A lacks "Goblin Archaeologist"
+  turn 1 precombat_main A: check battlefield A contains 1 "Blisterpod"
+  turn 1 precombat_main A: check battlefield A contains 1 "Goblin Arsonist"
+  run_through turn 1 end
+}

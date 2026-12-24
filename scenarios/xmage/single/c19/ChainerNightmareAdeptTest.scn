@@ -26,6 +26,43 @@ scenario "ChainerNightmareAdeptTest.testChainer" {
   assert has any A "Feral Maaka" haste
 }
 
+scenario "ChainerNightmareAdeptTest.testChainerTwice" {
+  skip "unadjudicated: queued answer Text('0') was never used"
+  # from cards/single/c19/ChainerNightmareAdeptTest.java
+  lenient combat
+  battlefield A: "Chainer, Nightmare Adept"
+  battlefield A: "Rings of Brighthearth"
+  battlefield A: 6 "Mountain"
+  hand A: "Mountain"
+  graveyard A: "Feral Maaka"
+  graveyard A: "Defiant Khenra"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Chainer, Nightmare Adept" targeting auto
+  answer A: "Mountain"
+  answer A: yes
+  answer A: "0"
+  answer A: "0"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Feral Maaka" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Defiant Khenra" from graveyard any_cost targeting auto
+  turn 1 A: attack "Feral Maaka"
+  turn 1 A: attack "Defiant Khenra"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Feral Maaka"
+  assert tapped all "Feral Maaka"
+  assert has any A "Feral Maaka" haste
+  assert graveyard A lacks "Feral Maaka"
+  assert battlefield A contains 1 "Defiant Khenra"
+  assert tapped all "Defiant Khenra"
+  assert has any A "Defiant Khenra" haste
+  assert graveyard A lacks "Defiant Khenra"
+  assert life B 16
+}
+
 scenario "ChainerNightmareAdeptTest.testChainerOpponent" {
   # from cards/single/c19/ChainerNightmareAdeptTest.java
   lenient combat

@@ -1,0 +1,18 @@
+# Converted from XMage's cards/protection/gain/RunedHaloTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RunedHaloTest.testGainProtectionFromAttackingCreature" {
+  # from cards/protection/gain/RunedHaloTest.java
+  lenient combat
+  battlefield A: 2 "Plains"
+  hand A: "Runed Halo"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Runed Halo" any_cost targeting auto
+  answer A: "Silvercoat Lion"
+  turn 2 B: attack "Silvercoat Lion"
+  run_through turn 2 postcombat_main
+  assert life A 20
+}

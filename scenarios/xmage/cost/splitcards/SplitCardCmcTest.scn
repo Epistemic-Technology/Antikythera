@@ -13,3 +13,22 @@ scenario "SplitCardCmcTest.testSplitCardCmcInHand" {
   run_through turn 1 begin_combat
   assert exile B contains 1 "Failure // Comply"
 }
+
+scenario "SplitCardCmcTest.testSplitCardCmcOnStack" {
+  # from cards/cost/splitcards/SplitCardCmcTest.java
+  battlefield A: "Swamp"
+  hand A: "Typhoid Rats"
+  battlefield B: "Counterbalance"
+  battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: "Wear // Tear", 30 "Mountain"
+  turn 1 precombat_main A: cast "Typhoid Rats" any_cost targeting auto
+  answer B: yes
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Typhoid Rats"
+  assert graveyard A lacks "Typhoid Rats"
+  assert graveyard A count 0
+  assert graveyard B count 0
+}

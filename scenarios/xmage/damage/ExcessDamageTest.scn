@@ -61,6 +61,26 @@ scenario "ExcessDamageTest.testExcessDamageIndestructible" {
   assert life A 17
 }
 
+scenario "ExcessDamageTest.testExcessDamagePlaneswalker" {
+  # from cards/damage/ExcessDamageTest.java
+  battlefield A: 4 "Mountain"
+  battlefield A: "Gideon Jura"
+  battlefield A: "Leyline of Punishment"
+  hand A: "Flame Spill"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Gideon Jura"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Gideon Jura" ability 3 targeting auto
+  turn 1 postcombat_main A: cast "Flame Spill" any_cost targeting any "Gideon Jura"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Gideon Jura"
+  assert battlefield A lacks "Gideon Jura"
+  assert life A 19
+}
+
 scenario "ExcessDamageTest.testMagmaticGalleon" {
   # from cards/damage/ExcessDamageTest.java
   battlefield A: 4 "Mountain"

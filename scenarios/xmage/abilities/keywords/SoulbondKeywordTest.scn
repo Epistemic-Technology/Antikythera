@@ -319,6 +319,24 @@ scenario "SoulbondKeywordTest.testRebondOnNextCreature" {
   assert pt any A "Phantasmal Bear" 3 3
 }
 
+scenario "SoulbondKeywordTest.testJointAssault" {
+  # from cards/abilities/keywords/SoulbondKeywordTest.java
+  battlefield A: "Elite Vanguard"
+  hand A: "Trusted Forcemage"
+  hand A: "Joint Assault"
+  battlefield A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Trusted Forcemage" any_cost targeting auto
+  answer A: yes
+  answer A: "Elite Vanguard"
+  turn 1 postcombat_main A: cast "Joint Assault" any_cost targeting any "Elite Vanguard"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Trusted Forcemage"
+  assert pt any A "Trusted Forcemage" 5 5
+  assert pt any A "Elite Vanguard" 5 4
+}
+
 scenario "SoulbondKeywordTest.testAngelsTombOnly" {
   # from cards/abilities/keywords/SoulbondKeywordTest.java
   battlefield A: "Angel's Tomb"

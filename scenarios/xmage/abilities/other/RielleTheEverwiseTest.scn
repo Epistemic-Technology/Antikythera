@@ -1,0 +1,48 @@
+# Converted from XMage's cards/abilities/other/RielleTheEverwiseTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RielleTheEverwiseTest.testRielleTheEverwiseAbilityDiscarding" {
+  # from cards/abilities/other/RielleTheEverwiseTest.java
+  hand A: "Faithless Looting"
+  hand A: "Brainwash"
+  hand A: "Brainwash"
+  hand A: "Brainwash"
+  battlefield A: "Mountain"
+  battlefield A: "Rielle, the Everwise"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Faithless Looting" any_cost targeting auto
+  answer A: "Brainwash"
+  answer A: "Brainwash"
+  run_through turn 1 postcombat_main
+  assert hand A count 5
+}
+
+scenario "RielleTheEverwiseTest.testRielleTheEverwiseAbilityCycling" {
+  # from cards/abilities/other/RielleTheEverwiseTest.java
+  hand A: "Unearth"
+  hand A: "Brainwash"
+  battlefield A: 5 "Swamp"
+  battlefield A: "Rielle, the Everwise"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Unearth" targeting auto
+  run_through turn 1 begin_combat
+  assert hand A count 3
+}
+
+scenario "RielleTheEverwiseTest.testRielleTheEverwiseAbilityTransmute" {
+  skip "unadjudicated: activating 'Tolaria West' is not legal for A at turn 1 precombat_main; legal options: [activate 'Tolaria West'; play 'Tolaria West'; pass]"
+  # from cards/abilities/other/RielleTheEverwiseTest.java
+  hand A: "Tolaria West"
+  hand A: "Brainwash"
+  battlefield A: 5 "Island"
+  battlefield A: "Rielle, the Everwise"
+  library A: "Memnite", "Memnite", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Tolaria West" ability 2 targeting auto
+  target A: "Memnite"
+  run_through turn 1 begin_combat
+  assert hand A count 3
+}

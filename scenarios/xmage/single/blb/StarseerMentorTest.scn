@@ -38,7 +38,7 @@ scenario "StarseerMentorTest.test_LifeLost_Trigger" {
 }
 
 scenario "StarseerMentorTest.test_Trigger_CanSacrifice_AndSacrifice" {
-  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: ChooseOption { def: CardRef(22415) } [[mode 1; mode 3]] | Edict [[sacrifice 'Elite Vanguard']]"
+  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: ChooseOption { def: CardRef(22986) } [[mode 1; mode 3]] | Edict [[sacrifice 'Elite Vanguard']]"
   # from cards/single/blb/StarseerMentorTest.java
   battlefield A: "Starseer Mentor"
   hand A: "Angel of Mercy"

@@ -1,0 +1,23 @@
+# Converted from XMage's cards/replacement/prevent/RefractionTrapTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RefractionTrapTest.testPreventDamageFromSpell" {
+  # from cards/replacement/prevent/RefractionTrapTest.java
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  battlefield A: "Silvercoat Lion"
+  hand B: "Refraction Trap"
+  battlefield B: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 precombat_main B: cast "Refraction Trap" alternative targeting any "Silvercoat Lion" in response to "Lightning Bolt"
+  answer B: "Lightning Bolt"
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert graveyard B contains 1 "Refraction Trap"
+  assert graveyard A contains 1 "Silvercoat Lion"
+}

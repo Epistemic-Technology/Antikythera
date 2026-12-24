@@ -1,0 +1,63 @@
+# Converted from XMage's cards/abilities/enters/MasterBiomancerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MasterBiomancerTest.testCreatureGetsCounters" {
+  # from cards/abilities/enters/MasterBiomancerTest.java
+  battlefield A: 5 "Island"
+  battlefield A: "Master Biomancer"
+  hand A: "Mindeye Drake"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Mindeye Drake" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Master Biomancer"
+  assert battlefield A contains 1 "Mindeye Drake"
+  assert pt any A "Master Biomancer" 2 4
+  assert pt any A "Mindeye Drake" 4 7
+}
+
+scenario "MasterBiomancerTest.testCreatureGetsDoubleCountersFromCorpsejackMenace" {
+  # from cards/abilities/enters/MasterBiomancerTest.java
+  battlefield A: 2 "Island"
+  battlefield A: 2 "Forest"
+  battlefield A: "Swamp"
+  battlefield A: "Master Biomancer"
+  hand A: "Corpsejack Menace"
+  hand A: "Mindeye Drake"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Corpsejack Menace" any_cost targeting auto
+  turn 3 precombat_main A: cast "Mindeye Drake" any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Master Biomancer"
+  assert battlefield A contains 1 "Corpsejack Menace"
+  assert battlefield A contains 1 "Mindeye Drake"
+  assert pt any A "Master Biomancer" 2 4
+  assert pt any A "Corpsejack Menace" 6 6
+  assert pt any A "Mindeye Drake" 6 9
+}
+
+scenario "MasterBiomancerTest.testWithProgenitorMimic" {
+  # from cards/abilities/enters/MasterBiomancerTest.java
+  battlefield A: 3 "Island"
+  battlefield A: 3 "Forest"
+  battlefield A: "Master Biomancer"
+  hand A: "Progenitor Mimic"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Progenitor Mimic" any_cost targeting auto
+  answer A: yes
+  answer A: "Master Biomancer"
+  run_through turn 3 precombat_main
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 3 "Master Biomancer"
+  assert pt any A "Master Biomancer" 2 4
+  assert pt any A "Master Biomancer" 4 6
+  assert pt any A "Master Biomancer" 8 10
+}

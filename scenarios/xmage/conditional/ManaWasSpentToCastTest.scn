@@ -51,6 +51,41 @@ scenario "ManaWasSpentToCastTest.testArtifactWillBeDestroyedAfterDeath" {
   assert graveyard B count 2
 }
 
+scenario "ManaWasSpentToCastTest.testSnowMana" {
+  # from cards/conditional/ManaWasSpentToCastTest.java
+  battlefield A: "Snow-Covered Plains"
+  battlefield A: "Boreal Druid"
+  battlefield A: "Plains"
+  hand A: "Search for Glory"
+  library A: "Snow-Covered Plains", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Search for Glory" any_cost targeting auto
+  target A: "Snow-Covered Plains"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Search for Glory"
+  assert life A 22
+}
+
+scenario "ManaWasSpentToCastTest.testSnowMana2" {
+  skip "unadjudicated: cast 'Search for Glory' is not legal for A at turn 1 postcombat_main; legal options: [pass]"
+  # from cards/conditional/ManaWasSpentToCastTest.java
+  battlefield A: "Plains"
+  battlefield A: "Island"
+  battlefield A: "Swamp"
+  battlefield A: "Snow-Covered Mountain"
+  battlefield A: "Vodalian Arcanist"
+  battlefield A: "Rimefeather Owl"
+  hand A: "Search for Glory"
+  library A: "Snow-Covered Plains", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Rimefeather Owl" targeting any "Vodalian Arcanist"
+  turn 1 postcombat_main A: cast "Search for Glory" any_cost targeting auto
+  target A: "Snow-Covered Plains"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Search for Glory"
+  assert life A 21
+}
+
 scenario "ManaWasSpentToCastTest.testSnowMana3" {
   # from cards/conditional/ManaWasSpentToCastTest.java
   battlefield A: "Snow-Covered Island"

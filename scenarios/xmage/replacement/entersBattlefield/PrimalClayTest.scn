@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PrimalClayTest.testClayPTSet" {
-  skip "unadjudicated: queued answer Text('a 3/3 artifact creature') was never used; decisions it could not answer: ChooseOption { def: CardRef(17711) } [[mode 1; mode 2; mode 3]]"
+  skip "unadjudicated: queued answer Text('a 3/3 artifact creature') was never used; decisions it could not answer: ChooseOption { def: CardRef(18175) } [[mode 1; mode 2; mode 3]]"
   # from cards/replacement/entersBattlefield/PrimalClayTest.java
   hand A: "Primal Clay"
   battlefield A: 4 "Island"
@@ -30,7 +30,7 @@ scenario "PrimalClayTest.testClayAbilityGained" {
 }
 
 scenario "PrimalClayTest.testClayCopyPTOnBattlefield" {
-  skip "unadjudicated: queued answer Text('a 3/3 artifact creature') was never used; decisions it could not answer: ChooseOption { def: CardRef(17711) } [[mode 1; mode 2; mode 3]] | YouMay { def: CardRef(5423) } [[accept; decline]]"
+  skip "unadjudicated: queued answer Text('a 3/3 artifact creature') was never used; decisions it could not answer: ChooseOption { def: CardRef(18175) } [[mode 1; mode 2; mode 3]] | YouMay { def: CardRef(5563) } [[accept; decline]]"
   # from cards/replacement/entersBattlefield/PrimalClayTest.java
   hand A: "Primal Clay"
   hand A: "Cryptoplasm"
@@ -73,6 +73,19 @@ scenario "PrimalClayTest.testPlasmaClone" {
   assert has any B "Primal Plasma" flying
 }
 
+scenario "PrimalClayTest.testAquamorphEntityETB" {
+  skip "unadjudicated: queued answer Text('a 5/1 creature') was never used; decisions it could not answer: ChooseOption { def: CardRef(1563) } [[mode 1; mode 2]]"
+  # from cards/replacement/entersBattlefield/PrimalClayTest.java
+  hand A: "Aquamorph Entity"
+  battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Aquamorph Entity" any_cost targeting auto
+  answer A: "a 5/1 creature"
+  run_through turn 1 begin_combat
+  assert pt any A "Aquamorph Entity" 5 1
+}
+
 scenario "PrimalClayTest.testClayFlicker" {
   skip "unadjudicated: power/toughness of 'Waterkin Shaman' is [(2, 1)], expected 3/2"
   # from cards/replacement/entersBattlefield/PrimalClayTest.java
@@ -95,7 +108,7 @@ scenario "PrimalClayTest.testClayFlicker" {
 }
 
 scenario "PrimalClayTest.testClayFlickerWall" {
-  skip "unadjudicated: queued answer Text('a 1/6 artifact creature with defender') was never used; decisions it could not answer: ChooseOption { def: CardRef(17711) } [[mode 1; mode 2; mode 3]] | ChooseOption { def: CardRef(17711) } [[mode 1; mode 2; mode 3]]"
+  skip "unadjudicated: queued answer Text('a 1/6 artifact creature with defender') was never used; decisions it could not answer: ChooseOption { def: CardRef(18175) } [[mode 1; mode 2; mode 3]] | ChooseOption { def: CardRef(18175) } [[mode 1; mode 2; mode 3]]"
   # from cards/replacement/entersBattlefield/PrimalClayTest.java
   hand A: "Primal Clay"
   hand A: "Cloudshift"

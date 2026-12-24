@@ -1,0 +1,22 @@
+# Converted from XMage's cards/abilities/oneshot/counterspell/CounterbalanceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CounterbalanceTest.testSplitCard" {
+  # from cards/abilities/oneshot/counterspell/CounterbalanceTest.java
+  hand A: "Nessian Courser"
+  battlefield A: 3 "Forest"
+  battlefield B: "Counterbalance"
+  battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: "Wear // Tear", 30 "Mountain"
+  turn 1 precombat_main A: cast "Nessian Courser" any_cost targeting auto
+  answer B: yes
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Nessian Courser"
+  assert graveyard A contains 1 "Nessian Courser"
+  assert graveyard A count 1
+  assert graveyard B count 0
+}

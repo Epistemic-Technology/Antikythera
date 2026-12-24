@@ -1,0 +1,42 @@
+# Converted from XMage's cards/continuous/DearlyDepartedTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DearlyDepartedTest.testDoesntWorkFromHand" {
+  # from cards/continuous/DearlyDepartedTest.java
+  battlefield A: "Plains"
+  hand A: "Elite Vanguard"
+  hand A: "Dearly Departed"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Elite Vanguard" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Elite Vanguard"
+  assert pt any A "Elite Vanguard" 2 1
+}
+
+scenario "DearlyDepartedTest.testInGraveyard" {
+  # from cards/continuous/DearlyDepartedTest.java
+  battlefield A: "Plains"
+  hand A: "Elite Vanguard"
+  graveyard A: "Dearly Departed"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Elite Vanguard" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Elite Vanguard"
+  assert pt any A "Elite Vanguard" 3 2
+}
+
+scenario "DearlyDepartedTest.testInOpponentGraveyard" {
+  # from cards/continuous/DearlyDepartedTest.java
+  battlefield A: "Plains"
+  hand A: "Elite Vanguard"
+  graveyard B: "Dearly Departed"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Elite Vanguard" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Elite Vanguard"
+  assert pt any A "Elite Vanguard" 2 1
+}

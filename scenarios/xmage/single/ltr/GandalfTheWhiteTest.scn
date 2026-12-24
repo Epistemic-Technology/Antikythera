@@ -1,0 +1,58 @@
+# Converted from XMage's cards/single/ltr/GandalfTheWhiteTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GandalfTheWhiteTest.test_OneOrMoreArtifactsEnter_TriggersAdditionalTime" {
+  # from cards/single/ltr/GandalfTheWhiteTest.java
+  battlefield A: "Gandalf the White"
+  battlefield A: "Kambal, Profiteering Mayor"
+  hand A: "Servo Exhibition"
+  battlefield A: 2 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Servo Exhibition" any_cost targeting auto
+  answer A: "Whenever one or more tokens you control enter"
+  run_through turn 1 end
+  assert battlefield A contains 2 "Servo"
+  assert life A 22
+  assert life B 18
+}
+
+scenario "GandalfTheWhiteTest.test_OneOrMoreArtifactsDie_TriggersAdditionalTime" {
+  # from cards/single/ltr/GandalfTheWhiteTest.java
+  battlefield A: "Gandalf the White"
+  battlefield A: "Chainsaw"
+  hand A: "Innocent Blood"
+  battlefield A: "Swamp"
+  battlefield A: "Ornithopter"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Innocent Blood" any_cost targeting auto
+  answer A: "Ornithopter"
+  answer B: "Grizzly Bears"
+  answer A: "Whenever one or more creatures die"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Ornithopter"
+  assert graveyard B contains 1 "Grizzly Bears"
+  assert counters any "Chainsaw" rev 2
+}
+
+scenario "GandalfTheWhiteTest.test_ArtifactDiesButNotCauseTrigger_NoAdditionalTrigger" {
+  # from cards/single/ltr/GandalfTheWhiteTest.java
+  battlefield A: "Gandalf the White"
+  battlefield A: "Vengeful Townsfolk"
+  hand A: "Innocent Blood"
+  battlefield A: "Swamp"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Ornithopter"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Innocent Blood" any_cost targeting auto
+  answer A: "Grizzly Bears"
+  answer B: "Ornithopter"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert graveyard B contains 1 "Ornithopter"
+  assert counters any "Vengeful Townsfolk" +1/+1 1
+}

@@ -1,0 +1,91 @@
+# Converted from XMage's cards/single/emn/SpellQuellerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SpellQuellerTest.testExileSpellCMCFour" {
+  # from cards/single/emn/SpellQuellerTest.java
+  hand B: "Spell Queller"
+  battlefield B: "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Languish"
+  battlefield A: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Languish" any_cost targeting auto
+  turn 1 precombat_main B: cast "Spell Queller" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield B contains 1 "Spell Queller"
+  assert exile A contains 1 "Languish"
+}
+
+scenario "SpellQuellerTest.testAttemptExileSpellCMCFive" {
+  # from cards/single/emn/SpellQuellerTest.java
+  hand B: "Spell Queller"
+  battlefield B: "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Battle Sliver"
+  battlefield A: 5 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Battle Sliver" any_cost targeting auto
+  turn 1 precombat_main B: cast "Spell Queller" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield B contains 1 "Spell Queller"
+  assert battlefield A contains 1 "Battle Sliver"
+  assert exile A count 0
+}
+
+scenario "SpellQuellerTest.testExileSpellAndDiesAllowsFreeCast" {
+  # from cards/single/emn/SpellQuellerTest.java
+  hand B: "Spell Queller"
+  battlefield B: "Plains"
+  battlefield B: 2 "Island"
+  hand A: "Divination"
+  hand A: "Murder"
+  battlefield A: "Island"
+  battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Divination" any_cost targeting auto
+  turn 1 precombat_main B: cast "Spell Queller" any_cost targeting auto
+  turn 3 precombat_main A: cast "Murder" any_cost targeting auto
+  answer A: yes
+  run_through turn 3 begin_combat
+  assert graveyard B contains 1 "Spell Queller"
+  assert graveyard A contains 1 "Murder"
+  assert graveyard A contains 1 "Divination"
+  assert exile A lacks "Divination"
+  assert exile B lacks "Divination"
+  assert hand A count 3
+}
+
+scenario "SpellQuellerTest.testExiledSpellProcessedThenQuellerDies" {
+  # from cards/single/emn/SpellQuellerTest.java
+  hand B: "Spell Queller"
+  hand B: "Wasteland Strangler"
+  battlefield B: "Plains"
+  battlefield B: 2 "Island"
+  battlefield B: "Swamp"
+  hand A: "Centaur Courser"
+  hand A: "Wrath of God"
+  battlefield A: 2 "Forest"
+  battlefield A: 2 "Plains"
+  battlefield A: "Sylvan Advocate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Centaur Courser" any_cost targeting auto
+  turn 1 precombat_main B: cast "Spell Queller" any_cost targeting auto
+  target B: "Centaur Courser"
+  turn 2 precombat_main B: cast "Wasteland Strangler" any_cost targeting auto
+  answer B: yes
+  target B: "Centaur Courser"
+  target B: "Sylvan Advocate"
+  turn 3 precombat_main A: cast "Wrath of God" any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert graveyard A contains 1 "Wrath of God"
+  assert graveyard A contains 1 "Centaur Courser"
+  assert graveyard A contains 1 "Sylvan Advocate"
+  assert graveyard B contains 1 "Spell Queller"
+  assert graveyard B contains 1 "Wasteland Strangler"
+  assert exile A count 0
+}

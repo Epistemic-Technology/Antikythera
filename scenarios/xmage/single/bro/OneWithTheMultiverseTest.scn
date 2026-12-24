@@ -1,0 +1,315 @@
+# Converted from XMage's cards/single/bro/OneWithTheMultiverseTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OneWithTheMultiverseTest.castFromTopForFree" {
+  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
+  # from cards/single/bro/OneWithTheMultiverseTest.java
+  hand A: "One with the Multiverse"
+  battlefield A: 8 "Volcanic Island"
+  hand A: 2 "Goblin Piker"
+  library A: "Gray Ogre", "Gray Ogre", "Gray Ogre", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "One with the Multiverse" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Without paying manacost"
+  turn 1 precombat_main A: check cannot_cast "Gray Ogre"
+  turn 1 precombat_main A: check cannot_cast "Goblin Piker"
+  run_through turn 1 precombat_main
+  assert battlefield A contains 1 "Gray Ogre"
+  assert battlefield A lacks "Goblin Piker"
+  assert library A contains 2 "Gray Ogre"
+  assert hand A contains 2 "Goblin Piker"
+}
+
+scenario "OneWithTheMultiverseTest.castFromHandForFree" {
+  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
+  # from cards/single/bro/OneWithTheMultiverseTest.java
+  hand A: "One with the Multiverse"
+  battlefield A: 8 "Volcanic Island"
+  hand A: 2 "Goblin Piker"
+  library A: "Gray Ogre", "Gray Ogre", "Gray Ogre", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "One with the Multiverse" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Without paying manacost"
+  turn 1 precombat_main A: check cannot_cast "Gray Ogre"
+  turn 1 precombat_main A: check cannot_cast "Goblin Piker"
+  run_through turn 1 precombat_main
+  assert battlefield A lacks "Gray Ogre"
+  assert battlefield A contains 1 "Goblin Piker"
+  assert library A contains 3 "Gray Ogre"
+  assert hand A contains 1 "Goblin Piker"
+}
+
+scenario "OneWithTheMultiverseTest.castFromTopForFreeThenNormalFromTop" {
+  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
+  # from cards/single/bro/OneWithTheMultiverseTest.java
+  hand A: "One with the Multiverse"
+  battlefield A: 11 "Volcanic Island"
+  hand A: 2 "Goblin Piker"
+  library A: "Gray Ogre", "Gray Ogre", "Gray Ogre", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "One with the Multiverse" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Without paying manacost"
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Gray Ogre"
+  turn 1 precombat_main A: check cannot_cast "Goblin Piker"
+  run_through turn 1 precombat_main
+  assert battlefield A contains 2 "Gray Ogre"
+  assert battlefield A lacks "Goblin Piker"
+  assert library A contains 1 "Gray Ogre"
+  assert hand A contains 2 "Goblin Piker"
+  assert tapped_count "Volcanic Island" 11
+}
+
+scenario "OneWithTheMultiverseTest.castFromTopForFreeThenNormalFromHand" {
+  skip "unadjudicated: tapped permanents named 'Volcanic Island' is 11, expected 10"
+  # from cards/single/bro/OneWithTheMultiverseTest.java
+  hand A: "One with the Multiverse"
+  battlefield A: 11 "Volcanic Island"
+  hand A: 2 "Goblin Piker"
+  library A: "Gray Ogre", "Gray Ogre", "Gray Ogre", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "One with the Multiverse" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Without paying manacost"
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Gray Ogre"
+  turn 1 precombat_main A: check cannot_cast "Goblin Piker"
+  run_through turn 1 precombat_main
+  assert battlefield A contains 1 "Gray Ogre"
+  assert battlefield A contains 1 "Goblin Piker"
+  assert library A contains 2 "Gray Ogre"
+  assert hand A contains 1 "Goblin Piker"
+  assert tapped_count "Volcanic Island" 10
+}
+
+scenario "OneWithTheMultiverseTest.castFromHandForFreeThenNormalFromHand" {
+  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
+  # from cards/single/bro/OneWithTheMultiverseTest.java
+  hand A: "One with the Multiverse"
+  battlefield A: 11 "Volcanic Island"
+  hand A: 2 "Goblin Piker"
+  library A: "Gray Ogre", "Gray Ogre", "Gray Ogre", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "One with the Multiverse" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Without paying manacost"
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Gray Ogre"
+  turn 1 precombat_main A: check cannot_cast "Goblin Piker"
+  run_through turn 1 precombat_main
+  assert battlefield A lacks "Gray Ogre"
+  assert battlefield A contains 2 "Goblin Piker"
+  assert library A contains 3 "Gray Ogre"
+  assert hand A lacks "Goblin Piker"
+  assert tapped_count "Volcanic Island" 10
+}
+
+scenario "OneWithTheMultiverseTest.castFromHandForFreeThenNormalFromTop" {
+  skip "unadjudicated: tapped permanents named 'Volcanic Island' is 10, expected 11"
+  # from cards/single/bro/OneWithTheMultiverseTest.java
+  hand A: "One with the Multiverse"
+  battlefield A: 11 "Volcanic Island"
+  hand A: 2 "Goblin Piker"
+  library A: "Gray Ogre", "Gray Ogre", "Gray Ogre", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "One with the Multiverse" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Without paying manacost"
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check cannot_cast "Gray Ogre"
+  turn 1 precombat_main A: check cannot_cast "Goblin Piker"
+  run_through turn 1 precombat_main
+  assert battlefield A contains 1 "Gray Ogre"
+  assert battlefield A contains 1 "Goblin Piker"
+  assert library A contains 2 "Gray Ogre"
+  assert hand A contains 1 "Goblin Piker"
+  assert tapped_count "Volcanic Island" 11
+}
+
+scenario "OneWithTheMultiverseTest.castNormalFromTopThenFreeFromHand" {
+  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
+  # from cards/single/bro/OneWithTheMultiverseTest.java
+  hand A: "One with the Multiverse"
+  battlefield A: 11 "Volcanic Island"
+  hand A: 2 "Goblin Piker"
+  library A: "Gray Ogre", "Gray Ogre", "Gray Ogre", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "One with the Multiverse" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "One with the Multiverse"
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Without paying manacost"
+  turn 1 precombat_main A: check cannot_cast "Gray Ogre"
+  turn 1 precombat_main A: check cannot_cast "Goblin Piker"
+  run_through turn 1 precombat_main
+  assert battlefield A contains 1 "Gray Ogre"
+  assert battlefield A contains 1 "Goblin Piker"
+  assert library A contains 2 "Gray Ogre"
+  assert hand A contains 1 "Goblin Piker"
+  assert tapped_count "Volcanic Island" 11
+}
+
+scenario "OneWithTheMultiverseTest.castNormalFromTopThenFreeFromTop" {
+  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
+  # from cards/single/bro/OneWithTheMultiverseTest.java
+  hand A: "One with the Multiverse"
+  battlefield A: 11 "Volcanic Island"
+  hand A: 2 "Goblin Piker"
+  library A: "Gray Ogre", "Gray Ogre", "Gray Ogre", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "One with the Multiverse" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "One with the Multiverse"
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Without paying manacost"
+  turn 1 precombat_main A: check cannot_cast "Gray Ogre"
+  turn 1 precombat_main A: check cannot_cast "Goblin Piker"
+  run_through turn 1 precombat_main
+  assert battlefield A contains 2 "Gray Ogre"
+  assert battlefield A lacks "Goblin Piker"
+  assert library A contains 1 "Gray Ogre"
+  assert hand A contains 2 "Goblin Piker"
+  assert tapped_count "Volcanic Island" 11
+}
+
+scenario "OneWithTheMultiverseTest.castNormalFromHandThenFreeFromHand" {
+  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
+  # from cards/single/bro/OneWithTheMultiverseTest.java
+  hand A: "One with the Multiverse"
+  battlefield A: 11 "Volcanic Island"
+  hand A: 2 "Goblin Piker"
+  library A: "Gray Ogre", "Gray Ogre", "Gray Ogre", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "One with the Multiverse" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Goblin Piker"
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Without paying manacost"
+  turn 1 precombat_main A: check cannot_cast "Gray Ogre"
+  turn 1 precombat_main A: check cannot_cast "Goblin Piker"
+  run_through turn 1 precombat_main
+  assert battlefield A lacks "Gray Ogre"
+  assert battlefield A contains 2 "Goblin Piker"
+  assert library A contains 3 "Gray Ogre"
+  assert hand A lacks "Goblin Piker"
+  assert tapped_count "Volcanic Island" 10
+}
+
+scenario "OneWithTheMultiverseTest.castNormalFromHandThenFreeFromTop" {
+  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
+  # from cards/single/bro/OneWithTheMultiverseTest.java
+  hand A: "One with the Multiverse"
+  battlefield A: 11 "Volcanic Island"
+  hand A: 2 "Goblin Piker"
+  library A: "Gray Ogre", "Gray Ogre", "Gray Ogre", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "One with the Multiverse" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Goblin Piker"
+  turn 1 precombat_main A: check can_cast "Gray Ogre"
+  turn 1 precombat_main A: check can_cast "Goblin Piker"
+  turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Without paying manacost"
+  turn 1 precombat_main A: check cannot_cast "Gray Ogre"
+  turn 1 precombat_main A: check cannot_cast "Goblin Piker"
+  run_through turn 1 precombat_main
+  assert battlefield A contains 1 "Gray Ogre"
+  assert battlefield A contains 1 "Goblin Piker"
+  assert library A contains 2 "Gray Ogre"
+  assert hand A contains 1 "Goblin Piker"
+  assert tapped_count "Volcanic Island" 10
+}

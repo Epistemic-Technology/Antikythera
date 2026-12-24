@@ -255,6 +255,26 @@ scenario "ModalDoubleFacedCardsTest.test_Copy_AsSpell" {
   run_through turn 1 end
 }
 
+scenario "ModalDoubleFacedCardsTest.test_Copy_AsSpell_Backside" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  hand A: "Alrund, God of the Cosmos"
+  battlefield A: 2 "Island"
+  hand A: "Double Major"
+  battlefield A: "Island"
+  battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Hakka, Whispering Raven" any_cost targeting auto
+  turn 1 precombat_main A: cast "Double Major" any_cost targeting any "Hakka, Whispering Raven" in response to "Hakka, Whispering Raven"
+  turn 1 precombat_main A: check stack count 2
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main A: check stack count 2
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 2 "Hakka, Whispering Raven"
+  run_through turn 1 end
+}
+
 scenario "ModalDoubleFacedCardsTest.test_Copy_AsCloneFromPermanent" {
   # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
   hand A: "Akoum Warrior"

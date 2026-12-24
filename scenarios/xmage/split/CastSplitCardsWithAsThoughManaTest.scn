@@ -39,3 +39,23 @@ scenario "CastSplitCardsWithAsThoughManaTest.test_AsThoughMana_Split_WearTear" {
   assert graveyard B contains 1 "Bident of Thassa"
   assert battlefield B contains 1 "Bow of Nylea"
 }
+
+scenario "CastSplitCardsWithAsThoughManaTest.test_AsThoughMana_Split_CatchRelease" {
+  skip "unadjudicated: 'Catch' is not in A's hand (hand: nothing)"
+  # from cards/split/CastSplitCardsWithAsThoughManaTest.java
+  hand A: "Dire Fleet Daredevil"
+  battlefield A: 2 "Mountain"
+  graveyard B: "Catch // Release"
+  battlefield A: 3 "Swamp"
+  battlefield B: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dire Fleet Daredevil" any_cost targeting auto
+  target A: "Catch // Release"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Catch" any_cost targeting any "Balduvian Bears"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Balduvian Bears"
+  assert battlefield B lacks "Balduvian Bears"
+}

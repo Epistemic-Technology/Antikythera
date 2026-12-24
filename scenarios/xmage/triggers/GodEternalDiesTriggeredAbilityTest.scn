@@ -1,0 +1,17 @@
+# Converted from XMage's cards/triggers/GodEternalDiesTriggeredAbilityTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GodEternalDiesTriggeredAbilityTest.bounceDoesNotTrigger" {
+  # from cards/triggers/GodEternalDiesTriggeredAbilityTest.java
+  hand A: "Absorb Identity"
+  battlefield A: 2 "Island"
+  battlefield A: "God-Eternal Bontu"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Absorb Identity" any_cost targeting any "God-Eternal Bontu"
+  run_through turn 1 end
+  assert battlefield A lacks "God-Eternal Bontu"
+  assert hand A contains 1 "God-Eternal Bontu"
+  assert library A lacks "God-Eternal Bontu"
+}

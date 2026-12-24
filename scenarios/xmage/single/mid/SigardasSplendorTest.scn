@@ -1,0 +1,49 @@
+# Converted from XMage's cards/single/mid/SigardasSplendorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SigardasSplendorTest.sigardasSplendorTestBasic" {
+  # from cards/single/mid/SigardasSplendorTest.java
+  hand A: 2 "Sigarda's Splendor"
+  battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check hand A count 2
+  turn 1 postcombat_main A: cast "Sigarda's Splendor" any_cost targeting auto
+  turn 1 end A: check hand A count 1
+  turn 1 end A: check life A 20
+  turn 3 precombat_main A: check hand A count 3
+  turn 3 postcombat_main A: cast "Sigarda's Splendor" any_cost targeting auto
+  turn 3 end A: check hand A count 2
+  turn 3 end A: check life A 21
+  answer A: "At the beginning of your upkeep"
+  run_through turn 5 precombat_main
+  assert battlefield A contains 2 "Sigarda's Splendor"
+  assert hand A count 5
+}
+
+scenario "SigardasSplendorTest.sigardasSplendorTestDamaged" {
+  # from cards/single/mid/SigardasSplendorTest.java
+  hand A: 2 "Sigarda's Splendor"
+  battlefield A: 4 "Plains"
+  hand B: 2 "Scorching Spear"
+  battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check hand A count 2
+  turn 1 postcombat_main A: cast "Sigarda's Splendor" any_cost targeting auto
+  turn 1 end A: check hand A count 1
+  turn 1 end A: check life A 20
+  turn 2 precombat_main B: cast "Scorching Spear" any_cost targeting player A
+  turn 2 end A: check life A 19
+  turn 3 precombat_main A: check hand A count 2
+  turn 3 postcombat_main A: cast "Sigarda's Splendor" any_cost targeting auto
+  turn 3 end A: check hand A count 1
+  turn 3 end A: check life A 20
+  turn 4 precombat_main B: cast "Scorching Spear" any_cost targeting player A
+  turn 4 end A: check life A 19
+  answer A: "At the beginning of your upkeep"
+  run_through turn 5 precombat_main
+  assert battlefield A contains 2 "Sigarda's Splendor"
+  assert hand A count 3
+}

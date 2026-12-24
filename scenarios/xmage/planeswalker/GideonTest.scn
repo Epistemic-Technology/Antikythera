@@ -21,3 +21,37 @@ scenario "GideonTest.testGideonChampionOfJusticeSecondAbility" {
   assert counters any "Gideon, Champion of Justice" loyalty 7
   assert pt any A "Gideon, Champion of Justice" 7 7
 }
+
+scenario "GideonTest.testGideonJuraNoPrevention" {
+  # from cards/planeswalker/GideonTest.java
+  battlefield A: "Mountain"
+  battlefield A: "Gideon Jura"
+  battlefield A: "Leyline of Punishment"
+  hand A: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Gideon Jura" ability 3 targeting auto
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Gideon Jura"
+  run_through turn 1 end
+  assert is any "Gideon Jura" creature
+  assert damage any A "Gideon Jura" 3
+  assert counters any "Gideon Jura" loyalty 3
+}
+
+scenario "GideonTest.testGideonJuraNoPreventionCombat" {
+  # from cards/planeswalker/GideonTest.java
+  lenient combat
+  battlefield A: "Gideon Jura"
+  battlefield A: "Leyline of Punishment"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Gideon Jura" ability 3 targeting auto
+  turn 1 A: attack "Gideon Jura" at player B
+  turn 1 B: block "Gideon Jura" with "Grizzly Bears"
+  run_through turn 1 end
+  assert is any "Gideon Jura" creature
+  assert damage any A "Gideon Jura" 2
+  assert counters any "Gideon Jura" loyalty 4
+  assert graveyard B contains 1 "Grizzly Bears"
+}

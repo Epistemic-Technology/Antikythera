@@ -1,0 +1,18 @@
+# Converted from XMage's cards/single/mh3/SorinOfHouseMarkovTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SorinOfHouseMarkovTest.test_Gain2Life_NoTrigger" {
+  # from cards/single/mh3/SorinOfHouseMarkovTest.java
+  battlefield A: "Sorin of House Markov"
+  battlefield A: 4 "Plains"
+  hand A: "Courier Griffin"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Courier Griffin" any_cost targeting auto
+  answer A: no
+  run_through turn 1 end
+  assert battlefield A contains 1 "Courier Griffin"
+  assert battlefield A contains 1 "Sorin of House Markov"
+  assert life A 22
+}

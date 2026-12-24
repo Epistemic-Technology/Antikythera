@@ -2,6 +2,34 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "LayerTests.testMultipleLayeredDependency" {
+  # from cards/continuous/LayerTests.java
+  hand A: "Conspiracy"
+  hand A: "Opalescence"
+  hand A: "Enchanted Evening"
+  battlefield A: 5 "Swamp"
+  battlefield A: 5 "Plains"
+  battlefield A: 5 "Island"
+  battlefield A: "Glorious Anthem"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Conspiracy" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Advisor"
+  turn 1 precombat_main A: cast "Opalescence" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Enchanted Evening" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert is any "Swamp" land
+  assert is any "Swamp" advisor
+  assert pt any A "Swamp" 1 1
+  assert is any "Enchanted Evening" enchantment
+  assert is any "Enchanted Evening" advisor
+  assert pt any A "Enchanted Evening" 6 6
+}
+
 scenario "LayerTests.testBloodMoon_UrborgTombOfYawgmothInteraction" {
   # from cards/continuous/LayerTests.java
   battlefield A: "Blood Moon"

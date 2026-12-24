@@ -1,0 +1,41 @@
+# Converted from XMage's cards/rules/CantBeEnchantedTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CantBeEnchantedTest.testConsecrateLand" {
+  # from cards/rules/CantBeEnchantedTest.java
+  battlefield A: "Plains"
+  hand A: "Consecrate Land"
+  battlefield B: 2 "Island"
+  hand B: "Psychic Venom"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Consecrate Land" any_cost targeting any "Plains"
+  turn 2 precombat_main B: cast "Psychic Venom" any_cost targeting any "Plains"
+  run_through turn 2 begin_combat
+  assert graveyard A lacks "Consecrate Land"
+  assert battlefield A contains 1 "Consecrate Land"
+  assert has any A "Plains" indestructible
+  assert battlefield B lacks "Psychic Venom"
+  assert graveyard B contains 1 "Psychic Venom"
+}
+
+scenario "CantBeEnchantedTest.testConsecrateLandEnchantedBefore" {
+  # from cards/rules/CantBeEnchantedTest.java
+  battlefield A: "Plains"
+  hand A: "Consecrate Land"
+  battlefield B: 2 "Island"
+  hand B: "Psychic Venom"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Psychic Venom" any_cost targeting any "Plains"
+  turn 3 precombat_main A: cast "Consecrate Land" any_cost targeting any "Plains"
+  run_through turn 3 begin_combat
+  assert graveyard A lacks "Consecrate Land"
+  assert battlefield A contains 1 "Consecrate Land"
+  assert has any A "Plains" indestructible
+  assert life A 18
+  assert battlefield B lacks "Psychic Venom"
+  assert graveyard B contains 1 "Psychic Venom"
+  assert hand B lacks "Psychic Venom"
+}

@@ -2,6 +2,19 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "ManaAbilityActivationTriggersTest.test_RingsOfBrighthearth_NonManaAbility_Copy" {
+  # from cards/rules/ManaAbilityActivationTriggersTest.java
+  battlefield A: "Rings of Brighthearth"
+  battlefield A: "Bottle Gnomes"
+  battlefield A: 2 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Bottle Gnomes" targeting auto
+  answer A: yes
+  run_through turn 1 postcombat_main
+  assert life A 26
+}
+
 scenario "ManaAbilityActivationTriggersTest.test_KurkeshOnakkeAncient_ArtifactAbility_Copy" {
   # from cards/rules/ManaAbilityActivationTriggersTest.java
   battlefield A: "Kurkesh, Onakke Ancient"

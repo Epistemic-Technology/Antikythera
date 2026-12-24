@@ -1,0 +1,53 @@
+# Converted from XMage's cards/abilities/other/OathOfKayaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OathOfKayaTest.test_AttackingPlayer" {
+  # from cards/abilities/other/OathOfKayaTest.java
+  lenient combat
+  battlefield B: "Oath of Kaya"
+  battlefield A: 2 "Grizzly Bears"
+  battlefield B: "Liliana, Dreadhorde General"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Grizzly Bears" at player B
+  run_through turn 1 end
+  assert counters any "Liliana, Dreadhorde General" loyalty 6
+  assert life A 20
+  assert life B 18
+}
+
+scenario "OathOfKayaTest.test_AttackingPlaneswalker" {
+  # from cards/abilities/other/OathOfKayaTest.java
+  lenient combat
+  battlefield B: "Oath of Kaya"
+  battlefield A: 2 "Grizzly Bears"
+  battlefield B: "Liliana, Dreadhorde General"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Grizzly Bears" at "Liliana, Dreadhorde General"
+  turn 1 A: attack "Grizzly Bears" at "Liliana, Dreadhorde General"
+  run_through turn 1 end
+  assert counters any "Liliana, Dreadhorde General" loyalty 2
+  assert life A 18
+  assert life B 22
+}
+
+scenario "OathOfKayaTest.test_AttackingTwoPlaneswalkers" {
+  skip "unadjudicated: life of A is 16, expected 18"
+  # from cards/abilities/other/OathOfKayaTest.java
+  lenient combat
+  battlefield B: "Oath of Kaya"
+  battlefield A: 2 "Grizzly Bears"
+  battlefield B: "Liliana, Dreadhorde General"
+  battlefield B: "Vivien, Champion of the Wilds"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Grizzly Bears" at "Liliana, Dreadhorde General"
+  turn 1 A: attack "Grizzly Bears" at "Vivien, Champion of the Wilds"
+  run_through turn 1 end
+  assert counters any "Liliana, Dreadhorde General" loyalty 4
+  assert counters any "Vivien, Champion of the Wilds" loyalty 2
+  assert life A 18
+  assert life B 22
+}

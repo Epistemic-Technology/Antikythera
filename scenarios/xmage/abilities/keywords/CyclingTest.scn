@@ -48,3 +48,17 @@ scenario "CyclingTest.cycleFromHomingSliver" {
   assert graveyard A contains 1 "Winged Sliver"
   assert hand A contains 1 "Horned Sliver"
 }
+
+scenario "CyclingTest.cycleShadowOfTheGrave" {
+  # from cards/abilities/keywords/CyclingTest.java
+  hand A: "Darkwatch Elves"
+  battlefield A: 20 "Swamp"
+  hand A: "Shadow of the Grave"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Darkwatch Elves" targeting auto
+  turn 1 precombat_main A: cast "Shadow of the Grave" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert graveyard A lacks "Darkwatch Elves"
+  assert hand A contains 1 "Darkwatch Elves"
+}

@@ -66,6 +66,45 @@ scenario "UndyingTest.testUndyingControlledReturnsToOwner" {
   assert pt any A "Strangleroot Geist" 3 2
 }
 
+scenario "UndyingTest.testReplacementEffectPreventsReturnOfUndying" {
+  # from cards/abilities/keywords/UndyingTest.java
+  battlefield A: 2 "Swamp"
+  hand A: "Butcher Ghoul"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  battlefield B: "Anafenza, the Foremost"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Butcher Ghoul" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Butcher Ghoul"
+  run_through turn 1 begin_combat
+  assert battlefield B contains 1 "Anafenza, the Foremost"
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert battlefield A lacks "Butcher Ghoul"
+  assert exile A contains 1 "Butcher Ghoul"
+}
+
+scenario "UndyingTest.testReplacementEffectPreventsReturnOfUndyingWrath" {
+  skip "unadjudicated: A's Battlefield contains 'Butcher Ghoul' but should not"
+  # from cards/abilities/keywords/UndyingTest.java
+  battlefield A: 2 "Swamp"
+  hand A: "Butcher Ghoul"
+  battlefield B: 4 "Plains"
+  hand B: "Wrath of God"
+  battlefield B: "Anafenza, the Foremost"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Butcher Ghoul" any_cost targeting auto
+  turn 2 precombat_main B: cast "Wrath of God" any_cost targeting auto
+  run_through turn 2 begin_combat
+  assert graveyard B contains 1 "Anafenza, the Foremost"
+  assert graveyard B contains 1 "Wrath of God"
+  assert battlefield A lacks "Butcher Ghoul"
+  assert exile A contains 1 "Butcher Ghoul"
+}
+
 scenario "UndyingTest.testUndyingMikaeusTheUnhallowed" {
   # from cards/abilities/keywords/UndyingTest.java
   hand A: "Lightning Bolt"

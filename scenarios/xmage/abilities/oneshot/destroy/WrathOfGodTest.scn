@@ -1,0 +1,25 @@
+# Converted from XMage's cards/abilities/oneshot/destroy/WrathOfGodTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "WrathOfGodTest.testDestroy" {
+  # from cards/abilities/oneshot/destroy/WrathOfGodTest.java
+  battlefield A: 4 "Plains"
+  hand A: "Wrath of God"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Mossbridge Troll"
+  battlefield A: "Darksteel Gargoyle"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Mossbridge Troll"
+  battlefield B: "Darksteel Gargoyle"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Wrath of God" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Silvercoat Lion"
+  assert battlefield A lacks "Mossbridge Troll"
+  assert battlefield A contains 1 "Darksteel Gargoyle"
+  assert battlefield B lacks "Silvercoat Lion"
+  assert battlefield B lacks "Mossbridge Troll"
+  assert battlefield B contains 1 "Darksteel Gargoyle"
+}

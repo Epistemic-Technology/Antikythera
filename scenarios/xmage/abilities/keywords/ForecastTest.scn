@@ -1,0 +1,22 @@
+# Converted from XMage's cards/abilities/keywords/ForecastTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ForecastTest.testPaladinOfPrahv" {
+  # from cards/abilities/keywords/ForecastTest.java
+  lenient combat
+  battlefield A: 2 "Plains"
+  hand A: "Silvercoat Lion"
+  hand A: "Paladin of Prahv"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Silvercoat Lion" any_cost targeting auto
+  turn 3 upkeep A: activate "Paladin of Prahv" targeting auto
+  target A: "Silvercoat Lion"
+  turn 3 A: attack "Silvercoat Lion"
+  run_through turn 3 postcombat_main
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert hand A contains 1 "Paladin of Prahv"
+  assert life A 22
+  assert life B 18
+}

@@ -204,3 +204,16 @@ scenario "BargainTest.testCantBargainOn7ManaGlutton" {
   assert life A 23
   assert tapped_count "Forest" 7
 }
+
+scenario "BargainTest.testCantBargainWithRestriction" {
+  skip "unadjudicated: cast 'Hamlet Glutton' is legal for A; legal options: [cast 'Hamlet Glutton'; pass]"
+  # from cards/abilities/keywords/BargainTest.java
+  battlefield B: "Yasharn, Implacable Earth"
+  hand A: "Hamlet Glutton"
+  battlefield A: 5 "Forest"
+  battlefield A: "Darksteel Relic"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Hamlet Glutton"
+  run_through turn 1 begin_combat
+}

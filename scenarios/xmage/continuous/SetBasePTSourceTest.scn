@@ -71,3 +71,22 @@ scenario "SetBasePTSourceTest.testSvogthos" {
   run_through turn 1 begin_combat
   assert pt any A "Svogthos, the Restless Tomb" 5 5
 }
+
+scenario "SetBasePTSourceTest.testSuturedGhoul" {
+  skip "unadjudicated: power/toughness of 'Sutured Ghoul' is [(8, 5)], expected 8/9"
+  # from cards/continuous/SetBasePTSourceTest.java
+  battlefield A: "Walking Corpse"
+  graveyard A: "Tymaret, Chosen from Death"
+  graveyard A: "Bogstomper"
+  hand A: "Sutured Ghoul"
+  battlefield A: 7 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sutured Ghoul" any_cost targeting auto
+  target A: "Tymaret, Chosen from Death"
+  target A: "Bogstomper"
+  run_through turn 1 begin_combat
+  assert exile A contains 1 "Tymaret, Chosen from Death"
+  assert exile A contains 1 "Bogstomper"
+  assert pt any A "Sutured Ghoul" 8 9
+}

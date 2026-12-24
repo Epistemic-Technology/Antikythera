@@ -1,0 +1,32 @@
+# Converted from XMage's cards/single/ktk/RakshasaVizierTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RakshasaVizierTest.test_CardsExiledFromGraveyard_ThatManyCounters" {
+  # from cards/single/ktk/RakshasaVizierTest.java
+  battlefield A: "Rakshasa Vizier"
+  hand A: "Bojuka Bog"
+  graveyard A: 2 "Grizzly Bears"
+  graveyard A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Bojuka Bog"
+  target A: player A
+  run_through turn 1 end
+  assert exile A count 3
+  assert counters any "Rakshasa Vizier" +1/+1 3
+}
+
+scenario "RakshasaVizierTest.test_CardsExiledFromOpponentGraveyard_NoTrigger" {
+  # from cards/single/ktk/RakshasaVizierTest.java
+  battlefield A: "Rakshasa Vizier"
+  hand A: "Bojuka Bog"
+  graveyard B: 2 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Bojuka Bog"
+  target A: player B
+  run_through turn 1 end
+  assert exile B count 2
+  assert counters any "Rakshasa Vizier" +1/+1 0
+}
