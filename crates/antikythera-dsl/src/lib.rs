@@ -7,7 +7,6 @@
 
 pub mod ast;
 pub mod compile;
-pub mod decompile;
 pub mod format;
 pub mod lex;
 pub mod parse;

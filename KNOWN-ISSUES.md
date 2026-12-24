@@ -21,7 +21,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
-| 7. Tools and performance | 55 |
+| 7. Tools and performance | 52 |
 
 ## 1. Wrong in ordinary play
 
@@ -223,7 +223,7 @@ touch the most played cards come first.
   Frost Titan's "counter it unless that player pays {2}" stops triggering,
   and a Lightning Bolt at it resolves. `scenarios/unconfirmed/triggers-open.scn`.
   A fix needs a ward marker on the compiled trigger (a `TriggerSpec`
-  variant or a field) that decompile maps back to the ward keyword.
+  variant or a field).
 - **A leaves-the-battlefield trigger granted by a permanent that leaves at the
   same time is missed.** The pre-check looks at the departing object's own
   grants, not at grants that left with it: Vampiric Sliver dying together with
@@ -307,7 +307,7 @@ touch the most played cards come first.
   separate effect, applied once the card is on the battlefield and its
   enters event has been seen. A fix needs the return to know the
   characteristics it enters with: the compiler folding the following
-  "it's a ..." into the return (decompile splitting it back), and
+  "it's a ..." into the return, and
   `move_object_now` putting the effect on the new object before the
   enters event, as `copy_eot_pending` does for Cursed Mirror.
 - **Back for Seconds's bargained card passes through the hand.** "put one of
@@ -1394,10 +1394,6 @@ wrong.
 - **`illegal ... trigger "X" targeting player B` fails instead of passing**
   for a divided "any number of targets" ability (Fury) or when two triggers
   wait together (an evoked Subtlety).
-- **About 35 pedantic clippy warnings under rust 1.100.** `cargo clippy -q
-  --workspace` reports `semicolon_if_nothing_returned`, `too_many_lines`,
-  `match_same_arms` and others in parse.rs, render.rs, format.rs,
-  decompile.rs and casting.rs that the per-crate check doesn't show.
 - **The Python observation leaves out a controlled player's hand.** Under
   `Effect::ControlPlayer` the observer may see the controlled player's
   hand (CR 723.4), but the fixed layout has slots for the observer's own
@@ -1562,19 +1558,6 @@ wrong.
   run over the union of the target pools with a count per format.
 - **`model-author --prompt-only` fails when any card file doesn't parse.** One
   unparseable file in `cards/` stops the command outright.
-- **`decompile` is lossy for some forms.** Elixir of Immortality's one shuffle
-  decompiles as two sentences; the `if target opponent ...` conditions and
-  Coalition Victory's condition lose detail; `Filter::they_control` isn't set,
-  so a card with `they N control` (Cloak and Dagger, Entwined) prints "that
-  player controls"; `Effect::FixAmount` (the delayed ability with `that much`)
-  and the secret-choice flag (`choose ... for this`) are lost. `decompile` is
-  not used on the corpus, and the gate renders from the parsed card, so
-  neither sees this.
-- **`decompile` hits `unreachable!` for several conditions.**
-  `EffectCond::Did` means something only inside `Effect::IfAny`; `decompile`
-  of an `Instead` with it, of a `StaticCondition::TriggerIs` from a hand-built
-  definition, and of `StaticCondition::DefenderMostLife` or `ThatLostLife` is
-  `unreachable!`. `decompile` is unused.
 - **Scenarios can't take a mulligan or use Serum Powder.** The runner always
   keeps the opening hand (`DecisionKind::Mulligan` answers `Keep`), so
   "Any time you could mulligan and this card is in your hand, ..." (CR

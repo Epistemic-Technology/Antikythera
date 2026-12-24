@@ -12107,9 +12107,7 @@ impl Compiler<'_> {
                 step: antikythera_core::turn::Step::PostcombatMain,
                 whose: Who::You,
             },
-            // CR 505.1: each main phase, precombat or postcombat. The pair
-            // is in the order opposite to `NextMainPhase`'s (the delayed
-            // "your next main phase"), so the two decompile apart.
+            // CR 505.1: each main phase, precombat or postcombat.
             Trigger::EachOfYourMain => TriggerSpec::Either(Box::new((
                 TriggerSpec::BeginningOfStep {
                     step: antikythera_core::turn::Step::PostcombatMain,

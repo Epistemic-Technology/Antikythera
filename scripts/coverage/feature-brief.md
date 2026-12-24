@@ -15,7 +15,7 @@ in parallel. Keep your change focused on the feature you were given.
   for continuous effects; `replace.rs`; `objects.rs`; `mod.rs`: the
   decision flow).
 - `crates/antikythera-dsl`: the card language. `src/ast.rs`, `src/parse.rs`,
-  `src/compile.rs` (AST to core), `src/decompile.rs` (core to AST),
+  `src/compile.rs` (AST to core),
   `src/format.rs` (AST to DSL text; must round-trip through parse),
   `src/render.rs` (AST to Oracle text; must match Oracle exactly).
   `SYNTAX.md` documents the language: update it for what you add.
@@ -28,7 +28,7 @@ in parallel. Keep your change focused on the feature you were given.
 
 Do not read `design.md` (it is 2,500 lines of history). To see how a
 feature is threaded through every layer (core type, engine behavior, AST,
-parse, compile, decompile, format, render, SYNTAX.md, scenarios), read
+parse, compile, format, render, SYNTAX.md, scenarios), read
 the diff of one recent feature commit close to yours (`git log --oneline
 -30`, then `git show <hash>`), or grep for `Effect::TapOrUntap`,
 `Effect::BecomeColor`, `Trigger::Leaves`, or `CardDef::target_cost`.
