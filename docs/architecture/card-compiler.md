@@ -23,6 +23,14 @@ The file has no Oracle text. `render` writes that from the statements, as "Light
 | Format | [`format.rs`](../../crates/antikythera-dsl/src/format.rs), `format` | A tree | Card file text |
 | Render | [`render.rs`](../../crates/antikythera-dsl/src/render.rs), `oracle_text` | A tree | Oracle text |
 
+Each of these files is one large module. A family of effects that has been split out is in a module of the same name under each stage, so it can be followed from one to the next:
+
+| Family | Parse | Compile | Format | Render |
+|---|---|---|---|---|
+| Counters | [`parse/counters.rs`](../../crates/antikythera-dsl/src/parse/counters.rs) | `compile.rs` | `format.rs` | `render.rs` |
+
+The parser's order of alternatives stays in `parse.rs` (`verb_first`, `clause`): an arm there checks the words and calls the family's production.
+
 Only compiling leads to the engine. Formatting and rendering work from the tree, so a mistake in the compiler shows up in neither. Scenarios have to catch that.
 
 ### Two kinds of definition

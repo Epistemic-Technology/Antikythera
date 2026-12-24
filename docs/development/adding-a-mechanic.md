@@ -17,7 +17,7 @@ Search for the names below; line numbers would go stale.
 | # | Stage | Where | For `RemoveCounters` |
 |---|---|---|---|
 | 1 | Syntax tree | [`ast.rs`](../../crates/antikythera-dsl/src/ast.rs), `enum Effect` | `kind`, `count`, `to`. `RemoveAllWorded` is the same effect in other words |
-| 2 | Parser | [`parse.rs`](../../crates/antikythera-dsl/src/parse.rs), `verb_first` | Under the verb `remove`, after the longer forms that begin the same way (`remove up to ...`) |
+| 2 | Parser | [`parse.rs`](../../crates/antikythera-dsl/src/parse.rs), `verb_first`, which calls `remove_counters` in [`parse/counters.rs`](../../crates/antikythera-dsl/src/parse/counters.rs) | `verb_first` picks the verb `remove`, after `remove ... from combat`. `remove_counters` reads the rest, after the longer forms that begin the same way (`remove up to ...`) |
 | 3 | Formatter | [`format.rs`](../../crates/antikythera-dsl/src/format.rs), `effect` | Writes what the parser reads |
 | 4 | Oracle text | [`render.rs`](../../crates/antikythera-dsl/src/render.rs), `clause_inner` | "remove two time counters from ..." |
 | 5 | Engine definition | [`card.rs`](../../crates/antikythera-core/src/card.rs), `enum Effect` | The same three fields; `REMOVE_ALL` stands for "all" |
@@ -43,7 +43,7 @@ Adding a variant to both `Effect` enums breaks the build in exactly four places:
 
 | Place | Needed when | If missed |
 |---|---|---|
-| `verb_first` (`parse.rs`) | Always | No card can use the effect |
+| `verb_first` (`parse.rs`) | Always. The order of its arms is the grammar's precedence, so the arm goes there even when the production is in a family's module such as `parse/counters.rs` | No card can use the effect |
 | `Effect::asks` (`card.rs`) | It can ask a player something | Debug assertion: "mid-event decision without a snapshot". `RemoveCounters` is listed for two kinds: `Any`, where the player chooses, and `Time`, where the last one off offers a cast |
 | `Effect::names_granter` (`card.rs`) | It can act on the permanent that granted the ability | The reference to the granting permanent isn't recognized |
 | `walk` (`card.rs`) | It contains other effects | Every check that uses `with_nested` misses what is inside |
