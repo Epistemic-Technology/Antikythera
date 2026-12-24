@@ -260,6 +260,7 @@ impl Effect {
             | Effect::RedistributeLife
             | Effect::Surveil { .. }
             | Effect::RemoveCounterChosen { .. }
+            | Effect::RemoveCountersAmong { .. }
             | Effect::AddCounterChosen { .. }
             | Effect::AddOrRemoveEachKind { .. }
             | Effect::CopySpell

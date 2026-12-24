@@ -8,7 +8,9 @@ The example is [Fury Charm](../../cards/f/fury-charm.card)'s third mode: "Remove
 mode: remove 2 time counters from target suspended card or permanent
 ```
 
-Before starting, check that an existing effect can't already express the card, perhaps with a new filter, count or recipient.
+Before starting, check that an existing effect can't already express the card, perhaps with a new filter, count or recipient. Check the engine as well as the parser: when the engine's handler already does it and only the parser refuses the words, the work is a new form of that effect, not a new effect. The same words as a cost are a separate path (`ast/costs.rs`, `engine/casting/payment.rs`) with helpers of its own; look there for a name before you take it.
+
+[A second effect was added by following this page](#measured-2026-12-24), and what it took is recorded below.
 
 ## The stages
 
@@ -17,7 +19,7 @@ Search for the names below; line numbers would go stale.
 | # | Stage | Where | For `RemoveCounters` |
 |---|---|---|---|
 | 1 | Syntax tree | [`ast/counters.rs`](../../crates/antikythera-dsl/src/ast/counters.rs), the `counter_effects!` table | `kind`, `count`, `to`, each with how the compiler carries it over. `RemoveAllWorded` is the same effect in other words |
-| 2 | Parser | [`parse.rs`](../../crates/antikythera-dsl/src/parse.rs), `verb_first`, which calls `remove_counters` in [`parse/counters.rs`](../../crates/antikythera-dsl/src/parse/counters.rs) | `verb_first` picks the verb `remove`, after `remove ... from combat`. `remove_counters` reads the rest, after the longer forms that begin the same way (`remove up to ...`) |
+| 2 | Parser | [`parse.rs`](../../crates/antikythera-dsl/src/parse.rs), `verb_first`, which calls `remove_counters` in [`parse/counters.rs`](../../crates/antikythera-dsl/src/parse/counters.rs) | `verb_first` picks the verb `remove`, after `remove ... from combat`. `remove_counters` reads the rest, after the longer forms that begin the same way (`remove up to ...`). A new effect whose verb already has an arm is one more of those forms: a branch in the verb's production, and no edit to `verb_first` |
 | 3 | Formatter | `counter_effect` in [`format/counters.rs`](../../crates/antikythera-dsl/src/format/counters.rs) | Writes what the parser reads |
 | 4 | Oracle text | `clause` in [`render/counters.rs`](../../crates/antikythera-dsl/src/render/counters.rs) | "remove two time counters from ..." |
 | 5 | Engine definition | [`card.rs`](../../crates/antikythera-core/src/card.rs), `enum Effect` | The same three fields; `REMOVE_ALL` stands for "all" |
@@ -27,12 +29,15 @@ Search for the names below; line numbers would go stale.
 | 8 | Handler | [`effects/counters.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/counters.rs), `remove_counters_effect` | See below |
 | 9 | Scenarios | [`remove-counters.scn`](../../scenarios/m5/remove-counters.scn) | One for each branch of the handler |
 | 10 | Language docs | [`SYNTAX.md`](../../crates/antikythera-dsl/SYNTAX.md), "Effects" | The new form, with a card that uses it |
+| 11 | Cards and backlog | `cards/`, as in [Adding a card](adding-a-card.md), and [`coverage-backlog.md`](../coverage-backlog.md) | Each card the effect unlocks gets a file and comes out of every backlog entry that names it. Lower the entry's count, the section's row in the table at the top, and the number of distinct cards. A card that still doesn't match goes under what it now waits for |
 
 ## The handler
 
 `remove_counters_effect` decides what to remove from where. The removal itself, and the events it emits, are in `remove_counters` ([`objects.rs`](../../crates/antikythera-core/src/engine/objects.rs)) and `remove_exiled_counters` (`casting.rs`), which other code uses too. Put rules about counters there, and rules about this instruction in the handler. A new effect's handler goes in the module of its family; [Casting and resolution](../architecture/casting-and-resolution.md#effect-families) lists them.
 
 Don't confuse it with other effects that take counters off, which have handlers of their own in the same file: `RemoveCounterChosen` ("remove a counter", "remove up to three counters") and `RemoveAllCounters` ("remove all counters").
+
+A handler that asks a question offers `Choice`s, and a scenario answers by what they are: `Choice::Sacrifice(id)`, the usual way to offer a permanent, is `choose "Grizzly Bears"`; `Choice::Done` is `choose done`; `Choice::Mode(i)` is `choose "2"`, counted from 1. Unscripted, the first option is taken, so put first what a player would usually want.
 
 Its signature is the context, then the effect's fields:
 
@@ -102,23 +107,25 @@ The parser, the formatter and the Oracle wording are still written by hand. A pr
 
 ## What the compiler won't remind you of
 
-Adding an entry to the table and a variant to the engine's `Effect` breaks the build until the formatter (3), the Oracle text (4), the facts (6a) and the dispatch (7) have it, and for a `by_hand` entry the compiler (6) too. For a `same` entry the build also breaks if the two sides' fields differ. No stage has a list of the family to keep in step, and none can panic on an effect it has no arm for: each matches `CounterEffect` without a catch-all.
+Adding an entry to the table and a variant to the engine's `Effect` breaks the build until the formatter (3), the Oracle text (4), the facts (6a) and the dispatch (7) have it, and for a `by_hand` entry the compiler (6) too. For a `same` entry the build also breaks if the two sides' fields differ. That error (`E0063`, missing field) names the field but not the effect, and points into the macro at `CoreEffect::$V`; the entry to look at is the one you just wrote. No stage has a list of the family to keep in step, and none can panic on an effect it has no arm for: each matches `CounterEffect` without a catch-all.
 
 An effect outside a family is a variant of `ast.rs`'s `enum Effect`, written out in `format.rs`, `render.rs` and `compile.rs`: the build breaks in those three, the facts and the dispatch.
 
 `Effect::facts` names every effect and has no catch-all, so the build stops there until the new one is put in a group. The groups are the questions the engine asks about every effect ahead of a game: can it ask a player something, does it add mana, does it name the granting permanent or its trigger's batch, may it put an unknown permanent onto the battlefield. "Nothing here" is one of the groups, and choosing it is a decision. [Static analysis](../architecture/static-analysis.md) says what each answer turns on.
 
-Everything else compiles without it and goes wrong quietly.
+Everything else compiles without it and goes wrong quietly. The table below is not complete and can't be. To find the places that apply to a new effect, search every crate for the name of the nearest existing effect (`rg 'RemoveCounters\b' crates`) and read each hit outside the family's modules. For `RemoveCountersAmong` that found two of the three it needed; the third showed as a card that didn't compile.
 
 | Place | Needed when | If missed |
 |---|---|---|
-| `verb_first` (`parse.rs`) | Always. The order of its arms is the grammar's precedence, so the arm goes there even when the production is in a family's module such as `parse/counters.rs` | No card can use the effect |
-| The right group in `Effect::facts` | Always. The build only checks that the effect is in some group | Under "nothing here" when it can ask: debug assertion "mid-event decision without a snapshot". Only debug builds have it, so `target/iter` won't show it. `RemoveCounters` asks for two kinds: `Any`, where the player chooses, and `Time`, where the last one off lets the owner cast the card. A way to add mana under "nothing here" fails `static_analysis.rs`, which goes by the name: call it `AddMana...`; one that names the granter there doesn't compile its card |
+| `verb_first` (`parse.rs`) | The effect begins with a verb that has no arm yet. The order of its arms is the grammar's precedence, so the arm goes there even when the production is in a family's module such as `parse/counters.rs`. With a verb that has one (`remove`, `put`, `move`), the new form is a branch in that verb's production instead, placed before any form that would read the same words | No card can use the effect: `check` says the card doesn't parse |
+| The parser's guards on what follows (`no_trigger_amount` and others, fields of `P` in `parse.rs`) | The effect leaves something a later instruction names: an amount for `that much`, an object for `it` | The card doesn't parse: "`that much`: this trigger's event has no amount". `remove_counters_among` clears the guard |
+| The check for "counters removed this way" at the top of `Compiler::card` (`compile.rs`) | It sets `ctx.x` to a number removed | The card doesn't compile: "`counters removed this way` needs a `remove X ... counters` cost". The check names the effects that qualify |
+| The right group in `Effect::facts` | Always. The build only checks that the effect is in some group | Under "nothing here" when it can ask: debug assertion "mid-event decision without a snapshot". Only debug builds have it, so `target/iter` won't show it. A holder such as "you may" asks by itself, so an effect that every card has inside one is never checked: write a draft card with the effect alone, and run a scenario on it with `MTG_CARDS_DIR=drafts:cards target/debug/aky scenario`. `RemoveCounters` asks for two kinds: `Any`, where the player chooses, and `Time`, where the last one off lets the owner cast the card. A way to add mana under "nothing here" fails `static_analysis.rs`, which goes by the name: call it `AddMana...`; one that names the granter there doesn't compile its card |
 | `mana_made_into` and `effect_kinds` ([`ability_mana.rs`](../../crates/antikythera-core/src/engine/ability_mana.rs)) | It adds mana | Payment won't activate the ability itself, and "any type a land could produce" leaves its mana out |
 | `Effect::held` ([`card/nested.rs`](../../crates/antikythera-core/src/card/nested.rs)) | It contains other effects | `cargo test -p antikythera-dsl --test nested_effects` fails: it compares `held` with the type's structure for every variant. Until it is fixed, every check that uses `with_nested` or `all_effects` misses what is inside |
 | `nums_of` (`render.rs`) | It has an amount that can be X or a count | "where X is ..." is left out of the Oracle text; the gate catches it |
 | `clause_of` (`render.rs`) | Neighbouring wording depends on it | Wrong Oracle text; the gate catches it |
-| "You may" check (`you_may_effect` in [`effects/optional.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/optional.rs)) | It can be impossible to do | The player is offered something that can't be done |
+| "You may" check (`you_may_effect` in [`effects/optional.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/optional.rs)) | It can be impossible to do | The player is offered something that can't be done, and "when you do" follows from doing part of it. Nothing notices unless a scenario tries it |
 | `score_target` ([`greedy.rs`](../../crates/antikythera-agents/src/greedy.rs)) | It helps or harms its target | The greedy agent picks poor targets |
 | Special cases in `replace.rs` | It can follow "prevent that damage" | Follow-ups count wrongly. `RemoveCounters` has two such cases |
 
@@ -159,11 +166,11 @@ target/debug/aky scenario scenarios/m5/remove-counters.scn
 
 For a change to the engine, [fuzz](testing.md#fuzzing) as well.
 
-A passing scenario only helps if it can fail. Break each branch of the handler once and check that its scenario notices. For `RemoveCounters`, 10 of 11 such breaks were caught. The other changes `ctx.did` after removing a counter from a card in exile, which no current card reads.
+A passing scenario only helps if it can fail. Break each branch of the handler once and check that its scenario notices. To do it in one build, put each break behind a value of an environment variable, run the scenarios once for each value, and take the breaks out again. For `RemoveCounters`, 10 of 11 such breaks were caught. The other changes `ctx.did` after removing a counter from a card in exile, which no current card reads.
 
 ## The manual edits
 
-Phase 3 of the roadmap set out to reduce this work. The first column is the baseline recorded on 2026-12-23, before it; the second is what an effect like `RemoveCounters` takes now (2026-12-24).
+Phase 3 of the roadmap set out to reduce this work. The first column is the baseline recorded on 2026-12-23, before it; the second is what an effect like `RemoveCounters` takes now (2026-12-24), as read from the code by the people who changed it. [Measured](#measured-2026-12-24) is what one took when it was added.
 
 | Stage | Before | Now |
 |---|---|---|
@@ -191,3 +198,64 @@ Phase 3 of the roadmap set out to reduce this work. The first column is the base
 | Checks for a missed nested effect | None | `nested_effects.rs`, for every variant |
 
 What didn't change: the parser, the formatter, the Oracle text, the handler and the scenarios are each still written once by hand, and the engine's `Effect` variant is still a second definition of the fields. The table only checks that second definition against the first.
+
+## Measured, 2026-12-24
+
+The next effect of the family, `RemoveCountersAmong` ("remove any number of +1/+1 counters from among creatures you control"), was added by following this page, with every edit logged. It is under `same`, has four fields, and unlocked Galloping Lizrog, Overseer of Vault 76 and Sensational Spider-Man. The log, each compiler error and the times are in [the record](../history/mechanic-cost-2026-12-24.md). Its scenarios are [`remove-counters-among.scn`](../../scenarios/m5/remove-counters-among.scn).
+
+Counted by what an edit is, not by the file it is in:
+
+| | Baseline, 2026-12-23 | Predicted above | Measured |
+|---|---|---|---|
+| Separate places edited, stages 1 to 8 | 12 | 9 | 9: the entry, two in the parser, the formatter, the Oracle text, the engine's variant, the facts, the dispatch, the handler |
+| Of those, in `verb_first` | 1 | 1 | 0. `remove` had its arm; the second parser edit was a branch in that verb's production |
+| Places outside the stages | Up to 4 lists in `card.rs`, and up to 8 others | Up to 7 others | 3: the "you may" check, `nums_of`, and the check for "counters removed this way", which the table didn't have |
+| Times the effect's fields are written out | 10 for an effect like this one: both variants, the parser, the formatter, the Oracle text, the compiler twice (taken apart, put together), the dispatch, the handler, the "you may" check | Not stated | 8: the entry, the engine's variant, the parser, the formatter, the Oracle text, the dispatch, the handler, the "you may" check |
+| Of those, declarations of the fields with their types | 3, none checked against another | 3, the second checked | 3: the entry, the engine's variant, the handler's signature. The build checks the second against the first, and the third through the dispatch arm |
+| Times its name is written without its fields | 3 lists of the family, and each list in `card.rs` that applied | 1: the facts | 3: the facts, `nums_of`, and the name as a string in the "removed this way" check |
+| Edits the compiler forces | 4 of 12 | 5 of 9 | 5 of 9, each confirmed by taking it out (for the engine's variant, one field of it): the formatter, the Oracle text, the engine's variant, the facts, the dispatch. 6 of 10 for `by_hand`, confirmed by moving the entry there |
+| Edits only a card forces (`check` or the gate) | The parser | The parser | The 2 parser edits, the guard on `that much`, the "removed this way" check, one wording. Each shows as a card that doesn't parse, compile or match. The parser and the "removed this way" check were seen to; the other two were written first, from reading the parser and the printed card |
+| Edits nothing forces | The handler's behaviour, the right `card.rs` lists, the rest | The handler's behaviour, the group in `facts`, the rest | The handler's behaviour, the group in `facts`, the "you may" check, `nums_of`, and `SYNTAX.md`, the scenarios and the backlog |
+| Edits a test forced | Not recorded | Not stated | None |
+| Lines in the compiler stage | An arm of about 13 | 0 | 0 |
+| Lists of the family opened | 3 | 0 | 0 |
+
+Lines written, for a sense of where the work is:
+
+| Stage | Lines | Share of the Rust |
+|---|---|---|
+| The entry and the engine's variant | 27, 15 of them comments | 11% |
+| Parser | 53 | 21% |
+| Formatter | 19 | 7% |
+| Oracle text | 25 | 10% |
+| Compiler | 0, and 5 in the "removed this way" check | 2% |
+| Facts and dispatch | 7 | 3% |
+| Handler and its helper | 91 | 36% |
+| "You may" | 29 | 11% |
+| Scenarios | 150, for 11 scenarios | |
+| Cards | 23, for 3 cards | |
+
+Building and checking, on the shared machine: 27 minutes from the first edit to the first card matching with its scenarios passing. The three cargo runs it needed (two compile errors, then a build) took 17 minutes 38 seconds of that, under 3 of them compiling and the rest waiting for a turn; three builds with an edit taken out took 8 more. `check` on a card and a run of the scenarios each take under two seconds, so everything after the first build was quick.
+
+Each branch of the handler and of its "you may" check was then broken once, as [Checking it](#checking-it) asks: 12 breaks in one build, switched by an environment variable. The scenarios noticed 9. A tenth, a fixed number that let the player stop short, needed an `illegal ... choose done` line that the first draft lacked. The two left are `ctx.did` forced true, which no card reads after a removal that falls short, and a named kind sent down the path for any kind, which asks a question whose first answer is the same.
+
+### Did it decrease
+
+Yes, where Phase 3 aimed:
+
+- **The compiler stage is gone** for an effect the engine has under the same name. That was the one stage that only said the fields again.
+- **No list of the family is edited.** The baseline had three, and forgetting one was a panic at run time. Forgetting an arm is now a build error.
+- **The build asks for more of the work.** Five of nine edits, against four of twelve. The facts were up to four lists that nothing asked for; they are one line the build stops for.
+- **The second definition is checked.** The engine's variant must have the table's fields.
+
+No, elsewhere:
+
+- **The fields are still written eight times.** Two of the ten went with the compiler stage. The parser, the formatter and the Oracle text each say the effect's shape again in their own terms, and `SYNTAX.md` says it a fourth time in prose. Together they were 97 lines, 38% of the Rust, and they are where a third card's wording went too.
+- **The places the build doesn't mention are as many as before.** Three applied here; none was forced by the compiler, two were forced by a card, and the "you may" check and `nums_of` by nothing. One of the three was not in this page's table. Two were found by searching for `RemoveCounters`, which is a habit and not a mechanism, and the third by a card that wouldn't compile.
+- **The parser is still found by a card failing**, not by the build: an effect with a table entry and no production compiles.
+- **Which group in `Effect::facts`** is still a judgement. The build checks that there is one. With the effect put under "nothing here", every scenario still passed in a debug build, because all three cards have it under "you may", which asks by itself. Only a draft card with the effect alone met the assertion.
+- **The handler, the dispatch arm and the scenarios** are what they were. The handler and the "you may" check are 47% of the Rust, which is the mechanic itself and should be.
+
+What costs most now, in order: the handler with its scenarios, which is the work; the parser, formatter, Oracle text and `SYNTAX.md` as four hand-written accounts of one form; the unlisted places that read particular effects by name; and on a shared machine, waiting for a build.
+
+A `by_hand` effect was not added: no effect was found that the engine lacks, a card needs and that belongs there. Moving the same entry under `by_hand` showed what that path adds, which is one forced arm of about 13 lines in `compile/counters.rs` that copies the fields: the baseline's compiler stage, less its list.

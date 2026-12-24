@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 1216
+- A card that waits on two features is listed under each. About 1215
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -30,7 +30,7 @@ what to build next.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 32 | 147 |
+| Casting and costs | 32 | 146 |
 | Mana and payment | 13 | 25 |
 | Targets and filters | 27 | 99 |
 | Triggered abilities | 50 | 162 |
@@ -45,7 +45,7 @@ what to build next.
 | Players, life and multiplayer | 29 | 99 |
 | Keyword mechanics | 30 | 88 |
 | Choices and randomness | 20 | 74 |
-| Counts, conditions and one-off effects | 19 | 56 |
+| Counts, conditions and one-off effects | 19 | 55 |
 | Wording families and the rest | 26 | 143 |
 
 ## The features with the most cards waiting
@@ -203,12 +203,11 @@ what to build next.
   Class (a quoted static granted to the exiled card permits its cast);
   Grinning Totem (a window that ends at the beginning of the player's next
   upkeep); March of Burgeoning Life ("mana value less than X").
-- **Counters removed as a cost in forms the language lacks.** [6] Any number
+- **Counters removed as a cost in forms the language lacks.** [5] Any number
   of counters from among several permanents, a counter of any kind, or
   counters removed from another object. "Remove X ki counters" is also
   missing, with no card named. Cards: Light Up the Night (any number from
-  among permanents you control); Galloping Lizrog (any number from among
-  permanents you control); Ion Storm ("a +1/+1 counter or a charge counter"
+  among permanents you control); Ion Storm ("a +1/+1 counter or a charge counter"
   from a permanent you control: `remove_counters` holds one kind); Moxite Refinery (X counters of any kind); Falco Spara,
   Pactweaver (a counter from a creature you control, to cast a spell); Hankyu
   (a granted ability's cost removing counters from the Equipment).
@@ -1355,9 +1354,12 @@ what to build next.
 - **"Counters among" a group in a count.** [4] *(wording)* Cards: Ferrafor,
   Young Yew; Chong and Lily, Nomads; Moira Brown, Guide Author; Ascendant
   Acolyte.
-- **An amount from the counters removed this way.** [1] Scaling an effect
-  "for each counter removed"; counters removed from among creatures. Cards:
-  Galloping Lizrog (removed from among creatures).
+- **Counters removed from among every permanent, one amount for a draw and a
+  life loss.** [1] *(wording)* `remove any number counters from among
+  permanent` prints "from among all permanents" where the card has "from
+  among permanents on the battlefield", and "You draw cards and lose life
+  equal to the number of counters removed this way" prints as two amounts.
+  Cards: Eventide's Shadow.
 - **Poison counters counted or given by an amount.** [1] A count of poison
   counters among players (`that much` and a count's amount of poison
   counters given now parse: Etali, Primal Sickness). Cards: Vishgraz, the
@@ -1796,10 +1798,10 @@ what to build next.
   card types among permanents and graveyard); Creeping Dread (whether cards
   discarded by different players share a type); Equinox (an "if it ..." check
   on the spell to be countered).
-- **A total or count over the things an effect just handled.** [5] An amount
+- **A total or count over the things an effect just handled.** [4] An amount
   read from the objects the effect exiled, tapped, sacrificed, discarded,
   destroyed or targeted, or from the counters it removed. Cards: Stitcher
-  Geralf; Catti-brie of Mithral Hall; Sensational Spider-Man; Bound //
+  Geralf; Catti-brie of Mithral Hall; Bound //
   Determined (the colors of the creature sacrificed this way); Builder's
   Bane (each player's own artifacts destroyed this way).
 - **"That spell's controller" and other recipients.** [3] *(wording)* The

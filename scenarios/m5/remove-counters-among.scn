@@ -1,0 +1,150 @@
+# `remove <any number | up to N | N> <kind> counters from among <filter>`:
+# one scenario for each branch of its handler, `remove_counters_among_effect`.
+# docs/development/adding-a-mechanic.md records what adding this effect took.
+
+# CR 608.2d: a choice an effect offers is made as the effect is applied. The
+# controller chooses which permanent each counter comes from, and when to stop.
+scenario "remove counters among: any number, from where the controller chooses, and 'that many' is how many came off" {
+  battlefield A: 4 "Forest", "Island", "Grizzly Bears" with 2 +1/+1, "Hill Giant" with 1 +1/+1
+  hand A: "Galloping Lizrog"
+  turn 1 A: cast "Galloping Lizrog"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Hill Giant" +1/+1 0
+  assert counters "Galloping Lizrog" +1/+1 4
+}
+
+scenario "remove counters among: any number, stopping at once, removes none" {
+  battlefield A: 4 "Forest", "Island", "Grizzly Bears" with 2 +1/+1
+  hand A: "Galloping Lizrog"
+  turn 1 A: cast "Galloping Lizrog"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Galloping Lizrog" +1/+1 0
+}
+
+scenario "remove counters among: 'you may' declined removes none" {
+  battlefield A: 4 "Forest", "Island", "Grizzly Bears" with 2 +1/+1
+  hand A: "Galloping Lizrog"
+  turn 1 A: cast "Galloping Lizrog"
+  turn 1 A: decline "Galloping Lizrog"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Galloping Lizrog" +1/+1 0
+}
+
+# "from among creatures you control": not a land's counters, another kind of
+# counter, or an opponent's creature's. Unscripted, every counter comes off.
+scenario "remove counters among: only that kind, from permanents the filter matches" {
+  battlefield A: 4 "Forest", "Island" with 1 +1/+1, "Grizzly Bears" with 2 +1/+1 and 1 flying, "Hill Giant" with 1 +1/+1
+  battlefield B: "Serra Angel" with 3 +1/+1
+  hand A: "Galloping Lizrog"
+  turn 1 A: cast "Galloping Lizrog"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 0
+  assert counters "Grizzly Bears" flying 1
+  assert counters "Hill Giant" +1/+1 0
+  assert counters "Island" +1/+1 1
+  assert counters "Serra Angel" +1/+1 3
+  assert counters "Galloping Lizrog" +1/+1 6
+}
+
+# Ruling (Galloping Lizrog): "If an effect causes Galloping Lizrog to enter the
+# battlefield with +1/+1 counters on it, you may remove those counters with its
+# triggered ability and put twice as many back on it."
+scenario "remove counters among: the source's own counters are among them" {
+  battlefield A: 4 "Forest", "Island", "Master Biomancer"
+  hand A: "Galloping Lizrog"
+  turn 1 A: cast "Galloping Lizrog"
+  run_to turn 1 postcombat_main
+  assert counters "Galloping Lizrog" +1/+1 4
+}
+
+# Ruling (Galloping Lizrog): "If Galloping Lizrog leaves the battlefield after
+# its ability has triggered, you may remove any number of +1/+1 counters from
+# among your creatures, even though you won't put any on Galloping Lizrog."
+scenario "remove counters among: with the source gone, the counters still come off" {
+  battlefield A: 4 "Forest", "Island", "Grizzly Bears" with 2 +1/+1
+  battlefield B: "Swamp", "Mountain"
+  hand A: "Galloping Lizrog"
+  hand B: "Terminate"
+  turn 1 A: cast "Galloping Lizrog"
+  turn 1 B: cast "Terminate" targeting "Galloping Lizrog" in response to trigger "Galloping Lizrog"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Galloping Lizrog"
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+# Ruling (Overseer of Vault 76): "Overseer of Vault 76's last ability lets you
+# choose to remove exactly three quest counters from among permanents you
+# control when it resolves." Stopping short isn't offered; that check takes the
+# first permanent offered, the Overseer, for the first counter.
+scenario "remove counters among: a fixed number, taken from where the controller chooses" {
+  battlefield A: "Overseer of Vault 76" with 2 quest, "Sunspring Expedition" with 2 quest
+  start turn 1 A precombat_main
+  illegal turn 1 begin_combat A: choose done
+  turn 1 begin_combat A: choose "Sunspring Expedition"
+  turn 1 begin_combat A: choose "Sunspring Expedition"
+  run_to turn 1 postcombat_main
+  assert counters "Sunspring Expedition" quest 0
+  assert counters "Overseer of Vault 76" quest 1
+  assert counters "Overseer of Vault 76" +1/+1 1
+}
+
+# No more than that many there: all of them come off, with nothing to choose.
+scenario "remove counters among: a fixed number, with exactly that many there" {
+  battlefield A: "Overseer of Vault 76" with 1 quest, "Sunspring Expedition" with 2 quest
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert counters "Sunspring Expedition" quest 0
+  assert counters "Overseer of Vault 76" quest 0
+  assert counters "Overseer of Vault 76" +1/+1 1
+}
+
+# CR 608.2d: a player can't choose an option that's impossible, so "you may
+# remove three" with two there isn't offered, and "when you do" doesn't happen.
+scenario "remove counters among: a fixed number, with fewer there, isn't offered" {
+  battlefield A: "Overseer of Vault 76" with 1 quest, "Sunspring Expedition" with 1 quest
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert counters "Sunspring Expedition" quest 1
+  assert counters "Overseer of Vault 76" quest 1
+  assert counters "Overseer of Vault 76" +1/+1 0
+}
+
+# Rulings (Sensational Spider-Man): "You may remove stun counters from
+# permanents you control as well as ones your opponents control." "The stun
+# counters don't need to be removed from the same permanent."
+scenario "remove counters among: up to a number, stopping early, and X is how many came off" {
+  battlefield A: "Sensational Spider-Man", "Grizzly Bears" with 1 stun
+  battlefield B: "Hill Giant" with 2 stun
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sensational Spider-Man"
+  turn 1 declare_attackers A: trigger "Sensational Spider-Man" targeting "Hill Giant"
+  turn 1 declare_attackers A: choose "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_attackers A: choose done
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" stun 0
+  assert counters "Hill Giant" stun 2
+  assert hand A count 2
+}
+
+# Unscripted, the first permanent offered each time: no more than three come
+# off, though four are there.
+scenario "remove counters among: up to a number, and no more than that" {
+  battlefield A: "Sensational Spider-Man"
+  battlefield B: "Hill Giant" with 3 stun
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Sensational Spider-Man"
+  turn 1 declare_attackers A: trigger "Sensational Spider-Man" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" stun 1
+  assert hand A count 3
+}

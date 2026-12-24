@@ -6854,6 +6854,19 @@ pub enum Effect {
         count: Num,
         to: Recipient,
     },
+    /// "Remove any number of +1/+1 counters from among creatures you
+    /// control" (Galloping Lizrog): `count` counters of `kind`
+    /// (`CounterKind::Any`: of any kind) from the permanents matching
+    /// `filter`, taken from whichever of them the controller chooses, a
+    /// counter at a time (CR 608.2d). With `up_to` the controller may stop
+    /// early; "any number" is `up_to` a count of `REMOVE_ALL`. The number
+    /// removed is then X and "that many".
+    RemoveCountersAmong {
+        kind: CounterKind,
+        count: Num,
+        up_to: bool,
+        filter: ObjFilter,
+    },
     /// Remove all counters from the recipient (Vampire Hexmage).
     RemoveAllCounters {
         to: Recipient,

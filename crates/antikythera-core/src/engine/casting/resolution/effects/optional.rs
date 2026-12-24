@@ -108,6 +108,35 @@ impl GameState {
             ctx.did = false;
             return;
         }
+        // "You may remove three quest counters from among permanents
+        // you control. When you do, ..." (Overseer of Vault 76): with
+        // fewer than three among them it can't be done; "any number"
+        // and "up to" with none there aren't offered.
+        if inner.iter().any(|e| {
+            let Effect::RemoveCountersAmong {
+                kind,
+                count,
+                up_to,
+                filter,
+            } = e
+            else {
+                return false;
+            };
+            let need = if *up_to || *count == Num::N(crate::card::REMOVE_ALL) {
+                1
+            } else {
+                self.eval_num(*count, ctx)
+            };
+            let there: u32 = self
+                .counter_holders(ctx, *kind, filter)
+                .iter()
+                .map(|(_, n)| *n)
+                .sum();
+            there < need
+        }) {
+            ctx.did = false;
+            return;
+        }
         let no_counter = inner.iter().any(|e| {
             let (to, kind, n) = match e {
                 Effect::RemoveCounterChosen { to, kind, .. } => (*to, *kind, 1),

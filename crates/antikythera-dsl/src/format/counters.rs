@@ -204,6 +204,25 @@ impl Fmt {
                 if *all { "all of " } else { "" },
                 if *them_all { " all" } else { "" }
             ),
+            CounterEffect::RemoveCountersAmong {
+                kind,
+                count,
+                up_to,
+                filter: f,
+            } => {
+                let n = if *count == Num::N(antikythera_core::card::REMOVE_ALL) {
+                    "any number".to_string()
+                } else if *up_to {
+                    format!("up to {}", num(*count))
+                } else {
+                    num(*count)
+                };
+                format!(
+                    "remove {n} {} from among {}",
+                    counter(*kind, *count),
+                    filter(f)
+                )
+            }
             CounterEffect::RemoveCounters { kind, count, to } => format!(
                 "remove {} {} from {}",
                 if *count == Num::N(antikythera_core::card::REMOVE_ALL) {

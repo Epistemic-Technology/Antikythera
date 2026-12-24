@@ -9869,6 +9869,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
             // "Remove X counters from target permanent, where X is the
             // number of Elves you control." (Thornmantle Striker).
             | CounterEffect::RemoveCounters { count, .. }
+            | CounterEffect::RemoveCountersAmong { count, .. }
             | CounterEffect::DistributeCounters { count, .. }
             | CounterEffect::DistributeCountersChosen { count, .. },
         )
