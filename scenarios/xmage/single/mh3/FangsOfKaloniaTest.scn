@@ -101,7 +101,6 @@ scenario "FangsOfKaloniaTest.test_DoubleReplacement1" {
 }
 
 scenario "FangsOfKaloniaTest.test_DoubleReplacement2" {
-  skip "unadjudicated: power of 'Arcbound Lancer' is 2, expected 3"
   # from cards/single/mh3/FangsOfKaloniaTest.java
   hand A: 2 "Fangs of Kalonia"
   hand A: "Arcbound Lancer"

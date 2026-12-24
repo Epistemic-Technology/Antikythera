@@ -2990,6 +2990,13 @@ pub struct GameState {
     /// `CountExpr::ThoseStillExiled`): the delayed ability's
     /// `trigger_amount` is its group's index plus one.
     pub remembered_exiles: Vec<SmallVec<[ObjId; 4]>>,
+    /// "Return those cards to the battlefield at the beginning of the next
+    /// end step" (Sudden Disappearance): one delayed triggered ability
+    /// about several objects (CR 603.7), by the first, which it carries as
+    /// its object, and the ability: the others.
+    pub delayed_groups: Vec<(ObjId, crate::card::AbilityId, SmallVec<[ObjId; 4]>)>,
+    /// While such an ability resolves: its first object and the others.
+    pub resolving_group: Option<(ObjId, SmallVec<[ObjId; 4]>)>,
     /// Sources that have dealt damage, and whether combat damage, since
     /// they became the objects they are ("as long as it hasn't dealt
     /// damage yet"), each once; kept only with such a card in the pool

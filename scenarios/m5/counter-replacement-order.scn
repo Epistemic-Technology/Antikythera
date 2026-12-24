@@ -1,0 +1,41 @@
+# The controller of an entering permanent orders the effects that change how
+# many counters it enters with (CR 616.1), its own rules' counters (modular,
+# CR 702.43a) among them.
+
+scenario "Arcbound Lancer: Vorinclex's half first, then Hardened Scales" {
+  battlefield A: 7 "Forest", "Hardened Scales"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Arcbound Lancer"
+  turn 1 A: cast "Arcbound Lancer"
+  answer A: "Vorinclex, Monstrous Raider"
+  run_to turn 1 postcombat_main
+  assert pt "Arcbound Lancer" 3 3
+}
+
+scenario "Arcbound Lancer: Hardened Scales first, then Vorinclex's half" {
+  battlefield A: 7 "Forest", "Hardened Scales"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  hand A: "Arcbound Lancer"
+  turn 1 A: cast "Arcbound Lancer"
+  answer A: "Hardened Scales"
+  run_to turn 1 postcombat_main
+  assert pt "Arcbound Lancer" 2 2
+}
+
+scenario "Arcbound Lancer: Hardened Scales first, then Doubling Season" {
+  battlefield A: 7 "Forest", "Hardened Scales", "Doubling Season"
+  hand A: "Arcbound Lancer"
+  turn 1 A: cast "Arcbound Lancer"
+  answer A: "Hardened Scales"
+  run_to turn 1 postcombat_main
+  assert pt "Arcbound Lancer" 10 10
+}
+
+scenario "Arcbound Lancer: Doubling Season first, then Hardened Scales" {
+  battlefield A: 7 "Forest", "Hardened Scales", "Doubling Season"
+  hand A: "Arcbound Lancer"
+  turn 1 A: cast "Arcbound Lancer"
+  answer A: "Doubling Season"
+  run_to turn 1 postcombat_main
+  assert pt "Arcbound Lancer" 9 9
+}

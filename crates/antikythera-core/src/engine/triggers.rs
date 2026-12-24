@@ -4984,7 +4984,17 @@ impl GameState {
         } else {
             self.linking.take()
         };
+        let group = self
+            .delayed_groups
+            .iter()
+            .position(|(o, a, _)| sa.trigger_obj == Some(*o) && *a == sa.ability)
+            .map(|i| {
+                let (first, _, rest) = self.delayed_groups.swap_remove(i);
+                (first, rest)
+            });
+        let outer_group = std::mem::replace(&mut self.resolving_group, group);
         self.apply_effects(&mut ctx, effects, &split);
+        self.resolving_group = outer_group;
         self.linking = outer_linking;
         self.resolution_number = outer_number;
         self.doing_once = doing;
