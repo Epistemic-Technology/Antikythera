@@ -38,7 +38,7 @@ scenario "EndTurnEffectTest.testSpellSplitCard" {
 }
 
 scenario "EndTurnEffectTest.testSpellAftermath" {
-  skip "unadjudicated: 'Injury' is not in A's graveyard (graveyard: 'Insult // Injury')"
+  skip "unadjudicated: cards in B's Hand is 0, expected 1"
   # from cards/abilities/other/EndTurnEffectTest.java
   battlefield A: 3 "Mountain"
   graveyard A: "Insult // Injury"

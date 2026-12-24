@@ -57,7 +57,6 @@ scenario "TheGitrogMonsterTest.boardSweeperWithTokens" {
 }
 
 scenario "TheGitrogMonsterTest.controlChange" {
-  skip "unadjudicated: 'Riches' is not in B's graveyard (graveyard: 'Rags // Riches')"
   # from cards/single/soi/TheGitrogMonsterTest.java
   hand A: "The Gitrog Monster"
   hand A: "Toxic Deluge"

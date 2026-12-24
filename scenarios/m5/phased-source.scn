@@ -1,0 +1,27 @@
+# An ability whose source has phased out uses the source as it last existed
+# (CR 608.2h, 702.26d), with the Equipment that phased out with it.
+
+scenario "a phased-out source deals damage equal to its last known power" {
+  battlefield A: "Spikeshot Elder", "Bonesplitter", 3 "Mountain", 3 "Island"
+  hand A: "Reality Ripple"
+  turn 1 precombat_main A: activate "Bonesplitter" targeting "Spikeshot Elder"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Spikeshot Elder" targeting player B
+  turn 1 precombat_main A: cast "Reality Ripple" targeting "Spikeshot Elder" in response to "Spikeshot Elder"
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "a phased-out source deals damage with the infect it had" {
+  battlefield A: "Prodigal Pyromancer", "Grafted Exoskeleton", 4 "Island"
+  hand A: "Reality Ripple"
+  turn 1 precombat_main A: activate "Grafted Exoskeleton" targeting "Prodigal Pyromancer"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
+  turn 1 precombat_main A: cast "Reality Ripple" targeting "Prodigal Pyromancer" in response to "Prodigal Pyromancer"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert poison B 1
+}

@@ -32,7 +32,6 @@ scenario "DuskDawnTest.testCastDuskFromGraveyardFail" {
 }
 
 scenario "DuskDawnTest.testCastDawnFromGraveyard" {
-  skip "unadjudicated: 'Dawn' is not in A's graveyard (graveyard: 'Dusk // Dawn', 'Devoted Hero', 'Watchwolf')"
   # from cards/single/akh/DuskDawnTest.java
   graveyard A: "Dusk // Dawn"
   battlefield A: 5 "Plains"

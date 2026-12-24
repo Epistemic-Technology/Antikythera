@@ -2849,8 +2849,10 @@ impl Runner {
                             self.pending_kicked,
                         ) = costs;
                         let targets = expand_auto(&targets, needed);
+                        // The rest may be queued (`target A: ...`).
+                        let queued = self.queued[d.player.index()].len();
                         if (targets.len() > needed && !variable)
-                            || targets.len() + optional < needed
+                            || targets.len() + optional + queued < needed
                         {
                             return fail(
                                 a.line,
@@ -3979,7 +3981,18 @@ impl Runner {
             .graveyard
             .iter()
             .copied()
-            .find(|id| self.state().name_of(*id) == name)
+            // `cast "Mind" from graveyard`: by its aftermath half (CR
+            // 702.127a).
+            .find(|id| {
+                let st = self.state();
+                st.name_of(*id) == name
+                    || st.def_of(*id).is_some_and(|def| {
+                        def.faces.iter().any(|f| {
+                            let f = st.pool.get(*f);
+                            f.name == name && f.keywords.contains(Keyword::Aftermath)
+                        })
+                    })
+            })
             .ok_or_else(|| Failure {
                 line,
                 message: format!(

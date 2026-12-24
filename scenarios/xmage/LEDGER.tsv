@@ -296,7 +296,7 @@ pass	cards/abilities/keywords/AfflictTest.java	AfflictTest.testBecomesBlocked
 untranslated	cards/abilities/keywords/AfflictTest.java	AfflictTest.testBecomesDoubleBlocked	unknown name: Llanowar Elves:0; unknown name: Llanowar Elves:1
 pass	cards/abilities/keywords/AfflictTest.java	AfflictTest.testNotBlocked	
 pass	cards/abilities/keywords/AfflictTest.java	AfflictTest.testRemoveAfflictCreatureAfterAfflictIsOnTheStack	
-fail	cards/abilities/keywords/AftermathTest.java	AftermathTest.testCastFromGraveyard	"Mind" is not in A's graveyard (graveyard: "Spring // Mind")
+pass	cards/abilities/keywords/AftermathTest.java	AftermathTest.testCastFromGraveyard	
 pass	cards/abilities/keywords/AftermathTest.java	AftermathTest.test_CantCastFromHand	
 pass	cards/abilities/keywords/AftermathTest.java	AftermathTest.test_CantCastFromOpponentsGraveyard	
 internals	cards/abilities/keywords/AftermathTest.java	AftermathTest.test_CastFromOpponentsGraveyard_WithPlayPermission	internals: card built in Java
@@ -324,12 +324,12 @@ internals	cards/abilities/keywords/AssistTest.java	AssistTest.test_PlayAssist_He
 internals	cards/abilities/keywords/AssistTest.java	AssistTest.test_PlayAssist_AI_MustIgnoreAssist	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 uncovered	cards/abilities/keywords/AuraSwapTest.java	AuraSwapTest.testAuraSwap1	uncovered card: Arcanum Wings; activateAbility source: 0 match(es) for "Aura swap"
 uncovered	cards/abilities/keywords/AuraSwapTest.java	AuraSwapTest.testAuraSwap2	uncovered card: Arcanum Wings; activateAbility source: 0 match(es) for "Aura swap"; unknown name: Aura swap
-fail	cards/abilities/keywords/AwakenTest.java	AwakenTest.testCastWithAwaken	"Ruinous Path" takes 2 target(s) but 1 were scripted
-fail	cards/abilities/keywords/AwakenTest.java	AwakenTest.testShamblingVentAndAnimation	"Scatter to the Winds" takes 2 target(s) but 1 were scripted
-fail	cards/abilities/keywords/AwakenTest.java	AwakenTest.testShamblingVent	"Scatter to the Winds" takes 2 target(s) but 1 were scripted
-fail	cards/abilities/keywords/AwakenTest.java	AwakenTest.testClutchOfCurrents	"Clutch of Currents" takes 2 target(s) but 1 were scripted
+pass	cards/abilities/keywords/AwakenTest.java	AwakenTest.testCastWithAwaken	
+pass	cards/abilities/keywords/AwakenTest.java	AwakenTest.testShamblingVentAndAnimation	
+pass	cards/abilities/keywords/AwakenTest.java	AwakenTest.testShamblingVent	
+pass	cards/abilities/keywords/AwakenTest.java	AwakenTest.testClutchOfCurrents	
 pass	cards/abilities/keywords/AwakenTest.java	AwakenTest.test_CastNormalSpell	
-fail	cards/abilities/keywords/AwakenTest.java	AwakenTest.test_CastAwakenSpell	"Scatter to the Winds" takes 2 target(s) but 1 were scripted
+pass	cards/abilities/keywords/AwakenTest.java	AwakenTest.test_CastAwakenSpell	
 uncovered	cards/abilities/keywords/BackupTest.java	BackupTest.ConclaveSledgeCaptainTest	uncovered card: Conclave Sledge-Captain
 uncovered	cards/abilities/keywords/BackupTest.java	BackupTest.ConclaveSledgeCaptainSelfTest	uncovered card: Conclave Sledge-Captain
 uncovered	cards/abilities/keywords/BackupTest.java	BackupTest.ConclaveSledgeCaptainSplitTest	uncovered card: Conclave Sledge-Captain
@@ -1138,14 +1138,14 @@ pass	cards/abilities/keywords/PersistTest.java	PersistTest.testInteractionWithLi
 untranslated	cards/abilities/keywords/PersistTest.java	PersistTest.testInteractionWithToporOrb	unknown name: Kitchen Finks:0; unknown name: Kitchen Finks:1
 pass	cards/abilities/keywords/PersistTest.java	PersistTest.testCopiedCreatureWithPersists	
 pass	cards/abilities/keywords/PersistTest.java	PersistTest.testMeliraSylvokOutcast	
-fail	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Damage_PhasedOutSource_DeathtouchAndLifelinkFromEquipment	copies of "Hill Giant" in B's Graveyard is 0, expected 1
-fail	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Damage_PhasedOutSource_InfectFromEquipmentToCreature	-1/-1 counters on "Hill Giant" is 0, expected 1
-fail	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Damage_PhasedOutSource_InfectFromEquipment	life of B is 19, expected 20
+pass	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Damage_PhasedOutSource_DeathtouchAndLifelinkFromEquipment	
+pass	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Damage_PhasedOutSource_InfectFromEquipmentToCreature	
+pass	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Damage_PhasedOutSource_InfectFromEquipment	
 pass	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Explore_PhasedOutBeforeExploring	
 pass	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Connive_PhasedOutBeforeConniving	
-fail	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Power_PhasedOutSource_CardOwnLookup	life of B is 20, expected 17
+pass	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Power_PhasedOutSource_CardOwnLookup	
 uncovered	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Power_PhasedOutSource_SourcePermanentOrLKI	uncovered card: Abyssal Hunter; activateAbility source: 0 match(es) for "{B}, {T}: Tap target creature"
-fail	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Power_PhasedOutTarget_FixedTarget	+1/+1 counters on "Hamletback Goliath" is 2, expected 3
+pass	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Power_PhasedOutTarget_FixedTarget	
 uncovered	cards/abilities/keywords/PhasingTest.java	PhasingTest.TestAbilitiesOfPhasedOutAreNotApplied	uncovered card: Teferi's Realm
 pass	cards/abilities/keywords/PhasingTest.java	PhasingTest.TestIndirectPhasing	
 pass	cards/abilities/keywords/PhasingTest.java	PhasingTest.TestIndirectPhasingAgainPhasedIn	
@@ -1635,7 +1635,7 @@ untranslated	cards/abilities/other/CrucibleOfWorldsTest.java	CrucibleOfWorldsTes
 pass	cards/abilities/other/DevastationTideTest.java	DevastationTideTest.testReturnNonLandPermanents	
 pass	cards/abilities/other/EndTurnEffectTest.java	EndTurnEffectTest.testSpellsAffinity	
 pass	cards/abilities/other/EndTurnEffectTest.java	EndTurnEffectTest.testSpellSplitCard	
-fail	cards/abilities/other/EndTurnEffectTest.java	EndTurnEffectTest.testSpellAftermath	"Injury" is not in A's graveyard (graveyard: "Insult // Injury")
+fail	cards/abilities/other/EndTurnEffectTest.java	EndTurnEffectTest.testSpellAftermath	cards in B's Hand is 0, expected 1
 pass	cards/abilities/other/EndTurnEffectTest.java	EndTurnEffectTest.testSundialOfTheInfinite	
 uncovered	cards/abilities/other/FeatherTheRedeemedTest.java	FeatherTheRedeemedTest.test_ExileSpellWithReturnAtTheEnd	uncovered card: Feather, the Redeemed
 internals	cards/abilities/other/FeatherTheRedeemedTest.java	FeatherTheRedeemedTest.test_ExileSpellAndRecastWithReturnAtTheEnd	internals: card built in Java; uncovered card: Feather, the Redeemed
@@ -2910,7 +2910,7 @@ internals	cards/enchantments/ClassTest.java	ClassTest.test_DruidClass__ThirdLeve
 pass	cards/enchantments/EnchantedPermanentLKITest.java	EnchantedPermanentLKITest.testAuraRemoved	
 fail	cards/enchantments/EnchantedPermanentLKITest.java	EnchantedPermanentLKITest.testAuraRemovedDamaging	life of A is 20, expected 17
 pass	cards/enchantments/EnchantedPermanentLKITest.java	EnchantedPermanentLKITest.testAuraFlickered	
-fail	cards/enchantments/EnchantedPermanentLKITest.java	EnchantedPermanentLKITest.testAuraMoved	"Aura Finesse" takes 2 target(s) but 1 were scripted
+pass	cards/enchantments/EnchantedPermanentLKITest.java	EnchantedPermanentLKITest.testAuraMoved	
 internals	cards/enchantments/EnchantingGraveyardCardsTest.java	EnchantingGraveyardCardsTest.testSpellweaverVoluteNormal	uncovered card: Spellweaver Volute; internals: raw Java
 internals	cards/enchantments/EnchantingGraveyardCardsTest.java	EnchantingGraveyardCardsTest.testSpellweaverVoluteAndSorcery	uncovered card: Spellweaver Volute; internals: raw Java
 internals	cards/enchantments/EnchantingGraveyardCardsTest.java	EnchantingGraveyardCardsTest.testSpellweaverVoluteAndSorceryWithoutNewTarget	uncovered card: Spellweaver Volute; internals: raw Java
@@ -3807,7 +3807,7 @@ pass	cards/single/akh/DecimatorBeetleTest.java	DecimatorBeetleTest.targetOpponen
 pass	cards/single/akh/DecimatorBeetleTest.java	DecimatorBeetleTest.declineOptionalTargetWithDecimator	
 pass	cards/single/akh/DuskDawnTest.java	DuskDawnTest.testCastDusk	
 pass	cards/single/akh/DuskDawnTest.java	DuskDawnTest.testCastDuskFromGraveyardFail	
-fail	cards/single/akh/DuskDawnTest.java	DuskDawnTest.testCastDawnFromGraveyard	"Dawn" is not in A's graveyard (graveyard: "Dusk // Dawn", "Devoted Hero", "Watchwolf")
+pass	cards/single/akh/DuskDawnTest.java	DuskDawnTest.testCastDawnFromGraveyard	
 pass	cards/single/akh/DuskDawnTest.java	DuskDawnTest.testCastDawnFail	
 pass	cards/single/akh/HapatraVizierOfPoisonsTest.java	HapatraVizierOfPoisonsTest.hapatraCombatDamageToPlayer	
 pass	cards/single/akh/HapatraVizierOfPoisonsTest.java	HapatraVizierOfPoisonsTest.infectDamageTriggersHapatra	
@@ -3820,7 +3820,7 @@ untranslated	cards/single/akh/HeartPiercerManticoreTest.java	HeartPiercerMantico
 pass	cards/single/akh/HeartPiercerManticoreTest.java	HeartPiercerManticoreTest.test_SacrificeWithAnthem	
 pass	cards/single/akh/HeartPiercerManticoreTest.java	HeartPiercerManticoreTest.test_SacrificeWithPump	
 pass	cards/single/akh/InsultInjuryTest.java	InsultInjuryTest.testCastInsult	
-fail	cards/single/akh/InsultInjuryTest.java	InsultInjuryTest.testCastInjury	"Injury" is not in A's graveyard (graveyard: "Insult // Injury")
+pass	cards/single/akh/InsultInjuryTest.java	InsultInjuryTest.testCastInjury	
 pass	cards/single/akh/NewPerspectivesTest.java	NewPerspectivesTest.newPerspectives_7Cards_FreeCycling	without prompts the engine doesn't show
 pass	cards/single/akh/NewPerspectivesTest.java	NewPerspectivesTest.newPerspectives_LessThan7Cards_CyclingNotFree	
 pass	cards/single/akh/NewPerspectivesTest.java	NewPerspectivesTest.newPerspectives_PlayingSecondOneWithFewerThan7CardsOnCast	without prompts the engine doesn't show
@@ -6256,7 +6256,7 @@ fail	cards/single/soi/SurviveTheNightTest.java	SurviveTheNightTest.testIndestruc
 pass	cards/single/soi/TheGitrogMonsterTest.java	TheGitrogMonsterTest.noLandsSacrificeGitrog	
 pass	cards/single/soi/TheGitrogMonsterTest.java	TheGitrogMonsterTest.hasLandsSacrificeLand	
 pass	cards/single/soi/TheGitrogMonsterTest.java	TheGitrogMonsterTest.boardSweeperWithTokens	
-fail	cards/single/soi/TheGitrogMonsterTest.java	TheGitrogMonsterTest.controlChange	"Riches" is not in B's graveyard (graveyard: "Rags // Riches")
+pass	cards/single/soi/TheGitrogMonsterTest.java	TheGitrogMonsterTest.controlChange	
 pass	cards/single/soi/ThingInTheIceTest.java	ThingInTheIceTest.testClueTokens	
 pass	cards/single/soi/TirelessTrackerTest.java	TirelessTrackerTest.landfallUnderOwnControlTriggers	
 pass	cards/single/soi/WolfOfDevilsBreachTest.java	WolfOfDevilsBreachTest.attackChooseToPay	

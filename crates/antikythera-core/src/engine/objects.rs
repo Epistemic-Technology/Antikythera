@@ -4210,6 +4210,27 @@ impl GameState {
             .copied()
             .filter(|a| self.objects[*a].attached_to == Some(id))
             .collect();
+        // Its abilities on the stack use it as it last existed (CR 608.2h).
+        if let Some(characteristics) = self.characteristics(id) {
+            let (attacking, blocking) = self.combat.as_ref().map_or((false, false), |c| {
+                (
+                    c.attackers.iter().any(|a| a.id == id),
+                    c.blocked_by(id).is_some(),
+                )
+            });
+            let object = self.objects[id].clone();
+            self.lki.insert(
+                id,
+                LastKnown {
+                    object,
+                    characteristics,
+                    moved_to: None,
+                    attacking,
+                    blocking,
+                    attached: attached.clone(),
+                },
+            );
+        }
         self.remove_from_combat(id);
         // The board counts are of the battlefield list, which it leaves.
         let (flags, legend) = {
@@ -4268,6 +4289,7 @@ impl GameState {
         }
         self.phased_out.retain(|x| !back.contains(&x.id));
         for id in &back {
+            self.lki.remove(id);
             if let Some(o) = self.objects.get_mut(*id) {
                 o.zone = Zone::Battlefield;
                 self.battlefield.push(*id);
