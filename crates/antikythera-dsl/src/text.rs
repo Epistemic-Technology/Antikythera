@@ -1,6 +1,6 @@
 //! Substring search for the Oracle-text printer.
 //!
-//! `render` asks several hundred questions of every ability's text
+//! `render` puts every ability's text through long chains of questions
 //! ("does it contain this phrase?", "replace this phrase with that one"),
 //! and nearly all of them miss. `str::contains`, `find`, `replace` and
 //! `split_once` with a string pattern each build a two-way searcher first,
@@ -28,11 +28,13 @@
 const COMMONNESS: [u8; 256] = {
     let order = b" etarnoicsulhdygf.pm{},bw1vT+k:W/2AEC'DSRx";
     let mut table = [0u8; 256];
-    let mut i = 0;
-    while i < order.len() {
-        // The first of the list is the most common.
-        table[order[i] as usize] = (order.len() - i) as u8;
-        i += 1;
+    // From the last of the list, the least common on it, upwards.
+    let mut i = order.len();
+    let mut place = 0u8;
+    while i > 0 {
+        i -= 1;
+        place += 1;
+        table[order[i] as usize] = place;
     }
     table
 };
