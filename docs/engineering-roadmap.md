@@ -58,8 +58,8 @@ Prioritize casting and the DSL pipeline. Split core types and state as work reac
 
 Keep announcement order visible in one place. Build on the existing `ways` and `grants` modules.
 
-- [ ] Move the remaining counter handlers into `resolution/effects/counters.rs`.
-- [ ] Extract other effect families from `apply_effect_now` into `resolution/effects/` one family at a time, leaving a dispatcher.
+- [x] Move the remaining counter handlers into `resolution/effects/counters.rs`.
+- [x] Extract other effect families from `apply_effect_now` into `resolution/effects/` one family at a time, leaving a dispatcher.
 - [x] Isolate casting permissions from `engine/casting.rs`.
 - [x] Separate cost computation from payment.
 - [x] Extract payment without duplicating permission checks.
@@ -105,7 +105,7 @@ Update the walkthrough and architecture pages in the same change that moves a re
 - [ ] Unify casting proposal validation so action enumeration and execution agree on legality.
 - [ ] Generate repetitive DSL transformations for the Phase 1 counter family from one definition.
 - [ ] Consolidate static dependency and capability analysis.
-- [ ] Strengthen replay version checks and report where replay diverges.
+- [x] Strengthen replay version checks and report where replay diverges (`aky replay --check`). The engine marker is still the crate version; the decision trace is what catches a change in behaviour.
 - [ ] Compare the next similar mechanic with the Phase 1 baseline. Record whether independent definitions and manual edits across compiler stages decreased, regardless of file names.
 
 ## Phase 4: Improve complex-board performance

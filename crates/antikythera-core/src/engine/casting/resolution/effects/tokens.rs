@@ -1,0 +1,505 @@
+//! Tokens and emblems created as an effect resolves (CR 111, 114), and the
+//! keyword actions that create tokens.
+
+use super::on_battlefield;
+use crate::card::{
+    CardRef, CounterKind, Effect, Modification, Num, PtValue, Recipient, TargetSpec,
+};
+use crate::engine::casting::EffectCtx;
+use crate::ids::ObjId;
+use crate::state::{Chosen, Duration, GameState, ObjKind, Target, Zone};
+use smallvec::SmallVec;
+
+impl GameState {
+    /// `Effect::CreateEmblem` for the players of `who`.
+    pub(in crate::engine::casting) fn create_emblem_for_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        emblem: CardRef,
+        who: Recipient,
+    ) {
+        for t in self.recipients(ctx, who) {
+            if let Target::Player(p) = t {
+                self.create_emblem(emblem, p);
+            }
+        }
+    }
+
+    /// `Effect::CreateEmblem` for the controller.
+    pub(in crate::engine::casting) fn create_emblem_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        emblem: CardRef,
+    ) {
+        let id = self.create_emblem(emblem, ctx.controller);
+        // "Choose a creature type. You get an emblem with
+        // \"Creatures you control of the chosen type get +3/+3
+        // ...\"" (Oko, Shadowmoor Scion): the emblem keeps the
+        // choice its statics read.
+        if ctx.chosen != Chosen::None {
+            self.objects[id].chosen = ctx.chosen;
+            self.cbump();
+        }
+    }
+
+    /// `Effect::CreateToken`.
+    pub(in crate::engine::casting) fn create_token_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        token: CardRef,
+        count: Num,
+        who: Recipient,
+        tapped: bool,
+        attached: Option<Recipient>,
+    ) {
+        // CR 303.4f: an Aura token enters attached to what it was
+        // created attached to; with nothing it could enchant there
+        // (no target chosen, or one now illegal), it isn't created.
+        // "For each Rat you control, create a Wicked Role token
+        // attached to that Rat": one creation for each object.
+        let hosts: SmallVec<[Option<ObjId>; 2]> = if let Some(r) = attached {
+            {
+                let spec = self
+                    .pool
+                    .get(token)
+                    .enchant()
+                    .unwrap_or(TargetSpec::Creature);
+                let mut hosts: SmallVec<[Option<ObjId>; 2]> = SmallVec::new();
+                for t in self.recipients(ctx, r) {
+                    // CR 303.4i: nor attached to something with
+                    // protection from it (a Role and protection
+                    // from enchantments).
+                    let protected = |st: &Self, h: ObjId| {
+                        st.characteristics(h).is_some_and(|c| {
+                            c.protected_from(
+                                &st.printed(token),
+                                st.objects[h].controller != ctx.controller,
+                                &st.pool,
+                                false,
+                                0,
+                            )
+                        })
+                    };
+                    if let Some(h) = on_battlefield(self, t)
+                        && self.is_legal_attachment(spec, h)
+                        && !protected(self, h)
+                        && !hosts.contains(&Some(h))
+                    {
+                        hosts.push(Some(h));
+                    }
+                }
+                if hosts.is_empty() {
+                    return;
+                }
+                hosts
+            }
+        } else {
+            smallvec::smallvec![None]
+        };
+        ctx.created_tokens.clear();
+        let sized = self.token_pt.take();
+        // "Each player discards all the cards in their hand, then
+        // creates that many 2/2 black Zombie creature tokens"
+        // (Awaken the Erstwhile): each player's own discards, as
+        // for "then draws that many cards".
+        let each = who == crate::card::Recipient::EachPlayer
+            && matches!(count, crate::card::Num::Count(_));
+        if each && let Some(l) = &mut self.this_way {
+            l.each_draws = true;
+        }
+        for host in hosts {
+            for t in self.recipients(ctx, who) {
+                if let Target::Player(p) = t {
+                    if each {
+                        self.set_acting(Some(p));
+                    }
+                    let n = self.eval_num(count, ctx);
+                    // CR 614.1a: token-creation replacement effects.
+                    for (def, k) in self.tokens_to_create(p, token, n) {
+                        for _ in 0..k {
+                            let id = self.create_token_with(def, p, tapped && def == token);
+                            if def == token
+                                && let Some(h) = host
+                            {
+                                self.attach(id, h);
+                            }
+                            // CR 111.3: "an X/X ... token", X part of
+                            // its copiable values (CR 707.2).
+                            if def == token
+                                && let Some(v) = sized
+                                && self.objects[id].zone == Zone::Battlefield
+                            {
+                                self.objects[id].sized = u8::try_from(v.max(0)).unwrap_or(u8::MAX);
+                                self.cbump();
+                            }
+                            ctx.created = Some(id);
+                            ctx.created_tokens.push(id);
+                        }
+                    }
+                }
+            }
+        }
+        if each {
+            self.set_acting(None);
+            if let Some(l) = &mut self.this_way {
+                l.each_draws = false;
+            }
+        }
+    }
+
+    /// `Effect::Endure`.
+    pub(in crate::engine::casting) fn endure_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+        count: Num,
+        token: CardRef,
+    ) {
+        let n = self.eval_num(count, ctx);
+        // A source that has left the battlefield still endures:
+        // its last controller creates the token.
+        if what == Recipient::Source
+            && self
+                .objects
+                .get(ctx.source)
+                .is_none_or(|o| o.zone != Zone::Battlefield)
+        {
+            let id = ctx.source;
+            self.endure(ctx, id, n, token);
+            return;
+        }
+        for t in self.recipients(ctx, what) {
+            if let Target::Object(id) = t {
+                self.endure(ctx, id, n, token);
+            }
+        }
+    }
+
+    /// `Effect::Amass`.
+    pub(in crate::engine::casting) fn amass_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        count: Num,
+        token: CardRef,
+    ) {
+        let n = self.eval_num(count, ctx);
+        let p = ctx.controller;
+        let army = self.pool.subtype_lookup("Army");
+        let mut target = army.and_then(|a| {
+            self.permanents_of(p).find(|id| {
+                self.characteristics(*id)
+                    .is_some_and(|c| c.is_creature() && c.has_subtype(a))
+            })
+        });
+        if target.is_none() {
+            // CR 614.1a: an Army made twice is two Armies; one of
+            // them gets the counters (CR 701.47a).
+            for (d, k) in self.tokens_to_create(p, token, 1) {
+                for _ in 0..k {
+                    let new = self.create_token(d, p);
+                    if self.objects.contains_key(new) && d == token && target.is_none() {
+                        target = Some(new);
+                        ctx.created = Some(new);
+                    }
+                }
+            }
+        }
+        if let Some(id) = target {
+            self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+            // "attach this Equipment to the amassed Army".
+            ctx.created = Some(id);
+        }
+    }
+
+    /// `Effect::EmpowerJace`.
+    pub(in crate::engine::casting) fn empower_jace_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        count: Num,
+        token: CardRef,
+    ) {
+        let n = self.eval_num(count, ctx);
+        let p = ctx.controller;
+        let jace = self.pool.subtype_lookup("Jace");
+        let mut target = jace.and_then(|j| {
+            self.permanents_of(p).find(|id| {
+                self.objects[*id].kind == ObjKind::Token
+                    && self
+                        .characteristics(*id)
+                        .is_some_and(|c| c.is_planeswalker() && c.has_subtype(j))
+            })
+        });
+        if target.is_none() {
+            for (d, k) in self.tokens_to_create(p, token, 1) {
+                for _ in 0..k {
+                    let new = self.create_token(d, p);
+                    if self.objects.contains_key(new) && d == token && target.is_none() {
+                        target = Some(new);
+                    }
+                }
+            }
+        }
+        if let Some(id) = target {
+            self.add_counters(id, CounterKind::Loyalty, n);
+        }
+    }
+
+    /// `Effect::CreatedPt`.
+    pub(in crate::engine::casting) fn created_pt_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        power: Num,
+        toughness: Num,
+    ) {
+        let p = i32::try_from(self.eval_num(power, ctx)).unwrap_or(i32::MAX);
+        let t = i32::try_from(self.eval_num(toughness, ctx)).unwrap_or(i32::MAX);
+        let tokens: Vec<ObjId> = ctx
+            .created_tokens
+            .iter()
+            .copied()
+            .filter(|id| {
+                self.objects
+                    .get(*id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+            })
+            .collect();
+        for id in tokens {
+            self.effect_on(
+                ctx,
+                id,
+                smallvec::smallvec![Modification::SetPt {
+                    power: PtValue::Fixed(p),
+                    toughness: PtValue::Fixed(t),
+                }],
+                Duration::Permanent,
+            );
+        }
+    }
+
+    /// `Effect::Incubate`.
+    pub(in crate::engine::casting) fn incubate_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        count: Num,
+        token: CardRef,
+        times: Num,
+    ) {
+        // CR 701.53a: it enters with the counters (CR 122.6).
+        let n = self.eval_num(count, ctx);
+        let times = self.eval_num(times, ctx);
+        // CR 614.1a: token-creation replacement effects apply; each
+        // Incubator enters with the counters.
+        for _ in 0..times {
+            for (d, k) in self.tokens_to_create(ctx.controller, token, 1) {
+                for _ in 0..k {
+                    let counters =
+                        (d == token && n > 0).then_some((CounterKind::PlusOnePlusOne, n));
+                    let new = self.create_token_entering(
+                        d,
+                        ctx.controller,
+                        crate::engine::replace::Enter {
+                            tapped: false,
+                            counters,
+                            ..crate::engine::replace::Enter::default()
+                        },
+                    );
+                    if self.objects.contains_key(new) {
+                        ctx.created = Some(new);
+                    }
+                }
+            }
+        }
+    }
+
+    /// `Effect::Recruit`.
+    pub(in crate::engine::casting) fn recruit_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        token: CardRef,
+    ) {
+        // CR 701.70a: draw, then discard; a 1/1 white Human
+        // Soldier if the discarded card was a nonland card.
+        let effects = [
+            Effect::DrawCards {
+                count: crate::card::Num::N(1),
+                who: crate::card::Recipient::You,
+            },
+            Effect::Discard {
+                count: crate::card::Num::N(1),
+                who: crate::card::Recipient::You,
+            },
+            Effect::IfThisWay {
+                cond: crate::card::ThisWayCond {
+                    verb: crate::card::ThisWay::Discarded,
+                    filter: Some(Box::new(crate::card::ObjFilter {
+                        not_types: crate::card::TypeSet::of([crate::card::CardType::Land]),
+                        ..crate::card::ObjFilter::default()
+                    })),
+                    negated: false,
+                    by_you: true,
+                    at_least: 0,
+                    shared_type: false,
+                    shared_color: false,
+                    shared_name: false,
+                    last: false,
+                },
+                then: vec![Effect::CreateToken {
+                    token,
+                    count: crate::card::Num::N(1),
+                    who: crate::card::Recipient::You,
+                    tapped: false,
+                    attached: None,
+                }],
+            },
+        ];
+        for e in &effects {
+            self.apply_effect(ctx, e);
+        }
+    }
+
+    /// `Effect::CreateTokenCopy`.
+    #[allow(clippy::too_many_lines)]
+    pub(in crate::engine::casting) fn create_token_copy_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        effect: &Effect,
+    ) {
+        let Effect::CreateTokenCopy {
+            of,
+            except,
+            count,
+            tapped,
+            who,
+            except_from,
+        } = effect
+        else {
+            unreachable!("not `Effect::CreateTokenCopy`")
+        };
+        // "Target player creates a token that's a copy of ...": the
+        // token is that player's (CR 111.2).
+        let maker = match who {
+            None => ctx.controller,
+            Some(w) => match self.recipients(ctx, *w).into_iter().find_map(|t| match t {
+                Target::Player(p) => Some(p),
+                Target::Object(_) => None,
+            }) {
+                Some(p) => p,
+                None => return,
+            },
+        };
+        let x = except_from.or_else(|| {
+            except.then(|| {
+                self.except_card(ctx.source)
+                    .expect("a resolving spell or its last known information exists")
+            })
+        });
+        let n = self.eval_num(*count, ctx);
+        ctx.created_tokens.clear();
+        // "When this creature dies, ... create a token that's a copy
+        // of it": the copiable values it last had on the
+        // battlefield (CR 111.12, 707.2).
+        let left = match of {
+            Recipient::Source => Some(ctx.source),
+            Recipient::TriggeringObject | Recipient::SameObject => ctx.trigger_obj,
+            // CR 608.2h: a target that left uses its last known
+            // information (Vesuvan Duplimancy).
+            Recipient::TriggerSpellTarget => ctx.trigger_other,
+            _ => None,
+        }
+        .filter(|id| {
+            self.objects
+                .get(*id)
+                .is_none_or(|o| o.zone != Zone::Battlefield)
+        });
+        // "Exile this card from your graveyard ...: Create a token
+        // that's a copy of it" (embalm, CR 702.128a): the card in
+        // exile, its printed values (CR 707.2).
+        let left = left.filter(|id| {
+            !(*of == Recipient::Source
+                && self
+                    .lki
+                    .get(id)
+                    .is_some_and(|l| l.object.zone == Zone::Graveyard)
+                && self
+                    .current_object(*id)
+                    .is_some_and(|n| self.objects[n].zone == Zone::Exile))
+        });
+        if let Some(left) = left {
+            if let Some(l) = self
+                .lki
+                .get(&left)
+                .filter(|l| l.object.zone == Zone::Battlefield)
+            {
+                let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
+                for (d, k) in self.tokens_to_create(maker, def, n) {
+                    for _ in 0..k {
+                        let new = if d == def {
+                            self.create_token_copy_of(def, x.or(was), sized, maker, *tapped)
+                        } else {
+                            self.create_token(d, maker)
+                        };
+                        ctx.created = Some(new);
+                        ctx.created_tokens.push(new);
+                    }
+                }
+            }
+            return;
+        }
+        let recipients = self.recipients(ctx, *of);
+        for t in recipients {
+            // A permanent, or a card in a graveyard or exile ("Exile
+            // target creature card from a graveyard. Create a token
+            // that's a copy of it."): a card's copiable values are
+            // its printed ones (CR 707.2). "Exile X target creature
+            // cards from your graveyard. For each card exiled this
+            // way, create a token that's a copy of that card": a
+            // target this resolution exiled is found in exile (CR
+            // 400.7).
+            let t = match t {
+                Target::Object(id) if !self.objects.contains_key(id) => self
+                    .current_object(id)
+                    .filter(|n| self.objects[*n].zone == Zone::Exile)
+                    .map_or(t, Target::Object),
+                _ => t,
+            };
+            if let Some(id) = on_battlefield(self, t).or_else(|| self.copiable_card(t)) {
+                // CR 614.1a: token-creation replacement effects
+                // ("twice that many of those tokens").
+                let def = self.objects[id].def;
+                for (d, k) in self.tokens_to_create(maker, def, n) {
+                    for _ in 0..k {
+                        let new = if d == def {
+                            self.create_token_copy(id, maker, x, *tapped)
+                        } else {
+                            self.create_token(d, maker)
+                        };
+                        ctx.created = Some(new);
+                        ctx.created_tokens.push(new);
+                    }
+                }
+            } else if let Target::Object(id) = t
+                && let Some(l) = self
+                    .lki
+                    .get(&id)
+                    .filter(|l| l.object.zone == Zone::Battlefield)
+            {
+                // "Return target creature to its owner's hand. You
+                // create a token that's a copy of that creature"
+                // (Supplant Form): the copiable values it last had
+                // on the battlefield (CR 608.2h, 707.2).
+                let (def, was, sized) = (l.object.def, l.object.except, l.object.sized);
+                for (d, k) in self.tokens_to_create(maker, def, n) {
+                    for _ in 0..k {
+                        let new = if d == def {
+                            self.create_token_copy_of(def, x.or(was), sized, maker, *tapped)
+                        } else {
+                            self.create_token(d, maker)
+                        };
+                        ctx.created = Some(new);
+                        ctx.created_tokens.push(new);
+                    }
+                }
+            }
+        }
+    }
+}

@@ -45,6 +45,24 @@ Repeating is safe because the random generator is part of the state.
 
 ## Game records
 
-A game follows entirely from its decks, seed and choices, so a `GameRecord` ([`record.rs`](../../crates/antikythera-core/src/record.rs)) stores only those, plus the result, labels, and any notes from a model. `replay` plays it again.
+A game follows entirely from its decks, seed and choices, so a `GameRecord` ([`record.rs`](../../crates/antikythera-core/src/record.rs)) stores only those, plus the result, the turn it ended on, labels, and any notes from a model.
 
-A record is only good for the engine that made it. If a rules fix changes which options are listed, the same indices mean different choices. The record keeps the engine version.
+The choices are option numbers. They mean the same game only to a build that lists the same options in the same order: after a rules fix or a card change, option 3 may be a different action and still be in range. So a record also says what made it, and what it saw.
+
+| Field | Holds | Checked on replay |
+|---|---|---|
+| `format` | `RECORD_FORMAT` (now 1). Absent in records from before the field: those are "unversioned" | A newer format than this build's is a mismatch |
+| `engine_version` | `ENGINE_VERSION`, the workspace's Cargo version | Must be equal |
+| `cards` | `card_fingerprint` of the decks and sideboards: a hash of each distinct card's name, cost, types, power and toughness and rules text, every face | Must be equal, if the record has it |
+| `trace` | Optional. For each decision: the player, the kind, the number of options, a hash of the options' text and a hash of the chosen option's text. A hash of the state every 50 decisions (`STATE_HASH_EVERY`) and at the end | Each decision and state hash is compared |
+
+The card fingerprint covers only the cards the game was played with, so adding or changing other cards doesn't invalidate a record. It is made from the text a card renders to. A change to how the engine carries out the same text doesn't show in it, and the engine version changes only when someone bumps it. The trace is what catches those.
+
+`from_engine` fills in everything but the trace. `add_trace` makes the trace by playing the record a second time, so nothing is hashed while a game is played, and a game played without keeping its record costs nothing more. `aky sim --record-dir`, the MCP server and the benchmark add it to the records they write. `state_hash` hashes what both players see, by card name and not by object id. It leaves out the order of the libraries.
+
+There are two ways to replay:
+
+- **`replay`** applies the recorded numbers to whatever this build offers and checks nothing. The review server and the Python bindings use it.
+- **`replay_verified`** first compares the version fields (`compatibility`). A mismatch is an error naming the field with the recorded and the current value, unless the caller asks for a best-effort replay. Then it compares each decision with the trace before answering it. The first difference is a `Divergence`: the decision's index, what differs (player, kind, options, chosen option, state hash, or the game being over), the turn and step, both sides, and the last events. It goes on applying choices while it can, and at the end compares the result, the turn and the final state hash. `Verified::report` is the text `aky replay` prints.
+
+An unversioned record still loads. Its engine version is compared, its cards can't be, and without a trace only a choice out of range, the result and the turn can show that the replay went wrong.

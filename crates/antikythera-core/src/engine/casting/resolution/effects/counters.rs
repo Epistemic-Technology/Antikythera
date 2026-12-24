@@ -3,9 +3,13 @@
 //! the compiler to here.
 
 use super::on_battlefield;
-use crate::card::{CounterKind, Num, REMOVE_ALL, Recipient};
+use crate::card::{CounterKind, Num, ObjFilter, REMOVE_ALL, Recipient};
+use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
+use crate::event::Event;
+use crate::ids::ObjId;
 use crate::state::{GameState, Target, Zone};
+use smallvec::SmallVec;
 
 impl GameState {
     /// `Effect::RemoveCounters`: `count` counters of `kind` (`REMOVE_ALL`:
@@ -80,5 +84,767 @@ impl GameState {
             }
         }
         ctx.did = removed;
+    }
+
+    /// `Effect::AddCounters`.
+    pub(in crate::engine::casting) fn add_counters_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        kind: CounterKind,
+        count: Num,
+        to: Recipient,
+    ) {
+        // CR 608.2h: the number is determined once, before any
+        // counter is put ("put X +1/+1 counters on each creature
+        // you control, where X is this creature's power").
+        let n = self.eval_num(count, ctx);
+        // "for each creature you control with power greater than
+        // that creature's base power, put a number of +1/+1
+        // counters on that creature equal to the difference"
+        // (Sovereign Okinec Ahau): each recipient's own difference,
+        // all judged before any counter is put (CR 608.2h).
+        let per: Option<Vec<u32>> = self.is_power_over_base(count, ctx).then(|| {
+            self.recipients(ctx, to)
+                .into_iter()
+                .map(|t| {
+                    on_battlefield(self, t).map_or(0, |id| {
+                        let p = self.characteristics(id).map_or(0, |c| c.power);
+                        let b = crate::layers::base_power(self, id).unwrap_or(p);
+                        u32::try_from(p - b).unwrap_or(0)
+                    })
+                })
+                .collect()
+        });
+        for (i, t) in self.recipients(ctx, to).into_iter().enumerate() {
+            let n = per.as_ref().map_or(n, |v| v.get(i).copied().unwrap_or(0));
+            if let Some(id) = on_battlefield(self, t) {
+                let before = self.objects[id].counters(kind);
+                self.add_counters(id, kind, n);
+                // "each creature that had a +1/+1 counter put on it
+                // this way" (Fangs of Kalonia).
+                if self
+                    .objects
+                    .get(id)
+                    .is_some_and(|o| o.counters(kind) > before)
+                    && let Some(log) = self.this_way.as_mut()
+                    && !log.countered_objs.contains(&id)
+                {
+                    log.countered_objs.push(id);
+                }
+            } else if let Some(id) = self.suspended_target(t) {
+                // "Put two time counters on target ... suspended
+                // card."
+                self.objects[id].add_counters(kind, n);
+            }
+        }
+    }
+
+    /// `Effect::AddCountersOneOf`.
+    pub(in crate::engine::casting) fn add_counters_one_of_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        kind: CounterKind,
+        count: Num,
+        of: Recipient,
+    ) {
+        let n = self.eval_num(count, ctx);
+        let cands: Vec<ObjId> = self
+            .recipients(ctx, of)
+            .into_iter()
+            .filter_map(|t| on_battlefield(self, t))
+            .collect();
+        let picked = match cands.as_slice() {
+            [] => None,
+            [only] => Some(*only),
+            _ => {
+                let options = cands.iter().map(|id| Choice::Sacrifice(*id)).collect();
+                let k = self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options);
+                Some(cands[k.min(cands.len() - 1)])
+            }
+        };
+        match picked {
+            Some(id) => self.add_counters(id, kind, n),
+            None => ctx.did = false,
+        }
+    }
+
+    /// `Effect::CountersEachColor`.
+    pub(in crate::engine::casting) fn counters_each_color_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        kind: CounterKind,
+        count: Num,
+        filter: &ObjFilter,
+        win_at: u8,
+    ) {
+        let n = self.eval_num(count, ctx);
+        let p = ctx.controller;
+        let mut put: SmallVec<[ObjId; 5]> = SmallVec::new();
+        for color in crate::mana::Color::ALL {
+            let cands: Vec<ObjId> = self
+                .permanents_of(p)
+                .filter(|id| {
+                    self.characteristics(*id).is_some_and(|c| {
+                        c.colors.contains(color)
+                            && filter.matches(*id, p, &c, Some(ctx.source), Some(p))
+                    }) && self.status_ok(filter, *id)
+                })
+                .collect();
+            let id = match cands.as_slice() {
+                [] => continue,
+                [only] => *only,
+                _ => {
+                    let options = cands.iter().map(|id| Choice::Sacrifice(*id)).collect();
+                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+                    cands[k.min(cands.len() - 1)]
+                }
+            };
+            let before = self.objects[id].counters(kind);
+            self.add_counters(id, kind, n);
+            // "If you put +1/+1 counters on five Dragons": only
+            // where counters were put (CR 122.6).
+            if self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.counters(kind) > before)
+                && !put.contains(&id)
+            {
+                put.push(id);
+            }
+        }
+        if win_at > 0 && put.len() >= usize::from(win_at) && self.player(p).lost.is_none() {
+            self.win_game(p);
+        }
+    }
+
+    /// `Effect::AddCountersCapped`.
+    pub(in crate::engine::casting) fn add_counters_capped_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        kind: CounterKind,
+        count: Num,
+        to: Recipient,
+        cap: u32,
+    ) {
+        let n = self.eval_num(count, ctx);
+        for t in self.recipients(ctx, to) {
+            if let Some(id) = on_battlefield(self, t) {
+                let room = cap.saturating_sub(self.objects[id].counters(kind));
+                let max = n.min(room);
+                if max == 0 {
+                    continue;
+                }
+                // "Up to": how many, the most first (CR 608.2d).
+                let pick = self.choose_mid(
+                    ctx.controller,
+                    DecisionKind::ChooseX { spell: ctx.source },
+                    (0..=max.min(99)).rev().map(Choice::X).collect(),
+                );
+                let k = max.min(99).saturating_sub(u32::try_from(pick).unwrap_or(0));
+                if k > 0 {
+                    self.add_counters(id, kind, k);
+                }
+            }
+        }
+    }
+
+    /// `Effect::DistributeCounters`.
+    pub(in crate::engine::casting) fn distribute_counters_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        kind: CounterKind,
+        to: Recipient,
+    ) {
+        for (t, n) in Self::divided(ctx, to) {
+            if let Some(id) = on_battlefield(self, t) {
+                self.add_counters(id, kind, n);
+            }
+        }
+    }
+
+    /// `Effect::DistributeOne`.
+    pub(in crate::engine::casting) fn distribute_one_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        kind: CounterKind,
+    ) {
+        let found = ctx.created.filter(|id| {
+            self.objects
+                .get(*id)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+        });
+        ctx.did = found.is_some();
+        if let Some(id) = found {
+            match self
+                .distributing
+                .iter_mut()
+                .find(|(o, k, _)| *o == id && *k == kind)
+            {
+                Some(d) => d.2 += 1,
+                None => self.distributing.push((id, kind, 1)),
+            }
+        }
+    }
+
+    /// `Effect::DistributeFlush`.
+    pub(in crate::engine::casting) fn distribute_flush_effect(&mut self) {
+        // CR 608.2d: the division is made, then the counters are put
+        // on each object at once.
+        for (id, kind, n) in std::mem::take(&mut self.distributing) {
+            if self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+            {
+                self.add_counters(id, kind, n);
+            }
+        }
+    }
+
+    /// `Effect::RemoveCounterChosen`.
+    pub(in crate::engine::casting) fn remove_counter_chosen_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        to: Recipient,
+        up_to: u8,
+        up_to_x: bool,
+        kind: Option<CounterKind>,
+    ) {
+        // "up to X": the resolution's X is the limit, then the
+        // number removed ("for each counter removed this way").
+        let (limit, optional) = if up_to_x {
+            (ctx.x, true)
+        } else {
+            (u32::from(up_to).max(1), up_to > 0)
+        };
+        let mut removed = 0;
+        for t in self.recipients(ctx, to) {
+            let Some(id) = on_battlefield(self, t) else {
+                continue;
+            };
+            removed += self.remove_counters_chosen(ctx, id, kind, limit, optional);
+        }
+        if up_to_x {
+            ctx.x = removed;
+        }
+    }
+
+    /// `Effect::AddCounterChosen`.
+    pub(in crate::engine::casting) fn add_counter_chosen_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        to: Recipient,
+    ) {
+        // Dathon, His Heart Open: a kind among those on it, the
+        // controller's choice when there are several.
+        let def = self
+            .objects
+            .get(ctx.source)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+            .map(|o| o.def);
+        for t in self.recipients(ctx, to) {
+            // "Choose a counter on target permanent or player. Give
+            // that permanent or player another counter of that
+            // kind." (Animation Module): a player's poison or
+            // energy (CR 122.1).
+            if let Target::Player(p) = t {
+                let (poison, energy) = (self.player(p).poison, self.player(p).energy);
+                let energy_chosen = match def {
+                    _ if poison == 0 && energy == 0 => continue,
+                    Some(def) if poison > 0 && energy > 0 => {
+                        self.choose_mid_labeled(
+                            ctx.controller,
+                            DecisionKind::ChooseOption { def },
+                            vec![Choice::Mode(0), Choice::Mode(1)],
+                            vec![
+                                "add a poison counter".to_string(),
+                                "add an energy counter".to_string(),
+                            ],
+                        ) == 1
+                    }
+                    _ => poison == 0,
+                };
+                if !energy_chosen {
+                    self.add_poison_by(p, 1, Some(ctx.controller));
+                } else if !self.player_cant_get_counters(p) {
+                    let n = self.counters_to_player(Some(ctx.controller), p, 1, true);
+                    self.player_mut(p).energy += n;
+                    self.bump();
+                }
+                continue;
+            }
+            let Some(id) = on_battlefield(self, t) else {
+                continue;
+            };
+            let kinds: SmallVec<[CounterKind; 4]> = self.objects[id]
+                .counters
+                .iter()
+                .filter(|(_, n)| *n > 0)
+                .map(|(k, _)| *k)
+                .collect();
+            let i = match def {
+                _ if kinds.is_empty() => continue,
+                Some(def) if kinds.len() > 1 => self.choose_mid_labeled(
+                    ctx.controller,
+                    DecisionKind::ChooseOption { def },
+                    (0..kinds.len()).map(Choice::Mode).collect(),
+                    kinds
+                        .iter()
+                        .map(|k| format!("add a {}", crate::decision::counter_label(*k)))
+                        .collect(),
+                ),
+                _ => 0,
+            };
+            if let Some(k) = kinds.get(i) {
+                self.add_counters(id, *k, 1);
+            }
+        }
+    }
+
+    /// `Effect::AddOrRemoveEachKind`.
+    pub(in crate::engine::casting) fn add_or_remove_each_kind_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        to: Recipient,
+    ) {
+        // "For each kind of counter on target permanent, put another
+        // counter of that kind on it or remove one from it." (Quarry
+        // Hauler): the kinds on it as it resolves, one choice each.
+        let def = self
+            .objects
+            .get(ctx.source)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+            .map(|o| o.def);
+        for t in self.recipients(ctx, to) {
+            let Some(id) = on_battlefield(self, t) else {
+                continue;
+            };
+            let kinds: SmallVec<[CounterKind; 4]> = self.objects[id]
+                .counters
+                .iter()
+                .filter(|(_, n)| *n > 0)
+                .map(|(k, _)| *k)
+                .collect();
+            for k in kinds {
+                if self
+                    .objects
+                    .get(id)
+                    .is_none_or(|o| o.zone != Zone::Battlefield)
+                {
+                    break;
+                }
+                let label = crate::decision::counter_label(k);
+                let i = match def {
+                    Some(def) => self.choose_mid_labeled(
+                        ctx.controller,
+                        DecisionKind::ChooseOption { def },
+                        vec![Choice::Mode(0), Choice::Mode(1)],
+                        vec![format!("add a {label}"), format!("remove a {label}")],
+                    ),
+                    None => 0,
+                };
+                if i == 0 {
+                    self.add_counters(id, k, 1);
+                } else {
+                    self.remove_counters(id, k, 1);
+                }
+            }
+        }
+    }
+
+    /// `Effect::RandomCounterKind`.
+    pub(in crate::engine::casting) fn random_counter_kind_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        kinds: &[CounterKind],
+        to: Recipient,
+    ) {
+        for t in self.recipients(ctx, to) {
+            let Some(id) = on_battlefield(self, t) else {
+                continue;
+            };
+            let missing: SmallVec<[CounterKind; 10]> = kinds
+                .iter()
+                .copied()
+                .filter(|k| self.objects[id].counters(*k) == 0)
+                .collect();
+            if missing.is_empty() {
+                continue;
+            }
+            let i = rand::Rng::random_range(&mut self.rng, 0..missing.len());
+            self.add_counters(id, missing[i], 1);
+        }
+    }
+
+    /// `Effect::ChosenCounterKind`.
+    pub(in crate::engine::casting) fn chosen_counter_kind_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        kinds: &[CounterKind],
+        to: Recipient,
+        count: Num,
+        plus_one: bool,
+    ) {
+        // Invoke the Ancients: one choice for each permanent.
+        let n = self.eval_num(count, ctx);
+        let def = self
+            .objects
+            .get(ctx.source)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+            .map(|o| o.def);
+        // None, and nothing chosen, with no counters to put.
+        let to = if n == 0 {
+            SmallVec::new()
+        } else {
+            self.recipients(ctx, to)
+        };
+        for t in to {
+            let Some(id) = on_battlefield(self, t) else {
+                continue;
+            };
+            let i = match def {
+                Some(def) if kinds.len() > 1 => self.choose_mid_labeled(
+                    ctx.controller,
+                    DecisionKind::ChooseOption { def },
+                    (0..kinds.len()).map(Choice::Mode).collect(),
+                    kinds
+                        .iter()
+                        .map(|k| format!("put a {}", crate::decision::counter_label(*k)))
+                        .collect(),
+                ),
+                _ => 0,
+            };
+            // "Put a +1/+1 counter and a counter from among ..."
+            // (Elspeth Resplendent): both after the choice.
+            if plus_one {
+                self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
+            }
+            if let Some(k) = kinds.get(i) {
+                self.add_counters(id, *k, n);
+            }
+        }
+    }
+
+    /// `Effect::KeywordCountersFrom`.
+    pub(in crate::engine::casting) fn keyword_counters_from_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        from: Recipient,
+        kinds: &[CounterKind],
+    ) {
+        let Some(other) = self
+            .recipients(ctx, from)
+            .into_iter()
+            .find_map(|t| on_battlefield(self, t))
+        else {
+            return;
+        };
+        let src = ctx.source;
+        for k in kinds {
+            let Some(kw) = k.keyword() else {
+                continue;
+            };
+            if !self
+                .objects
+                .get(src)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+            {
+                return;
+            }
+            let theirs = self.characteristics(other).is_some_and(|c| c.has(kw));
+            let mine = self.characteristics(src).is_some_and(|c| c.has(kw));
+            if theirs && !mine {
+                self.add_counters(src, *k, 1);
+            }
+        }
+    }
+
+    /// `Effect::RemoveAllCounters`.
+    pub(in crate::engine::casting) fn remove_all_counters_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        to: Recipient,
+    ) {
+        for t in self.recipients(ctx, to) {
+            // "Target opponent loses all counters." (Suncleanser;
+            // CR 122.1): poison and energy.
+            if let Target::Player(p) = t {
+                let pl = self.player_mut(p);
+                let poison = std::mem::take(&mut pl.poison);
+                let energy = pl.energy;
+                if poison > 0 {
+                    self.cbump();
+                }
+                self.spend_energy(p, energy);
+                self.bump();
+                continue;
+            }
+            if let Some(id) = on_battlefield(self, t) {
+                self.remove_all_counters(id);
+            }
+        }
+    }
+
+    /// `Effect::AddEnergy`.
+    pub(in crate::engine::casting) fn add_energy_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        count: Num,
+        who: Recipient,
+    ) {
+        let n = self.eval_num(count, ctx);
+        for t in self.recipients(ctx, who) {
+            if let Target::Player(p) = t {
+                // "Players can't get counters." (Solemnity).
+                // "If you would put one or more counters on a
+                // permanent or player, put twice that many ..."
+                // (Innkeeper's Talent) and the rest, in the
+                // player's order.
+                let n = if self.player_cant_get_counters(p) {
+                    0
+                } else {
+                    self.counters_to_player(Some(ctx.controller), p, n, true)
+                };
+                self.player_mut(p).energy += n;
+                self.bump();
+                // "Whenever you get one or more {E}".
+                if n > 0 {
+                    self.emit(Event::Acted {
+                        player: p,
+                        obj: None,
+                        action: crate::card::KeywordAction::GetEnergy,
+                        n,
+                    });
+                }
+            }
+        }
+    }
+
+    /// `Effect::PayEnergy` of `PAY_ANY_ENERGY`.
+    pub(in crate::engine::casting) fn pay_any_energy_effect(&mut self, ctx: &mut EffectCtx) {
+        // "You may pay any amount of {E}" (CR 107.14): how much,
+        // chosen now (all first, the engine's default).
+        let p = ctx.controller;
+        let have = self.player(p).energy;
+        let options: Vec<Choice> = (0..=have.min(99)).rev().map(Choice::X).collect();
+        let k = self.choose_mid(p, DecisionKind::ChooseX { spell: ctx.source }, options);
+        let paid = have.min(99).saturating_sub(u32::try_from(k).unwrap_or(0));
+        self.spend_energy(p, paid);
+        ctx.x = paid;
+        ctx.trigger_amount = paid;
+        self.bump();
+    }
+
+    /// `Effect::PayEnergyCount`.
+    pub(in crate::engine::casting) fn pay_energy_count_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        count: Num,
+    ) {
+        let p = ctx.controller;
+        let n = self.eval_num(count, ctx);
+        if self.player(p).energy >= n {
+            self.spend_energy(p, n);
+            self.bump();
+        } else {
+            ctx.did = false;
+        }
+    }
+
+    /// `Effect::PayEnergy`.
+    pub(in crate::engine::casting) fn pay_energy_effect(&mut self, ctx: &mut EffectCtx, n: u32) {
+        let p = ctx.controller;
+        if self.player(p).energy >= n {
+            self.spend_energy(p, n);
+            self.bump();
+        } else {
+            ctx.did = false;
+        }
+    }
+
+    /// `Effect::AddPoison`.
+    pub(in crate::engine::casting) fn add_poison_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        count: Num,
+        who: Recipient,
+    ) {
+        let n = self.eval_num(count, ctx);
+        for t in self.recipients(ctx, who) {
+            if let Target::Player(p) = t
+                && n > 0
+            {
+                self.add_poison_by(p, n, Some(ctx.controller));
+            }
+        }
+    }
+
+    /// `Effect::Proliferate`.
+    pub(in crate::engine::casting) fn proliferate_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        times: Num,
+    ) {
+        // "If you would proliferate, proliferate twice instead."
+        // (Tekuthal): each such ability doubles each proliferation
+        // (CR 614.5: each applies once to each of them).
+        let times = self
+            .eval_num(times, ctx)
+            .saturating_mul(self.proliferate_factor(ctx.controller));
+        for _ in 0..times {
+            self.proliferate(ctx.controller);
+            // "Whenever you proliferate" (CR 701.34).
+            self.emit(Event::Acted {
+                player: ctx.controller,
+                obj: None,
+                action: crate::card::KeywordAction::Proliferate,
+                n: 1,
+            });
+        }
+    }
+
+    /// `Effect::AddCounterByType`.
+    pub(in crate::engine::casting) fn add_counter_by_type_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        to: Recipient,
+        creature: CounterKind,
+        other: CounterKind,
+    ) {
+        for t in self.recipients(ctx, to) {
+            if let Some(id) = on_battlefield(self, t)
+                && let Some(c) = self.characteristics(id)
+            {
+                let walker = c.types.contains(crate::card::CardType::Planeswalker);
+                if c.is_creature() && walker {
+                    // A creature planeswalker: its controller
+                    // chooses the kind (Elspeth Conquers Death),
+                    // the creature's first.
+                    let def = self.source_def(ctx);
+                    let labels = [creature, other]
+                        .iter()
+                        .map(|k| crate::decision::counter_label(*k))
+                        .collect();
+                    let k = self.choose_mid_labeled(
+                        ctx.controller,
+                        DecisionKind::ChooseOption { def },
+                        vec![Choice::Mode(0), Choice::Mode(1)],
+                        labels,
+                    );
+                    self.add_counters(id, if k == 1 { other } else { creature }, 1);
+                } else if c.is_creature() {
+                    self.add_counters(id, creature, 1);
+                } else if walker {
+                    self.add_counters(id, other, 1);
+                }
+            }
+        }
+    }
+
+    /// `Effect::MoveSourceCounters`.
+    pub(in crate::engine::casting) fn move_source_counters_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        to: Recipient,
+    ) {
+        let n = self
+            .objects
+            .get(ctx.source)
+            .map(|o| o.counters(CounterKind::PlusOnePlusOne))
+            .or_else(|| {
+                self.lki
+                    .get(&ctx.source)
+                    .map(|l| l.object.counters(CounterKind::PlusOnePlusOne))
+            })
+            .unwrap_or(0);
+        if n > 0 {
+            for t in self.recipients(ctx, to) {
+                if let Some(id) = on_battlefield(self, t) {
+                    let outer = std::mem::replace(&mut self.modular_putting, true);
+                    self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+                    self.modular_putting = outer;
+                }
+            }
+        }
+    }
+
+    /// `Effect::EntersWith`.
+    pub(in crate::engine::casting) fn enters_with_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        kind: CounterKind,
+        count: Num,
+    ) {
+        // "this creature enters with a +1/+1 counter on it" in an "as
+        // this enters" ability: taken up by `Replacement::EnterDoing`
+        // for the entering object; nothing for one already entered.
+        let n = self.eval_num(count, ctx);
+        if n > 0
+            && self
+                .objects
+                .get(ctx.source)
+                .is_some_and(|o| o.zone != Zone::Battlefield)
+        {
+            self.copy_counters.push((ctx.source, kind, n));
+        }
+    }
+
+    /// `Effect::DoubleCounters` of every kind.
+    pub(in crate::engine::casting) fn double_each_counter_kind_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        to: Recipient,
+    ) {
+        // "For each kind of counter on target permanent or player, give
+        // that permanent or player another counter of that kind."
+        for t in self.recipients(ctx, to) {
+            if let Target::Player(p) = t {
+                if self.player(p).poison > 0 {
+                    self.add_poison_by(p, 1, Some(ctx.controller));
+                }
+                if self.player(p).energy > 0 && !self.player_cant_get_counters(p) {
+                    let n = self.counters_to_player(Some(ctx.controller), p, 1, true);
+                    self.player_mut(p).energy += n;
+                    self.bump();
+                }
+                continue;
+            }
+            let Some(id) = on_battlefield(self, t) else {
+                continue;
+            };
+            let kinds: SmallVec<[CounterKind; 4]> = self.objects[id]
+                .counters
+                .iter()
+                .filter(|(_, n)| *n > 0)
+                .map(|(k, _)| *k)
+                .collect();
+            for k in kinds {
+                self.add_counters(id, k, 1);
+            }
+        }
+    }
+
+    /// `Effect::DoubleCounters`.
+    pub(in crate::engine::casting) fn double_counters_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        kind: Option<CounterKind>,
+        to: Recipient,
+    ) {
+        for t in self.recipients(ctx, to) {
+            let Some(id) = on_battlefield(self, t) else {
+                continue;
+            };
+            // CR 701.10e: as many as it already has, each kind.
+            let have: SmallVec<[(CounterKind, u32); 2]> = self.objects[id]
+                .counters
+                .iter()
+                .copied()
+                .filter(|(k, n)| *n > 0 && kind.is_none_or(|w| w == *k))
+                .collect();
+            for (k, n) in have {
+                self.add_counters(id, k, n);
+            }
+        }
     }
 }

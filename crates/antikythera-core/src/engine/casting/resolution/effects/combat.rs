@@ -1,0 +1,481 @@
+//! Tapping and untapping as an effect resolves, and effects on combat:
+//! who must or can't attack or block, and permanents put onto the battlefield
+//! attacking or blocking.
+
+use super::on_battlefield;
+use crate::card::{
+    DemandAim, DemandSpan, DemandWho, Effect, Keyword, KeywordSet, Modification, Recipient,
+};
+use crate::decision::{Choice, DecisionKind};
+use crate::engine::casting::EffectCtx;
+use crate::event::Event;
+use crate::ids::{ObjId, PlayerId};
+use crate::state::{Duration, GameState, Target, Zone};
+use smallvec::SmallVec;
+
+impl GameState {
+    /// `Effect::Tap`.
+    pub(in crate::engine::casting) fn tap_effect(&mut self, ctx: &mut EffectCtx, to: Recipient) {
+        for t in self.recipients(ctx, to) {
+            if let Some(id) = on_battlefield(self, t) {
+                let was = self.objects[id].tapped;
+                self.tap_by(id, ctx.controller);
+                // "creatures tapped this way" (Suppression Ray):
+                // only those this tapped, not those already
+                // tapped (its ruling; CR 608.2c).
+                if !was && self.objects[id].tapped {
+                    self.note_tapped_for_cost(id);
+                }
+            }
+        }
+    }
+
+    /// `Effect::TapOrUntap`.
+    pub(in crate::engine::casting) fn tap_or_untap_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        to: Recipient,
+    ) {
+        for t in self.recipients(ctx, to) {
+            if let Some(id) = on_battlefield(self, t) {
+                // Accept taps, Decline untaps; asked as the source's
+                // choice.
+                let def = self
+                    .objects
+                    .get(ctx.source)
+                    .map(|o| o.def)
+                    .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+                    .unwrap_or(self.objects[id].def);
+                let k = self.choose_mid(
+                    ctx.controller,
+                    DecisionKind::YouMay { def },
+                    vec![Choice::Accept, Choice::Decline],
+                );
+                if k == 0 {
+                    self.tap_by(id, ctx.controller);
+                } else {
+                    self.untap(id);
+                }
+            }
+        }
+    }
+
+    /// `Effect::Untap`.
+    pub(in crate::engine::casting) fn untap_effect(&mut self, ctx: &mut EffectCtx, to: Recipient) {
+        for t in self.recipients(ctx, to) {
+            if let Some(id) = on_battlefield(self, t) {
+                self.untap(id);
+            }
+        }
+    }
+
+    /// `Effect::RemoveFromCombat`.
+    pub(in crate::engine::casting) fn remove_from_combat_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+    ) {
+        // CR 506.4.
+        for t in self.recipients(ctx, what) {
+            if let Some(id) = on_battlefield(self, t) {
+                self.remove_from_combat(id);
+                self.bump();
+            }
+        }
+    }
+
+    /// `Effect::BecomeBlocked`.
+    pub(in crate::engine::casting) fn become_blocked_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+    ) {
+        for t in self.recipients(ctx, what) {
+            let Some(id) = on_battlefield(self, t) else {
+                continue;
+            };
+            let newly = self
+                .combat
+                .as_mut()
+                .and_then(|c| c.attacker_mut(id))
+                .is_some_and(|a| !std::mem::replace(&mut a.blocked, true));
+            if newly {
+                self.bump();
+                self.emit(Event::Blocked { attacker: id });
+            }
+        }
+    }
+
+    /// `Effect::BlocksIfAble`.
+    pub(in crate::engine::casting) fn blocks_if_able_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        blocker: Recipient,
+        attacker: Recipient,
+    ) {
+        let attackers: SmallVec<[ObjId; 2]> = self
+            .recipients(ctx, attacker)
+            .into_iter()
+            .filter_map(|t| on_battlefield(self, t))
+            .collect();
+        for t in self.recipients(ctx, blocker) {
+            if let Some(b) = on_battlefield(self, t) {
+                for a in &attackers {
+                    self.block_demands.push((b, *a));
+                }
+            }
+        }
+    }
+
+    /// `Effect::AssignsNoCombatDamage`.
+    pub(in crate::engine::casting) fn assigns_no_combat_damage_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        to: Recipient,
+        combat: bool,
+    ) {
+        for t in self.recipients(ctx, to) {
+            if let Some(id) = on_battlefield(self, t) {
+                self.no_combat_damage.push((id, combat));
+            }
+        }
+    }
+
+    /// `Effect::CantBlockThis`.
+    pub(in crate::engine::casting) fn cant_block_this_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        blocker: Recipient,
+        attacker: Recipient,
+    ) {
+        let attackers: SmallVec<[ObjId; 2]> = self
+            .recipients(ctx, attacker)
+            .into_iter()
+            .filter_map(|t| on_battlefield(self, t))
+            .collect();
+        for t in self.recipients(ctx, blocker) {
+            if let Some(b) = on_battlefield(self, t) {
+                for a in &attackers {
+                    self.block_bans.push((b, *a));
+                }
+            }
+        }
+    }
+
+    /// `Effect::SkipNextUntap`.
+    pub(in crate::engine::casting) fn skip_next_untap_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        to: Recipient,
+    ) {
+        for t in self.recipients(ctx, to) {
+            if let Some(id) = on_battlefield(self, t) {
+                self.objects[id].marks |= crate::state::OBJ_SKIP_UNTAP;
+            }
+        }
+        // "Creatures and lands target opponent controls", "lands you
+        // control": a rule for the next untap step of each player
+        // whose permanents the group names, so it holds what they
+        // come to control before it too (CR 611.2c; Bontu's Last
+        // Reckoning's ruling: "This includes lands that enter the
+        // battlefield after this spell resolves.").
+        if let Recipient::Group(group) = to {
+            let mut players = ctx.targets.iter().filter_map(|t| match t {
+                Target::Player(p) => Some(*p),
+                Target::Object(_) => None,
+            });
+            let lock = |player| crate::state::UntapLock {
+                player,
+                group,
+                source: ctx.source,
+                controller: ctx.controller,
+                targets: ctx.targets.clone(),
+            };
+            if let (Some(player), None) = (players.next(), players.next()) {
+                self.untap_locks.push(lock(player));
+            } else {
+                for i in 0..self.num_players() {
+                    let player = PlayerId(u8::try_from(i).unwrap_or(0));
+                    if self.player(player).lost.is_none() {
+                        self.untap_locks.push(lock(player));
+                    }
+                }
+            }
+        }
+    }
+
+    /// `Effect::Goad`.
+    pub(in crate::engine::casting) fn goad_effect(&mut self, ctx: &mut EffectCtx, what: Recipient) {
+        for t in self.recipients(ctx, what) {
+            let Some(id) = on_battlefield(self, t) else {
+                continue;
+            };
+            let d = Duration::UntilYourNextTurn(ctx.controller);
+            let must = Modification::AddKeywords(KeywordSet::NONE.with(Keyword::MustAttack));
+            self.effect_on(ctx, id, smallvec::smallvec![must], d);
+            if !self.goads.contains(&(id, ctx.controller)) {
+                self.goads.push((id, ctx.controller));
+            }
+        }
+    }
+
+    /// `Effect::AttackDemand`.
+    pub(in crate::engine::casting) fn attack_demand_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        who: DemandWho,
+        aim: DemandAim,
+        span: DemandSpan,
+    ) {
+        use crate::card::{DemandAim, DemandWho};
+        let aim = match aim {
+            DemandAim::Any => None,
+            DemandAim::You => Some(Target::Player(ctx.controller)),
+            // A planeswalker gone from the battlefield can't be
+            // attacked; the requirement then asks nothing.
+            DemandAim::Source => Some(Target::Object(ctx.source)),
+        };
+        let mut binds: Vec<(Option<ObjId>, PlayerId)> = Vec::new();
+        match who {
+            DemandWho::Creature(r) => {
+                for t in self.recipients(ctx, r) {
+                    if let Some(id) = on_battlefield(self, t) {
+                        binds.push((Some(id), self.objects[id].controller));
+                    }
+                }
+            }
+            DemandWho::CreaturesOf(r) => {
+                for t in self.recipients(ctx, r) {
+                    if let Target::Player(p) = t {
+                        binds.push((None, p));
+                    }
+                }
+            }
+            DemandWho::Opponents => {
+                binds.push((None, self.opponent(ctx.controller)));
+            }
+        }
+        for (creature, player) in binds {
+            self.attack_demands.push(crate::state::AttackDemand {
+                creature,
+                player,
+                aim,
+                span,
+                by: ctx.controller,
+                created: self.turn_number,
+                started: None,
+            });
+        }
+    }
+
+    /// `Effect::CantAttackThisTurn`.
+    pub(in crate::engine::casting) fn cant_attack_this_turn_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        who: Recipient,
+    ) {
+        // Peace in Our Time: nothing at all (CR 508.1c).
+        for t in self.recipients(ctx, who) {
+            // Any player, planeswalker or battle (`attack_banned`).
+            if let Target::Player(p) = t
+                && !self.attack_bans.contains(&(p, p))
+            {
+                self.attack_bans.push((p, p));
+            }
+        }
+    }
+
+    /// `Effect::CantAttackYouThisTurn`.
+    pub(in crate::engine::casting) fn cant_attack_you_this_turn_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        who: Recipient,
+    ) {
+        for t in self.recipients(ctx, who) {
+            if let Target::Player(p) = t {
+                let pair = (p, ctx.controller);
+                if !self.attack_bans.contains(&pair) {
+                    self.attack_bans.push(pair);
+                }
+            }
+        }
+    }
+
+    /// `Effect::ChooseBlocks`.
+    pub(in crate::engine::casting) fn choose_blocks_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        combat_only: bool,
+        must_block: bool,
+    ) {
+        self.combat_choosers.push(crate::state::CombatChooser {
+            chooser: ctx.controller,
+            combat: combat_only.then_some(self.combats_this_turn),
+            attackers: false,
+            must_block,
+        });
+    }
+
+    /// `Effect::ChooseAttackers`.
+    pub(in crate::engine::casting) fn choose_attackers_effect(&mut self, ctx: &mut EffectCtx) {
+        self.combat_choosers.push(crate::state::CombatChooser {
+            chooser: ctx.controller,
+            combat: None,
+            attackers: true,
+            must_block: false,
+        });
+    }
+
+    /// `Effect::AttackTaxUntilYourNextTurn`.
+    pub(in crate::engine::casting) fn attack_tax_until_your_next_turn_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        generic: u32,
+    ) {
+        // Each such effect is a tax of its own (two Forbidding
+        // Spirits ask {4} a creature). Looked for from now on:
+        // counted for good, as for a gained "can't attack unless".
+        self.attack_you_taxes.push((ctx.controller, generic));
+        self.attack_rule_sources += 1;
+    }
+
+    /// `Effect::Exert`.
+    pub(in crate::engine::casting) fn exert_effect(&mut self, ctx: &mut EffectCtx) {
+        if let Some(o) = self.objects.get_mut(ctx.source)
+            && o.zone == Zone::Battlefield
+        {
+            o.marks |= crate::state::OBJ_SKIP_UNTAP;
+            self.exerted.push((ctx.source, ctx.controller));
+            self.note_exert(ctx.source);
+        }
+    }
+
+    /// `Effect::CreatedBlock`, `Effect::EnteredBlock`.
+    pub(in crate::engine::casting) fn created_block_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Recipient,
+        effect: &Effect,
+    ) {
+        let attackers: Vec<ObjId> = self
+            .recipients(ctx, what)
+            .into_iter()
+            .filter_map(|t| match t {
+                Target::Object(id) => Some(id),
+                Target::Player(_) => None,
+            })
+            .collect();
+        // "put ... onto the battlefield blocking that creature"
+        // (Aetherplasm): the permanent just put there.
+        let entered: SmallVec<[ObjId; 2]> = if matches!(effect, Effect::EnteredBlock { .. }) {
+            ctx.created.into_iter().collect()
+        } else {
+            ctx.created_tokens.iter().copied().collect()
+        };
+        let tokens: Vec<ObjId> = entered
+            .into_iter()
+            .filter(|id| {
+                self.objects
+                    .get(*id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                    && self.is_creature_on_battlefield(*id)
+            })
+            .collect();
+        let mut changed = false;
+        if let Some(c) = self.combat.as_mut() {
+            for a in attackers {
+                if let Some(at) = c.attackers.iter_mut().find(|x| x.id == a) {
+                    for t in &tokens {
+                        if !at.blockers.contains(t) {
+                            at.blockers.push(*t);
+                        }
+                    }
+                    if !tokens.is_empty() {
+                        at.blocked = true;
+                        changed = true;
+                    }
+                }
+            }
+        }
+        if changed {
+            self.combat_bump();
+        }
+    }
+
+    /// `Effect::CreatedAttack`, `Effect::EnteredAttack`, `Effect::CreatedAttackOpponent`.
+    pub(in crate::engine::casting) fn created_attack_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        effect: &Effect,
+    ) {
+        let defender = self
+            .combat
+            .as_ref()
+            .and_then(|c| c.attacker(ctx.source))
+            .map(|a| a.attacking)
+            .filter(|_| !matches!(effect, Effect::CreatedAttackOpponent))
+            .or_else(|| {
+                self.players_in_game()
+                    .find(|q| *q != ctx.controller)
+                    .map(Target::Player)
+            });
+        let entered: Vec<ObjId> = if matches!(effect, Effect::EnteredAttack) {
+            ctx.created.into_iter().collect()
+        } else {
+            ctx.created_tokens.to_vec()
+        };
+        if let Some(d) = defender {
+            for id in entered {
+                if self
+                    .objects
+                    .get(id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+                {
+                    // CR 508.4: its controller chooses the player,
+                    // planeswalker, or battle it attacks ("that
+                    // opponent" fixes it), the default first.
+                    let d = if matches!(effect, Effect::CreatedAttackOpponent) {
+                        d
+                    } else {
+                        self.choose_entering_defender(ctx.controller, d)
+                    };
+                    self.enter_attacking(id, d);
+                }
+            }
+        }
+    }
+
+    /// `Effect::EnterAttacking`.
+    pub(in crate::engine::casting) fn enter_attacking_effect(&mut self, ctx: &mut EffectCtx) {
+        let at = self
+            .ninjutsu
+            .iter()
+            .position(|(s, _)| *s == ctx.source)
+            .map(|i| self.ninjutsu.remove(i).1);
+        // CR 702.49: the card enters only if it's still in the hand.
+        let Some(o) = self.objects.get(ctx.source) else {
+            return;
+        };
+        if o.zone != Zone::Hand {
+            return;
+        }
+        let defender = at.unwrap_or_else(|| {
+            Target::Player(
+                self.players_in_game()
+                    .find(|q| *q != ctx.controller)
+                    .unwrap_or(ctx.controller),
+            )
+        });
+        let new = self.put_onto_battlefield_with(
+            ctx.source,
+            ctx.controller,
+            crate::engine::replace::Enter {
+                tapped: true,
+                counters: None,
+                attacking_at: Some(defender),
+                ..crate::engine::replace::Enter::default()
+            },
+        );
+        ctx.created = Some(new);
+    }
+}
