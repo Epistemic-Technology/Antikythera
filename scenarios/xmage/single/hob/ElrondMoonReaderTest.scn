@@ -42,7 +42,7 @@ scenario "ElrondMoonReaderTest.test_OnlyOnceEachTurn" {
 }
 
 scenario "ElrondMoonReaderTest.test_LandAndNoncreatureAbilities_NoTrigger" {
-  skip "unadjudicated: 0 of 1 'Forest' on the battlefield are tapped"
+  skip "known issue: A land can't be tapped for mana except by a payment, and the payment picks the lands (ran: 0 of 1 'Forest' on the battlefield are tapped)"
   # from cards/single/hob/ElrondMoonReaderTest.java
   battlefield A: "Elrond, Moon-Reader"
   battlefield A: "Forest"

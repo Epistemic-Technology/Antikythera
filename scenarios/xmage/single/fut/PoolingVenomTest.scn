@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PoolingVenomTest.testOwnLand" {
-  skip "unadjudicated: life of A is 20, expected 18"
+  skip "known issue: A land can't be tapped for mana except by a payment, and the payment picks the lands (ran: life of A is 20, expected 18)"
   # from cards/single/fut/PoolingVenomTest.java
   battlefield A: "Island"
   battlefield A: 2 "Swamp"

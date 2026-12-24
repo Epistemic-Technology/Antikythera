@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "FaithsShieldTest.testCardExile1" {
-  skip "unadjudicated: player A is not a legal target; legal targets: [player B]"
   # from cards/single/dka/FaithsShieldTest.java
+  lenient targets
   life A 5
   battlefield A: "White Knight"
   battlefield A: "Plains"

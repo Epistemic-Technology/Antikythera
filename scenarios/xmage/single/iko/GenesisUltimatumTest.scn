@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "GenesisUltimatumTest.test_Playable" {
-  skip "unadjudicated: copies of 'Alpha Tyrranax' in A's Hand is 0, expected 1"
   # from cards/single/iko/GenesisUltimatumTest.java
   hand A: "Genesis Ultimatum"
   battlefield A: 2 "Forest"

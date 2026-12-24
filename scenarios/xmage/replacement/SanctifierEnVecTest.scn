@@ -79,7 +79,7 @@ scenario "SanctifierEnVecTest.testEtbWithPaintersServant" {
 }
 
 scenario "SanctifierEnVecTest.testReplacementWithPaintersServant" {
-  skip "unadjudicated: cast 'Lightning Bolt' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  skip "known issue: A land can't be tapped for mana except by a payment, and the payment picks the lands (ran: cast 'Lightning Bolt' is not legal for A at turn 1 precombat_main; legal options: [pass])"
   # from cards/replacement/SanctifierEnVecTest.java
   hand A: 2 "Lightning Bolt"
   hand A: "Divination"

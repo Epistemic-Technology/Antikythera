@@ -99,7 +99,6 @@ scenario "TamiyoFieldResearcherTest.testFieldResearcherFirstEffectAttackAndBlock
 }
 
 scenario "TamiyoFieldResearcherTest.testFieldResearcherFirstEffectOnlyPersistsUntilYourNextTurn" {
-  skip "unadjudicated: copies of 'Tamiyo, Field Researcher' in A's Graveyard is 0, expected 1"
   # from cards/single/emn/TamiyoFieldResearcherTest.java
   lenient combat
   hand A: "Tamiyo, Field Researcher"

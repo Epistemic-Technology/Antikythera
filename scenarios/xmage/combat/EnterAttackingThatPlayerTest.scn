@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "EnterAttackingThatPlayerTest.test_EnterAttackingThatPlayerOrPlaneswalker_AdelineResplendentCathar" {
-  skip "unadjudicated: loyalty counters on 'Jace Beleren' is 1, expected 2"
   # from combat/EnterAttackingThatPlayerTest.java
   lenient combat
   battlefield A: "Adeline, Resplendent Cathar"

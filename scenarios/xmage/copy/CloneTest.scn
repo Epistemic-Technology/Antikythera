@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "CloneTest.testCloneTriggered" {
-  skip "unadjudicated: life of A is 17, expected 18"
   # from cards/copy/CloneTest.java
+  lenient targets own
   battlefield A: "Bloodgift Demon"
   hand B: "Clone"
   battlefield B: 4 "Island"

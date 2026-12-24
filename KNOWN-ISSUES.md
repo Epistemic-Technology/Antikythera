@@ -16,12 +16,12 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 97 |
-| 3. The engine chooses for the player | 14 |
+| 2. Wrong in a specific interaction | 100 |
+| 3. The engine chooses for the player | 15 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
-| 7. Tools and performance | 52 |
+| 7. Tools and performance | 53 |
 
 ## 1. Wrong in ordinary play
 
@@ -203,6 +203,14 @@ touch the most played cards come first.
   `cards/l/lotus-ring.card`. Needs a typed "sacrifice this artifact" cost in
   the DSL and core; no current cost form checks the source's type.
 
+- **K'rrik's life can't pay a cost paid as a spell or ability resolves.**
+  "For each {B} in a cost, you may pay 2 life rather than pay that mana"
+  (K'rrik, Son of Yawgmoth) is applied to spells and activations
+  (`activation_pay_life`), not to a cost paid on resolution: extort's {W/B}
+  is paid with mana or not at all, though its ruling covers any cost. A fix
+  asks about the symbols where a resolving effect pays mana.
+  `PhyrexianManaTest.testKrrikTriggeredAbility`.
+
 ### Targets
 
 - **The Flagbearer rule is approximated.** It forces only the last eligible
@@ -211,6 +219,14 @@ touch the most played cards come first.
 - **`change target of <spell> to <recipient>` takes the recipient's first
   object and no player.** Captured by the Consulate's redirection can't pick
   among several objects and never retargets to a player.
+
+- **"Another target card" in a graveyard leaves out the source's own card
+  when it died with the creature that triggered it.** Jackdaw Savior and
+  an Air Elemental die together: the trigger for the Air Elemental can't
+  target the Jackdaw Savior card, though that card is a new object with no
+  relation to the ability's source (CR 400.7; only the trigger for Jackdaw
+  Savior's own death finds it, CR 400.7e).
+  `JackdawSaviorTest.test_Simultaneous`.
 
 ### Triggered abilities
 
@@ -492,6 +508,12 @@ touch the most played cards come first.
 - **Mutate leaves out face-down and flip components.** A merged permanent with
   a face-down or flip card among its components is not handled.
 
+- **A modal double-faced card's land face can't be played from exile.**
+  Valgavoth, Terror Eater's "you may play lands and cast spells from among
+  cards exiled with Valgavoth" offers Akoum Warrior // Akoum Teeth only as
+  the spell; the land face should be playable too (CR 712.12).
+  `ValgavothTerrorEaterTest.testCastMDFC`.
+
 ### Turn structure
 
 - **An optional loop ends the game in a draw instead of stopping after a
@@ -641,6 +663,18 @@ hand first.
   abilities). No card has such a mana ability: none of the Oracle texts in
   `data/scryfall/oracle_cards.jsonl.gz` has a Phyrexian symbol before ":
   Add", so nothing can test or meet this.
+
+- **A land can't be tapped for mana except by a payment, and the payment
+  picks the lands.** A plain mana source (a basic land, Llanowar Elves) has
+  no activation offered at priority, and a cost is paid by a plan the engine
+  picks (docs/decisions/player-interface.md), so a player can't choose which
+  land stays untapped or tap one for its own sake (CR 605.3a, 601.2g): a
+  Mountain pays the generic mana of Grizzly Bears beside two Forests and
+  Engulfing Flames can't be cast after it; Pooling Venom's land can't be
+  tapped to make its controller lose life. Only an attack or block tax
+  asks which lands. `CostModificationTest`, `SanctifierEnVecTest`,
+  `ThousandYearStormTest`, `PoolingVenomTest`, `ElrondMoonReaderTest`,
+  `ManaAbilityActivationTriggersTest`.
 
 ### Replacement and prevention
 
@@ -1579,6 +1613,12 @@ wrong.
   choices, `choose_offered` takes an illegal line naming an offered option as
   the answer instead of failing; Deadly Brew's scenario in
   `scenarios/m5/this-way-conds18.scn` relies on this.
+
+- **`run_through turn N cleanup` stops after the next turn's untap step.**
+  The runner stops only at a decision, and the cleanup step has none, so
+  what is asserted there is seen after the next player has untapped. A
+  converted test that stops at XMage's cleanup step and checks what is
+  tapped fails. `MorningtidesLightTest.test_ReturnsTappedUnderOwners`.
 
 ### Not confirmed or not measured
 

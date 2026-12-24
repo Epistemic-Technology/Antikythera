@@ -39,8 +39,8 @@ scenario "TheTarrasqueTest.testNotCast" {
 }
 
 scenario "TheTarrasqueTest.testSakashima" {
-  skip "unadjudicated: power/toughness of 'Sakashima the Impostor' is [(1, 1)], expected 10/10"
   # from cards/single/afr/TheTarrasqueTest.java
+  lenient targets
   battlefield A: "Forest"
   battlefield A: 4 "Island"
   battlefield A: "Elvish Piper"

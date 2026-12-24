@@ -1778,7 +1778,11 @@ impl Conv<'_> {
                         .or_else(|| arg.strip_prefix("SubType."))
                         .filter(|w| w.chars().all(|c| c.is_ascii_alphabetic()))
                     {
-                        words.push(w.to_ascii_lowercase());
+                        // XMage's name for a subtype with punctuation.
+                        words.push(match w {
+                            "URZAS" => "\"Urza's\"".to_string(),
+                            _ => w.to_ascii_lowercase(),
+                        });
                     } else {
                         return Self::fail(format!("{call} form"));
                     }
@@ -1942,8 +1946,13 @@ impl Conv<'_> {
                                 let card = self.require_card(card)?;
                                 vec![format!("{can}_cast \"{card}\"")]
                             } else {
-                                let (source, _) = self.ability_source(p, &text)?;
-                                vec![format!("{can}_activate \"{source}\"")]
+                                let (source, index) = self.ability_source(p, &text)?;
+                                let nth = if index > 0 {
+                                    format!(" ability {index}")
+                                } else {
+                                    String::new()
+                                };
+                                vec![format!("{can}_activate \"{source}\"{nth}")]
                             }
                         }
                         _ => return Self::fail("checkPlayableAbility form"),
@@ -2203,6 +2212,18 @@ impl Conv<'_> {
         {
             let _ = writeln!(out, "  lenient combat");
         }
+        // XMage asks about a card in a starting hand that may begin the
+        // game on the battlefield (CR 103.6a).
+        if self.zones.iter().any(|(_, z, name)| {
+            *z == "hand"
+                && self
+                    .corpus
+                    .oracle
+                    .get(name)
+                    .is_some_and(|t| t.contains("in your opening hand"))
+        }) {
+            let _ = writeln!(out, "  opening hand");
+        }
         for s in &self.setup {
             let _ = writeln!(out, "  {s}");
         }
@@ -2240,7 +2261,7 @@ fn convert_file(
         consts.insert(c[1].to_string(), c[2].replace("\\\"", "\""));
     }
     let method_re = regex(
-        r"@Test(?:\s*\([^)]*\))?((?:\s*@\w+(?:\s*\([^)]*\))?)*)\s*public\s+void\s+(\w+)\s*\(\s*\)\s*(?:throws[^{]*)?\{",
+        r"@Test(\s*\([^)]*\))?((?:\s*@\w+(?:\s*\([^)]*\))?)*)\s*public\s+void\s+(\w+)\s*\(\s*\)\s*(?:throws[^{]*)?\{",
     )
     .unwrap();
     let helper_re = regex(
@@ -2249,7 +2270,7 @@ fn convert_file(
     .unwrap();
     let tests: HashSet<String> = method_re
         .captures_iter(src)
-        .map(|m| m[2].to_string())
+        .map(|m| m[3].to_string())
         .collect();
     let mut helpers: HashMap<String, (Vec<String>, String)> = HashMap::new();
     for m in helper_re.captures_iter(src) {
@@ -2267,7 +2288,7 @@ fn convert_file(
         helpers.insert(name, (params, body.to_string()));
     }
     for m in method_re.captures_iter(src) {
-        let method = m[2].to_string();
+        let method = m[3].to_string();
         let whole = m.get(0).unwrap();
         let start = whole.end();
         let Some(body) = brace_body(&src[start..]) else {
@@ -2279,7 +2300,7 @@ fn convert_file(
             from -= 1;
         }
         let before = &src[from..whole.start()];
-        let ignored = m[1].contains("@Ignore")
+        let ignored = m[2].contains("@Ignore")
             || before
                 .rsplit(['}', ';'])
                 .next()
@@ -2315,6 +2336,13 @@ fn convert_file(
         };
         if ignored {
             note("ignored in XMage".to_string());
+        }
+        // `@Test(expected = AssertionError.class)`: the test passes when
+        // XMage's own checks throw, so it asserts nothing about the game.
+        if m.get(1)
+            .is_some_and(|args| args.as_str().contains("expected"))
+        {
+            note("internals: expects XMage's test to fail".to_string());
         }
         if let Err(r) = &base {
             note(r.clone());

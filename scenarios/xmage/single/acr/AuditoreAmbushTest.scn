@@ -25,8 +25,8 @@ scenario "AuditoreAmbushTest.test_BothModes_OpponentSearchesLibrary" {
 }
 
 scenario "AuditoreAmbushTest.test_SearchOnly_OpponentSearchesGraveyard" {
-  skip "unadjudicated: copies of 'Ezio, Blade of Vengeance' in B's Hand is 0, expected 1"
   # from cards/single/acr/AuditoreAmbushTest.java
+  lenient targets
   hand A: "Auditore Ambush"
   battlefield A: 4 "Underground Sea"
   graveyard B: "Ezio, Blade of Vengeance"

@@ -237,24 +237,30 @@ enum Converted {
     Fails(String),
 }
 
-/// `text` with `lenient targets`, if it passes so.
+/// `text` with `lenient targets`, if it passes so; else with `lenient
+/// targets own`, if it passes so (a spell that helps its target, which
+/// `XMage`'s test player aims at itself).
 fn with_lenient_targets(
     pool: &std::sync::Arc<antikythera_core::card::CardPool>,
     text: &str,
 ) -> Option<String> {
-    let mut lines: Vec<&str> = text.lines().collect();
-    let at = lines
-        .iter()
-        .position(|l| l.trim_start().starts_with("# from "))?;
-    lines.insert(at + 1, "  lenient targets");
-    let text = lines.join("\n") + "\n";
-    let parsed = antikythera_scenario::parse(&text).ok()?;
-    let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        parsed
-            .iter()
-            .find_map(|sc| antikythera_scenario::run(pool, sc).failure)
-    }));
-    matches!(failure, Ok(None)).then_some(text)
+    ["  lenient targets", "  lenient targets own"]
+        .into_iter()
+        .find_map(|option| {
+            let mut lines: Vec<&str> = text.lines().collect();
+            let at = lines
+                .iter()
+                .position(|l| l.trim_start().starts_with("# from "))?;
+            lines.insert(at + 1, option);
+            let text = lines.join("\n") + "\n";
+            let parsed = antikythera_scenario::parse(&text).ok()?;
+            let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                parsed
+                    .iter()
+                    .find_map(|sc| antikythera_scenario::run(pool, sc).failure)
+            }));
+            matches!(failure, Ok(None)).then_some(text)
+        })
 }
 
 /// Run every converted test, on all cores; the results are in their order.

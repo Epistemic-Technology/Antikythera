@@ -20,7 +20,6 @@ scenario "OsseousSticktwisterTest.testDelirium" {
 }
 
 scenario "OsseousSticktwisterTest.testDiscard" {
-  skip "unadjudicated: cards in B's Battlefield is 0, expected 1"
   # from cards/triggers/damage/OsseousSticktwisterTest.java
   battlefield A: "Osseous Sticktwister"
   hand B: "Priest of Titania"
