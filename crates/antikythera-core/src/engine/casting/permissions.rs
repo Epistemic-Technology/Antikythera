@@ -447,6 +447,9 @@ impl GameState {
         def.layout == crate::card::Layout::Split
             || def.no_mana_cost
             || self.graveyard_only_elsewhere(def, id)
+            // Carrying a cast out pays what it can of an additional cost:
+            // whether it can be paid is the offer's test alone.
+            || !self.additional_payable(p, &def.additional, id)
             || !self.timing_ok(p, def, id, sorcery_timing)
             || def
                 .cast_only

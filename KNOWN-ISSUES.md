@@ -28,7 +28,7 @@ it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 102 |
+| 2. Wrong in a specific interaction | 104 |
 | 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 3 |
@@ -75,6 +75,28 @@ touch the most played cards come first.
   a legal cast isn't offered. Costing every offer as if the card had left its
   zone is the priority listing's hot path.
   scenarios/m5/cost-on-the-stack.scn.
+- **A spell or ability is offered when no choice of X and targets can finish
+  it.** The offer asks whether each target has a candidate and whether the
+  least cost can be paid; it doesn't search the combinations. The action is
+  begun and reversed (CR 733.1) when a choice can't be made, so nothing
+  illegal happens, but it shouldn't have been offered (CR 601.2c). Found by
+  the legality check (`aky scenario --legality`), which reports each:
+  targets that limit each other (Bioshift, Incriminate, Cannibalize, Run
+  Away Together, Rivals' Duel, True Polymorph, Betrayal at the Vault,
+  Dissension in the Ranks); a target or cost tied to X (Spell Blast,
+  Disembowel, Stolen by the Fae, Lazav, the Multifarious, Likeness Looter,
+  Geth, Hearth Kami, Aryel, Knollspine Invocation, Fabrication Foundry,
+  Ruthless Technomancer, Chthonian Nightmare, March of Otherworldly Light);
+  a target the spell's colour can't have (Doom Blade under Autumn's Veil or
+  Display of Dominance, Murder at Karplusan Strider); and a required player
+  target under Leyline of Sanctity (Searing Blaze).
+- **"Distribute ... among up to N targets" can't be activated with no
+  target.** Ajani, Sleeper Agent's −3 and Vivien, Arkbow Ranger's +1 are
+  offered with no creature to target, and the activation is reversed when
+  the counters can't be divided. With "up to", no targets is a legal choice
+  (CR 115.1b, 601.2d): the ability should go on the stack and its cost be
+  paid. Found by the legality check; scenarios/m5/compleated.scn has the
+  board.
 - **A static free cast is offered from the hand only, and not for split,
   Adventure or modal double-faced halves.** Omniscience, Dracogenesis,
   Weftwalking.
