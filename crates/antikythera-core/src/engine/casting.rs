@@ -25457,16 +25457,7 @@ impl GameState {
                     );
                 }
             }
-            Effect::Destroy { to } => {
-                let ts = self.recipients(ctx, *to);
-                let together = self.begin_together(ts.len());
-                for t in ts {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.destroy(id);
-                    }
-                }
-                self.end_together(together);
-            }
+            Effect::Destroy { to } => self.destroy_effect(ctx, *to),
             Effect::GainLife { amount, who } => self.gain_life_effect(ctx, *amount, *who),
             Effect::LoseLife { amount, who } => self.lose_life_effect(ctx, *amount, *who),
             Effect::LoseGame { who } => self.lose_game_effect(ctx, *who),
@@ -25505,100 +25496,7 @@ impl GameState {
             }
             Effect::DistributeOne(kind) => self.distribute_one_effect(ctx, *kind),
             Effect::DistributeFlush => self.distribute_flush_effect(),
-            Effect::ReturnToHand { what } => {
-                if *what == crate::card::Recipient::Source && self.source_left_graveyard(ctx) {
-                    return;
-                }
-                let ts = self.recipients(ctx, *what);
-                let ts = self.with_merged_siblings(&ctx.targets, ts);
-                let together = self.begin_together(ts.len());
-                let mut returned = 0u32;
-                for t in ts {
-                    let Target::Object(id) = t else {
-                        continue;
-                    };
-                    // "return Psychic Miasma to its owner's hand": the
-                    // resolving spell itself, from the stack (it then
-                    // doesn't go to the graveyard, CR 608.2n).
-                    // "return the exiled card to its owner's hand" (CR
-                    // 607.2a): a linked card, from exile.
-                    let in_zone = self.objects.get(id).is_some_and(|o| {
-                        matches!(o.zone, Zone::Battlefield | Zone::Graveyard)
-                            // "Return target card you own in exile that has an
-                            // Adventure to your hand": a target card in exile.
-                            || (o.zone == Zone::Exile
-                                && matches!(
-                                    what,
-                                    crate::card::Recipient::ExiledCard
-                                        | crate::card::Recipient::ExiledWith(_)
-                                        | crate::card::Recipient::Target(_)
-                                        // "Then put all cards exiled this
-                                        // way into their owners' hands."
-                                        | crate::card::Recipient::ExiledThisWay
-                                ))
-                            // "When this creature dies or is put into exile
-                            // from the battlefield, return it to its owner's
-                            // hand." (Ashnod's Intervention): the source,
-                            // followed into exile by its own trigger.
-                            || (o.zone == Zone::Exile
-                                && *what == crate::card::Recipient::Source
-                                && self.lki.get(&ctx.source).is_some_and(|l| {
-                                    l.object.zone == Zone::Battlefield && l.moved_to == Some(id)
-                                }))
-                            // "Put a card exiled with this Saga into its
-                            // owner's hand": the one chosen from them.
-                            || (o.zone == Zone::Exile
-                                && *what == crate::card::Recipient::CreatedObject
-                                && self.linked_exiles.iter().any(|l| l.card == id && l.source == ctx.source))
-                            // "Search your library for a card, exile it ...
-                            // Any opponent may have you put that card into
-                            // your hand." (Distant Memories): the card this
-                            // resolution's search exiled.
-                            || (o.zone == Zone::Exile
-                                && *what == crate::card::Recipient::CreatedObject
-                                && self
-                                    .this_way
-                                    .as_ref()
-                                    .is_some_and(|l| l.searched_exile == Some(id)))
-                            || (o.zone == Zone::Stack
-                                && (id == ctx.source
-                                    || matches!(what, crate::card::Recipient::Target(_)))
-                                && o.kind != ObjKind::Ability)
-                    });
-                    if in_zone {
-                        // "Return target spell to its owner's hand."
-                        // (Reprieve): a copy ceases to exist (CR 707.10a),
-                        // and a spell cast with flashback is exiled instead
-                        // (CR 702.34a), as `leave_stack` does.
-                        let o = &self.objects[id];
-                        if o.zone == Zone::Stack && o.cast.copy() {
-                            self.remove_from_game(id);
-                            continue;
-                        }
-                        let to = if o.zone == Zone::Stack
-                            && o.cast.flashback()
-                            && !self.pool.get(o.def).retrace
-                        {
-                            Zone::Exile
-                        } else {
-                            Zone::Hand
-                        };
-                        self.move_object(id, to, false);
-                        returned += 1;
-                    }
-                }
-                self.end_together(together);
-                // "Return all cards exiled with Asmodeus to their owner's
-                // hand and you lose that much life.": outside a triggered
-                // ability, "that much" is the number returned.
-                if matches!(what, crate::card::Recipient::ExiledWith(_))
-                    && ctx.trigger_obj.is_none()
-                    && ctx.trigger_player.is_none()
-                    && ctx.trigger_amount == 0
-                {
-                    ctx.trigger_amount = returned;
-                }
-            }
+            Effect::ReturnToHand { what } => self.return_to_hand_effect(ctx, *what),
             Effect::RemoveCounters { kind, count, to } => {
                 self.remove_counters_effect(ctx, *kind, *count, *to);
             }
@@ -25639,23 +25537,8 @@ impl GameState {
                 self.keyword_counters_from_effect(ctx, *from, kinds);
             }
             Effect::RemoveAllCounters { to } => self.remove_all_counters_effect(ctx, *to),
-            Effect::Regenerate { to } => {
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.regenerate(ctx, id);
-                    }
-                }
-            }
-            Effect::DestroyNoRegen { to } => {
-                let ts = self.recipients(ctx, *to);
-                let together = self.begin_together(ts.len());
-                for t in ts {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.destroy_with(id, false);
-                    }
-                }
-                self.end_together(together);
-            }
+            Effect::Regenerate { to } => self.regenerate_effect(ctx, *to),
+            Effect::DestroyNoRegen { to } => self.destroy_no_regen_effect(ctx, *to),
             Effect::Mill {
                 count: crate::card::Num::N(crate::card::MILL_BOTTOM),
                 who,
@@ -25811,40 +25694,7 @@ impl GameState {
             }
             Effect::RedistributeLife => self.redistribute_life_effect(ctx),
             Effect::ExchangeHandGraveyard => self.exchange_hand_graveyard_effect(ctx),
-            Effect::GraveyardKeep { who, n } => {
-                let n = usize::from(*n);
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(q) = t else {
-                        continue;
-                    };
-                    let mut rest = self.player(q).graveyard.clone();
-                    if rest.len() <= n {
-                        continue;
-                    }
-                    for _ in 0..n {
-                        let options: Vec<Choice> = rest
-                            .iter()
-                            .map(|id| Choice::Discard {
-                                card: *id,
-                                def: self.objects[*id].def,
-                            })
-                            .collect();
-                        let k = self.choose_mid(q, DecisionKind::ChooseCard, options.clone());
-                        if let Choice::Discard { card, .. } = options[k] {
-                            rest.retain(|c| *c != card);
-                        }
-                    }
-                    for id in rest {
-                        if self
-                            .objects
-                            .get(id)
-                            .is_some_and(|o| o.zone == Zone::Graveyard)
-                        {
-                            self.move_object(id, Zone::Exile, true);
-                        }
-                    }
-                }
-            }
+            Effect::GraveyardKeep { who, n } => self.graveyard_keep_effect(ctx, *who, *n),
             Effect::ExchangeHandLibrary => self.exchange_hand_library_effect(ctx),
             Effect::Fateseal { count } => {
                 let n = self.eval_num(*count, ctx);
@@ -26221,30 +26071,7 @@ impl GameState {
                 attached,
             } => self.damage_from_each_to_own_effect(ctx, *source, *amount, *attached),
             Effect::ExileGraveyard { who, filter, hand } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        let mut cards = self.player(p).graveyard.clone();
-                        // Identity Crisis: the hand's cards too, all
-                        // exiled at once (CR 610.2 doesn't order them).
-                        if *hand {
-                            cards.extend(self.player(p).hand.iter().copied());
-                        }
-                        if let Some(f) = filter {
-                            cards.retain(|id| {
-                                let o = &self.objects[*id];
-                                let c = self.zone_characteristics(*id, o);
-                                f.matches(*id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
-                                    // "that were put there from the
-                                    // battlefield this turn" (Cry of the
-                                    // Carnarium).
-                                    && self.status_ok(f, *id)
-                            });
-                        }
-                        for id in cards {
-                            self.move_object(id, Zone::Exile, true);
-                        }
-                    }
-                }
+                self.exile_graveyard_effect(ctx, *who, filter.as_deref(), *hand);
             }
             Effect::SuspendSpell(n) => {
                 // CR 702.62: exiled with time counters, it is suspended
@@ -26326,45 +26153,9 @@ impl GameState {
                 self.bump();
             }
             Effect::BattlefieldAndGraveyards { group, to_hand } => {
-                let mut all: SmallVec<[Target; 2]> = SmallVec::new();
-                self.group_into(ctx, *group, &mut all);
-                let mut ids: Vec<ObjId> = all
-                    .into_iter()
-                    .filter_map(|t| match t {
-                        Target::Object(id) => Some(id),
-                        Target::Player(_) => None,
-                    })
-                    .collect();
-                let f = self.pool.filter(*group);
-                for p in &self.players {
-                    for id in &p.graveyard {
-                        let o = &self.objects[*id];
-                        let c = self.zone_characteristics(*id, o);
-                        // The mana value is game state (`status_ok`).
-                        if f.matches(*id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
-                            && self.status_ok(f, *id)
-                        {
-                            ids.push(*id);
-                        }
-                    }
-                }
-                let to = if *to_hand { Zone::Hand } else { Zone::Exile };
-                for id in ids {
-                    if self.objects.contains_key(id) {
-                        self.move_object(id, to, true);
-                    }
-                }
+                self.battlefield_and_graveyards_effect(ctx, *group, *to_hand);
             }
-            Effect::ExileAllGraveyards => {
-                let cards: Vec<ObjId> = self
-                    .players
-                    .iter()
-                    .flat_map(|p| p.graveyard.iter().copied())
-                    .collect();
-                for id in cards {
-                    self.move_object(id, Zone::Exile, true);
-                }
-            }
+            Effect::ExileAllGraveyards => self.exile_all_graveyards_effect(),
             Effect::CreateReplacement(r) => self.create_replacement(ctx, r),
             Effect::CreateReplacementNext(r) => {
                 let before = self.replacements.len();
@@ -26388,46 +26179,7 @@ impl GameState {
                 }
             }
             Effect::EachPutsFromGraveyard { who, filter, count } => {
-                let mut chosen: SmallVec<[(ObjId, PlayerId); 2]> = SmallVec::new();
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    for _ in 0..*count {
-                        let options: Vec<Choice> = self
-                            .player(p)
-                            .graveyard
-                            .iter()
-                            .copied()
-                            .filter(|id| {
-                                let c = self.base_characteristics(&self.objects[*id]);
-                                !chosen.iter().any(|(x, _)| x == id)
-                                    && filter.matches(*id, p, &c, Some(ctx.source), Some(p))
-                                    && self.status_ok(filter, *id)
-                            })
-                            .map(|id| Choice::Discard {
-                                card: id,
-                                def: self.objects[id].def,
-                            })
-                            .collect();
-                        if options.is_empty() {
-                            break;
-                        }
-                        let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
-                        if let Choice::Discard { card, .. } = options[k] {
-                            chosen.push((card, p));
-                        }
-                    }
-                }
-                for (id, p) in chosen {
-                    if self
-                        .objects
-                        .get(id)
-                        .is_some_and(|o| o.zone == Zone::Graveyard)
-                    {
-                        self.put_onto_battlefield(id, p);
-                    }
-                }
+                self.each_puts_from_graveyard_effect(ctx, *who, filter, *count);
             }
             Effect::ForEachMovedController {
                 verb,
@@ -26455,37 +26207,7 @@ impl GameState {
                 ctx.controller = me;
             }
             Effect::ThosePlayersPutExiled { verb, filter } => {
-                let mut players: SmallVec<[PlayerId; 4]> = SmallVec::new();
-                let mut exiled: Vec<ObjId> = Vec::new();
-                if let Some(log) = self.this_way.as_ref() {
-                    for m in &log.moved {
-                        if m.is(*verb)
-                            && self.moved_matches(ctx, m, filter)
-                            && let Some(p) = self.lki.get(&m.old).map(|l| l.object.controller)
-                            && !players.contains(&p)
-                        {
-                            players.push(p);
-                        }
-                        if m.from == Zone::Library && m.to == Zone::Exile {
-                            exiled.push(m.new);
-                        }
-                    }
-                }
-                // CR 608.2c: one instruction, so they enter at once
-                // (`held_enters`).
-                for id in exiled {
-                    let Some(o) = self.objects.get(id) else {
-                        continue;
-                    };
-                    if o.zone != Zone::Exile || o.exiled_face_down() {
-                        continue;
-                    }
-                    let owner = o.owner;
-                    self.put_onto_battlefield_with(id, owner, super::replace::Enter::default());
-                }
-                for p in players {
-                    self.shuffle_library(p);
-                }
+                self.those_players_put_exiled_effect(ctx, *verb, filter);
             }
             Effect::ForEachTargetController(effects) => {
                 let players: SmallVec<[PlayerId; 4]> = ctx
@@ -26743,160 +26465,13 @@ impl GameState {
                 self.next_spell_less[i] =
                     self.next_spell_less[i].saturating_add(u16::try_from(*n).unwrap_or(u16::MAX));
             }
-            // "Search that player's graveyard, hand, and library for all
-            // cards with the same name as that card and exile them. Then
-            // that player shuffles." (Shimian Specter); "For each card
-            // exiled this way, search that player's library ..." (Haunting
-            // Echoes): one player's zones, every name among `what` as it
-            // last existed (CR 608.2h), one shuffle even with no name.
             Effect::ExileSameName {
                 what,
                 player: Some(who),
                 library,
                 ..
-            } => {
-                let mut names: Vec<String> = Vec::new();
-                for t in self.recipients(ctx, *what) {
-                    let Target::Object(id) = t else {
-                        continue;
-                    };
-                    let def = self
-                        .objects
-                        .get(id)
-                        .map(|o| o.def)
-                        .or_else(|| self.lki.get(&id).map(|l| l.object.def));
-                    if let Some(def) = def {
-                        let name = self.pool.get(def).name.clone();
-                        if !names.contains(&name) {
-                            names.push(name);
-                        }
-                    }
-                }
-                // "For each card exiled this way, search ...": with none
-                // exiled, no search and no shuffle (Reap Intellect's ruling).
-                if names.is_empty() && *what == Recipient::ExiledThisWay {
-                    return;
-                }
-                let top_limit = self.search_limit(ctx.controller);
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    // "If an opponent searched their library this turn".
-                    if p == ctx.controller {
-                        self.log_event(crate::card::TurnEvent::Searched, p, 1);
-                    }
-                    let ps = self.player(p);
-                    let none: &[ObjId] = &[];
-                    let (graveyard, hand) = if *library {
-                        (none, none)
-                    } else {
-                        (&ps.graveyard[..], &ps.hand[..])
-                    };
-                    let cards: Vec<ObjId> = graveyard
-                        .iter()
-                        .chain(hand.iter())
-                        .chain(ps.library.iter().rev().take(top_limit))
-                        .copied()
-                        .filter(|c| names.contains(&self.pool.get(self.objects[*c].def).name))
-                        .collect();
-                    for c in cards {
-                        self.move_object(c, Zone::Exile, true);
-                    }
-                    self.shuffle_library(p);
-                }
-            }
-            Effect::ExileSameName {
-                what,
-                any,
-                draw,
-                hand_graveyard,
-                hand,
-                ..
-            } => {
-                let named = self.recipients(ctx, *what);
-                // "Exile that card. Delirium — If ..., search that
-                // player's graveyard, hand, and library for any number of
-                // cards with the same name as the exiled card ... Then
-                // that player shuffles." (Pick the Brain) with no card
-                // exiled: the target player's library is still searched,
-                // finding nothing, and shuffled (ruling).
-                if named.is_empty()
-                    && !*hand_graveyard
-                    && !*hand
-                    && let Some(p) = ctx.targets.iter().enumerate().find_map(|(i, t)| match t {
-                        Target::Player(p) if ctx.legal.get(i).copied().unwrap_or(true) => Some(*p),
-                        _ => None,
-                    })
-                {
-                    self.shuffle_library(p);
-                }
-                for t in named {
-                    let Target::Object(id) = t else {
-                        continue;
-                    };
-                    // As it last existed (CR 608.2h): a countered spell or
-                    // an exiled permanent has moved since.
-                    let Some((owner_ctl, def)) = self
-                        .objects
-                        .get(id)
-                        .map(|o| (o.controller, o.def))
-                        .or_else(|| {
-                            self.lki
-                                .get(&id)
-                                .map(|l| (l.object.controller, l.object.def))
-                        })
-                    else {
-                        continue;
-                    };
-                    let name = self.pool.get(def).name.clone();
-                    // Legion's End: the hand revealed, the library left;
-                    // Hour of Glory: the hand alone.
-                    if *hand_graveyard || *hand {
-                        self.reveal_hand(owner_ctl);
-                    }
-                    let top_limit = if *hand_graveyard || *hand {
-                        0
-                    } else {
-                        // "If an opponent searched their library this turn".
-                        if owner_ctl == ctx.controller {
-                            self.log_event(crate::card::TurnEvent::Searched, owner_ctl, 1);
-                        }
-                        self.search_limit(ctx.controller)
-                    };
-                    let ps = self.player(owner_ctl);
-                    let graveyard: &[ObjId] = if *hand { &[] } else { &ps.graveyard };
-                    let mut cards: Vec<ObjId> = graveyard
-                        .iter()
-                        .chain(ps.hand.iter())
-                        .chain(ps.library.iter().rev().take(top_limit))
-                        .copied()
-                        .filter(|c| self.pool.get(self.objects[*c].def).name == name)
-                        .collect();
-                    // "any number of cards with the same name" (The End,
-                    // Pick the Brain): the searcher may find fewer (CR
-                    // 701.19b).
-                    if *any {
-                        cards = self.find_some(ctx.controller, cards, usize::MAX);
-                    }
-                    let mut from_hand = 0u32;
-                    for c in cards {
-                        from_hand += u32::from(self.objects[c].zone == Zone::Hand);
-                        self.move_object(c, Zone::Exile, true);
-                    }
-                    if *hand_graveyard || *hand {
-                        continue;
-                    }
-                    self.shuffle_library(owner_ctl);
-                    // "That player shuffles, then draws a card for each card
-                    // exiled from their hand this way." (The End)
-                    if *draw {
-                        self.set_acting(Some(owner_ctl));
-                        self.draw_n(owner_ctl, from_hand);
-                        self.set_acting(None);
-                    }
-                }
-            }
+            } => self.exile_same_name_from_player_effect(ctx, *what, *who, *library),
+            Effect::ExileSameName { .. } => self.exile_same_name_effect(ctx, effect),
             Effect::BanChosenName { opponents, lands } => {
                 if let Some(name) = self.resolution_chosen(ctx).card_ref() {
                     self.name_rules.push(crate::state::NameRule {
@@ -26952,66 +26527,7 @@ impl GameState {
                 who,
                 limit,
                 per_hand,
-            } => {
-                let Some(def) = self.resolution_chosen(ctx).card_ref() else {
-                    return;
-                };
-                let name = self.pool.get(def).name.clone();
-                let cap = match limit {
-                    crate::card::NameSearch::UpTo(n) => usize::from(*n),
-                    _ => usize::MAX,
-                };
-                let top_limit = self.search_limit(ctx.controller);
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    // "If an opponent searched their library this turn".
-                    if p == ctx.controller {
-                        self.log_event(crate::card::TurnEvent::Searched, p, 1);
-                    }
-                    let ps = self.player(p);
-                    let mut cards: Vec<ObjId> = ps
-                        .hand
-                        .iter()
-                        .chain(ps.library.iter().rev().take(top_limit))
-                        .chain(ps.graveyard.iter())
-                        .copied()
-                        .filter(|c| self.pool.get(self.objects[*c].def).name == name)
-                        .collect();
-                    // "up to four cards with that name" (Unmoored Ego):
-                    // which, and how many, the searcher chooses (CR
-                    // 701.19b); "all" finds every one.
-                    if *limit == crate::card::NameSearch::All {
-                        cards.truncate(cap);
-                    } else {
-                        cards = self.find_some(ctx.controller, cards, cap);
-                    }
-                    let mut from_hand = 0u32;
-                    for c in cards {
-                        from_hand += u32::from(self.objects[c].zone == Zone::Hand);
-                        self.move_object(c, Zone::Exile, true);
-                    }
-                    self.shuffle_library(p);
-                    // "That player shuffles, then draws a card for each card
-                    // exiled from their hand this way."
-                    match per_hand {
-                        Some(crate::card::PerHandExiled::Draw) => {
-                            self.set_acting(Some(p));
-                            self.draw_n(p, from_hand);
-                            self.set_acting(None);
-                        }
-                        Some(crate::card::PerHandExiled::Create(token)) => {
-                            for (def, k) in self.tokens_to_create(p, *token, from_hand) {
-                                for _ in 0..k {
-                                    self.create_token_with(def, p, false);
-                                }
-                            }
-                        }
-                        None => {}
-                    }
-                }
-            }
+            } => self.exile_chosen_name_effect(ctx, *who, *limit, *per_hand),
             Effect::TapOrUntap { to } => {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
@@ -27333,13 +26849,7 @@ impl GameState {
                     }
                 }
             }
-            Effect::CantBeRegenerated { to } => {
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.no_regen.push(id);
-                    }
-                }
-            }
+            Effect::CantBeRegenerated { to } => self.cant_be_regenerated_effect(ctx, *to),
             Effect::DamageUnpreventable => {
                 if let Some(log) = &mut self.this_way {
                     log.unpreventable = true;
@@ -27674,23 +27184,7 @@ impl GameState {
                 }
             }
             Effect::PutInLibrary { what, place } => self.put_in_library_effect(ctx, *what, *place),
-            // "Put target creature card with mana value X exiled with this
-            // creature into its owner's graveyard", "Put each card exiled
-            // with this artifact into its owner's graveyard" (CR 400.3):
-            // cards in exile.
-            Effect::PutInGraveyard { what } => {
-                let ts = self.recipients(ctx, *what);
-                let together = self.begin_together(ts.len());
-                for t in ts {
-                    let Target::Object(id) = t else {
-                        continue;
-                    };
-                    if self.objects.get(id).is_some_and(|o| o.zone == Zone::Exile) {
-                        self.move_object(id, Zone::Graveyard, false);
-                    }
-                }
-                self.end_together(together);
-            }
+            Effect::PutInGraveyard { what } => self.put_in_graveyard_effect(ctx, *what),
             Effect::CantBeTargeted { what, ban } => {
                 for t in self.recipients(ctx, *what) {
                     if let Some(id) = on_battlefield(self, t) {
@@ -27738,20 +27232,14 @@ impl GameState {
             Effect::ChooseFor(spec) => self.choose_for(ctx, spec),
             Effect::Balance(kinds) => self.balance(kinds),
             Effect::PermanentPilesSacrifice { who } => {
-                if let Some(Target::Player(p)) = self.recipients(ctx, *who).first().copied() {
-                    let def = self.source_def(ctx);
-                    self.permanent_piles_sacrifice(ctx.controller, p, def);
-                }
+                self.permanent_piles_sacrifice_effect(ctx, *who);
             }
             Effect::ThreePilesRandomSacrifice => self.three_piles_random_sacrifice(ctx.controller),
             Effect::LookPayLifeEach { count, life } => {
                 self.look_pay_life_each_effect(ctx, *count, *life);
             }
             Effect::SacrificeAllBut { who, keep } => {
-                let keep = self.eval_num(*keep, ctx) as usize;
-                if let Some(Target::Player(p)) = self.recipients(ctx, *who).first().copied() {
-                    self.sacrifice_all_but(p, keep);
-                }
+                self.sacrifice_all_but_effect(ctx, *who, *keep);
             }
             Effect::ReshufflePermanents => self.reshuffle_permanents(ctx.controller),
             Effect::Trickery(n) => {
@@ -27822,118 +27310,12 @@ impl GameState {
                 }
             }
             Effect::SacrificeInOrder { who, types } => {
-                // Every order of the types (3! = 6 for Rite of Ruin).
-                let mut orders: Vec<Vec<usize>> = vec![Vec::new()];
-                for _ in 0..types.len() {
-                    let mut next = Vec::new();
-                    for o in &orders {
-                        for i in (0..types.len()).filter(|i| !o.contains(i)) {
-                            let mut o = o.clone();
-                            o.push(i);
-                            next.push(o);
-                        }
-                    }
-                    orders = next;
-                }
-                let def = self
-                    .objects
-                    .get(ctx.source)
-                    .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
-                    .map(|o| o.def);
-                let pick = match def {
-                    Some(def) if orders.len() > 1 => self.choose_mid_labeled(
-                        ctx.controller,
-                        DecisionKind::ChooseOption { def },
-                        (0..orders.len()).map(Choice::Mode).collect(),
-                        orders
-                            .iter()
-                            .map(|o| {
-                                o.iter()
-                                    .map(|i| format!("{:?}s", types[*i]).to_lowercase())
-                                    .collect::<Vec<_>>()
-                                    .join(", ")
-                            })
-                            .collect(),
-                    ),
-                    _ => 0,
-                };
-                let Some(order) = orders.get(pick) else {
-                    return;
-                };
-                for (k, i) in order.iter().enumerate() {
-                    let sacrifice = Effect::SacrificeChosen {
-                        who: *who,
-                        filter: crate::card::ObjFilter {
-                            types: crate::card::TypeSet::of([types[*i]]),
-                            ..crate::card::ObjFilter::default()
-                        },
-                        count: crate::card::Num::N(u32::try_from(k + 1).unwrap_or(u32::MAX)),
-                    };
-                    self.apply_effect_now(ctx, &sacrifice);
-                }
+                self.sacrifice_in_order_effect(ctx, *who, types);
             }
             Effect::SacrificeChosen { who, filter, count }
             | Effect::ReturnChosen { who, filter, count }
             | Effect::ExileChosen { who, filter, count } => {
-                let bounce = matches!(effect, Effect::ReturnChosen { .. });
-                let exile = matches!(effect, Effect::ExileChosen { .. });
-                // "each player sacrifices a permanent of their choice of
-                // that type" (World Queller): the type chosen as it
-                // resolves.
-                let filter = &*self.chosen_filter(filter, ctx);
-                let players = self.recipients(ctx, *who);
-                self.begin_asking();
-                // "If the player can't, they lose 5 life." (Cruel Reality):
-                // `ForEachCouldnt` counts the players who fell short.
-                ctx.couldnt = 0;
-                for t in players {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    self.set_acting(Some(p));
-                    let n = self.eval_num(*count, ctx);
-                    self.set_acting(None);
-                    // "Each opponent who can't discards a card."
-                    let mut done = 0;
-                    for _ in 0..n {
-                        let options: Vec<Choice> = self
-                            .permanents_of(p)
-                            .filter(|id| {
-                                self.characteristics(*id).is_some_and(|c| {
-                                    filter.matches(*id, p, &c, Some(ctx.source), Some(p))
-                                }) && self.status_ok(filter, *id)
-                                    // "a creature of their choice other
-                                    // than enchanted creature".
-                                    && !(filter.not_attached
-                                        && self.objects.get(ctx.source).and_then(|s| s.attached_to)
-                                            == Some(*id))
-                                    && (bounce || exile || self.can_be_sacrificed(*id))
-                            })
-                            .map(Choice::Sacrifice)
-                            .collect();
-                        if options.is_empty() {
-                            // "You may sacrifice a creature. When you do,
-                            // ...": nothing was sacrificed.
-                            ctx.did = false;
-                            break;
-                        }
-                        let k = self.choose_mid(p, DecisionKind::Edict, options.clone());
-                        if let Choice::Sacrifice(id) = options[k] {
-                            if bounce {
-                                self.move_object(id, Zone::Hand, false);
-                            } else if exile {
-                                self.move_object(id, Zone::Exile, false);
-                            } else {
-                                self.sacrifice(id);
-                            }
-                            done += 1;
-                        }
-                    }
-                    if done < n {
-                        ctx.couldnt += 1;
-                    }
-                    self.note_asked(p, done < n);
-                }
+                self.sacrifice_chosen_effect(ctx, *who, filter, *count, effect);
             }
             Effect::ExileLibrary { who, keep, face } => {
                 self.exile_library_effect(ctx, *who, *keep, *face);
@@ -28056,24 +27438,7 @@ impl GameState {
                     }
                 }
             }
-            // Fossil Find: the first card chosen ends on top.
-            Effect::ReorderGraveyard => {
-                let p = ctx.controller;
-                let mut left: Vec<ObjId> = self.player(p).graveyard.iter().rev().copied().collect();
-                let mut order: Vec<ObjId> = Vec::new();
-                while left.len() > 1 {
-                    let options: Vec<Choice> = left
-                        .iter()
-                        .map(|id| Choice::Target(Target::Object(*id)))
-                        .collect();
-                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
-                    order.push(left.remove(k.min(left.len() - 1)));
-                }
-                order.extend(left);
-                order.reverse();
-                self.player_mut(p).graveyard = order;
-                self.cbump();
-            }
+            Effect::ReorderGraveyard => self.reorder_graveyard_effect(ctx),
             Effect::SearchRandomOfDifferent { filter, n } => {
                 self.search_random_of_different_effect(ctx, filter, *n);
             }
@@ -28191,24 +27556,7 @@ impl GameState {
                     }
                 }
             }
-            // Deadbridge Chant: a card at random from the graveyard, onto
-            // the battlefield if it's a creature card, else into the hand.
-            Effect::RandomGraveyardCard => {
-                let you = ctx.controller;
-                let n = self.player(you).graveyard.len();
-                ctx.created = None;
-                if n == 0 {
-                    return;
-                }
-                let k = rand::Rng::random_range(&mut self.rng, 0..n);
-                let id = self.player(you).graveyard[k];
-                let creature = self.base_characteristics(&self.objects[id]).is_creature();
-                ctx.created = Some(if creature {
-                    self.put_onto_battlefield(id, you)
-                } else {
-                    self.move_object(id, Zone::Hand, false)
-                });
-            }
+            Effect::RandomGraveyardCard => self.random_graveyard_card_effect(ctx),
             // Tyrant of Discord: until a land is sacrificed this way.
             Effect::SacrificeRandomUntilLand { who } => {
                 for t in self.recipients(ctx, *who) {
@@ -28343,40 +27691,8 @@ impl GameState {
             },
             Effect::DiscardRandom { count, who } => self.discard_random_effect(ctx, *count, *who),
             Effect::DiscardChosen { .. } => self.discard_chosen_effect(ctx, effect),
-            Effect::Sacrifice { what } => {
-                let ts = self.sacrificed_by(ctx, *what);
-                let together = self.begin_together(ts.len());
-                for t in ts {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.sacrifice(id);
-                    }
-                }
-                self.end_together(together);
-            }
-            // "Hold for Ransom's controller sacrifices it": only a
-            // permanent one of them controls (CR 701.21a).
-            Effect::SacrificeBy { who, what } => {
-                let players: SmallVec<[PlayerId; 2]> = self
-                    .recipients(ctx, *who)
-                    .into_iter()
-                    .filter_map(|t| match t {
-                        Target::Player(p) => Some(p),
-                        Target::Object(_) => None,
-                    })
-                    .collect();
-                let ts: SmallVec<[ObjId; 2]> = self
-                    .recipients(ctx, *what)
-                    .into_iter()
-                    .filter_map(|t| on_battlefield(self, t))
-                    .filter(|id| players.contains(&self.objects[*id].controller))
-                    .collect();
-                let together = self.begin_together(ts.len());
-                for id in ts {
-                    self.sacrifice(id);
-                    ctx.did = true;
-                }
-                self.end_together(together);
-            }
+            Effect::Sacrifice { what } => self.sacrifice_effect(ctx, *what),
+            Effect::SacrificeBy { who, what } => self.sacrifice_by_effect(ctx, *who, *what),
             Effect::CreateToken {
                 token,
                 count,
@@ -30358,94 +29674,8 @@ impl GameState {
                     self.note_asked(p, declined);
                 }
             }
-            // CR 702.55a: "exile it haunting target creature": the card,
-            // still in its owner's graveyard, is exiled; its "When the
-            // creature it haunts dies" ability watches that creature from
-            // exile (702.55c).
-            // CR 702.72a: the source still on the battlefield, another
-            // permanent of its controller's matching the filter is exiled
-            // (the first option; declining sacrifices the source).
-            Effect::Champion(filter) => {
-                let p = ctx.controller;
-                let Some(me) = self
-                    .objects
-                    .get(ctx.source)
-                    .filter(|o| o.zone == Zone::Battlefield)
-                    .map(|_| ctx.source)
-                else {
-                    return;
-                };
-                let cands: Vec<ObjId> = self
-                    .permanents_of(p)
-                    .filter(|id| {
-                        *id != me
-                            && self
-                                .characteristics(*id)
-                                .is_some_and(|c| filter.matches(*id, p, &c, Some(me), Some(p)))
-                    })
-                    .collect();
-                let mut options: Vec<Choice> =
-                    cands.iter().map(|id| Choice::Sacrifice(*id)).collect();
-                options.push(Choice::Done);
-                let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
-                if let Choice::Sacrifice(id) = options[k] {
-                    let new = self.move_object(id, Zone::Exile, true);
-                    if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
-                        self.link_exile(me, new, false);
-                        // "When a Faerie is championed with this creature,
-                        // ..." (Mistbind Clique).
-                        let def = self.objects[me].def;
-                        let pool = std::sync::Arc::clone(&self.pool);
-                        for a in &pool.get(def).ability_ids {
-                            if let AbilityDef::Triggered(t) = pool.ability(*a)
-                                && t.trigger == crate::card::TriggerSpec::Championed
-                            {
-                                self.queue_builtin(p, *a, me, def);
-                            }
-                        }
-                    }
-                } else {
-                    self.sacrifice(me);
-                }
-            }
-            Effect::ExileHaunting => {
-                let Some(card) = self
-                    .current_object(ctx.source)
-                    .filter(|id| self.objects[*id].zone == Zone::Graveyard)
-                else {
-                    return;
-                };
-                let Some(Target::Object(creature)) = self
-                    .recipients(ctx, crate::card::Recipient::Target(0))
-                    .first()
-                    .copied()
-                else {
-                    return;
-                };
-                let (def, owner) = (self.objects[card].def, self.objects[card].owner);
-                let new = self.move_object(card, Zone::Exile, true);
-                if let Some(ability) = self.pool.get(def).haunted
-                    && self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile)
-                {
-                    self.delayed_triggers.push(DelayedTrigger {
-                        controller: owner,
-                        ability: StackAbility {
-                            ability,
-                            source: new,
-                            def,
-                            trigger_obj: Some(creature),
-                            trigger_player: None,
-                            trigger_amount: 0,
-                        },
-                        this_turn: false,
-                        forever: false,
-                        watch_source: false,
-                        turn: self.turn_number,
-                        until: crate::state::DelayedUntil::ThisTurn,
-                        chosen: crate::state::Chosen::None,
-                    });
-                }
-            }
+            Effect::Champion(filter) => self.champion_effect(ctx, filter),
+            Effect::ExileHaunting => self.exile_haunting_effect(ctx),
             Effect::Delayed {
                 ability,
                 about,
@@ -30636,360 +29866,12 @@ impl GameState {
                     });
                 }
             }
-            Effect::Exile { what } => {
-                if *what == Recipient::Source && self.source_left_with_trigger(ctx) {
-                    ctx.did = false;
-                    // "... then return her": nor does that find her.
-                    ctx.source_left = true;
-                    return;
-                }
-                let ts = self.recipients(ctx, *what);
-                // "Exile up to one target ... If you do, ..." (Thief of
-                // Existence) with no target chosen: nothing was exiled.
-                if ts.is_empty() && matches!(what, Recipient::Target(_) | Recipient::Targets(..)) {
-                    ctx.did = false;
-                }
-                let together = self.begin_together(ts.len());
-                for t in ts {
-                    // A permanent, or a card in a graveyard ("exile target
-                    // card from a graveyard").
-                    // "Exile Flood of Recollection.": the resolving spell
-                    // itself, instead of its graveyard.
-                    let id = on_battlefield(self, t).or_else(|| match t {
-                        Target::Object(id)
-                            if self.objects.get(id).is_some_and(|o| {
-                                o.zone == Zone::Graveyard
-                                    || (o.zone == Zone::Stack && id == ctx.source)
-                                    // "Exile target spell." (Aven
-                                    // Interrupter): a spell, not an ability;
-                                    // "Exile any number of target spells."
-                                    // (Mindbreak Trap) too.
-                                    || (o.zone == Zone::Stack
-                                        && o.ability.is_none()
-                                        && matches!(
-                                            what,
-                                            Recipient::Target(_)
-                                                | Recipient::Targets(..)
-                                                // "Exile all other spells."
-                                                // (Summary Dismissal).
-                                                | Recipient::OtherSpells
-                                        ))
-                                    // "Look at the top card of your library.
-                                    // You may exile that card." (Puresight
-                                    // Merrow): the card looked at.
-                                    || (o.zone == Zone::Library
-                                        && matches!(what, Recipient::CreatedObject))
-                            }) =>
-                        {
-                            Some(id)
-                        }
-                        _ => None,
-                    });
-                    // CR 707.10a: a copy of a spell ceases to exist off
-                    // the stack.
-                    if let Some(id) = id
-                        && self.objects[id].zone == Zone::Stack
-                        && self.objects[id].cast.copy()
-                    {
-                        self.remove_from_game(id);
-                        continue;
-                    }
-                    if let Some(id) = id {
-                        let new = self.move_object(id, Zone::Exile, true);
-                        ctx.created = Some(new);
-                    }
-                }
-                self.end_together(together);
-            }
+            Effect::Exile { what } => self.exile_effect(ctx, *what),
             Effect::ExileUntilHost { what, host } => {
-                let Some(h) = self
-                    .recipients(ctx, *host)
-                    .into_iter()
-                    .find_map(|t| on_battlefield(self, t))
-                else {
-                    return;
-                };
-                for t in self.recipients(ctx, *what) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        let new = self.move_object(id, Zone::Exile, true);
-                        ctx.created = Some(new);
-                        // Exiled with the ability's source (CR 607.2a),
-                        // returning as the host leaves.
-                        if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
-                            let mut cards = self.merged_siblings(&[], new);
-                            cards.push(new);
-                            for c in cards {
-                                self.link_exile(ctx.source, c, false);
-                                if let Some(l) = self
-                                    .linked_exiles
-                                    .iter_mut()
-                                    .find(|l| l.source == ctx.source && l.card == c)
-                                {
-                                    l.host = Some(h);
-                                }
-                            }
-                        }
-                    }
-                }
+                self.exile_until_host_effect(ctx, *what, *host);
             }
-            Effect::ExileLinked { what, until } => {
-                // CR 610.3a: "until this leaves the battlefield" after it
-                // already has: nothing is exiled.
-                if *until
-                    && !self
-                        .objects
-                        .get(ctx.source)
-                        .is_some_and(|o| o.zone == Zone::Battlefield)
-                {
-                    return;
-                }
-                for t in self.recipients(ctx, *what) {
-                    // A permanent, or (not "until") a card in a graveyard:
-                    // "Exile target creature card from your graveyard",
-                    // linked to a Saga's later chapters (The Cloning of
-                    // Shredder).
-                    let card = match t {
-                        Target::Object(id)
-                            if !*until
-                                && self
-                                    .objects
-                                    .get(id)
-                                    .is_some_and(|o| o.zone == Zone::Graveyard) =>
-                        {
-                            Some(id)
-                        }
-                        _ => None,
-                    };
-                    if let Some(id) = on_battlefield(self, t).or(card) {
-                        let new = self.move_object(id, Zone::Exile, true);
-                        ctx.created = Some(new);
-                        if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
-                            self.link_exile(ctx.source, new, *until);
-                            for c in self.merged_siblings(&[], new) {
-                                self.link_exile(ctx.source, c, *until);
-                            }
-                        }
-                    }
-                }
-            }
-            Effect::ReturnToBattlefield {
-                what,
-                counters,
-                tapped,
-                under_you,
-                under_opponent,
-                attached,
-                more,
-                if_creature,
-                transformed,
-            } => {
-                if *what == crate::card::Recipient::Source
-                    && (self.source_left_graveyard(ctx)
-                        || (ctx.source_left && self.source_left_with_trigger(ctx)))
-                {
-                    return;
-                }
-                // CR 303.4f: "attached to that creature": the host must
-                // still be on the battlefield. With none, an Aura stays
-                // where it is (CR 303.4g) and anything else (an Equipment,
-                // One Last Job) enters unattached (CR 301.5c).
-                let mut hostless = false;
-                // "return it to the battlefield transformed under your
-                // control attached to target opponent" (Radiant Grace,
-                // Accursed Witch): an Aura with "Enchant player" (CR
-                // 303.4f, 702.5).
-                let mut host_player = None;
-                let host = match attached {
-                    Some(r) => {
-                        host_player = self.recipients(ctx, *r).into_iter().find_map(|t| match t {
-                            Target::Player(p) if self.player(p).lost.is_none() => Some(p),
-                            _ => None,
-                        });
-                        // "When enchanted creature dies, return that card
-                        // to the battlefield ... Return this card to the
-                        // battlefield attached to that creature at the
-                        // beginning of the next end step" (Gift of
-                        // Immortality): the permanent the returned card
-                        // became.
-                        let h = self.recipients(ctx, *r).into_iter().find_map(|t| {
-                            on_battlefield(self, t).or_else(|| match t {
-                                Target::Object(id) if !self.objects.contains_key(id) => self
-                                    .current_object(id)
-                                    .filter(|n| self.objects[*n].zone == Zone::Battlefield),
-                                _ => None,
-                            })
-                        });
-                        hostless = h.is_none() && host_player.is_none();
-                        h
-                    }
-                    None => None,
-                };
-                // "When this dies, return it ... at the beginning of the
-                // next end step": a card that has left the graveyard (or
-                // exile) since is a new object the ability can't find (CR
-                // 400.7); "exile this, then return it" finds the exiled
-                // card.
-                let found: SmallVec<[Target; 2]> = if *what == crate::card::Recipient::Source {
-                    self.current_object_from_battlefield(ctx.source)
-                        // "When this dies, you may exile it ... If you do,
-                        // return this card to the battlefield" (Lamplight
-                        // Phoenix): the card this resolution just exiled.
-                        .or_else(|| {
-                            ctx.created
-                                .filter(|c| self.current_object(ctx.source) == Some(*c))
-                        })
-                        .map(Target::Object)
-                        .into_iter()
-                        .collect()
-                } else {
-                    self.recipients(ctx, *what)
-                };
-                // CR 730.3: with the other cards of a merged permanent it
-                // was, each a permanent of its own.
-                let found = self.with_merged_siblings(&ctx.targets, found);
-                // "Put all creature cards exiled with Gisa onto the
-                // battlefield under your control. They gain decayed.": the
-                // permanents they became are the group (CR 400.7).
-                let group = matches!(what, crate::card::Recipient::ExiledWith(_));
-                let mut entered: Vec<ObjId> = Vec::new();
-                for t in found {
-                    let Target::Object(id) = t else {
-                        continue;
-                    };
-                    // "Exile two target creatures you control, then return
-                    // those cards": each target the resolution has moved
-                    // is found as the card it became (CR 400.7); the
-                    // targets were legal as it began.
-                    let id = if self.objects.contains_key(id) {
-                        id
-                    } else {
-                        match self.current_object(id) {
-                            Some(c) => c,
-                            None => continue,
-                        }
-                    };
-                    let Some(o) = self.objects.get(id) else {
-                        continue;
-                    };
-                    if !matches!(o.zone, Zone::Exile | Zone::Graveyard) {
-                        continue;
-                    }
-                    // CR 303.4g: an Aura that can't legally enchant the
-                    // host stays where it is.
-                    if let Some(h) = host {
-                        let spec = self
-                            .pool
-                            .get(o.def)
-                            .enchant()
-                            .unwrap_or(TargetSpec::Creature);
-                        if !self.is_legal_attachment(spec, h) {
-                            continue;
-                        }
-                    }
-                    if hostless && self.pool.get(o.def).enchant().is_some() {
-                        continue;
-                    }
-                    let controller = if *under_you {
-                        ctx.controller
-                    } else if *under_opponent {
-                        self.next_player(ctx.controller)
-                    } else {
-                        o.owner
-                    };
-                    // CR 712.14a: "return it to the battlefield
-                    // transformed": a transforming double-faced card enters
-                    // back face up; any other card stays where it is.
-                    if *transformed {
-                        let d = self.pool.get(o.card);
-                        // "return it to the battlefield flipped" (Homura,
-                        // Human Ascendant; CR 710): a flip card enters with
-                        // its flipped half's characteristics.
-                        let back = match d.faces.first() {
-                            Some(b)
-                                if matches!(d.layout, Layout::Transform | Layout::Flip)
-                                    && o.kind == ObjKind::Card =>
-                            {
-                                *b
-                            }
-                            _ => continue,
-                        };
-                        self.objects[id].def = back;
-                    }
-                    if !self.objects.contains_key(id) {
-                        continue;
-                    }
-                    // "If it enters as a creature" (Teferi's Time Twist):
-                    // judged as it would exist on the battlefield (CR
-                    // 614.12), an artifact under March of the Machines
-                    // too; likewise "if it's a planeswalker".
-                    let entering =
-                        if_creature.then(|| crate::layers::compute_entering(self, id, controller));
-                    let with = entering
-                        .as_ref()
-                        .is_none_or(crate::state::Characteristics::is_creature);
-                    let walker = entering
-                        .as_ref()
-                        .is_none_or(crate::state::Characteristics::is_planeswalker);
-                    // "with one fewer revival counter on it": the source's
-                    // as it last existed on the battlefield, less one.
-                    let counters = match counters {
-                        Some((k, crate::card::RETURN_ONE_FEWER)) => {
-                            let had = self
-                                .lki
-                                .get(&ctx.source)
-                                .map_or(0, |l| l.object.counters(*k));
-                            (had > 1).then(|| (*k, had - 1))
-                        }
-                        // "with X additional +1/+1 counters on it".
-                        Some((k, crate::card::RETURN_X)) => (ctx.x > 0).then_some((*k, ctx.x)),
-                        c => *c,
-                    };
-                    // Attached by this effect when it names a host.
-                    self.aura_hosted = attached.is_some();
-                    let new = self.put_onto_battlefield_with(
-                        id,
-                        controller,
-                        super::replace::Enter {
-                            tapped: *tapped,
-                            counters: counters.filter(|_| with),
-                            // With `if_creature`, "and an additional
-                            // loyalty counter on it if it's a planeswalker"
-                            // (Semester's End): only on a planeswalker card.
-                            more: [more.filter(|_| walker), None, None],
-                            ..super::replace::Enter::default()
-                        },
-                    );
-                    if let Some(h) = host
-                        && self
-                            .objects
-                            .get(new)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                        && self.objects.contains_key(h)
-                    {
-                        self.objects[new].attached_to = Some(h);
-                        self.cbump();
-                    }
-                    if let Some(p) = host_player
-                        && self
-                            .objects
-                            .get(new)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                        && self.pool.get(self.objects[new].def).enchant()
-                            == Some(TargetSpec::Player)
-                    {
-                        self.objects[new].targets.clear();
-                        self.objects[new].targets.push(Target::Player(p));
-                        self.cbump();
-                    }
-                    ctx.created = Some(new);
-                    if group {
-                        entered.push(new);
-                    }
-                }
-                if group && let Some(log) = self.this_way.as_mut() {
-                    log.group = entered;
-                }
-            }
+            Effect::ExileLinked { what, until } => self.exile_linked_effect(ctx, *what, *until),
+            Effect::ReturnToBattlefield { .. } => self.return_to_battlefield_effect(ctx, effect),
             Effect::BecomeCopy {
                 of,
                 except,
@@ -31273,51 +30155,7 @@ impl GameState {
                     self.turn_face_down(id);
                 }
             }
-            Effect::FlickerWith { also } => {
-                let p = ctx.controller;
-                let mut go: Vec<ObjId> = Vec::new();
-                if let Some(id) = self.current_object_from_battlefield(ctx.source)
-                    && self.objects[id].zone == Zone::Battlefield
-                {
-                    go.push(id);
-                }
-                let mut options: Vec<Choice> = self
-                    .battlefield
-                    .iter()
-                    .copied()
-                    .filter(|id| {
-                        !go.contains(id)
-                            && self.characteristics(*id).is_some_and(|c| {
-                                also.matches(*id, p, &c, Some(ctx.source), Some(p))
-                            })
-                            && self.status_ok(also, *id)
-                            && self.combat_with_ok(also.combat_with, Some(ctx.source), *id)
-                    })
-                    .map(|id| Choice::Target(Target::Object(id)))
-                    .collect();
-                if !options.is_empty() {
-                    options.push(Choice::Done);
-                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
-                    if let Choice::Target(Target::Object(id)) = options[k] {
-                        go.push(id);
-                    }
-                }
-                let mut exiled: Vec<ObjId> = Vec::new();
-                for id in go {
-                    let new = self.move_object(id, Zone::Exile, true);
-                    if self
-                        .objects
-                        .get(new)
-                        .is_some_and(|o| o.zone == Zone::Exile && o.kind == ObjKind::Card)
-                    {
-                        exiled.push(new);
-                    }
-                }
-                for card in exiled {
-                    let owner = self.objects[card].owner;
-                    ctx.created = Some(self.put_onto_battlefield(card, owner));
-                }
-            }
+            Effect::FlickerWith { also } => self.flicker_with_effect(ctx, also),
             Effect::ReturnFaceDownTurnUp { what } => {
                 for t in self.recipients(ctx, *what) {
                     let Target::Object(id) = t else {
@@ -31486,13 +30324,7 @@ impl GameState {
                     });
                 }
             }
-            Effect::ExileOnLeave { what } => {
-                for t in self.recipients(ctx, *what) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.objects[id].marks |= crate::state::OBJ_EXILE_ON_LEAVE;
-                    }
-                }
-            }
+            Effect::ExileOnLeave { what } => self.exile_on_leave_effect(ctx, *what),
             Effect::PunishEach { life, unless } => self.punish_each(ctx, *life, unless.as_ref()),
             Effect::DrawCastOne { count } => self.draw_cast_one(ctx, *count),
             Effect::CastAmong {
@@ -31573,44 +30405,13 @@ impl GameState {
             Effect::RevealPutCreature { count, counters } => {
                 self.reveal_put_creature(ctx, *count, *counters);
             }
-            Effect::PhaseOut { what } => {
-                self.last_phased.clear();
-                for t in self.recipients(ctx, *what) {
-                    if let Target::Object(id) = t {
-                        self.phase_out(id, false);
-                        if self
-                            .objects
-                            .get(id)
-                            .is_some_and(|o| o.zone == Zone::PhasedOut)
-                        {
-                            self.last_phased.push(id);
-                        }
-                    }
-                }
-            }
+            Effect::PhaseOut { what } => self.phase_out_effect(ctx, *what),
             Effect::AddCounterByType {
                 to,
                 creature,
                 other,
             } => self.add_counter_by_type_effect(ctx, *to, *creature, *other),
-            Effect::NoPhaseIn => {
-                let lock = match self.lasting {
-                    Some(crate::card::Lasting::EndOfYourNextTurn) => {
-                        let p = ctx.controller;
-                        crate::state::PhaseLock::UntilTurnEnds(p, self.player(p).turns_begun + 1)
-                    }
-                    Some(crate::card::Lasting::YouControlSource) => {
-                        crate::state::PhaseLock::WhileControlled(ctx.source, ctx.controller)
-                    }
-                    _ => crate::state::PhaseLock::None,
-                };
-                let ids = std::mem::take(&mut self.last_phased);
-                for x in &mut self.phased_out {
-                    if ids.contains(&x.id) {
-                        x.lock = lock;
-                    }
-                }
-            }
+            Effect::NoPhaseIn => self.no_phase_in_effect(ctx),
             Effect::Explore { what, times } => {
                 let times = self.eval_num(*times, ctx);
                 for _ in 0..times {
@@ -32476,37 +31277,7 @@ impl GameState {
                 what,
                 kind,
                 on_resolve,
-            } => {
-                for t in self.recipients(ctx, *what) {
-                    let Target::Object(id) = t else {
-                        continue;
-                    };
-                    let Some(o) = self.objects.get(id) else {
-                        continue;
-                    };
-                    if *on_resolve {
-                        // A spell, not a copy (CR 707.10a) or an ability.
-                        if o.zone == Zone::Stack && o.ability.is_none() && !o.cast.copy() {
-                            let objects = &self.objects;
-                            self.exile_on_resolve.retain(|(s, _)| {
-                                objects.get(*s).is_some_and(|o| o.zone == Zone::Stack)
-                            });
-                            self.exile_on_resolve.push((id, *kind));
-                        }
-                        continue;
-                    }
-                    if o.zone != Zone::Graveyard {
-                        continue;
-                    }
-                    let new = self.move_object(id, Zone::Exile, true);
-                    if let Some(n) = self.objects.get_mut(new)
-                        && n.zone == Zone::Exile
-                    {
-                        n.add_counters(*kind, 1);
-                        ctx.created = Some(new);
-                    }
-                }
-            }
+            } => self.exile_with_counter_effect(ctx, *what, *kind, *on_resolve),
             Effect::PlotOnResolve { what } => {
                 for t in self.recipients(ctx, *what) {
                     if let Target::Object(id) = t
@@ -32594,135 +31365,11 @@ impl GameState {
                 to,
             } => self.double_each_counter_kind_effect(ctx, *to),
             Effect::DoubleCounters { kind, to } => self.double_counters_effect(ctx, *kind, *to),
-            // "Choose an exiled card an opponent owns with a void counter
-            // on it." (Dauthi Voidwalker; CR 608.2d).
-            Effect::ChooseExiledCard { counter } => {
-                let you = ctx.controller;
-                let cards: Vec<ObjId> = self
-                    .players_in_game()
-                    .filter(|p| *p != you)
-                    .flat_map(|p| self.player(p).exile.iter().copied())
-                    .filter(|id| {
-                        self.objects
-                            .get(*id)
-                            .is_some_and(|o| o.zone == Zone::Exile && o.counters(*counter) > 0)
-                    })
-                    .collect();
-                ctx.created = None;
-                if cards.is_empty() {
-                    return;
-                }
-                let k = if cards.len() == 1 {
-                    0
-                } else {
-                    let options: Vec<Choice> = cards
-                        .iter()
-                        .map(|id| Choice::Discard {
-                            card: *id,
-                            def: self.objects[*id].def,
-                        })
-                        .collect();
-                    self.choose_mid(you, DecisionKind::ChooseCard, options)
-                };
-                ctx.created = Some(cards[k.min(cards.len() - 1)]);
-            }
+            Effect::ChooseExiledCard { counter } => self.choose_exiled_card_effect(ctx, *counter),
             Effect::ChooseExiledThisWay { filter } => {
-                let you = ctx.controller;
-                let cards: Vec<ObjId> = self.this_way.as_ref().map_or_else(Vec::new, |log| {
-                    log.moved
-                        .iter()
-                        .filter(|m| m.is(crate::card::ThisWay::Exiled))
-                        .map(|m| m.new)
-                        .filter(|id| {
-                            self.objects.get(*id).is_some_and(|o| {
-                                o.zone == Zone::Exile && {
-                                    let c = self.base_characteristics(o);
-                                    filter.matches(*id, o.owner, &c, Some(ctx.source), Some(you))
-                                }
-                            })
-                        })
-                        .collect()
-                });
-                ctx.created = None;
-                if cards.is_empty() {
-                    return;
-                }
-                let k = if cards.len() == 1 {
-                    0
-                } else {
-                    let options: Vec<Choice> = cards
-                        .iter()
-                        .map(|id| Choice::Discard {
-                            card: *id,
-                            def: self.objects[*id].def,
-                        })
-                        .collect();
-                    self.choose_mid(you, DecisionKind::ChooseCard, options)
-                };
-                ctx.created = Some(cards[k.min(cards.len() - 1)]);
+                self.choose_exiled_this_way_effect(ctx, filter);
             }
-            Effect::ChooseExiledPlay { filter } => {
-                let you = ctx.controller;
-                // The cards this resolution exiled, still in exile.
-                let exiled: Vec<ObjId> = self.this_way.as_ref().map_or_else(Vec::new, |log| {
-                    log.moved
-                        .iter()
-                        .filter(|m| m.is(crate::card::ThisWay::Exiled))
-                        .map(|m| m.new)
-                        .filter(|id| {
-                            self.objects.get(*id).is_some_and(|o| {
-                                o.zone == Zone::Exile && {
-                                    let c = self.base_characteristics(o);
-                                    filter.matches(*id, o.owner, &c, Some(ctx.source), Some(you))
-                                }
-                            })
-                        })
-                        .collect()
-                });
-                let opponents: Vec<PlayerId> =
-                    self.players_in_game().filter(|p| *p != you).collect();
-                for p in opponents {
-                    let theirs: Vec<ObjId> = exiled
-                        .iter()
-                        .copied()
-                        .filter(|id| self.objects[*id].owner == p)
-                        .collect();
-                    if theirs.is_empty() {
-                        continue;
-                    }
-                    // CR 608.2d: chosen as it resolves.
-                    let k = if theirs.len() == 1 {
-                        0
-                    } else {
-                        let options: Vec<Choice> = theirs
-                            .iter()
-                            .map(|id| Choice::Discard {
-                                card: *id,
-                                def: self.objects[*id].def,
-                            })
-                            .collect();
-                        self.choose_mid(you, DecisionKind::ChooseCard, options)
-                    };
-                    let card = theirs[k.min(theirs.len() - 1)];
-                    let own_ends = if self.active_player == you { 2 } else { 1 };
-                    let e = self.exile_casts.get_or_insert_with(Box::default);
-                    e.playable.push(crate::state::PlayableExile {
-                        one_of: false,
-                        two: false,
-                        card,
-                        player: you,
-                        until: crate::card::PlayUntil::Forever,
-                        cond: None,
-                        own_ends,
-                        cast_only: false,
-                        free: false,
-                        source: ctx.source,
-                        adventure: false,
-                        faces: crate::state::PlayableExile::FACES_ALL,
-                        rider: crate::card::CastRider::default(),
-                    });
-                }
-            }
+            Effect::ChooseExiledPlay { filter } => self.choose_exiled_play_effect(ctx, filter),
             Effect::NoMaxHandSize {
                 who,
                 until_next_turn,
@@ -32858,124 +31505,9 @@ impl GameState {
             Effect::GraveyardToHand {
                 filter,
                 each_player,
-            } => {
-                // "Return all instant and sorcery cards from your graveyard
-                // to your hand.": the matching cards, as one event.
-                let filter = &*self.chosen_filter(filter, ctx);
-                // "Each player returns all creature cards from their
-                // graveyard to their hand.": every graveyard, starting with
-                // the controller's (a card goes to its owner's hand).
-                let players: SmallVec<[PlayerId; 4]> = if *each_player {
-                    self.players_in_game().collect()
-                } else {
-                    smallvec::smallvec![ctx.controller]
-                };
-                let cards: Vec<ObjId> = players
-                    .iter()
-                    .flat_map(|p| self.player(*p).graveyard.iter().copied())
-                    .filter(|id| {
-                        let o = &self.objects[*id];
-                        let c = self.zone_characteristics(*id, o);
-                        filter.matches(*id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
-                            && self.status_ok(filter, *id)
-                    })
-                    .collect();
-                let together = self.begin_together(cards.len());
-                for id in cards {
-                    self.move_object(id, Zone::Hand, false);
-                }
-                self.end_together(together);
-            }
-            Effect::GraveyardToBattlefield {
-                filter,
-                tapped,
-                all_graveyards,
-                each_player_not_this_way,
-                each_player,
-                counters,
-                creature_hosts,
-            } => {
-                let p = ctx.controller;
-                // "each creature card with mana value X": X of the spell.
-                let filter = &*self.chosen_filter(filter, ctx);
-                let players: SmallVec<[PlayerId; 4]> =
-                    if *all_graveyards || *each_player_not_this_way || *each_player {
-                        self.players_in_game().collect()
-                    } else {
-                        smallvec::smallvec![p]
-                    };
-                // "that weren't put there this way".
-                let put_there: Vec<ObjId> = if *each_player_not_this_way {
-                    self.this_way.as_ref().map_or_else(Vec::new, |log| {
-                        log.moved
-                            .iter()
-                            .filter(|m| m.to == Zone::Graveyard)
-                            .map(|m| m.new)
-                            .collect()
-                    })
-                } else {
-                    Vec::new()
-                };
-                let cards: Vec<ObjId> = players
-                    .iter()
-                    .flat_map(|q| self.player(*q).graveyard.iter().copied())
-                    .filter(|id| !put_there.contains(id))
-                    .filter(|id| {
-                        let o = &self.objects[*id];
-                        let c = self.zone_characteristics(*id, o);
-                        // "with mana value 2 or less": the mana value
-                        // `matches` leaves to the caller.
-                        filter.matches(*id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
-                            && self.status_ok(filter, *id)
-                    })
-                    .collect();
-                let mut entered: Vec<ObjId> = Vec::with_capacity(cards.len());
-                // CR 303.4f: an Aura put onto the battlefield this way is
-                // attached to an object its owner chooses that it could
-                // enchant; with none, it stays in the graveyard. Every
-                // choice is made before any card moves (they enter at
-                // once; Retether: not judged with the returning Auras).
-                let mut puts: Vec<(ObjId, PlayerId, Option<ObjId>)> = Vec::new();
-                for id in cards {
-                    // "under your control" from every graveyard.
-                    let owner = if *all_graveyards {
-                        p
-                    } else {
-                        self.objects[id].owner
-                    };
-                    let Ok(host) = self.aura_host_among(id, owner, *creature_hosts) else {
-                        continue;
-                    };
-                    puts.push((id, owner, host));
-                }
-                for (id, owner, host) in puts {
-                    self.aura_hosted = true;
-                    let new = self.put_onto_battlefield_with(
-                        id,
-                        owner,
-                        super::replace::Enter {
-                            tapped: *tapped,
-                            counters: *counters,
-                            ..super::replace::Enter::default()
-                        },
-                    );
-                    if let Some(h) = host
-                        && self
-                            .objects
-                            .get(new)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                        && self.objects.contains_key(h)
-                    {
-                        self.objects[new].attached_to = Some(h);
-                        self.cbump();
-                    }
-                    ctx.created = Some(new);
-                    entered.push(new);
-                }
-                // "Sacrifice them at the beginning of the next end step."
-                if let Some(log) = self.this_way.as_mut() {
-                    log.group = entered;
-                }
+            } => self.graveyard_to_hand_effect(ctx, filter, *each_player),
+            Effect::GraveyardToBattlefield { .. } => {
+                self.graveyard_to_battlefield_effect(ctx, effect);
             }
             Effect::CloakTop { of } => {
                 // CR 701.58a: face down as a 2/2 creature with ward {2}.
@@ -32988,75 +31520,7 @@ impl GameState {
                 }
             }
             Effect::Cloak { from } => self.cloak(ctx, *from),
-            Effect::ExilePile {
-                what,
-                graveyard_of,
-                filter,
-                top,
-                cloak,
-                tapped,
-            } => {
-                let p = ctx.controller;
-                let mut cards: Vec<ObjId> = Vec::new();
-                if let Some(w) = what {
-                    for t in self.recipients(ctx, *w) {
-                        if let Target::Object(id) = t
-                            && self
-                                .objects
-                                .get(id)
-                                .is_some_and(|o| o.zone == Zone::Battlefield)
-                        {
-                            cards.push(id);
-                        }
-                    }
-                }
-                if let Some(g) = graveyard_of {
-                    for t in self.recipients(ctx, *g) {
-                        let Target::Player(q) = t else { continue };
-                        for id in self.player(q).graveyard.clone() {
-                            let o = &self.objects[id];
-                            let c = self.zone_characteristics(id, o);
-                            if filter.as_ref().is_none_or(|f| {
-                                f.matches(id, o.owner, &c, Some(ctx.source), Some(p))
-                            }) {
-                                cards.push(id);
-                            }
-                        }
-                    }
-                }
-                cards.extend(
-                    self.player(p)
-                        .library
-                        .iter()
-                        .rev()
-                        .take(usize::from(*top))
-                        .copied()
-                        .collect::<Vec<_>>(),
-                );
-                let mut exiled: Vec<ObjId> = Vec::with_capacity(cards.len());
-                for id in cards {
-                    let new = self.move_object(id, Zone::Exile, true);
-                    if self.objects.get(new).is_some_and(|o| {
-                        o.zone == Zone::Exile && o.kind == crate::state::ObjKind::Card
-                    }) {
-                        exiled.push(new);
-                    }
-                }
-                // "shuffle that pile": nobody knows which is which.
-                rand::seq::SliceRandom::shuffle(exiled.as_mut_slice(), &mut self.rng);
-                for card in exiled {
-                    self.objects[card].def = self.pool.face_down(*cloak);
-                    let new = self.put_onto_battlefield_with(
-                        card,
-                        p,
-                        super::replace::Enter {
-                            tapped: *tapped,
-                            ..super::replace::Enter::default()
-                        },
-                    );
-                    ctx.created = Some(new);
-                }
-            }
+            Effect::ExilePile { .. } => self.exile_pile_effect(ctx, effect),
             Effect::Airbend { what } => {
                 // CR 701.65a: exile the permanents and/or spells; each card
                 // exiled this way may be cast by its owner for {2} rather
@@ -33480,70 +31944,8 @@ impl GameState {
             Effect::ExileHandOrTarget { who, filter, or } => {
                 self.exile_hand_or_target_effect(ctx, *who, filter.as_ref(), *or);
             }
-            Effect::ChooseLinked(f) => {
-                let p = ctx.controller;
-                let source = ctx.source;
-                let cands: Vec<ObjId> = self
-                    .exiled_with(source)
-                    .filter(|id| {
-                        let o = &self.objects[*id];
-                        !o.exiled_face_down()
-                            && f.matches(
-                                *id,
-                                o.owner,
-                                &self.base_characteristics(o),
-                                Some(source),
-                                Some(p),
-                            )
-                    })
-                    .collect();
-                if !cands.is_empty() {
-                    let k = if cands.len() == 1 {
-                        0
-                    } else {
-                        let options: Vec<Choice> = cands
-                            .iter()
-                            .map(|c| Choice::Target(Target::Object(*c)))
-                            .collect();
-                        self.choose_mid(p, DecisionKind::ChooseCard, options)
-                    };
-                    let pick = cands[k];
-                    for l in &mut self.linked_exiles {
-                        if l.source == source {
-                            l.chosen = l.card == pick;
-                        }
-                    }
-                    // "Choose a card exiled with this artifact. You may
-                    // play that card this turn." (Muse Vessel).
-                    ctx.created = Some(pick);
-                    // What the source's static ability grants changed.
-                    self.cbump();
-                }
-            }
-            Effect::PlayOneExiledWith => {
-                let p = ctx.controller;
-                let cards: Vec<ObjId> = self.exiled_with(ctx.source).collect();
-                if !cards.is_empty() {
-                    let e = self.exile_casts.get_or_insert_with(Box::default);
-                    for card in cards {
-                        e.playable.push(crate::state::PlayableExile {
-                            one_of: false,
-                            two: false,
-                            card,
-                            player: p,
-                            until: crate::card::PlayUntil::ThisTurn,
-                            cond: None,
-                            own_ends: crate::state::ONE_OF,
-                            cast_only: false,
-                            free: false,
-                            source: ctx.source,
-                            adventure: false,
-                            faces: crate::state::PlayableExile::FACES_ALL,
-                            rider: crate::card::CastRider::default(),
-                        });
-                    }
-                }
-            }
+            Effect::ChooseLinked(f) => self.choose_linked_effect(ctx, f),
+            Effect::PlayOneExiledWith => self.play_one_exiled_with_effect(ctx),
             Effect::Manifest => {
                 let p = ctx.controller;
                 if let Some(top) = self.player(p).library.last().copied() {
@@ -33622,44 +32024,7 @@ impl GameState {
                     .map(|o| o.def);
                 ctx.did = self.forage(ctx.controller, ctx.source, def);
             }
-            Effect::ReturnTransformed => {
-                // CR 702.167a, 712.14: the card exiled to pay the cost
-                // returns with its back face up, under its owner's control.
-                if let Some(id) = self.current_object(ctx.source)
-                    && self.objects[id].zone == Zone::Exile
-                {
-                    let card = self.objects[id].card;
-                    let d = self.pool.get(card);
-                    if d.layout == Layout::Transform
-                        && let Some(back) = d.faces.first().copied()
-                    {
-                        let owner = self.objects[id].owner;
-                        self.objects[id].def = back;
-                        let new = self.put_onto_battlefield(id, owner);
-                        ctx.created = Some(new);
-                        // CR 702.167c: "the exiled cards used to craft it"
-                        // are the materials the cost exiled, still in
-                        // exile, linked to the permanent it returned as.
-                        if self.objects.get(new).is_some_and(|o| {
-                            o.zone == Zone::Battlefield && self.pool.get(o.def).links_exile
-                        }) && let Some(log) = &self.this_way
-                        {
-                            let used: Vec<ObjId> = log
-                                .moved
-                                .iter()
-                                .filter(|m| m.to == Zone::Exile && m.from != Zone::Exile)
-                                .map(|m| m.new)
-                                .filter(|c| {
-                                    self.objects.get(*c).is_some_and(|o| o.zone == Zone::Exile)
-                                })
-                                .collect();
-                            for c in used {
-                                self.link_exile(new, c, false);
-                            }
-                        }
-                    }
-                }
-            }
+            Effect::ReturnTransformed => self.return_transformed_effect(ctx),
             Effect::ManifestDread => {
                 if let Some(new) = self.manifest_dread(ctx.controller) {
                     ctx.created = Some(new);

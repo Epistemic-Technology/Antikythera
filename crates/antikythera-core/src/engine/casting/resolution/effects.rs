@@ -8,9 +8,11 @@
 
 mod counters;
 mod damage;
+mod destroy;
 mod hand;
 mod library;
 mod life;
+mod zones;
 
 use crate::ids::ObjId;
 use crate::state::{GameState, Target, Zone};
