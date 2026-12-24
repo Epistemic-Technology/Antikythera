@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "BindingAgonyTest.test_Trigger_Once_DoubleBlocked" {
-  skip "unadjudicated: queued answer Done was never used; decisions it could not answer: OrderTriggers [[trigger of 'Binding Agony'; trigger of 'Binding Agony']]"
   # from cards/single/mir/BindingAgonyTest.java
   lenient combat
   battlefield A: "Grizzly Bears"

@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TakeControlWhileSearchingLibraryTest.test_SimpleSearchingLibrary_Normal" {
-  skip "unadjudicated: queued target None was never used"
+  # Not asked here: with nothing legal to pick the engine asks nothing
   # from cards/control/TakeControlWhileSearchingLibraryTest.java
   hand A: "Buried Alive"
   battlefield A: 3 "Swamp"
@@ -13,7 +13,7 @@ scenario "TakeControlWhileSearchingLibraryTest.test_SimpleSearchingLibrary_Norma
   turn 1 precombat_main B: check graveyard B lacks "Kitesail Corsair"
   turn 1 precombat_main A: cast "Buried Alive" any_cost targeting auto
   target A: "Balduvian Bears"
-  target A: none
+  # XMage asks: target A: none
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check graveyard A contains 1 "Balduvian Bears"

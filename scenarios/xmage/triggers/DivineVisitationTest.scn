@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "DivineVisitationTest.testDivineVisitationDoesNotReplaceNoncreatureTokens" {
-  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # Not asked here: a cost that can't be paid isn't asked about
   # from cards/triggers/DivineVisitationTest.java
   battlefield A: "Divine Visitation"
   battlefield A: "Smothering Tithe"
@@ -14,9 +14,9 @@ scenario "DivineVisitationTest.testDivineVisitationDoesNotReplaceNoncreatureToke
   turn 1 precombat_main A: cast "Ancestral Recall" any_cost targeting player B
   answer A: "Whenever an opponent draws a card"
   answer A: "Whenever an opponent draws a card"
-  answer B: no
-  answer B: no
-  answer B: no
+  # XMage asks: answer B: no
+  # XMage asks: answer B: no
+  # XMage asks: answer B: no
   run_through turn 1 begin_combat
   assert hand B count 3
   assert battlefield A contains 3 "Treasure"

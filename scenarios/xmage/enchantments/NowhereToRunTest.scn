@@ -17,7 +17,7 @@ scenario "NowhereToRunTest.testWardPreventingOnOpponentsCreatures" {
 }
 
 scenario "NowhereToRunTest.testWardOnOwnCreatures" {
-  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # Not asked here: a cost that can't be paid isn't asked about
   # from cards/enchantments/NowhereToRunTest.java
   battlefield A: "Waterfall Aerialist"
   battlefield A: "Nowhere to Run"
@@ -27,7 +27,7 @@ scenario "NowhereToRunTest.testWardOnOwnCreatures" {
   library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Swords to Plowshares" any_cost targeting auto
   target B: "Waterfall Aerialist"
-  answer B: no
+  # XMage asks: answer B: no
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Waterfall Aerialist"
   assert graveyard B contains 1 "Swords to Plowshares"

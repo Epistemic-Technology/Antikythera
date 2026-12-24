@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ReadAheadTest.testElderDragonWarChapter1" {
-  skip "unadjudicated: queued answer X(1) was never used; decisions it could not answer: ChooseOption { def: CardRef(24458) } [[mode 1; mode 2; mode 3]]"
   # from cards/enchantments/ReadAheadTest.java
   hand A: "The Elder Dragon War"
   battlefield A: 4 "Mountain"
@@ -18,7 +17,6 @@ scenario "ReadAheadTest.testElderDragonWarChapter1" {
 }
 
 scenario "ReadAheadTest.testElderDragonWarChapter2" {
-  skip "unadjudicated: life of B is 18, expected 20"
   # from cards/enchantments/ReadAheadTest.java
   hand A: "The Elder Dragon War"
   hand A: "Ancestral Recall"
@@ -37,7 +35,6 @@ scenario "ReadAheadTest.testElderDragonWarChapter2" {
 }
 
 scenario "ReadAheadTest.testElderDragonWarChapter3" {
-  skip "unadjudicated: life of B is 18, expected 20"
   # from cards/enchantments/ReadAheadTest.java
   hand A: "The Elder Dragon War"
   battlefield A: 4 "Mountain"

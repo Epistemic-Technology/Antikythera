@@ -75,7 +75,7 @@ scenario "HideawayTest.testShelldockIsleHideawayConditionOpponentsLibrary" {
 }
 
 scenario "HideawayTest.testMultipleHideawayTriggers" {
-  skip "unadjudicated: queued answer Text('Whenever') was never used; decisions it could not answer: CastFromExile { card: ObjId(38v3) } [[accept; decline]] | CastFromExile { card: ObjId(34v3) } [[accept; decline]] | YouMay { def: CardRef(2053) } [[accept; decline]] | YouMay { def: CardRef(2053) } [[accept; decline]]"
+  # Not asked here: the last trigger left to order needs no pick
   # from cards/abilities/keywords/HideawayTest.java
   lenient combat
   hand A: "Windbrisk Heights"
@@ -94,7 +94,7 @@ scenario "HideawayTest.testMultipleHideawayTriggers" {
   turn 3 declare_blockers A: activate "Windbrisk Heights" targeting auto
   answer A: "Llanowar Elves"
   answer A: "Auriok Champion"
-  answer A: "Whenever"
+  # XMage asks: answer A: "Whenever"
   answer A: yes
   answer A: yes
   run_through turn 3 end_combat

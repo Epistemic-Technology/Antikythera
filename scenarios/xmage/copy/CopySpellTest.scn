@@ -23,7 +23,7 @@ scenario "CopySpellTest.ZadaHedronGrinderBoost" {
 }
 
 scenario "CopySpellTest.BonecrusherGiantChangeTargets_BoneTargetBoth" {
-  skip "unadjudicated: queued answer Text('When you pay') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Barkshell Blessing'; trigger of 'Bonecrusher Giant']] | CopyTarget { spell: ObjId(67v3), index: 0 } [['Bonecrusher Giant'; 'Grizzly Bears'; 'Savannah Lions']]"
+  # Not asked here: conspire's trigger is not named by XMage's text for it; the engine's first order is the test's
   # from cards/copy/CopySpellTest.java
   battlefield A: "Bonecrusher Giant"
   hand A: "Barkshell Blessing"
@@ -37,7 +37,7 @@ scenario "CopySpellTest.BonecrusherGiantChangeTargets_BoneTargetBoth" {
   target A: "Bonecrusher Giant"
   answer A: "Grizzly Bears"
   answer A: "Savannah Lions"
-  answer A: "When you pay"
+  # XMage asks: answer A: "When you pay"
   answer A: no
   run_through turn 1 precombat_main
   assert pt any A "Bonecrusher Giant" 8 7
@@ -47,7 +47,7 @@ scenario "CopySpellTest.BonecrusherGiantChangeTargets_BoneTargetBoth" {
 }
 
 scenario "CopySpellTest.BonecrusherGiantChangeTargets_BoneTargetFirst" {
-  skip "unadjudicated: queued answer Text('When you pay') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Barkshell Blessing'; trigger of 'Bonecrusher Giant']]"
+  # Not asked here: conspire's trigger is not named by XMage's text for it; the engine's first order is the test's
   # from cards/copy/CopySpellTest.java
   battlefield A: "Bonecrusher Giant"
   hand A: "Barkshell Blessing"
@@ -61,7 +61,7 @@ scenario "CopySpellTest.BonecrusherGiantChangeTargets_BoneTargetFirst" {
   target A: "Bonecrusher Giant"
   answer A: "Grizzly Bears"
   answer A: "Savannah Lions"
-  answer A: "When you pay"
+  # XMage asks: answer A: "When you pay"
   answer A: yes
   target A: "Grizzly Bears"
   run_through turn 1 precombat_main

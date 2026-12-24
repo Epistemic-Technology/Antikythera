@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "NewPerspectivesTest.newPerspectives_7Cards_FreeCycling" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # Not asked here: {0} instead of the cost is always taken
   # from cards/single/akh/NewPerspectivesTest.java
   battlefield A: 5 "Island"
   battlefield A: "Reliquary Tower"
@@ -14,7 +14,7 @@ scenario "NewPerspectivesTest.newPerspectives_7Cards_FreeCycling" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "New Perspectives" any_cost targeting auto
   turn 1 begin_combat A: activate "Flame Jet" targeting auto
-  answer A: yes
+  # XMage asks: answer A: yes
   run_through turn 1 end_combat
   assert battlefield A contains 1 "New Perspectives"
   assert graveyard A contains 1 "Flame Jet"
@@ -39,7 +39,7 @@ scenario "NewPerspectivesTest.newPerspectives_LessThan7Cards_CyclingNotFree" {
 }
 
 scenario "NewPerspectivesTest.newPerspectives_PlayingSecondOneWithFewerThan7CardsOnCast" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # Not asked here: {0} instead of the cost is always taken
   # from cards/single/akh/NewPerspectivesTest.java
   battlefield A: 5 "Island"
   battlefield A: "Reliquary Tower"
@@ -50,7 +50,7 @@ scenario "NewPerspectivesTest.newPerspectives_PlayingSecondOneWithFewerThan7Card
   turn 1 precombat_main A: cast "New Perspectives" any_cost targeting auto
   turn 3 precombat_main A: cast "New Perspectives" any_cost targeting auto
   turn 3 begin_combat A: activate "Flame Jet" targeting auto
-  answer A: yes
+  # XMage asks: answer A: yes
   run_through turn 3 end_combat
   assert battlefield A contains 2 "New Perspectives"
   assert hand A count 8
@@ -58,7 +58,7 @@ scenario "NewPerspectivesTest.newPerspectives_PlayingSecondOneWithFewerThan7Card
 }
 
 scenario "NewPerspectivesTest.newPerspectives_PlayingSecondOneWithMoreThan7CardsOnCast" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # Not asked here: {0} instead of the cost is always taken
   # from cards/single/akh/NewPerspectivesTest.java
   battlefield A: 5 "Island"
   battlefield A: "Reliquary Tower"
@@ -70,7 +70,7 @@ scenario "NewPerspectivesTest.newPerspectives_PlayingSecondOneWithMoreThan7Cards
   turn 1 precombat_main A: cast "New Perspectives" any_cost targeting auto
   turn 3 precombat_main A: cast "New Perspectives" any_cost targeting auto
   turn 3 begin_combat A: activate "Flame Jet" targeting auto
-  answer A: yes
+  # XMage asks: answer A: yes
   run_through turn 3 end_combat
   assert graveyard A lacks "New Perspectives"
   assert battlefield A contains 2 "New Perspectives"

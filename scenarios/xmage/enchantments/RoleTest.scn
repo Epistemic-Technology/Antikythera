@@ -127,7 +127,7 @@ scenario "RoleTest.testBecomeBrutes" {
   target A: "Runeclaw Bear"
   target A: "Nexus Wardens"
   turn 1 precombat_main A: cast "Become Brutes" any_cost targeting auto
-  answer A: "<i>Constellation</i>"
+  answer A: "Constellation"
   run_through turn 1 end
   assert graveyard A contains 1 "Become Brutes"
   assert pt any A "Runeclaw Bear" 3 3

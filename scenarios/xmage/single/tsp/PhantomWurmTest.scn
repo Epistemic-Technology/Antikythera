@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PhantomWurmTest.test_DoubleBlocked" {
-  skip "unadjudicated: queued answer Done was never used"
   # from cards/single/tsp/PhantomWurmTest.java
   lenient combat
   battlefield A: "Phantom Wurm" with 4 +1/+1
@@ -73,7 +72,6 @@ scenario "PhantomWurmTest.test_DoubleStrike" {
 }
 
 scenario "PhantomWurmTest.test_DoubleBlocked_OneFirstStrikeOneNormal" {
-  skip "unadjudicated: queued answer Done was never used"
   # from cards/single/tsp/PhantomWurmTest.java
   lenient combat
   battlefield A: "Phantom Wurm" with 4 +1/+1
@@ -93,7 +91,6 @@ scenario "PhantomWurmTest.test_DoubleBlocked_OneFirstStrikeOneNormal" {
 }
 
 scenario "PhantomWurmTest.test_DoubleBlocked_TwoFirstStrike" {
-  skip "unadjudicated: queued answer Done was never used"
   # from cards/single/tsp/PhantomWurmTest.java
   lenient combat
   battlefield A: "Phantom Wurm" with 4 +1/+1

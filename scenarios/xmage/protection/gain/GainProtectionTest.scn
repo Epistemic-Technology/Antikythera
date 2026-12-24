@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "GainProtectionTest.testGainProtectionFromAnotherColor" {
-  skip "unadjudicated: queued answer Text('Black') was never used; decisions it could not answer: PhyrexianLife { spell: ObjId(31v3) } [[X = 0; X = 1]] | ChooseOption { def: CardRef(1539) } [[mode 1; mode 2]]"
+  # Not asked here: artifacts or a color is asked first, and the test holds for either
   # from cards/protection/gain/GainProtectionTest.java
   battlefield A: 2 "Plains"
   battlefield A: 2 "Forest"
@@ -12,7 +12,7 @@ scenario "GainProtectionTest.testGainProtectionFromAnotherColor" {
   hand A: "Titanic Growth"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  answer A: "Black"
+  # XMage asks: answer A: "Black"
   turn 1 precombat_main A: cast "Apostle's Blessing" any_cost targeting any "Elite Vanguard"
   turn 1 postcombat_main A: cast "Titanic Growth" any_cost targeting any "Elite Vanguard"
   run_through turn 1 end

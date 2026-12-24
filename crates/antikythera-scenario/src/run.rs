@@ -58,6 +58,9 @@ impl Report {
 
 type Res<T> = Result<T, Failure>;
 
+/// How `XMage` names a permanent or card that must be a copy.
+const ONLY_COPY: &str = "[only copy]";
+
 fn fail<T>(line: usize, message: impl Into<String>) -> Res<T> {
     Err(Failure {
         line,
@@ -520,6 +523,75 @@ impl Runner {
         None
     }
 
+    /// The cards queued as targets that a scry or surveil puts down, as
+    /// `XMage` picks them one at a time: the longest run of queued names
+    /// that is one of the options.
+    fn queued_down(&mut self, d: &Decision, p: usize) -> Option<ChoiceId> {
+        let (DecisionKind::Scry { .. } | DecisionKind::Surveil { .. }) = d.kind else {
+            return None;
+        };
+        let names: Vec<String> = self.queued[p]
+            .iter()
+            .map_while(|(_, t)| match t {
+                TargetRef::Object(r) => Some(r.name.clone()),
+                _ => None,
+            })
+            .collect();
+        for k in (1..=names.len()).rev() {
+            let mut want = names[..k].to_vec();
+            want.sort();
+            let found = d.options.iter().position(|c| match c {
+                Choice::ScryBottom(ids) | Choice::SurveilGraveyard(ids) => {
+                    let mut have: Vec<&str> =
+                        ids.iter().map(|id| self.state().name_of(*id)).collect();
+                    have.sort_unstable();
+                    have == want
+                }
+                _ => false,
+            });
+            if let Some(i) = found {
+                self.queued[p].drain(..k);
+                return Some(idx_u32(i));
+            }
+        }
+        None
+    }
+
+    /// The order of a scry's pile, as `XMage` asks for it: a card at a time
+    /// until one is left. The last put on top is the topmost, and the last
+    /// put on the bottom the lowest; the engine's orders are listed from the
+    /// top of the pile.
+    fn queued_order(&mut self, d: &Decision, p: usize) -> Option<ChoiceId> {
+        let DecisionKind::ScryOrder { bottom } = d.kind else {
+            return None;
+        };
+        let Some(Choice::Order(all)) = d.options.first() else {
+            return None;
+        };
+        let picks = all.len().checked_sub(1)?;
+        let names: Vec<String> = self.answers[p]
+            .iter()
+            .take(picks)
+            .map_while(|(_, q)| match q {
+                Queued::Text(t) => Some(t.clone()),
+                _ => None,
+            })
+            .collect();
+        if names.len() < picks {
+            return None;
+        }
+        let i = d.options.iter().position(|c| {
+            let Choice::Order(ids) = c else { return false };
+            let mut order: Vec<&str> = ids.iter().map(|id| self.state().name_of(*id)).collect();
+            if !bottom {
+                order.reverse();
+            }
+            order.iter().zip(&names).all(|(a, b)| a == b)
+        })?;
+        self.answers[p].drain(..picks);
+        Some(idx_u32(i))
+    }
+
     /// The first legal target of that name, as `XMage` takes it.
     fn object_target(&self, d: &Decision, r: &ObjRef) -> Option<ChoiceId> {
         d.options
@@ -544,8 +616,16 @@ impl Runner {
             DecisionKind::Mulligan
             | DecisionKind::PriorityAction
             | DecisionKind::DeclareAttackers
-            | DecisionKind::DeclareBlockers
-            | DecisionKind::AssignCombatDamage { .. } => return Ok(None),
+            | DecisionKind::DeclareBlockers => return Ok(None),
+            DecisionKind::AssignCombatDamage { .. } => {
+                // XMage's "skip" at a division takes its default division,
+                // as an unscripted one does under `lenient combat`.
+                if self.lenient_combat && matches!(self.answers[p].front(), Some((_, Queued::Done)))
+                {
+                    self.answers[p].pop_front();
+                }
+                return Ok(None);
+            }
             DecisionKind::ChooseTarget { index, .. } => {
                 // A target scripted on the cast itself comes first; one
                 // written `any "X"` is found among the legal targets here.
@@ -632,6 +712,9 @@ impl Runner {
             self.queued[p].pop_front();
             return Ok(Some(0));
         }
+        if let Some(i) = self.queued_down(d, p).or_else(|| self.queued_order(d, p)) {
+            return Ok(Some(i));
+        }
         if let Some((_, TargetRef::Player(q))) = self.queued[p].front().cloned()
             && let Some(i) = index_of(d, &Choice::Target(Target::Player(q)))
         {
@@ -681,6 +764,31 @@ impl Runner {
                         .or(index_of(d, &Choice::NoCopy))
                         .or(index_of(d, &Choice::Done))
                     else {
+                        // "... unless that player sacrifices a creature or
+                        // discards a card": the ways out, then (as the
+                        // third) to let it happen. `no` lets it; `yes`
+                        // takes the first way, and a second `yes` says so
+                        // again where there are two.
+                        if matches!(d.kind, DecisionKind::ChooseOption { .. })
+                            && matches!(
+                                d.options.as_slice(),
+                                [Choice::Mode(0), Choice::Mode(2)]
+                                    | [Choice::Mode(0), Choice::Mode(1), Choice::Mode(2)]
+                            )
+                            && d.describe_option(0, self.state()).contains(" option in ")
+                            && (*yes || d.options.len() == 2)
+                        {
+                            self.answers[p].pop_front();
+                            if !yes {
+                                return Ok(Some(1));
+                            }
+                            if d.options.len() == 3
+                                && matches!(self.answers[p].front(), Some((_, Queued::YesNo(true))))
+                            {
+                                self.answers[p].pop_front();
+                            }
+                            return Ok(Some(0));
+                        }
                         // "Bargain?", "offer a creature?": `yes`, then
                         // the pick itself.
                         if *yes
@@ -714,7 +822,39 @@ impl Runner {
                 }
                 // XMage's "skip" at a pick that is a "you may" here.
                 Queued::Done => index_of(d, &Choice::Done).or(index_of(d, &Choice::Decline)),
-                Queued::X(n) => index_of(d, &Choice::X(*n)),
+                // Read ahead's chapter is a number to XMage, an option here.
+                Queued::X(n) => index_of(d, &Choice::X(*n)).or_else(|| {
+                    let chapter = format!("start at chapter {n}");
+                    (0..d.options.len())
+                        .find(|i| d.describe_option(*i, self.state()) == chapter)
+                        .map(idx_u32)
+                }),
+                // "Grizzly Bears[only copy]": the one that is a copy.
+                Queued::Text(want) if want.ends_with(ONLY_COPY) => {
+                    let name = want.trim_end_matches(ONLY_COPY);
+                    let st = self.state();
+                    d.options
+                        .iter()
+                        .position(|c| {
+                            let (Choice::CopyOf { obj: id, .. }
+                            | Choice::KeepLegend { obj: id, .. }
+                            | Choice::Sacrifice(id)) = c
+                            else {
+                                return false;
+                            };
+                            // The legend rule may ask before the state
+                            // shown has the permanent that just entered:
+                            // that one is the copy.
+                            match (c, st.obj(*id)) {
+                                (Choice::KeepLegend { def, .. }, None) => {
+                                    st.pool.get(*def).name == name
+                                }
+                                (_, Some(o)) => st.name_of(*id) == name && o.is_copy(),
+                                _ => false,
+                            }
+                        })
+                        .map(idx_u32)
+                }
                 // Triggers of sources of one name: XMage's test names one
                 // by its rules text, and either order is the same here.
                 Queued::Text(_)
@@ -787,6 +927,18 @@ impl Runner {
                         });
                         let first = hits.next()?;
                         hits.next().is_none().then_some(first)
+                    })
+                    // "a 3/3 artifact creature" where the option reads
+                    // "choose 3/3" (Primal Clay).
+                    .or_else(|| {
+                        (0..d.options.len()).find(|i| {
+                            d.describe_option(*i, self.state())
+                                .strip_prefix("choose ")
+                                .and_then(|t| t.split(' ').next())
+                                .is_some_and(|pt| {
+                                    pt.contains('/') && want.split(' ').any(|w| w == pt)
+                                })
+                        })
                     })
                     .map(idx_u32),
                 Queued::Target(_) => None,

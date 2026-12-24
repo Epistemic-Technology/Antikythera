@@ -89,6 +89,23 @@ pub struct Report {
     pub ledger: Vec<Entry>,
 }
 
+/// `XMage` tells an original from its copies by its set ("Illusionary
+/// Servant-M10"); the name alone.
+fn without_set(text: &str) -> &str {
+    match text.rsplit_once('-') {
+        Some((name, set))
+            if set.len() == 3
+                && !name.is_empty()
+                && set
+                    .chars()
+                    .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit()) =>
+        {
+            name
+        }
+        _ => text,
+    }
+}
+
 /// The part of a reason before its detail ("unsupported: setChoice" keeps
 /// the call; "uncovered card: X" drops the name).
 fn reason_key(r: &str) -> String {
@@ -302,6 +319,22 @@ impl Corpus {
     }
 }
 
+/// The regex of a pattern, compiled once: the converter uses each on every
+/// file or statement.
+fn regex(pattern: &str) -> Result<Regex, regex::Error> {
+    thread_local! {
+        static SEEN: std::cell::RefCell<HashMap<String, Regex>> = std::cell::RefCell::default();
+    }
+    SEEN.with_borrow_mut(|seen| {
+        if let Some(r) = seen.get(pattern) {
+            return Ok(r.clone());
+        }
+        let r = Regex::new(pattern)?;
+        seen.insert(pattern.to_string(), r.clone());
+        Ok(r)
+    })
+}
+
 /// Convert every test under `root` (the `.../org/mage/test` directory).
 pub fn convert_dir(root: &Path, corpus: &Corpus) -> Result<Report> {
     let mut files = Vec::new();
@@ -309,7 +342,7 @@ pub fn convert_dir(root: &Path, corpus: &Corpus) -> Result<Report> {
     files.sort();
     let mut texts = Vec::new();
     let mut supers = HashMap::new();
-    let class_re = Regex::new(r"class\s+(\w+)(?:<[^>{]*>)?\s+extends\s+(\w+)").unwrap();
+    let class_re = regex(r"class\s+(\w+)(?:<[^>{]*>)?\s+extends\s+(\w+)").unwrap();
     for f in &files {
         let text =
             std::fs::read_to_string(f).with_context(|| format!("reading {}", f.display()))?;
@@ -803,9 +836,9 @@ impl Conv<'_> {
             regex::escape(name),
             regex::escape(short)
         );
-        let tapped = Regex::new(&format!(r"(?m)^{subject} enters tapped(?: and [^.\n]*)?\."))
+        let tapped = regex(&format!(r"(?m)^{subject} enters tapped(?: and [^.\n]*)?\."))
             .is_ok_and(|r| r.is_match(text));
-        let counters = Regex::new(&format!(
+        let counters = regex(&format!(
             r"(?m)^{subject} enters with (an?|two|three|four|five|six|seven|eight|\d+) ([+-]\d/[+-]\d|[a-z]+) counters? on it\."
         ))
         .ok()
@@ -1162,15 +1195,14 @@ impl Conv<'_> {
             }
             return Ok(());
         }
-        let preinc = Regex::new(r"^(for \(int \w+ = [^;]+; [^;]+; )\+\+(\w+)\)")
+        let preinc = regex(r"^(for \(int \w+ = [^;]+; [^;]+; )\+\+(\w+)\)")
             .unwrap()
             .replace(st, "$1$2++)")
             .into_owned();
         let st = preinc.as_str();
-        if let Some(c) =
-            Regex::new(r"^for \(int (\w+) = ([^;]+); (\w+) (<=?) ([^;]+); (\w+)\+\+\) \{")
-                .unwrap()
-                .captures(st)
+        if let Some(c) = regex(r"^for \(int (\w+) = ([^;]+); (\w+) (<=?) ([^;]+); (\w+)\+\+\) \{")
+            .unwrap()
+            .captures(st)
             && c[1] == c[3]
             && c[1] == c[6]
         {
@@ -1535,12 +1567,13 @@ impl Conv<'_> {
                             "yes".to_string()
                         } else if text == "No" {
                             "no".to_string()
-                        } else if text.starts_with("Cast with") {
+                        } else if text.starts_with("Cast with") || text == "Without paying manacost"
+                        {
                             // "Cast with Dash alternative cost: {1}{R}
                             // (source: X": the way the player's last cast is
                             // made, which the scenario writes on the cast.
                             let lower = text.to_lowercase();
-                            let how = if lower.starts_with("cast without paying") {
+                            let how = if lower.contains("without paying") {
                                 "free"
                             } else if lower.starts_with("cast with dash") {
                                 "dashed"
@@ -1588,7 +1621,9 @@ impl Conv<'_> {
                                 return Ok(());
                             }
                             let text = text.strip_suffix(" Token").unwrap_or(&text);
-                            format!("\"{text}\"")
+                            // An ability word is italic in XMage's texts.
+                            let text = text.replace("<i>", "").replace("</i>", "");
+                            format!("\"{}\"", without_set(&text))
                         }
                     }
                 };
@@ -2015,7 +2050,7 @@ impl Conv<'_> {
                 }
                 let mut body = body;
                 for (param, arg) in params.iter().zip(&a) {
-                    let re = Regex::new(&format!(r"\b{}\b", regex::escape(param))).unwrap();
+                    let re = regex(&format!(r"\b{}\b", regex::escape(param))).unwrap();
                     body = replace_outside_strings(&body, &re, arg);
                 }
                 self.depth += 1;
@@ -2086,24 +2121,24 @@ fn convert_file(
     supers: &HashMap<String, String>,
     report: &mut Report,
 ) {
-    let class = Regex::new(r"public\s+(?:abstract\s+)?class\s+(\w+)")
+    let class = regex(r"public\s+(?:abstract\s+)?class\s+(\w+)")
         .unwrap()
         .captures(src)
         .map_or_else(|| "Unknown".to_string(), |c| c[1].to_string());
     let base = base_kind(&class, supers);
     // Class-level string constants.
     let mut consts = HashMap::new();
-    for c in Regex::new(r#"(?m)^\s*(?:private|protected|public)?\s*(?:static\s+)?(?:final\s+)?String\s+(\w+)\s*=\s*"((?:[^"\\]|\\.)*)"\s*;"#)
+    for c in regex(r#"(?m)^\s*(?:private|protected|public)?\s*(?:static\s+)?(?:final\s+)?String\s+(\w+)\s*=\s*"((?:[^"\\]|\\.)*)"\s*;"#)
         .unwrap()
         .captures_iter(src)
     {
         consts.insert(c[1].to_string(), c[2].replace("\\\"", "\""));
     }
-    let method_re = Regex::new(
+    let method_re = regex(
         r"@Test(?:\s*\([^)]*\))?((?:\s*@\w+(?:\s*\([^)]*\))?)*)\s*public\s+void\s+(\w+)\s*\(\s*\)\s*(?:throws[^{]*)?\{",
     )
     .unwrap();
-    let helper_re = Regex::new(
+    let helper_re = regex(
         r"(?m)^\s*(?:private|protected|public)\s+(?:static\s+)?(?:final\s+)?[\w<>\[\], ]+?\s+(\w+)\s*\(([^)]*)\)\s*(?:throws[^{]*)?\{",
     )
     .unwrap();

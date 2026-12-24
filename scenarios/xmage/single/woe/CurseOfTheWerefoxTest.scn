@@ -21,7 +21,6 @@ scenario "CurseOfTheWerefoxTest.noTokenCreated" {
 }
 
 scenario "CurseOfTheWerefoxTest.usualBehavior" {
-  skip "unadjudicated: queued answer Text('<i>Constellation</i>') was never used"
   # from cards/single/woe/CurseOfTheWerefoxTest.java
   hand A: "Curse of the Werefox"
   battlefield A: 3 "Forest"
@@ -30,7 +29,7 @@ scenario "CurseOfTheWerefoxTest.usualBehavior" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Curse of the Werefox" any_cost targeting any "Nexus Wardens"
-  answer A: "<i>Constellation</i>"
+  answer A: "Constellation"
   target A: "Nexus Wardens"
   run_through turn 1 end_combat
   assert life A 22

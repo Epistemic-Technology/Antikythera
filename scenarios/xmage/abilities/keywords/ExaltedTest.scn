@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ExaltedTest.test_OwnAndGainAbilities" {
-  skip "unadjudicated: queued answer Text('exalted') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Llanowar Elves'; trigger of 'Elite Vanguard'; trigger of 'Elite Vanguard']]"
+  # Not asked here: the last trigger left to order needs no pick
   # from cards/abilities/keywords/ExaltedTest.java
   lenient combat
   battlefield B: "Sublime Archangel"
@@ -14,7 +14,7 @@ scenario "ExaltedTest.test_OwnAndGainAbilities" {
   turn 2 B: attack "Llanowar Elves"
   answer B: "exalted"
   answer B: "exalted"
-  answer B: "exalted"
+  # XMage asks: answer B: "exalted"
   run_through turn 2 end_combat
   assert life A 15
 }

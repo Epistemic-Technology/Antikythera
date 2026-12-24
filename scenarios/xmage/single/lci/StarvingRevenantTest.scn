@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "StarvingRevenantTest.surveil_both_graveyard" {
-  skip "unadjudicated: life of A is 17, expected 20"
   # from cards/single/lci/StarvingRevenantTest.java
   hand A: "Starving Revenant"
   battlefield A: 4 "Swamp"

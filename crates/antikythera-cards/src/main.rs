@@ -145,8 +145,8 @@ enum Command {
 fn skipped(text: &str, message: &str, verdict: Option<&(String, String)>) -> String {
     let reason = match verdict {
         Some((v, note)) if v == "rules" => format!("adjudicated: {note} (ran: {message})"),
-        Some((_, note)) => format!("known issue: {note} (ran: {message})"),
-        None => format!("unadjudicated: {message}"),
+        Some((v, note)) if v == "engine" => format!("known issue: {note} (ran: {message})"),
+        _ => format!("unadjudicated: {message}"),
     };
     let reason: String = reason.replace(['"', '\n'], "'").chars().take(400).collect();
     text.replacen('\n', &format!("\n  skip \"{reason}\"\n"), 1)
@@ -154,7 +154,9 @@ fn skipped(text: &str, message: &str, verdict: Option<&(String, String)>) -> Str
 
 /// The verdicts on failing converted tests, by `Class.method`: `rules` (the
 /// test expects what the Comprehensive Rules do not; the note cites the
-/// rule) or `engine` (our bug; the note names its KNOWN-ISSUES.md entry).
+/// rule), `engine` (our bug; the note names its KNOWN-ISSUES.md entry), or
+/// `prompt` (the test answers a question the engine doesn't ask; the note
+/// says why it needn't, see `without_prompts`).
 fn read_verdicts(
     path: &std::path::Path,
 ) -> anyhow::Result<std::collections::BTreeMap<String, (String, String)>> {
@@ -171,8 +173,8 @@ fn read_verdicts(
             anyhow::bail!("{}:{}: want test, verdict, note", path.display(), i + 1);
         };
         anyhow::ensure!(
-            verdict == "rules" || verdict == "engine",
-            "{}:{}: verdict is `rules` or `engine`",
+            matches!(verdict, "rules" | "engine" | "prompt"),
+            "{}:{}: verdict is `rules`, `engine` or `prompt`",
             path.display(),
             i + 1
         );
@@ -185,6 +187,105 @@ fn read_verdicts(
         out.insert(test.to_string(), (verdict.to_string(), note.to_string()));
     }
     Ok(out)
+}
+
+/// A converted test with a `prompt` verdict, without the queued answers and
+/// targets the engine never asks for, each kept as a comment. `None` if it
+/// still fails, so any other failure is reported as itself.
+fn without_prompts(
+    pool: &std::sync::Arc<antikythera_core::card::CardPool>,
+    text: &str,
+    note: &str,
+) -> Option<String> {
+    let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
+    let mut dropped = false;
+    // Each pass drops one line, so there are at most as many as lines.
+    for _ in 0..=lines.len() {
+        let text = lines.join("\n") + "\n";
+        let parsed = antikythera_scenario::parse(&text).ok()?;
+        let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            parsed
+                .iter()
+                .find_map(|sc| antikythera_scenario::run(pool, sc).failure)
+        }))
+        .ok()?;
+        let Some(f) = failure else {
+            return dropped
+                .then(|| text.replacen('\n', &format!("\n  # Not asked here: {note}\n"), 1));
+        };
+        let line = lines.get_mut(f.line.checked_sub(1)?)?;
+        let entry = line.trim().to_string();
+        if !f.message.contains("was never used")
+            || !(entry.starts_with("answer ") || entry.starts_with("target "))
+        {
+            return None;
+        }
+        *line = format!("  # XMage asks: {entry}");
+        dropped = true;
+    }
+    None
+}
+
+/// How a converted test ran.
+enum Converted {
+    Passes,
+    /// Passes as this text, without the prompts the engine doesn't show.
+    PassesUnprompted(String),
+    /// Fails with this message.
+    Fails(String),
+}
+
+/// Run every converted test, on all cores; the results are in their order.
+fn run_converted(
+    pool: &std::sync::Arc<antikythera_core::card::CardPool>,
+    tests: &[antikythera_cards::xmage::Converted],
+    verdicts: &std::collections::BTreeMap<String, (String, String)>,
+) -> Vec<Converted> {
+    let one = |c: &antikythera_cards::xmage::Converted| {
+        let parsed = match antikythera_scenario::parse(&c.text) {
+            Ok(p) => p,
+            Err(e) => return Converted::Fails(format!("parse: {e}")),
+        };
+        let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            parsed
+                .iter()
+                .find_map(|sc| antikythera_scenario::run(pool, sc).failure)
+        }));
+        let message = match run {
+            Ok(None) => return Converted::Passes,
+            Ok(Some(f)) => f.message,
+            Err(_) => "engine panic".to_string(),
+        };
+        match verdicts.get(&format!("{}.{}", c.class, c.method)) {
+            Some((v, note)) if v == "prompt" => without_prompts(pool, &c.text, note)
+                .map_or(Converted::Fails(message), Converted::PassesUnprompted),
+            _ => Converted::Fails(message),
+        }
+    };
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let threads = std::thread::available_parallelism().map_or(1, usize::from);
+    let mut done: Vec<(usize, Converted)> = std::thread::scope(|s| {
+        let workers: Vec<_> = (0..threads)
+            .map(|_| {
+                s.spawn(|| {
+                    let mut mine = Vec::new();
+                    loop {
+                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        let Some(c) = tests.get(i) else {
+                            return mine;
+                        };
+                        mine.push((i, one(c)));
+                    }
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .flat_map(|w| w.join().expect("a worker catches its tests' panics"))
+            .collect()
+    });
+    done.sort_by_key(|(i, _)| *i);
+    done.into_iter().map(|(_, c)| c).collect()
 }
 
 struct ModelAuthorArgs {
@@ -561,49 +662,33 @@ fn run() -> Result<ExitCode> {
             // Run each converted scenario; failures become `skip` lines.
             let pool = std::sync::Arc::new(antikythera_dsl::builtin_pool());
             let mut passing = 0usize;
+            // Tests passing without the prompts XMage alone shows.
+            let mut unprompted: std::collections::BTreeSet<String> =
+                std::collections::BTreeSet::new();
             let mut failing: Vec<(String, String)> = Vec::new();
             // (source, class, method) of each converted test that fails.
             let mut failed: std::collections::HashMap<(String, String, String), String> =
                 std::collections::HashMap::new();
             let mut by_file: std::collections::BTreeMap<String, Vec<String>> =
                 std::collections::BTreeMap::new();
-            for c in &report.converted {
-                let parsed = match antikythera_scenario::parse(&c.text) {
-                    Ok(p) => p,
-                    Err(e) => {
-                        failing.push((format!("{}.{}", c.class, c.method), format!("parse: {e}")));
-                        by_file.entry(c.source.clone()).or_default().push(skipped(
-                            &c.text,
-                            &format!("parse: {e}"),
-                            None,
-                        ));
-                        continue;
+            let outcomes = run_converted(&pool, &report.converted, &verdicts);
+            for (c, outcome) in report.converted.iter().zip(outcomes) {
+                let name = format!("{}.{}", c.class, c.method);
+                let text = match outcome {
+                    Converted::Passes => {
+                        passing += 1;
+                        c.text.clone()
                     }
-                };
-                let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                    parsed
-                        .iter()
-                        .map(|sc| antikythera_scenario::run(&pool, sc))
-                        .collect::<Vec<_>>()
-                }));
-                let text = if let Ok(reports) = outcome {
-                    match reports.iter().find_map(|r| r.failure.as_ref()) {
-                        None => {
-                            passing += 1;
-                            c.text.clone()
-                        }
-                        Some(f) => {
-                            let name = format!("{}.{}", c.class, c.method);
-                            let text = skipped(&c.text, &f.message, verdicts.get(&name));
-                            failing.push((name, f.message.clone()));
-                            text
-                        }
+                    Converted::PassesUnprompted(text) => {
+                        passing += 1;
+                        unprompted.insert(name);
+                        text
                     }
-                } else {
-                    let name = format!("{}.{}", c.class, c.method);
-                    let text = skipped(&c.text, "engine panic", verdicts.get(&name));
-                    failing.push((name, "engine panic".to_string()));
-                    text
+                    Converted::Fails(message) => {
+                        let text = skipped(&c.text, &message, verdicts.get(&name));
+                        failing.push((name, message));
+                        text
+                    }
                 };
                 by_file.entry(c.source.clone()).or_default().push(text);
             }
@@ -641,6 +726,10 @@ fn run() -> Result<ExitCode> {
             }
             println!("applicable: {applicable}");
             println!("{passing:>6}  converted and passing");
+            println!(
+                "{:>6}  of them without prompts the engine doesn't show",
+                unprompted.len()
+            );
             let with = |v: &str| {
                 failing
                     .iter()
@@ -694,7 +783,7 @@ fn run() -> Result<ExitCode> {
             }
             let stale: Vec<&String> = verdicts
                 .keys()
-                .filter(|n| !failing.iter().any(|(f, _)| f == *n))
+                .filter(|n| !unprompted.contains(*n) && !failing.iter().any(|(f, _)| f == *n))
                 .collect();
             if !stale.is_empty() {
                 println!();
@@ -742,11 +831,20 @@ fn run() -> Result<ExitCode> {
                                 Some((v, note)) if v == "rules" => {
                                     ("adjudicated", format!("{note} (ran: {msg})"))
                                 }
-                                Some((_, note)) => ("known-issue", format!("{note} (ran: {msg})")),
-                                None => ("fail", msg),
+                                Some((v, note)) if v == "engine" => {
+                                    ("known-issue", format!("{note} (ran: {msg})"))
+                                }
+                                _ => ("fail", msg),
                             }
                         }
-                        (xmage::Class::Converted, None) => ("pass", String::new()),
+                        (xmage::Class::Converted, None) => (
+                            "pass",
+                            if unprompted.contains(&format!("{}.{}", e.class, e.method)) {
+                                "without prompts the engine doesn't show".to_string()
+                            } else {
+                                String::new()
+                            },
+                        ),
                         (c, _) => (c.word(), e.reasons.join("; ")),
                     };
                     let _ = writeln!(

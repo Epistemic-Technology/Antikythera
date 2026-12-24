@@ -45,7 +45,7 @@ scenario "AuditoreAmbushTest.test_SearchOnly_OpponentSearchesGraveyard" {
 }
 
 scenario "AuditoreAmbushTest.test_SearchOnly_NotInLibrary_ThenGraveyard" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # Not asked here: the library and the graveyard are searched by one question
   # from cards/single/acr/AuditoreAmbushTest.java
   hand A: "Auditore Ambush"
   battlefield A: 4 "Underground Sea"
@@ -56,8 +56,8 @@ scenario "AuditoreAmbushTest.test_SearchOnly_NotInLibrary_ThenGraveyard" {
   answer A: "2"
   target A: player B
   answer B: yes
-  target B: none
-  answer B: yes
+  # XMage asks: target B: none
+  # XMage asks: answer B: yes
   answer B: "Ezio, Blade of Vengeance"
   run_through turn 1 end
   assert hand B contains 1 "Ezio, Blade of Vengeance"

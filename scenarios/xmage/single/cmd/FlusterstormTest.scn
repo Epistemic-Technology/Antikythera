@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "FlusterstormTest.testThatFlusterstormGoesToGraveyard" {
-  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # Not asked here: a cost that can't be paid isn't asked about
   # from cards/single/cmd/FlusterstormTest.java
   battlefield A: "Mountain"
   hand A: "Spark Spray"
@@ -13,7 +13,7 @@ scenario "FlusterstormTest.testThatFlusterstormGoesToGraveyard" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Spark Spray" any_cost targeting player B
   turn 1 precombat_main B: cast "Flusterstorm" any_cost targeting any "Spark Spray" in response to "Spark Spray"
-  answer A: no
+  # XMage asks: answer A: no
   answer B: no
   run_through turn 1 begin_combat
   assert graveyard A count 1

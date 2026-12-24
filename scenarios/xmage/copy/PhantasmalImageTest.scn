@@ -37,7 +37,6 @@ scenario "PhantasmalImageTest.testCopyEntersBattlefieldTriggeredAbility" {
 }
 
 scenario "PhantasmalImageTest.testCopyBecomesTargetTriggeredAbility" {
-  skip "unadjudicated: queued answer Text('Illusionary Servant-M10') was never used; decisions it could not answer: ChooseCopy [[copy A 'Illusionary Servant'; copy A 'Illusionary Servant'; copy nothing]]"
   # from cards/copy/PhantasmalImageTest.java
   battlefield A: 4 "Island"
   hand A: 2 "Phantasmal Image"
@@ -51,7 +50,7 @@ scenario "PhantasmalImageTest.testCopyBecomesTargetTriggeredAbility" {
   answer A: "Illusionary Servant"
   turn 1 precombat_main A: cast "Phantasmal Image" any_cost targeting auto
   answer A: yes
-  answer A: "Illusionary Servant-M10"
+  answer A: "Illusionary Servant"
   run_through turn 1 end
   assert life A 20
   assert life B 20
@@ -60,7 +59,7 @@ scenario "PhantasmalImageTest.testCopyBecomesTargetTriggeredAbility" {
 }
 
 scenario "PhantasmalImageTest.testCopyAlreadyTransformed" {
-  skip "unadjudicated: queued target None was never used"
+  # Not asked here: with nothing legal to pick the engine asks nothing
   # from cards/copy/PhantasmalImageTest.java
   battlefield A: 5 "Forest"
   battlefield B: 2 "Island"
@@ -72,7 +71,7 @@ scenario "PhantasmalImageTest.testCopyAlreadyTransformed" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   target A: player B
-  target A: none
+  # XMage asks: target A: none
   turn 2 precombat_main B: cast "Phantasmal Image" any_cost targeting auto
   answer B: yes
   answer B: "Ravager of the Fells"
@@ -191,7 +190,7 @@ scenario "PhantasmalImageTest.testVoiceOfResurgence" {
 }
 
 scenario "PhantasmalImageTest.test_SelfExploit_SidisiUndeadVizier_Normal" {
-  skip "unadjudicated: queued answer Text('Sidisi, Undead Vizier[only copy]') was never used; decisions it could not answer: LegendRule [[keep 'Sidisi, Undead Vizier' #1; keep 'Sidisi, Undead Vizier' #2]] | Edict [[sacrifice 'Sidisi, Undead Vizier'; decline]] | YouMay { def: CardRef(21538) } [[accept; decline]]"
+  skip "unadjudicated: queued answer Text('Sidisi, Undead Vizier[only copy]') was never used; decisions it could not answer: YouMay { def: CardRef(21538) } [[accept; decline]]"
   # from cards/copy/PhantasmalImageTest.java
   hand A: "Phantasmal Image"
   battlefield A: 2 "Island"
@@ -211,7 +210,7 @@ scenario "PhantasmalImageTest.test_SelfExploit_SidisiUndeadVizier_Normal" {
 }
 
 scenario "PhantasmalImageTest.test_SelfExploit_SidisiUndeadVizier_Exile" {
-  skip "unadjudicated: queued answer Text('Sidisi, Undead Vizier[only copy]') was never used; decisions it could not answer: LegendRule [[keep 'Sidisi, Undead Vizier' #1; keep 'Sidisi, Undead Vizier' #2]] | Edict [[sacrifice 'Sidisi, Undead Vizier'; decline]] | YouMay { def: CardRef(21538) } [[accept; decline]]"
+  skip "unadjudicated: queued answer Text('Sidisi, Undead Vizier[only copy]') was never used; decisions it could not answer: YouMay { def: CardRef(21538) } [[accept; decline]]"
   # from cards/copy/PhantasmalImageTest.java
   hand A: "Phantasmal Image"
   battlefield A: 2 "Island"

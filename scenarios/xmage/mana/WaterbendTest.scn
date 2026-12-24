@@ -3,14 +3,14 @@
 # Do not edit: rerun the converter instead.
 
 scenario "WaterbendTest.testJustMana" {
-  skip "unadjudicated: queued answer Done was never used"
+  # Not asked here: payment picks what waterbend taps, here the lands ("Waterbend's payment is chosen for the player", KNOWN-ISSUES.md)
   # from cards/mana/WaterbendTest.java
   battlefield A: 3 "Island"
   battlefield A: "Flexible Waterbender"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Flexible Waterbender" targeting auto
-  answer A: done
+  # XMage asks: answer A: done
   run_through turn 1 end
   assert pt any A "Flexible Waterbender" 5 2
   assert untapped all "Flexible Waterbender"

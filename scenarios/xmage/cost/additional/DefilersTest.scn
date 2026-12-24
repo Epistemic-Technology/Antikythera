@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "DefilersTest.testRegularAccept" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # Not asked here: the life is the only way to pay, so it is paid unasked
   # from cards/cost/additional/DefilersTest.java
   battlefield A: "Forest"
   battlefield A: "Defiler of Vigor"
@@ -11,7 +11,7 @@ scenario "DefilersTest.testRegularAccept" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
-  answer A: yes
+  # XMage asks: answer A: yes
   run_through turn 1 end
   assert life A 18
   assert battlefield A contains 1 "Grizzly Bears"
@@ -55,15 +55,15 @@ scenario "DefilersTest.testDoubleReduceOne" {
 }
 
 scenario "DefilersTest.testDoubleReduceBoth" {
-  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: OrderTriggers [[trigger of 'Defiler of Vigor'; trigger of 'Defiler of Vigor']]"
+  # Not asked here: the life is the only way to pay, so it is paid unasked
   # from cards/cost/additional/DefilersTest.java
   battlefield A: 2 "Defiler of Vigor"
   hand A: "Kalonian Tusker"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Kalonian Tusker" any_cost targeting auto
-  answer A: yes
-  answer A: yes
+  # XMage asks: answer A: yes
+  # XMage asks: answer A: yes
   answer A: "Whenever you cast a green permanent spell"
   run_through turn 1 end
   assert life A 16
@@ -72,7 +72,7 @@ scenario "DefilersTest.testDoubleReduceBoth" {
 }
 
 scenario "DefilersTest.testTwoColors" {
-  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: OrderTriggers [[trigger of 'Defiler of Vigor'; trigger of 'Defiler of Instinct']]"
+  # Not asked here: the life is the only way to pay, so it is paid unasked
   # from cards/cost/additional/DefilersTest.java
   battlefield A: "Defiler of Vigor"
   battlefield A: "Defiler of Instinct"
@@ -80,8 +80,8 @@ scenario "DefilersTest.testTwoColors" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Scarwood Goblins" any_cost targeting auto
-  answer A: yes
-  answer A: yes
+  # XMage asks: answer A: yes
+  # XMage asks: answer A: yes
   answer A: "Whenever you cast a green permanent spell"
   target A: player B
   run_through turn 1 end

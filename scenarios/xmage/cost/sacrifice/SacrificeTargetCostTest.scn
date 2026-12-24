@@ -17,7 +17,6 @@ scenario "SacrificeTargetCostTest.testSimpleCost" {
 }
 
 scenario "SacrificeTargetCostTest.testDoUnlessSacrificeTrigger" {
-  skip "unadjudicated: queued answer YesNo(false) was never used; decisions it could not answer: ChooseOption { def: CardRef(6240) } [[mode 1; mode 3]] | Edict [[sacrifice 'Memnite']]"
   # from cards/cost/sacrifice/SacrificeTargetCostTest.java
   hand A: 2 "Demanding Dragon"
   battlefield A: 5 "Mountain"

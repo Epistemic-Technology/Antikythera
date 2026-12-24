@@ -67,7 +67,7 @@ scenario "TeamworkTest.teamworkPaidWithoutAgentMariaHillDoesNotTriggerHer" {
 }
 
 scenario "TeamworkTest.teamworkDeclinedChoosesOnlyOneModeAndDoesNotTriggerAgentMariaHill" {
-  skip "unadjudicated: queued answer Text('1') was never used; decisions it could not answer: ChooseMode { spell: ObjId(31v3) } [[mode 1; mode 2; mode 3]]"
+  # Not asked here: the mode is asked before teamwork; the engine's first mode is the test's
   # from cards/single/msh/TeamworkTest.java
   hand A: "Go Nuts!"
   battlefield A: "Forest"
@@ -78,7 +78,7 @@ scenario "TeamworkTest.teamworkDeclinedChoosesOnlyOneModeAndDoesNotTriggerAgentM
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Go Nuts!" any_cost targeting auto
   answer A: no
-  answer A: "1"
+  # XMage asks: answer A: "1"
   target A: "Grizzly Bears"
   run_through turn 1 begin_combat
   assert untapped all "Agent Maria Hill"

@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "BalefulMasteryTest.test_BalefulMastery_AlternativeCost" {
-  skip "unadjudicated: queued target Player(PlayerId(1)) was never used"
+  # Not asked here: with one legal pick the engine takes it unasked
   # from cards/single/stx/BalefulMasteryTest.java
   hand A: "Baleful Mastery"
   battlefield A: 2 "Swamp"
@@ -12,7 +12,7 @@ scenario "BalefulMasteryTest.test_BalefulMastery_AlternativeCost" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Baleful Mastery" alternative targeting any "Goblin Piker"
-  target A: player B
+  # XMage asks: target A: player B
   run_through turn 1 end
   assert hand A count 0
   assert hand B count 1

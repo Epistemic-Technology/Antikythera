@@ -38,7 +38,7 @@ scenario "CantCastTest.testPanic" {
 }
 
 scenario "CantCastTest.testAlhammarret" {
-  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Damnation', pick: None }) was never used"
+  # Not asked here: with one legal pick the engine takes it unasked
   # from cards/rules/CantCastTest.java
   hand A: 4 "Alhammarret, High Arbiter"
   battlefield A: 7 "Island"
@@ -47,7 +47,7 @@ scenario "CantCastTest.testAlhammarret" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Alhammarret, High Arbiter" any_cost targeting auto
-  target A: "Damnation"
+  # XMage asks: target A: "Damnation"
   turn 2 precombat_main B: check cannot_cast "Damnation"
   run_through turn 2 begin_combat
   assert battlefield A contains 1 "Alhammarret, High Arbiter"

@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "EmeriaShepherdTest.emeriaInteractionWithBruna" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # Not asked here: the battlefield is offered first and the hand only if it is declined
   # from cards/single/bfz/EmeriaShepherdTest.java
   battlefield A: "Emeria Shepherd"
   hand A: "Plains"
@@ -13,7 +13,7 @@ scenario "EmeriaShepherdTest.emeriaInteractionWithBruna" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: play "Plains"
   answer A: yes
-  answer A: yes
+  # XMage asks: answer A: yes
   target A: "Bruna, the Fading Light"
   run_through turn 1 begin_combat
   assert hand A lacks "Plains"

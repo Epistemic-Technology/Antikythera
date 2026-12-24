@@ -20,7 +20,7 @@ scenario "OfferingTest.test_OfferRatDecreaseCC" {
 }
 
 scenario "OfferingTest.test_DontOfferRatNotDecreaseCC" {
-  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # Not asked here: with nothing legal to pick the engine asks nothing
   # from cards/abilities/keywords/OfferingTest.java
   hand A: "Patron of the Nezumi"
   battlefield A: 8 "Swamp"
@@ -28,7 +28,7 @@ scenario "OfferingTest.test_DontOfferRatNotDecreaseCC" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Patron of the Nezumi" any_cost targeting auto
-  answer A: no
+  # XMage asks: answer A: no
   run_through turn 1 postcombat_main
   assert battlefield A contains 1 "Kuro's Taken"
   assert battlefield A contains 1 "Patron of the Nezumi"

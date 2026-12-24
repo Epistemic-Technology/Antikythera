@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "OneWithTheMultiverseTest.castFromTopForFree" {
-  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
   # from cards/single/bro/OneWithTheMultiverseTest.java
   hand A: "One with the Multiverse"
   battlefield A: 8 "Volcanic Island"
@@ -15,10 +14,9 @@ scenario "OneWithTheMultiverseTest.castFromTopForFree" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check can_cast "Gray Ogre"
   turn 1 precombat_main A: check can_cast "Goblin Piker"
-  turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
+  turn 1 precombat_main A: cast "Gray Ogre" free targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  answer A: "Without paying manacost"
   turn 1 precombat_main A: check cannot_cast "Gray Ogre"
   turn 1 precombat_main A: check cannot_cast "Goblin Piker"
   run_through turn 1 precombat_main
@@ -29,7 +27,6 @@ scenario "OneWithTheMultiverseTest.castFromTopForFree" {
 }
 
 scenario "OneWithTheMultiverseTest.castFromHandForFree" {
-  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
   # from cards/single/bro/OneWithTheMultiverseTest.java
   hand A: "One with the Multiverse"
   battlefield A: 8 "Volcanic Island"
@@ -41,10 +38,9 @@ scenario "OneWithTheMultiverseTest.castFromHandForFree" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check can_cast "Gray Ogre"
   turn 1 precombat_main A: check can_cast "Goblin Piker"
-  turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
+  turn 1 precombat_main A: cast "Goblin Piker" free targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  answer A: "Without paying manacost"
   turn 1 precombat_main A: check cannot_cast "Gray Ogre"
   turn 1 precombat_main A: check cannot_cast "Goblin Piker"
   run_through turn 1 precombat_main
@@ -55,7 +51,6 @@ scenario "OneWithTheMultiverseTest.castFromHandForFree" {
 }
 
 scenario "OneWithTheMultiverseTest.castFromTopForFreeThenNormalFromTop" {
-  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
   # from cards/single/bro/OneWithTheMultiverseTest.java
   hand A: "One with the Multiverse"
   battlefield A: 11 "Volcanic Island"
@@ -67,10 +62,9 @@ scenario "OneWithTheMultiverseTest.castFromTopForFreeThenNormalFromTop" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check can_cast "Gray Ogre"
   turn 1 precombat_main A: check can_cast "Goblin Piker"
-  turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
+  turn 1 precombat_main A: cast "Gray Ogre" free targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  answer A: "Without paying manacost"
   turn 1 precombat_main A: check can_cast "Gray Ogre"
   turn 1 precombat_main A: check can_cast "Goblin Piker"
   turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
@@ -87,7 +81,6 @@ scenario "OneWithTheMultiverseTest.castFromTopForFreeThenNormalFromTop" {
 }
 
 scenario "OneWithTheMultiverseTest.castFromTopForFreeThenNormalFromHand" {
-  skip "unadjudicated: tapped permanents named 'Volcanic Island' is 11, expected 10"
   # from cards/single/bro/OneWithTheMultiverseTest.java
   hand A: "One with the Multiverse"
   battlefield A: 11 "Volcanic Island"
@@ -99,10 +92,9 @@ scenario "OneWithTheMultiverseTest.castFromTopForFreeThenNormalFromHand" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check can_cast "Gray Ogre"
   turn 1 precombat_main A: check can_cast "Goblin Piker"
-  turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
+  turn 1 precombat_main A: cast "Gray Ogre" free targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  answer A: "Without paying manacost"
   turn 1 precombat_main A: check can_cast "Gray Ogre"
   turn 1 precombat_main A: check can_cast "Goblin Piker"
   turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
@@ -119,7 +111,6 @@ scenario "OneWithTheMultiverseTest.castFromTopForFreeThenNormalFromHand" {
 }
 
 scenario "OneWithTheMultiverseTest.castFromHandForFreeThenNormalFromHand" {
-  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
   # from cards/single/bro/OneWithTheMultiverseTest.java
   hand A: "One with the Multiverse"
   battlefield A: 11 "Volcanic Island"
@@ -131,10 +122,9 @@ scenario "OneWithTheMultiverseTest.castFromHandForFreeThenNormalFromHand" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check can_cast "Gray Ogre"
   turn 1 precombat_main A: check can_cast "Goblin Piker"
-  turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
+  turn 1 precombat_main A: cast "Goblin Piker" free targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  answer A: "Without paying manacost"
   turn 1 precombat_main A: check can_cast "Gray Ogre"
   turn 1 precombat_main A: check can_cast "Goblin Piker"
   turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
@@ -151,7 +141,6 @@ scenario "OneWithTheMultiverseTest.castFromHandForFreeThenNormalFromHand" {
 }
 
 scenario "OneWithTheMultiverseTest.castFromHandForFreeThenNormalFromTop" {
-  skip "unadjudicated: tapped permanents named 'Volcanic Island' is 10, expected 11"
   # from cards/single/bro/OneWithTheMultiverseTest.java
   hand A: "One with the Multiverse"
   battlefield A: 11 "Volcanic Island"
@@ -163,10 +152,9 @@ scenario "OneWithTheMultiverseTest.castFromHandForFreeThenNormalFromTop" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check can_cast "Gray Ogre"
   turn 1 precombat_main A: check can_cast "Goblin Piker"
-  turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
+  turn 1 precombat_main A: cast "Goblin Piker" free targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  answer A: "Without paying manacost"
   turn 1 precombat_main A: check can_cast "Gray Ogre"
   turn 1 precombat_main A: check can_cast "Goblin Piker"
   turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
@@ -183,7 +171,6 @@ scenario "OneWithTheMultiverseTest.castFromHandForFreeThenNormalFromTop" {
 }
 
 scenario "OneWithTheMultiverseTest.castNormalFromTopThenFreeFromHand" {
-  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
   # from cards/single/bro/OneWithTheMultiverseTest.java
   hand A: "One with the Multiverse"
   battlefield A: 11 "Volcanic Island"
@@ -201,10 +188,9 @@ scenario "OneWithTheMultiverseTest.castNormalFromTopThenFreeFromHand" {
   answer A: "One with the Multiverse"
   turn 1 precombat_main A: check can_cast "Gray Ogre"
   turn 1 precombat_main A: check can_cast "Goblin Piker"
-  turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
+  turn 1 precombat_main A: cast "Goblin Piker" free targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  answer A: "Without paying manacost"
   turn 1 precombat_main A: check cannot_cast "Gray Ogre"
   turn 1 precombat_main A: check cannot_cast "Goblin Piker"
   run_through turn 1 precombat_main
@@ -216,7 +202,6 @@ scenario "OneWithTheMultiverseTest.castNormalFromTopThenFreeFromHand" {
 }
 
 scenario "OneWithTheMultiverseTest.castNormalFromTopThenFreeFromTop" {
-  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
   # from cards/single/bro/OneWithTheMultiverseTest.java
   hand A: "One with the Multiverse"
   battlefield A: 11 "Volcanic Island"
@@ -234,10 +219,9 @@ scenario "OneWithTheMultiverseTest.castNormalFromTopThenFreeFromTop" {
   answer A: "One with the Multiverse"
   turn 1 precombat_main A: check can_cast "Gray Ogre"
   turn 1 precombat_main A: check can_cast "Goblin Piker"
-  turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
+  turn 1 precombat_main A: cast "Gray Ogre" free targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  answer A: "Without paying manacost"
   turn 1 precombat_main A: check cannot_cast "Gray Ogre"
   turn 1 precombat_main A: check cannot_cast "Goblin Piker"
   run_through turn 1 precombat_main
@@ -249,7 +233,6 @@ scenario "OneWithTheMultiverseTest.castNormalFromTopThenFreeFromTop" {
 }
 
 scenario "OneWithTheMultiverseTest.castNormalFromHandThenFreeFromHand" {
-  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
   # from cards/single/bro/OneWithTheMultiverseTest.java
   hand A: "One with the Multiverse"
   battlefield A: 11 "Volcanic Island"
@@ -267,10 +250,9 @@ scenario "OneWithTheMultiverseTest.castNormalFromHandThenFreeFromHand" {
   answer A: "Goblin Piker"
   turn 1 precombat_main A: check can_cast "Gray Ogre"
   turn 1 precombat_main A: check can_cast "Goblin Piker"
-  turn 1 precombat_main A: cast "Goblin Piker" any_cost targeting auto
+  turn 1 precombat_main A: cast "Goblin Piker" free targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  answer A: "Without paying manacost"
   turn 1 precombat_main A: check cannot_cast "Gray Ogre"
   turn 1 precombat_main A: check cannot_cast "Goblin Piker"
   run_through turn 1 precombat_main
@@ -282,7 +264,6 @@ scenario "OneWithTheMultiverseTest.castNormalFromHandThenFreeFromHand" {
 }
 
 scenario "OneWithTheMultiverseTest.castNormalFromHandThenFreeFromTop" {
-  skip "unadjudicated: queued answer Text('Without paying manacost') was never used"
   # from cards/single/bro/OneWithTheMultiverseTest.java
   hand A: "One with the Multiverse"
   battlefield A: 11 "Volcanic Island"
@@ -300,10 +281,9 @@ scenario "OneWithTheMultiverseTest.castNormalFromHandThenFreeFromTop" {
   answer A: "Goblin Piker"
   turn 1 precombat_main A: check can_cast "Gray Ogre"
   turn 1 precombat_main A: check can_cast "Goblin Piker"
-  turn 1 precombat_main A: cast "Gray Ogre" any_cost targeting auto
+  turn 1 precombat_main A: cast "Gray Ogre" free targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  answer A: "Without paying manacost"
   turn 1 precombat_main A: check cannot_cast "Gray Ogre"
   turn 1 precombat_main A: check cannot_cast "Goblin Piker"
   run_through turn 1 precombat_main

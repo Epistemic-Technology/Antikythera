@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "GravenLoreTest.test_scry2" {
-  skip "unadjudicated: copies of 'Mountain' in A's Hand is 2, expected 3"
   # from cards/single/khm/GravenLoreTest.java
   hand A: "Graven Lore"
   battlefield A: 3 "Island"
