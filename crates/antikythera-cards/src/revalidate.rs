@@ -106,44 +106,46 @@ pub fn scenario_files(dir: &Path, names: &BTreeSet<String>) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Run every scenario of `files`.
-pub fn run_scenarios(pool: &Arc<antikythera_core::card::CardPool>, files: &[PathBuf]) -> Scenarios {
+/// Run every scenario of `files`, at most `jobs` files at a time.
+pub fn run_scenarios(
+    pool: &Arc<antikythera_core::card::CardPool>,
+    files: &[PathBuf],
+    jobs: usize,
+) -> Scenarios {
+    use antikythera_scenario::FileError;
     let mut out = Scenarios {
         files: files.len(),
         ..Scenarios::default()
     };
-    for path in files {
+    antikythera_scenario::run_files(pool, files, jobs, |path, result| {
         let file = path.display().to_string();
-        let parsed = std::fs::read_to_string(path)
-            .map_err(|e| e.to_string())
-            .and_then(|text| antikythera_scenario::parse(&text).map_err(|e| e.to_string()));
-        let scenarios = match parsed {
-            Ok(s) => s,
+        let reports = match result {
+            Ok(r) => r,
             Err(e) => {
-                out.failed.push((file, String::new(), e));
-                continue;
+                let message = match e {
+                    FileError::Io { source, .. } => source.to_string(),
+                    FileError::Parse { source, .. } => {
+                        format!("line {}: {}", source.line, source.message)
+                    }
+                    FileError::Panic { message, .. } => format!("engine panic: {message}"),
+                };
+                out.failed.push((file, String::new(), message));
+                return;
             }
         };
-        for sc in &scenarios {
-            let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                antikythera_scenario::run(pool, sc)
-            }));
-            match run {
-                Ok(r) if r.skipped.is_some() => out.skipped += 1,
-                Ok(r) => match r.failure {
-                    None => out.passed += 1,
-                    Some(f) => out.failed.push((
-                        file.clone(),
-                        r.name,
-                        format!("line {}: {}", f.line, f.message),
-                    )),
-                },
-                Err(_) => {
-                    out.failed
-                        .push((file.clone(), sc.name.clone(), "engine panic".to_string()));
-                }
+        for r in reports {
+            if r.skipped.is_some() {
+                out.skipped += 1;
+            } else if let Some(f) = r.failure {
+                out.failed.push((
+                    file.clone(),
+                    r.name,
+                    format!("line {}: {}", f.line, f.message),
+                ));
+            } else {
+                out.passed += 1;
             }
         }
-    }
+    });
     out
 }

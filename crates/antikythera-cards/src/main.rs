@@ -110,10 +110,19 @@ enum Command {
         /// matches, however the card was authored.
         #[arg(long)]
         statement: Vec<String>,
+        /// A mechanic, as `aky-cards mechanics` takes them (`Effect::Dig`,
+        /// `Dig`, `first strike`): chooses every card whose definition
+        /// uses it, however the card was authored.
+        #[arg(long)]
+        mechanic: Vec<String>,
         /// Run the scenario files under this directory that name a chosen
         /// card.
         #[arg(long)]
         scenarios: Option<PathBuf>,
+        /// Scenario files to run at once (default: `AKY_JOBS`, else one
+        /// per core up to 8).
+        #[arg(long)]
+        jobs: Option<usize>,
         /// Only list the chosen cards.
         #[arg(long)]
         list: bool,
@@ -811,7 +820,9 @@ struct RevalidateArgs {
     template: Vec<String>,
     derived_from: Vec<String>,
     statement: Vec<String>,
+    mechanic: Vec<String>,
     scenarios: Option<PathBuf>,
+    jobs: Option<usize>,
     list: bool,
     diff: bool,
     json: bool,
@@ -849,6 +860,21 @@ fn revalidate_command(data: &DataDir, args: &RevalidateArgs) -> Result<ExitCode>
     let defined = files.files_by_name();
     chosen.retain(|n| defined.contains_key(n.as_str()));
     chosen.extend(revalidate::with_statement(&files, &patterns));
+    if !args.mechanic.is_empty() {
+        let dir = args
+            .scenarios
+            .clone()
+            .unwrap_or_else(antikythera_scenario::corpus_dir);
+        let mechanics = mechanics_index(data, &dir)?;
+        let found = mechanics.using(&mechanic_ids(&mechanics, &args.mechanic)?);
+        chosen.extend(
+            found
+                .cards
+                .iter()
+                .filter(|c| c.kind == "card")
+                .map(|c| c.name.to_string()),
+        );
+    }
     chosen.extend(args.names.iter().cloned());
     drop(defined);
     if args.list {
@@ -859,7 +885,7 @@ fn revalidate_command(data: &DataDir, args: &RevalidateArgs) -> Result<ExitCode>
     }
     anyhow::ensure!(
         !chosen.is_empty(),
-        "no card chosen: give --template, --derived-from, --statement or names"
+        "no card chosen: give --template, --derived-from, --statement, --mechanic or names"
     );
     let mut checker = session::Session::new(data);
     let (report, results) = checker.check(&session::Request {
@@ -876,7 +902,8 @@ fn revalidate_command(data: &DataDir, args: &RevalidateArgs) -> Result<ExitCode>
     let again = revalidate::reauthor(data, &corpus, &files, &authored)?;
     let ran = args.scenarios.as_ref().map(|dir| {
         let pool = std::sync::Arc::new(antikythera_dsl::builtin_pool());
-        revalidate::run_scenarios(&pool, &revalidate::scenario_files(dir, &chosen))
+        let jobs = args.jobs.unwrap_or_else(antikythera_scenario::default_jobs);
+        revalidate::run_scenarios(&pool, &revalidate::scenario_files(dir, &chosen), jobs)
     });
     let ok = report.ok() && ran.as_ref().is_none_or(|s| s.failed.is_empty());
     if args.json {
@@ -1633,7 +1660,9 @@ fn run() -> Result<ExitCode> {
             template,
             derived_from,
             statement,
+            mechanic,
             scenarios,
+            jobs,
             list,
             diff,
             json,
@@ -1645,7 +1674,9 @@ fn run() -> Result<ExitCode> {
                 template,
                 derived_from,
                 statement,
+                mechanic,
                 scenarios,
+                jobs,
                 list,
                 diff,
                 json,

@@ -244,9 +244,9 @@ per wave) and writes one card list per agent and the card batches.
 
 ## Caches for the authoring tools
 
-`aky-cards` keeps two indexes in `<data-dir>/cache` (git-ignored;
-`AKY_CARDS_CACHE_DIR` moves it), each named by the hash of what it was
-built from, so one built from other inputs is never read:
+`aky-cards` keeps three indexes in `<data-dir>/cache` (git-ignored;
+`--cache-dir` or `AKY_CARDS_CACHE_DIR` moves it), each named by the hash
+of what it was built from, so one built from other inputs is never read:
 
 - the Oracle index: the snapshot's records by `oracle_id` and by name,
   and the rulings, named by the SHA-256 of the bulk file. The gate and
@@ -258,6 +258,10 @@ built from, so one built from other inputs is never read:
   binary and of the token and emblem files, and holds each card file's
   words under the hash of its text, so a new card costs one file. A
   prompt pack takes 0.6 s where it took 10.
+- the mechanics index behind `aky-cards mechanics` and
+  `revalidate --mechanic`: the cards using each variant of the syntax
+  tree and the scenarios naming them, named by the hash of the card
+  files, the scenario files and the binary.
 
 `--no-cache` (any command), or `AKY_CARDS_NO_CACHE=1`, reads everything
 as before; the outputs are the same either way.
@@ -335,7 +339,9 @@ template when it changes or is found wrong.
 
 - Choose the cards with `--template <id or part of the pattern>`,
   `--derived-from "Card"`, `--statement <regex>` (every card a line of
-  whose file matches, however it was authored) or by name; `--list` only
+  whose file matches, however it was authored), `--mechanic <mechanic>`
+  (every card whose definition uses it, as `aky-cards mechanics` finds
+  them: `Effect::Dig`, `Dig`, `first strike`) or by name; `--list` only
   lists them.
 - It gates them as `check` does, then writes each template-authored one
   again with the author as it is now, against the corpus without the
@@ -343,7 +349,8 @@ template when it changes or is found wrong.
   `UNAUTHORED` when it writes none (the rule no longer covers the card,
   or a line of it is known only from the chosen cards).
 - `--scenarios scenarios` also runs the scenario files naming a chosen
-  card.
+  card, eight files at a time (`--jobs N` or `AKY_JOBS`, as
+  `aky scenario`).
 - It fails on a gate or scenario failure; a changed file is reported,
   not failed. `--diff` shows the texts, `--json` prints it all.
 

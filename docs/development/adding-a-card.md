@@ -41,13 +41,19 @@ This prints the exact header lines, the Oracle text, the rulings, and similar ca
 
 If the card makes a token that isn't in `cards/tokens/`, add the token there too.
 
-**4. Run the gate** until it matches:
+**4. Check it** until it matches:
+
+```
+target/iter/aky-cards check --diff "Card Name"
+```
+
+It shows your card's text beside the real one. `check` makes the gate's comparison but reads only the cards you name (and the tokens), so it answers in a fraction of a second. It also takes the path of a draft file anywhere (`check --diff drafts/card-name.card`). Don't use `oracle_mismatch` to get past a difference you can't fix: a card that doesn't match isn't finished.
+
+When it matches, run the gate itself once. It compiles every card, so it also catches a card your change broke:
 
 ```
 target/iter/aky-cards gate --diff "Card Name"
 ```
-
-It shows your card's text beside the real one. Don't use `oracle_mismatch` to get past a difference you can't fix: a card that doesn't match isn't finished.
 
 **5. Write scenarios** in `scenarios/agents/<name>.scn`, using the [scenario language](../../crates/antikythera-scenario/SYNTAX.md). One to three is usual: the main ability, any condition or restriction (with an `illegal` line), and a ruling that could go wrong.
 
@@ -71,6 +77,19 @@ cargo test -p antikythera-dsl -p antikythera-cards
 | It says it, but the wording comes out different | The same, marked *(wording)*, or fix [`render.rs`](../../crates/antikythera-dsl/src/render.rs) |
 | The gate matches, but the form means something else | Write it another way. Add the form to section 6 of [`KNOWN-ISSUES.md`](../../KNOWN-ISSUES.md#6-card-language-traps), and the card to the backlog if no other form works |
 | The gate matches but the engine is wrong | Add the fault to [`KNOWN-ISSUES.md`](../../KNOWN-ISSUES.md) and give the scenario a [`skip`](testing.md#skipped-scenarios) line naming it |
+
+## Tools for programs and agents
+
+These are described in full in [`scripts/coverage/README.md`](../../scripts/coverage/README.md#results-for-a-program---json).
+
+| Command | Use |
+|---|---|
+| `aky-cards gate --json`, `check --json` | The result as one JSON object, each failure with a fixed kind (`mismatch`, `parse_error`, `compile_error`, ...), its file and the first line that differs |
+| `aky-cards check --serve` | Stays running and answers one JSON request a line, for checking many drafts in a row |
+| `aky-cards provenance "Card Name"` | Which template rules and corpus cards a template-authored card was written from (`data/provenance/`). After adding or changing many cards, `provenance --backfill` rebuilds the index |
+| `aky-cards revalidate --template ID --scenarios scenarios` | After changing a template or a mechanic: gates the related cards, writes the template-authored ones again and runs the scenarios that name them. Also chooses cards by `--mechanic Effect::Dig`, `--statement REGEX` or `--derived-from "Card"` |
+
+The tools keep their indexes in `data/cache`. `--no-cache` goes without them; the results are the same.
 
 ## Many cards at once
 
