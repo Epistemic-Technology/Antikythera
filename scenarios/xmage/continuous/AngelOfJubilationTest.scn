@@ -80,7 +80,7 @@ scenario "AngelOfJubilationTest.testOpponentCanSacrificeAllLands" {
   battlefield B: 4 "Swamp"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main B: activate "Tomb of Urami" ability 2 targeting auto
+  turn 1 precombat_main B: activate "Tomb of Urami" targeting auto
   run_through turn 1 end
   assert battlefield B lacks "Swamp"
 }

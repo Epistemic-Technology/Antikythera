@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/eld/SyrGwynHeroOfAshvaleTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SyrGwynHeroOfAshvaleTest.equipKnightTest" {
+  # from cards/single/eld/SyrGwynHeroOfAshvaleTest.java
+  battlefield A: "Behemoth Sledge"
+  battlefield A: "Syr Gwyn, Hero of Ashvale"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Behemoth Sledge" targeting any "Syr Gwyn, Hero of Ashvale"
+  run_through turn 1 begin_combat
+  assert pt any A "Syr Gwyn, Hero of Ashvale" 7 7
+}
+
+scenario "SyrGwynHeroOfAshvaleTest.equipKnightTestInstantSpeed" {
+  # from cards/single/eld/SyrGwynHeroOfAshvaleTest.java
+  battlefield A: "Behemoth Sledge"
+  battlefield A: 2 "Leonin Shikari"
+  battlefield A: "Syr Gwyn, Hero of Ashvale"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 declare_attackers A: activate "Behemoth Sledge" targeting any "Syr Gwyn, Hero of Ashvale"
+  run_through turn 1 end_combat
+  assert pt any A "Syr Gwyn, Hero of Ashvale" 7 7
+}

@@ -55,7 +55,7 @@ scenario "ModularTest.testInkmothNexus" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Arcbound Ravager" any_cost targeting auto
-  turn 1 precombat_main A: activate "Inkmoth Nexus" ability 2 targeting auto
+  turn 1 precombat_main A: activate "Inkmoth Nexus" targeting auto
   turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Arcbound Ravager"
   run_through turn 1 end
   assert graveyard A contains 1 "Arcbound Ravager"

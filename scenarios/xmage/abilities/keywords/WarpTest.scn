@@ -113,7 +113,6 @@ scenario "WarpTest.testFullBoreWithWarp" {
 }
 
 scenario "WarpTest.testWarpExileWhilePhasedOut" {
-  skip "unadjudicated: activating 'Talon Gates of Madara' is not legal for A at turn 1 postcombat_main; legal options: [activate 'Talon Gates of Madara'; play 'Talon Gates of Madara'; pass]"
   # from cards/abilities/keywords/WarpTest.java
   battlefield A: 7 "Mountain"
   hand A: "Bygone Colossus"
@@ -121,7 +120,7 @@ scenario "WarpTest.testWarpExileWhilePhasedOut" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Bygone Colossus" warped targeting auto
-  turn 1 postcombat_main A: activate "Talon Gates of Madara" ability 3 targeting auto
+  turn 1 postcombat_main A: activate "Talon Gates of Madara" targeting auto
   target A: "Bygone Colossus"
   turn 1 end A: wait
   run_through turn 1 end

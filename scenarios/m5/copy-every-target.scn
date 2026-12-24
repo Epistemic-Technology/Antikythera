@@ -1,0 +1,32 @@
+# "Copy that spell for each other creature that spell could target": the
+# spell targets only this creature, with every target it has, and each copy
+# only its one creature the same way (Zada, Hedron Grinder's rulings).
+
+scenario "Beamsplitter Mage: the copy has all its targets on the other creature" {
+  battlefield A: 2 "Savannah", "Silvercoat Lion", "Beamsplitter Mage"
+  hand A: "Seeds of Strength"
+  turn 1 A: cast "Seeds of Strength" targeting "Beamsplitter Mage", "Beamsplitter Mage", "Beamsplitter Mage"
+  run_to turn 1 postcombat_main
+  assert pt "Beamsplitter Mage" 5 5
+  assert pt "Silvercoat Lion" 5 5
+}
+
+scenario "Ink-Treader Nephilim: a creature illegal for one of the targets gets no copy" {
+  battlefield A: "Ink-Treader Nephilim", "Silvercoat Lion", 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Soul's Fire"
+  turn 1 A: cast "Soul's Fire" targeting "Ink-Treader Nephilim", "Ink-Treader Nephilim"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Silvercoat Lion"
+  assert graveyard A contains "Ink-Treader Nephilim"
+  assert battlefield B contains 1 "Grizzly Bears"
+}
+
+scenario "Ink-Treader Nephilim: a declined target counts too (CR 707.10d)" {
+  battlefield A: "Ink-Treader Nephilim", "Silvercoat Lion", "Ornithopter", 2 "Mountain"
+  hand A: "Explosive Entry"
+  turn 1 A: cast "Explosive Entry" targeting none, "Ink-Treader Nephilim"
+  run_to turn 1 postcombat_main
+  assert counters "Ink-Treader Nephilim" +1/+1 1
+  assert counters "Silvercoat Lion" +1/+1 0
+}

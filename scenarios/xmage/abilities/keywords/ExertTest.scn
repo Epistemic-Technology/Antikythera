@@ -160,7 +160,6 @@ scenario "ExertTest.stolenExertCreatureShouldUntapDuringOwnersUntapStep" {
 }
 
 scenario "ExertTest.combatCelebrantExertedCannotExertAgainDuringNextCombatPhase" {
-  skip "unadjudicated: A controls no (further) 'Memnite' (battlefield: 'Combat Celebrant', 'Memnite')"
   # from cards/abilities/keywords/ExertTest.java
   lenient combat
   battlefield A: "Combat Celebrant"
@@ -182,7 +181,6 @@ scenario "ExertTest.combatCelebrantExertedCannotExertAgainDuringNextCombatPhase"
 }
 
 scenario "ExertTest.combatCelebrantExertedCannotExertDuringNextCombatPhase_InteractionWithAlwaysWatching" {
-  skip "unadjudicated: A controls no (further) 'Combat Celebrant' (battlefield: 'Always Watching', 'Combat Celebrant', 'Memnite')"
   # from cards/abilities/keywords/ExertTest.java
   lenient combat
   battlefield A: "Always Watching"
@@ -206,7 +204,6 @@ scenario "ExertTest.combatCelebrantExertedCannotExertDuringNextCombatPhase_Inter
 }
 
 scenario "ExertTest.combatCelebrantExertedCannotExertAgainDuringNextCombatPhase_InteractionWithArlinnKord" {
-  skip "unadjudicated: A controls no (further) 'Combat Celebrant' (battlefield: 'Arlinn Kord', 'Combat Celebrant')"
   # from cards/abilities/keywords/ExertTest.java
   lenient combat
   battlefield A: "Arlinn Kord"

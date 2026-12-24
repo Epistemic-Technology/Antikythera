@@ -49,8 +49,8 @@ scenario "CyclingTest.cycleFromGraveyard" {
 }
 
 scenario "CyclingTest.cycleFromHomingSliver" {
-  skip "unadjudicated: activating 'Homing Sliver' is not legal for A at turn 1 precombat_main; legal options: [activate 'Winged Sliver'; pass]"
   # from cards/abilities/keywords/CyclingTest.java
+  lenient targets
   battlefield A: 3 "Swamp"
   battlefield A: "Homing Sliver"
   hand A: "Winged Sliver"

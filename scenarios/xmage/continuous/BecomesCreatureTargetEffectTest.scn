@@ -94,8 +94,8 @@ scenario "BecomesCreatureTargetEffectTest.test_BecomeArtifactCreature_LifecraftA
 }
 
 scenario "BecomesCreatureTargetEffectTest.test_BecomeInAddition_DoesMachines" {
-  skip "unadjudicated: activating 'Does Machines' is not legal for A at turn 1 precombat_main; legal options: [activate 'Does Machines'; activate 'Mind Stone'; pass]"
   # from cards/continuous/BecomesCreatureTargetEffectTest.java
+  lenient targets
   battlefield A: "Does Machines"
   battlefield A: 7 "Island"
   battlefield A: "Mind Stone"
@@ -105,7 +105,7 @@ scenario "BecomesCreatureTargetEffectTest.test_BecomeInAddition_DoesMachines" {
   target A: none
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  turn 1 precombat_main A: activate "Does Machines" ability 2 targeting auto
+  turn 1 precombat_main A: activate "Does Machines" targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   target A: "Mind Stone"

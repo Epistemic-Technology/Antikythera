@@ -19841,11 +19841,24 @@ impl GameState {
         let Some(i) = o.targets.iter().position(|t| !t.is_none()) else {
             return;
         };
-        let Some(spec) = crate::card::spec_for(&specs, i) else {
-            return;
-        };
         let current = o.targets[i];
-        let legal = self.legal_targets(ctx.controller, spec, Some(spell));
+        // CR 707.10d: each of a copy's targets is the one creature, which
+        // must be legal for each instance of the word "target", one that
+        // was declined ("up to one") too; seen from the original spell's
+        // controller (Ink-Treader Nephilim's ruling).
+        let caster = o.controller;
+        let mut legal: Option<Vec<Target>> = None;
+        for n in 0..o.targets.len() {
+            let Some(spec) = crate::card::spec_for(&specs, n) else {
+                return;
+            };
+            let here = self.legal_targets(caster, spec, Some(spell));
+            match &mut legal {
+                Some(l) => l.retain(|t| here.contains(t)),
+                None => legal = Some(here.into_iter().collect()),
+            }
+        }
+        let legal = legal.unwrap_or_default();
         let mut each: SmallVec<[ObjId; 4]> = self
             .recipients(ctx, among)
             .into_iter()
@@ -19885,7 +19898,7 @@ impl GameState {
             let id = each.remove(k);
             // "This spell can't be copied." (CR 101.2).
             if self
-                .copy_spell_object_with(spell, ctx.controller, false, None, Some((i, id)))
+                .copy_spell_object_with(spell, ctx.controller, false, None, Some(id))
                 .is_none()
             {
                 ctx.did = false;
@@ -20234,7 +20247,7 @@ impl GameState {
         controller: PlayerId,
         new_targets: bool,
         except: Option<crate::card::CardRef>,
-        retarget: Option<(usize, ObjId)>,
+        retarget: Option<ObjId>,
     ) -> Option<ObjId> {
         let orig = match self.objects.get(of) {
             // CR 707.10: an activated or triggered ability on the stack is
@@ -20295,10 +20308,12 @@ impl GameState {
                 AltCast::None
             };
             o.targets.clone_from(&orig.targets);
-            if let Some((n, id)) = retarget
-                && let Some(t) = o.targets.get_mut(n)
-            {
-                *t = Target::Object(id);
+            if let Some(id) = retarget {
+                for t in &mut o.targets {
+                    if !t.is_none() {
+                        *t = Target::Object(id);
+                    }
+                }
             }
         }
         if let Some(x) = self.x_chosen(of) {

@@ -168,7 +168,7 @@ pass	cards/abilities/activated/NemesisOfMortalsTests.java	NemesisOfMortalsTests.
 pass	cards/abilities/activated/PutOntoBattlefieldTest.java	PutOntoBattlefieldTest.testOozeFlux	without prompts the engine doesn't show
 untranslated	cards/abilities/activated/PutToGraveyardTest.java	PutToGraveyardTest.testExileToGraveyard	unknown name: 
 pass	cards/abilities/activated/PutToGraveyardTest.java	PutToGraveyardTest.testExileToGraveyard2	
-fail	cards/abilities/activated/ReconfigureTest.java	ReconfigureTest.testAttach	activating "Bronzeplate Boar" is not legal for A at turn 1 precombat_main; legal options: [activate "Bronzeplate Boar"; pass]
+pass	cards/abilities/activated/ReconfigureTest.java	ReconfigureTest.testAttach	
 untranslated	cards/abilities/activated/ReconfigureTest.java	ReconfigureTest.testAttachDetach	activateAbility source: 0 match(es) for "{5}:"
 pass	cards/abilities/activated/ReconfigureTest.java	ReconfigureTest.testSigardasAid	
 pass	cards/abilities/activated/ReconfigureTest.java	ReconfigureTest.testPuresteelPaladin	
@@ -524,7 +524,7 @@ pass	cards/abilities/keywords/CraftTest.java	CraftTest.testMarketGnomeExiledExil
 pass	cards/abilities/keywords/CraftTest.java	CraftTest.testMarketGnomeBattlefieldExileOther	
 ignored	cards/abilities/keywords/CraftTest.java	CraftTest.test_JadeSeedstonesAndMultiTargets	ignored in XMage
 uncovered	cards/abilities/keywords/CraftTest.java	CraftTest.test_OreRichStalactite	uncovered card: Ore-Rich Stalactite; activateAbility source: 0 match(es) for "Craft"; uncovered card: Cosmium Catalyst
-fail	cards/abilities/keywords/CrewTest.java	CrewTest.crewBasicTest	activating "Cultivator's Caravan" is not legal for A at turn 1 precombat_main; legal options: [activate "Cultivator's Caravan"; pass]
+pass	cards/abilities/keywords/CrewTest.java	CrewTest.crewBasicTest	
 pass	cards/abilities/keywords/CrewTest.java	CrewTest.crewTriggerPilotTest	
 pass	cards/abilities/keywords/CrewTest.java	CrewTest.testThatBouncingACrewedVehicleWillUncrewIt	
 pass	cards/abilities/keywords/CrewTest.java	CrewTest.testGiantOx	
@@ -536,7 +536,7 @@ uncovered	cards/abilities/keywords/CumulativeUpkeepTest.java	CumulativeUpkeepTes
 pass	cards/abilities/keywords/CyclingTest.java	CyclingTest.cycleAndTriggerTest	
 pass	cards/abilities/keywords/CyclingTest.java	CyclingTest.cycleSharkTyphoon	
 pass	cards/abilities/keywords/CyclingTest.java	CyclingTest.cycleFromGraveyard	
-fail	cards/abilities/keywords/CyclingTest.java	CyclingTest.cycleFromHomingSliver	activating "Homing Sliver" is not legal for A at turn 1 precombat_main; legal options: [activate "Winged Sliver"; pass]
+pass	cards/abilities/keywords/CyclingTest.java	CyclingTest.cycleFromHomingSliver	
 uncovered	cards/abilities/keywords/CyclingTest.java	CyclingTest.cycleWithNewPerspectives	uncovered card: Akroma's Vengeance; activateAbility source: 0 match(es) for "Cycling"
 pass	cards/abilities/keywords/CyclingTest.java	CyclingTest.cycleShadowOfTheGrave	
 pass	cards/abilities/keywords/DashTest.java	DashTest.testDash	
@@ -688,9 +688,9 @@ pass	cards/abilities/keywords/ExertTest.java	ExertTest.exertOtherCreatureTruehea
 pass	cards/abilities/keywords/ExertTest.java	ExertTest.exertUsedDoesNotUntapNextUntapStep	
 pass	cards/abilities/keywords/ExertTest.java	ExertTest.exertNotUsedRegularAttack	
 pass	cards/abilities/keywords/ExertTest.java	ExertTest.stolenExertCreatureShouldUntapDuringOwnersUntapStep	
-fail	cards/abilities/keywords/ExertTest.java	ExertTest.combatCelebrantExertedCannotExertAgainDuringNextCombatPhase	A controls no (further) "Memnite" (battlefield: "Combat Celebrant", "Memnite")
-fail	cards/abilities/keywords/ExertTest.java	ExertTest.combatCelebrantExertedCannotExertDuringNextCombatPhase_InteractionWithAlwaysWatching	A controls no (further) "Combat Celebrant" (battlefield: "Always Watching", "Combat Celebrant", "Memnite")
-fail	cards/abilities/keywords/ExertTest.java	ExertTest.combatCelebrantExertedCannotExertAgainDuringNextCombatPhase_InteractionWithArlinnKord	A controls no (further) "Combat Celebrant" (battlefield: "Arlinn Kord", "Combat Celebrant")
+pass	cards/abilities/keywords/ExertTest.java	ExertTest.combatCelebrantExertedCannotExertAgainDuringNextCombatPhase	
+pass	cards/abilities/keywords/ExertTest.java	ExertTest.combatCelebrantExertedCannotExertDuringNextCombatPhase_InteractionWithAlwaysWatching	
+pass	cards/abilities/keywords/ExertTest.java	ExertTest.combatCelebrantExertedCannotExertAgainDuringNextCombatPhase_InteractionWithArlinnKord	
 untranslated	cards/abilities/keywords/ExhaustManaAbilityTest.java	ExhaustManaAbilityTest.test_ManaExhaust_IsManaAbility	unsupported: activateManaAbility; unsupported: checkManaPool
 uncovered	cards/abilities/keywords/ExhaustManaAbilityTest.java	ExhaustManaAbilityTest.test_ManaExhaust_ActivateOnlyOnce	uncovered card: Erhnam Djinn; unsupported: activateManaAbility
 untranslated	cards/abilities/keywords/ExhaustManaAbilityTest.java	ExhaustManaAbilityTest.test_ManaExhaust_TriggersExhaustAbilityActivated	unsupported: activateManaAbility
@@ -1090,7 +1090,7 @@ internals	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOver
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderRegeneratedCard	expression: true ? CUDGEL_TROLL : DREAMTAIL_HERON; expression: creature
 untranslated	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverRegeneratedCard	expression: false ? CUDGEL_TROLL : DREAMTAIL_HERON; expression: creature
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderPersistCard	
-fail	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverPersistCard	activating "Aerie Ouphes" is not legal for A at turn 1 postcombat_main; legal options: [activate "Brokkos, Apex of Forever"; pass]
+pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverPersistCard	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardUnderUndyingCard	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.testMutateCardOverUndyingCard	
 pass	cards/abilities/keywords/MutateTest.java	MutateTest.setupTestMutateDiesReturnToHandUnder	
@@ -1439,7 +1439,7 @@ pass	cards/abilities/keywords/WarpTest.java	WarpTest.testNoVoid
 pass	cards/abilities/keywords/WarpTest.java	WarpTest.testTimelineCuller	
 pass	cards/abilities/keywords/WarpTest.java	WarpTest.testFullBoreWithoutWarp	
 pass	cards/abilities/keywords/WarpTest.java	WarpTest.testFullBoreWithWarp	
-fail	cards/abilities/keywords/WarpTest.java	WarpTest.testWarpExileWhilePhasedOut	activating "Talon Gates of Madara" is not legal for A at turn 1 postcombat_main; legal options: [activate "Talon Gates of Madara"; play "Talon Gates of Madara"; pass]
+pass	cards/abilities/keywords/WarpTest.java	WarpTest.testWarpExileWhilePhasedOut	
 internals	cards/abilities/lose/LoseAbilityByEquipmentTest.java	LoseAbilityByEquipmentTest.testGainVsLoseByEquipmentAbility	internals: raw Java
 internals	cards/abilities/lose/LoseAbilityTest.java	LoseAbilityTest.testLoseFlyingByEnchantCreature	internals: raw Java
 internals	cards/abilities/lose/LoseAbilityTest.java	LoseAbilityTest.testLoseVsGainAbility	internals: raw Java
@@ -1682,7 +1682,7 @@ pass	cards/abilities/other/PaupersCageTest.java	PaupersCageTest.test_OpponentHav
 pass	cards/abilities/other/PaupersCageTest.java	PaupersCageTest.test_OpponentHaveFewCardsMultipleTurns	
 pass	cards/abilities/other/RielleTheEverwiseTest.java	RielleTheEverwiseTest.testRielleTheEverwiseAbilityDiscarding	
 pass	cards/abilities/other/RielleTheEverwiseTest.java	RielleTheEverwiseTest.testRielleTheEverwiseAbilityCycling	
-fail	cards/abilities/other/RielleTheEverwiseTest.java	RielleTheEverwiseTest.testRielleTheEverwiseAbilityTransmute	activating "Tolaria West" is not legal for A at turn 1 precombat_main; legal options: [activate "Tolaria West"; play "Tolaria West"; pass]
+pass	cards/abilities/other/RielleTheEverwiseTest.java	RielleTheEverwiseTest.testRielleTheEverwiseAbilityTransmute	
 pass	cards/abilities/other/SakashimaTheImpostorTest.java	SakashimaTheImpostorTest.copySpellStutterTest	
 pass	cards/abilities/other/SakashimaTheImpostorTest.java	SakashimaTheImpostorTest.copyDiesTriggeredTest	
 pass	cards/abilities/other/SoulConduitTest.java	SoulConduitTest.basicTwoPlayerGame_SoulConduitEffect	
@@ -1895,7 +1895,7 @@ untranslated	cards/continuous/BecomesCreatureTargetEffectTest.java	BecomesCreatu
 untranslated	cards/continuous/BecomesCreatureTargetEffectTest.java	BecomesCreatureTargetEffectTest.test_Become_SerpentineAmbush_2	unsupported: assertColor
 internals	cards/continuous/BecomesCreatureTargetEffectTest.java	BecomesCreatureTargetEffectTest.test_BecomeAndStillLand_AwakeningOfVituGhazi	unknown name: Vitu-Ghazi; internals: raw Java
 untranslated	cards/continuous/BecomesCreatureTargetEffectTest.java	BecomesCreatureTargetEffectTest.test_BecomeAndStillLand_JolraelVoiceOfZhalfir	unsupported: assertColor
-fail	cards/continuous/BecomesCreatureTargetEffectTest.java	BecomesCreatureTargetEffectTest.test_BecomeInAddition_DoesMachines	activating "Does Machines" is not legal for A at turn 1 precombat_main; legal options: [activate "Does Machines"; activate "Mind Stone"; pass]
+pass	cards/continuous/BecomesCreatureTargetEffectTest.java	BecomesCreatureTargetEffectTest.test_BecomeInAddition_DoesMachines	
 pass	cards/continuous/BecomesCreatureTargetEffectTest.java	BecomesCreatureTargetEffectTest.test_BecomeInAddition_PizzaFace	
 uncovered	cards/continuous/BecomesCreatureTargetEffectTest.java	BecomesCreatureTargetEffectTest.test_BecomeInAddition_SageOfTheMaze	uncovered card: Sage of the Maze
 untranslated	cards/continuous/BecomesCreatureTargetEffectTest.java	BecomesCreatureTargetEffectTest.test_BecomeInAddition_PhantasmalForm	unsupported: assertColor
@@ -2285,8 +2285,8 @@ uncovered	cards/copy/CopySpellTest.java	CopySpellTest.test_CopyApocalypseHydra	u
 uncovered	cards/copy/CopySpellTest.java	CopySpellTest.test_LKI	uncovered card: Bonus Round; unsupported: checkStackObject; castSpell form
 internals	cards/copy/CopySpellTest.java	CopySpellTest.testAbilityCantBeCopied	internals: card built in Java; unknown name: stack ability ({T
 uncovered	cards/copy/CopySpellTest.java	CopySpellTest.testCopyOnStack	uncovered card: Transpose
-fail	cards/copy/CopySpellTest.java	CopySpellTest.test_CopyForEachItCouldTarget_MustBeLegalForEachTarget	copies of "Silvercoat Lion" in A's Graveyard is 0, expected 1
-fail	cards/copy/CopySpellTest.java	CopySpellTest.test_CopyForEachItCouldTarget_MustBeLegalForEachTargetWord	+1/+1 counters on "Ink-Treader Nephilim" is 0, expected 1
+pass	cards/copy/CopySpellTest.java	CopySpellTest.test_CopyForEachItCouldTarget_MustBeLegalForEachTarget	
+pass	cards/copy/CopySpellTest.java	CopySpellTest.test_CopyForEachItCouldTarget_MustBeLegalForEachTargetWord	
 ignored	cards/copy/CopySpellTest.java	CopySpellTest.test_CopyForEachItCouldTarget_LegalForOriginalSpellController	ignored in XMage
 pass	cards/copy/CostTagCopyCloneTests.java	CostTagCopyCloneTests.KickerETBCountersClone	
 pass	cards/copy/CostTagCopyCloneTests.java	CostTagCopyCloneTests.XCountersCopyClone	
@@ -2613,7 +2613,7 @@ pass	cards/cost/modification/AbilitiesCostReductionTest.java	AbilitiesCostReduct
 pass	cards/cost/modification/AbilitiesCostReductionTest.java	AbilitiesCostReductionTest.test_EquipCostLessDuringYourTurn_NahiriStormOfStone	
 pass	cards/cost/modification/AbilitiesCostReductionTest.java	AbilitiesCostReductionTest.test_EquipOfOtherEquipmentCostLess_BladeholdWarWhip	
 pass	cards/cost/modification/AbilitiesCostReductionTest.java	AbilitiesCostReductionTest.test_EquipOfItselfNotLess_BladeholdWarWhip	
-fail	cards/cost/modification/AbilitiesCostReductionTest.java	AbilitiesCostReductionTest.test_NinjutsuCostLess_SilverFurMaster	activating "Silver-Fur Master" is not legal for A at turn 1 declare_blockers; legal options: [activate "Moonblade Shinobi" sacrificing "Grizzly Bears"; pass]
+pass	cards/cost/modification/AbilitiesCostReductionTest.java	AbilitiesCostReductionTest.test_NinjutsuCostLess_SilverFurMaster	
 untranslated	cards/cost/modification/AbilitiesCostReductionTest.java	AbilitiesCostReductionTest.test_UnlockCostLess_InquisitiveGlimmer	activateAbility source: 0 match(es) for "{4}{U}: Unlock the right half."
 untranslated	cards/cost/modification/AbilitiesCostReductionTest.java	AbilitiesCostReductionTest.test_MonstrosityCostLess_WeequayBeastmaster	unknown name: Weequay Beastmaster
 untranslated	cards/cost/modification/AbilitiesCostReductionTest.java	AbilitiesCostReductionTest.test_MonstrosityCostLess_NerfHerder	unknown name: Nerf Herder
@@ -4447,8 +4447,8 @@ uncovered	cards/single/eld/OnceUponATimeTest.java	OnceUponATimeTest.test_castReg
 uncovered	cards/single/eld/OnceUponATimeTest.java	OnceUponATimeTest.test_castForFree	uncovered card: Once Upon a Time; setChoice cast cost before its cast
 uncovered	cards/single/eld/RobberOfTheRichTest.java	RobberOfTheRichTest.testRobber	uncovered card: Robber of the Rich
 uncovered	cards/single/eld/RobberOfTheRichTest.java	RobberOfTheRichTest.testRobberWithOtherRogue	uncovered card: Robber of the Rich
-untranslated	cards/single/eld/SyrGwynHeroOfAshvaleTest.java	SyrGwynHeroOfAshvaleTest.equipKnightTest	activateAbility source: 0 match(es) for "Equip Knight"
-untranslated	cards/single/eld/SyrGwynHeroOfAshvaleTest.java	SyrGwynHeroOfAshvaleTest.equipKnightTestInstantSpeed	activateAbility source: 0 match(es) for "Equip Knight"
+pass	cards/single/eld/SyrGwynHeroOfAshvaleTest.java	SyrGwynHeroOfAshvaleTest.equipKnightTest	
+pass	cards/single/eld/SyrGwynHeroOfAshvaleTest.java	SyrGwynHeroOfAshvaleTest.equipKnightTestInstantSpeed	
 pass	cards/single/eld/SyrKonradTheGrimTest.java	SyrKonradTheGrimTest.leavesOwnGraveyardTriggerTest	
 pass	cards/single/eld/SyrKonradTheGrimTest.java	SyrKonradTheGrimTest.reanimateFromOtherGraveyardTest	
 pass	cards/single/eld/TorbranThaneOfRedFellTest.java	TorbranThaneOfRedFellTest.basicTest	
@@ -4552,7 +4552,7 @@ internals	cards/single/fic/UriangerAugureltTest.java	UriangerAugureltTest.uriang
 untranslated	cards/single/fin/AettirAndPriwenTest.java	AettirAndPriwenTest.testAettirAndPriwen	unsupported: checkPowerToughness; activateAbility source: 0 match(es) for "{5}: Equip"
 internals	cards/single/fin/AncientAdamantoiseTest.java	AncientAdamantoiseTest.testDamageStays	internals: raw Java
 uncovered	cards/single/fin/CloudMidgarMercenaryTest.java	CloudMidgarMercenaryTest.test_EquipmentDiesTrigger_TriggersAdditionalTime	uncovered card: Skullclamp; activateAbility source: 0 match(es) for "Equip"
-uncovered	cards/single/fin/CloudMidgarMercenaryTest.java	CloudMidgarMercenaryTest.test_EquipmentDiesTrigger_OtherCreature_TriggersOnce	uncovered card: Skullclamp; activateAbility source: 0 match(es) for "Equip {1}"
+uncovered	cards/single/fin/CloudMidgarMercenaryTest.java	CloudMidgarMercenaryTest.test_EquipmentDiesTrigger_OtherCreature_TriggersOnce	uncovered card: Skullclamp
 pass	cards/single/fin/CloudMidgarMercenaryTest.java	CloudMidgarMercenaryTest.test_EquipmentCombatDamageTrigger_TriggersAdditionalTime	
 untranslated	cards/single/fin/EdgarKingOfFigaroTest.java	EdgarKingOfFigaroTest.testTraprunnerThenSwindler	unsupported: setFlipCoinResult
 untranslated	cards/single/fin/EdgarKingOfFigaroTest.java	EdgarKingOfFigaroTest.testSwindlerThenTraprunner	unsupported: setFlipCoinResult
@@ -4674,7 +4674,7 @@ pass	cards/single/gpt/DjinnIlluminatusTest.java	DjinnIlluminatusTest.testYourSpe
 pass	cards/single/gpt/DjinnIlluminatusTest.java	DjinnIlluminatusTest.testYourSpellNotYourTurn	
 pass	cards/single/gpt/DjinnIlluminatusTest.java	DjinnIlluminatusTest.testOthersSpell	
 pass	cards/single/grn/BeamsplitterMageTest.java	BeamsplitterMageTest.testLightningBolt	
-fail	cards/single/grn/BeamsplitterMageTest.java	BeamsplitterMageTest.testSeedsOfStrength	power/toughness of "Beamsplitter Mage" is [(7, 7)], expected 5/5
+pass	cards/single/grn/BeamsplitterMageTest.java	BeamsplitterMageTest.testSeedsOfStrength	
 pass	cards/single/grn/DarkbladeAgentTest.java	DarkbladeAgentTest.test_Surveilled	
 pass	cards/single/grn/DarkbladeAgentTest.java	DarkbladeAgentTest.test_OpponentSurveilled	
 pass	cards/single/grn/PeltCollectorTest.java	PeltCollectorTest.test_Simple	
@@ -4873,7 +4873,7 @@ pass	cards/single/khm/RuneOfFlightTest.java	RuneOfFlightTest.testGivesFlying
 pass	cards/single/khm/RuneOfFlightTest.java	RuneOfFlightTest.testGivesFlying2	
 pass	cards/single/khm/ShowdownOfTheSkaldsTest.java	ShowdownOfTheSkaldsTest.test_ChapterI_MayPlayUntilEndOfYourNextTurn	
 fail	cards/single/khm/TergridsLanternTest.java	TergridsLanternTest.testLoseLife	activating "Tergrid, God of Fright // Tergrid's Lantern" is not legal for A at turn 1 precombat_main; legal options: [activate "Tergrid's Lantern"; pass]
-fail	cards/single/khm/TergridsLanternTest.java	TergridsLanternTest.testSacCreature	activating "Tergrid, God of Fright // Tergrid's Lantern" is not legal for A at turn 1 precombat_main; legal options: [activate "Tergrid's Lantern"; pass]
+pass	cards/single/khm/TergridsLanternTest.java	TergridsLanternTest.testSacCreature	
 fail	cards/single/khm/TergridsLanternTest.java	TergridsLanternTest.testDiscard	activating "Tergrid, God of Fright // Tergrid's Lantern" is not legal for A at turn 1 precombat_main; legal options: [activate "Tergrid's Lantern"; pass]
 untranslated	cards/single/khm/TyvarKellTest.java	TyvarKellTest.test_Emblem_Normal	unsupported: addCounters
 untranslated	cards/single/khm/TyvarKellTest.java	TyvarKellTest.test_Emblem_Blink	unsupported: addCounters
@@ -5046,7 +5046,7 @@ internals	cards/single/ltr/BreakingOfTheFellowshipTest.java	BreakingOfTheFellows
 internals	cards/single/ltr/BreakingOfTheFellowshipTest.java	BreakingOfTheFellowshipTest.test_Protection_AI	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 uncovered	cards/single/ltr/FiresOfMountDoomTest.java	FiresOfMountDoomTest.test_castWithDamage	uncovered card: Fires of Mount Doom; activateAbility source: 0 match(es) for "{2}{R}"
 uncovered	cards/single/ltr/FiresOfMountDoomTest.java	FiresOfMountDoomTest.test_castNoDamage	uncovered card: Fires of Mount Doom; activateAbility source: 0 match(es) for "{2}{R}"; uncovered card: Squee
-fail	cards/single/ltr/ForgeAnewTest.java	ForgeAnewTest.testForgeAnew	activating "Bronze Sword" is not legal for A at turn 1 end_combat; legal options: [activate "Bronze Sword"; pass]
+fail	cards/single/ltr/ForgeAnewTest.java	ForgeAnewTest.testForgeAnew	queued answer YesNo(true) was never used
 uncovered	cards/single/ltr/FriendlyRivalryTest.java	FriendlyRivalryTest.test_target_both	uncovered card: Aesi, Tyrant of Gyre Strait
 uncovered	cards/single/ltr/FriendlyRivalryTest.java	FriendlyRivalryTest.test_target_single	uncovered card: Aesi, Tyrant of Gyre Strait
 pass	cards/single/ltr/GandalfTheWhiteTest.java	GandalfTheWhiteTest.test_OneOrMoreArtifactsEnter_TriggersAdditionalTime	
@@ -6687,7 +6687,7 @@ uncovered	cards/single/woc/UnfinishedBusinessTest.java	UnfinishedBusinessTest.te
 uncovered	cards/single/woc/UnfinishedBusinessTest.java	UnfinishedBusinessTest.test_ReturnAndAttach_ModalDoubleFacedCreature	uncovered card: Unfinished Business
 uncovered	cards/single/woc/UnfinishedBusinessTest.java	UnfinishedBusinessTest.test_ReturnAndAttach_ModalDoubleFacedAura	uncovered card: Unfinished Business
 pass	cards/single/woe/AgathasSoulCauldronTest.java	AgathasSoulCauldronTest.testManaColor	
-fail	cards/single/woe/AgathasSoulCauldronTest.java	AgathasSoulCauldronTest.testExileTriggerAddAbility	activating "Stone Haven Medic" is not legal for A at turn 1 postcombat_main; legal options: [activate "Grizzly Bears"; pass]
+pass	cards/single/woe/AgathasSoulCauldronTest.java	AgathasSoulCauldronTest.testExileTriggerAddAbility	
 multiplayer	cards/single/woe/AlelaCunningConquerorTest.java	AlelaCunningConquerorTest.attackSinglePlayer	multiplayer
 multiplayer	cards/single/woe/AlelaCunningConquerorTest.java	AlelaCunningConquerorTest.attackTwoPlayers	multiplayer
 multiplayer	cards/single/woe/AlelaCunningConquerorTest.java	AlelaCunningConquerorTest.attackWithNotAFaerie	multiplayer
@@ -7304,9 +7304,9 @@ pass	cards/watchers/DiesExiledTest.java	DiesExiledTest.testYamabushisStorm
 pass	cards/watchers/EpharaGodOfThePolisTest.java	EpharaGodOfThePolisTest.testDrawCard	
 pass	cards/watchers/EpharaGodOfThePolisTest.java	EpharaGodOfThePolisTest.testNotDrawCard	
 internals	cards/watchers/FellShepherdTest.java	FellShepherdTest.testCreaturesReturn	uncovered card: Fell Shepherd; internals: raw Java; activateAbility source: 0 match(es) for "{B}, Sacrifice another creature: Target creature gets -2/-2 until end of turn."
-fail	cards/watchers/FuryOfTheHordeTest.java	FuryOfTheHordeTest.testCreaturesAttackTwice	A controls no (further) "Craw Wurm" (battlefield: "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Craw Wurm", "Goblin Roughrider")
+pass	cards/watchers/FuryOfTheHordeTest.java	FuryOfTheHordeTest.testCreaturesAttackTwice	
 pass	cards/watchers/FuryOfTheHordeTest.java	FuryOfTheHordeTest.testCreaturesAttackOnce	
-fail	cards/watchers/FuryOfTheHordeTest.java	FuryOfTheHordeTest.testCreaturesThatAttacked	A controls no (further) "Craw Wurm" (battlefield: "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Craw Wurm", "Goblin Roughrider")
+pass	cards/watchers/FuryOfTheHordeTest.java	FuryOfTheHordeTest.testCreaturesThatAttacked	
 untranslated	cards/watchers/GoblinCohortTest.java	GoblinCohortTest.testCanAttack	unsupported: assertAttacking
 internals	cards/watchers/GoblinCohortTest.java	GoblinCohortTest.testCannotAttack	internals: raw Java; unsupported: catch; unsupported: assertAttacking
 fail	cards/watchers/HallOfTheBanditLordTest.java	HallOfTheBanditLordTest.testGainsHaste	cast "Goblin Roughrider" is not legal for A at turn 1 precombat_main; legal options: [activate "Hall of the Bandit Lord"; pass]
