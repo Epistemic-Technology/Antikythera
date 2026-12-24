@@ -457,6 +457,7 @@ pub fn play_kept(
         &mut notes,
     );
     let mut record = GameRecord::from_engine(&engine, pool, config);
+    record.add_trace(pool);
     record.notes = notes;
     let (result, decisions, failed) = match played {
         Ok(p) => (p.end.result(), p.decisions, None),

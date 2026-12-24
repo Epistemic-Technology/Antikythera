@@ -12,6 +12,7 @@ Run one cargo command at a time, and don't run all scenarios during a build. Eit
 | The card language | `cargo test -p antikythera-dsl -p antikythera-cards` |
 | The rules engine | `aky scenario`, `cargo test -p antikythera-core`, fuzzing |
 | How decisions are listed or described | Also `cargo test -p antikythera-mcp -p antikythera-review -p antikythera-sim` |
+| Game records or replay | `cargo test -p antikythera-core record` ([Replaying records](#replaying-records)) |
 | Anything, before it lands | What CI runs, below |
 
 While working, use binaries from `cargo build --profile iter -p antikythera-cli -p antikythera-cards`, in `target/iter/`. They run about as fast as a release build and rebuild much sooner.
@@ -106,6 +107,21 @@ To settle a failing test, add a line to [`VERDICTS.tsv`](../../scenarios/xmage/V
 ## The pool digest
 
 `aky-cards pool-digest` prints a hash of every compiled definition. A change to the compiler or the syntax tree that should leave the cards alone gives the same hash before and after. `--dump FILE` writes the text that was hashed, to diff when it doesn't.
+
+## Replaying records
+
+A record written by `aky sim --record-dir DIR` carries what each decision offered. `aky replay --check RECORD` plays it again and compares:
+
+```
+target/iter/aky sim --games 20 --record-dir /tmp/games    # before a change
+target/iter/aky replay --check /tmp/games/sim-1.json      # after it
+```
+
+It exits with an error and names the first decision that differs, with the options now offered and the last events ([an example](../architecture/interfaces.md#records-and-replay)). A difference is either a bug or a rules fix that changed the game; decide which. A record made by another build (format, engine version or the text of its cards) is refused with the field and both values; `--best-effort` replays it anyway. Records from before versioning load as unversioned, and only their result and turn are checked.
+
+Recording plays each game twice, so don't measure throughput with `--record-dir`.
+
+The tests are in [`record.rs`](../../crates/antikythera-core/src/record.rs): `cargo test -p antikythera-core record`.
 
 ## Other tests
 

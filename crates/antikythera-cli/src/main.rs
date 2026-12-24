@@ -61,8 +61,20 @@ enum Command {
         #[arg(long, default_value_t = 1)]
         seed: u64,
     },
-    /// Re-simulate a game record (JSON) and print its event log.
-    Replay { record: PathBuf },
+    /// Re-simulate a game record (JSON), check that it is the recorded
+    /// game, and print its event log. Fails if the record was made by
+    /// another build (format, engine version, cards) or the replay
+    /// differs from it, and says where.
+    Replay {
+        record: PathBuf,
+        /// Replay a record made by another build anyway: the recorded
+        /// choices may then mean something else.
+        #[arg(long)]
+        best_effort: bool,
+        /// Print the check alone, without the event log.
+        #[arg(long)]
+        check: bool,
+    },
     /// Print a deck list: a built-in deck, or `random` / `random:<seed>`.
     Deck {
         name: String,
@@ -185,6 +197,9 @@ fn main() -> Result<()> {
                     ("deck_b".to_string(), dk2.clone()),
                     ("source".to_string(), "aky sim".to_string()),
                 ]);
+                // What each decision offered, for `aky replay` to compare
+                // with: a second, unlogged pass over the game.
+                rec.add_trace(&pool);
                 if let Ok(text) = serde_json::to_string(&rec) {
                     let _ = std::fs::write(dir.join(format!("sim-{}.json", s.seed)), text);
                 }
@@ -257,16 +272,33 @@ fn main() -> Result<()> {
             let per = antikythera_sim::clone_cost(&pool, &decks, 1, warmup, iterations);
             println!("GameState::clone after {warmup} decisions: {per:?} per clone");
         }
-        Command::Replay { record } => {
+        Command::Replay {
+            record,
+            best_effort,
+            check,
+        } => {
             let text = std::fs::read_to_string(&record)
                 .with_context(|| format!("reading {}", record.display()))?;
             let rec: GameRecord = serde_json::from_str(&text).context("parsing record")?;
             let pool = Arc::new(builtin_pool());
-            let engine = rec.replay(pool, true)?;
-            for (i, e) in engine.state().log.iter().enumerate() {
-                println!("{i:5} {e:?}");
+            let played = match rec.replay_verified(pool, best_effort) {
+                Ok(p) => p,
+                Err(e @ antikythera_core::record::ReplayError::Incompatible(_)) => {
+                    bail!("{e}\npass --best-effort to replay it anyway")
+                }
+                Err(e) => return Err(e.into()),
+            };
+            let state = played.engine.state();
+            if !check {
+                for (i, e) in state.log.iter().enumerate() {
+                    println!("{i:5} {e:?}");
+                }
             }
-            println!("result: {:?}", engine.state().result);
+            println!("result: {:?}", state.result);
+            print!("{}", played.report());
+            if !played.reproduced() {
+                std::process::exit(1);
+            }
         }
     }
     Ok(())

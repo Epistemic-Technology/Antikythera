@@ -236,6 +236,7 @@ impl Games {
             ("deck_b".to_string(), game.deck_names.1.clone()),
             ("source".to_string(), "aky-mcp".to_string()),
         ]);
+        rec.add_trace(&self.pool);
         rec
     }
 
