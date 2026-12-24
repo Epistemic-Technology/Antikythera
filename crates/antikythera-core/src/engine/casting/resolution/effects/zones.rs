@@ -1721,3 +1721,70 @@ impl GameState {
         }
     }
 }
+
+/// What only this family calls.
+impl GameState {
+    /// An ability of a card in a graveyard ("return this card from your
+    /// graveyard to your hand") whose card has since left it: the card is
+    /// a new object elsewhere (CR 400.7) and the ability can't find it.
+    fn source_left_graveyard(&self, ctx: &EffectCtx) -> bool {
+        !self.objects.contains_key(ctx.source)
+            && self
+                .lki
+                .get(&ctx.source)
+                .is_some_and(|l| l.object.zone == Zone::Graveyard)
+    }
+
+    /// "Whenever another creature you control dies, exile this, then
+    /// return her ..." (Liliana, Heretical Healer): an ability triggered
+    /// by something else whose source has left the battlefield since.
+    /// The source is a new object the ability can't find (CR 400.7).
+    fn source_left_with_trigger(&self, ctx: &EffectCtx) -> bool {
+        // A batch trigger ("whenever one or more other Cats you control
+        // die", Ajani, Nacatl Pariah) may name no one object.
+        // "When this enters, ... exile it" is about the source, but it
+        // left after the ability triggered (Archfiend's Vessel's ruling);
+        // "when this dies, exile it" follows it to the graveyard.
+        let on_entering = || {
+            self.stack
+                .last()
+                .and_then(|s| self.objects.get(*s)?.ability)
+                .is_some_and(|a| {
+                    a.source == ctx.source
+                        && matches!(self.pool.ability(a.ability), AbilityDef::Triggered(t)
+                            if matches!(t.trigger, crate::card::TriggerSpec::Enters(_)))
+                })
+        };
+        !self.objects.contains_key(ctx.source)
+            && (ctx.trigger_obj != Some(ctx.source) || on_entering())
+            && self
+                .lki
+                .get(&ctx.source)
+                .is_some_and(|l| l.object.zone == Zone::Battlefield)
+    }
+
+    /// Up to `cap` of the cards `cands` that a search found, chosen one
+    /// at a time by `searcher`, who may stop (`Choice::Done`, last) (CR
+    /// 701.19b: a search for cards with a stated quality may find fewer).
+    /// The first option, the default, takes the next card in `cands`'
+    /// order. Asks only when there is a card to choose.
+    fn find_some(&mut self, searcher: PlayerId, mut cands: Vec<ObjId>, cap: usize) -> Vec<ObjId> {
+        let mut out = Vec::new();
+        while out.len() < cap && !cands.is_empty() {
+            let mut options: Vec<Choice> = cands
+                .iter()
+                .map(|c| Choice::Discard {
+                    card: *c,
+                    def: self.objects[*c].def,
+                })
+                .collect();
+            options.push(Choice::Done);
+            let k = self.choose_mid(searcher, DecisionKind::ChooseCard, options);
+            if k >= cands.len() {
+                break;
+            }
+            out.push(cands.remove(k));
+        }
+        out
+    }
+}

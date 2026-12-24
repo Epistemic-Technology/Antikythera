@@ -14,6 +14,10 @@
 //! `x`, `trigger_amount` ("that much"), `created`, `chosen`. A handler that
 //! needs none of it takes no context. State that several families need
 //! goes in `EffectCtx`, not in another argument.
+//!
+//! A helper that only one family calls is in that family's module, after
+//! its handlers and private to it. One that several families or the
+//! casting side call stays in casting.rs.
 
 mod characteristics;
 mod choices;

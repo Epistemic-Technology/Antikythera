@@ -2,11 +2,11 @@
 //! 701.19, 701.21).
 
 use super::on_battlefield;
-use crate::card::{CardType, Effect, Num, ObjFilter, Recipient};
+use crate::card::{Affects, CardType, Effect, Num, ObjFilter, Recipient, Replacement, Replaces};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::ids::{ObjId, PlayerId};
-use crate::state::{GameState, Target, Zone};
+use crate::state::{Duration, GameState, ReplacementEffect, Target, Zone};
 use smallvec::SmallVec;
 
 impl GameState {
@@ -258,5 +258,140 @@ impl GameState {
             ctx.did = true;
         }
         self.end_together(together);
+    }
+}
+
+/// What only this family calls.
+impl GameState {
+    /// `Effect::PermanentPilesSacrifice` (Liliana of the Veil): `me`
+    /// separates every permanent `p` controls into two piles (CR 700.3;
+    /// `choose "X"` puts one in the first pile, `choose done` leaves the
+    /// rest in the second), then `p` picks a pile (`choose "1"` or `"2"`)
+    /// and sacrifices everything in it at once (CR 701.21a: only their own
+    /// permanents, which these all are).
+    #[cold]
+    #[inline(never)]
+    fn permanent_piles_sacrifice(&mut self, me: PlayerId, p: PlayerId, def: crate::card::CardRef) {
+        if self.player(p).lost.is_some() {
+            return;
+        }
+        let mut second: Vec<ObjId> = self.permanents_of(p).collect();
+        let mut first: Vec<ObjId> = Vec::new();
+        while !second.is_empty() {
+            let mut options: Vec<Choice> = second
+                .iter()
+                .map(|id| Choice::Target(Target::Object(*id)))
+                .collect();
+            options.push(Choice::Done);
+            let k = self.choose_mid(me, DecisionKind::ChooseCard, options);
+            match second.get(k).copied() {
+                Some(id) => {
+                    second.remove(k);
+                    first.push(id);
+                }
+                None => break,
+            }
+        }
+        // CR 700.3: the chooser sees both piles; the separator decides
+        // which is "1" (the one built) and which "2" (the rest).
+        // No permanents at all: two empty piles, nothing to sacrifice.
+        if first.is_empty() && second.is_empty() {
+            return;
+        }
+        let k = self.choose_mid(
+            p,
+            DecisionKind::ChooseOption { def },
+            vec![Choice::Mode(0), Choice::Mode(1)],
+        );
+        let chosen = if k == 0 { first } else { second };
+        let together = self.begin_together(chosen.len());
+        for id in chosen {
+            if self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p)
+            {
+                self.sacrifice(id);
+            }
+        }
+        self.end_together(together);
+    }
+
+    /// `Effect::SacrificeAllBut` (Choice of Damnations): `p` keeps `keep`
+    /// of their permanents, chosen one at a time, and sacrifices the rest
+    /// at once.
+    #[cold]
+    #[inline(never)]
+    fn sacrifice_all_but(&mut self, p: PlayerId, keep: usize) {
+        if self.player(p).lost.is_some() {
+            return;
+        }
+        let mut rest: Vec<ObjId> = self.permanents_of(p).collect();
+        let mut kept = 0;
+        while kept < keep && !rest.is_empty() {
+            if rest.len() <= keep - kept {
+                return;
+            }
+            let options: Vec<Choice> = rest
+                .iter()
+                .map(|id| Choice::Target(Target::Object(*id)))
+                .collect();
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+            if k < rest.len() {
+                rest.remove(k);
+            }
+            kept += 1;
+        }
+        let together = self.begin_together(rest.len());
+        for id in rest {
+            if self
+                .objects
+                .get(id)
+                .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p)
+            {
+                self.sacrifice(id);
+            }
+        }
+        self.end_together(together);
+    }
+
+    /// Store a replacement or prevention effect until end of turn (CR 614.3,
+    /// 615.3). One aimed at a spell's target is locked to that target
+    /// (CR 611.2c) and is not created if the target became illegal.
+    /// A regeneration shield on `id` until end of turn (CR 701.15): a
+    /// stored replacement of its destruction, used once.
+    fn regenerate(&mut self, ctx: &EffectCtx, id: ObjId) {
+        let def = self
+            .objects
+            .get(ctx.source)
+            .map(|o| o.def)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+            .expect("a resolving spell or its last known information exists");
+        let timestamp = self.tick();
+        self.replacements.push(ReplacementEffect {
+            next_batch: false,
+            used_in: None,
+            source: Some(ctx.source),
+            def,
+            controller: ctx.controller,
+            timestamp,
+            duration: Duration::UntilEndOfTurn,
+            ability: crate::card::ReplacementAbility {
+                replaces: Replaces::Destroy {
+                    to: Affects::Target(0),
+                },
+                replacement: Replacement::Regenerate,
+                then: Vec::new(),
+                condition: None,
+                joined: false,
+                may: false,
+            },
+            target: Some(Target::Object(id)),
+            remaining: 1,
+            chosen: None,
+            redirect: None,
+            then_targets: Vec::new(),
+        });
+        self.bump();
     }
 }

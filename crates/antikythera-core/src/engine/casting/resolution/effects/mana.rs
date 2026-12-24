@@ -4,6 +4,7 @@
 use crate::card::{AbilityId, Effect, ManaRestriction, Num, ObjFilter, Who};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
+use crate::ids::ObjId;
 use crate::mana::{Color, ColorSet, Mana};
 use crate::state::{Chosen, GameState};
 use smallvec::SmallVec;
@@ -499,5 +500,37 @@ impl GameState {
         self.bump();
         // CR 702.189b: a firebending ability resolved.
         self.note_bend(ctx.controller, crate::card::KeywordAction::Firebend);
+    }
+}
+
+/// What only this family calls.
+impl GameState {
+    /// The chosen values in `r` filled in from `source` ("a creature spell
+    /// of the chosen type").
+    fn filled_restriction(
+        &self,
+        r: &crate::card::ManaRestriction,
+        source: ObjId,
+    ) -> crate::card::ManaRestriction {
+        let chosen = r.spells.as_ref().is_some_and(|f| f.chosen)
+            || r.ability_source.as_ref().is_some_and(|f| f.chosen);
+        let mut out = r.clone();
+        if chosen {
+            let c = self
+                .objects
+                .get(source)
+                .map(|o| o.chosen)
+                .unwrap_or_default();
+            let fill = |f: &crate::card::ObjFilter| {
+                if f.chosen {
+                    f.with_chosen(c, &self.pool)
+                } else {
+                    f.clone()
+                }
+            };
+            out.spells = r.spells.as_ref().map(fill);
+            out.ability_source = r.ability_source.as_ref().map(fill);
+        }
+        out
     }
 }

@@ -9,7 +9,7 @@ use crate::card::{
 };
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
-use crate::ids::ObjId;
+use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ColorSet};
 use crate::state::{Chosen, Duration, GameState, Target, Zone};
 use smallvec::SmallVec;
@@ -974,6 +974,75 @@ impl GameState {
                     toughness: tough,
                 }],
             );
+        }
+    }
+}
+
+/// What only this family calls.
+impl GameState {
+    /// The definition whose counts `n` indexes, when it is a count of
+    /// "other" permanents ("for each other attacking creature"): such a
+    /// count in "each attacking creature gets +1/+0 for each other
+    /// attacking creature" (Run) or "it gets +1/+1 for each other creature
+    /// you control" (Sigil of Valor) excludes each recipient, not the
+    /// spell or the Equipment.
+    fn other_relative_count(
+        &self,
+        n: crate::card::Num,
+        ctx: &EffectCtx,
+    ) -> Option<crate::card::CardRef> {
+        use crate::card::CountExpr;
+        fn other(e: &CountExpr) -> bool {
+            match e {
+                CountExpr::Permanents(f) => f.relation == crate::card::Relation::Other,
+                CountExpr::Times(_, inner) | CountExpr::Plus(_, inner) => other(inner),
+                _ => false,
+            }
+        }
+        let crate::card::Num::Count(i) = n else {
+            return None;
+        };
+        let def = ctx.counts.or_else(|| {
+            self.objects
+                .get(ctx.source)
+                .map(|o| o.def)
+                .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+        })?;
+        self.pool
+            .get(def)
+            .counts
+            .get(i as usize)
+            .is_some_and(other)
+            .then_some(def)
+    }
+
+    /// Player `p` gains `keywords` until end of turn, or until the
+    /// controller's next turn inside "until your next turn" (CR 611.2b).
+    fn grant_player(
+        &mut self,
+        ctx: &EffectCtx,
+        p: PlayerId,
+        keywords: KeywordSet,
+        protection: Option<crate::card::AbilityId>,
+    ) {
+        let duration = match self.lasting {
+            Some(crate::card::Lasting::YourNextTurn) => Duration::UntilYourNextTurn(ctx.controller),
+            Some(crate::card::Lasting::Forever) => Duration::Permanent,
+            _ => Duration::UntilEndOfTurn,
+        };
+        self.player_grants.push(crate::state::PlayerGrant {
+            player: p,
+            keywords,
+            protection,
+            flash_for: None,
+            hexproof_from: None,
+            duration,
+        });
+        self.bump();
+        // Protection may leave an Aura on the player illegally attached
+        // (CR 702.16c, 704.5m).
+        if protection.is_some() || keywords.intersects(crate::card::KeywordSet::PROTECTION) {
+            self.sba_touch();
         }
     }
 }

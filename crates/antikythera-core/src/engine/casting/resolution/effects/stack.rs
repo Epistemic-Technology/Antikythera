@@ -2,12 +2,15 @@
 //! (CR 701.6), changing targets (CR 115.7), and what a spell is given.
 
 use super::on_battlefield;
-use crate::card::{CounterKind, CounteredTo, Keyword, KeywordSet, Num, Recipient};
+use crate::card::{
+    AbilityDef, CounterKind, CounteredTo, Keyword, KeywordSet, Num, Recipient, TargetSpec,
+};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
-use crate::ids::ObjId;
+use crate::event::Event;
+use crate::ids::{ObjId, PlayerId};
 use crate::mana::ManaCost;
-use crate::state::{GameState, Target, Zone};
+use crate::state::{GameState, ObjKind, Target, Zone};
 use smallvec::SmallVec;
 
 impl GameState {
@@ -269,6 +272,424 @@ impl GameState {
                     }
                 }
             }
+        }
+    }
+}
+
+/// What only this family calls.
+impl GameState {
+    /// Whether a static ability makes the spell `id` uncounterable ("Spells
+    /// you control can't be countered"; a `SpellGrant`).
+    #[cold]
+    #[inline(never)]
+    fn uncounterable_granted(&self, id: ObjId) -> bool {
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        let (p, def) = (o.controller, self.pool.get(o.def));
+        self.cost_changers().into_iter().any(|src| {
+            let s = &self.objects[src];
+            self.pool.get(s.def).ability_ids.iter().any(|a| {
+                matches!(self.pool.ability(*a), AbilityDef::CostChange(cc)
+                    if cc.grant.as_ref().is_some_and(|g| g.uncounterable)
+                        && self.cost_change_applies(cc, p, def, id, src))
+            })
+        })
+    }
+
+    /// CR 701.5: a countered spell goes to its owner's graveyard, or where
+    /// the effect says ("exile it instead", "put it on top of its owner's
+    /// library instead"); flashback's exile still wins (CR 702.34a).
+    /// Whether `controller` has "Spells you control can't be countered by
+    /// blue or black spells this turn" (`PlayerRuleKind::
+    /// SpellsUncounterableBy`) and the spell resolving now, the one
+    /// countering, is of one of those colors.
+    fn countered_by_banned_colors(&self, controller: PlayerId) -> bool {
+        self.player_rules.iter().any(|r| {
+            let crate::card::PlayerRuleKind::SpellsUncounterableBy(colors) = r.kind else {
+                return false;
+            };
+            r.player == controller
+                && self
+                    .stack
+                    .last()
+                    .and_then(|s| self.objects.get(*s).map(|o| (*s, o)))
+                    .is_some_and(|(s, o)| {
+                        o.kind != ObjKind::Ability
+                            && self
+                                .characteristics(s)
+                                .is_some_and(|c| c.colors.intersects(colors))
+                    })
+        })
+    }
+
+    /// "They resolve even if that ability is countered." (Rings of
+    /// Brighthearth, CR 707.10): a trigger that copies a countered ability
+    /// reads it as it last existed on the stack (`copy_spell_object_with`).
+    fn remember_countered_ability(&mut self, id: ObjId) {
+        if let Some(characteristics) = self.characteristics(id) {
+            let object = self.objects[id].clone();
+            self.lki.insert(
+                id,
+                crate::state::LastKnown {
+                    object,
+                    characteristics,
+                    moved_to: None,
+                    attacking: false,
+                    blocking: false,
+                    attached: SmallVec::new(),
+                },
+            );
+        }
+    }
+
+    fn counter_spell(&mut self, id: ObjId, dest: crate::card::CounteredTo, chooser: PlayerId) {
+        use crate::card::CounteredTo;
+        let Some(o) = self.objects.get(id) else {
+            return;
+        };
+        if o.zone != Zone::Stack {
+            return;
+        }
+        // "Spells and abilities can't be countered." (Spider-Punk).
+        if self.rule_in_force(crate::card::RuleKind::NothingCountered) {
+            return;
+        }
+        // CR 701.5a: a countered ability is removed from the stack.
+        if o.kind == ObjKind::Ability {
+            let def = o.def;
+            self.remember_countered_ability(id);
+            // Its X too (CR 707.10, 107.3). The key is never reused
+            // (versioned), and abilities with X countered are rare, so the
+            // entry is left in place.
+            let x = self.x_chosen(id);
+            self.emit(Event::Countered { spell: id, def });
+            self.remove_from_game(id);
+            if let Some(x) = x {
+                self.x_values.push((id, x));
+            }
+            return;
+        }
+        let def = o.def;
+        let controller = o.controller;
+        // "This spell can't be countered.", "Spells you control can't be
+        // countered.", "If X is 5 or more, this spell can't be countered"
+        // (judged now, CR 101.2).
+        if self.pool.get(def).uncounterable
+            || self.pool.get(def).uncounterable_if.is_some_and(|(i, _)| {
+                let c = self.pool.condition(i).clone();
+                self.condition_for(&c, controller, id, None)
+            })
+            || (self.cost_change_sources > 0 && self.uncounterable_granted(id))
+            || (!self.uncounterable_spells.is_empty() && self.uncounterable_spells.contains(&id))
+            // "Spells you control can't be countered this turn." (Veil of
+            // Summer).
+            || (!self.player_rules.is_empty()
+                && (self.player_rule(controller, crate::card::PlayerRuleKind::SpellsUncounterable)
+                    // "Creature spells you cast this turn can't be
+                    // countered." (Domri, Anarch of Bolas).
+                    || self.player_rule(
+                        controller,
+                        crate::card::PlayerRuleKind::CreatureSpellsUncounterable,
+                    ) && self
+                        .characteristics(id)
+                        .is_some_and(|c| c.types.contains(crate::card::CardType::Creature))
+                    // "Spells you control can't be countered by blue or
+                    // black spells this turn" (Autumn's Veil): the
+                    // resolving spell's colors.
+                    || self.countered_by_banned_colors(controller)))
+        {
+            return;
+        }
+        let flashback = o.cast.flashback() && !self.pool.get(def).retrace;
+        // "If a creature spell you cast this turn was countered by a spell
+        // or ability an opponent controlled" (Summoning Trap): countered
+        // by the resolving spell or ability of another player.
+        if self.this_way.is_some()
+            && !o.cast.copy()
+            && self
+                .stack
+                .last()
+                .and_then(|s| self.objects.get(*s))
+                .is_some_and(|s| s.controller != controller)
+            && self.characteristics(id).is_some_and(|c| c.is_creature())
+        {
+            self.log_event(
+                crate::card::TurnEvent::CreatureSpellCounteredByOpponent,
+                controller,
+                1,
+            );
+        }
+        self.emit(Event::Countered { spell: id, def });
+        if self.objects[id].cast.copy() {
+            self.remove_from_game(id);
+            return;
+        }
+        match dest {
+            CounteredTo::Exile if !flashback => {
+                self.move_object(id, Zone::Exile, true);
+            }
+            CounteredTo::ExilePermanent
+                if !flashback && self.pool.get(def).types.is_permanent_type() =>
+            {
+                self.move_object(id, Zone::Exile, true);
+            }
+            CounteredTo::LibraryTop if !flashback => {
+                self.move_object(id, Zone::Library, true);
+            }
+            CounteredTo::Suspended(n) if !flashback => {
+                let new = self.move_object(id, Zone::Exile, true);
+                self.make_suspended(new, n);
+            }
+            CounteredTo::Hand if !flashback => {
+                self.move_object(id, Zone::Hand, true);
+            }
+            CounteredTo::LibraryTopOrBottom if !flashback => {
+                let top = self.choose_mid(
+                    chooser,
+                    crate::decision::DecisionKind::TopOrBottom { def },
+                    vec![
+                        crate::decision::Choice::Accept,
+                        crate::decision::Choice::Decline,
+                    ],
+                ) == 0;
+                self.move_object(id, Zone::Library, top);
+            }
+            _ => self.leave_stack(id),
+        }
+    }
+
+    /// CR 115.7a: `chooser` changes the single target of `obj` on the
+    /// stack to another target legal for it (judged for its controller and
+    /// source); with none, the target is unchanged. It becomes the target
+    /// anew (CR 115.7, "becomes the target" triggers).
+    #[cold]
+    #[inline(never)]
+    fn change_target(&mut self, obj: ObjId, chooser: PlayerId) {
+        let Some(o) = self.objects.get(obj).filter(|o| o.zone == Zone::Stack) else {
+            return;
+        };
+        let (controller, kind) = (o.controller, o.kind);
+        let source = match (kind, o.ability) {
+            (ObjKind::Ability, Some(sa)) => sa.source,
+            _ => obj,
+        };
+        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        let Some(i) = o.targets.iter().position(|t| !t.is_none()) else {
+            return;
+        };
+        let Some(spec) = crate::card::spec_for(&specs, i) else {
+            return;
+        };
+        let current = o.targets[i];
+        let options: Vec<Choice> = self
+            .legal_targets(controller, spec, Some(source))
+            .into_iter()
+            .filter(|t| *t != current && *t != Target::Object(obj))
+            .map(Choice::Target)
+            .collect();
+        if options.is_empty() {
+            return;
+        }
+        let k = if options.len() == 1 {
+            0
+        } else {
+            self.choose_mid(
+                chooser,
+                DecisionKind::CopyTarget {
+                    spell: obj,
+                    index: i,
+                },
+                options.clone(),
+            )
+        };
+        if let Some(Choice::Target(t)) = options.get(k) {
+            self.objects[obj].targets[i] = *t;
+            self.cbump();
+            self.emit_targeted_objects(obj);
+        }
+    }
+
+    /// "Change a target of target spell or ability to this creature."
+    /// (Spellskite, CR 115.7b): one of `obj`'s targets for which `new` is
+    /// a legal target (judged for its controller and source) becomes
+    /// `new`; `chooser` picks which when several could. A target already
+    /// `new` is left alone (the ruling: nothing changes), and with no such
+    /// target nothing does.
+    #[cold]
+    #[inline(never)]
+    fn change_target_to(&mut self, obj: ObjId, chooser: PlayerId, new: Target) {
+        let Some(o) = self.objects.get(obj).filter(|o| o.zone == Zone::Stack) else {
+            return;
+        };
+        if new == Target::Object(obj) || o.targets.contains(&new) {
+            return;
+        }
+        if let Target::Object(id) = new
+            && self
+                .objects
+                .get(id)
+                .is_none_or(|n| n.zone != Zone::Battlefield)
+        {
+            return;
+        }
+        let (controller, kind) = (o.controller, o.kind);
+        let source = match (kind, o.ability) {
+            (ObjKind::Ability, Some(sa)) => sa.source,
+            _ => obj,
+        };
+        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        let slots: Vec<usize> = (0..o.targets.len())
+            .filter(|i| !o.targets[*i].is_none())
+            .filter(|i| {
+                crate::card::spec_for(&specs, *i).is_some_and(|spec| {
+                    self.legal_targets(controller, spec, Some(source))
+                        .contains(&new)
+                })
+            })
+            .collect();
+        let i = match slots.as_slice() {
+            [] => return,
+            [i] => *i,
+            _ => {
+                let options: Vec<Choice> = slots
+                    .iter()
+                    .map(|i| Choice::Target(self.objects[obj].targets[*i]))
+                    .collect();
+                let k = self.choose_mid(
+                    chooser,
+                    DecisionKind::CopyTarget {
+                        spell: obj,
+                        index: slots[0],
+                    },
+                    options,
+                );
+                slots.get(k).copied().unwrap_or(slots[0])
+            }
+        };
+        self.objects[obj].targets[i] = new;
+        self.cbump();
+        self.emit_targeted_objects(obj);
+    }
+
+    /// CR 707.10c: the copy's controller may change each of its targets to
+    /// another one legal for its spec (judged from `source`), or keep it.
+    /// CR 115.7d: `chooser` may choose new targets for `obj` on the stack:
+    /// each target may stay or become another legal for it (judged for its
+    /// controller and source; not `obj` itself, nor a target it already
+    /// has). New targets become targeted anew (CR 115.7).
+    #[cold]
+    #[inline(never)]
+    /// With `all` (CR 115.7a, "change the targets"), unless every target is
+    /// changed to another legal one, none is.
+    #[allow(clippy::too_many_lines)] // one pass over the targets, kept whole
+    fn choose_new_targets(&mut self, obj: ObjId, chooser: PlayerId, all: bool) {
+        let Some(o) = self.objects.get(obj).filter(|o| o.zone == Zone::Stack) else {
+            return;
+        };
+        let (controller, kind) = (o.controller, o.kind);
+        let source = match (kind, o.ability) {
+            (ObjKind::Ability, Some(sa)) => sa.source,
+            _ => obj,
+        };
+        let specs: Vec<TargetSpec> = crate::state::targets_in(&self.pool, o).to_vec();
+        let before = all.then(|| self.objects[obj].targets.clone());
+        let mut changed = false;
+        let mut kept = false;
+        for i in 0..self.objects[obj].targets.len() {
+            let Some(spec) = crate::card::spec_for(&specs, i) else {
+                break;
+            };
+            let current = self.objects[obj].targets[i];
+            if current.is_none() {
+                continue;
+            }
+            // CR 115.7d: a new target must be legal and must not make an
+            // unchanged target illegal ("two target creatures controlled by
+            // different players"); with one target there is nothing else
+            // to judge.
+            let several = self.objects[obj].targets.len() > 1;
+            let before_legal = several.then(|| {
+                self.targets_legal(
+                    controller,
+                    &specs,
+                    &self.objects[obj].targets,
+                    Some(source),
+                    None,
+                    None,
+                    0,
+                )
+            });
+            let mut options = vec![Choice::Target(current)];
+            options.extend(
+                self.legal_targets(controller, spec, Some(source))
+                    .into_iter()
+                    .filter(|t| {
+                        *t != current
+                            && *t != Target::Object(obj)
+                            && !self.objects[obj].targets.contains(t)
+                    })
+                    .filter(|t| {
+                        let Some(before) = &before_legal else {
+                            return true;
+                        };
+                        let mut trial = self.objects[obj].targets.clone();
+                        trial[i] = *t;
+                        let after = self.targets_legal(
+                            controller,
+                            &specs,
+                            &trial,
+                            Some(source),
+                            None,
+                            None,
+                            0,
+                        );
+                        after.get(i).copied().unwrap_or(true)
+                            && before
+                                .iter()
+                                .zip(&after)
+                                .enumerate()
+                                .all(|(j, (b, a))| j == i || !*b || *a)
+                    })
+                    .map(Choice::Target),
+            );
+            if options.len() < 2 {
+                kept = true;
+                if all {
+                    break;
+                }
+                continue;
+            }
+            let k = self.choose_mid(
+                chooser,
+                DecisionKind::CopyTarget {
+                    spell: obj,
+                    index: i,
+                },
+                options.clone(),
+            );
+            if let Some(Choice::Target(t)) = options.get(k)
+                && *t != current
+            {
+                self.objects[obj].targets[i] = *t;
+                changed = true;
+            } else {
+                kept = true;
+                if all {
+                    break;
+                }
+            }
+        }
+        // CR 115.7a: unless every target was changed, none is.
+        if let Some(before) = before
+            && kept
+        {
+            self.objects[obj].targets = before;
+            changed = false;
+        }
+        if changed {
+            self.cbump();
+            self.emit_targeted_objects(obj);
         }
     }
 }

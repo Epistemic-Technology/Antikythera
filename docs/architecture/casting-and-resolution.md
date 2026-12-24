@@ -156,6 +156,7 @@ They are grouped by family:
 
 - **Short arms stay.** An arm of three lines or fewer has nothing to move but a call.
 - **Order is in the match.** Where an effect has several arms, the first that matches runs, and each handler's comment says which case it takes.
+- **Helpers follow their family.** A method only one family calls is in that family's module, after its handlers and private to it: `search_library_of` in `library.rs`, `choose_act` in `flow.rs`, `cast_free` in `play.rs`. One that several families or the casting side call stays in `casting.rs`, and so does one called only from an arm left in the match.
 - **Many fields, one argument.** A handler for an effect with many fields takes the whole effect and destructures it. Its `unreachable!` covers only the variants the match never sends it.
 
 ### What must stay true

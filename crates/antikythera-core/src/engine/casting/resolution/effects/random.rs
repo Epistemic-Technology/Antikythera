@@ -6,8 +6,9 @@ use crate::card::{DieRow, Effect, Recipient};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::event::Event;
-use crate::ids::ObjId;
+use crate::ids::{ObjId, PlayerId};
 use crate::state::{GameState, Target, Zone};
+use smallvec::SmallVec;
 
 impl GameState {
     /// `Effect::FlipCoins`.
@@ -290,5 +291,84 @@ impl GameState {
                 break;
             }
         }
+    }
+}
+
+/// What only this family calls.
+impl GameState {
+    /// The creature `id` explores (CR 701.44).
+    /// Clash with an opponent (CR 701.23): `p` and an opponent each reveal
+    /// the top card of their library, then each, starting with the active
+    /// player (CR 101.4), puts theirs on the top or bottom. `p` wins if
+    /// their card's mana value is greater than the opponent's (or the
+    /// opponent revealed nothing, CR 701.23b, c).
+    fn clash(&mut self, p: PlayerId) -> bool {
+        let mut opp = self.next_player(p);
+        while opp != p && self.player(opp).lost.is_some() {
+            opp = self.next_player(opp);
+        }
+        let mut revealed: SmallVec<[(PlayerId, ObjId, u32); 2]> = SmallVec::new();
+        for who in [p, opp] {
+            if who == p && !revealed.is_empty() {
+                continue;
+            }
+            if let Some(top) = self.player(who).library.last().copied() {
+                let def = self.objects[top].def;
+                self.emit(Event::Revealed { obj: top, def });
+                revealed.push((who, top, self.mana_value(&self.objects[top])));
+            }
+        }
+        let mine = revealed.iter().find(|r| r.0 == p).map(|r| r.2);
+        let theirs = revealed.iter().find(|r| r.0 != p).map(|r| r.2);
+        let won = match (mine, theirs) {
+            (Some(m), Some(t)) => m > t,
+            (Some(_), None) => opp != p,
+            (None, _) => false,
+        };
+        // "Whenever you clash" (CR 701.23): both players clash; each won
+        // if their card's mana value was higher.
+        let theirs_won = match (mine, theirs) {
+            (Some(m), Some(t)) => t > m,
+            (None, Some(_)) => true,
+            _ => false,
+        };
+        revealed.sort_by_key(|r| r.0 != self.active_player);
+        for (who, card, _) in revealed {
+            let def = self.objects[card].def;
+            let top = self.choose_mid(
+                who,
+                DecisionKind::TopOrBottom { def },
+                vec![Choice::Accept, Choice::Decline],
+            ) == 0;
+            if !top {
+                let lib = &mut self.player_mut(who).library;
+                if let Some(i) = lib.iter().position(|c| *c == card) {
+                    let c = lib.remove(i);
+                    lib.insert(0, c);
+                }
+            }
+        }
+        // CR 701.23d: abilities that trigger on clashing trigger after it.
+        for (who, w) in [(p, won), (opp, theirs_won)] {
+            self.emit(Event::Acted {
+                player: who,
+                obj: None,
+                action: crate::card::KeywordAction::Clash,
+                n: u32::from(w),
+            });
+            if w {
+                self.emit(Event::Acted {
+                    player: who,
+                    obj: None,
+                    action: crate::card::KeywordAction::ClashWon,
+                    n: 1,
+                });
+            }
+            // No opponent to clash with: only the controller clashed.
+            if opp == p {
+                break;
+            }
+        }
+        won
     }
 }

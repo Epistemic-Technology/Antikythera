@@ -198,3 +198,23 @@ impl GameState {
         }
     }
 }
+
+/// What only this family calls.
+impl GameState {
+    /// CR 707.10: a copy of the source spell on the stack (as it last
+    /// existed there if it has left), controlled by the ability's
+    /// controller, its controller may choose new targets (CR 707.10c).
+    #[cold]
+    #[inline(never)]
+    fn copy_spell(&mut self, ctx: &EffectCtx) {
+        // "Casualty X. The copy isn't legendary and has starting loyalty
+        // X." (Ob Nixilis, the Adversary): the card's exceptions.
+        let except = self
+            .objects
+            .get(ctx.source)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+            .map(|o| o.def)
+            .filter(|d| self.pool.get(*d).casualty == crate::card::CASUALTY_X);
+        self.copy_spell_object(ctx.source, ctx.controller, true, except);
+    }
+}

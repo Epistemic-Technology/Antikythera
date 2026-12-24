@@ -4,7 +4,7 @@
 
 use crate::card::{BanUntil, CounterKind, Effect, ExileCast, Layout, Num, ObjFilter, Recipient};
 use crate::decision::{Choice, DecisionKind};
-use crate::engine::casting::EffectCtx;
+use crate::engine::casting::{EffectCtx, mv_fits};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{AltCast, Duration, GameState, ObjKind, Target, Zone};
@@ -881,5 +881,797 @@ impl GameState {
                 rider: *rider,
             });
         }
+    }
+}
+
+/// What only this family calls.
+impl GameState {
+    /// CR 702.62a, 712.12: "you may play it": the land face of a modal
+    /// double-faced card whose last time counter was removed, if its owner
+    /// could play a land now (their turn, a land play left; CR 305.2-3).
+    fn suspend_land_face(&self, card: ObjId) -> Option<crate::card::CardRef> {
+        let o = self.objects.get(card)?;
+        let d = self.pool.get(o.def);
+        if d.layout != Layout::ModalDfc
+            || self.active_player != o.owner
+            || !self.may_play_another_land(o.owner)
+        {
+            return None;
+        }
+        (0..u8::try_from(d.faces.len()).unwrap_or(0)).find_map(|i| self.land_face(card, i))
+    }
+
+    /// The suspend trigger's "you may play it" for a card with a land face
+    /// it may be played as (`suspend_land_face`): its owner chooses whether
+    /// to, then (when the front can be cast too) which, casting first.
+    fn play_suspended(&mut self, card: ObjId) {
+        let Some(land) = self.suspend_land_face(card) else {
+            return;
+        };
+        self.objects[card].alt = AltCast::None;
+        let p = self.objects[card].owner;
+        let main = self.objects[card].def;
+        if self.choose_mid(
+            p,
+            DecisionKind::CastFromExile { card },
+            vec![Choice::Accept, Choice::Decline],
+        ) != 0
+        {
+            return;
+        }
+        let cast = self.exile_castable_as(p, card, AltCast::Suspend, main)
+            && self.choose_mid_labeled(
+                p,
+                DecisionKind::ChooseOption { def: main },
+                vec![Choice::Mode(0), Choice::Mode(1)],
+                vec![
+                    format!("cast {}", self.pool.get(main).name),
+                    format!("play {}", self.pool.get(land).name),
+                ],
+            ) == 0;
+        if cast {
+            self.exile_casts
+                .get_or_insert_with(Box::default)
+                .pending
+                .push((p, card, AltCast::Suspend));
+            return;
+        }
+        // CR 305.1, 712.12: played as its land face, a land play.
+        self.objects[card].def = land;
+        let new = self.move_object(card, Zone::Battlefield, true);
+        self.land_played(p, new, Zone::Exile);
+    }
+
+    /// "You may cast it": if `card` can be cast `alt`'s way, its owner
+    /// chooses; a yes casts it as the resolution finishes. Whether it will
+    /// be cast.
+    fn offer_exile_cast(&mut self, card: ObjId, alt: AltCast) -> bool {
+        let p = self.objects[card].owner;
+        self.offer_exile_cast_by(card, alt, p)
+    }
+
+    /// The ways a permission with spell filter `f` lets card `id` be cast
+    /// (`PlayableExile::faces`): the card itself, judged with its
+    /// characteristics, and each face a card can be cast as from where it
+    /// is (an Adventure, Omen, split half, or modal back face), judged
+    /// with that face's (CR 715.3a-b, 709.3a, 712.11c). `None`: no way.
+    fn permitted_faces(
+        &self,
+        f: &crate::card::ObjFilter,
+        id: ObjId,
+        source: ObjId,
+        you: PlayerId,
+    ) -> Option<u8> {
+        let o = &self.objects[id];
+        // A card exiled face down is judged as the spell it would be
+        // ("you may cast it if it's a creature spell", Vivien, Champion of
+        // the Wilds): its controller may look at it (CR 406.3).
+        let c = if o.exiled_face_down() {
+            self.printed(o.def)
+        } else {
+            self.zone_characteristics(id, o)
+        };
+        let main_ok = f.matches(id, o.owner, &c, Some(source), Some(you));
+        let def = self.pool.get(o.def);
+        if def.faces.is_empty()
+            || !matches!(
+                def.layout,
+                Layout::Adventure | Layout::Omen | Layout::Split | Layout::ModalDfc
+            )
+        {
+            return main_ok.then_some(crate::state::PlayableExile::FACES_ALL);
+        }
+        let mut mask = u8::from(main_ok);
+        for (i, face) in def.faces.iter().enumerate().take(7) {
+            let fc = self.printed(*face);
+            if f.matches(id, o.owner, &fc, Some(source), Some(you)) {
+                mask |= 1 << (i + 1);
+            }
+        }
+        let all = (1u16 << (def.faces.len().min(7) + 1)) - 1;
+        match mask {
+            0 => None,
+            m if u16::from(m) == all => Some(crate::state::PlayableExile::FACES_ALL),
+            m => Some(m),
+        }
+    }
+
+    /// CR 702.85a: exile cards from the top of the library until a nonland
+    /// card with lesser mana value; it may be cast free; the rest go to the
+    /// bottom in a random order.
+    /// Discover N (CR 701.57a) is the same with mana value N or less, and
+    /// the card goes to the hand if not cast.
+    pub(in crate::engine::casting) fn cascade(&mut self, ctx: &EffectCtx, discover: Option<u32>) {
+        let p = ctx.controller;
+        let mv = if let Some(n) = discover {
+            n + 1
+        } else {
+            let obj = self
+                .objects
+                .get(ctx.source)
+                .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object));
+            let Some(obj) = obj else {
+                return;
+            };
+            self.mana_value(obj)
+        };
+        let mut exiled: Vec<ObjId> = Vec::new();
+        let mut hit = None;
+        while let Some(top) = self.player(p).library.last().copied() {
+            let new = self.move_object(top, Zone::Exile, true);
+            let d = self.pool.get(self.objects[new].def);
+            if !d.is_land() && self.mana_value(&self.objects[new]) < mv {
+                hit = Some(new);
+                break;
+            }
+            exiled.push(new);
+        }
+        // "If the discovered card's mana value is less than 10" (Hit the
+        // Mother Lode): kept before it is cast.
+        if discover.is_some()
+            && let Some(h) = hit
+        {
+            let mv = self.mana_value(&self.objects[h]);
+            if let Some(log) = self.this_way.as_mut() {
+                log.discovered = Some(mv);
+            }
+        }
+        // The spell cast has the lesser mana value, whichever face it
+        // is (CR 702.85a; discover, CR 701.57a).
+        let below = |st: &Self, f: crate::card::CardRef| st.pool.get(f).mana_cost.mana_value() < mv;
+        if let Some(h) = hit {
+            if !self.offer_exile_cast_where(h, AltCast::Free, p, &below) {
+                if discover.is_some() {
+                    self.move_object(h, Zone::Hand, false);
+                } else {
+                    exiled.push(h);
+                }
+            } else if discover.is_some() {
+                self.exile_casts
+                    .get_or_insert_with(Box::default)
+                    .discovered
+                    .push(h);
+            }
+        }
+        rand::seq::SliceRandom::shuffle(exiled.as_mut_slice(), &mut self.rng);
+        for id in exiled {
+            if self.objects.get(id).is_some_and(|o| o.zone == Zone::Exile) {
+                self.move_object(id, Zone::Library, false);
+            }
+        }
+    }
+
+    /// CR 608.2g: "you may cast <a card> without paying its mana cost" as
+    /// the effect resolves: the card `what` names, or one from the
+    /// controller's hand (or graveyard, or each opponent's graveyard,
+    /// `more.from`) matching `filter` with mana value at most `max_mv`,
+    /// cast as the resolution finishes. With `more.paid`, its costs are
+    /// paid as usual (offered only if they can be), with `more`'s rider.
+    #[allow(clippy::too_many_lines)] // one branch per way of naming the card
+    fn cast_free(
+        &mut self,
+        ctx: &mut EffectCtx,
+        what: Option<Recipient>,
+        filter: Option<&crate::card::ObjFilter>,
+        max_mv: Option<crate::card::Num>,
+        exile: bool,
+        more: crate::card::CastFreeMore,
+    ) {
+        use crate::card::CastFreeFrom;
+        let p = ctx.controller;
+        let alt = match (more.paid, exile) {
+            (true, _) => AltCast::None,
+            (false, true) => AltCast::FreeExile,
+            (false, false) => AltCast::Free,
+        };
+        // "with total mana value 6 or less" (`total_mv`): what is left of
+        // the total as each spell is chosen.
+        let cap = std::cell::Cell::new(max_mv.map(|n| self.eval_num(n, ctx)));
+        // "an instant or sorcery spell with mana value equal to the number
+        // of charge counters on this artifact" (Brain in a Jar): the
+        // count as the effect happens.
+        let bound_filled;
+        let same_filled;
+        // "a spell that shares a card type with it" (Counterlash): the
+        // target as it is or last existed (CR 608.2h).
+        let filter = match filter {
+            Some(f)
+                if matches!(
+                    f.same,
+                    Some(crate::card::Same {
+                        of: crate::card::SameOf::Target(_),
+                        ..
+                    })
+                ) =>
+            {
+                let Some(crate::card::Same {
+                    of: crate::card::SameOf::Target(n),
+                    ..
+                }) = f.same
+                else {
+                    unreachable!("checked")
+                };
+                let of = match ctx.targets.get(usize::from(n)) {
+                    Some(Target::Object(id)) => Some(*id),
+                    _ => None,
+                };
+                same_filled = self.with_same_of(f, of);
+                Some(&same_filled)
+            }
+            f => f,
+        };
+        let filter = match filter {
+            Some(f) if f.status.bound.is_some() => {
+                let mut g = f.clone();
+                let v = self.eval_num(g.status.bound.expect("a bound").n, ctx);
+                GameState::fill_bound(&mut g, v);
+                bound_filled = g;
+                Some(&bound_filled)
+            }
+            f => f,
+        };
+        let source = ctx.source;
+        // A paid cast's rider ("mana of any type can be spent", "exile it
+        // instead"), registered for the cards it may cast before they are
+        // judged, so the payment check sees it (`permission_rider`).
+        let rider_for = |st: &Self, id: ObjId| -> crate::card::CastRider {
+            let instant = st.objects.get(id).is_some_and(|o| {
+                let t = st.card_types(o);
+                t.contains(crate::card::CardType::Instant)
+                    || t.contains(crate::card::CardType::Sorcery)
+            });
+            crate::card::CastRider {
+                spend: more.spend,
+                exile: exile && (!more.exile_instants || instant),
+                bottom: more.bottom,
+                ..crate::card::CastRider::default()
+            }
+        };
+        let riding = more.paid;
+        let fits = |st: &Self, id: ObjId| -> bool {
+            let Some(o) = st.objects.get(id) else {
+                return false;
+            };
+            if !matches!(o.zone, Zone::Hand | Zone::Graveyard | Zone::Exile)
+                || more.owned && o.owner != p
+            {
+                return false;
+            }
+            let mv = st.mana_value(o);
+            if cap
+                .get()
+                .is_some_and(|c| if more.exact_mv { mv != c } else { mv > c })
+            {
+                return false;
+            }
+            if let Some(f) = filter {
+                let chars = st.card_characteristics(o);
+                // The mana value isn't a characteristic `matches` sees.
+                if !(mv_fits(f, mv)
+                    && crate::card::generic_cost_fits(f, &st.pool.get(o.def).mana_cost)
+                    && f.matches(id, p, &chars, Some(source), Some(p)))
+                {
+                    return false;
+                }
+                // "with dream counters on them"; "if it has the same name
+                // as a spell that was cast this turn" (Twinning Glass).
+                if (more.from == CastFreeFrom::Exile || f.status.same_name_cast_this_turn)
+                    && !st.status_ok(f, id)
+                {
+                    return false;
+                }
+            }
+            st.exile_castable(p, id, alt)
+        };
+        // The same for another face of the card: its Adventure, Omen or
+        // split half is judged by what that spell would be (CR 715.3a,
+        // 709.3a).
+        let face_fits = |st: &Self, id: ObjId, face: crate::card::CardRef| -> bool {
+            let Some(o) = st.objects.get(id) else {
+                return false;
+            };
+            if face == o.def && st.pool.get(face).layout != Layout::Split {
+                return fits(st, id);
+            }
+            if !matches!(o.zone, Zone::Hand | Zone::Graveyard | Zone::Exile)
+                || more.owned && o.owner != p
+            {
+                return false;
+            }
+            let fd = st.pool.get(face);
+            let mv = fd.mana_cost.mana_value();
+            if cap
+                .get()
+                .is_some_and(|c| if more.exact_mv { mv != c } else { mv > c })
+            {
+                return false;
+            }
+            if let Some(f) = filter {
+                if !(mv_fits(f, mv)
+                    && crate::card::generic_cost_fits(f, &fd.mana_cost)
+                    && f.matches(id, p, &st.printed(face), Some(source), Some(p)))
+                {
+                    return false;
+                }
+                // "with dream counters on them"; "if it has the same name
+                // as a spell that was cast this turn" (Twinning Glass).
+                if (more.from == CastFreeFrom::Exile || f.status.same_name_cast_this_turn)
+                    && !st.status_ok(f, id)
+                {
+                    return false;
+                }
+            }
+            st.exile_castable_as(p, id, alt, face)
+        };
+        let any_face = |st: &Self, id: ObjId| -> bool {
+            st.objects.contains_key(id)
+                && st
+                    .effect_cast_faces(id)
+                    .iter()
+                    .any(|f| face_fits(st, id, *f))
+        };
+        // The cards it may cast: those `what` names, or the zone's.
+        let named = what.is_some();
+        let mut cards: Vec<ObjId> = match what {
+            Some(r) => self
+                .recipients(ctx, r)
+                .into_iter()
+                .filter_map(|t| match t {
+                    Target::Object(id) => Some(id),
+                    Target::Player(_) => None,
+                })
+                .collect(),
+            None => match more.from {
+                CastFreeFrom::Hand => self.player(p).hand.clone(),
+                CastFreeFrom::Graveyard => self.player(p).graveyard.clone(),
+                CastFreeFrom::HandOrGraveyard => {
+                    let ps = self.player(p);
+                    ps.graveyard.iter().chain(ps.hand.iter()).copied().collect()
+                }
+                CastFreeFrom::OpponentGraveyards => Vec::new(),
+                // "from among those cards" of a revealed hand: that
+                // player's hand as it is now.
+                CastFreeFrom::ThatPlayersHand => {
+                    let q = ctx
+                        .targets
+                        .iter()
+                        .find_map(|t| match t {
+                            Target::Player(q) => Some(*q),
+                            Target::Object(_) => None,
+                        })
+                        .or(ctx.trigger_player);
+                    q.map_or_else(Vec::new, |q| self.player(q).hand.clone())
+                }
+                // "from among cards you own in exile with dream counters
+                // on them": every exile, held to the filter.
+                CastFreeFrom::Exile => self
+                    .players_in_game()
+                    .flat_map(|q| self.player(q).exile.iter().copied())
+                    .collect(),
+            },
+        };
+        // "a spell from each opponent's graveyard": one from each, chosen
+        // in turn.
+        let groups: Vec<Vec<ObjId>> =
+            if what.is_none() && more.from == CastFreeFrom::OpponentGraveyards {
+                self.players_in_game()
+                    .filter(|o| *o != p)
+                    .map(|o| self.player(o).graveyard.clone())
+                    .collect()
+            } else {
+                vec![std::mem::take(&mut cards)]
+            };
+        if riding {
+            let riders: Vec<(PlayerId, ObjId, crate::card::CastRider)> = groups
+                .iter()
+                .flatten()
+                .map(|id| (p, *id, rider_for(self, *id)))
+                .collect();
+            let e = self.exile_casts.get_or_insert_with(Box::default);
+            e.riders = true;
+            e.effect_riders.extend(riders);
+        }
+        let mut chosen: Vec<ObjId> = Vec::new();
+        for group in groups {
+            // The cast begins once this resolution is over, when the
+            // resolving spell or ability has left the stack: it is no
+            // target for the card ("counter target activated or triggered
+            // ability", Defabricate off Bilbo, Thief in the Night).
+            let resolving = self.stack.last().copied().filter(|t| {
+                *t == source || self.objects[*t].ability.is_some_and(|a| a.source == source)
+            });
+            if resolving.is_some() {
+                self.stack.pop();
+            }
+            let castable: Vec<ObjId> = group.into_iter().filter(|id| any_face(self, *id)).collect();
+            if let Some(t) = resolving {
+                self.stack.push(t);
+            }
+            if castable.is_empty() {
+                continue;
+            }
+            // "up to two ... spells with total mana value 6 or less"
+            // (Invoke Calamity): one after another, each within what is
+            // left of the total.
+            if !named && more.up_to > 1 {
+                let mut left = castable;
+                for _ in 0..more.up_to {
+                    left.retain(|id| !chosen.contains(id) && any_face(self, *id));
+                    if left.is_empty() {
+                        break;
+                    }
+                    let mut options: Vec<Choice> = left
+                        .iter()
+                        .map(|id| match self.objects[*id].zone {
+                            Zone::Hand => Choice::Discard {
+                                card: *id,
+                                def: self.objects[*id].def,
+                            },
+                            _ => Choice::Target(Target::Object(*id)),
+                        })
+                        .collect();
+                    options.push(Choice::Done);
+                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+                    let Some(&card) = left.get(k) else {
+                        break;
+                    };
+                    chosen.push(card);
+                    let mut faces = self.effect_cast_faces(card);
+                    faces.retain(|f| face_fits(self, card, *f));
+                    let face = self.choose_cast_face(p, card, &faces);
+                    // The spell's mana value: the face cast (a split
+                    // card's half, an MDFC's back; CR 709.3a, 712.8).
+                    if more.total_mv
+                        && let Some(c) = cap.get()
+                    {
+                        let o = &self.objects[card];
+                        let mv = if face == o.def && self.pool.get(face).layout != Layout::Split {
+                            self.mana_value(o)
+                        } else {
+                            self.pool.get(face).mana_cost.mana_value()
+                        };
+                        cap.set(Some(c.saturating_sub(mv)));
+                    }
+                }
+                // The first chosen is cast first: the last pending is.
+                let e = self.exile_casts.get_or_insert_with(Box::default);
+                for card in chosen.iter().rev() {
+                    e.pending.push((p, *card, alt));
+                }
+                continue;
+            }
+            // A target: "you may cast it" (each target in turn).
+            if named && !matches!(what, Some(Recipient::ExiledWith(_))) {
+                for id in castable {
+                    if self.offer_exile_cast_where(id, alt, p, &|st, f| face_fits(st, id, f)) {
+                        chosen.push(id);
+                    }
+                }
+                continue;
+            }
+            // "a card exiled with this", "a spell from your hand": one of
+            // them, chosen, or none. A card the resolution moved (milled by
+            // Jetsam) is shown as the object it was before.
+            let shown = |st: &Self, id: ObjId| -> ObjId {
+                st.this_way
+                    .as_ref()
+                    .and_then(|log| log.moved.iter().find(|m| m.new == id).map(|m| m.old))
+                    .unwrap_or(id)
+            };
+            let mut options: Vec<Choice> = castable
+                .iter()
+                .map(|id| match self.objects[*id].zone {
+                    Zone::Hand => Choice::Discard {
+                        card: *id,
+                        def: self.objects[*id].def,
+                    },
+                    _ => Choice::Target(Target::Object(shown(self, *id))),
+                })
+                .collect();
+            options.push(Choice::Done);
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+            if more.copy
+                && let Some(&card) = castable.get(k)
+            {
+                // CR 707.12: the copy is made in exile, then may be cast.
+                let def = self.objects[card].def;
+                let copy = self.new_object(def, p, Zone::Exile);
+                self.objects[copy].cast = self.objects[copy].cast.copied();
+                self.player_mut(p).exile.push(copy);
+                if self.offer_exile_cast_shown(copy, alt, p, card) {
+                    chosen.push(copy);
+                } else {
+                    self.remove_from_game(copy);
+                }
+            } else if let Some(&card) = castable.get(k) {
+                chosen.push(card);
+                let mut faces = self.effect_cast_faces(card);
+                faces.retain(|f| face_fits(self, card, *f));
+                self.choose_cast_face(p, card, &faces);
+                self.exile_casts
+                    .get_or_insert_with(Box::default)
+                    .pending
+                    .push((p, card, alt));
+            }
+        }
+        // "If you don't, ..." (Kellan, the Kid) sees whether one will be
+        // cast.
+        ctx.did = !chosen.is_empty();
+        if riding && let Some(e) = self.exile_casts.as_mut() {
+            // Only the cards that will be cast keep theirs.
+            let pending = &e.pending;
+            e.effect_riders
+                .retain(|r| pending.iter().any(|q| q.0 == r.0 && q.1 == r.1));
+        }
+    }
+
+    /// `Effect::CastAmong` (CR 608.2g): the cards it may cast are offered
+    /// now, and those chosen are cast as the resolution finishes, in the
+    /// order chosen. A card the resolution moved is shown in a decision
+    /// as the object it was before (it existed before the resolution
+    /// began).
+    #[cold]
+    #[inline(never)]
+    #[allow(clippy::too_many_arguments, clippy::too_many_lines)] // the effect's fields
+    fn cast_among(
+        &mut self,
+        ctx: &mut EffectCtx,
+        exiled: Option<bool>,
+        count: Option<u8>,
+        filter: Option<&crate::card::ObjFilter>,
+        mv: Option<crate::card::Num>,
+        below: bool,
+        cost: crate::card::AmongCost,
+    ) {
+        use crate::card::AmongCost;
+        // `None`: the controller's graveyard cards (Chandra Ablaze), as
+        // the exiled ones otherwise.
+        let graveyard = exiled.is_none();
+        let exiled = exiled.unwrap_or(true);
+        // "Do this only once each turn." (Planetarium of Wan Shi Tong): a
+        // "you may cast" like any first "you may" (`TurnLimit::Do`).
+        let once = self.doing_once.take();
+        if let Some(key) = once
+            && self.limited_this_turn.contains(&key)
+        {
+            ctx.did = false;
+            return;
+        }
+        let p = ctx.controller;
+        let alt = match cost {
+            AmongCost::Free | AmongCost::PlayFree => AltCast::Free,
+            AmongCost::Paid => AltCast::None,
+            AmongCost::Discard => AltCast::DiscardCost,
+            AmongCost::Energy => AltCast::PayEnergy,
+        };
+        // "You may play that card without paying its mana cost": a land is
+        // played (CR 305.1: on the controller's turn, with a land play
+        // left), from wherever it is.
+        if cost == AmongCost::PlayFree
+            && !exiled
+            && let Some(card) = ctx.created.filter(|id| {
+                self.objects.get(*id).is_some_and(|o| {
+                    matches!(o.zone, Zone::Library | Zone::Exile | Zone::Graveyard)
+                        && self.pool.get(o.def).is_land()
+                })
+            })
+        {
+            ctx.did = false;
+            if self.active_player == p && self.may_play_another_land(p) {
+                let k = self.choose_mid(
+                    p,
+                    DecisionKind::CastFromExile { card },
+                    vec![Choice::Accept, Choice::Decline],
+                );
+                if k == 0 {
+                    let from = self.objects[card].zone;
+                    let new = self.put_onto_battlefield(card, p);
+                    self.land_played(p, new, from);
+                    ctx.did = true;
+                }
+            }
+            return;
+        }
+        let cap = mv.map(|n| self.eval_num(n, ctx));
+        let source = ctx.source;
+        // "the exiled cards"; also the milled ones ("target opponent mills
+        // five cards. You may cast an instant or sorcery spell from among
+        // them", Jace's Mindseeker), still in the graveyard.
+        let moved: Vec<(ObjId, ObjId, bool)> =
+            self.this_way.as_ref().map_or_else(Vec::new, |log| {
+                log.moved
+                    .iter()
+                    .filter(|m| {
+                        !exiled
+                            || m.is(crate::card::ThisWay::Exiled)
+                            || m.is(crate::card::ThisWay::Milled)
+                    })
+                    .map(|m| (m.new, m.old, m.is(crate::card::ThisWay::Milled)))
+                    .collect()
+            });
+        let shown = |id: ObjId| moved.iter().find(|(n, ..)| *n == id).map_or(id, |m| m.1);
+        let cards: Vec<(ObjId, ObjId)> = if graveyard {
+            self.player(p)
+                .graveyard
+                .iter()
+                .map(|id| (*id, *id))
+                .collect()
+        } else if exiled {
+            moved
+                .iter()
+                .copied()
+                .filter(|(id, _, milled)| {
+                    self.objects.get(*id).is_some_and(|o| {
+                        o.zone
+                            == if *milled {
+                                Zone::Graveyard
+                            } else {
+                                Zone::Exile
+                            }
+                    })
+                })
+                .map(|(id, old, _)| (id, old))
+                .collect()
+        } else {
+            ctx.created
+                .filter(|id| self.objects.contains_key(*id))
+                .map(|id| (id, shown(id)))
+                .into_iter()
+                .collect()
+        };
+        let fits = |st: &Self, id: ObjId| -> bool {
+            let o = &st.objects[id];
+            if !matches!(
+                o.zone,
+                Zone::Exile | Zone::Library | Zone::Hand | Zone::Graveyard
+            ) {
+                return false;
+            }
+            let mv = st.mana_value(o);
+            if cap.is_some_and(|c| if below { mv >= c } else { mv > c }) {
+                return false;
+            }
+            if let Some(f) = filter {
+                let chars = st.card_characteristics(o);
+                if !(mv_fits(f, mv)
+                    && crate::card::generic_cost_fits(f, &st.pool.get(o.def).mana_cost)
+                    && f.matches(id, p, &chars, Some(source), Some(p)))
+                {
+                    return false;
+                }
+            }
+            // "by discarding a card": a card to discard (CR 118.3).
+            if cost == AmongCost::Discard && st.discard_candidates(p, None, id).is_empty() {
+                return false;
+            }
+            st.exile_castable(p, id, alt)
+        };
+        let castable: Vec<(ObjId, ObjId)> = cards
+            .into_iter()
+            .filter(|(id, _)| fits(self, *id))
+            .collect();
+        // Each card in turn, until as many as allowed are chosen ("up to
+        // two"; one for "that card").
+        let most = if exiled {
+            count.map_or(usize::MAX, usize::from)
+        } else {
+            1
+        };
+        let mut chosen: Vec<(ObjId, ObjId)> = Vec::new();
+        for (card, s) in castable {
+            if chosen.len() >= most {
+                break;
+            }
+            let k = self.choose_mid(
+                p,
+                DecisionKind::CastFromExile { card: s },
+                vec![Choice::Accept, Choice::Decline],
+            );
+            if k == 0 {
+                chosen.push((card, s));
+            }
+        }
+        ctx.did = !chosen.is_empty();
+        if chosen.is_empty() {
+            return;
+        }
+        // The caster casts them in the order they choose (CR 608.2g): the
+        // next one cast asked while two or more are left, the exile
+        // order the first option.
+        let mut order: Vec<ObjId> = Vec::with_capacity(chosen.len());
+        while chosen.len() > 1 {
+            let options: Vec<Choice> = chosen
+                .iter()
+                .map(|(_, s)| Choice::Discard {
+                    card: *s,
+                    def: self.objects.get(*s).map_or_else(
+                        || {
+                            self.lki
+                                .get(s)
+                                .map_or(crate::card::CardRef(0), |l| l.object.def)
+                        },
+                        |o| o.def,
+                    ),
+                })
+                .collect();
+            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
+            order.push(chosen.remove(k.min(chosen.len() - 1)).0);
+        }
+        order.extend(chosen.into_iter().map(|(c, _)| c));
+        let chosen = order;
+        if let Some(key) = once {
+            self.limited_this_turn.push(key);
+        }
+        // The last pending is cast first: the first chosen goes last.
+        let e = self.exile_casts.get_or_insert_with(Box::default);
+        for card in chosen.into_iter().rev() {
+            e.pending.push((p, card, alt));
+        }
+    }
+
+    /// "You may play the exiled card without paying its mana cost" for a
+    /// land (hideaway, CR 702.75): played as the ability resolves, on the
+    /// controller's own turn with a land play left (CR 305.1, 305.2;
+    /// timing otherwise ignored). Whether the cards were lands, so a
+    /// spell goes on to `cast_free`.
+    fn play_free_land(&mut self, ctx: &mut EffectCtx, what: Option<Recipient>) -> bool {
+        let Some(r) = what else {
+            return false;
+        };
+        let p = ctx.controller;
+        let lands: Vec<ObjId> = self
+            .recipients(ctx, r)
+            .into_iter()
+            .filter_map(|t| match t {
+                Target::Object(id)
+                    if self.objects.get(id).is_some_and(|o| {
+                        o.zone == Zone::Exile && self.pool.get(o.def).is_land()
+                    }) =>
+                {
+                    Some(id)
+                }
+                _ => None,
+            })
+            .collect();
+        if lands.is_empty() {
+            return false;
+        }
+        for card in lands {
+            if self.active_player != p || !self.may_play_another_land(p) {
+                continue;
+            }
+            let k = self.choose_mid(
+                p,
+                DecisionKind::CastFromExile { card },
+                vec![Choice::Accept, Choice::Decline],
+            );
+            if k == 0 {
+                let from = self.objects[card].zone;
+                let new = self.put_onto_battlefield(card, p);
+                self.land_played(p, new, from);
+                ctx.did = true;
+            }
+        }
+        true
     }
 }

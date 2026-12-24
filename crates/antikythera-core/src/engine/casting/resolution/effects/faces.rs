@@ -6,7 +6,8 @@ use super::on_battlefield;
 use crate::card::{Layout, Num, Recipient};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
-use crate::ids::ObjId;
+use crate::event::Event;
+use crate::ids::{ObjId, PlayerId};
 use crate::state::{GameState, ObjKind, Target, Zone};
 
 impl GameState {
@@ -386,5 +387,76 @@ impl GameState {
                 ctx.created = Some(new);
             }
         }
+    }
+}
+
+/// What only this family calls.
+impl GameState {
+    /// CR 710.2, 710.4: an unflipped flip card on the battlefield turns to
+    /// its flipped half; it stays the same object. Nothing for anything
+    /// else (a flipped permanent's definition has no faces).
+    fn flip_now(&mut self, id: ObjId) {
+        let Some(o) = self.objects.get(id) else {
+            return;
+        };
+        let d = self.pool.get(o.def);
+        if o.zone != Zone::Battlefield || d.layout != Layout::Flip {
+            return;
+        }
+        let Some(flipped) = d.faces.first().copied() else {
+            return;
+        };
+        let legendary = d.is_legendary();
+        let flags = self.flags_of(&self.objects[id]);
+        self.count_sources(flags, legendary, false);
+        self.objects[id].def = flipped;
+        let flags = self.flags_of(&self.objects[id]);
+        self.count_sources(flags, self.pool.get(flipped).is_legendary(), true);
+        self.cbump();
+    }
+
+    /// Player `p` manifests dread (CR 701.62a): looks at the top two cards
+    /// of their library, manifests one, and puts the other into their
+    /// graveyard. The manifested permanent, if any; "whenever you manifest
+    /// dread" triggers either way.
+    pub(in crate::engine::casting) fn manifest_dread(&mut self, p: PlayerId) -> Option<ObjId> {
+        let top: Vec<ObjId> = self
+            .player(p)
+            .library
+            .iter()
+            .rev()
+            .take(2)
+            .copied()
+            .collect();
+        let mut new = None;
+        let mut milled = None;
+        if let Some(&first) = top.first() {
+            let pick = if top.len() > 1 {
+                let options: Vec<Choice> = top
+                    .iter()
+                    .map(|id| Choice::Target(Target::Object(*id)))
+                    .collect();
+                top[self.choose_mid(p, DecisionKind::ChooseCard, options)]
+            } else {
+                first
+            };
+            self.objects[pick].def = self.pool.face_down(false);
+            new = Some(self.put_onto_battlefield(pick, p));
+            for id in top {
+                if id != pick {
+                    let card = self.move_object(id, Zone::Graveyard, true);
+                    // Not if a replacement put it elsewhere (CR 614.6).
+                    if self
+                        .objects
+                        .get(card)
+                        .is_some_and(|o| o.zone == Zone::Graveyard)
+                    {
+                        milled = Some(card);
+                    }
+                }
+            }
+        }
+        self.emit(Event::ManifestedDread { player: p, milled });
+        new
     }
 }

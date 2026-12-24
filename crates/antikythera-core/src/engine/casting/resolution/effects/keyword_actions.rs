@@ -568,3 +568,70 @@ impl GameState {
         }
     }
 }
+
+/// What only this family calls.
+impl GameState {
+    /// CR 722.3a: a permanent with a prepare spell that isn't prepared
+    /// becomes prepared; anything else is unchanged.
+    fn become_prepared(&mut self, id: ObjId) {
+        let Some(id) = self.current_object(id) else {
+            return;
+        };
+        let o = &self.objects[id];
+        if o.zone != Zone::Battlefield || o.prepared() || !self.has_prepare_spell(o.def) {
+            return;
+        }
+        self.objects[id].marks |= crate::state::OBJ_PREPARED;
+        self.prepared_ever += 1;
+        self.note_prepared(id);
+    }
+
+    /// Whether the card revealed was a land card ("explores a land card").
+    fn explore(&mut self, ctx: &EffectCtx, id: ObjId) -> bool {
+        self.before_connive_or_explore(id, true);
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        let p = o.controller;
+        let Some(top) = self.player(p).library.last().copied() else {
+            // CR 701.44b: nothing revealed is a nonland card.
+            self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
+            return false;
+        };
+        let land = self.pool.get(self.objects[top].def).is_land();
+        let top_def = self.objects[top].def;
+        self.emit(Event::Revealed {
+            obj: top,
+            def: top_def,
+        });
+        if land {
+            // The revealed land is known in its new hand too.
+            let new = self.move_object(top, Zone::Hand, false);
+            if let Some(o) = self.objects.get_mut(new)
+                && o.zone == Zone::Hand
+            {
+                o.revealed = u8::MAX;
+            }
+            return true;
+        }
+        self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
+        // A nonland card left on top stays known there (CR 701.20).
+        self.objects[top].revealed = u8::MAX;
+        let def = self.objects[top].def;
+        let k = self.choose_mid(
+            p,
+            DecisionKind::YouMay { def },
+            vec![Choice::Accept, Choice::Decline],
+        );
+        if k == 0
+            && self
+                .objects
+                .get(top)
+                .is_some_and(|o| o.zone == Zone::Library)
+        {
+            self.move_object(top, Zone::Graveyard, false);
+        }
+        let _ = ctx;
+        false
+    }
+}

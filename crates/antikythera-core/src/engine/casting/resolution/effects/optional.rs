@@ -2,7 +2,10 @@
 //! player, taking the payment, and running what depends on it (CR 608.2c).
 
 use super::on_battlefield;
-use crate::card::{Cost, CounterKind, Effect, Layout, Num, ObjFilter, Recipient, UnlessCost};
+use crate::card::{
+    AbilityDef, Cost, CounterKind, Effect, Layout, Num, ObjFilter, Recipient, TargetSpec,
+    UnlessCost,
+};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::event::Event;
@@ -1110,6 +1113,331 @@ impl GameState {
             }
         } else {
             self.sacrifice(id);
+        }
+    }
+}
+
+/// What only this family calls.
+impl GameState {
+    /// `Effect::UnlessPaysCost` (CR 702.21a, 118.3): `p` may pay one of
+    /// `alts` in full; whether they did. Only alternatives `p` can pay in
+    /// full are offered: first whether to pay (`PayOrCounter`), then,
+    /// with several, which (`ChooseOption`, `Mode(i)` the `i`th).
+    #[cold]
+    #[allow(clippy::too_many_lines, clippy::many_single_char_names)] // one step per cost part
+    fn pay_unless_cost(
+        &mut self,
+        ctx: &EffectCtx,
+        p: PlayerId,
+        alts: &[crate::card::UnlessCost],
+    ) -> bool {
+        let src = ctx.source;
+        let life_of = |s: &Self, a: &crate::card::UnlessCost| {
+            a.cost.life + a.life_count.map_or(0, |n| s.eval_num(n, ctx))
+        };
+        // "an amount of {E} equal to its mana value" (CR 107.14).
+        let energy_of = |s: &Self, a: &crate::card::UnlessCost| {
+            a.cost
+                .energy
+                .saturating_add(a.energy_count.map_or(0, |n| s.eval_num(n, ctx)))
+        };
+        let sources_of = |s: &Self, a: &crate::card::UnlessCost| {
+            let mut sources = s.mana_sources(p);
+            if a.cost.waterbend {
+                let req = a.cost.mana.requirements(0);
+                sources.extend(s.waterbend_sources(p, req.generic, None));
+            }
+            sources
+        };
+        // "unless you pay its mana cost" (Disruption Aura's granted
+        // trigger): the source's mana cost, X 0 (CR 107.3).
+        let req_of = |s: &Self, a: &crate::card::UnlessCost| {
+            let mut req = a.cost.mana.requirements(0);
+            if a.cost.own_mana
+                && let Some(o) = s.objects.get(src)
+            {
+                req.add(&s.pool.get(o.def).mana_cost.requirements(0));
+            }
+            req
+        };
+        let payable: Vec<usize> = alts
+            .iter()
+            .enumerate()
+            .filter(|(_, a)| {
+                let life = life_of(self, a);
+                let ps = self.player(p);
+                let req = req_of(self, a);
+                (life == 0 || i64::from(ps.life) >= i64::from(life))
+                    && ps.energy >= energy_of(self, a)
+                    && self.additional_payable(p, &a.cost, src)
+                    && self.payable(p, &sources_of(self, a), &ps.mana_pool, &req, ps.life, None)
+            })
+            .map(|(i, _)| i)
+            .collect();
+        if payable.is_empty() {
+            return false;
+        }
+        let def = self.source_def(ctx);
+        let k = self.choose_mid(
+            p,
+            DecisionKind::PayOrCounter { def },
+            vec![Choice::Accept, Choice::Decline],
+        );
+        if k != 0 {
+            return false;
+        }
+        let i = if payable.len() == 1 {
+            payable[0]
+        } else {
+            let options: Vec<Choice> = payable.iter().map(|i| Choice::Mode(*i)).collect();
+            let labels = payable
+                .iter()
+                .map(|i| match alts[*i].text.as_str() {
+                    "" => String::new(),
+                    t => format!("pay {t}"),
+                })
+                .collect();
+            let k = self.choose_mid_labeled(p, DecisionKind::ChooseOption { def }, options, labels);
+            payable.get(k).copied().unwrap_or(payable[0])
+        };
+        let a = &alts[i];
+        let c = &a.cost;
+        let life = life_of(self, a);
+        let energy = energy_of(self, a);
+        let sources = sources_of(self, a);
+        let req = req_of(self, a);
+        self.pay_from(p, &req, &sources, None);
+        // CR 701.67c: paying a waterbend cost ("Ward—Waterbend {4}").
+        if c.waterbend {
+            self.note_bend(p, crate::card::KeywordAction::Waterbend);
+        }
+        if life > 0 {
+            self.pay_life(p, i32::try_from(life).unwrap_or(i32::MAX));
+        }
+        self.add_poison_by(p, a.poison, Some(p));
+        // CR 701.9: the payer chooses what to discard, or it is chosen at
+        // random (CR 701.9b).
+        for _ in 0..c.discard {
+            let cands = self.discard_candidates(p, c.discard_filter.as_ref(), src);
+            if cands.is_empty() {
+                break;
+            }
+            let card = if c.discard_random {
+                cands[rand::Rng::random_range(&mut self.rng, 0..cands.len())]
+            } else {
+                let options: Vec<Choice> = cands
+                    .iter()
+                    .map(|id| Choice::Discard {
+                        card: *id,
+                        def: self.objects[*id].def,
+                    })
+                    .collect();
+                let k = self.choose_mid(p, DecisionKind::Discard, options);
+                cands.get(k).copied().unwrap_or(cands[0])
+            };
+            self.discard_card(p, card);
+        }
+        // "Sacrifice three permanents": the payer chooses each, then they
+        // are sacrificed together.
+        if let Some(crate::card::SacCost::Filter(f)) = &c.sacrifice {
+            let mut picks: SmallVec<[ObjId; 4]> = SmallVec::new();
+            for _ in 0..c.chosen_count() {
+                let options: Vec<Choice> = self
+                    .sacrifice_candidates(p, f, src)
+                    .into_iter()
+                    .filter(|id| !picks.contains(id))
+                    .map(Choice::Sacrifice)
+                    .collect();
+                if options.is_empty() {
+                    break;
+                }
+                let k = self.choose_mid(p, DecisionKind::Edict, options.clone());
+                if let Some(Choice::Sacrifice(id)) = options.get(k).or(options.first()) {
+                    picks.push(*id);
+                }
+            }
+            for id in picks {
+                self.sacrifice(id);
+            }
+        }
+        // Collect evidence, blight and the like.
+        let rest = Cost {
+            mana: crate::mana::ManaCost::default(),
+            life: 0,
+            discard: 0,
+            discard_random: false,
+            sacrifice: None,
+            energy,
+            ..c.clone()
+        };
+        self.pay_other_costs(p, &rest, src, None, None);
+        true
+    }
+
+    /// "When this creature dies, you may pay {X}. If you do, return another
+    /// target Zombie creature card with mana value X from your graveyard to
+    /// the battlefield." (Relentless Dead): X is chosen as the ability
+    /// resolves, after its target; a target "with mana value X" that
+    /// doesn't have the X paid is no longer legal (CR 608.2b).
+    #[cold]
+    #[inline(never)]
+    fn recheck_x_targets(&self, ctx: &mut EffectCtx, x: u32) {
+        let Some(def) = self
+            .objects
+            .get(ctx.source)
+            .map(|o| o.def)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+        else {
+            return;
+        };
+        let pays_x = |a: &AbilityDef| {
+            a.all_effects()
+                .iter()
+                .any(|e| matches!(e, Effect::Pay { mana, .. } if mana.has_x()))
+        };
+        let specs: Vec<TargetSpec> = self
+            .pool
+            .get(def)
+            .abilities
+            .iter()
+            .find_map(|a| match a {
+                AbilityDef::Triggered(t) if t.targets.len() == ctx.targets.len() && pays_x(a) => {
+                    Some(t.targets.clone())
+                }
+                _ => None,
+            })
+            .unwrap_or_default();
+        for (i, spec) in specs.iter().enumerate() {
+            let f = match self.pool.base_spec(*spec) {
+                TargetSpec::Filtered(f)
+                | TargetSpec::GraveyardCard { filter: f, .. }
+                | TargetSpec::ExileCard { filter: f, .. } => self.pool.filter(f),
+                _ => continue,
+            };
+            if !f.status.mana_value_x {
+                continue;
+            }
+            let Some((cmp, n)) = f.mana_value else {
+                continue;
+            };
+            let fits = match ctx.targets.get(i) {
+                Some(Target::Object(id)) => self
+                    .objects
+                    .get(*id)
+                    .is_some_and(|o| cmp.holds(self.mana_value(o), x + u32::from(n))),
+                _ => true,
+            };
+            if !fits && let Some(l) = ctx.legal.get_mut(i) {
+                *l = false;
+            }
+        }
+    }
+
+    /// "Each player exiles all creature cards from their graveyard, then
+    /// sacrifices all creatures they control, then puts all cards they
+    /// exiled this way onto the battlefield." (Living End): every player
+    /// takes each step, in turn order, before any player takes the next
+    /// (CR 101.4); what each moved "this way" stays their own. The players
+    /// take a step at once (CR 101.4): what they put onto the battlefield
+    /// enters as one event (`GameState::held_enters`, CR 603.6a, 614.12),
+    /// and what they sacrifice is chosen first and then leaves as one
+    /// event (CR 603.10a: Blood Artist sees it all die, and a Kalitas
+    /// sacrificed with them still exiles an opponent's creatures; its
+    /// Zombies, made as they die, aren't sacrificed).
+    #[cold]
+    #[inline(never)]
+    fn each_player_steps(&mut self, ctx: &mut EffectCtx, players: &[PlayerId], effects: &[Effect]) {
+        // Each player's own "this way" record and the resolution's
+        // per-player words ("the revealed card", "it", "if they do").
+        struct Theirs {
+            moved: Vec<crate::state::Moved>,
+            revealed: Vec<ObjId>,
+            created: Option<ObjId>,
+            created_tokens: SmallVec<[ObjId; 2]>,
+            did: bool,
+        }
+        let base: Vec<crate::state::Moved> = self
+            .this_way
+            .as_ref()
+            .map_or_else(Vec::new, |l| l.moved.clone());
+        let n = base.len();
+        let mut theirs: Vec<Theirs> = players
+            .iter()
+            .map(|_| Theirs {
+                moved: base.clone(),
+                revealed: ctx.revealed.clone(),
+                created: ctx.created,
+                created_tokens: ctx.created_tokens.clone(),
+                did: ctx.did,
+            })
+            .collect();
+        let swap = |st: &mut Self, ctx: &mut EffectCtx, t: &mut Theirs| {
+            if let Some(l) = &mut st.this_way {
+                std::mem::swap(&mut l.moved, &mut t.moved);
+            }
+            std::mem::swap(&mut ctx.revealed, &mut t.revealed);
+            std::mem::swap(&mut ctx.created, &mut t.created);
+            std::mem::swap(&mut ctx.created_tokens, &mut t.created_tokens);
+            std::mem::swap(&mut ctx.did, &mut t.did);
+        };
+        let keep = self.held_keep;
+        for e in effects {
+            // The step before has happened.
+            if !keep {
+                self.release_enters();
+            }
+            self.held_keep = true;
+            if let Effect::Sacrifice { what } = e {
+                let mut chosen: SmallVec<[SmallVec<[Target; 2]>; 4]> = SmallVec::new();
+                for (i, p) in players.iter().enumerate() {
+                    ctx.controller = *p;
+                    swap(self, ctx, &mut theirs[i]);
+                    chosen.push(self.sacrificed_by(ctx, *what));
+                    swap(self, ctx, &mut theirs[i]);
+                }
+                self.batch_from = self.next_timestamp;
+                let together = self.begin_together(chosen.iter().map(SmallVec::len).sum());
+                for (i, p) in players.iter().enumerate() {
+                    ctx.controller = *p;
+                    swap(self, ctx, &mut theirs[i]);
+                    for t in &chosen[i] {
+                        if let Target::Object(id) = *t
+                            && self
+                                .objects
+                                .get(id)
+                                .is_some_and(|o| o.zone == Zone::Battlefield)
+                        {
+                            self.sacrifice(id);
+                        }
+                    }
+                    swap(self, ctx, &mut theirs[i]);
+                }
+                self.end_together(together);
+            } else {
+                for (i, p) in players.iter().enumerate() {
+                    ctx.controller = *p;
+                    swap(self, ctx, &mut theirs[i]);
+                    self.apply_effect(ctx, e);
+                    swap(self, ctx, &mut theirs[i]);
+                }
+            }
+            self.held_keep = keep;
+        }
+        if !keep {
+            self.release_enters();
+        }
+        if let Some(last) = theirs.last_mut() {
+            ctx.revealed = std::mem::take(&mut last.revealed);
+            ctx.created = last.created;
+            ctx.created_tokens = std::mem::take(&mut last.created_tokens);
+            ctx.did = last.did;
+        }
+        if let Some(l) = &mut self.this_way {
+            let mut all = base;
+            for t in theirs {
+                all.extend(t.moved.into_iter().skip(n));
+            }
+            l.moved = all;
         }
     }
 }
