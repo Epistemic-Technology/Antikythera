@@ -11,5 +11,6 @@ several GB each; concurrent cargo jobs have frozen this shared machine.
 - If you started a build in the background, wait for it; don't relaunch it.
 - Iterate with `cargo check` or debug builds; use `--release` only when you
   need the release binaries.
-- `aky scenario` uses every core: don't run the full suite beside a build.
+- `aky scenario` and the scenario corpus test run 8 files at once (fewer
+  with `--jobs N` or `AKY_JOBS=N`): don't run the full suite beside a build.
 - Don't raise the `jobs` / `RUST_TEST_THREADS` limits in `.cargo/config.toml`.

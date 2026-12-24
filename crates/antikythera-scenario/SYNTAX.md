@@ -242,7 +242,14 @@ scenario "deathtouch kills regardless of toughness" {
 ```
 
 Run the corpus with `cargo test -p antikythera-scenario` or
-`target/debug/aky scenario [paths] [--verbose]`.
+`target/debug/aky scenario [paths] [--verbose] [--jobs N]`.
+
+Both run several scenario files at once: `--jobs N`, else the `AKY_JOBS`
+environment variable, else one per core up to 8. The reports are printed
+in the files' order whatever the number, so two runs can be compared
+line by line; `--jobs 1` runs everything on one thread. An engine panic
+fails the file it happened in (`ERROR ...: engine panic: ...`) and the
+rest still run.
 
 ## Designations
 

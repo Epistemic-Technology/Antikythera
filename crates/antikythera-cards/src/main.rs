@@ -98,6 +98,10 @@ enum Command {
         /// Show every skipped test with its reason.
         #[arg(long)]
         verbose: bool,
+        /// Tests run at once (default: `AKY_JOBS`, else one per core up
+        /// to 8).
+        #[arg(long)]
+        jobs: Option<usize>,
     },
     /// How much of a format the corpus covers, and (with --scenarios) which
     /// corpus cards no scenario exercises (gate 2 of design.md §6.3).
@@ -257,11 +261,13 @@ fn with_lenient_targets(
     matches!(failure, Ok(None)).then_some(text)
 }
 
-/// Run every converted test, on all cores; the results are in their order.
+/// Run every converted test, `jobs` at a time; the results are in their
+/// order.
 fn run_converted(
     pool: &std::sync::Arc<antikythera_core::card::CardPool>,
     tests: &[antikythera_cards::xmage::Converted],
     verdicts: &std::collections::BTreeMap<String, (String, String)>,
+    jobs: usize,
 ) -> Vec<Converted> {
     let one = |c: &antikythera_cards::xmage::Converted| {
         let parsed = match antikythera_scenario::parse(&c.text) {
@@ -288,30 +294,9 @@ fn run_converted(
                 .map_or(Converted::Fails(message), Converted::PassesLenient),
         }
     };
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let threads = std::thread::available_parallelism().map_or(1, usize::from);
-    let mut done: Vec<(usize, Converted)> = std::thread::scope(|s| {
-        let workers: Vec<_> = (0..threads)
-            .map(|_| {
-                s.spawn(|| {
-                    let mut mine = Vec::new();
-                    loop {
-                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        let Some(c) = tests.get(i) else {
-                            return mine;
-                        };
-                        mine.push((i, one(c)));
-                    }
-                })
-            })
-            .collect();
-        workers
-            .into_iter()
-            .flat_map(|w| w.join().expect("a worker catches its tests' panics"))
-            .collect()
-    });
-    done.sort_by_key(|(i, _)| *i);
-    done.into_iter().map(|(_, c)| c).collect()
+    let mut done = Vec::with_capacity(tests.len());
+    antikythera_scenario::in_order(tests, jobs, one, |_, c| done.push(c));
+    done
 }
 
 struct ModelAuthorArgs {
@@ -648,7 +633,8 @@ fn run() -> Result<ExitCode> {
                 names,
             },
         ),
-        Command::ConvertXmage { out, verbose } => {
+        Command::ConvertXmage { out, verbose, jobs } => {
+            let jobs = jobs.unwrap_or_else(antikythera_scenario::default_jobs);
             let root = data
                 .root()
                 .join("xmage/Mage.Tests/src/test/java/org/mage/test");
@@ -702,7 +688,7 @@ fn run() -> Result<ExitCode> {
                 std::collections::HashMap::new();
             let mut by_file: std::collections::BTreeMap<String, Vec<String>> =
                 std::collections::BTreeMap::new();
-            let outcomes = run_converted(&pool, &report.converted, &verdicts);
+            let outcomes = run_converted(&pool, &report.converted, &verdicts, jobs);
             for (c, outcome) in report.converted.iter().zip(outcomes) {
                 let name = format!("{}.{}", c.class, c.method);
                 let text = match outcome {
