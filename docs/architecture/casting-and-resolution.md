@@ -29,7 +29,7 @@ priority_options ─► cast_choice ─► after_mode ─► after_... ─► ta
 
 ### 1. Offer
 
-`priority_options` lists the legal actions. A spell is listed if `castable` (`casting/permissions.rs`, with the checks for each other way to cast: `alt_castable`, `exile_castable`, `top_castable`) says that its timing is right, that its targets exist, and that the player can pay. The last uses `cost_of` and `basis_payable`, which the payment itself uses too. `activation_options` does the same for abilities, with one option for each way of paying a sacrifice or discard. Whether an ability may be activated at all is `activation_permitted`. General prohibitions are `cast_forbidden` and `play_from_banned` in [`state.rs`](../../crates/antikythera-core/src/state.rs).
+`priority_options` lists the legal actions. A spell is listed if `castable` (`casting/permissions.rs`, with the checks for each other way to cast: `alt_castable`, `exile_castable`, `top_castable`) says that its timing is right, that its targets exist, and that the player can pay. The last uses `cost_of` and `basis_payable`, which the payment itself uses too. `activation_options` does the same for abilities, with one option for each way of paying a sacrifice or discard. Whether an ability may be activated at all is `activation_permitted`. What a "can't" rule forbids is taken out of the list last, by `prohibited`; the rules themselves (`cast_forbidden`, `play_from_bans`, the bans by name) are in [`state.rs`](../../crates/antikythera-core/src/state.rs).
 
 Whether targets exist is `spell_targets_available` and `mode_targets_available` in `casting/targets.rs`. They and the list of targets offered during announcement (`legal_targets`) put the same question to each candidate, `is_legal_target_for` in `state.rs`, which resolution asks again.
 
@@ -40,8 +40,16 @@ Some questions are the same for every way of casting a spell or activating an ab
 | Is this a time the player may cast this card? (CR 117.1a, 307.1) | `timing_ok`: an instant or a spell with flash (`has_flash`) any time, others when a sorcery could be cast. `sorcery_time` in `state.rs` says when that is, for an empty stack or one holding only the spell being cast | Every `*_castable` function, `priority_options`, the listers in `casting/grants.rs`; `begin_way`, `x_options` and `additional_cost_options` for a spell cast when a sorcery couldn't be |
 | May this permanent's mana abilities be activated? (CR 302.6, 602.5, 605.1a) | `summoning_sick` for {T} and {Q}, `mana_abilities_barred` for "can't be activated", a chosen name, and a ban on the player | Every list of mana sources: `mana_sources`, `restricted_sources`, `ability_mana`; `activation_options` for {T} and {Q} costs |
 | May the player activate this ability now, costs and targets aside? (CR 602.5) | `activation_permitted`: the time ("only as a sorcery", loyalty abilities), the ability's own restrictions and the effects that forbid it (`activation_allowed`), and its uses in a turn | `activation_options`, the listers for a card in a hand, a graveyard or exile (`casting/grants.rs`), and `usable_mana_ability` for a mana ability activated to pay |
+| Does a "can't" rule forbid this action? (CR 101.2) | `prohibited`, by the rules `prohibitions` finds in force: can't play lands, can't cast spells or creature spells, bans by name, kind of spell or zone, split second. `spell_banned` is the part that reads the spell | `priority_options` filters its list by it last (`retain_permitted`); `exile_castable_as` asks `spell_banned` of a cast an effect allows; in a debug build `apply_choice` asserts it of the action chosen |
 
 An effect that lets a player cast a card while it resolves doesn't nest a cast inside the resolution. It queues the card in `exile_casts.pending`, and the main loop begins that cast before checking state-based actions.
+
+Not yet shared:
+
+- **Which zone and which way.** `priority_options` has a block for each zone a card is cast from, and each block tests the zone's permission inline (a land play asks `may_play_another_land` in each). There is no value for "this player casts this card this way" that the offer and `cast_choice` both validate: `cast_choice` trusts the choice it is given.
+- **Per-way lists in `prohibited`.** Each rule names the `Choice` variants it covers. A new way to cast must be added to each.
+- **Casts an effect begins.** The main loop asks `cast_forbidden` and, for some, `exile_castable_as`; split second, "can't cast creature spells" and "can't play cards from their hand" are asked only of priority actions.
+- **Uses left of a mana ability.** `usable_mana_ability` counts them itself after `activation_permitted`, since the plan needs the number.
 
 ### 2. Begin
 

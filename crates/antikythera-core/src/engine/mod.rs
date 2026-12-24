@@ -2926,6 +2926,14 @@ impl GameState {
 
     #[allow(clippy::too_many_lines)] // one arm per (`Flow`, `Choice`) pair
     fn apply_choice(&mut self, player: PlayerId, choice: Choice) {
+        // A land played, a spell cast or an ability activated was offered:
+        // no "can't" rule forbids it.
+        debug_assert!(
+            !(matches!(self.flow, Flow::Priority)
+                && (choice.card().is_some() || matches!(choice, Choice::Activate { .. })))
+                || !self.choice_prohibited(player, &choice),
+            "a forbidden action was chosen: {choice:?}"
+        );
         match (self.flow_now(), choice) {
             // "... you may exile all the cards from your hand, then draw
             // that many cards." (Serum Powder): the same player decides
