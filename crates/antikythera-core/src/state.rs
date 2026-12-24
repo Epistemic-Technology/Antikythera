@@ -11752,6 +11752,16 @@ impl GameState {
     }
 
     pub fn characteristics_or_lki(&self, id: ObjId) -> Option<Characteristics> {
+        // A phased-out permanent is treated as though it doesn't exist (CR
+        // 702.26d): as it last existed on the battlefield.
+        if self
+            .objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::PhasedOut)
+            && let Some(l) = self.lki.get(&id)
+        {
+            return Some(l.characteristics);
+        }
         self.characteristics(id)
             .or_else(|| self.lki.get(&id).map(|l| l.characteristics))
     }

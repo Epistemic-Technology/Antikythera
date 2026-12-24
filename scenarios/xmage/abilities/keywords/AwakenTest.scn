@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "AwakenTest.testCastWithAwaken" {
-  skip "unadjudicated: 'Ruinous Path' takes 2 target(s) but 1 were scripted"
   # from cards/abilities/keywords/AwakenTest.java
   battlefield A: 6 "Swamp"
   battlefield A: "Plains"
@@ -19,7 +18,6 @@ scenario "AwakenTest.testCastWithAwaken" {
 }
 
 scenario "AwakenTest.testShamblingVentAndAnimation" {
-  skip "unadjudicated: 'Scatter to the Winds' takes 2 target(s) but 1 were scripted"
   # from cards/abilities/keywords/AwakenTest.java
   battlefield A: 5 "Underground Sea"
   battlefield A: "Shambling Vent" tapped
@@ -39,7 +37,6 @@ scenario "AwakenTest.testShamblingVentAndAnimation" {
 }
 
 scenario "AwakenTest.testShamblingVent" {
-  skip "unadjudicated: 'Scatter to the Winds' takes 2 target(s) but 1 were scripted"
   # from cards/abilities/keywords/AwakenTest.java
   battlefield A: 5 "Island"
   battlefield A: "Shambling Vent" tapped
@@ -58,7 +55,6 @@ scenario "AwakenTest.testShamblingVent" {
 }
 
 scenario "AwakenTest.testClutchOfCurrents" {
-  skip "unadjudicated: 'Clutch of Currents' takes 2 target(s) but 1 were scripted"
   # from cards/abilities/keywords/AwakenTest.java
   battlefield A: 5 "Island"
   hand A: "Clutch of Currents"
@@ -90,7 +86,6 @@ scenario "AwakenTest.test_CastNormalSpell" {
 }
 
 scenario "AwakenTest.test_CastAwakenSpell" {
-  skip "unadjudicated: 'Scatter to the Winds' takes 2 target(s) but 1 were scripted"
   # from cards/abilities/keywords/AwakenTest.java
   hand A: "Scatter to the Winds"
   battlefield A: 6 "Island"

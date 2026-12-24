@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PhasingLastKnownInformationTest.test_Damage_PhasedOutSource_DeathtouchAndLifelinkFromEquipment" {
-  skip "unadjudicated: copies of 'Hill Giant' in B's Graveyard is 0, expected 1"
   # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
   battlefield A: "Basilisk Collar"
   battlefield A: "Prodigal Pyromancer"
@@ -23,7 +22,6 @@ scenario "PhasingLastKnownInformationTest.test_Damage_PhasedOutSource_Deathtouch
 }
 
 scenario "PhasingLastKnownInformationTest.test_Damage_PhasedOutSource_InfectFromEquipmentToCreature" {
-  skip "unadjudicated: -1/-1 counters on 'Hill Giant' is 0, expected 1"
   # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
   battlefield A: "Grafted Exoskeleton"
   battlefield A: "Prodigal Pyromancer"
@@ -43,7 +41,6 @@ scenario "PhasingLastKnownInformationTest.test_Damage_PhasedOutSource_InfectFrom
 }
 
 scenario "PhasingLastKnownInformationTest.test_Damage_PhasedOutSource_InfectFromEquipment" {
-  skip "unadjudicated: life of B is 19, expected 20"
   # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
   battlefield A: "Grafted Exoskeleton"
   battlefield A: "Prodigal Pyromancer"
@@ -106,7 +103,6 @@ scenario "PhasingLastKnownInformationTest.test_Connive_PhasedOutBeforeConniving"
 }
 
 scenario "PhasingLastKnownInformationTest.test_Power_PhasedOutSource_CardOwnLookup" {
-  skip "unadjudicated: life of B is 20, expected 17"
   # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
   battlefield A: "Spikeshot Elder"
   battlefield A: "Bonesplitter"
@@ -125,7 +121,6 @@ scenario "PhasingLastKnownInformationTest.test_Power_PhasedOutSource_CardOwnLook
 }
 
 scenario "PhasingLastKnownInformationTest.test_Power_PhasedOutTarget_FixedTarget" {
-  skip "unadjudicated: +1/+1 counters on 'Hamletback Goliath' is 2, expected 3"
   # from cards/abilities/keywords/PhasingLastKnownInformationTest.java
   battlefield A: "Hamletback Goliath"
   battlefield A: "Glorious Anthem"

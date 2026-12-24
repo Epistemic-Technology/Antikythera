@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "AftermathTest.testCastFromGraveyard" {
-  skip "unadjudicated: 'Mind' is not in A's graveyard (graveyard: 'Spring // Mind')"
   # from cards/abilities/keywords/AftermathTest.java
   graveyard A: "Spring // Mind"
   battlefield A: 6 "Island"

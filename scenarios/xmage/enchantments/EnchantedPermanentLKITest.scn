@@ -65,7 +65,6 @@ scenario "EnchantedPermanentLKITest.testAuraFlickered" {
 }
 
 scenario "EnchantedPermanentLKITest.testAuraMoved" {
-  skip "unadjudicated: 'Aura Finesse' takes 2 target(s) but 1 were scripted"
   # from cards/enchantments/EnchantedPermanentLKITest.java
   battlefield A: 7 "Tundra"
   battlefield A: "Skyrider Trainee"

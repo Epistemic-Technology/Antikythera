@@ -21,7 +21,6 @@ scenario "InsultInjuryTest.testCastInsult" {
 }
 
 scenario "InsultInjuryTest.testCastInjury" {
-  skip "unadjudicated: 'Injury' is not in A's graveyard (graveyard: 'Insult // Injury')"
   # from cards/single/akh/InsultInjuryTest.java
   battlefield B: "Squire"
   battlefield A: 3 "Mountain"
