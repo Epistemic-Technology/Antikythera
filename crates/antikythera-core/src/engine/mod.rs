@@ -670,6 +670,8 @@ impl GameState {
             counters_put_this_turn: Vec::new(),
             lore_put_this_turn: Vec::new(),
             remembered_exiles: Vec::new(),
+            delayed_groups: Vec::new(),
+            resolving_group: None,
             dealt_damage_ever: Vec::new(),
             noncombat_last_turn: 0,
             lost_life_last_turn: 0,

@@ -113,3 +113,6 @@ OathOfKayaTest.test_AttackingTwoPlaneswalkers	rules	the card's ruling: attacking
 AcademyManufactorTest.testTokenLimit	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 SearchShuffleTest.testEvent	rules	Cosi's Trickster triggers when an opponent shuffles; in the test only its controller does
 SetBasePTSourceTest.testSuturedGhoul	engine	A card off the battlefield gets its characteristic-defining power and toughness as if entering
+PreventDamageRemoveCountersTest.test_MagmaPummeler_KilledByMore	rules	Magma Pummeler's ruling: dealt more damage than it has counters, it still deals that much damage (all of what was prevented), not one for each counter removed
+PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_Die	rules	Magma Pummeler's ruling: dealt more damage than it has counters, it still deals that much damage (all of what was prevented), not one for each counter removed
+ForgeAnewTest.testForgeAnew	prompt	the free first equip is taken without asking

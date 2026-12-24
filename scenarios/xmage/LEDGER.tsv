@@ -672,7 +672,7 @@ pass	cards/abilities/keywords/EvolveTest.java	EvolveTest.testCreatureComesIntoPl
 pass	cards/abilities/keywords/EvolveTest.java	EvolveTest.testCreatureComesStrongerIntoPlayCounter	
 pass	cards/abilities/keywords/EvolveTest.java	EvolveTest.testEvolveWithMasterBiomance	
 pass	cards/abilities/keywords/EvolveTest.java	EvolveTest.testMultipleCreaturesComeIntoPlay	
-fail	cards/abilities/keywords/EvolveTest.java	EvolveTest.testMultipleCreaturesComeIntoPlaySuddenDisappearance	power/toughness of "Battering Krasis" is [(2, 1)], expected 3/2
+pass	cards/abilities/keywords/EvolveTest.java	EvolveTest.testMultipleCreaturesComeIntoPlaySuddenDisappearance	
 pass	cards/abilities/keywords/EvolveTest.java	EvolveTest.testRenegadeKrasis	
 pass	cards/abilities/keywords/ExaltedTest.java	ExaltedTest.test_OwnAndGainAbilities	without prompts the engine doesn't show
 pass	cards/abilities/keywords/ExaltedTest.java	ExaltedTest.test_StackedAbilityCounters	
@@ -3235,8 +3235,8 @@ pass	cards/prevention/PreventAttachedEffectTest.java	PreventAttachedEffectTest.t
 pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_OathswornKnight_CounterRemoval	
 pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler	
 pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked	
-fail	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_KilledByMore	life of B is 7, expected 15
-fail	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_Die	life of B is 17, expected 15
+adjudicated	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_KilledByMore	Magma Pummeler's ruling: dealt more damage than it has counters, it still deals that much damage (all of what was prevented), not one for each counter removed (ran: life of B is 7, expected 15)
+adjudicated	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_Die	Magma Pummeler's ruling: dealt more damage than it has counters, it still deals that much damage (all of what was prevented), not one for each counter removed (ran: life of B is 17, expected 15)
 pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_UndergrowthChampion_DoubleBlocked	
 pass	cards/prevention/PreventDamageRemoveCountersTest.java	PreventDamageRemoveCountersTest.test_ProteanHydra_Boosted	
 pass	cards/prevention/PreventDamageToSourceTest.java	PreventDamageToSourceTest.test1DamagePrevented	
@@ -5046,7 +5046,7 @@ internals	cards/single/ltr/BreakingOfTheFellowshipTest.java	BreakingOfTheFellows
 internals	cards/single/ltr/BreakingOfTheFellowshipTest.java	BreakingOfTheFellowshipTest.test_Protection_AI	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 uncovered	cards/single/ltr/FiresOfMountDoomTest.java	FiresOfMountDoomTest.test_castWithDamage	uncovered card: Fires of Mount Doom; activateAbility source: 0 match(es) for "{2}{R}"
 uncovered	cards/single/ltr/FiresOfMountDoomTest.java	FiresOfMountDoomTest.test_castNoDamage	uncovered card: Fires of Mount Doom; activateAbility source: 0 match(es) for "{2}{R}"; uncovered card: Squee
-fail	cards/single/ltr/ForgeAnewTest.java	ForgeAnewTest.testForgeAnew	queued answer YesNo(true) was never used
+pass	cards/single/ltr/ForgeAnewTest.java	ForgeAnewTest.testForgeAnew	without prompts the engine doesn't show
 uncovered	cards/single/ltr/FriendlyRivalryTest.java	FriendlyRivalryTest.test_target_both	uncovered card: Aesi, Tyrant of Gyre Strait
 uncovered	cards/single/ltr/FriendlyRivalryTest.java	FriendlyRivalryTest.test_target_single	uncovered card: Aesi, Tyrant of Gyre Strait
 pass	cards/single/ltr/GandalfTheWhiteTest.java	GandalfTheWhiteTest.test_OneOrMoreArtifactsEnter_TriggersAdditionalTime	
@@ -5369,7 +5369,7 @@ pass	cards/single/mh3/FangsOfKaloniaTest.java	FangsOfKaloniaTest.test_Overload
 pass	cards/single/mh3/FangsOfKaloniaTest.java	FangsOfKaloniaTest.test_Vorinclex	
 pass	cards/single/mh3/FangsOfKaloniaTest.java	FangsOfKaloniaTest.test_HardenedScales	
 pass	cards/single/mh3/FangsOfKaloniaTest.java	FangsOfKaloniaTest.test_DoubleReplacement1	
-fail	cards/single/mh3/FangsOfKaloniaTest.java	FangsOfKaloniaTest.test_DoubleReplacement2	power of "Arcbound Lancer" is 2, expected 3
+pass	cards/single/mh3/FangsOfKaloniaTest.java	FangsOfKaloniaTest.test_DoubleReplacement2	
 pass	cards/single/mh3/FangsOfKaloniaTest.java	FangsOfKaloniaTest.test_VorinclexOverload	
 pass	cards/single/mh3/FangsOfKaloniaTest.java	FangsOfKaloniaTest.test_HardenedScalesOverload	
 uncovered	cards/single/mh3/GluttonousHellkiteTest.java	GluttonousHellkiteTest.test_CastWithoutSac_X0	uncovered card: Gluttonous Hellkite

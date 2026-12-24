@@ -101,7 +101,6 @@ scenario "EvolveTest.testMultipleCreaturesComeIntoPlay" {
 }
 
 scenario "EvolveTest.testMultipleCreaturesComeIntoPlaySuddenDisappearance" {
-  skip "unadjudicated: power/toughness of 'Battering Krasis' is [(2, 1)], expected 3/2"
   # from cards/abilities/keywords/EvolveTest.java
   battlefield A: "Battering Krasis"
   battlefield A: "Crocanura"

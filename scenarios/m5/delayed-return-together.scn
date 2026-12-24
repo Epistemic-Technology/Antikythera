@@ -1,0 +1,21 @@
+# "Return the exiled cards to the battlefield ... at the beginning of the next
+# end step" is one delayed triggered ability (CR 603.7), so the permanents
+# enter at once and see each other enter.
+
+scenario "Sudden Disappearance: two evolve creatures that return together both evolve" {
+  battlefield A: "Battering Krasis", "Crocanura"
+  battlefield B: 6 "Plains"
+  hand B: "Sudden Disappearance"
+  turn 2 B: cast "Sudden Disappearance" targeting player A
+  run_through turn 2 end
+  assert pt "Battering Krasis" 3 2
+  assert pt "Crocanura" 2 4
+}
+
+scenario "mobilize 2: one delayed trigger sacrifices both Warriors (CR 702.181a)" {
+  battlefield A: "Voice of Victory"
+  turn 1 A: attack "Voice of Victory"
+  turn 1 end A: check stack count 1
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Warrior"
+}

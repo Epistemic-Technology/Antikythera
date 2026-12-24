@@ -336,7 +336,6 @@ scenario "boros energy: Ocelot Pride's copies of mobilize Warriors are not sacri
   start turn 1 A
   turn 1 A: attack "Voice of Victory"
   turn 1 end A: trigger "Voice of Victory"
-  turn 1 end A: trigger "Voice of Victory"
   run_to turn 2 upkeep
   assert battlefield A contains 2 "Warrior"
   assert battlefield A contains 2 "Cat"

@@ -20419,6 +20419,36 @@ impl GameState {
         }
     }
 
+    /// Whether a delayed triggered ability about several objects is one
+    /// ability about them all: it triggers at the beginning of a step, and
+    /// all it does is move them.
+    fn about_a_group(&self, ability: AbilityId) -> bool {
+        use crate::card::TriggerSpec;
+        let AbilityDef::Triggered(t) = self.pool.ability(ability) else {
+            return false;
+        };
+        let step = match &t.trigger {
+            TriggerSpec::BeginningOfStep { .. } => true,
+            TriggerSpec::OnNextTurn(inner) | TriggerSpec::Next(inner) => {
+                matches!(**inner, TriggerSpec::BeginningOfStep { .. })
+            }
+            _ => false,
+        };
+        step && t.condition.is_none()
+            && !t.effects.is_empty()
+            && t.effects.iter().all(|e| match e {
+                Effect::Exile { what }
+                | Effect::Sacrifice { what }
+                | Effect::ReturnToHand { what }
+                | Effect::ReturnToBattlefield {
+                    what,
+                    attached: None,
+                    ..
+                } => matches!(what, Recipient::TriggeringObject | Recipient::SameObject),
+                _ => false,
+            })
+    }
+
     /// CR 702.88a: a rebound spell cast from hand is exiled as it resolves;
     /// at its owner's next upkeep it may be cast free.
     fn rebound(&mut self, spell: ObjId) {
@@ -21454,6 +21484,16 @@ impl GameState {
                 if let Some(id) = ctx.trigger_obj.and_then(|o| self.current_object(o)) {
                     out.push(Target::Object(id));
                 }
+                // "those cards": the others of its group.
+                if let Some((first, rest)) = &self.resolving_group
+                    && ctx.trigger_obj == Some(*first)
+                {
+                    out.extend(
+                        rest.iter()
+                            .filter_map(|o| self.current_object(*o))
+                            .map(Target::Object),
+                    );
+                }
             }
             Recipient::TriggeringPlayer => {
                 if let Some(p) = ctx.trigger_player {
@@ -21763,6 +21803,17 @@ impl GameState {
                 }) && self.objects.contains_key(id)
                 {
                     out.push(Target::Object(id));
+                }
+                // "those tokens": the others of its group, each only if it
+                // is still the same object.
+                if let Some((first, rest)) = &self.resolving_group
+                    && ctx.trigger_obj == Some(*first)
+                {
+                    out.extend(
+                        rest.iter()
+                            .filter(|o| self.objects.contains_key(**o))
+                            .map(|o| Target::Object(*o)),
+                    );
                 }
             }
             Recipient::CreatedObject => {
@@ -32393,6 +32444,25 @@ impl GameState {
                     let n = u32::try_from(abouts.len()).unwrap_or(0);
                     self.eot_mana_triggers += n;
                     self.mana_trigger_sources += n;
+                }
+                // "Return those cards ... at the beginning of the next end
+                // step": one ability about all of them (CR 603.7), which
+                // does it at once.
+                if abouts.len() > 1 && !lki_copy && self.about_a_group(*ability) {
+                    let all: SmallVec<[ObjId; 4]> = abouts
+                        .iter()
+                        .filter_map(|t| match t {
+                            Target::Object(id) => self.current_object(*id),
+                            Target::Player(_) => None,
+                        })
+                        .collect();
+                    if let [first, rest @ ..] = all.as_slice()
+                        && !rest.is_empty()
+                    {
+                        self.delayed_groups
+                            .push((*first, *ability, SmallVec::from_slice(rest)));
+                        abouts = smallvec::smallvec![Target::Object(*first)];
+                    }
                 }
                 for t in abouts {
                     // "Target player draws a card at the beginning of the

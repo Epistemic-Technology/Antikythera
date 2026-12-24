@@ -37,6 +37,26 @@ use crate::state::{Chosen, GameState, LossReason, Target, Zone};
 
 /// How a permanent enters the battlefield, as modified by replacement
 /// effects (CR 614.1c, 614.12).
+/// What a replacement effect does to the number of counters a permanent
+/// enters with by its own rules (`Enter::own_scales`).
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub(crate) enum OwnScale {
+    Double,
+    PlusOne,
+    /// Rounded down (Vorinclex, Monstrous Raider).
+    Halve,
+}
+
+/// One step of `Enter::own_scales`, `times` in a row.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub(crate) struct OwnScales {
+    pub scale: OwnScale,
+    /// Only its counters of `Enter::own_kind` (Hardened Scales), not of
+    /// every kind (Doubling Season).
+    pub of_kind: bool,
+    pub times: u8,
+}
+
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
 #[allow(clippy::struct_excessive_bools)] // independent ways of entering
 pub(crate) struct Enter {
@@ -64,21 +84,12 @@ pub(crate) struct Enter {
     /// enters trigger holds (Thousand-Faced Shadow).
     pub attacking_at: Option<Target>,
     /// The counters it enters with by its own rules (a planeswalker's
-    /// loyalty, a Saga's lore counter, modular's +1/+1 counters, ...),
-    /// doubled this many times and then `plus` added to each kind, by
-    /// replacements of counters of any kind (Doubling Season, CR 122.6).
-    pub intrinsic_doubled: u8,
-    pub intrinsic_plus: u8,
-    /// Then halved, rounded down, this many times (Vorinclex, Monstrous
-    /// Raider: an opponent's planeswalker's loyalty).
-    pub intrinsic_halved: u8,
-    /// The same by replacements of one kind of counter (Hardened Scales,
-    /// Corpsejack Menace): its own counters of `own_kind` doubled this many
-    /// times, then `own_kind_plus` added (modular's +1/+1 counters, CR
-    /// 122.6, 702.43a).
+    /// loyalty, a Saga's lore counter, modular's +1/+1 counters, ...) as
+    /// replacement effects change them (CR 122.6), in the order they were
+    /// applied (CR 616.1): `None`s last.
+    pub own_scales: [Option<OwnScales>; 8],
+    /// The kind of counter the `of_kind` ones are about.
     pub own_kind: Option<CounterKind>,
-    pub own_kind_doubled: u8,
-    pub own_kind_plus: u8,
     /// Then this many taken away ("prevent": all of them).
     pub own_kind_less: u32,
     /// "... and as a Mutant in addition to its other types" (Master
@@ -91,6 +102,40 @@ pub(crate) struct Enter {
 }
 
 impl Enter {
+    /// One more change to the counters it enters with by its own rules, of
+    /// one kind `only` or of each.
+    fn scale_own(&mut self, scale: OwnScale, only: Option<CounterKind>) {
+        if let Some(k) = only {
+            if self.own_kind.is_some_and(|o| o != k) {
+                return;
+            }
+            self.own_kind = Some(k);
+        }
+        let of_kind = only.is_some();
+        let used = self.own_scales.iter().flatten().count();
+        // A run of the same change is one step; past eight steps, a
+        // change joins the last one like it.
+        let last = if used == self.own_scales.len() {
+            0
+        } else {
+            used.saturating_sub(1)
+        };
+        if let Some(s) = self.own_scales[last..used]
+            .iter_mut()
+            .rev()
+            .flatten()
+            .find(|s| s.scale == scale && s.of_kind == of_kind)
+        {
+            s.times = s.times.saturating_add(1);
+        } else if let Some(free) = self.own_scales.get_mut(used) {
+            *free = Some(OwnScales {
+                scale,
+                of_kind,
+                times: 1,
+            });
+        }
+    }
+
     /// `n` more counters of `kind`: with those of the same kind already,
     /// else in the first free slot (a fifth kind is not kept).
     pub(crate) fn add_counters(mut self, kind: CounterKind, n: u32) -> Self {
@@ -2716,15 +2761,14 @@ impl GameState {
             ) => {
                 self.emit(Event::Replaced { by: c.def });
                 let half = |(k, n): (CounterKind, u32)| (k, n / 2);
+                let mut enter = enter.map_counters(|c| c.map(half));
+                enter.scale_own(OwnScale::Halve, None);
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
                     to,
                     to_top,
                     controller,
-                    enter: Enter {
-                        intrinsic_halved: enter.intrinsic_halved + 1,
-                        ..enter.map_counters(|c| c.map(half))
-                    },
+                    enter,
                 })
             }
             // "twice that many +1/+1 counters are put on that creature
@@ -2755,6 +2799,7 @@ impl GameState {
                     Replaces::AnyCounters { kind, .. } => kind,
                     _ => None,
                 };
+                let any = matches!(c.ability.replaces, Replaces::AnyCounters { .. });
                 let double = |(k, n): (CounterKind, u32)| {
                     (
                         k,
@@ -2765,20 +2810,10 @@ impl GameState {
                         },
                     )
                 };
-                let mut enter = Enter {
-                    intrinsic_doubled: enter.intrinsic_doubled
-                        + u8::from(matches!(
-                            c.ability.replaces,
-                            Replaces::AnyCounters { kind: None, .. }
-                        )),
-                    ..enter.map_counters(|c| c.map(double))
-                };
-                // Its own counters of that kind too (CR 122.6).
-                if let Some(k) = only
-                    && enter.own_kind.is_none_or(|o| o == k)
-                {
-                    enter.own_kind = Some(k);
-                    enter.own_kind_doubled += 1;
+                let mut enter = enter.map_counters(|c| c.map(double));
+                // Its own rules' counters too (CR 122.6).
+                if any || only.is_some() {
+                    enter.scale_own(OwnScale::Double, only);
                 }
                 Outcome::Event(Proposed::ZoneChange {
                     obj,
@@ -2928,18 +2963,10 @@ impl GameState {
                     } else {
                         enter.more
                     },
-                    intrinsic_plus: enter.intrinsic_plus
-                        + u8::from(matches!(
-                            c.ability.replaces,
-                            Replaces::AnyCounters { kind: None, .. }
-                        )),
                     ..enter
                 };
-                if let Some(k) = only
-                    && enter.own_kind.is_none_or(|o| o == k)
-                {
-                    enter.own_kind = Some(k);
-                    enter.own_kind_plus += 1;
+                if any || only.is_some() {
+                    enter.scale_own(OwnScale::PlusOne, only);
                 }
                 Outcome::Event(Proposed::ZoneChange {
                     obj,

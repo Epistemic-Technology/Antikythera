@@ -602,18 +602,23 @@ impl GameState {
         // when the event gives that kind too (one event puts them all).
         for (kind, n) in &mut own {
             let in_event = counters.iter().any(|(k, _)| k == kind);
-            *n <<= enter.intrinsic_doubled.min(16);
-            if !in_event {
-                *n += u32::from(enter.intrinsic_plus);
-            }
-            if enter.own_kind == Some(*kind) {
-                *n <<= enter.own_kind_doubled.min(16);
-                if !in_event {
-                    *n += u32::from(enter.own_kind_plus);
+            let of_kind = enter.own_kind == Some(*kind);
+            for s in enter.own_scales.iter().flatten() {
+                if s.of_kind && !of_kind {
+                    continue;
                 }
+                match s.scale {
+                    super::replace::OwnScale::Double => {
+                        *n = n.saturating_mul(1 << s.times.min(16));
+                    }
+                    super::replace::OwnScale::PlusOne if in_event => {}
+                    super::replace::OwnScale::PlusOne => *n = n.saturating_add(u32::from(s.times)),
+                    super::replace::OwnScale::Halve => *n >>= s.times.min(31),
+                }
+            }
+            if of_kind {
                 *n = n.saturating_sub(enter.own_kind_less);
             }
-            *n >>= enter.intrinsic_halved.min(31);
         }
         // "Each planeswalker you control enters with an additional loyalty
         // counter on it" (Oath of Gideon): with those the event gives, not

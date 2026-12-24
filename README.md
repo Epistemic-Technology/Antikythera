@@ -7,7 +7,7 @@ Context Protocol (MCP).
 
 <!-- generated: summary -->
 - **26,130 cards available** in the engine.
-- **34,340 rules-test scenarios** pass, including tests converted from
+- **34,349 rules-test scenarios** pass, including tests converted from
   [XMage](https://github.com/magefree/mage).
 <!-- end generated -->
 - **About 3,800 games per second per core** with random agents on simple
@@ -59,10 +59,10 @@ been there to test another card.
 <!-- generated: evidence -->
 | Best evidence in a passing scenario | Cards | |
 |---|---:|---:|
-| Resolved as an instant or sorcery, or an ability was used, triggered or applied | 12,988 | 52.4% |
-| On the battlefield only | 2,294 | 9.3% |
+| Resolved as an instant or sorcery, or an ability was used, triggered or applied | 12,992 | 52.4% |
+| On the battlefield only | 2,293 | 9.2% |
 | Named only | 163 | 0.7% |
-| Not in any scenario | 9,350 | 37.7% |
+| Not in any scenario | 9,347 | 37.7% |
 <!-- end generated -->
 
 ### By set
