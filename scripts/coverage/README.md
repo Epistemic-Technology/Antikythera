@@ -298,7 +298,8 @@ built-in files. The full `gate` stays the check of record.
   draft anywhere: its cards are checked from that file whatever else
   defines them). `--all` checks every card and prints what `gate`
   prints. `MTG_CARDS_DIR` is honoured as `gate` honours it.
-- Unlike `gate`, a requested card with no `oracle_id` fails (`NO ID`).
+- A requested card with no `oracle_id` fails (`NO ID`), under `gate`
+  too: nothing was compared.
 - `--diff` and `--json` are `gate`'s; `--similar N` adds to each failing
   card's JSON entry the `similar` corpus cards (by Oracle text).
 - `check --serve` keeps the card files in memory and answers requests

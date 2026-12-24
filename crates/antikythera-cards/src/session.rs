@@ -94,7 +94,6 @@ impl Session {
         };
         let mut report = check::report(&self.data, loaded.cards, &loaded.skipped, &names)?;
         report.paths = loaded.paths;
-        report.strict = true;
         let mut results = report.diagnostics();
         if request.similar > 0 && results.iter().any(|d| !d.ok) {
             // Built from the files as they are now; the cache makes that

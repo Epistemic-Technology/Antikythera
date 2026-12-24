@@ -131,9 +131,6 @@ pub struct Report {
     pub unchecked: Vec<Unchecked>,
     /// The file each definition was read from, where known.
     pub paths: HashMap<String, String>,
-    /// A requested card with nothing to compare against fails (`check`);
-    /// the gate has always let it pass.
-    pub strict: bool,
 }
 
 /// The gate's word for a status in its table of counts.
@@ -242,7 +239,6 @@ pub fn report(
         stray,
         unchecked,
         paths: HashMap::new(),
-        strict: false,
     })
 }
 
@@ -264,7 +260,9 @@ impl Report {
     fn row_ok(&self, row: &Row) -> bool {
         match row.status {
             Status::Match | Status::Allowed(_) => true,
-            Status::Skipped => !(self.strict && self.requested(&row.name)),
+            // A card asked for by name with no `oracle_id` has had
+            // nothing compared.
+            Status::Skipped => !self.requested(&row.name),
             Status::Mismatch
             | Status::NotInSnapshot
             | Status::HeaderMismatch(_)
