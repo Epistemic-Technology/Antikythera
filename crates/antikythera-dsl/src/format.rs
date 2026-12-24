@@ -108,7 +108,7 @@ fn format_inner(card: &Card) -> String {
     if let Some(c) = &card.optional_cost {
         let _ = writeln!(out, "  additional cost may {}", cost_text(c));
     }
-    if let Some((f, n)) = &card.hand_exile_less {
+    if let Some((f, n)) = card.hand_exile_less.as_deref() {
         let _ = writeln!(
             out,
             "  additional cost may exile any number {} cards from hand less {{{n}}} each",
@@ -161,7 +161,7 @@ fn format_inner(card: &Card) -> String {
             .map_or_else(String::new, |l| format!("label {l:?} "));
         let _ = writeln!(out, "  {label}flash {how} {}", static_cond(c));
     }
-    if let Some((ks, c)) = &card.keywords_if {
+    if let Some((ks, c)) = card.keywords_if.as_deref() {
         let label = card
             .keywords_if_label
             .as_ref()
@@ -217,7 +217,7 @@ fn format_inner(card: &Card) -> String {
         }
         None => {}
     }
-    if let Some(c) = &card.cast_only {
+    if let Some(c) = card.cast_only.as_deref() {
         let early = matches!(c, StaticCond::Not(a) if **a == StaticCond::EarlyTurn);
         let c = static_cond(c);
         let pre = card
@@ -3026,7 +3026,7 @@ impl Fmt {
                         s.push_str(" tapped");
                     }
                 }
-                if let Some((a, b)) = split {
+                if let Some((a, b)) = split.as_deref() {
                     let _ = write!(s, " split {} card {} card", filter(a), filter(b));
                 }
                 s.push_str(if *shuffle {

@@ -17196,7 +17196,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // control without paying its mana cost. Put the rest on the
             // bottom of your library in a random order." (Cosmic Cube).
             if *cast {
-                let f = filter.clone().unwrap_or_default();
+                let f = filter.as_deref().cloned().unwrap_or_default();
                 let bare = Filter {
                     status: antikythera_core::card::StatusQuals {
                         bound: None,
@@ -17765,7 +17765,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // this way onto the battlefield tapped and put all creature
                 // cards revealed this way into your hand."
                 (Some(w), false, true) if split.is_some() => {
-                    let (field, hand) = split.as_ref().expect("a split");
+                    let (field, hand) = split.as_deref().expect("a split");
                     format!(
                         "You may reveal {w} from among them, then put {}. Put all {} revealed \
                          this way onto the battlefield tapped and put all {} revealed this way \
@@ -51019,7 +51019,7 @@ fn cast_only_bare(card: &Card) -> Option<String> {
     // "Threshold — You can't cast this spell unless there are seven or
     // more cards in your graveyard." (Proft, Sinister Mastermind).
     if card.cast_only_cant {
-        let c = card.cast_only.as_ref()?;
+        let c = card.cast_only.as_deref()?;
         // "You can't cast Rakdos unless an opponent lost life this turn."
         // (Rakdos, Lord of Riots): the card by name, but for threshold.
         let (label, what) = if *c == StaticCond::CardsInGraveyard(7) {
@@ -51032,7 +51032,7 @@ fn cast_only_bare(card: &Card) -> Option<String> {
             static_cond_text(c, card)
         ));
     }
-    let when = match card.cast_only.as_ref()? {
+    let when = match card.cast_only.as_deref()? {
         // "You can't cast Jace Reawakened during your first, second, or
         // third turns of the game." (CR 601.3).
         StaticCond::Not(a) if **a == StaticCond::EarlyTurn => {
@@ -51327,7 +51327,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     // Oracle prints an additional cost before keywords ("... sacrifice a
     // creature or pay {1}{B}.\nMenace").
     if let Some(cost) = &card.additional
-        && card.flash_if != Some(StaticCond::FlashBehold)
+        && card.flash_if.as_deref() != Some(&StaticCond::FlashBehold)
     {
         let mut ctx = Ctx::new(card, lookup, &[]);
         let c = additional_text(cost, &mut ctx);
@@ -51367,7 +51367,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         lines.push(line);
     }
     // The Kamigawa Marches (CR 601.2b, 601.2f).
-    if let Some((f, n)) = &card.hand_exile_less {
+    if let Some((f, n)) = card.hand_exile_less.as_deref() {
         lines.push(format!(
             "As an additional cost to cast this spell, you may exile any number of {} cards from your hand. This spell costs {{{n}}} less to cast for each card exiled this way.",
             card_filter_phrase(f, card)
@@ -51437,7 +51437,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     // "If this spell was kicked, it has split second." (Molten
     // Disaster), "Delirium — This spell has cascade as long as ..."
     // (Bloodbraid Marauder).
-    if let Some((ks, c)) = &card.keywords_if {
+    if let Some((ks, c)) = card.keywords_if.as_deref() {
         let label = card
             .keywords_if_label
             .as_ref()
@@ -51945,7 +51945,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         // "Flashback {4}{R}" for a mana cost; "Flashback—{1}{U}, Pay 3
         // life." when the cost has other parts.
         let mut ctx = Ctx::new(card, lookup, &[]);
-        let mana_only = *fb
+        let mana_only = **fb
             == crate::ast::Cost {
                 mana: fb.mana.clone(),
                 order: fb.order.clone(),

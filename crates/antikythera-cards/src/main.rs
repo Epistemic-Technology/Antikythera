@@ -127,6 +127,14 @@ enum Command {
     /// Fetch the cards printed in each set from Scryfall and rewrite
     /// `data/formats/sets.tsv` (for `report --readme`).
     Sets,
+    /// Print a SHA-256 of the compiled card pool, for checking that a
+    /// change to the card compiler leaves every definition as it was.
+    PoolDigest {
+        /// Also write the text that is hashed (one definition or ability
+        /// per line) to this file, to diff two builds.
+        #[arg(long)]
+        dump: Option<PathBuf>,
+    },
     /// Report pool sizes from the local snapshot.
     Stats {
         /// Also query live Scryfall totals and fail if any format differs by
@@ -911,6 +919,23 @@ fn run() -> Result<ExitCode> {
                 let old = std::fs::read_to_string(&path)?;
                 std::fs::write(&path, report::readme(&old, &data, &cards, &corpus)?)?;
             }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::PoolDigest { dump } => {
+            use sha2::Digest as _;
+            let pool = antikythera_dsl::try_builtin_pool()?;
+            let mut text = String::new();
+            pool.write_canonical(&mut text)?;
+            if let Some(path) = dump {
+                std::fs::write(&path, &text)
+                    .with_context(|| format!("writing {}", path.display()))?;
+            }
+            println!(
+                "{}  {} definitions, {} abilities",
+                hex::encode(sha2::Sha256::digest(text.as_bytes())),
+                pool.len(),
+                pool.ability_count()
+            );
             Ok(ExitCode::SUCCESS)
         }
         Command::Sets => {

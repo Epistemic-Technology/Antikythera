@@ -2027,7 +2027,7 @@ impl P {
                     if card.additional.is_none() {
                         return self.fail("`additional cost or` follows an `additional cost`");
                     }
-                    card.additional_or = Some(self.cost()?);
+                    card.additional_or = Some(Box::new(self.cost()?));
                 } else if self.eat_words(&["may", "exile", "any", "number"]) {
                     // `additional cost may exile any number white cards
                     // from hand less {2} each` (the Kamigawa Marches).
@@ -2042,7 +2042,7 @@ impl P {
                     };
                     self.pos += 1;
                     self.expect_word("each")?;
-                    card.hand_exile_less = Some((f, n));
+                    card.hand_exile_less = Some(Box::new((f, n)));
                 } else if !self.at_words(&["may", "behold"])
                     && !self.at_words(&["may", "reveal"])
                     && !self.at_words(&["may", "sacrifice", "any"])
@@ -2075,9 +2075,9 @@ impl P {
                             "an optional additional cost is blight, collect evidence, or waterbend",
                         );
                     }
-                    card.optional_cost = Some(c);
+                    card.optional_cost = Some(Box::new(c));
                 } else {
-                    card.additional = Some(self.cost()?);
+                    card.additional = Some(Box::new(self.cost()?));
                 }
                 self.end_stmt()
             }
@@ -2098,14 +2098,14 @@ impl P {
                     if self.peek() == Some(&Tok::Comma) {
                         self.pos += 1;
                     } else {
-                        card.alt_cost = Some(crate::ast::AltCost {
+                        card.alt_cost = Some(Box::new(crate::ast::AltCost {
                             cost: crate::ast::Cost::default(),
                             count,
                             others_gain,
                             cond_late: false,
                             label: None,
                             flash,
-                        });
+                        }));
                         return self.end_stmt();
                     }
                 }
@@ -2143,14 +2143,14 @@ impl P {
                 if flash && !(cost.mana.is_empty() && cost.sacrifice.is_none()) {
                     return self.fail("`alternative cost flash` takes no cost, only a condition");
                 }
-                card.alt_cost = Some(crate::ast::AltCost {
+                card.alt_cost = Some(Box::new(crate::ast::AltCost {
                     cost,
                     count,
                     others_gain,
                     cond_late,
                     label: None,
                     flash,
-                });
+                }));
                 self.end_stmt()
             }
             // `label "Raid" alternative cost {U}, if attacked this turn`:
@@ -2169,7 +2169,7 @@ impl P {
             }
             "kicker" if matches!(self.peek_at(1), Some(Tok::Word(_))) => {
                 self.pos += 1;
-                card.kicker_cost = Some(self.cost()?);
+                card.kicker_cost = Some(Box::new(self.cost()?));
                 self.end_stmt()
             }
             "kicker" => {
@@ -2179,7 +2179,7 @@ impl P {
                 // "Kicker—{2}{R}, Sacrifice a land."
                 if self.peek() == Some(&Tok::Comma) {
                     self.pos = at;
-                    card.kicker_cost = Some(self.cost()?);
+                    card.kicker_cost = Some(Box::new(self.cost()?));
                 } else {
                     card.kicker = Some(k);
                     // "Kicker {R} and/or {W}" (CR 702.33f).
@@ -2314,7 +2314,7 @@ impl P {
                 if card.keywords_if.is_some() {
                     return self.fail("one `spell has` line only");
                 }
-                card.keywords_if = Some((keywords, cond));
+                card.keywords_if = Some(Box::new((keywords, cond)));
                 self.end_stmt()
             }
             "flash" if self.at_words(&["flash", "with", "cleanup", "sacrifice"]) => {
@@ -2324,7 +2324,7 @@ impl P {
             }
             "flash" if self.at_words(&["flash", "if"]) => {
                 self.pos += 2;
-                card.flash_if = Some(self.static_cond()?);
+                card.flash_if = Some(Box::new(self.static_cond()?));
                 card.flash_if_may = true;
                 self.end_stmt()
             }
@@ -2337,7 +2337,7 @@ impl P {
             {
                 card.flash_if_long = self.word_at(2).as_deref() == Some("as");
                 self.pos += if card.flash_if_long { 5 } else { 3 };
-                card.flash_if = Some(self.static_cond()?);
+                card.flash_if = Some(Box::new(self.static_cond()?));
                 card.flash_if_may = true;
                 card.flash_if_named = true;
                 self.end_stmt()
@@ -2349,7 +2349,7 @@ impl P {
                 self.pos += 1;
                 card.flash_if_named = self.eat_word("named");
                 self.pos += 3;
-                card.flash_if = Some(self.static_cond()?);
+                card.flash_if = Some(Box::new(self.static_cond()?));
                 self.end_stmt()
             }
             // `cast from graveyard while you control Zombie`, `cast from
@@ -2409,7 +2409,7 @@ impl P {
                         g.label = Some(self.string()?);
                     }
                 }
-                card.graveyard_cast = Some(g);
+                card.graveyard_cast = Some(Box::new(g));
                 self.end_stmt()
             }
             "cast" if self.at_words(&["cast", "only"]) => {
@@ -2422,15 +2422,16 @@ impl P {
                 // Reawakened during your first, second, or third turns of
                 // the game."
                 if !card.cast_only_cant && self.eat_words(&["not", "early", "turn"]) {
-                    card.cast_only = Some(StaticCond::Not(Box::new(StaticCond::EarlyTurn)));
+                    card.cast_only =
+                        Some(Box::new(StaticCond::Not(Box::new(StaticCond::EarlyTurn))));
                     return self.end_stmt();
                 }
-                card.cast_only = Some(self.static_cond()?);
+                card.cast_only = Some(Box::new(self.static_cond()?));
                 self.end_stmt()
             }
             "flashback" => {
                 self.pos += 1;
-                card.flashback = Some(self.cost()?);
+                card.flashback = Some(Box::new(self.cost()?));
                 self.end_stmt()
             }
             "oracle_mismatch" => {
@@ -25817,7 +25818,7 @@ impl P {
                 };
                 Ok(Effect::Dig {
                     count,
-                    filter,
+                    filter: filter.map(Box::new),
                     optional,
                     all,
                     rest_graveyard,
@@ -25826,8 +25827,8 @@ impl P {
                     take,
                     take_num,
                     total_mv,
-                    also,
-                    also2,
+                    also: also.map(Box::new),
+                    also2: also2.map(Box::new),
                     random,
                     top,
                     onto,
@@ -25838,7 +25839,7 @@ impl P {
                     rest_revealed,
                     shuffle,
                     at_random,
-                    split,
+                    split: split.map(Box::new),
                     among,
                     alt,
                     until,

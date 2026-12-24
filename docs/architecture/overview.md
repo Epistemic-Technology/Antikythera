@@ -25,6 +25,9 @@ The language is described in its [`SYNTAX.md`](../../crates/antikythera-dsl/SYNT
 | [`compile.rs`](../../crates/antikythera-dsl/src/compile.rs) | Syntax tree to engine definitions: resolves targets, tokens and references | `compile_all`, `add_card` |
 | [`format.rs`](../../crates/antikythera-dsl/src/format.rs) | Syntax tree back to card file text | `format` |
 | [`render.rs`](../../crates/antikythera-dsl/src/render.rs) | Syntax tree to Oracle text | `oracle_text` |
+| [`walk.rs`](../../crates/antikythera-dsl/src/walk.rs) | Visits every struct, variant and field of a syntax tree or an engine definition. The compiler's whole-tree checks are visitors | `walk`, `hits`, `mentions` |
+
+`aky-cards pool-digest` prints a hash of the whole compiled pool. A compiler change that should leave every definition alone gives the same hash before and after; `--dump` writes the text to diff when it doesn't.
 
 There are two `Effect` types: `ast::Effect` (what the card says) and `antikythera_core::card::Effect` (what the engine does). Several of the first can compile to one of the second.
 

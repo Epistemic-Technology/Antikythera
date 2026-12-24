@@ -9,6 +9,7 @@ description = "Card DSL: parser, compiler to engine definitions, Oracle-text pri
 
 [dependencies]
 antikythera-core = { path = "../antikythera-core" }
+serde.workspace = true
 thiserror.workspace = true
 
 [lints]
