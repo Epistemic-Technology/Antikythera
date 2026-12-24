@@ -16,6 +16,7 @@ use super::{
     or_list, pluralize, possessive, self_noun, this_ref, with_article,
 };
 use crate::ast::{CounterEffect, Recipient, Target, Trigger, TriggerObj};
+use crate::text::Text;
 
 /// The clause for a counter effect.
 #[allow(clippy::too_many_lines)] // one arm per wording
@@ -340,7 +341,7 @@ pub(super) fn clause(e: &CounterEffect, ctx: &mut Ctx) -> Clause {
         }
         CounterEffect::RemoveCounters { kind, count, to } => {
             let c = if *count == Num::N(antikythera_core::card::REMOVE_ALL) {
-                format!("all {}", counters(Num::X, *kind).replacen("X ", "", 1))
+                format!("all {}", counters(Num::X, *kind).sub_n("X ", "", 1))
             } else {
                 counters(*count, *kind)
             };
@@ -519,7 +520,7 @@ pub(super) fn clause(e: &CounterEffect, ctx: &mut Ctx) -> Clause {
             // permanent or player another counter of that kind."
             // (Animation Module).
             if *give {
-                let that = o.replacen("target ", "that ", 1);
+                let that = o.sub_n("target ", "that ", 1);
                 return Clause::imperative(format!(
                     "choose a counter on {o}. Give {that} another counter of that kind"
                 ));
@@ -591,7 +592,7 @@ pub(super) fn clause(e: &CounterEffect, ctx: &mut Ctx) -> Clause {
             to,
         } => {
             let o = ctx.obj(*to);
-            let that = o.replacen("target ", "that ", 1);
+            let that = o.sub_n("target ", "that ", 1);
             Clause::imperative(format!(
                 "for each kind of counter on {o}, give {that} another counter of that kind"
             ))
