@@ -112,8 +112,8 @@ Update the walkthrough and architecture pages in the same change that moves a re
 
 Use the Phase 1 benchmark suite for before-and-after measurements. Verify cache equivalence before changing invalidation rules.
 
-- [ ] Compare cached and uncached characteristic calculations automatically.
-- [ ] Reduce unnecessary layer invalidation while preserving equivalent results.
+- [x] Compare cached and uncached characteristic calculations automatically. (`aky --verify-cache`; the corpus and seeded games run verified in CI.)
+- [x] Reduce unnecessary layer invalidation while preserving equivalent results. (`docs/history/benchmarks/2026-12-24-layer-invalidation.md`; most remaining passes follow changes on the board and would need per-static dependency tracking.)
 - [ ] Profile state snapshots and remove unnecessary copies.
 - [ ] Optimize mass token creation and measure scaling as the board grows.
 - [ ] Profile MCTS-specific cloning and allocation costs.
