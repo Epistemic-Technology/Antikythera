@@ -235,8 +235,7 @@ touch the most played cards come first.
   as a card's "and" makes them (Bestial Menace, Silence the Believers); so are
   two that a card separates with "then" or a full stop, which should be two
   events. Other kinds joined with "and" are still one event each. Life lost at
-  once is one loss for "whenever you lose life"; "is dealt damage" triggers
-  still see one event for each source.
+  once is one loss for "whenever you lose life".
 - **`CountersSpell` takes the top of the stack as the counterer.** A "whenever
   a spell or ability counters a spell" trigger names whatever is on top of the
   stack, which need not be the object that countered. Baral, Chief of
@@ -507,13 +506,12 @@ touch the most played cards come first.
 
 ### Players and life
 
-- **A lifelink source's damage in two instructions in a row is one life
-  gain.** Damage instructions next to each other in a resolution are taken
+- **Damage in two instructions in a row is one event.** Damage instructions next to each other in a resolution are taken
   as one ("deals 2 damage to any target and 1 damage to another target",
   `apply_effects`), so two sentences that each deal damage ("~ deals 2
   damage to target creature. ~ deals 2 damage to you.") gain life once for
-  a lifelink source; dealt one after the other, they are two gains (CR
-  120.3f, 608.2c). No card with a file is known to reach it.
+  a lifelink source, and trigger "whenever this deals damage" once; dealt one
+  after the other, they are two events (CR 120.3f, 608.2c). No card with a file is known to reach it.
 
 ### Keyword mechanics
 

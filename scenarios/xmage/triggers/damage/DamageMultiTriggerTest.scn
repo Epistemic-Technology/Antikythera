@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "DamageMultiTriggerTest.testCreatureDamageTargetAndYou" {
-  skip "unadjudicated: +1/+1 counters on 'Ajani's Pridemate' is 2, expected 1"
   # from cards/triggers/damage/DamageMultiTriggerTest.java
   battlefield A: 5 "Plateau"
   battlefield A: "Tamanoa"
@@ -27,7 +26,6 @@ scenario "DamageMultiTriggerTest.testCreatureDamageTargetAndYou" {
 }
 
 scenario "DamageMultiTriggerTest.testSpellDamageTargetAndTarget" {
-  skip "unadjudicated: +1/+1 counters on 'Ajani's Pridemate' is 2, expected 1"
   # from cards/triggers/damage/DamageMultiTriggerTest.java
   battlefield A: 5 "Plateau"
   battlefield A: "Tamanoa"
@@ -50,7 +48,6 @@ scenario "DamageMultiTriggerTest.testSpellDamageTargetAndTarget" {
 }
 
 scenario "DamageMultiTriggerTest.testSpellDamageThreeTargets" {
-  skip "unadjudicated: +1/+1 counters on 'Ajani's Pridemate' is 3, expected 1"
   # from cards/triggers/damage/DamageMultiTriggerTest.java
   battlefield A: 5 "Plateau"
   battlefield A: "Tamanoa"
@@ -75,7 +72,6 @@ scenario "DamageMultiTriggerTest.testSpellDamageThreeTargets" {
 }
 
 scenario "DamageMultiTriggerTest.testSpellDamageTargetAndYou" {
-  skip "unadjudicated: +1/+1 counters on 'Ajani's Pridemate' is 2, expected 1"
   # from cards/triggers/damage/DamageMultiTriggerTest.java
   battlefield A: 5 "Plateau"
   battlefield A: "Tamanoa"
@@ -96,7 +92,6 @@ scenario "DamageMultiTriggerTest.testSpellDamageTargetAndYou" {
 }
 
 scenario "DamageMultiTriggerTest.testSpellDamageTargetAndController" {
-  skip "unadjudicated: +1/+1 counters on 'Ajani's Pridemate' is 2, expected 1"
   # from cards/triggers/damage/DamageMultiTriggerTest.java
   battlefield A: 5 "Plateau"
   battlefield A: "Tamanoa"
@@ -117,7 +112,6 @@ scenario "DamageMultiTriggerTest.testSpellDamageTargetAndController" {
 }
 
 scenario "DamageMultiTriggerTest.testSpellDamagePlayerAndControlled" {
-  skip "unadjudicated: +1/+1 counters on 'Ajani's Pridemate' is 2, expected 1"
   # from cards/triggers/damage/DamageMultiTriggerTest.java
   battlefield A: 5 "Plateau"
   battlefield A: "Tamanoa"

@@ -17,7 +17,7 @@ use antikythera_scenario::{corpus_dir, find_files, parse, run};
 
 /// Skips still to be judged. Lower it with each one settled. Raise it only
 /// for newly converted tests, in the commit that adds them.
-const UNADJUDICATED: usize = 249;
+const UNADJUDICATED: usize = 240;
 
 /// Whitespace runs as one space, double quotes as single (a `skip` reason
 /// can't hold a double quote), and no final period.

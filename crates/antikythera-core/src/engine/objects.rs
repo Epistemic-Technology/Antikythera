@@ -3204,6 +3204,11 @@ impl GameState {
         if amount == 0 {
             return;
         }
+        // Damage dealt by no instruction (a mana ability's, as a cost is
+        // paid) is an event of its own.
+        if self.lifelink_batch.is_none() {
+            self.damage_from = self.next_timestamp;
+        }
         self.propose(Proposed::Damage {
             source,
             target,
