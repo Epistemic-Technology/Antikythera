@@ -53,6 +53,8 @@ One calculation covers the whole battlefield and is kept until `cversion` change
 | `sba_touch` | State-based actions only: damage, life |
 | `bump` | Neither, such as tapping |
 
-Debug builds check this. They recalculate a sample of cached answers, and run the state-based check even when it would be skipped, and fail if either finds a difference. Code inside `layers.rs` must read the working characteristics of the calculation; asking `characteristics` from there also fails in a debug build.
+Verification checks this. With `AKY_VERIFY_CACHE=1` or `aky --verify-cache`, every use of the cache at a new `version` of the state is compared with a calculation from scratch, as are the lists kept beside it (mana sources, sources of player-level statics, power and toughness off the battlefield), and the first difference stops the game with a report ([`state/verify.rs`](../../crates/antikythera-core/src/state/verify.rs)). Off, it costs nothing: while it is on the cache is stored under a key no lookup matches, so only the miss path asks whether it is on. The tests that run it are listed under [Cache equivalence](../development/testing.md#cache-equivalence).
+
+Debug builds also recalculate a sample of cached answers, and run the state-based check even when it would be skipped, and fail if either finds a difference. Code inside `layers.rs` must read the working characteristics of the calculation; asking `characteristics` from there also fails in a debug build.
 
 Counts such as `trigger_sources` and `replacement_sources` let boards without such cards skip work. A new source of an ability must be counted.

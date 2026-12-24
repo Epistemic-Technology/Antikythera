@@ -3,6 +3,7 @@
 //! choice and runs until the next one or the end of the game.
 
 mod ability_mana;
+mod cache_check;
 mod cast_way;
 mod casting;
 mod combat;

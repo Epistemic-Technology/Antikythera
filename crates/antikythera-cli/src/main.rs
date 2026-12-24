@@ -15,6 +15,11 @@ mod play;
 #[derive(Parser)]
 #[command(name = "aky", about = "Antikythera command line")]
 struct Cli {
+    /// Check every use of the characteristics cache against a fresh layer
+    /// pass and stop at the first difference (much slower). The same as
+    /// `AKY_VERIFY_CACHE=1`.
+    #[arg(long, global = true)]
+    verify_cache: bool,
     #[command(subcommand)]
     command: Command,
 }
@@ -113,6 +118,9 @@ enum Command {
 #[allow(clippy::too_many_lines)]
 fn main() -> Result<()> {
     let cli = Cli::parse();
+    if cli.verify_cache {
+        antikythera_core::state::set_verify_cache(true);
+    }
     match cli.command {
         Command::Version => println!("antikythera {}", antikythera_core::ENGINE_VERSION),
         Command::Decks => {

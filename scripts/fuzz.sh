@@ -4,6 +4,7 @@
 # Prints the wins/panics line of each matchup and exits 1 if any run panics,
 # leaves a game unfinished, gives no result, or takes over FUZZ_TIMEOUT
 # seconds (default 600) (design.md §6.3, gate 4).
+# VERIFY_CACHE=1 also checks the characteristics cache (see fuzz-lib.sh).
 B=${1:-target/release/aky}; T=${FUZZ_TIMEOUT:-600}
 . "$(dirname "$0")/fuzz-lib.sh"
 for args in "--deck1 copy --deck2 copy --games 3000 --seed 101" \

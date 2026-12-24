@@ -128,12 +128,36 @@ scripts/fuzz-random.sh target/iter/aky 1000   # random decks from every card
 
 Both exit with an error if a game panics or doesn't finish, or a run takes longer than `FUZZ_TIMEOUT` seconds (600). Logs go to `target/fuzz`.
 
-A debug build also checks the [characteristics cache](../architecture/game-state.md#the-cache) and questions asked [without a snapshot](../architecture/decisions.md#questions-in-the-middle-of-an-action). It is slower, so play fewer games:
+`VERIFY_CACHE=1` also checks every use of the [characteristics cache](../architecture/game-state.md#the-cache) against a fresh calculation, as described under [Cache equivalence](#cache-equivalence):
+
+```
+VERIFY_CACHE=1 scripts/fuzz.sh target/iter/aky
+VERIFY_CACHE=1 scripts/fuzz-random.sh target/iter/aky 300
+```
+
+A debug build checks a sample of the cache's answers and questions asked [without a snapshot](../architecture/decisions.md#questions-in-the-middle-of-an-action). It is slower, so play fewer games:
 
 ```
 cargo build -p antikythera-cli
 scripts/fuzz-random.sh target/debug/aky 150
 ```
+
+## Cache equivalence
+
+The engine keeps derived characteristics until something that can change them happens ([the cache](../architecture/game-state.md#the-cache)). With verification on, each use of the cache is compared with a layer pass made from scratch, and the first difference stops the game with a report: the permanent, the characteristic, the cached and fresh values, and the events since the cache was filled.
+
+```
+target/iter/aky --verify-cache scenario
+target/iter/aky --verify-cache sim --deck1 layers --deck2 copy --logging
+AKY_VERIFY_CACHE=1 <any program that runs the engine>
+```
+
+| Test | Runs with verification |
+|---|---|
+| [`antikythera-scenario/tests/cache_equivalence.rs`](../../crates/antikythera-scenario/tests/cache_equivalence.rs) | Every scenario |
+| [`antikythera-sim/tests/cache_equivalence.rs`](../../crates/antikythera-sim/tests/cache_equivalence.rs) | Seeded games on the benchmark suite's decks |
+
+Both are part of `cargo test --workspace`, so CI runs them. Run them, and a verified fuzz, after any change to what calls `cbump`. A failure means a change to the state affects characteristics and doesn't say so: add the `cbump`, and a scenario in `scenarios/m5` that fails without it.
 
 ## CI
 
