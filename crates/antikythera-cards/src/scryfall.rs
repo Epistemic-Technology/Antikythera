@@ -137,12 +137,18 @@ impl Card {
 
 /// Iterate the card objects in a gzipped JSONL bulk file.
 pub fn read_cards(path: &Path) -> Result<impl Iterator<Item = Result<Card>>> {
+    read_jsonl(path)
+}
+
+/// Iterate a gzipped JSONL bulk file, reading each line as a `T`.
+pub fn read_jsonl<T: serde::de::DeserializeOwned>(
+    path: &Path,
+) -> Result<impl Iterator<Item = Result<T>> + use<T>> {
     let file = File::open(path).with_context(|| format!("opening {}", path.display()))?;
     let reader = BufReader::new(GzDecoder::new(file));
     Ok(reader.lines().enumerate().map(|(i, line)| {
         let line = line.with_context(|| format!("reading line {}", i + 1))?;
-        serde_json::from_str::<Card>(&line)
-            .with_context(|| format!("parsing card on line {}", i + 1))
+        serde_json::from_str::<T>(&line).with_context(|| format!("parsing card on line {}", i + 1))
     }))
 }
 

@@ -241,3 +241,11 @@ unlocks. `wave-lists.py <dir> <reports-dir>` holds the assignment of
 skip reasons and report patterns to agents (edit the tables at its top
 per wave) and writes one card list per agent and the card batches.
 `wave-prompts.py <dir> <suffix>` writes the feature agents' prompts.
+
+## Updating the availability figures
+
+After a wave is merged, run `aky-cards report --readme`: it runs every
+scenario and rewrites the generated parts of the main README. Run
+`aky-cards sets` first when a new set is out. `aky-cards report --cards
+FILE` lists each card with what the scenarios show about it; `none` marks
+the cards no scenario uses.

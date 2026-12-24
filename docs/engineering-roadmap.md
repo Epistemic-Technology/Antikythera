@@ -23,8 +23,8 @@ Every later phase relies on CI to catch regressions. The `ci` workflow last pass
 - [x] Make fuzz scripts return a failing exit status on detected failures.
 - [x] Fail when a new skipped scenario does not reference a known issue, and validate the references that exist.
 - [ ] Adjudicate the 369 scenarios skipped as `unadjudicated` (of 390 skipped on 2026-12-23, after refreshing the converted XMage tests): fix each, or link it to a known issue.
-- [ ] Generate a coverage report distinguishing implemented cards from cards exercised by scenarios.
-- [ ] Generate the changing statistics in `README.md` from the coverage report.
+- [x] Generate a coverage report distinguishing implemented cards from cards exercised by scenarios (`aky-cards report`).
+- [x] Generate the changing statistics in `README.md` from the coverage report (`aky-cards report --readme`; the games-per-second figure is still by hand).
 - [ ] Automatically verify flag and enum-table invariants.
 - [ ] Add a fixed complex-board benchmark suite and record baseline results.
 - [ ] Avoid retaining simulation records when the caller does not need them.
