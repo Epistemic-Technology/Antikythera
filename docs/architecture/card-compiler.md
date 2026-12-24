@@ -27,7 +27,7 @@ Each of these files is one large module. A family of effects that has been split
 
 | Family | Parse | Compile | Format | Render |
 |---|---|---|---|---|
-| Counters | [`parse/counters.rs`](../../crates/antikythera-dsl/src/parse/counters.rs) | `compile.rs` | `format.rs` | [`render/counters.rs`](../../crates/antikythera-dsl/src/render/counters.rs) |
+| Counters | [`parse/counters.rs`](../../crates/antikythera-dsl/src/parse/counters.rs) | [`compile/counters.rs`](../../crates/antikythera-dsl/src/compile/counters.rs) | [`format/counters.rs`](../../crates/antikythera-dsl/src/format/counters.rs) | [`render/counters.rs`](../../crates/antikythera-dsl/src/render/counters.rs) |
 
 The parser's order of alternatives stays in `parse.rs` (`verb_first`, `clause`): an arm there checks the words and calls the family's production. Wording shared by every effect, such as number words, plurals and the names of counters, stays in `render.rs`.
 

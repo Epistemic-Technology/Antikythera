@@ -18,10 +18,10 @@ Search for the names below; line numbers would go stale.
 |---|---|---|---|
 | 1 | Syntax tree | [`ast.rs`](../../crates/antikythera-dsl/src/ast.rs), `enum Effect` | `kind`, `count`, `to`. `RemoveAllWorded` is the same effect in other words |
 | 2 | Parser | [`parse.rs`](../../crates/antikythera-dsl/src/parse.rs), `verb_first`, which calls `remove_counters` in [`parse/counters.rs`](../../crates/antikythera-dsl/src/parse/counters.rs) | `verb_first` picks the verb `remove`, after `remove ... from combat`. `remove_counters` reads the rest, after the longer forms that begin the same way (`remove up to ...`) |
-| 3 | Formatter | [`format.rs`](../../crates/antikythera-dsl/src/format.rs), `effect` | Writes what the parser reads |
+| 3 | Formatter | [`format.rs`](../../crates/antikythera-dsl/src/format.rs), `effect`, which calls `counter_effect` in [`format/counters.rs`](../../crates/antikythera-dsl/src/format/counters.rs) | Writes what the parser reads |
 | 4 | Oracle text | [`render.rs`](../../crates/antikythera-dsl/src/render.rs), `clause_inner`, which calls `clause` in [`render/counters.rs`](../../crates/antikythera-dsl/src/render/counters.rs) | "remove two time counters from ..." |
 | 5 | Engine definition | [`card.rs`](../../crates/antikythera-core/src/card.rs), `enum Effect` | The same three fields; `REMOVE_ALL` stands for "all" |
-| 6 | Compiler | [`compile.rs`](../../crates/antikythera-dsl/src/compile.rs), `effect_match` | Copies the fields and resolves the recipient. `RemoveAllWorded` compiles to it too |
+| 6 | Compiler | [`compile.rs`](../../crates/antikythera-dsl/src/compile.rs), `effect_match`, which calls `counter_effect` in [`compile/counters.rs`](../../crates/antikythera-dsl/src/compile/counters.rs) | Copies the fields and resolves the recipient. `RemoveAllWorded` compiles to it too |
 | 7 | Dispatch | [`casting.rs`](../../crates/antikythera-core/src/engine/casting.rs), `apply_effect_now` | One line calling the handler |
 | 8 | Handler | [`effects/counters.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/counters.rs), `remove_counters_effect` | See below |
 | 9 | Scenarios | [`remove-counters.scn`](../../scenarios/m5/remove-counters.scn) | One for each branch of the handler |
