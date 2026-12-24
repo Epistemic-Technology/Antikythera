@@ -9,7 +9,7 @@
 use antikythera_core::card::{CounterKind, Num};
 
 use super::{P, R};
-use crate::ast::{Effect, Recipient, Target};
+use crate::ast::{CounterEffect, Effect, Recipient, Target};
 use crate::lex::Tok;
 
 impl P {
@@ -54,11 +54,11 @@ impl P {
     /// (`additional`): the recipient.
     pub(super) fn add_counter_chosen(&mut self, additional: bool, give: bool) -> R<Effect> {
         let to = self.recipient()?;
-        Ok(Effect::AddCounterChosen {
+        Ok(Effect::Counters(CounterEffect::AddCounterChosen {
             to,
             additional,
             give,
-        })
+        }))
     }
 
     /// After `random counter kind on`: the recipient, then `from` and the
@@ -101,7 +101,10 @@ impl P {
         if kinds.len() < 2 {
             return self.fail("`random counter kind` needs two kinds or more");
         }
-        Ok(Effect::RandomCounterKind { kinds, to })
+        Ok(Effect::Counters(CounterEffect::RandomCounterKind {
+            kinds,
+            to,
+        }))
     }
 
     /// `put [plus] choice reach, vigilance, trample counter on <what>`: one of
@@ -148,12 +151,12 @@ impl P {
         }
         self.expect_words(&["counter", "on"])?;
         let to = self.recipient()?;
-        Ok(Effect::ChosenCounterKind {
+        Ok(Effect::Counters(CounterEffect::ChosenCounterKind {
             kinds,
             to,
             count: Num::N(1),
             plus_one,
-        })
+        }))
     }
 
     /// After `put either`: a count, two kinds, `counters on` and the
@@ -218,22 +221,22 @@ impl P {
         } else {
             self.recipient()?
         };
-        Ok(Effect::ChosenCounterKind {
+        Ok(Effect::Counters(CounterEffect::ChosenCounterKind {
             kinds,
             to,
             count,
             plus_one: false,
-        })
+        }))
     }
 
     /// After `add or remove counter of each kind on`: the recipient.
     pub(super) fn add_or_remove_each_kind(&mut self) -> R<Effect> {
         let to = self.recipient()?;
-        Ok(Effect::AddOrRemoveEachKind { to })
+        Ok(Effect::Counters(CounterEffect::AddOrRemoveEachKind { to }))
     }
 
     /// `for each color put N <kind> counters on chosen <filter> of that color
-    /// [win N]`: `Effect::CountersEachColor`.
+    /// [win N]`: `CounterEffect::CountersEachColor`.
     pub(super) fn counters_each_color(&mut self) -> R<Effect> {
         self.pos += 4;
         let count = self.num()?;
@@ -256,16 +259,16 @@ impl P {
         } else {
             0
         };
-        Ok(Effect::CountersEachColor {
+        Ok(Effect::Counters(CounterEffect::CountersEachColor {
             kind,
             count,
             filter,
             win_at,
-        })
+        }))
     }
 
     /// `put up to x +1/+0 counters on this capped 4`:
-    /// `Effect::AddCountersCapped`.
+    /// `CounterEffect::AddCountersCapped`.
     pub(super) fn put_counters_capped(&mut self) -> R<Effect> {
         self.pos += 2;
         let count = self.num()?;
@@ -278,12 +281,12 @@ impl P {
         } else {
             u32::MAX
         };
-        Ok(Effect::AddCountersCapped {
+        Ok(Effect::Counters(CounterEffect::AddCountersCapped {
             kind,
             count,
             to,
             cap,
-        })
+        }))
     }
 
     /// `put those counters on <what>`: the triggering object's counters,
@@ -291,13 +294,13 @@ impl P {
     pub(super) fn put_those_counters(&mut self) -> R<Effect> {
         self.pos += 3;
         let to = self.recipient()?;
-        Ok(Effect::MoveCounters {
+        Ok(Effect::Counters(CounterEffect::MoveCounters {
             from: Recipient::TriggeringObject,
             to,
             kind: None,
             count: None,
             moved: false,
-        })
+        }))
     }
 
     /// `put this creature counters on <what>`: the source's counters, the
@@ -305,13 +308,13 @@ impl P {
     pub(super) fn put_named_source_counters(&mut self) -> R<Effect> {
         self.pos += 4;
         let to = self.recipient()?;
-        Ok(Effect::MoveCounters {
+        Ok(Effect::Counters(CounterEffect::MoveCounters {
             from: Recipient::SourceNamed,
             to,
             kind: None,
             count: None,
             moved: false,
-        })
+        }))
     }
 
     /// `put its counters on <what>`: the source's or the triggering object's
@@ -328,13 +331,13 @@ impl P {
         } else {
             Recipient::Source
         };
-        Ok(Effect::MoveCounters {
+        Ok(Effect::Counters(CounterEffect::MoveCounters {
             from,
             to,
             kind: None,
             count: None,
             moved: false,
-        })
+        }))
     }
 
     /// `put its +1/+1 counters on <what>`: every counter of that kind, moved.
@@ -349,17 +352,17 @@ impl P {
         } else {
             Recipient::Source
         };
-        Ok(Effect::MoveCounters {
+        Ok(Effect::Counters(CounterEffect::MoveCounters {
             from,
             to,
             kind: Some(kind),
             count: None,
             moved: false,
-        })
+        }))
     }
 
     /// `move <all counters | N <kind> counters> from <what> onto <what>`:
-    /// `Effect::MoveCounters`.
+    /// `CounterEffect::MoveCounters`.
     pub(super) fn move_counters(&mut self) -> R<Effect> {
         let all = self.at_words(&["all", "counters"]);
         let (kind, count) = if self.eat_words(&["all", "counters"]) {
@@ -389,13 +392,13 @@ impl P {
         let from = self.recipient()?;
         self.expect_word("onto")?;
         let to = self.recipient()?;
-        Ok(Effect::MoveCounters {
+        Ok(Effect::Counters(CounterEffect::MoveCounters {
             from,
             to,
             kind,
             count,
             moved: all,
-        })
+        }))
     }
 
     /// `put +1/+1 counters equal <expr> on <what>`: the amount before the
@@ -410,7 +413,11 @@ impl P {
         })?;
         self.expect_word("on")?;
         let to = self.recipient()?;
-        Ok(Effect::AddCounters { kind, count, to })
+        Ok(Effect::Counters(CounterEffect::AddCounters {
+            kind,
+            count,
+            to,
+        }))
     }
 
     /// `put N <kind> counters on <what>` and the forms that begin the same
@@ -424,11 +431,11 @@ impl P {
             let other = self.counter_kind()?;
             self.expect_word("on")?;
             let to = self.recipient()?;
-            return Ok(Effect::AddCounterByType {
+            return Ok(Effect::Counters(CounterEffect::AddCounterByType {
                 creature: kind,
                 other,
                 to,
-            });
+            }));
         }
         let mut more = Vec::new();
         while self.at_word("and") && matches!(self.peek_at(1), Some(Tok::Num(_))) {
@@ -445,11 +452,11 @@ impl P {
         {
             self.pos += 2;
             let filter = self.filter()?;
-            return Ok(Effect::AddCountersChosen {
+            return Ok(Effect::Counters(CounterEffect::AddCountersChosen {
                 kind,
                 count,
                 filter,
-            });
+            }));
         }
         // `put 1 stun counter on one of them`: "Put a stun counter
         // on one of them." (one of the targets so far, chosen as
@@ -465,19 +472,26 @@ impl P {
             }
             self.pos += 3;
             let of = Recipient::Targets(0, self.targets.len());
-            return Ok(Effect::AddCountersOneOf {
+            return Ok(Effect::Counters(CounterEffect::AddCountersOneOf {
                 kind,
                 count,
                 of,
                 either,
-            });
+            }));
         }
         let to = self.recipient()?;
         if more.is_empty() {
-            return Ok(Effect::AddCounters { kind, count, to });
+            return Ok(Effect::Counters(CounterEffect::AddCounters {
+                kind,
+                count,
+                to,
+            }));
         }
         more.insert(0, (kind, count));
-        Ok(Effect::AddCounterList { counters: more, to })
+        Ok(Effect::Counters(CounterEffect::AddCounterList {
+            counters: more,
+            to,
+        }))
     }
 
     /// `distribute N <kind> counters among <group>`.
@@ -502,18 +516,22 @@ impl P {
                 return self.fail("an untargeted distribution takes a number or a count");
             }
             let filter = self.filter()?;
-            return Ok(Effect::DistributeCountersChosen {
+            return Ok(Effect::Counters(CounterEffect::DistributeCountersChosen {
                 kind,
                 count,
                 filter,
-            });
+            }));
         }
         let to = self.divided_group()?;
-        Ok(Effect::DistributeCounters { kind, count, to })
+        Ok(Effect::Counters(CounterEffect::DistributeCounters {
+            kind,
+            count,
+            to,
+        }))
     }
 
     /// `keyword counters haste, flying from <what>`:
-    /// `Effect::KeywordCountersFrom`.
+    /// `CounterEffect::KeywordCountersFrom`.
     pub(super) fn keyword_counters_from(&mut self) -> R<Effect> {
         self.pos += 1;
         // Kind names alone, comma-separated ("first strike").
@@ -540,17 +558,20 @@ impl P {
         }
         self.expect_word("from")?;
         let from = self.recipient()?;
-        Ok(Effect::KeywordCountersFrom { from, kinds })
+        Ok(Effect::Counters(CounterEffect::KeywordCountersFrom {
+            from,
+            kinds,
+        }))
     }
 
     /// `remove ... counters from <what>`: the chosen-counter forms first
-    /// (`remove 1 counter`, `remove up to ...`), then `Effect::RemoveCounters`
+    /// (`remove 1 counter`, `remove up to ...`), then `CounterEffect::RemoveCounters`
     /// and its `worded` variants.
     #[allow(clippy::too_many_lines)]
     pub(super) fn remove_counters(&mut self) -> R<Effect> {
         if self.eat_words(&["all", "counters", "from"]) {
             let to = self.recipient()?;
-            return Ok(Effect::RemoveAllCounters { to });
+            return Ok(Effect::Counters(CounterEffect::RemoveAllCounters { to }));
         }
         if matches!(self.peek(), Some(Tok::Num(1)))
             && self.word_at(1).as_deref() == Some("counter")
@@ -558,12 +579,12 @@ impl P {
         {
             self.pos += 3;
             let to = self.recipient()?;
-            return Ok(Effect::RemoveCounterChosen {
+            return Ok(Effect::Counters(CounterEffect::RemoveCounterChosen {
                 to,
                 up_to: 0,
                 up_to_x: false,
                 kind: None,
-            });
+            }));
         }
         // `remove any number counters from target creature you
         // control` (Rhys, the Evermore): one at a time, as many as
@@ -571,12 +592,12 @@ impl P {
         if self.at_words(&["any", "number", "counters", "from"]) {
             self.pos += 4;
             let to = self.recipient()?;
-            return Ok(Effect::RemoveCounterChosen {
+            return Ok(Effect::Counters(CounterEffect::RemoveCounterChosen {
                 to,
                 up_to: u8::MAX,
                 up_to_x: false,
                 kind: None,
-            });
+            }));
         }
         // `remove up to 3 counters from target creature`.
         if self.at_words(&["up", "to"])
@@ -587,12 +608,12 @@ impl P {
             let n = self.number()?;
             self.expect_words(&["counters", "from"])?;
             let to = self.recipient()?;
-            return Ok(Effect::RemoveCounterChosen {
+            return Ok(Effect::Counters(CounterEffect::RemoveCounterChosen {
                 to,
                 up_to: u8::try_from(n).unwrap_or(u8::MAX).max(1),
                 up_to_x: false,
                 kind: None,
-            });
+            }));
         }
         // `remove up to X counters from target permanent` (Hex
         // Parasite): X the resolution's, then the number removed.
@@ -601,12 +622,12 @@ impl P {
         {
             self.pos += 5;
             let to = self.recipient()?;
-            return Ok(Effect::RemoveCounterChosen {
+            return Ok(Effect::Counters(CounterEffect::RemoveCounterChosen {
                 to,
                 up_to: 1,
                 up_to_x: true,
                 kind: None,
-            });
+            }));
         }
         // `remove up to 4 charge counters from target noncreature
         // artifact` (Gremlin Mine): that kind only, as many as the
@@ -620,12 +641,12 @@ impl P {
             }
             self.expect_word("from")?;
             let to = self.recipient()?;
-            return Ok(Effect::RemoveCounterChosen {
+            return Ok(Effect::Counters(CounterEffect::RemoveCounterChosen {
                 to,
                 up_to: u8::try_from(n).unwrap_or(u8::MAX).max(1),
                 up_to_x: false,
                 kind: Some(kind),
-            });
+            }));
         }
         // `remove all -1/-1 counters from it`: every counter of
         // that kind (`REMOVE_ALL`).
@@ -652,14 +673,18 @@ impl P {
             let all = self.eat_words(&["all", "of"]);
             self.expect_word("them")?;
             let them_all = !all && self.eat_word("all");
-            return Ok(Effect::RemoveAllWorded {
+            return Ok(Effect::Counters(CounterEffect::RemoveAllWorded {
                 kind,
                 to,
                 all,
                 them_all,
-            });
+            }));
         }
-        Ok(Effect::RemoveCounters { kind, count, to })
+        Ok(Effect::Counters(CounterEffect::RemoveCounters {
+            kind,
+            count,
+            to,
+        }))
     }
 
     /// `proliferate`, `proliferate twice [again]`, `proliferate X times`.
@@ -669,10 +694,10 @@ impl P {
         // twice again` ("proliferate, then proliferate again").
         if self.eat_word("twice") {
             let again = self.eat_word("again");
-            return Ok(Effect::Proliferate {
+            return Ok(Effect::Counters(CounterEffect::Proliferate {
                 times: Some(Num::N(2)),
                 again,
-            });
+            }));
         }
         let times = if self
             .word_at(0)
@@ -684,21 +709,21 @@ impl P {
         } else {
             None
         };
-        Ok(Effect::Proliferate {
+        Ok(Effect::Counters(CounterEffect::Proliferate {
             times,
             again: false,
-        })
+        }))
     }
 
-    /// `give another counter of each kind to <what>`: `Effect::DoubleCounters`
+    /// `give another counter of each kind to <what>`: `CounterEffect::DoubleCounters`
     /// of any kind.
     pub(super) fn give_counter_of_each_kind(&mut self) -> R<Effect> {
         self.pos += 6;
         let to = self.recipient()?;
-        Ok(Effect::DoubleCounters {
+        Ok(Effect::Counters(CounterEffect::DoubleCounters {
             kind: Some(antikythera_core::card::CounterKind::Any),
             to,
-        })
+        }))
     }
 
     /// After `double the number of`: `<kind> counters on <what>` or `each kind
@@ -712,7 +737,7 @@ impl P {
         };
         self.expect_word("on")?;
         let to = self.recipient()?;
-        Ok(Effect::DoubleCounters { kind, to })
+        Ok(Effect::Counters(CounterEffect::DoubleCounters { kind, to }))
     }
 
     /// Whose counters "put its counters on ..." moves: in a triggered

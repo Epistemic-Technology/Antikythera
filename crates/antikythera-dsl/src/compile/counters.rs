@@ -1,55 +1,38 @@
 //! Counter effects compiled to the engine's: the handlers are in
 //! `antikythera-core`'s `engine/casting/resolution/effects/counters.rs`.
-//! `Compiler::effect_match` (compile.rs) matches the effect and sends this
-//! family here.
+//! `Compiler::effect_match` (compile.rs) sends `Effect::Counters` here.
+//!
+//! An effect the engine has under the same name with the same fields is
+//! not written out here: `CounterEffect::lower` builds it from the
+//! family's table in `ast/counters.rs`. The arms below are the effects
+//! that table lists under `by_hand`, and the match has no catch-all, so
+//! an effect added there stops the build until it has an arm.
 //! docs/development/adding-a-mechanic.md follows `RemoveCounters` through
 //! every stage.
 
 use antikythera_core::card::{Effect as CoreEffect, Num, Recipient as CoreRecipient};
 
 use super::Compiler;
-use crate::ast::{Effect, Recipient};
+use crate::ast::{ByHand, CounterEffect, Recipient};
 
 impl Compiler<'_> {
-    /// Push the engine effects of a counter effect onto `out`. `e` is one
-    /// of the family `effect_match` lists; `r` resolves a recipient. No
-    /// form of the family is refused here.
-    #[allow(clippy::too_many_lines)] // one arm per effect
+    /// Push the engine effects of a counter effect onto `out`; `r`
+    /// resolves a recipient. No form of the family is refused here.
+    #[allow(clippy::too_many_lines)] // one arm per effect lowered by hand
     pub(super) fn counter_effect(
         &mut self,
-        e: &Effect,
+        e: &CounterEffect,
         out: &mut Vec<CoreEffect>,
         r: &dyn Fn(Recipient) -> CoreRecipient,
     ) {
-        match e {
-            Effect::AddCountersCapped {
-                kind,
-                count,
-                to,
-                cap,
-            } => out.push(CoreEffect::AddCountersCapped {
-                kind: *kind,
-                count: *count,
-                to: r(*to),
-                cap: *cap,
-            }),
-            Effect::AddCounters { kind, count, to } => out.push(CoreEffect::AddCounters {
-                kind: *kind,
-                count: *count,
-                to: r(*to),
-            }),
-            Effect::AddCountersOneOf {
-                kind, count, of, ..
-            } => {
-                out.push(CoreEffect::AddCountersOneOf {
-                    kind: *kind,
-                    count: *count,
-                    of: r(*of),
-                });
-            }
+        let by_hand = match e.lower(r, &mut |f| self.filter(f)) {
+            Ok(same) => return out.push(same),
+            Err(by_hand) => by_hand,
+        };
+        match by_hand {
             // One instruction per kind, in printed order (CR 122.6: each is
             // its own event).
-            Effect::AddCounterList { counters, to } => {
+            ByHand::AddCounterList { counters, to } => {
                 for (kind, count) in counters {
                     out.push(CoreEffect::AddCounters {
                         kind: *kind,
@@ -60,7 +43,7 @@ impl Compiler<'_> {
             }
             // CR 608.2d: divided as it resolves, a counter at a time on a
             // permanent the controller chooses.
-            Effect::DistributeCountersChosen {
+            ByHand::DistributeCountersChosen {
                 kind,
                 count,
                 filter,
@@ -118,24 +101,12 @@ impl Compiler<'_> {
                 }
                 out.push(CoreEffect::DistributeFlush);
             }
-            Effect::DistributeCounters { kind, count, to } => {
-                out.push(CoreEffect::DistributeCounters {
-                    kind: *kind,
-                    count: *count,
-                    to: r(*to),
-                });
-            }
-            Effect::RemoveCounters { kind, count, to } => out.push(CoreEffect::RemoveCounters {
-                kind: *kind,
-                count: *count,
-                to: r(*to),
-            }),
-            Effect::RemoveAllWorded { kind, to, .. } => out.push(CoreEffect::RemoveCounters {
+            ByHand::RemoveAllWorded { kind, to, .. } => out.push(CoreEffect::RemoveCounters {
                 kind: *kind,
                 count: Num::N(antikythera_core::card::REMOVE_ALL),
                 to: r(*to),
             }),
-            Effect::ChosenCounterKind {
+            ByHand::ChosenCounterKind {
                 kinds,
                 to,
                 count,
@@ -157,57 +128,10 @@ impl Compiler<'_> {
                     plus_one: *plus_one,
                 });
             }
-            Effect::RandomCounterKind { kinds, to } => {
-                out.push(CoreEffect::RandomCounterKind {
-                    kinds: kinds.clone(),
-                    to: r(*to),
-                });
-            }
-            Effect::AddOrRemoveEachKind { to } => {
-                out.push(CoreEffect::AddOrRemoveEachKind { to: r(*to) });
-            }
-            Effect::AddCounterChosen { to, .. } => {
-                out.push(CoreEffect::AddCounterChosen { to: r(*to) });
-            }
-            Effect::RemoveCounterChosen {
-                to,
-                up_to,
-                up_to_x,
-                kind,
-            } => {
-                out.push(CoreEffect::RemoveCounterChosen {
-                    to: r(*to),
-                    up_to: *up_to,
-                    up_to_x: *up_to_x,
-                    kind: *kind,
-                });
-            }
-            Effect::KeywordCountersFrom { from, kinds } => {
-                out.push(CoreEffect::KeywordCountersFrom {
-                    from: r(*from),
-                    kinds: kinds.clone(),
-                });
-            }
-            Effect::RemoveAllCounters { to } => {
-                out.push(CoreEffect::RemoveAllCounters { to: r(*to) });
-            }
-            // "You may turn a creature you control face up.": the
-            // controller chooses one (CR 608.2d), then it turns face up.
             // "Otherwise, put a +1/+1 counter on a Snail you control." (Wick,
             // the Whorled Mind): chosen as it resolves (CR 608.2d), then
             // the counters on it.
-            Effect::CountersEachColor {
-                kind,
-                count,
-                filter,
-                win_at,
-            } => out.push(CoreEffect::CountersEachColor {
-                kind: *kind,
-                count: *count,
-                filter: self.filter(filter),
-                win_at: *win_at,
-            }),
-            Effect::AddCountersChosen {
+            ByHand::AddCountersChosen {
                 kind,
                 count,
                 filter,
@@ -223,35 +147,9 @@ impl Compiler<'_> {
                     to: CoreRecipient::CreatedObject,
                 });
             }
-            Effect::DoubleCounters { kind, to } => out.push(CoreEffect::DoubleCounters {
-                kind: *kind,
-                to: r(*to),
-            }),
-            Effect::Proliferate { times, .. } => out.push(CoreEffect::Proliferate {
+            ByHand::Proliferate { times, .. } => out.push(CoreEffect::Proliferate {
                 times: times.unwrap_or(Num::N(1)),
             }),
-            Effect::AddCounterByType {
-                creature,
-                other,
-                to,
-            } => out.push(CoreEffect::AddCounterByType {
-                to: r(*to),
-                creature: *creature,
-                other: *other,
-            }),
-            Effect::MoveCounters {
-                from,
-                to,
-                kind,
-                count,
-                ..
-            } => out.push(CoreEffect::MoveCounters {
-                from: r(*from),
-                to: r(*to),
-                kind: *kind,
-                count: *count,
-            }),
-            _ => unreachable!("not a counter effect: {e:?}"),
         }
     }
 }

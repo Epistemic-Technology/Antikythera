@@ -1,7 +1,8 @@
 //! Counter effects in Oracle text: the clause for each effect that puts
 //! counters on, takes them off, moves, distributes or doubles them.
-//! `clause_inner` (render.rs) matches the effect and sends this family
-//! here. Number words, plurals, articles and the names of counters and
+//! `clause_inner` (render.rs) sends `Effect::Counters` here; the match has
+//! no catch-all, so an effect added to the family (`ast/counters.rs`)
+//! stops the build until it has its wording. Number words, plurals, articles and the names of counters and
 //! objects are the shared conventions in render.rs, used from here.
 //! docs/development/adding-a-mechanic.md follows `RemoveCounters` through
 //! every stage.
@@ -14,14 +15,13 @@ use super::{
     Clause, Ctx, count_words, counter_name, counters, digits, filter_phrase, list, number_word,
     or_list, pluralize, possessive, self_noun, this_ref, with_article,
 };
-use crate::ast::{Effect, Recipient, Target, Trigger, TriggerObj};
+use crate::ast::{CounterEffect, Recipient, Target, Trigger, TriggerObj};
 
-/// The clause for a counter effect. `e` is one of the family
-/// `clause_inner` lists.
+/// The clause for a counter effect.
 #[allow(clippy::too_many_lines)] // one arm per wording
-pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
+pub(super) fn clause(e: &CounterEffect, ctx: &mut Ctx) -> Clause {
     match e {
-        Effect::Proliferate { times, again } => Clause::imperative(match times {
+        CounterEffect::Proliferate { times, again } => Clause::imperative(match times {
             Some(Num::N(2)) if *again => "proliferate, then proliferate again".to_string(),
             Some(Num::N(2)) => "proliferate twice".to_string(),
             // "proliferate a number of times equal to the difference"
@@ -39,7 +39,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             None => "proliferate".to_string(),
         }),
         // "move all counters from The Ozolith onto target creature".
-        Effect::MoveCounters {
+        CounterEffect::MoveCounters {
             from,
             to,
             moved: true,
@@ -53,7 +53,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             let dst = ctx.obj(*to);
             Clause::imperative(format!("move all counters from {src} onto {dst}"))
         }
-        Effect::MoveCounters {
+        CounterEffect::MoveCounters {
             from,
             to,
             kind,
@@ -183,7 +183,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Clause::imperative(format!("move all counters from {src} onto {dst}"))
             }
         },
-        Effect::AddCounterByType {
+        CounterEffect::AddCounterByType {
             creature,
             other,
             to,
@@ -193,7 +193,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             with_article(other.name()),
             ctx.obj(*to)
         )),
-        Effect::AddCounters { kind, count, to } => {
+        CounterEffect::AddCounters { kind, count, to } => {
             let mut c = counters(*count, *kind);
             // "Earthbend 1. If that spell is a Lesson, put an additional
             // +1/+1 counter on that land."
@@ -220,7 +220,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             Clause::imperative(format!("put {c} on {each}{o}"))
         }
         // "put a +1/+1 counter on a Snail you control".
-        Effect::AddCountersChosen {
+        CounterEffect::AddCountersChosen {
             kind,
             count,
             filter,
@@ -252,7 +252,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "For each color, put a +1/+1 counter on a Dragon you control of
         // that color. If you put +1/+1 counters on five Dragons this way,
         // you win the game."
-        Effect::CountersEachColor {
+        CounterEffect::CountersEachColor {
             kind,
             count,
             filter,
@@ -279,7 +279,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "Put a stun counter on one of them."
         // "Put a deathtouch counter on either of them." (Call of the
         // Death-Dweller).
-        Effect::AddCountersOneOf {
+        CounterEffect::AddCountersOneOf {
             kind,
             count,
             either,
@@ -293,7 +293,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
         // this creature to be greater than four." (the Clockwork cap).
         // "If it's a Saga, put up to three lore counters on it." (Esper
         // Terra).
-        Effect::AddCountersCapped {
+        CounterEffect::AddCountersCapped {
             kind,
             count,
             to,
@@ -303,7 +303,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             counters(*count, *kind),
             ctx.obj(*to)
         )),
-        Effect::AddCountersCapped {
+        CounterEffect::AddCountersCapped {
             kind,
             count,
             to,
@@ -318,7 +318,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 count_words(Num::N(*cap), "one")
             ))
         }
-        Effect::AddCounterList { counters: cs, to } => {
+        CounterEffect::AddCounterList { counters: cs, to } => {
             let c: Vec<String> = cs.iter().map(|(k, n)| counters(*n, *k)).collect();
             let each = ctx.each_of(*to);
             let o = ctx.obj(*to);
@@ -327,7 +327,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
         // `remove count where time counters on this time counters from
         // this` after "Then if there are seven or more time counters on
         // it": "remove those counters" (Cursed Recording).
-        Effect::RemoveCounters {
+        CounterEffect::RemoveCounters {
             kind,
             count: Num::Count(i),
             to: Recipient::Source,
@@ -338,7 +338,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
         {
             Clause::imperative("remove those counters".to_string())
         }
-        Effect::RemoveCounters { kind, count, to } => {
+        CounterEffect::RemoveCounters { kind, count, to } => {
             let c = if *count == Num::N(antikythera_core::card::REMOVE_ALL) {
                 format!("all {}", counters(Num::X, *kind).replacen("X ", "", 1))
             } else {
@@ -357,7 +357,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::imperative(format!("remove {c} from {o}"))
         }
-        Effect::DistributeCountersChosen {
+        CounterEffect::DistributeCountersChosen {
             kind,
             count,
             filter,
@@ -368,7 +368,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 filter_phrase(filter, ctx.card, true)
             ))
         }
-        Effect::DistributeCounters { kind, count, to } => {
+        CounterEffect::DistributeCounters { kind, count, to } => {
             let c = counters(*count, *kind);
             let o = ctx.obj(*to);
             Clause::imperative(format!("distribute {c} among {o}"))
@@ -376,7 +376,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "Remove any number of counters from target creature you
         // control." (Rhys, the Evermore).
         // "Remove up to X counters from target permanent." (Hex Parasite).
-        Effect::RemoveCounterChosen {
+        CounterEffect::RemoveCounterChosen {
             to, up_to_x: true, ..
         } => {
             let o = ctx.obj(*to);
@@ -384,7 +384,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
         }
         // "Remove up to four charge counters from target noncreature
         // artifact." (Gremlin Mine).
-        Effect::RemoveCounterChosen {
+        CounterEffect::RemoveCounterChosen {
             to,
             up_to,
             kind: Some(k),
@@ -396,20 +396,20 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 counters(Num::N(u32::from(*up_to)), *k)
             ))
         }
-        Effect::RemoveCounterChosen {
+        CounterEffect::RemoveCounterChosen {
             to, up_to: u8::MAX, ..
         } => {
             let o = ctx.obj(*to);
             Clause::imperative(format!("remove any number of counters from {o}"))
         }
-        Effect::RemoveCounterChosen { to, up_to, .. } if *up_to > 0 => {
+        CounterEffect::RemoveCounterChosen { to, up_to, .. } if *up_to > 0 => {
             let o = ctx.obj(*to);
             Clause::imperative(format!(
                 "remove up to {} counters from {o}",
                 count_words(Num::N(u32::from(*up_to)), "one")
             ))
         }
-        Effect::RemoveCounterChosen { to, .. } => {
+        CounterEffect::RemoveCounterChosen { to, .. } => {
             let o = ctx.obj(*to);
             Clause::imperative(format!("remove a counter from {o}"))
         }
@@ -420,7 +420,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "If that artifact had counters on it, put that many +1/+1
         // counters or charge counters on an artifact you control."
         // (Dismantle).
-        Effect::ChosenCounterKind {
+        CounterEffect::ChosenCounterKind {
             kinds, to, count, ..
         } if *count != Num::N(1) => {
             let o = ctx.obj(*to);
@@ -457,7 +457,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 None => Clause::imperative(format!("put {items} on {o}")),
             }
         }
-        Effect::ChosenCounterKind {
+        CounterEffect::ChosenCounterKind {
             kinds,
             to,
             plus_one: true,
@@ -472,7 +472,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ctx.obj(*to)
             ))
         }
-        Effect::ChosenCounterKind { kinds, to, .. } => {
+        CounterEffect::ChosenCounterKind { kinds, to, .. } => {
             let names: Vec<String> = kinds
                 .iter()
                 .map(|k| format!("{} counter", with_article(counter_name(*k))))
@@ -487,7 +487,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 Clause::imperative(format!("put your choice of {items} on {o}"))
             }
         }
-        Effect::RandomCounterKind { kinds, to } => {
+        CounterEffect::RandomCounterKind { kinds, to } => {
             let names: Vec<String> = kinds.iter().map(|k| counter_name(*k).to_string()).collect();
             let items = list(&names);
             let noun = self_noun(ctx.card);
@@ -502,14 +502,14 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             ))
         }
         // Quarry Hauler.
-        Effect::AddOrRemoveEachKind { to } => {
+        CounterEffect::AddOrRemoveEachKind { to } => {
             let o = ctx.obj(*to);
             Clause::imperative(format!(
                 "for each kind of counter on {o}, put another counter of that kind on it or remove one from it"
             ))
         }
         // Dathon, His Heart Open.
-        Effect::AddCounterChosen {
+        CounterEffect::AddCounterChosen {
             to,
             additional,
             give,
@@ -542,7 +542,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
         // "If that creature has haste and Super-Adaptoid doesn't, put a
         // haste counter on Super-Adaptoid. Do the same for flying, first
         // strike, ... and vigilance."
-        Effect::KeywordCountersFrom { from, kinds } => {
+        CounterEffect::KeywordCountersFrom { from, kinds } => {
             let that = ctx.obj(*from);
             let this = this_ref(ctx.card);
             let Some((first, rest)) = kinds.split_first() else {
@@ -560,7 +560,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             Clause::imperative(s)
         }
-        Effect::RemoveAllWorded { all, them_all, .. } => Clause::imperative(
+        CounterEffect::RemoveAllWorded { all, them_all, .. } => Clause::imperative(
             if *all {
                 "remove all of them"
             } else if *them_all {
@@ -571,7 +571,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             .to_string(),
         ),
         // "Target opponent loses all counters." (Suncleanser).
-        Effect::RemoveAllCounters { to }
+        CounterEffect::RemoveAllCounters { to }
             if matches!(to, Recipient::Target(i) if *i < 64
                 && matches!(ctx.targets[*i].base(),
                     Target::Spec(TargetSpec::Player | TargetSpec::Opponent))) =>
@@ -579,14 +579,14 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             let s = ctx.subj(*to);
             Clause::with_subject(*to, s, "loses all counters".to_string())
         }
-        Effect::RemoveAllCounters { to } => {
+        CounterEffect::RemoveAllCounters { to } => {
             let o = ctx.obj_written(*to);
             Clause::imperative(format!("remove all counters from {o}"))
         }
         // "For each kind of counter on target permanent or player, give
         // that permanent or player another counter of that kind."
         // (Powerful Broker).
-        Effect::DoubleCounters {
+        CounterEffect::DoubleCounters {
             kind: Some(CounterKind::Any),
             to,
         } => {
@@ -596,7 +596,7 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "for each kind of counter on {o}, give {that} another counter of that kind"
             ))
         }
-        Effect::DoubleCounters { kind, to } => {
+        CounterEffect::DoubleCounters { kind, to } => {
             let what = kind.map_or("each kind of counter".to_string(), |k| {
                 format!("{} counters", counter_name(k))
             });
@@ -620,6 +620,5 @@ pub(super) fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::imperative(format!("double the number of {what} on {o}"))
         }
-        _ => unreachable!("not a counter effect: {e:?}"),
     }
 }
