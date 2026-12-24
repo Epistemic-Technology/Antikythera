@@ -57,9 +57,26 @@ The dependency goes one way: the compiler knows the engine's types, and the engi
 
 ## Loading
 
-[`build.rs`](../../crates/antikythera-dsl/build.rs) puts every file in `cards/` into the binary. `builtin_pool` parses and compiles them all when a program starts, which takes a couple of seconds ([baseline](../history/benchmarks/2026-12-23-baseline.md)).
+[`build.rs`](../../crates/antikythera-dsl/build.rs) puts every file in `cards/` into the binary. `builtin_pool` parses and compiles them all when a program starts. That takes about 0.9 s when eight or more cores are free, 1.6 s on one, and 540 to 570 MB at its peak ([how it was measured](../history/performance-log.md)).
 
-A `Card` is about 1 KB because the parts few cards have (extra and alternative costs, casting conditions) are boxed. Box a large new field that most cards leave empty. `aky-cards pool-digest` hashes the compiled pool, to show that a change here leaves every definition alone ([Testing](../development/testing.md#the-pool-digest)).
+| Step | On one core | Shared among cores |
+|---|---|---|
+| Parse every file | 0.55 s | Yes. No file depends on another |
+| Print each card's Oracle text | 0.3 s | Yes, ahead of compiling it |
+| Compile | 0.6 s | No. Each definition, ability and filter is numbered as it is added to the pool |
+| Free the syntax tree and the pool | 0.07 s | No |
+
+A fifth of the time on one core is the kernel's, handing out half a gigabyte a page at a time.
+
+[`cores.rs`](../../crates/antikythera-dsl/src/cores.rs) shares the first two among up to eight threads and gives the results in the cards' order, so the pool is the same however many there were. A process held to one core (`taskset -c 3`, as the benchmark suite's `load` is) does everything in turn.
+
+What keeps it at that:
+
+- **Phrases.** The printer puts each ability's text through long chains of checks for a phrase. Write them with [`text::Text`](../../crates/antikythera-dsl/src/text.rs) (`has`, `at`, `cut`, `sub`), not `contains`, `find`, `split_once` or `replace`: with a phrase to look for, each of those first builds a searcher, and that set-up was a seventh of the load.
+- **Printing once.** `render::remember` keeps each of a card's ability texts while the card is compiled, and starts from what another thread printed (`print_ahead`). Both rely on `ability_text` and `oracle_text` depending on nothing but the card, the ability and the other definitions.
+- **Size.** A `Card` is about 1 KB because the parts few cards have (extra and alternative costs, casting conditions) are boxed. Box a large new field that most cards leave empty. An `Ability` is still 2.3 KB and an `Effect` 1.4 KB, much of it filters (640 bytes each) held inline.
+
+`aky-cards pool-digest` hashes the compiled pool, to show that a change here leaves every definition alone ([Testing](../development/testing.md#the-pool-digest)).
 
 `MTG_CARDS_DIR=drafts:cards` reads directories at run time instead, so card changes need no rebuild. The first directory with a card wins. A file that fails to parse or compile is skipped with a message.
 

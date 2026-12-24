@@ -20258,7 +20258,10 @@ impl CardPool {
         }
         fused.fused = Some(split);
         fused.faces = Vec::new();
-        let keep = self.by_name.clone();
+        // Not under its name, which is the split card's. `add` only
+        // writes names, so they are set aside rather than copied (a copy
+        // of every name for each such card was 2% of loading the cards).
+        let keep = std::mem::take(&mut self.by_name);
         let from = self.ability_count();
         let f = self.add(fused);
         let to = self.ability_count();
@@ -20311,7 +20314,8 @@ impl CardPool {
         none.abilities.clear();
         none.keywords = KeywordSet::NONE;
         none.oracle_text = String::new();
-        let keep = self.by_name.clone();
+        // Neither is found by name; as in `add_fused`.
+        let keep = std::mem::take(&mut self.by_name);
         let both = self.add(both);
         let none = self.add(none);
         self.by_name = keep;

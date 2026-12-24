@@ -288,3 +288,54 @@ play: replacement 196,111→220,425 decisions/s, standard-jund-uw
 each decision: 1,898→1,276 allocations and 384→337 µs a simulation. Tables
 and what was left alone are in
 [benchmarks/2026-12-24-snapshots-tokens-mcts.md](benchmarks/2026-12-24-snapshots-tokens-mcts.md).
+
+**Card loading (2026-12-24, `iter` profile, `aky deck mono-red`, best of
+five with old and new taking turns, 16-thread machine with other work
+running).** Loading the built-in pool (26,839 files, 28,045 definitions)
+had gone from 0.70 s to 2.6 s and 1.2 GB as the corpus and the syntax
+tree grew. Boxing the rare parts of `ast::Card` and replacing the
+compiler's searches of debug prints had brought it to 1.85 s and 542 MB
+that morning. The phases then, on one pinned core: parse 0.54 s, sort
+and split 0.03 s, compile 1.13 s (of which printing Oracle text about
+0.45 s), freeing the tree and the pool 0.07 s. A profile put 14% of the
+samples in `StrSearcher::new`: the printer's fix-ups ask several hundred
+`contains`/`replace`/`split_once` questions of each ability's text, and
+each built a two-way searcher for its phrase.
+
+| Change | One core | All cores | Peak memory |
+|---|---|---|---|
+| Start | 1.85 s | 1.85 s | 542 MB |
+| Phrase searches without a searcher (`text::Text`), string literals | 1.70 s | | 542 MB |
+| Each ability printed once per card (`render::remember`) | 1.65 s | | 542 MB |
+| The rest of the hot searches; the pool's name index no longer copied for each split card; `split_mana` leaves most cards alone | 1.56 s | 1.53 s | 542 MB |
+| Files parsed on up to eight threads (`cores::each`) | 1.56 s | 1.19 s | 572 MB |
+| Oracle text printed on the other threads ahead of compiling | 1.57 s | 0.88 s | 568 MB |
+
+The phases at the end: parse 0.55 s on one core and 0.20 s on all;
+compile 0.87 s and 0.59 s; freeing 0.07 s. By cores allowed (`taskset`):
+1.56 s on one, 1.32 s on two, 1.05 s on four, 0.93 s on eight. The
+scenario corpus runs in 2.2 s (was 3.1 s), the whole Oracle gate in
+2.0 s (2.8 s), and a one-card gate in 1.24 s (1.91 s).
+
+The pool is the same: `aky-cards pool-digest --dump` is byte for byte
+what it was after each change, as are the gate's output (26,130 match)
+and the corpus's (34,491 passed). Game throughput is unchanged, as
+nothing the engine reads moved: mono-red against mono-green, 2,000
+games, seed 11, pinned, best of five, 2,220 games/s before and 2,208
+after.
+
+What the remaining time is made of, on one core. Parsing (0.55 s) is a
+cascade of word comparisons, many alternatives tried for each of 1.1
+million tokens, and returns 1.4 KB effects and 2.3 KB abilities by
+value. Compiling (0.6 s without the printing) is spread thin: no function of
+the compiler's has 2% of the samples. The printer (0.28 s) is `format!`
+and small strings. The
+kernel has 0.32 s of the 1.57 s, nearly all page faults over 540 MB:
+with `GLIBC_TUNABLES=glibc.malloc.hugetlb=1` the same binary loads in
+1.23 to 1.41 s on one core. With more cores the threads' page faults
+wait on each other, and system time doubles to 0.6 s. Not done: the
+syntax tree is still 250 MB, because a filter is 640 bytes inline and a
+count expression 1.3 KB; every ability is still stored in its card
+and in the pool; and the whole corpus is compiled for a game that uses
+twenty cards, which can't be made lazy while definitions, abilities and
+filters are numbered in the order they are compiled.

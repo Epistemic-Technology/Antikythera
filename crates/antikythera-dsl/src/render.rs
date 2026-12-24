@@ -18,6 +18,7 @@ use crate::ast::{
     Effect, Filter, Join, Kind, Mod, OfChosen, Recipient, Replacement, Replaces, Restrict, SacCost,
     SameRef, Sentence, StaticCond, Target, Trigger, TriggerObj,
 };
+use crate::text::Text;
 
 mod counters;
 
@@ -889,10 +890,10 @@ fn spell_noun(what: &str) -> String {
     }
     // "an instant or sorcery spell that has the same name as a card in
     // your graveyard" (Pyromancer Ascension).
-    if let Some(i) = what.find(" that has the same name as ") {
+    if let Some(i) = what.at(" that has the same name as ") {
         return format!("{} spell{}", &what[..i], &what[i..]);
     }
-    match what.find(" with ") {
+    match what.at(" with ") {
         Some(i) => format!("{} spell{}", &what[..i], &what[i..]),
         None if what.is_empty() => "spell".to_string(),
         None => format!("{what} spell"),
@@ -1102,7 +1103,7 @@ fn plural_spells(f: &Filter, card: &Card, join: &str) -> String {
 
 /// "spells with mana value 5 or greater": the noun before "with".
 fn spell_noun_plural(what: &str) -> String {
-    spell_noun(what).replacen("spell", "spells", 1)
+    spell_noun(what).sub_n("spell", "spells", 1)
 }
 
 /// "Spend this mana only to cast an instant or sorcery spell.", "Spend
@@ -1171,7 +1172,7 @@ fn spend_rule(card: &Card, r: &crate::ast::ManaRestriction) -> String {
         // "Spend this mana only to foretell cards or cast spells that
         // have foretell." (Niko Defies Destiny).
         if r.foretell && plural {
-            let s = s.replace(" with foretell", " that have foretell");
+            let s = s.sub(" with foretell", " that have foretell");
             format!("foretell cards or {s}")
         } else if r.foretell {
             format!("foretell a card from your hand or {s}")
@@ -1244,11 +1245,11 @@ fn spend_rule(card: &Card, r: &crate::ast::ManaRestriction) -> String {
     };
     // "a creature spell of the chosen type", "a creature source of the
     // chosen type": the noun before the chosen type.
-    rule.replace(" of the chosen type spell", " spell of the chosen type")
-        .replace(" of the chosen type source", " source of the chosen type")
+    rule.sub(" of the chosen type spell", " spell of the chosen type")
+        .sub(" of the chosen type source", " source of the chosen type")
         // "an ability of a source of the chosen type" (Eclipsed Realms):
         // any source.
-        .replace(
+        .sub(
             "a permanent source of the chosen type",
             "a source of the chosen type",
         )
@@ -1456,12 +1457,12 @@ fn card_filter_phrase(f: &Filter, card: &Card) -> String {
     let p = filter_phrase(f, card, false);
     // "a historic card": the noun is "card".
     let p = if f.subtypes == [crate::ast::HISTORIC] {
-        p.replacen("historic permanent", "historic", 1)
+        p.sub_n("historic permanent", "historic", 1)
     } else {
         p
     };
     if f.types.is_empty() && f.subtypes.is_empty() && f.any_types.is_empty() {
-        p.replace(" permanent", "").replace("permanent", "")
+        p.sub(" permanent", "").sub("permanent", "")
     } else {
         p
     }
@@ -1582,7 +1583,7 @@ fn cost_spells_subject(f: &Filter, card: &Card) -> String {
     }
     if !f.keywords.is_empty()
         && let Some(head) = subject.strip_suffix(" spells")
-        && let Some((head, quality)) = head.split_once(" with ")
+        && let Some((head, quality)) = head.cut(" with ")
     {
         return format!("{head} spells with {quality}");
     }
@@ -1817,7 +1818,7 @@ fn shared_where_x(s: &str) -> std::borrow::Cow<'_, str> {
     };
     // Two modes each with their own X (Cemetery Desecrator): separate
     // sentences.
-    if s[a..b].contains("\n•") {
+    if s[a..b].has("\n•") {
         return s.into();
     }
     let (first, second) = (&s[a + W.len()..], &s[b + W.len()..]);
@@ -2017,7 +2018,7 @@ fn activated_of_phrase(
         _ => group,
     };
     let group = if subject_this {
-        group.replace(&format!("exiled with {}", this_ref(card)), "exiled with it")
+        group.sub(&format!("exiled with {}", this_ref(card)), "exiled with it")
     } else {
         group
     };
@@ -2145,7 +2146,7 @@ fn it_subj(card: &Card) -> &'static str {
 /// plural-named source X.
 fn plural_subject_verbs(text: &str, name: &str) -> String {
     let key = format!("{name} ");
-    let Some(i) = text.find(&key) else {
+    let Some(i) = text.at(&key) else {
         return text.to_string();
     };
     let (head, rest) = text.split_at(i + key.len());
@@ -2283,9 +2284,9 @@ fn historic_permanent(f: &Filter, phrase: String) -> String {
     if f.subtypes == [crate::ast::HISTORIC]
         && f.types.is_empty()
         && f.any_types.is_empty()
-        && !phrase.contains("historic permanent")
+        && !phrase.has("historic permanent")
     {
-        phrase.replacen("historic", "historic permanent", 1)
+        phrase.sub_n("historic", "historic permanent", 1)
     } else {
         phrase
     }
@@ -2711,7 +2712,7 @@ impl<'a> Ctx<'a> {
             // color" by `wording_fixups`).
             if *each_color {
                 let phrase = self.target_phrase_of(i);
-                return match phrase.split_once(" from ") {
+                return match phrase.cut(" from ") {
                     Some((a, b)) => format!("up to one {a} of each color from {b}"),
                     None => format!("up to one {phrase} of each color"),
                 };
@@ -2720,7 +2721,7 @@ impl<'a> Ctx<'a> {
             // graveyard" (Uldaros Theorix).
             if *each_type {
                 let phrase = self.target_phrase_of(i);
-                return match phrase.split_once(" from ") {
+                return match phrase.cut(" from ") {
                     Some((a, b)) => format!("up to one {a} of each card type from {b}"),
                     None => format!("up to one {phrase} of each card type"),
                 };
@@ -2759,7 +2760,7 @@ impl<'a> Ctx<'a> {
                 let expr = count.expr.clone();
                 // "for each isolation counter on it": the source is named
                 // later in the sentence.
-                let lead = count_phrase(&expr, self.card, true).replacen(
+                let lead = count_phrase(&expr, self.card, true).sub_n(
                     &format!(" on {}", this_ref(self.card)),
                     " on it",
                     1,
@@ -2802,7 +2803,7 @@ impl<'a> Ctx<'a> {
                 with.push_str(" with different names");
             }
             if !with.is_empty() {
-                noun = match noun.split_once(" from ") {
+                noun = match noun.cut(" from ") {
                     Some((a, b)) => format!("{a}{with} from {b}"),
                     None => format!("{noun}{with}"),
                 };
@@ -2826,7 +2827,7 @@ impl<'a> Ctx<'a> {
             {
                 // "... this enchantment was kicked": named again.
                 let mentioned = std::mem::replace(&mut self.source_mentioned, false);
-                let phrase = count_phrase_in(&count.expr.clone(), self, false).replacen(
+                let phrase = count_phrase_in(&count.expr.clone(), self, false).sub_n(
                     "times it was kicked",
                     &format!("times {} was kicked", this_ref(self.card)),
                     1,
@@ -2917,7 +2918,7 @@ impl<'a> Ctx<'a> {
         let mut out = format!("target {}", spell_noun(&base));
         // "target creature spell or planeswalker spell" (Subtlety).
         if spell.spell_each {
-            out = out.replacen(" or ", " spell or ", 1);
+            out = out.sub_n(" or ", " spell or ", 1);
         }
         out.push_str(who);
         out.push_str(&tail);
@@ -2999,7 +3000,7 @@ impl<'a> Ctx<'a> {
             Some(antikythera_core::card::TargetChooser::Opponent) => {
                 if let Some(head) = p.strip_suffix(" an opponent controls") {
                     format!("{head} of an opponent's choice they control")
-                } else if let Some((head, tail)) = p.split_once(" from ") {
+                } else if let Some((head, tail)) = p.cut(" from ") {
                     format!("{head} of an opponent's choice from {tail}")
                 } else {
                     format!("{p} of an opponent's choice")
@@ -3045,7 +3046,7 @@ impl<'a> Ctx<'a> {
             Target::Spell(f) => self.spell_target_phrase(f),
             Target::SpellOrAbility(f) => {
                 self.spell_target_phrase(f)
-                    .replacen("target spell", "target spell or ability", 1)
+                    .sub_n("target spell", "target spell or ability", 1)
             }
             // `target spell or thatare red or green permanent`: "target
             // spell or permanent that's red or green" (Aether Gust): the
@@ -3095,7 +3096,7 @@ impl<'a> Ctx<'a> {
             Target::GraveyardOrExile { grave, exile } => format!(
                 "target {} from your graveyard or {}",
                 cards_phrase(grave, self.card, false),
-                exile_card_phrase(exile, Who::You, false, self.card).replacen("target ", "", 1)
+                exile_card_phrase(exile, Who::You, false, self.card).sub_n("target ", "", 1)
             ),
             Target::ExileCard {
                 filter,
@@ -4455,7 +4456,7 @@ impl<'a> Ctx<'a> {
                     .get(usize::from(i))
                     .is_some_and(|f| f.any_types.len() == 2) =>
             {
-                format!("all {}", self.group_phrase(i, true)).replacen(" or ", " and ", 1)
+                format!("all {}", self.group_phrase(i, true)).sub_n(" or ", " and ", 1)
             }
             Recipient::Group(i) => format!("all {}", self.group_phrase(i, true)),
             Recipient::GroupExceptTarget(_, i) => self.obj_all(Recipient::Group(i)),
@@ -4635,16 +4636,16 @@ impl<'a> Ctx<'a> {
             // of a target of either type (but "attacking or blocking
             // creatures", one type with either quality).
             Target::Spec(s @ TargetSpec::AttackingOrBlockingCreature) => {
-                pluralize(&target_phrase(*s).replace("target ", ""))
+                pluralize(&target_phrase(*s).sub("target ", ""))
             }
             Target::Spec(s) => {
                 // Each kind plural: "artifacts and/or enchantments".
-                let phrase = target_phrase(*s).replace("target ", "");
-                match phrase.split_once(" or ") {
+                let phrase = target_phrase(*s).sub("target ", "");
+                match phrase.cut(" or ") {
                     Some((a, b)) if !a.contains(' ') => {
                         format!("{} and/or {}", pluralize(a), pluralize(b))
                     }
-                    _ => pluralize(&phrase).replace(" or ", " and/or "),
+                    _ => pluralize(&phrase).sub(" or ", " and/or "),
                 }
             }
             Target::CreatureOfSubtype(sub) => format!("{sub} creatures"),
@@ -4653,7 +4654,7 @@ impl<'a> Ctx<'a> {
             // (Display of Power).
             Target::Spell(f) if f.and_or => format!(
                 "{} spells",
-                filter_phrase(f, self.card, false).replacen(" or ", " and/or ", 1)
+                filter_phrase(f, self.card, false).sub_n(" or ", " and/or ", 1)
             ),
             Target::Spell(f) => format!("{} spells", filter_phrase(f, self.card, false)),
             Target::SpellOrAbility(_) => "spells and/or abilities".to_string(),
@@ -4738,7 +4739,7 @@ impl<'a> Ctx<'a> {
                 if each {
                     let p = filter_phrase(filter, self.card, false);
                     // "... cards each with mana value 3 or less".
-                    match p.split_once(" with ") {
+                    match p.cut(" with ") {
                         Some((kind, quality)) => {
                             format!("{kind} cards each with {quality} {from} {whose}")
                         }
@@ -5309,8 +5310,8 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         };
         let p = filter_phrase(&g, card, false);
         if let Some(rest) = p.strip_prefix("legendary ")
-            && rest.contains(" or ")
-            && !rest.contains("legendary")
+            && rest.has(" or ")
+            && !rest.has("legendary")
         {
             return format!("legendary permanent that's {}", with_article(rest));
         }
@@ -5370,7 +5371,7 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
                 alt = a.or.as_deref_mut();
             }
             let p = filter_phrase(&h, card, false);
-            if p.contains(" or ") && !p.contains(" you ") && !p.contains("permanent") {
+            if p.has(" or ") && !p.has(" you ") && !p.has("permanent") {
                 return format!("permanent you control that's {}", with_article(&p));
             }
         }
@@ -5387,7 +5388,7 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         let p = if plural_form {
             p
         } else {
-            p.replace(" or ", " and ")
+            p.sub(" or ", " and ")
         };
         return match a {
             // "the number of Equipment attached to him" (Whiplash).
@@ -5541,7 +5542,7 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         } else {
             or_list(&names)
         };
-        return one.replacen(&format!("with {kw}"), &format!("with {list}"), 1);
+        return one.sub_n(&format!("with {kw}"), &format!("with {list}"), 1);
     }
     // `Goblin you control or an Elemental you control`: "Goblins you
     // control and Elementals you control" (Caterwauling Boggart), each
@@ -5667,9 +5668,9 @@ fn filter_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         && sides.iter().enumerate().all(|(i, s)| {
             !s.contains(' ')
                 || one_word_or_non(s)
-                || (i == last_non && s.starts_with("non") && !s.contains(" or "))
+                || (i == last_non && s.starts_with("non") && !s.has(" or "))
         })
-        && sides.iter().any(|s| s.contains(" or "))
+        && sides.iter().any(|s| s.has(" or "))
     {
         sides = sides
             .iter()
@@ -5736,7 +5737,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
                 // creature".
                 UnchosenWording::AndChosen => {
                     let this = format!(" other than {}", this_ref(card));
-                    s = s.replacen(&this, &format!("{this} and the chosen creature"), 1);
+                    s = s.sub_n(&this, &format!("{this} and the chosen creature"), 1);
                 }
                 UnchosenWording::Except => {
                     let mut n = g.clone();
@@ -5944,7 +5945,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         // creature" (Ember Gale).
         words.push(
             if f.and_or && f.any_types.is_empty() && f.subtypes.is_empty() {
-                list.replace(" or ", " and/or ")
+                list.sub(" or ", " and/or ")
             } else {
                 list
             },
@@ -6037,11 +6038,11 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             .collect();
         // `andor`: "two target artifacts and/or enchantments".
         if plural_form && f.and_or {
-            noun.push(or_list(&names).replace(" or ", " and/or "));
+            noun.push(or_list(&names).sub(" or ", " and/or "));
         } else if f.and_list {
             // `andlist`: "artifacts and creatures you control" (Thorin
             // Oakenshield).
-            noun.push(or_list(&names).replace(" or ", " and "));
+            noun.push(or_list(&names).sub(" or ", " and "));
         } else {
             noun.push(or_list(&names));
         }
@@ -7030,8 +7031,8 @@ fn bound_words(b: antikythera_core::card::StatBound, card: &Card, verb: &str) ->
     // Loch): the count read for the object's controller.
     let phrase = if b.its_controller {
         phrase
-            .replace("you control", "its controller controls")
-            .replace("your ", "its controller's ")
+            .sub("you control", "its controller controls")
+            .sub("your ", "its controller's ")
     } else {
         phrase
     };
@@ -7268,7 +7269,7 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
         };
         let head = cards_phrase(&base, card, plural_form);
         let rel = same_phrase(f, card, plural_form);
-        if let Some(i) = head.find(" with mana value ") {
+        if let Some(i) = head.at(" with mana value ") {
             let rest = &head[i + " with ".len()..];
             let rest = if matches!(
                 f.same,
@@ -7278,7 +7279,7 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
                     _
                 ))
             ) {
-                rest.replacen("the sacrificed creature's", "that creature's", 1)
+                rest.sub_n("the sacrificed creature's", "that creature's", 1)
             } else {
                 rest.to_string()
             };
@@ -7546,22 +7547,22 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     let p = if plural_form && f.and_or && p.matches(" or ").count() == 2 && !p.contains(',') {
         // "instant, sorcery, and/or Tamiyo planeswalker cards" (The Tale
         // of Tamiyo): three alternatives as a list.
-        let (first, rest) = p.split_once(" or ").expect("counted");
-        let (second, third) = rest.split_once(" or ").expect("counted");
+        let (first, rest) = p.cut(" or ").expect("counted");
+        let (second, third) = rest.cut(" or ").expect("counted");
         format!("{first}, {second}, and/or {third}")
     } else if plural_form && f.and_or {
-        p.replacen(" or ", " and/or ", 1)
+        p.sub_n(" or ", " and/or ", 1)
     } else if plural_form && f.and_list {
         // `andlist`: "all Mount and Vehicle cards" (Push the Limit).
-        p.replacen(" or ", " and ", 1)
+        p.sub_n(" or ", " and ", 1)
     } else {
         p
     };
     // "an instant, sorcery, or Faerie card" (Free the Fae): three
     // alternatives as a list.
-    let p = if p.matches(" or ").count() == 2 && !p.contains(',') && !p.contains("and/or") {
-        let i = p.find(" or ").expect("counted");
-        format!("{},{}", &p[..i], &p[i + 3..]).replacen(" or ", ", or ", 1)
+    let p = if p.matches(" or ").count() == 2 && !p.contains(',') && !p.has("and/or") {
+        let i = p.at(" or ").expect("counted");
+        format!("{},{}", &p[..i], &p[i + 3..]).sub_n(" or ", ", or ", 1)
     } else {
         p
     };
@@ -7577,7 +7578,7 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     if let Some(after) = p.trim().strip_prefix("with ") {
         // "cards with {X} in their mana cost" (Rosheen, Roaring Prophet).
         let after = if plural_form {
-            after.replace(" in its mana cost", " in their mana cost")
+            after.sub(" in its mana cost", " in their mana cost")
         } else {
             after.to_string()
         };
@@ -7589,7 +7590,7 @@ fn cards_phrase(f: &Filter, card: &Card, plural_form: bool) -> String {
     // "creature card with infect": a keyword after the noun.
     if g.or.is_none()
         && !g.keywords.is_empty()
-        && let Some((kind, quality)) = p.trim_end().split_once(" with ")
+        && let Some((kind, quality)) = p.trim_end().cut(" with ")
     {
         return format!(
             "{kind} {noun} with {quality}{mv}{}",
@@ -7809,7 +7810,7 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
         // "a creature card that shares a creature type with the
         // sacrificed creature and has mana value equal to 1 plus that
         // creature's mana value" (Pyre of Heroes).
-        if let Some(i) = head.find(" with mana value ") {
+        if let Some(i) = head.at(" with mana value ") {
             let rest = &head[i + " with ".len()..];
             let rest = if matches!(
                 f.same,
@@ -7819,7 +7820,7 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
                     _
                 ))
             ) {
-                rest.replacen("the sacrificed creature's", "that creature's", 1)
+                rest.sub_n("the sacrificed creature's", "that creature's", 1)
             } else {
                 rest.to_string()
             };
@@ -7884,14 +7885,14 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
         let p = card_filter_phrase(f, card);
         // "a permanent card that shares a card type with the sacrificed
         // permanent" (Reweave): the relation after the noun.
-        if let Some((kind, rel)) = p.split_once(" that ")
+        if let Some((kind, rel)) = p.cut(" that ")
             && kind.ends_with("permanent")
         {
             return with_article(&format!("{kind} card that {rel}"));
         }
         // "a nonland permanent card with mana value X or less" (Genesis
         // Hydra): the quality after the noun.
-        if let Some((kind, quality)) = p.split_once(" with ")
+        if let Some((kind, quality)) = p.cut(" with ")
             && let Some(q) = quality.strip_suffix(" permanent")
         {
             return with_article(&format!("{kind} permanent card with {q}"));
@@ -7910,7 +7911,7 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
         && f.any_types.is_empty()
         && f.colors.is_some()
     {
-        p.replacen(" permanent or ", " or ", 1)
+        p.sub_n(" permanent or ", " or ", 1)
     } else {
         p
     };
@@ -7919,7 +7920,7 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
     if p.is_empty() {
         "a card".to_string()
     } else if f.or.is_none()
-        && let Some((before, name)) = p.split_once("permanent named ")
+        && let Some((before, name)) = p.cut("permanent named ")
     {
         // Grandeur: "Discard another card named Skoa, Embermage".
         with_article(&format!("{before}card named {name}"))
@@ -7940,7 +7941,7 @@ fn card_filter_a(f: &Filter, card: &Card) -> String {
         // "a creature card of the chosen type" (Icon of Ancestry).
         with_article(&format!("{kind} card of the chosen type"))
     } else if f.or.is_none()
-        && let Some((kind, quality)) = p.split_once(" with ")
+        && let Some((kind, quality)) = p.cut(" with ")
     {
         // "a creature card with power 2 or less"; "a nonland card with
         // mana value 3 or less" (Treasure Keeper: `nonland` alone is no
@@ -8457,7 +8458,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     // control".
                     let what = if cost.count > 1 {
                         let p = filter_phrase(f, ctx.card, true);
-                        let p = match p.rfind(" or ") {
+                        let p = match p.at_last(" or ") {
                             Some(i) => format!("{} and/or {}", &p[..i], &p[i + 4..]),
                             None => p,
                         };
@@ -8476,7 +8477,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                         // "Sacrifice an Aura attached to this creature"
                         // (Faunsbane Troll): the source not yet named.
                         let this = this_ref(ctx.card);
-                        filter_a(f, ctx.card).replacen(
+                        filter_a(f, ctx.card).sub_n(
                             " attached to it",
                             &format!(" attached to {this}"),
                             1,
@@ -8514,7 +8515,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                         continue;
                     }
                     let what = if cost.remove_one_or_more {
-                        counters(Num::X, k).replacen("X ", "one or more ", 1)
+                        counters(Num::X, k).sub_n("X ", "one or more ", 1)
                     } else if cost.remove_x {
                         counters(Num::X, k)
                     } else {
@@ -8525,8 +8526,8 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     // card types joined with "and".
                     let mut among = filter_phrase(f, ctx.card, true);
                     if f.any_types.len() >= 2
-                        && !among.contains(" and/or ")
-                        && let Some(i) = among.rfind(" or ")
+                        && !among.has(" and/or ")
+                        && let Some(i) = among.at_last(" or ")
                     {
                         among.replace_range(i..i + 4, " and ");
                     }
@@ -8552,14 +8553,14 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                     let src = ctx.source();
                     if cost.remove_all {
                         // "Remove all charge counters from this artifact".
-                        let what = counters(Num::X, k).replacen("X ", "all ", 1);
+                        let what = counters(Num::X, k).sub_n("X ", "all ", 1);
                         parts.push(format!("Remove {what} from {src}"));
                     } else if cost.remove_any {
                         // "Remove any number of +1/+1 counters from ~".
-                        let what = what.replacen("X ", "any number of ", 1);
+                        let what = what.sub_n("X ", "any number of ", 1);
                         parts.push(format!("Remove {what} from {src}"));
                     } else if cost.remove_one_or_more {
-                        let what = what.replacen("X ", "one or more ", 1);
+                        let what = what.sub_n("X ", "one or more ", 1);
                         parts.push(format!("Remove {what} from {src}"));
                     } else {
                         parts.push(format!("Remove {what} from {src}"));
@@ -8846,7 +8847,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
                             } else {
                                 "Choose a creature type and behold"
                             },
-                            what.replace(" of the chosen type", " of that type"),
+                            what.sub(" of the chosen type", " of that type"),
                         )
                     } else {
                         (may, what)
@@ -8892,7 +8893,7 @@ fn cost_text(cost: &Cost, ctx: &mut Ctx) -> String {
     // sacrifice The Filigree Sylex" (The Filigree Sylex).
     if let [rest @ .., first, last] = parts.as_slice()
         && first.starts_with("Remove ")
-        && first.contains(" from among ")
+        && first.has(" from among ")
         && let Some(what) = last.strip_prefix("Sacrifice ")
     {
         let tail = format!("{first} and sacrifice {what}");
@@ -9118,9 +9119,9 @@ fn token_mode_bullets(modes: &[crate::ast::Mode], ctx: &Ctx) -> (Option<String>,
                 .strip_prefix("a ")
                 .or_else(|| s.strip_prefix("an "))
                 .unwrap_or(&s)
-                .replacen(" creature token", "", 1);
+                .sub_n(" creature token", "", 1);
             let s = match &shared {
-                Some(c) => s.replacen(&format!(" {c}"), "", 1),
+                Some(c) => s.sub_n(&format!(" {c}"), "", 1),
                 None => s,
             };
             if s.ends_with('"') { s } else { format!("{s}.") }
@@ -9143,20 +9144,20 @@ fn token_description(name: &str, count: Num, tapped: bool, it_has: bool, ctx: &C
     }
     let shown = token.display_name.as_deref().unwrap_or(&token.name);
     let named = format!(" named {shown}");
-    if !s.contains(&named) {
+    if !s.has(&named) {
         return s;
     }
-    let rest = s.replacen(&named, "", 1);
+    let rest = s.sub_n(&named, "", 1);
     let rest = rest
         .strip_prefix("a ")
         .or_else(|| rest.strip_prefix("an "))
         .unwrap_or(&rest)
-        .replace("this token", shown)
-        .replace("This token", shown);
+        .sub("this token", shown)
+        .sub("This token", shown);
     // "create Beau, a legendary blue Ox creature token with \"Beau's power
     // and toughness are each equal to ...\"" (Bonny Pall): named first,
     // its characteristic-defining ability follows "with".
-    let rest = rest.replacen(". It has \"", " with \"", 1);
+    let rest = rest.sub_n(". It has \"", " with \"", 1);
     format!("{shown}, a legendary {rest}")
 }
 
@@ -9712,7 +9713,7 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
             // has the copied name (CR 707.2), so `named this` in its
             // granted ability is the name it has now, not the card's.
             if !x.own_name && std::ptr::eq(about, card) {
-                text = text.replace(
+                text = text.sub(
                     &format!(" named {}", card.name),
                     &format!(" with the same name as this {}", self_noun(card)),
                 );
@@ -9787,7 +9788,7 @@ fn plural_except(x: &str) -> String {
         } else if let Some(rest) = part.strip_prefix("it has ") {
             format!("they have {rest}")
         } else if let Some(rest) = part.strip_prefix("it's ") {
-            let (noun, tail) = match rest.split_once(" in addition to its other ") {
+            let (noun, tail) = match rest.cut(" in addition to its other ") {
                 Some((n, t)) => (n, Some(t)),
                 None => (rest, None),
             };
@@ -9825,11 +9826,11 @@ fn own_except_text(card: &Card, current: Option<&Ability>) -> String {
     } else {
         "her"
     };
-    x.replace("it has ", &format!("{he} has "))
-        .replace("it isn't ", &format!("{he} isn't "))
-        .replace("it's ", &format!("{} ", its_is(card)))
-        .replace("its other ", &format!("{his} other "))
-        .replace("its name ", &format!("{his} name "))
+    x.sub("it has ", &format!("{he} has "))
+        .sub("it isn't ", &format!("{he} isn't "))
+        .sub("it's ", &format!("{} ", its_is(card)))
+        .sub("its other ", &format!("{his} other "))
+        .sub("its name ", &format!("{his} name "))
 }
 
 #[allow(clippy::too_many_lines)]
@@ -9949,7 +9950,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
     // "for each modified creature you controlled as you cast this spell"
     // (Lethal Exploit).
     if let CountExpr::AsCast(inner) = c {
-        let p = count_phrase(inner, card, each).replacen(" you control", " you controlled", 1);
+        let p = count_phrase(inner, card, each).sub_n(" you control", " you controlled", 1);
         return format!("{p} as you cast this spell");
     }
     // "the total number of creatures those players control" (Officious
@@ -10147,12 +10148,12 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             let many = filter_phrase(f, card, true);
             if !place.is_empty()
                 && !f.keywords.is_empty()
-                && one.contains(" with ")
-                && many.contains(" with ")
+                && one.has(" with ")
+                && many.has(" with ")
             {
                 (
-                    one.replacen(" with ", " on the battlefield with ", 1),
-                    many.replacen(" with ", " on the battlefield with ", 1),
+                    one.sub_n(" with ", " on the battlefield with ", 1),
+                    many.sub_n(" with ", " on the battlefield with ", 1),
                 )
             } else {
                 // "for each creature you control with defender": Oracle
@@ -10216,8 +10217,8 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 // "the number of instant and sorcery cards in your
                 // graveyard".
                 if !f.any_types.is_empty() {
-                    one = one.replace(" or ", " and ");
-                    many = many.replace(" or ", " and ");
+                    one = one.sub(" or ", " and ");
+                    many = many.sub(" or ", " and ");
                 }
                 (
                     format!("{one} in your graveyard"),
@@ -10343,12 +10344,9 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::RevealedInIt(f) => (
             format!(
                 "{} in it",
-                cards_phrase(f, card, false).replace(" or ", " and ")
+                cards_phrase(f, card, false).sub(" or ", " and ")
             ),
-            format!(
-                "{} in it",
-                cards_phrase(f, card, true).replace(" or ", " and ")
-            ),
+            format!("{} in it", cards_phrase(f, card, true).sub(" or ", " and ")),
         ),
         // "For each creature card exiled this way" (Midnight Ritual).
         CountExpr::CardsExiledThisWay(f) => (
@@ -10668,8 +10666,8 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             let (mut one, mut many) = (cards_phrase(&f, card, false), cards_phrase(&f, card, true));
             // "instant and sorcery cards you own in exile".
             if !f.any_types.is_empty() {
-                one = one.replace(" or ", " and ");
-                many = many.replace(" or ", " and ");
+                one = one.sub(" or ", " and ");
+                many = many.sub(" or ", " and ");
             }
             let one = format!("{one} you own in exile{tail}");
             let many = format!("{many} you own in exile{tail}");
@@ -10932,8 +10930,8 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         // "for each other creature and/or artifact you control".
         CountExpr::AndOr(inner) => {
             let p = count_phrase(inner, card, each);
-            let sep = if p.contains(" and ") { " and " } else { " or " };
-            return p.replacen(sep, " and/or ", 1);
+            let sep = if p.has(" and ") { " and " } else { " or " };
+            return p.sub_n(sep, " and/or ", 1);
         }
         CountExpr::TheSpellStat(stat) => return format!("the spell's {}", stat_word(*stat)),
         CountExpr::ThatAuraManaValue => return "that Aura".to_string(),
@@ -11406,8 +11404,8 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
                 let (mut one, mut many) =
                     (cards_phrase(f, card, false), cards_phrase(f, card, true));
                 if !f.any_types.is_empty() {
-                    one = one.replace(" or ", " and ");
-                    many = many.replace(" or ", " and ");
+                    one = one.sub(" or ", " and ");
+                    many = many.sub(" or ", " and ");
                 }
                 (
                     format!("{one} in that player's graveyard"),
@@ -11954,7 +11952,7 @@ fn count_phrase_in(c: &crate::ast::CountExpr, ctx: &Ctx, each: bool) -> String {
     // graveyard this way" (Coerced Confession): whose graveyard the mill
     // filled.
     if let Some(w) = ctx.milled_into.filter(|w| *w != "a") {
-        phrase = phrase.replacen(
+        phrase = phrase.sub_n(
             "put into a graveyard this way",
             &format!("put into {w} graveyard this way"),
             1,
@@ -11968,7 +11966,7 @@ fn count_phrase_in(c: &crate::ast::CountExpr, ctx: &Ctx, each: bool) -> String {
         && let CountExpr::Permanents(f) = c
         && f.attached_to == Some(AttachedRef::Source)
     {
-        phrase = phrase.replacen(
+        phrase = phrase.sub_n(
             &format!(" attached to {}", it_obj(ctx.card)),
             &format!(" attached to {}", this_ref(ctx.card)),
             1,
@@ -12006,7 +12004,7 @@ fn count_phrase_in(c: &crate::ast::CountExpr, ctx: &Ctx, each: bool) -> String {
                 .is_some_and(|t| t == "card" || t == "permanent" || t == "spell")
                 && !(*n < 64 && ctx.exiled_creatures & (1 << *n) != 0) =>
         {
-            phrase.replacen(
+            phrase.sub_n(
                 "that creature's",
                 &format!("that {}'s", ctx.target_noun[*n]),
                 1,
@@ -12024,14 +12022,14 @@ fn count_phrase_in(c: &crate::ast::CountExpr, ctx: &Ctx, each: bool) -> String {
                     || ctx.cost_named && ctx.source_name().starts_with("this "))
                 && !ctx.in_delayed =>
         {
-            phrase.replacen("its", &format!("{}'s", ctx.source_name()), 1)
+            phrase.sub_n("its", &format!("{}'s", ctx.source_name()), 1)
         }
         // "{T}: Iron Fist deals damage equal to his power to any other
         // target": a character's possessive once named.
         CountExpr::SourcePower | CountExpr::SourceToughness
             if !each && ctx.card.pronoun.is_some() =>
         {
-            phrase.replacen("its", its_poss(ctx.card), 1)
+            phrase.sub_n("its", its_poss(ctx.card), 1)
         }
         _ => phrase,
     }
@@ -12102,7 +12100,7 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
     {
         ctx.after_remove_all = true;
         if ctx.cond_counters == Some(*kind) && *to == Recipient::Source {
-            c.text = c.text.replacen(
+            c.text = c.text.sub_n(
                 &format!("remove all {} counters from", counter_name(*kind)),
                 "remove all of them from",
                 1,
@@ -12111,7 +12109,7 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
     } else if matches!(e, Effect::Counters(CounterEffect::RemoveAllWorded { .. })) {
         ctx.after_remove_all = true;
     } else if after_all {
-        c.text = c.text.replacen(" X ", " that many ", 1);
+        c.text = c.text.sub_n(" X ", " that many ", 1);
     }
     c
 }
@@ -12158,7 +12156,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
     {
         let o = ctx
             .obj(*to)
-            .replace("its base power", "that creature's base power");
+            .sub("its base power", "that creature's base power");
         let o = o.strip_prefix("each ").unwrap_or(&o);
         let kinds = counters(Num::N(2), *kind);
         let kinds = kinds.split_once(' ').map_or(kinds.as_str(), |(_, k)| k);
@@ -12173,7 +12171,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
     // count bounding a group (`bound_words`) is counted first.
     if !matches!(e, Effect::LifeBecomes { .. })
         && let Some((_, subject)) = &c.subject
-        && subject.contains("less than or equal to that number")
+        && subject.has("less than or equal to that number")
         && let Some(count) = ctx
             .card
             .counts
@@ -12194,7 +12192,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
         ..
     } = e
     {
-        c.text = c.text.replacen(
+        c.text = c.text.sub_n(
             " cards, reveal them, put them ",
             " cards, reveal those cards, put them ",
             1,
@@ -12210,7 +12208,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             .get(n)
             .is_some_and(|t| matches!(t.base(), Target::GraveyardCard { .. }))
     {
-        c.text = c.text.replacen(
+        c.text = c.text.sub_n(
             " with the same name as it,",
             " with the same name as that card,",
             1,
@@ -12225,8 +12223,8 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
         that_card: true,
         ..
     } = e
-        && let Some(i) = c.text.find(", where X is ")
-        && let Some(j) = c.text[i..].find(", put that card ")
+        && let Some(i) = c.text.at(", where X is ")
+        && let Some(j) = c.text[i..].at(", put that card ")
     {
         c.text
             .replace_range(i + j..i + j + ", put that card ".len(), ". Put that card ");
@@ -12312,7 +12310,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let crate::ast::CountExpr::Divided { up, .. } = &count.expr else {
                     unreachable!()
                 };
-                c.text = c.text.replacen("X ", "half X ", 1);
+                c.text = c.text.sub_n("X ", "half X ", 1);
                 // "you gain half X life and draw half X cards. Round down
                 // each time." (Hydroid Krasis).
                 if !ctx.round_each {
@@ -12328,24 +12326,21 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             // mana value from Jace." (Jace, Mirror Mage).
             CountStyle::Equal
                 if matches!(e, Effect::Counters(CounterEffect::RemoveCounters { .. }))
-                    && c.text.contains("remove X ")
-                    && c.text.contains(" counters from ") =>
+                    && c.text.has("remove X ")
+                    && c.text.has(" counters from ") =>
             {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
-                c.text = c
-                    .text
-                    .replacen("remove X ", "remove a number of ", 1)
-                    .replacen(
-                        " counters from ",
-                        &format!(" counters equal to {phrase} from "),
-                        1,
-                    );
+                c.text = c.text.sub_n("remove X ", "remove a number of ", 1).sub_n(
+                    " counters from ",
+                    &format!(" counters equal to {phrase} from "),
+                    1,
+                );
             }
             CountStyle::EqualBefore
                 if matches!(e, Effect::Counters(CounterEffect::AddCounters { .. })) =>
             {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
-                c.text = c.text.replacen("put X ", "put a number of ", 1).replacen(
+                c.text = c.text.sub_n("put X ", "put a number of ", 1).sub_n(
                     " counters on ",
                     &format!(" counters equal to {phrase} on "),
                     1,
@@ -12367,8 +12362,8 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 {
                     let noun = ctx.target_noun[*i].clone();
                     let controller = format!(" to that {noun}'s controller");
-                    if c.text.contains(&controller) {
-                        c.text = c.text.replacen(&controller, " to its controller", 1);
+                    if c.text.has(&controller) {
+                        c.text = c.text.sub_n(&controller, " to its controller", 1);
                         phrase = format!("that {noun}'s power");
                     }
                 }
@@ -12379,11 +12374,11 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 if matches!(e, Effect::DealDamage { .. })
                     && ctx.equal_damage.as_ref() == Some(&count.expr)
                 {
-                    c.text = c.text.replacen("X damage", "that much damage", 1);
+                    c.text = c.text.sub_n("X damage", "that much damage", 1);
                 } else {
                     c.text = c
                         .text
-                        .replacen("X damage", &format!("damage equal to {phrase}"), 1);
+                        .sub_n("X damage", &format!("damage equal to {phrase}"), 1);
                 }
                 if matches!(e, Effect::DealDamage { .. }) {
                     ctx.equal_damage = Some(count.expr.clone());
@@ -12397,9 +12392,9 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             // then put them back in any order."
             CountStyle::Where if matches!(e, Effect::LookAtTop { only: false, .. }) => {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
-                c.text =
-                    c.text
-                        .replacen(", then put", &format!(", where X is {phrase}, then put"), 1);
+                c.text = c
+                    .text
+                    .sub_n(", then put", &format!(", where X is {phrase}, then put"), 1);
             }
             // "look at the top X cards of your library, where X is ...
             // . Put two of those cards into your hand ...".
@@ -12423,19 +12418,18 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ctx.source_mentioned = mentioned;
                 // "reveal cards from the top of your library until you
                 // reveal X permanent cards, where X is ...".
-                c.text = if c.text.contains(" until you reveal X ") {
-                    c.text
-                        .replacen(". ", &format!(", where X is {phrase}. "), 1)
-                } else if !c.text.contains(" cards of your library")
-                    && let Some(i) = c.text.find("'s library")
+                c.text = if c.text.has(" until you reveal X ") {
+                    c.text.sub_n(". ", &format!(", where X is {phrase}. "), 1)
+                } else if !c.text.has(" cards of your library")
+                    && let Some(i) = c.text.at("'s library")
                 {
                     // "exile the top X cards of target opponent's library,
                     // where X is the number of outlaws you control"
                     // (Laughing Jasper Flint).
                     let at = i + "'s library".len();
                     format!("{}, where X is {phrase}{}", &c.text[..at], &c.text[at..])
-                } else if c.text.contains(" cards of your library") {
-                    c.text.replacen(
+                } else if c.text.has(" cards of your library") {
+                    c.text.sub_n(
                         " cards of your library",
                         &format!(" cards of your library, where X is {phrase}"),
                         1,
@@ -12443,7 +12437,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     // "exile the top X cards of their library, where X is
                     // the amount of damage dealt" (Kotis).
-                    c.text.replacen(
+                    c.text.sub_n(
                         " cards of their library",
                         &format!(" cards of their library, where X is {phrase}"),
                         1,
@@ -12456,10 +12450,10 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             CountStyle::Where
                 if matches!(e, Effect::Search { .. })
                     && matches!(count.expr, crate::ast::CountExpr::Speed)
-                    && c.text.contains(" cards, put them ") =>
+                    && c.text.has(" cards, put them ") =>
             {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
-                c.text = c.text.replacen(
+                c.text = c.text.sub_n(
                     " cards, put them ",
                     &format!(" cards, where X is {phrase}. Put those cards "),
                     1,
@@ -12471,18 +12465,18 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             // into your hand, then shuffle."
             CountStyle::Where
                 if matches!(e, Effect::Search { those: true, .. })
-                    && (c.text.contains(" cards, put them ")
-                        || c.text.contains(" cards, reveal them, put them ")) =>
+                    && (c.text.has(" cards, put them ")
+                        || c.text.has(" cards, reveal them, put them ")) =>
             {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
-                c.text = if c.text.contains(" cards, reveal them, put them ") {
-                    c.text.replacen(
+                c.text = if c.text.has(" cards, reveal them, put them ") {
+                    c.text.sub_n(
                         " cards, reveal them, put them ",
                         &format!(" cards, where X is {phrase}. Reveal those cards, put them "),
                         1,
                     )
                 } else {
-                    c.text.replacen(
+                    c.text.sub_n(
                         " cards, put them ",
                         &format!(" cards, where X is {phrase}. Put those cards "),
                         1,
@@ -12492,22 +12486,20 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "... for up to X basic land cards, where X
             // is the number of lands you control, put them onto the
             // battlefield tapped, then shuffle."
-            CountStyle::Where
-                if matches!(e, Effect::Search { .. }) && c.text.contains(" cards, ") =>
-            {
+            CountStyle::Where if matches!(e, Effect::Search { .. }) && c.text.has(" cards, ") => {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
                 c.text = c
                     .text
-                    .replacen(" cards, ", &format!(" cards, where X is {phrase}, "), 1);
+                    .sub_n(" cards, ", &format!(" cards, where X is {phrase}, "), 1);
             }
             // "Search target player's library for up to X cards, where X
             // is the number of Swamps you control, and exile them."
             // (Nightmare Incursion).
             CountStyle::Where
-                if matches!(e, Effect::Search { .. }) && c.text.contains(" cards and ") =>
+                if matches!(e, Effect::Search { .. }) && c.text.has(" cards and ") =>
             {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
-                c.text = c.text.replacen(
+                c.text = c.text.sub_n(
                     " cards and ",
                     &format!(" cards, where X is {phrase}, and "),
                     1,
@@ -12515,7 +12507,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             // "Target player draws 2ˣ cards."
             CountStyle::Where if count.expr == crate::ast::CountExpr::TwoToX => {
-                c.text = c.text.replacen("X ", "2ˣ ", 1);
+                c.text = c.text.sub_n("X ", "2ˣ ", 1);
             }
             CountStyle::Where if ctx.x_defined.contains(&count.expr) => {}
             CountStyle::Where
@@ -12561,10 +12553,10 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // with `it has`, the X comes before the tokens' abilities.
                 let they_have = if matches!(e, Effect::CreateToken { it_has: true, .. })
                     && c.tail.is_empty()
-                    && let Some(i) = c.text.find(". They have ")
+                    && let Some(i) = c.text.at(". They have ")
                 {
                     let rest = c.text.split_off(i);
-                    Some(rest.replacen(". They have ", ". The tokens have ", 1))
+                    Some(rest.sub_n(". They have ", ". The tokens have ", 1))
                 } else {
                     None
                 };
@@ -12588,9 +12580,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                         inner,
                     } = &count.expr
                 {
-                    c.text = c
-                        .text
-                        .replacen("X damage", &format!("X plus {n} damage"), 1);
+                    c.text = c.text.sub_n("X damage", &format!("X plus {n} damage"), 1);
                     &**inner
                 } else {
                     &count.expr
@@ -12606,7 +12596,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     && ctx.card.supertypes.contains(&Supertype::Legendary)
                     && ctx.card.pronoun.is_none()
                 {
-                    where_x = where_x.replacen(
+                    where_x = where_x.sub_n(
                         " attached to it",
                         &format!(" attached to {}", this_ref(ctx.card)),
                         1,
@@ -12616,7 +12606,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // it, where X is the number of colors of mana spent to cast
                 // it" (Wildgrowth Archaic): the spell is "it" by now.
                 if matches!(e, Effect::SpellEntersWith { .. }) {
-                    where_x = where_x.replace("to cast that spell", "to cast it");
+                    where_x = where_x.sub("to cast that spell", "to cast it");
                 }
                 // "where X is the greatest power among creatures you
                 // control as you cast this spell" (Monstrous Onslaught):
@@ -12652,11 +12642,11 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // of Clear Skies): right after the reveal.
                 if matches!(e, Effect::Piles { .. })
                     && c.tail.is_empty()
-                    && let Some(i) = c.text.find(". An opponent separates")
+                    && let Some(i) = c.text.at(". An opponent separates")
                 {
                     c.text.insert_str(i, &where_x);
                 } else if c.tail.is_empty()
-                    && let Some(i) = c.text.find(". If damage is prevented this way")
+                    && let Some(i) = c.text.at(". If damage is prevented this way")
                 {
                     // "Prevent the next X damage ..., where X is your
                     // devotion to white. If damage is prevented this way,
@@ -12683,13 +12673,13 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                         ..
                     }
                 ) {
-                    c.text = c.text.replacen(
+                    c.text = c.text.sub_n(
                         "add X mana of any one color",
                         "choose a color. Add an amount of mana of that color",
                         1,
                     );
                 } else {
-                    c.text = c.text.replacen("add ", "add an amount of ", 1);
+                    c.text = c.text.sub_n("add ", "add an amount of ", 1);
                 }
                 let what = match &count.expr {
                     crate::ast::CountExpr::SourcePower => {
@@ -12719,7 +12709,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     let crate::ast::CountExpr::Divided { up, .. } = &count.expr else {
                         unreachable!("matched above")
                     };
-                    c.text = c.text.replacen("X cards", "cards", 1);
+                    c.text = c.text.sub_n("X cards", "cards", 1);
                     let _ = write!(
                         c.tail,
                         " equal to half the number of cards in their library{}",
@@ -12731,7 +12721,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     );
                 } else {
                     let phrase = count_phrase_in(&count.expr, ctx, false);
-                    c.text = c.text.replacen("X cards", &phrase, 1);
+                    c.text = c.text.sub_n("X cards", &phrase, 1);
                 }
             }
             // "Each player's life total becomes the number of creatures
@@ -12740,9 +12730,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             // player's library" (Rakdos, the Muscle).
             CountStyle::Equal if matches!(e, Effect::ExilePlayable { equal: true, .. }) => {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
-                c.text = c
-                    .text
-                    .replacen("equal to X", &format!("equal to {phrase}"), 1);
+                c.text = c.text.sub_n("equal to X", &format!("equal to {phrase}"), 1);
             }
             // "exile a number of cards from the top of your library equal
             // to its power" (End-Blaze Epiphany): worded by the effect.
@@ -12751,14 +12739,14 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             // becomes that number." (Touch of the Eternal).
             CountStyle::Counted if matches!(e, Effect::LifeBecomes { .. }) => {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
-                let rest = c.text.replacen("becomes X", "becomes that number", 1);
+                let rest = c.text.sub_n("becomes X", "becomes that number", 1);
                 c.text = format!("count {phrase}. {}", capitalize(&rest));
             }
             // "deals damage equal to its power divided as you choose among
             // any number of target creatures" (Living Inferno).
             CountStyle::Equal if matches!(e, Effect::DealDamageDivided { .. }) => {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
-                c.text = c.text.replacen(
+                c.text = c.text.sub_n(
                     "X damage divided",
                     &format!("damage equal to {phrase} divided"),
                     1,
@@ -12766,9 +12754,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             CountStyle::Equal if matches!(e, Effect::LifeBecomes { .. }) => {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
-                c.text = c
-                    .text
-                    .replacen("becomes X", &format!("becomes {phrase}"), 1);
+                c.text = c.text.sub_n("becomes X", &format!("becomes {phrase}"), 1);
             }
             // "counter up to one target spell unless its controller pays
             // mana equal to the greatest power among creatures you control"
@@ -12776,7 +12762,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             // Printed by the token's own words (`Effect::CreateToken`).
             CountStyle::Equal if matches!(e, Effect::CreateToken { sized: Some(_), .. }) => {}
             CountStyle::Equal if matches!(e, Effect::CounterUnlessPays { .. }) => {
-                c.text = c.text.replacen("{X}", "mana", 1);
+                c.text = c.text.sub_n("{X}", "mana", 1);
                 let phrase = count_phrase_in(&count.expr, ctx, false);
                 let _ = write!(c.tail, " equal to {phrase}");
             }
@@ -12792,7 +12778,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                                 && **b == crate::ast::CountExpr::Const { n: 1, word: true }
                     ) =>
             {
-                c.text = c.text.replacen("X ", "X minus one ", 1);
+                c.text = c.text.sub_n("X ", "X minus one ", 1);
             }
             CountStyle::Equal | CountStyle::Counted => {
                 // "Create a number of 1/1 red Goblin creature tokens equal
@@ -12817,9 +12803,9 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                         )
                 ) || player_discards_sacrificed
                 {
-                    c.text.replacen("X ", "a number of ", 1)
+                    c.text.sub_n("X ", "a number of ", 1)
                 } else {
-                    c.text.replacen("X ", "", 1)
+                    c.text.sub_n("X ", "", 1)
                 };
                 // "put a +1/+1 counter on it, then create a number of 1/1
                 // red Goblin creature tokens equal to Krenko's power."
@@ -12849,7 +12835,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     count.expr,
                     crate::ast::CountExpr::SourcePower | crate::ast::CountExpr::SourceToughness
                 ) {
-                    phrase = phrase.replacen("its", &format!("{}'s", ctx.source_name()), 1);
+                    phrase = phrase.sub_n("its", &format!("{}'s", ctx.source_name()), 1);
                 }
                 // "this creature deals damage to that creature's controller
                 // equal to this creature's power" (Meglonoth): "its" would
@@ -12873,12 +12859,11 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // target the count declares, printed before it.
                 if let crate::ast::CountExpr::TargetHandDeclared { opponent, .. } = &count.expr {
                     let who = if *opponent { "opponent" } else { "player" };
-                    if c.text.contains(&format!("target {who}")) {
-                        phrase = phrase.replacen(&format!("target {who}'s"), "that player's", 1);
+                    if c.text.has(&format!("target {who}")) {
+                        phrase = phrase.sub_n(&format!("target {who}'s"), "that player's", 1);
                         // "the number of cards that player owns in exile"
                         // (Kaya, Orzhov Usurper).
-                        phrase =
-                            phrase.replacen(&format!("target {who} owns"), "that player owns", 1);
+                        phrase = phrase.sub_n(&format!("target {who} owns"), "that player owns", 1);
                     }
                 }
                 // "then its controller gains life equal to its mana value"
@@ -12906,9 +12891,9 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     && to.as_slice() == [Recipient::ThatControllerOf(*i)]
                 {
                     let noun = ctx.target_noun[*i].clone();
-                    if c.text.contains(&format!(" to that {noun}'s controller")) {
+                    if c.text.has(&format!(" to that {noun}'s controller")) {
                         phrase =
-                            phrase.replacen(&format!("that {noun}'s"), &format!("the {noun}'s"), 1);
+                            phrase.sub_n(&format!("that {noun}'s"), &format!("the {noun}'s"), 1);
                     }
                 }
                 // "deals damage to that player equal to the number of cards
@@ -12919,16 +12904,16 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     && matches!(e, Effect::DealDamage { .. })
                     && c.text.ends_with(" to that player")
                 {
-                    phrase = phrase.replacen("that player has drawn", "they've drawn", 1);
+                    phrase = phrase.sub_n("that player has drawn", "they've drawn", 1);
                 }
                 // "distribute a number of +1/+1 counters equal to ... among
                 // any number of creatures you control" (Vastwood Hydra).
                 if matches!(
                     e,
                     Effect::Counters(CounterEffect::DistributeCountersChosen { .. })
-                ) && c.text.contains(" among any number of ")
+                ) && c.text.has(" among any number of ")
                 {
-                    c.text = c.text.replacen(
+                    c.text = c.text.sub_n(
                         " among any number of ",
                         &format!(" equal to {phrase} among any number of "),
                         1,
@@ -12942,14 +12927,14 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             CountStyle::ThatMany => {
                 // "deals that much damage" (Sawblade Skinripper): damage is
                 // an amount, not a number of things.
-                if c.text.contains("X damage") {
-                    c.text = c.text.replacen("X damage", "that much damage", 1);
+                if c.text.has("X damage") {
+                    c.text = c.text.sub_n("X damage", "that much damage", 1);
                 }
                 // "you gain that much life" (Feast of the Victorious Dead).
-                if c.text.contains("gain X life") {
-                    c.text = c.text.replacen("gain X life", "gain that much life", 1);
+                if c.text.has("gain X life") {
+                    c.text = c.text.sub_n("gain X life", "gain that much life", 1);
                 }
-                c.text = c.text.replacen("X ", "that many ", 1);
+                c.text = c.text.sub_n("X ", "that many ", 1);
                 if let crate::ast::CountExpr::Plus { n, .. } = &count.expr {
                     let _ = write!(c.text, " plus {}", count_words(Num::N(*n), "one"));
                 }
@@ -12981,10 +12966,10 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     other => ("{1}".to_string(), other),
                 };
                 // "unless you pay {X}" may be in the tail (`UnlessPays`).
-                if c.text.contains("{X}") {
-                    c.text = c.text.replacen("{X}", &pays, 1);
+                if c.text.has("{X}") {
+                    c.text = c.text.sub_n("{X}", &pays, 1);
                 } else {
-                    c.tail = c.tail.replacen("{X}", &pays, 1);
+                    c.tail = c.tail.sub_n("{X}", &pays, 1);
                 }
                 let _ = write!(c.tail, " {}", count_phrase(inner, ctx.card, true));
             }
@@ -12999,43 +12984,43 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 };
                 if let Some(n) = per {
                     // "you lose 3 life": an amount of life as a digit.
-                    let n = if c.text.contains("X life") {
+                    let n = if c.text.has("X life") {
                         n.to_string()
                     } else {
                         count_words(Num::N(n), "a")
                     };
-                    c.text = c.text.replacen("X ", &format!("{n} "), 1);
+                    c.text = c.text.sub_n("X ", &format!("{n} "), 1);
                 } else {
                     // "For each creature card exiled this way, you gain 1
                     // life." (The Binding of the Titans): life as a digit.
                     c.text = c
                         .text
-                        .replacen("X life", "1 life", 1)
+                        .sub_n("X life", "1 life", 1)
                         // "For each red card exiled this way, Culmination
                         // of Studies deals 1 damage to each opponent."
-                        .replacen("X damage", "1 damage", 1)
-                        .replacen("X ", "a ", 1)
-                        .replacen("a cards", "a card", 1);
+                        .sub_n("X damage", "1 damage", 1)
+                        .sub_n("X ", "a ", 1)
+                        .sub_n("a cards", "a card", 1);
                     if matches!(e, Effect::CreateToken { .. }) {
                         // "For each flip you win, create a 1/1 red Goblin
                         // creature token that's tapped and attacking."
                         c.text = c
                             .text
-                            .replacen(" tokens that are tapped", " token that's tapped", 1)
-                            .replacen(" tokens", " token", 1);
+                            .sub_n(" tokens that are tapped", " token that's tapped", 1)
+                            .sub_n(" tokens", " token", 1);
                     }
                     // "For each flip you won, create a token that's a copy
                     // of that creature." (Mirror March).
                     if matches!(e, Effect::CreateTokenCopy { .. }) {
                         c.text =
                             c.text
-                                .replacen(" tokens that are copies ", " token that's a copy ", 1);
+                                .sub_n(" tokens that are copies ", " token that's a copy ", 1);
                         ctx.copies_each = true;
                     }
                     // "For each nonland card revealed this way, put a +1/+1
                     // counter on this creature." (parley).
                     if matches!(e, Effect::Counters(CounterEffect::AddCounters { .. })) {
-                        c.text = c.text.replacen(" counters ", " counter ", 1);
+                        c.text = c.text.sub_n(" counters ", " counter ", 1);
                     }
                 }
                 let lead = count_phrase(expr, ctx.card, true);
@@ -13055,7 +13040,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     after: false,
                     inner,
                 } = &count.expr
-                    && c.text.contains("X life")
+                    && c.text.has("X life")
                 {
                     let per = match &**inner {
                         crate::ast::CountExpr::Times(m, _) => *m,
@@ -13063,7 +13048,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     };
                     c.text = c
                         .text
-                        .replacen("X life", &format!("{n} life plus {per} life"), 1);
+                        .sub_n("X life", &format!("{n} life plus {per} life"), 1);
                     let _ = write!(c.tail, " {}", count_phrase_in(inner, ctx, true));
                     break 'each;
                 }
@@ -13081,13 +13066,13 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                         ..
                     }
                 ) {
-                    c.text = c.text.replacen("X mana", "one mana", 1);
+                    c.text = c.text.sub_n("X mana", "one mana", 1);
                 }
                 // "Add one mana of any color for each charge counter
                 // removed this way." (Coalition Relic): each mana its own
                 // color, in any combination.
                 if per == 1 {
-                    c.text = c.text.replacen(
+                    c.text = c.text.sub_n(
                         "X mana in any combination of colors",
                         "one mana of any color",
                         1,
@@ -13105,10 +13090,10 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                         Mana::Colored(c) => format!("{{{}}}", c.letter()),
                         _ => "{C}".to_string(),
                     };
-                    c.text = c.text.replacen(&sym, &sym.repeat(per as usize), 1);
+                    c.text = c.text.sub_n(&sym, &sym.repeat(per as usize), 1);
                 }
                 if matches!(e, Effect::AddManaResolvedColor { .. }) {
-                    c.text = c.text.replacen(
+                    c.text = c.text.sub_n(
                         "X mana",
                         &format!("{} mana", count_words(Num::N(per), "one")),
                         1,
@@ -13117,7 +13102,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "that creature enters with an additional +1/+1 counter on
                 // it for each Dog and/or Wolf you control" (Torgal).
                 if matches!(e, Effect::SpellEntersWith { .. }) && per == 1 {
-                    c.text = c.text.replacen(
+                    c.text = c.text.sub_n(
                         "X additional +1/+1 counters",
                         "an additional +1/+1 counter",
                         1,
@@ -13126,7 +13111,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "investigate twice for each card discarded this way"
                 // (Tamiyo Meets the Story Circle).
                 if matches!(e, Effect::InvestigateCount { once: false, .. }) && per == 2 {
-                    c.text = c.text.replacen("investigate", "investigate twice", 1);
+                    c.text = c.text.sub_n("investigate", "investigate twice", 1);
                 }
                 // "This creature enters with a +1/+1 counter on it for
                 // each card revealed this way." (Arsenal Thresher).
@@ -13134,22 +13119,22 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     e,
                     Effect::Counters(CounterEffect::AddCounters { .. }) | Effect::EntersWith { .. }
                 ) {
-                    c.text =
-                        c.text
-                            .replacen("X ", &format!("{} ", count_words(Num::N(per), "a")), 1);
+                    c.text = c
+                        .text
+                        .sub_n("X ", &format!("{} ", count_words(Num::N(per), "a")), 1);
                     if per == 1 {
-                        c.text = c.text.replacen(" counters ", " counter ", 1);
+                        c.text = c.text.sub_n(" counters ", " counter ", 1);
                     }
                 }
                 // "then remove a +1/+1 counter from this creature for each
                 // card in target opponent's hand" (Descendant of Masumaro):
                 // the source named again after "put ... on this creature".
                 if let Effect::Counters(CounterEffect::RemoveCounters { to, .. }) = e {
-                    c.text =
-                        c.text
-                            .replacen("X ", &format!("{} ", count_words(Num::N(per), "a")), 1);
+                    c.text = c
+                        .text
+                        .sub_n("X ", &format!("{} ", count_words(Num::N(per), "a")), 1);
                     if per == 1 {
-                        c.text = c.text.replacen(" counters ", " counter ", 1);
+                        c.text = c.text.sub_n(" counters ", " counter ", 1);
                     }
                     if *to == Recipient::Source && c.text.ends_with(" from it") {
                         let n = this_ref(ctx.card);
@@ -13162,16 +13147,16 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "mill three cards for each time it was kicked" (Urborg
                 // Lhurgoyf).
                 if matches!(e, Effect::CreateToken { .. } | Effect::Mill { .. }) && per > 1 {
-                    c.text =
-                        c.text
-                            .replacen("X ", &format!("{} ", count_words(Num::N(per), "a")), 1);
+                    c.text = c
+                        .text
+                        .sub_n("X ", &format!("{} ", count_words(Num::N(per), "a")), 1);
                 }
                 c.text = c
                     .text
-                    .replacen("X life", &format!("{per} life"), 1)
-                    .replacen("X damage", &format!("{per} damage"), 1)
-                    .replacen("X ", "a ", 1)
-                    .replacen("a cards", "a card", 1);
+                    .sub_n("X life", &format!("{per} life"), 1)
+                    .sub_n("X damage", &format!("{per} damage"), 1)
+                    .sub_n("X ", "a ", 1)
+                    .sub_n("a cards", "a card", 1);
                 // "At the beginning of your draw step, draw an additional
                 // card for each opponent who ..." (Bandit's Talent).
                 if matches!(e, Effect::DrawCards { who: None, .. })
@@ -13183,7 +13168,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                         })
                     )
                 {
-                    c.text = c.text.replacen("a card", "an additional card", 1);
+                    c.text = c.text.sub_n("a card", "an additional card", 1);
                 }
                 // "create a 2/2 black Zombie creature token for each ...".
                 // "create a 2/2 green Wolf creature token that's tapped and
@@ -13192,8 +13177,8 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 if matches!(e, Effect::CreateToken { .. }) && per == 1 {
                     c.text = c
                         .text
-                        .replacen(" tokens that are tapped", " token that's tapped", 1)
-                        .replacen(" tokens", " token", 1);
+                        .sub_n(" tokens that are tapped", " token that's tapped", 1)
+                        .sub_n(" tokens", " token", 1);
                 }
                 // "Each player sacrifices a land of their choice for each
                 // card in your hand." (Thoughts of Ruin).
@@ -13203,7 +13188,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 {
                     let many = format!("a {}", filter_phrase(filter, ctx.card, true));
                     let one = with_article(&filter_phrase(filter, ctx.card, false));
-                    c.text = c.text.replacen(&many, &one, 1);
+                    c.text = c.text.sub_n(&many, &one, 1);
                 }
                 // "create a 1/1 colorless Eldrazi Scion creature token for
                 // each nontoken creature that died under your control this
@@ -13211,10 +13196,10 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // `it has`, the count comes before the tokens' abilities.
                 let those_have = if matches!(e, Effect::CreateToken { it_has: true, .. })
                     && c.tail.is_empty()
-                    && let Some(i) = c.text.find(". They have ")
+                    && let Some(i) = c.text.at(". They have ")
                 {
                     let rest = c.text.split_off(i);
-                    Some(rest.replacen(". They have ", ". Those tokens have ", 1))
+                    Some(rest.sub_n(". They have ", ". Those tokens have ", 1))
                 } else {
                     None
                 };
@@ -13237,7 +13222,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
     if let Effect::CastCopy { times, .. } = e
         && *times != Num::N(1)
         && !c.tail.is_empty()
-        && let Some(i) = c.text.find(". You may cast")
+        && let Some(i) = c.text.at(". You may cast")
     {
         let rest = c.text.split_off(i);
         c.tail.push_str(&rest);
@@ -13686,7 +13671,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 if to.len() >= 3
                     && objs.starts_with("up to one target ")
                     && objs.matches("up to one target ").count() == to.len()
-                    && let Some(i) = objs.rfind(", and up to one target ")
+                    && let Some(i) = objs.at_last(", and up to one target ")
                 {
                     objs.replace_range(i..i + ", and".len(), ", and/or");
                     objs.insert_str(0, "each of ");
@@ -13726,7 +13711,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 },
                 ctx,
             );
-            c.text = c.text.replacen("+X/+X", "+X/+Y", 1);
+            c.text = c.text.sub_n("+X/+X", "+X/+Y", 1);
             let px = match x {
                 Num::Count(i) => ctx.card.counts.get(usize::from(*i)).cloned(),
                 _ => None,
@@ -14435,7 +14420,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         } => {
             let mut p = cards_phrase(filter, ctx.card, true);
             if filter.and_list {
-                p = p.replacen(" or ", " and ", 1);
+                p = p.sub_n(" or ", " and ", 1);
             }
             Clause::imperative(format!(
                 "return all {p} from all graveyards to the battlefield{} under their owners' control",
@@ -14502,7 +14487,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         } => {
             let mut p = cards_phrase(filter, ctx.card, false);
             if filter.and_list {
-                p = p.replacen(" or ", " and ", 1);
+                p = p.sub_n(" or ", " and ", 1);
             }
             // "Only creatures can be enchanted this way." (Retether).
             Clause::imperative(format!(
@@ -15038,9 +15023,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     format!("If {c}, exile the top {n} cards instead")
                 };
                 if a.1 == Num::X && !*first {
-                    base = base.replacen("may play those cards", "may play the exiled cards", 1);
+                    base = base.sub_n("may play those cards", "may play the exiled cards", 1);
                 }
-                return Clause::imperative(match base.find(". ") {
+                return Clause::imperative(match base.at(". ") {
                     Some(i) => {
                         let (head, tail) = base.split_at(i);
                         format!("{head}. {sentence}{tail}")
@@ -15273,7 +15258,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     | PlayUntil::UntilAnotherExiled => "Until your next end step",
                 };
                 let when = if by.is_some() {
-                    when.replace("your", "their")
+                    when.sub("your", "their")
                 } else {
                     when.to_string()
                 };
@@ -15462,7 +15447,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     || "one of those cards".to_string(),
                     |f| {
                         let s = a_spell(f, ctx.card)
-                            .replacen("instant and sorcery", "instant or sorcery", 1);
+                            .sub_n("instant and sorcery", "instant or sorcery", 1);
                         format!("{s} from among those exiled cards")
                     },
                 );
@@ -15484,8 +15469,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if let Some(f) = spells {
                 let kind = filter_phrase(f, ctx.card, true);
                 // "red spells", "spells with exactly three colors".
-                let kind = if kind.contains("permanents") {
-                    kind.replacen("permanents", "spells", 1)
+                let kind = if kind.has("permanents") {
+                    kind.sub_n("permanents", "spells", 1)
                 } else if kind.trim() == "instants or sorceries" {
                     // "instant and sorcery spells" (Ral, Leyline Prodigy).
                     "instant and sorcery spells".to_string()
@@ -15667,7 +15652,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     let kind = filter.as_ref().map_or(String::new(), |f| {
                         let p = card_filter_phrase(f, ctx.card);
                         let p = if f.and_or {
-                            p.replacen(" or ", " and/or ", 1)
+                            p.sub_n(" or ", " and/or ", 1)
                         } else {
                             p
                         };
@@ -15692,9 +15677,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         let p = card_filter_phrase(f, ctx.card);
                         // "instant and sorcery spells" (Epic Experiment).
                         let p = if *words == AmongWords::ThemAll {
-                            p.replacen(" or ", " and ", 1)
+                            p.sub_n(" or ", " and ", 1)
                         } else if f.and_or {
-                            p.replacen(" or ", " and/or ", 1)
+                            p.sub_n(" or ", " and/or ", 1)
                         } else {
                             p
                         };
@@ -17067,8 +17052,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let kind = head_words
                     .strip_suffix(" card")
                     .unwrap_or(&head_words)
-                    .replace("a nonland", "a")
-                    .replace("an nonland", "a");
+                    .sub("a nonland", "a")
+                    .sub("an nonland", "a");
                 let may = if *optional { "You may cast" } else { "Cast" };
                 // "reveal the top X cards of your library, where X is that
                 // spell's mana value. You may cast a spell with mana value X
@@ -17228,8 +17213,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // "up to X artifact and/or creature cards with mana
                     // value 3 or less" (Kayla's Reconstruction).
                     let plural = cards_phrase(f, ctx.card, true);
-                    let kind = match plural.split_once(" cards") {
-                        Some((a, b)) => format!("{} cards{b}", a.replace(" or ", " and/or ")),
+                    let kind = match plural.cut(" cards") {
+                        Some((a, b)) => format!("{} cards{b}", a.sub(" or ", " and/or ")),
                         None => plural,
                     };
                     format!(
@@ -17251,8 +17236,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // "creature and/or land cards", "creature cards with
                     // mana value 3 or less".
                     let plural = cards_phrase(f, ctx.card, true);
-                    let kind = match plural.split_once(" cards") {
-                        Some((a, b)) => format!("{} cards{b}", a.replace(" or ", " and/or ")),
+                    let kind = match plural.cut(" cards") {
+                        Some((a, b)) => format!("{} cards{b}", a.sub(" or ", " and/or ")),
                         None => plural,
                     };
                     // "with total mana value 6 or less".
@@ -17341,7 +17326,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // the bottom in a random order." (Nael, Avizoa Aeronaut).
                 if *short && *optional && filter.is_none() && *take == 1 && !*then {
                     let rest = if *reword {
-                        rest("the rest").replace(" on the bottom of your library", " on the bottom")
+                        rest("the rest").sub(" on the bottom of your library", " on the bottom")
                     } else {
                         rest("the rest")
                     };
@@ -17368,7 +17353,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         "{head}. {may} {w} {back}on top of your library. Put {}",
                         rest("the rest")
                     )
-                    .replace(". Put the rest into exile", ". Exile the rest"),
+                    .sub(". Put the rest into exile", ". Exile the rest"),
                 );
             }
             // "You may put a creature card from among them onto the
@@ -17416,7 +17401,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     let plural = w
                         .trim_start_matches("a ")
                         .trim_start_matches("an ")
-                        .replacen(" card", " cards", 1);
+                        .sub_n(" card", " cards", 1);
                     // `among`: "Put all land cards from among them onto the
                     // battlefield ..." (Nissa, Nature's Artisan).
                     return Clause::imperative(format!(
@@ -17438,7 +17423,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     && let Some(w) = what.as_deref()
                     && let Some(kind) = w.strip_prefix("a card with the same name as ")
                 {
-                    let kind = kind.replace("a noninstant, nonsorcery permanent", "a permanent");
+                    let kind = kind.sub("a noninstant, nonsorcery permanent", "a permanent");
                     return Clause::imperative(format!(
                         "{head}. You may put one of those cards {field} if it has the same name as {kind}. Put {}",
                         rest("the rest")
@@ -17589,7 +17574,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // ..." (Vigean Intuition): the noun leads.
                     let plural = match plural.strip_prefix("card ") {
                         Some(rest) => format!("cards {rest}"),
-                        None => plural.replacen(" card", " cards", 1),
+                        None => plural.sub_n(" card", " cards", 1),
                     };
                     // "reveal the top X cards of your library, put all
                     // Dwarf and Vehicle cards from among them into your
@@ -17646,9 +17631,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "Put any number of creature and/or Vehicle cards with
                 // different powers from among them into your hand. Put the
                 // rest on the bottom ..." (Rip, Spawn Hunter).
-                (Some(w), false, false) if w.contains(" with different powers ") => format!(
+                (Some(w), false, false) if w.has(" with different powers ") => format!(
                     "Put {} from among them into your hand. Put {}",
-                    w.replacen(" with different powers cards", " cards with different powers", 1),
+                    w.sub_n(" with different powers cards", " cards with different powers", 1),
                     rest("the rest")
                 ),
                 (Some(w), false, false) => format!(
@@ -17768,7 +17753,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             &["Equipment"],
                             ctx.lookup,
                         );
-                        if end { q } else { q.replace(".\"", "\"") }
+                        if end { q } else { q.sub(".\"", "\"") }
                     })
                 })
                 .collect();
@@ -17802,7 +17787,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if ctx.eot_first {
                 return Clause::imperative(text);
             }
-            match text.split_once(" as though they had flash") {
+            match text.cut(" as though they had flash") {
                 Some((head, "")) => Clause::imperative(format!(
                     "{head} this turn as though they had flash"
                 )),
@@ -17880,8 +17865,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         && mods.iter().any(|m| matches!(m, Mod::CdaPt { .. }))
                     {
                         text = text
-                            .replacen("'s power is equal to", "'s base power is equal to", 1)
-                            .replacen(
+                            .sub_n("'s power is equal to", "'s base power is equal to", 1)
+                            .sub_n(
                                 "'s toughness is equal to",
                                 "'s base toughness is equal to",
                                 1,
@@ -17915,7 +17900,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // and \"When this token dies, draw a card.\"" (Jaxis,
                     // the Troublemaker): the created token's own noun.
                     quoted(ability, ctx.card, CardType::Creature, ctx.lookup)
-                        .replace("this creature", "this token")
+                        .sub("this creature", "this token")
                 } else if *to == Recipient::Source
                     && ctx.card.subtypes.iter().any(|s| s == "Equipment")
                 {
@@ -18455,7 +18440,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // end of turn. The embalm cost is equal to its mana cost."
             let s = ctx
                 .subj(*to)
-                .replacen(" from your graveyard", " in your graveyard", 1);
+                .sub_n(" from your graveyard", " in your graveyard", 1);
             Clause::with_subject(
                 *to,
                 s,
@@ -18476,7 +18461,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // its mana cost."
             let s = ctx
                 .subj(*to)
-                .replacen(" from your graveyard", " in your graveyard", 1);
+                .sub_n(" from your graveyard", " in your graveyard", 1);
             let its = if *that_card { "That card's" } else { "Its" };
             Clause::with_subject(
                 *to,
@@ -18492,7 +18477,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         Effect::GrantFlashback { to, free: true, .. } => {
             let s = ctx
                 .subj(*to)
-                .replacen(" from your graveyard", " in your graveyard", 1);
+                .sub_n(" from your graveyard", " in your graveyard", 1);
             Clause::with_subject(
                 *to,
                 s,
@@ -18506,7 +18491,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // its mana cost."
             let s = ctx
                 .subj(*to)
-                .replacen(" from your graveyard", " in your graveyard", 1);
+                .sub_n(" from your graveyard", " in your graveyard", 1);
             let its = if *that_card { "that card's" } else { "its" };
             Clause::with_subject(
                 *to,
@@ -18580,7 +18565,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let one = cards
                 .strip_suffix('s')
                 .unwrap_or(&cards)
-                .replacen("instant or sorcery", "instant and sorcery", 1);
+                .sub_n("instant or sorcery", "instant and sorcery", 1);
             Clause::imperative(format!(
                 "each {one} in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost"
             ))
@@ -18734,7 +18719,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && filter.any_types.is_empty();
             // "a creature card with mana value X or less from your hand
             // onto the battlefield ..., where X is ...": the X last.
-            let (what, where_x) = match what.split_once(", where X is ") {
+            let (what, where_x) = match what.cut(", where X is ") {
                 Some((w, x)) => (w.to_string(), format!(", where X is {x}")),
                 None => (what, String::new()),
             };
@@ -19142,7 +19127,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if all && own {
                 // "put all other cards you own exiled with this artifact
                 // into your hand" (Moonring Mirror).
-                o = o.replace(" you own cards exiled with ", " cards you own exiled with ");
+                o = o.sub(" you own cards exiled with ", " cards you own exiled with ");
             } else if all && *owner_hand {
                 // "put the cards exiled with it into their owner's hand"
                 // (Toluz, Clever Conductor).
@@ -19227,7 +19212,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && let Target::Spec(TargetSpec::CreatureCardInYourGraveyard)
                 | Target::GraveyardCard { who: Who::You, .. } = ctx.targets[*t].base()
             {
-                let o = ctx.obj(what[0]).replacen(" from your graveyard", "", 1);
+                let o = ctx.obj(what[0]).sub_n(" from your graveyard", "", 1);
                 return Clause::imperative(format!("return {o} from your graveyard to your hand"));
             }
             // "return to your hand target artifact card in your graveyard
@@ -19256,7 +19241,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 let o = ctx.obj(what[0]);
                 let combat = " that wasn't put there this combat";
-                if let Some((head, tail)) = o.replacen(combat, "", 1).split_once(" from your graveyard")
+                if let Some((head, tail)) = o.sub_n(combat, "", 1).cut(" from your graveyard")
                 {
                     return Clause::imperative(format!(
                         "return to your hand {head} in your graveyard{tail}{combat}"
@@ -19295,7 +19280,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let o = if yours && what.len() > 1 {
                 format!(
                     "{} from your graveyard",
-                    o.replace(" from your graveyard", "")
+                    o.sub(" from your graveyard", "")
                 )
             } else {
                 o
@@ -19344,8 +19329,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let one_owner = matches!(what.as_slice(), [Recipient::Group(g)]
                 if ctx.card.groups.get(usize::from(*g)).is_some_and(|f| f.status.that_owns));
             let o = if exiled_own {
-                o.replace(" you own cards exiled with ", " cards you own exiled with ")
-                    .replace("all  you own cards exiled with ", "all cards you own exiled with ")
+                o.sub(" you own cards exiled with ", " cards you own exiled with ")
+                    .sub("all  you own cards exiled with ", "all cards you own exiled with ")
             } else {
                 o
             };
@@ -19365,7 +19350,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // first.
             if hand == "their owners' hands"
                 && o.starts_with("all ")
-                && o.contains(" with toughness less than ")
+                && o.has(" with toughness less than ")
             {
                 // "... all creatures your opponents control with toughness
                 // less than the exploited creature's toughness." (Profaner
@@ -19375,21 +19360,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let mut o = o;
                 for who in [" your opponents control", " an opponent controls"] {
                     if let Some(head) = o.strip_suffix(who)
-                        && let Some((noun, bound)) = head.split_once(" with toughness less than ")
+                        && let Some((noun, bound)) = head.cut(" with toughness less than ")
                     {
                         o = format!("{noun}{who} with toughness less than {bound}");
                         break;
                     }
                 }
                 if matches!(ctx.trigger, Some(Trigger::Exploits)) {
-                    o = o.replacen("that creature's toughness", "the exploited creature's toughness", 1);
+                    o = o.sub_n("that creature's toughness", "the exploited creature's toughness", 1);
                 }
                 return Clause::imperative(format!("return to {hand} {o}"));
             }
             // "Return all creatures to their owners' hands except for
             // Krakens, Leviathans, Octopuses, and Serpents." (Whelming
             // Wave): the exceptions last.
-            if all && let Some((head, except)) = o.split_once(" except for ") {
+            if all && let Some((head, except)) = o.cut(" except for ") {
                 return Clause::imperative(format!(
                     "return {head} to {hand} except for {except}"
                 ));
@@ -19398,11 +19383,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // or less to its owner's hand, where X is the number of Islands
             // you control" (Scourge of Fleets): the controller before the
             // bound, its X defined after the hand.
-            if let Some((head, rest)) = o.split_once(", where X is ") {
+            if let Some((head, rest)) = o.cut(", where X is ") {
                 for who in [" your opponents control", " an opponent controls"] {
                     if let Some(def) = rest.strip_suffix(who)
-                        && let Some((noun, bound)) = head.split_once(" with ")
-                        && !noun.contains(" control")
+                        && let Some((noun, bound)) = head.cut(" with ")
+                        && !noun.has(" control")
                     {
                         let mut c = Clause::imperative(format!(
                             "return {noun}{who} with {bound} to {hand}"
@@ -19570,7 +19555,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 "the chosen cards".to_string()
             } else if yours
                 && matches!(what, Recipient::Targets(_, n) if *n > 1)
-                && o.replace(" from your graveyard", "") == "them"
+                && o.sub(" from your graveyard", "") == "them"
             {
                 // "Choose up to two target permanent cards in your
                 // graveyard that ... Return them to the battlefield
@@ -19579,7 +19564,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else if yours && matches!(what, Recipient::Targets(_, n) if *n > 1) {
                 format!(
                     "{} from your graveyard",
-                    o.replace(" from your graveyard", "")
+                    o.sub(" from your graveyard", "")
                 )
             } else {
                 o
@@ -19723,7 +19708,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // battlefield tapped." (Rat King, Verminister).
                 format!(
                     "return {} from your graveyard to the battlefield{tapped}",
-                    o.replacen(" from your graveyard", "", 1)
+                    o.sub_n(" from your graveyard", "", 1)
                 )
             } else if let Recipient::SourceAndTarget(_) = what
                 && works_from_graveyard(ctx.current)
@@ -19731,17 +19716,17 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "Return this card and target land card from your
                 // graveyard to the battlefield tapped." (Sandman): `o` is
                 // "<source> and <target>".
-                let t = o.rsplit_once(" and ").map_or(o.as_str(), |(_, t)| t);
+                let t = o.cut_last(" and ").map_or(o.as_str(), |(_, t)| t);
                 format!("return this card and {t} to the battlefield{tapped}")
             } else if *put
                 && !*under_you
                 && o.starts_with("all ")
-                && o.contains(" exiled with ")
+                && o.has(" exiled with ")
                 && matches!(ctx.trigger, Some(Trigger::Dies(TriggerObj::This)))
             {
                 // "When this creature dies, put all cards exiled with it
                 // onto the battlefield." (Underworld Sentinel).
-                let o = o.replacen(
+                let o = o.sub_n(
                     &format!(" exiled with {}", this_ref(ctx.card)),
                     " exiled with it",
                     1,
@@ -19861,7 +19846,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 if o.starts_with("all ")
                     && matches!(ctx.trigger, Some(Trigger::Leaves(TriggerObj::This)))
                 {
-                    let o = o.replacen(
+                    let o = o.sub_n(
                         &format!(" exiled with {}", this_ref(ctx.card)),
                         " exiled with it",
                         1,
@@ -19879,7 +19864,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let mut what = if *n == antikythera_core::card::RETURN_ONE_FEWER {
                     // "return it to the battlefield with one fewer revival
                     // counter on it" (Nine-Lives Familiar): no owner named.
-                    text = text.replace(" under its owner's control", "");
+                    text = text.sub(" under its owner's control", "");
                     format!("one fewer {} counter", counter_name(*kind))
                 } else if *n == antikythera_core::card::RETURN_X {
                     counters(Num::X, *kind)
@@ -19926,7 +19911,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         // owner's control": a group, one at a time.
                         let group = "those cards to the battlefield under their owner's control";
                         let who = if text.contains(group) {
-                            text = text.replacen(
+                            text = text.sub_n(
                                 group,
                                 "each of them to the battlefield under its owner's control",
                                 1,
@@ -19971,8 +19956,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "return up to one target creature card with mana value X or
             // less from your graveyard to the battlefield, where X is ..."
             // (Moseo): the target's X explained at the end.
-            if let Some(i) = text.find(", where X is ")
-                && let Some(j) = text[i..].find(" from your graveyard to the battlefield")
+            if let Some(i) = text.at(", where X is ")
+                && let Some(j) = text[i..].at(" from your graveyard to the battlefield")
             {
                 let where_x = text[i..i + j].to_string();
                 text = format!("{}{}{where_x}", &text[..i], &text[i + j..]);
@@ -19981,11 +19966,11 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // your graveyard with mana value ..." (Squirming Emergence).
             if *first
                 && let Some(rest) = text.strip_prefix("return ")
-                && let Some(i) = rest.rfind(" from your graveyard to the battlefield")
+                && let Some(i) = rest.at_last(" from your graveyard to the battlefield")
             {
                 let tail = &rest[i + " from your graveyard to the battlefield".len()..];
                 let mut what = rest[..i].to_string();
-                if let Some(k) = what.find(" card") {
+                if let Some(k) = what.at(" card") {
                     what.insert_str(k + " card".len(), " in your graveyard");
                 }
                 text = format!("return to the battlefield {what}{tail}");
@@ -20380,7 +20365,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     .strip_prefix("an ")
                     .or_else(|| spell.strip_prefix("a "))
                     .unwrap_or(&spell)
-                    .replacen("instant and sorcery", "instant or sorcery", 1);
+                    .sub_n("instant and sorcery", "instant or sorcery", 1);
                 let (amount, tail) = match less {
                     Num::N(n) => (n.to_string(), String::new()),
                     Num::Count(i) => (
@@ -20392,7 +20377,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                                 let p = count_phrase(&c.expr, ctx.card, false);
                                 // "this creature's power" (Maelstrom Muse).
                                 let p = if matches!(c.expr, crate::ast::CountExpr::SourcePower) {
-                                    p.replacen("its", &format!("{}'s", this_ref(ctx.card)), 1)
+                                    p.sub_n("its", &format!("{}'s", this_ref(ctx.card)), 1)
                                 } else {
                                     p
                                 };
@@ -21254,7 +21239,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
         )),
         Effect::Unattach { what } => {
-            let w = ctx.obj(*what).replacen(" attached to ", " from ", 1);
+            let w = ctx.obj(*what).sub_n(" attached to ", " from ", 1);
             let w = w
                 .strip_prefix("each ")
                 .map_or_else(|| w.clone(), |r| format!("all {r}"));
@@ -21342,7 +21327,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && let Some(t) = ctx.lookup.get(token)
                 && let Some((p, q)) = t.pt
             {
-                what = what.replacen(&format!("{p}/{q} "), "", 1);
+                what = what.sub_n(&format!("{p}/{q} "), "", 1);
                 let _ = write!(
                     what,
                     " with base power and toughness each equal to {}",
@@ -21360,7 +21345,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     "X/X ".to_string()
                 };
-                if let Some(i) = what.find(&pt) {
+                if let Some(i) = what.at(&pt) {
                     what.replace_range(i..i + pt.len(), &x);
                     // "a X/X" → "an X/X".
                     if what[..i].ends_with("a ") && !what[..i].ends_with("an ") {
@@ -21376,7 +21361,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             if *attacking
                 && *tapped
                 && *count == Num::N(1)
-                && let Some((name, _)) = what.split_once(", a legendary ")
+                && let Some((name, _)) = what.cut(", a legendary ")
                 && !name.contains(' ')
             {
                 // "create Ragavan, a legendary 2/1 red Monkey creature
@@ -21490,7 +21475,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
         {
             let o = ctx
                 .obj(*r)
-                .replacen(" from your graveyard", " in your graveyard", 1);
+                .sub_n(" from your graveyard", " in your graveyard", 1);
             Clause::imperative(format!("choose {o}"))
         }
         Effect::ChooseTarget(Recipient::Targets(a, 2)) => {
@@ -21518,14 +21503,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let o = ctx.obj(*r);
             let text = match o
                 .strip_suffix(" from your graveyard")
-                .and_then(|rest| rest.find(" card with ").map(|i| (rest, i)))
+                .and_then(|rest| rest.at(" card with ").map(|i| (rest, i)))
             {
                 Some((rest, i)) => format!(
                     "{} card in your graveyard with {}",
                     &rest[..i],
                     &rest[i + " card with ".len()..]
                 ),
-                None => o.replacen(" from your graveyard", " in your graveyard", 1),
+                None => o.sub_n(" from your graveyard", " in your graveyard", 1),
             };
             Clause::imperative(format!("choose {text}"))
         }
@@ -21782,7 +21767,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             ctx.those_tokens = None;
             // A row ending in a quoted ability ("exile this token.\"")
             // takes no period after the quote (Delina, Wild Mage).
-            let text = text.replace(".\".\n", ".\"\n");
+            let text = text.sub(".\".\n", ".\"\n");
             Clause::imperative(text)
         }
         Effect::CreateTokenCopy {
@@ -21886,7 +21871,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 )
             };
             let noun = |rest: &str| {
-                if rest.contains("creature") {
+                if rest.has("creature") {
                     "creature"
                 } else {
                     "permanent"
@@ -21931,7 +21916,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "create two tokens that are copies of them, except the
                 // tokens aren't legendary" (The Notary Hobbits).
                 if *count != Num::N(1) {
-                    x = x.replace("the token isn't", "the tokens aren't");
+                    x = x.sub("the token isn't", "the tokens aren't");
                     x = plural_except(&x);
                 }
                 let _ = write!(text, ", except {x}");
@@ -22062,7 +22047,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             one,
             the_spell,
         } => {
-            let each = ctx.obj(*among).replacen("each ", "each other ", 1);
+            let each = ctx.obj(*among).sub_n("each ", "each other ", 1);
             let noun = match among {
                 Recipient::Group(i) => ctx.card.groups.get(usize::from(*i)).map_or_else(
                     || "permanent".to_string(),
@@ -22166,8 +22151,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     x
                 } else {
                     x
-                    .replace("it isn't", "the copy isn't")
-                    .replace("it's", "the copy is")
+                    .sub("it isn't", "the copy isn't")
+                    .sub("it's", "the copy is")
                 };
                 let _ = write!(text, ", except {x}");
             }
@@ -22214,7 +22199,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // value X" (Likeness Looter): a copy doesn't move the card, so
             // "in", right after "card".
             if let Some(rest) = o.strip_suffix(" from your graveyard")
-                && let Some((head, tail)) = rest.split_once(" card")
+                && let Some((head, tail)) = rest.cut(" card")
                 && !tail.starts_with('s')
             {
                 o = format!("{head} card in your graveyard{tail}");
@@ -22232,8 +22217,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // with it": the source was just named.
             if source {
                 let named = format!(" exiled with {}", this_ref(ctx.card));
-                if o.contains(&named) {
-                    o = o.replace(&named, " exiled with it");
+                if o.has(&named) {
+                    o = o.sub(&named, " exiled with it");
                 }
             }
             // "Shards you control become copies of it until the next end
@@ -22658,7 +22643,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         .get(usize::from(g))
                         .is_some_and(|f| f.that_player.is_some())
                 {
-                    let o = ctx.obj(*what).replace(" that player controls", " they control");
+                    let o = ctx.obj(*what).sub(" that player controls", " they control");
                     return Clause::imperative(format!("they shuffle {o} into its owner's library"));
                 }
                 let s = ctx.subj(*who);
@@ -22757,7 +22742,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // X is the number of creatures tapped this way" (Teferi Akosa
                 // of Zhalfir): the X defined after the library.
                 if *place == P::Shuffle
-                    && let Some((head, def)) = o.split_once(", where X is ")
+                    && let Some((head, def)) = o.cut(", where X is ")
                 {
                     let mut c =
                         Clause::imperative(format!("shuffle {head} into {whose} library"));
@@ -22824,7 +22809,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "Gandalf's owner shuffles him into their library and draws
             // three cards": the owner the subject of what follows.
             if *what == Recipient::Source && *wording != W::OwnerOf {
-                let rest = rest.replacen(" it ", &format!(" {} ", it_obj(ctx.card)), 1);
+                let rest = rest.sub_n(" it ", &format!(" {} ", it_obj(ctx.card)), 1);
                 return Clause::with_subject(Recipient::SourceOwner, owner, rest);
             }
             // "For each attacking creature, its owner puts it on their
@@ -23100,7 +23085,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // into your graveyard, exile them instead." (Invoke Calamity).
             if what.is_none() && more.up_to > 1 {
                 let kind = filter.as_ref().map_or(String::new(), |f| {
-                    format!("{} ", card_filter_phrase(f, ctx.card).trim().replace(" or ", " and/or "))
+                    format!("{} ", card_filter_phrase(f, ctx.card).trim().sub(" or ", " and/or "))
                 });
                 let mv = match max {
                     Some(n) if more.total_mv => format!(" with total mana value {} or less", digits(*n)),
@@ -23185,7 +23170,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                             // "a spell that shares a card type with it from
                             // your hand" (Counterlash).
                             match (
-                                p.trim().split_once(" with mana value "),
+                                p.trim().cut(" with mana value "),
                                 p.trim().strip_prefix("that "),
                             ) {
                                 (_, Some(rel)) => format!("spell that {rel}"),
@@ -24136,7 +24121,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
             // "If a nonred permanent is dealt damage this way, you
             // sacrifice a land." (Redcap Melee).
-            if cond.contains(" is dealt damage this way")
+            if cond.has(" is dealt damage this way")
                 && let Some(rest) = body.strip_prefix("Sacrifice ")
             {
                 body = format!("you sacrifice {rest}");
@@ -24287,7 +24272,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // either type.
                     format!(
                         "all {}",
-                        cards_phrase(filter, ctx.card, true).replacen(" or ", " and ", 1)
+                        cards_phrase(filter, ctx.card, true).sub_n(" or ", " and ", 1)
                     )
                 } else {
                     format!(
@@ -24516,7 +24501,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // into your hand." (Karn, Scion of Urza).
                 ChooseAct::ExileToHand => {
                     let phrase = with_article(&cards_phrase(filter, ctx.card, !one));
-                    let phrase = match phrase.split_once(" card") {
+                    let phrase = match phrase.cut(" card") {
                         Some((head, tail)) if one => format!("{head} card you own{tail}"),
                         Some((head, tail)) => format!("{head} cards you own{}", tail.trim_start_matches('s')),
                         None => phrase,
@@ -24708,9 +24693,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // mana value X or less from your graveyard to the
                     // battlefield, where X is ..." (Blood on the Snow): the
                     // X explained at the end, as Moseo's target.
-                    match text.find(", where X is ").and_then(|i| {
+                    match text.at(", where X is ").and_then(|i| {
                         text[i..]
-                            .find(" from your graveyard to the battlefield")
+                            .at(" from your graveyard to the battlefield")
                             .map(|j| (i, i + j))
                     }) {
                         Some((i, j)) => {
@@ -24773,7 +24758,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 ChooseAct::ThisWayHandToBattlefield => {
                     let all = cards();
                     let tail = all
-                        .split_once(" card")
+                        .cut(" card")
                         .map_or("", |(_, t)| t.trim_start_matches('s'));
                     format!(
                         "{}put one of those cards{tail} onto the battlefield instead of putting it into your hand",
@@ -24972,8 +24957,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 let mut ca = clause(a, ctx);
                 let cb = clause(b, ctx);
                 if let (Some(pa), Some(pb)) = (
-                    ca.text.find("becomes a").map(|i| i + "becomes ".len()),
-                    cb.text.find("becomes a").map(|i| i + "becomes ".len()),
+                    ca.text.at("becomes a").map(|i| i + "becomes ".len()),
+                    cb.text.at("becomes a").map(|i| i + "becomes ".len()),
                 ) && ca.text[..pa] == cb.text[..pb]
                 {
                     ca.text = format!(
@@ -25242,12 +25227,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 let who = possessive(&ctx.obj(u));
                 let mut c = clause(&plain, ctx);
-                let at = if c.text.contains("onto the battlefield tapped") {
+                let at = if c.text.has("onto the battlefield tapped") {
                     "onto the battlefield tapped"
                 } else {
                     "onto the battlefield"
                 };
-                c.text = c.text.replacen(at, &format!("{at} under {who} control"), 1);
+                c.text = c.text.sub_n(at, &format!("{at} under {who} control"), 1);
                 return c;
             }
             // "put it onto the battlefield attached to this creature"
@@ -25274,13 +25259,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "for an Aura card that could enchant that creature, put
                 // it ..." (Sovereigns of Lost Alara).
                 if m.could_enchant {
-                    c.text = c.text.replacen(
+                    c.text = c.text.sub_n(
                         ", put ",
                         &format!(" that could enchant {host}, put "),
                         1,
                     );
                 }
-                c.text = c.text.replacen(
+                c.text = c.text.sub_n(
                     "onto the battlefield",
                     &format!("onto the battlefield attached to {host}"),
                     1,
@@ -25508,7 +25493,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 // "put that card into your graveyard" (Vile Entomber).
                 antikythera_core::card::SearchTo::Graveyard => {
-                    let gy = hand.replace("hand", "graveyard");
+                    let gy = hand.sub("hand", "graveyard");
                     let _ = write!(text, "{put} {pron} into {gy}, then {shuffle}");
                 }
                 antikythera_core::card::SearchTo::HandAndGraveyard
@@ -25517,7 +25502,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     text.push_str("(unsupported)");
                 }
                 antikythera_core::card::SearchTo::HandOrGraveyard => {
-                    let gy = hand.replace("hand", "hand or graveyard");
+                    let gy = hand.sub("hand", "hand or graveyard");
                     let _ = write!(text, "{put} {pron} into {gy}, then {shuffle}");
                 }
                 // "exile them, then shuffle" (Foresight).
@@ -27088,7 +27073,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "a card you own named Legion Angel": the owner before the
             // name.
             let a = card_filter_a(f, ctx.card);
-            let own = match a.find(" named ") {
+            let own = match a.at(" named ") {
                 Some(i) => format!("{} you own{}", &a[..i], &a[i..]),
                 None => format!("{a} you own"),
             };
@@ -27235,15 +27220,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "When you reveal a nonland card this way" (Calibrated
                 // Blast): the present tense.
                 let t = if c.verb == antikythera_core::card::ThisWay::Revealed {
-                    t.replacen("you revealed ", "you reveal ", 1)
+                    t.sub_n("you revealed ", "you reveal ", 1)
                 } else {
                     t
                 };
                 // "When you put one or more Equipment onto the battlefield
                 // this way" (Gilgamesh).
                 let t = if *many {
-                    t.replacen("you put an ", "you put one or more ", 1)
-                        .replacen("you put a ", "you put one or more ", 1)
+                    t.sub_n("you put an ", "you put one or more ", 1)
+                        .sub_n("you put a ", "you put one or more ", 1)
                 } else {
                     t
                 };
@@ -27680,7 +27665,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // their choice" (Ogre Marauder, whose Oracle text writes
                 // the quoted ability in lower case).
                 (Recipient::DefendingPlayer, _) => {
-                    c.text = c.text.replacen("\"This creature ", "\"this creature ", 1);
+                    c.text = c.text.sub_n("\"This creature ", "\"this creature ", 1);
                     ("sacrifices", "discards", "defending player")
                 }
                 _ => ("sacrifices", "discards", "that player"),
@@ -27721,7 +27706,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // (Not "... if {R} was spent to cast this spell and 3 damage
             // to ...", Firespout: one subject for two conditions.)
             if is_spell(ctx.card)
-                && !cond.contains(" was spent ")
+                && !cond.has(" was spent ")
                 && matches!(
                     inner.first().and_then(|s| s.effects.first()),
                     Some(Effect::DealDamage {
@@ -27773,7 +27758,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let body = body.trim_end_matches('.');
             // "copy it if you gained life this turn. You may choose new
             // targets for the copy."
-            if let Some(i) = body.find(". You may choose new targets for the cop") {
+            if let Some(i) = body.at(". You may choose new targets for the cop") {
                 let (head, rest) = body.split_at(i);
                 return Clause::imperative(format!("{head} if {cond}{rest}"));
             }
@@ -27793,14 +27778,14 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     ("if you control a creature with ", "if a creature you control has "),
                     ("if you control an creature with ", "if a creature you control has "),
                 ] {
-                    c.text = c.text.replace(from, to);
+                    c.text = c.text.sub(from, to);
                 }
                 // "if a creature card in your graveyard has flying"
                 // (Bleeding Effect).
                 let lead = "if there is a creature with ";
                 let tail = " card in your graveyard";
-                if let Some(i) = c.text.find(lead)
-                    && let Some(j) = c.text[i..].find(tail)
+                if let Some(i) = c.text.at(lead)
+                    && let Some(j) = c.text[i..].at(tail)
                 {
                     let k = c.text[i + lead.len()..i + j].to_string();
                     let new = format!("if a creature card in your graveyard has {k}");
@@ -27962,7 +27947,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "If this creature is suspected, put a +1/+1 counter on
                 // it.": the source named in the condition, "it" after.
                 ctx.source_mentioned = true;
-                static_cond_text(c, ctx.card).replacen(
+                static_cond_text(c, ctx.card).sub_n(
                     "it's",
                     &format!("this {} is", self_noun(ctx.card)),
                     1,
@@ -27993,8 +27978,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "on her" (Beckett Mariner).
                 let it = format!("on {}", it_obj(ctx.card));
                 static_cond_text(c, ctx.card)
-                    .replacen(&format!("on this {}", self_noun(ctx.card)), &it, 1)
-                    .replacen(&format!("on {}", this_ref(ctx.card)), &it, 1)
+                    .sub_n(&format!("on this {}", self_noun(ctx.card)), &it, 1)
+                    .sub_n(&format!("on {}", this_ref(ctx.card)), &it, 1)
             } else if (matches!(c, StaticCond::SourceCounters { at_least: true, n, .. } if *n > 1)
                 || matches!(c, StaticCond::SourceCounterParity(_) | StaticCond::SourceCountersBound { .. }))
                 && ctx.source_mentioned
@@ -28065,7 +28050,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             {
                 // "put a +1/+1 counter on him. If he's attacking, untap
                 // him" (The Incredible Hulk).
-                static_cond_text(c, ctx.card).replacen("it's", its_is(ctx.card), 1)
+                static_cond_text(c, ctx.card).sub_n("it's", its_is(ctx.card), 1)
             } else {
                 static_cond_text(c, ctx.card)
             };
@@ -28074,7 +28059,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // the condition is its pronoun after.
             if ctx.card.pronoun.is_some()
                 && !is_spell(ctx.card)
-                && cond.contains(&format!("other than {}", this_ref(ctx.card)))
+                && cond.has(&format!("other than {}", this_ref(ctx.card)))
             {
                 ctx.source_mentioned = true;
             }
@@ -28225,7 +28210,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "If you controlled it, return it to the battlefield tapped."
             // (Unyielding Gatekeeper): under your control goes unsaid.
             if *f == Filter::controlled_by_you() {
-                body = body.replacen(" under your control", "", 1);
+                body = body.sub_n(" under your control", "", 1);
             }
             let mut body = if starts_with_name(&body, ctx.card) {
                 body
@@ -28776,9 +28761,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // damage this turn".
             let cond = if check.negated {
                 let neg = cond
-                    .replacen(" was ", " wasn't ", 1)
-                    .replacen(" is ", " isn't ", 1)
-                    .replacen("'s ", " isn't ", 1);
+                    .sub_n(" was ", " wasn't ", 1)
+                    .sub_n(" is ", " isn't ", 1)
+                    .sub_n("'s ", " isn't ", 1);
                 if damaged_only && check.tense == TargetTense::ThatWas {
                     format!("that {noun} wasn't dealt damage this turn")
                 } else {
@@ -28857,7 +28842,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 InsteadCond::Target { filter, .. } if that_target => {
                     let p = target_predicate(filter, ctx.card);
                     let p = if filter.and_or {
-                        p.replacen(" or ", " and/or ", 1)
+                        p.sub_n(" or ", " and/or ", 1)
                     } else {
                         p
                     };
@@ -28996,7 +28981,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         ..
                     }]) =>
                 {
-                    body.replacen(" twice X cards", " twice that many cards", 1)
+                    body.sub_n(" twice X cards", " twice that many cards", 1)
                 }
                 // "If the revealed land card was a Mountain, this artifact
                 // deals double that damage instead." (Goblin Charbelcher):
@@ -29082,7 +29067,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "search your library for up to three basic Forest cards
                 // instead of two".
                 InsteadWording::Trail
-                    if body.contains(" instead of ")
+                    if body.has(" instead of ")
                         // "put that card onto the battlefield instead.
                         // Then shuffle." (`put instead`).
                         || body.ends_with(" instead")
@@ -29093,9 +29078,9 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "If this spell was cast from a graveyard, copy that spell
                 // twice instead. You may choose new targets for the
                 // copies." (Increasing Vengeance).
-                InsteadWording::Trail if body.contains(". You may choose new targets for the cop") => {
+                InsteadWording::Trail if body.has(". You may choose new targets for the cop") => {
                     let i = body
-                        .find(". You may choose new targets for the cop")
+                        .at(". You may choose new targets for the cop")
                         .unwrap_or(body.len());
                     let (head, rest) = body.split_at(i);
                     format!("if {cond}, {head} instead{rest}")
@@ -29103,7 +29088,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 InsteadWording::Trail => format!("if {cond}, {body} instead"),
                 // "You may put that card onto the battlefield instead of
                 // putting it into your hand if a creature died this turn."
-                InsteadWording::After if body.contains(" instead of putting ") => {
+                InsteadWording::After if body.has(" instead of putting ") => {
                     format!("{body} if {cond}")
                 }
                 InsteadWording::After => format!("{body} instead if {cond}"),
@@ -29279,13 +29264,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // kicked, it deals 3 damage to another target.": in its own
             // sentence after "any target" (joined by "and", it stays "any
             // other target", Arc Trail).
-            let body = if body.contains("any other target")
+            let body = if body.has("any other target")
                 && ctx
                     .targets
                     .iter()
                     .any(|t| matches!(t, Target::Spec(TargetSpec::Any)))
             {
-                body.replacen("any other target", "another target", 1)
+                body.sub_n("any other target", "another target", 1)
             } else {
                 body
             };
@@ -29365,8 +29350,8 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let mut c = clause(&a, ctx);
             c.text = c
                 .text
-                .replacen("a 0/0 ", "an X/X ", 1)
-                .replacen("0/0 ", "X/X ", 1);
+                .sub_n("a 0/0 ", "an X/X ", 1)
+                .sub_n("0/0 ", "X/X ", 1);
             if let Num::Count(i) = n
                 && let Some(cnt) = ctx.card.counts.get(usize::from(*i))
             {
@@ -29407,7 +29392,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             // "the number of loyalty counters on him": named just before.
             let v = if still {
-                v.replacen(
+                v.sub_n(
                     &format!("on {}", this_ref(ctx.card)),
                     &format!("on {}", it_obj(ctx.card)),
                     1,
@@ -29619,7 +29604,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let text = text.trim_end_matches('.');
             let body = match (&a.subject, text.strip_prefix("deals ")) {
                 (Some((_, s)), Some(dmg)) => {
-                    format!("has {s} deal {}", dmg.replacen(" to you", " to them", 1))
+                    format!("has {s} deal {}", dmg.sub_n(" to you", " to them", 1))
                 }
                 _ => text.to_string(),
             };
@@ -29637,7 +29622,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let body = sentences(inner, ctx);
             let body = lowercase_first(body.trim_end_matches('.'));
             // The controller acts: "have you put that card into your hand".
-            let body = body.replace(
+            let body = body.sub(
                 "return that card to its owner's hand",
                 "put that card into your hand",
             );
@@ -29675,13 +29660,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // graveyard", "sacrifice a creature of their choice", "have it
             // deal 5 damage to them".
             let body = body
-                .replace("your graveyard", "their graveyard")
-                .replace("pay half your life", "pay half their life");
+                .sub("your graveyard", "their graveyard")
+                .sub("pay half your life", "pay half their life");
             // "tap an untapped creature they control" (Reservoir Kraken).
-            let body = body.replace(" you control", " they control");
+            let body = body.sub(" you control", " they control");
             let body = if body.starts_with("sacrifice ") {
                 format!("{body} of their choice")
-            } else if let Some((who, dmg)) = body.split_once(" deals ")
+            } else if let Some((who, dmg)) = body.cut(" deals ")
                 && let Some(n) = dmg.strip_suffix(" damage to you")
             {
                 format!("have {who} deal {n} damage to them")
@@ -29746,15 +29731,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let body = if you {
                 body.to_string()
             } else {
-                body.replace("your hand", "their hand")
-                    .replace("your library", "their library")
-                    .replace("your graveyard", "their graveyard")
+                body.sub("your hand", "their hand")
+                    .sub("your library", "their library")
+                    .sub("your graveyard", "their graveyard")
                     // "its controller may exile that many cards from the
                     // top of their library. They may play those cards
                     // until the end of their next turn." (Expedited
                     // Inheritance).
-                    .replace(". You may play", ". They may play")
-                    .replace("your next turn", "their next turn")
+                    .sub(". You may play", ". They may play")
+                    .sub("your next turn", "their next turn")
             };
             // "At the beginning of each player's draw step, that player
             // may draw an additional card." (Academy Loremaster).
@@ -29769,7 +29754,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && let [one] = inner.as_slice()
                 && let [Effect::DrawCards { count: Num::N(1), who: None }] = one.effects.as_slice()
             {
-                body.replacen("draw a card", "draw an additional card", 1)
+                body.sub_n("draw a card", "draw an additional card", 1)
             } else {
                 body
             };
@@ -29786,7 +29771,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let body = if let [one] = inner.as_slice()
                 && let [Effect::DealDamage { by, to, .. }] = one.effects.as_slice()
                 && matches!(by, Recipient::Source | Recipient::SourceNamed)
-                && let Some((s, rest)) = body.split_once(" deals ")
+                && let Some((s, rest)) = body.cut(" deals ")
             {
                 // "Target opponent may have Risk Factor deal 4 damage to
                 // them.": the card's name keeps its capital, and the
@@ -29837,16 +29822,16 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let body = lowercase_first(&sentences(inner, ctx));
             let body = body.strip_prefix("you ").unwrap_or(&body);
             let body = body
-                .replace("your hand", "their hand")
-                .replace("your library", "their library")
-                .replace("your graveyard", "their graveyard")
+                .sub("your hand", "their hand")
+                .sub("your library", "their library")
+                .sub("your graveyard", "their graveyard")
                 // "That player adds {G}{G}{G}. Until end of turn, they
                 // don't lose this mana as steps and phases end." (Shizuko).
-                .replace(". Until end of turn, you don't lose this mana", ". Until end of turn, they don't lose this mana")
+                .sub(". Until end of turn, you don't lose this mana", ". Until end of turn, they don't lose this mana")
                 // "then puts all cards they exiled this way onto the
                 // battlefield" (Living End): each player's own exiled
                 // cards (`GameState::each_player_steps`), their own.
-                .replace(
+                .sub(
                     "put all cards exiled this way onto the battlefield under its owner's control",
                     "put all cards they exiled this way onto the battlefield",
                 );
@@ -29883,7 +29868,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "that player copies that spell for each other creature they
             // control that the spell could target" (Mirrorwing Dragon).
             if text.starts_with("copies that spell for each ") {
-                text = text.replacen(" you control ", " they control ", 1);
+                text = text.sub_n(" you control ", " they control ", 1);
             }
             // "that player untaps a land they control" (Hokori, Dust
             // Drinker): the doing player's land.
@@ -29901,7 +29886,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "..., then draws that many cards".
             // "..., then sacrifices all creatures they control, then
             // ...": each clause after a "then".
-            if who != "they" && text.contains(", then ") {
+            if who != "they" && text.has(", then ") {
                 let mut pieces = text.split(", then ").map(str::to_string);
                 let first = pieces.next().unwrap_or_default();
                 text = std::iter::once(first)
@@ -30125,7 +30110,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // you do, ..." (Panoptic Mirror).
                     || body.starts_with("copy a card exiled with ")) =>
                 {
-                    body.replacen(". You may cast ", ". If you do, you may cast ", 1)
+                    body.sub_n(". You may cast ", ". If you do, you may cast ", 1)
                 }
                 _ => body,
             };
@@ -30198,7 +30183,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 || body.starts_with(&format!("{} deals ", lowercase_first(short_name(ctx.card))));
             // "You may have Shapeshifters you control become copies of that
             // creature until end of turn." (Absorb Identity).
-            if !subject_led && body.contains(" you control become copies of ") {
+            if !subject_led && body.has(" you control become copies of ") {
                 return Clause::imperative(format!(
                     "you may have {}",
                     body.trim_end_matches('.')
@@ -30263,15 +30248,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // creatures you control become equal to ..." (Tanazir
                 // Quandrix): a group's.
                 if let Some((who, rest)) = text
-                    .split_once("'s base power and toughness become ")
-                    .or_else(|| text.split_once("'s base power and toughness becomes "))
+                    .cut("'s base power and toughness become ")
+                    .or_else(|| text.cut("'s base power and toughness becomes "))
                     && who.starts_with("other ")
                 {
                     return Clause::imperative(format!(
                         "you may have the base power and toughness of {who} become {rest}"
                     ));
                 }
-                if let Some((who, rest)) = text.split_once(" has base power and toughness ") {
+                if let Some((who, rest)) = text.cut(" has base power and toughness ") {
                     return Clause::imperative(format!(
                         "you may have {who}'s base power and toughness become {rest}"
                     ));
@@ -30285,7 +30270,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 if let Some((at, (from, to))) = verbs
                     .iter()
-                    .filter_map(|v| text.find(&format!(" {} ", v.0)).map(|i| (i, *v)))
+                    .filter_map(|v| text.at(&format!(" {} ", v.0)).map(|i| (i, *v)))
                     .min_by_key(|(i, _)| *i)
                 {
                     text.replace_range(at + 1..at + 1 + from.len(), to);
@@ -30297,7 +30282,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                         .iter()
                         .filter_map(|v| {
                             text[tail..]
-                                .find(&format!(" and {} ", v.0))
+                                .at(&format!(" and {} ", v.0))
                                 .map(|i| (tail + i, *v))
                         })
                         .min_by_key(|(i, _)| *i)
@@ -30381,7 +30366,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // return that card to the battlefield." (Saffi Eriksdotter):
             // its owner is you.
             let body = if matches!(trigger, Trigger::DiesToYourGraveyard) {
-                body.replace(" under its owner's control", "")
+                body.sub(" under its owner's control", "")
             } else {
                 body
             };
@@ -30431,7 +30416,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else if *dies_word == crate::ast::DiesWord::FirstTime {
                 // "When you cast a spell with the chosen name for the first
                 // time this turn" (Medomai's Prophecy).
-                let t = trigger_text(trigger, ctx, true).replacen(
+                let t = trigger_text(trigger, ctx, true).sub_n(
                     "when you next cast ",
                     "when you cast ",
                     1,
@@ -30444,15 +30429,15 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else if *it && matches!(trigger, Trigger::Next(_)) {
                 // "When you cast your next instant or sorcery spell this
                 // turn" (Twinferno).
-                let t = trigger_text(trigger, ctx, true).replacen(
+                let t = trigger_text(trigger, ctx, true).sub_n(
                     "when you next cast a ",
                     "when you cast your next ",
                     1,
                 );
-                let t = t.replacen("when you next cast an ", "when you cast your next ", 1);
+                let t = t.sub_n("when you next cast an ", "when you cast your next ", 1);
                 if *this_turn { format!("{t} this turn") } else { t }
             } else if *it && crate::format::about_that_creature(trigger) {
-                crate::format::this_turn_trigger(trigger).replacen("that creature", "it", 1)
+                crate::format::this_turn_trigger(trigger).sub_n("that creature", "it", 1)
             } else if *it {
                 // "Whenever it deals combat damage to a player this turn"
                 // (Fire Giant's Fury): the object it is about, as "it".
@@ -30470,7 +30455,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // creature dies this turn", Touch of Moonglove).
                 let t = if matches!(about, Recipient::Target(_)) {
                     t.replace(&this_ref(ctx.card), "that creature")
-                        .replace(" that creature this turn dies", " that creature dies")
+                        .sub(" that creature this turn dies", " that creature dies")
                 } else if matches!(about, Recipient::Targets(..)) {
                     // "Until your next turn, whenever either of those
                     // creatures deals combat damage" (Tamiyo, Field
@@ -30492,7 +30477,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     Recipient::Target(i) | Recipient::ThatTarget(i)
                         if matches!(trigger, Trigger::LosesControl(_)) =>
                     {
-                        t.replacen(
+                        t.sub_n(
                             "that creature",
                             &format!("that {}", ctx.target_noun[*i]),
                             1,
@@ -30502,7 +30487,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     // battlefield transformed" (Golden Guardian): the
                     // source itself.
                     Recipient::Source if matches!(trigger, Trigger::Dies(TriggerObj::This)) => {
-                        t.replacen("that creature", &this_ref(ctx.card), 1)
+                        t.sub_n("that creature", &this_ref(ctx.card), 1)
                     }
                     _ => t,
                 }
@@ -30526,13 +30511,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 && let Some(what) = t
                     .strip_prefix("when you next cast ")
                     .and_then(|r| r.strip_suffix(" this turn"))
-                && body.contains("that spell")
+                && body.has("that spell")
             {
                 let noun = what
                     .strip_prefix("an ")
                     .or_else(|| what.strip_prefix("a "))
                     .unwrap_or(what);
-                let body = lowercase_first(&body).replacen(
+                let body = lowercase_first(&body).sub_n(
                     "that spell",
                     &format!("the next {noun} you cast this turn when you cast it"),
                     1,
@@ -30581,7 +30566,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 Replaces::OthersEnter { what, .. } => {
                     let rest = text
-                        .split_once(" enters with ")
+                        .cut(" enters with ")
                         .map_or(text, |(_, rest)| rest);
                     Clause::imperative(format!(
                         "the next time one or more {} enter this turn, each enters with {rest}",
@@ -30699,7 +30684,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "instant or sorcery spells", "creature or planeswalker
             // spells": a ban names either type.
             if filter.any_types.len() == 2 {
-                spells = spells.replacen(" and ", " or ", 1);
+                spells = spells.sub_n(" and ", " or ", 1);
             }
             let tail = match until {
                 BanUntil::EndOfTurn => " this turn",
@@ -30847,22 +30832,22 @@ const DIG_SHUFFLE: &str = "\u{0}";
 /// A dig ending "Then shuffle." (`rest shuffle`): the clause about the rest
 /// becomes the shuffle.
 fn dig_shuffle_fix(text: String) -> String {
-    if !text.contains(DIG_SHUFFLE) {
+    if !text.has(DIG_SHUFFLE) {
         return text;
     }
-    text.replace(
+    text.sub(
         ". Then put \u{0}\u{1}",
         ". Then shuffle the rest into your library",
     )
-    .replace(
+    .sub(
         ". Put \u{0}\u{1}",
         ". Then shuffle the rest into your library",
     )
     .replace('\u{1}', "")
-    .replace(". Then put \u{0}", ". Then shuffle")
-    .replace(". Put \u{0}", ". Then shuffle")
-    .replace(" and \u{0}", ", then shuffle")
-    .replace(", then put \u{0}", ", then shuffle")
+    .sub(". Then put \u{0}", ". Then shuffle")
+    .sub(". Put \u{0}", ". Then shuffle")
+    .sub(" and \u{0}", ", then shuffle")
+    .sub(", then put \u{0}", ", then shuffle")
     .replace('\u{0}', "shuffle")
 }
 
@@ -30971,7 +30956,7 @@ fn dig_alt_clause(e: &Effect, a: &crate::ast::DigAlt, ctx: &mut Ctx) -> Clause {
     // battlefield or into your hand and the rest on the bottom of your
     // library in a random order." (Green Sun's Twilight).
     if a.onto_or_hand
-        && let Some((_, rest)) = base.rsplit_once("Put those cards into your hand and ")
+        && let Some((_, rest)) = base.cut_last("Put those cards into your hand and ")
     {
         return Clause::imperative(format!(
             "{base}. If {cond}, instead put the chosen cards onto the battlefield or into your hand and {rest}"
@@ -30988,8 +30973,8 @@ fn dig_alt_clause(e: &Effect, a: &crate::ast::DigAlt, ctx: &mut Ctx) -> Clause {
         };
         for it in ["the revealed cards", "them", "it", "that card"] {
             let hand = format!(" and put {it} into your hand");
-            if base.contains(&hand) {
-                return Clause::imperative(base.replacen(
+            if base.has(&hand) {
+                return Clause::imperative(base.sub_n(
                     &hand,
                     &format!(". If {cond}, put {it} {field}. Otherwise, put {it} into your hand"),
                     1,
@@ -31015,7 +31000,7 @@ fn dig_alt_clause(e: &Effect, a: &crate::ast::DigAlt, ctx: &mut Ctx) -> Clause {
         let n = count_words(c, "one");
         let verb = if *reveal_top { "reveal" } else { "look at" };
         let sentence = finish(format!("{verb} the top {n} cards of your library"), false);
-        if let Some(i) = base.find(". ") {
+        if let Some(i) = base.at(". ") {
             let (head, tail) = base.split_at(i);
             return Clause::imperative(format!("{head}. {sentence}{tail}"));
         }
@@ -31029,8 +31014,7 @@ fn dig_alt_clause(e: &Effect, a: &crate::ast::DigAlt, ctx: &mut Ctx) -> Clause {
     if a.otherwise
         && filter.is_none()
         && *take == 1
-        && let Some((head, tail)) =
-            base.split_once(". Put one of them into your hand and the rest ")
+        && let Some((head, tail)) = base.cut(". Put one of them into your hand and the rest ")
     {
         return Clause::imperative(format!(
             "{head}. If {cond}, put {} of those cards into your hand. Otherwise, put one of them into your hand. Then put the rest {tail}",
@@ -31079,8 +31063,8 @@ fn dig_alt_clause(e: &Effect, a: &crate::ast::DigAlt, ctx: &mut Ctx) -> Clause {
             card_filter_a(f, ctx.card)
         } else {
             let plural = cards_phrase(f, ctx.card, true);
-            let kind = match plural.split_once(" cards") {
-                Some((x, y)) => format!("{} cards{y}", x.replace(" or ", " and/or ")),
+            let kind = match plural.cut(" cards") {
+                Some((x, y)) => format!("{} cards{y}", x.sub(" or ", " and/or ")),
                 None => plural,
             };
             if a.all {
@@ -31141,13 +31125,13 @@ fn dig_alt_clause(e: &Effect, a: &crate::ast::DigAlt, ctx: &mut Ctx) -> Clause {
     }
     // Before the sentence about the rest.
     for at in [". Then put the rest", ". Put the rest", ". Then shuffle"] {
-        if let Some(i) = base.rfind(at) {
+        if let Some(i) = base.at_last(at) {
             let (head, tail) = base.split_at(i);
             return Clause::imperative(format!("{head}. {sentence}{tail}"));
         }
     }
     for at in [" and the rest", ", then shuffle"] {
-        if let Some(i) = base.rfind(at) {
+        if let Some(i) = base.at_last(at) {
             let (head, tail) = base.split_at(i);
             let tail = tail.strip_prefix(" and the rest").map_or_else(
                 || ". Then shuffle".to_string(),
@@ -31213,7 +31197,7 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
             || "a permanent".to_string(),
             |f| {
                 format!("the {}", filter_phrase(f, card, false))
-                    .replace(" an opponent controls", " the opponent controls")
+                    .sub(" an opponent controls", " the opponent controls")
             },
         );
         return format!("{what} is dealt excess damage this way");
@@ -31276,8 +31260,8 @@ fn this_way_text(c: &crate::ast::ThisWayCond, card: &Card) -> String {
         // way": control as it was, in the past tense.
         ThisWayWording::Was => format!(
             "{} was {verb} this way",
-            what.replace(" you controlled", " you control")
-                .replace(" you control", " you controlled")
+            what.sub(" you controlled", " you control")
+                .sub(" you control", " you controlled")
         ),
         ThisWayWording::Is
         | ThisWayWording::IsLate
@@ -31778,7 +31762,7 @@ fn card_grant_text(
             .and_then(|q| q.strip_suffix(" permanent"))
         {
             Some(q) => format!("a permanent spell with {q}"),
-            None if kind.contains("with ") => with_article(&spell_noun(kind)),
+            None if kind.has("with ") => with_article(&spell_noun(kind)),
             None => with_article(&noun),
         };
         return format!(
@@ -31796,12 +31780,12 @@ fn card_grant_text(
         // "You may cast spells that have a cycling ability from your
         // graveyard." (Abandoned Sarcophagus).
         if filter.cycling_ability {
-            s = s.replacen(" with a cycling ability", " that have a cycling ability", 1);
+            s = s.sub_n(" with a cycling ability", " that have a cycling ability", 1);
         }
         // "You may cast instant and sorcery spells from your graveyard. If
         // a spell cast this way would be put into your graveyard, exile it
         // instead." (Jaya Ballard's emblem).
-        if r.exile && !s.contains(" exile it instead") {
+        if r.exile && !s.has(" exile it instead") {
             s.push_str(
                 " If a spell cast this way would be put into your graveyard, exile it instead.",
             );
@@ -31834,7 +31818,7 @@ fn card_grant_text(
     let cards = |f: &Filter, plural: bool| {
         let p = cards_phrase(f, card, plural);
         // "instant and sorcery card": every card of either type.
-        p.replacen(" or ", " and ", 1)
+        p.sub_n(" or ", " and ", 1)
     };
     let subject = match &filter.or {
         // "Artifact cards and red creature cards".
@@ -32104,11 +32088,11 @@ fn sentence_text(s: &Sentence, ctx: &mut Ctx) -> String {
     // (Knight-Errant of Eos): the X defined after "from among them".
     if s.effects.len() == 1
         && matches!(s.effects[0], Effect::Dig { .. })
-        && let Some((head, tail)) = text.split_once(
+        && let Some((head, tail)) = text.cut(
             ", where X is the number of creatures that convoked it from among them and put the revealed cards into your hand",
         )
     {
-        let tail = tail.replacen(". Then shuffle", ", then shuffle", 1);
+        let tail = tail.sub_n(". Then shuffle", ", then shuffle", 1);
         return format!(
             "{head} from among them, where X is the number of creatures that convoked this creature. Put the revealed cards into your hand{tail}"
         );
@@ -32125,19 +32109,19 @@ fn sentence_text(s: &Sentence, ctx: &mut Ctx) -> String {
                 ..
             }
         )
-        && let Some((head, tail)) = text.split_once(
+        && let Some((head, tail)) = text.cut(
             " until end of turn and gains hexproof from that color until end of turn and can't be blocked by creatures of that color this turn",
         )
-        && head.contains(" gains ")
+        && head.has(" gains ")
     {
         return format!(
             "{head} and hexproof from that color until end of turn. It can't be blocked by creatures of that color this turn{tail}"
         );
     }
-    if s.effects.len() >= 2 && text.contains(" card from your graveyard to your hand") {
+    if s.effects.len() >= 2 && text.has(" card from your graveyard to your hand") {
         return shared_returns(&text);
     }
-    if s.effects.len() >= 2 && text.contains(" and for each ") {
+    if s.effects.len() >= 2 && text.has(" and for each ") {
         return shared_for_each(&text);
     }
     // "Return this card to its owner's hand and up to one creature card
@@ -32147,7 +32131,7 @@ fn sentence_text(s: &Sentence, ctx: &mut Ctx) -> String {
     if s.effects.len() == 2
         && let Some(rest) = text
             .strip_prefix("return ")
-            .and_then(|t| t.split_once(" to its owner's hand and put up to one "))
+            .and_then(|t| t.cut(" to its owner's hand and put up to one "))
         && rest.0.starts_with("this ")
         && let Some(kind) = rest
             .1
@@ -32170,8 +32154,7 @@ fn sentence_text(s: &Sentence, ctx: &mut Ctx) -> String {
                 Effect::Shuffle { .. }
             ]
         )
-        && let Some((head, rest)) =
-            text.split_once(" and put it onto the battlefield, then attach it to ")
+        && let Some((head, rest)) = text.cut(" and put it onto the battlefield, then attach it to ")
         && head.starts_with("search your library for ")
         && let Some(to) = rest.strip_suffix(", then shuffle")
     {
@@ -32184,15 +32167,15 @@ fn sentence_text(s: &Sentence, ctx: &mut Ctx) -> String {
 /// you put on top of your library, you draw a card and you lose 3 life."
 /// (Starving Revenant).
 fn shared_for_each(text: &str) -> String {
-    let Some(i) = text.find(" and for each ") else {
+    let Some(i) = text.at(" and for each ") else {
         return text.to_string();
     };
     let rest = &text[i + " and ".len()..];
-    let Some(j) = rest.find(", ") else {
+    let Some(j) = rest.at(", ") else {
         return text.to_string();
     };
     let lead = &rest[..j];
-    if text[..i].contains(&format!("{lead}, ")) {
+    if text[..i].has(&format!("{lead}, ")) {
         return format!("{} and {}", &text[..i], &rest[j + 2..]);
     }
     text.to_string()
@@ -32206,12 +32189,12 @@ fn shared_for_each(text: &str) -> String {
 fn shared_returns(text: &str) -> String {
     const TAIL: &str = " card from your graveyard to your hand";
     let and = format!("{TAIL} and return a ");
-    if let Some(i) = text.find(&and) {
+    if let Some(i) = text.at(&and) {
         let head = &text[..i];
         let rest = &text[i + and.len()..];
-        if let Some(j) = rest.find(TAIL) {
+        if let Some(j) = rest.at(TAIL) {
             let second = &rest[..j];
-            if !second.contains(" from ") {
+            if !second.has(" from ") {
                 return format!("{head} card and a {second}{}", &rest[j..]);
             }
         }
@@ -32298,7 +32281,7 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
     ] = s.effects.as_slice()
     {
         if s.joins == [Join::And] {
-            if clauses[0].text.contains(" deals ")
+            if clauses[0].text.has(" deals ")
                 && let Some(rest) = clauses[1].text.strip_prefix("It deals ")
             {
                 clauses[1].text = rest.to_string();
@@ -32446,7 +32429,7 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                     .map(|(_, n)| std::mem::replace(n, "it".to_string()));
                 let t = named.map_or_else(
                     || t.clone(),
-                    |n| t.replacen("as long as it has", &format!("as long as {n} has"), 1),
+                    |n| t.sub_n("as long as it has", &format!("as long as {n} has"), 1),
                 );
                 out.push_str(&t);
                 out.push_str(", ");
@@ -32567,8 +32550,8 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                 // another player's clause.
                 Some(Join::And)
                     if matches!(c.subject, Some((Recipient::ThatTarget(_), _)))
-                        && (clauses[i - 1].text.contains(", where X is ")
-                            || clauses[i - 1].tail.contains(", where X is ")) =>
+                        && (clauses[i - 1].text.has(", where X is ")
+                            || clauses[i - 1].tail.has(", where X is ")) =>
                 {
                     ", and "
                 }
@@ -32716,8 +32699,8 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
             // after two keywords a list: "gains trample, wither, and
             // \"When this creature attacks, ...\"" (Tower Above).
             let prev = &clauses[i - 1].text;
-            if let Some((_, b)) = prev.split_once(" and ")
-                && !b.contains(" and ")
+            if let Some((_, b)) = prev.cut(" and ")
+                && !b.has(" and ")
                 && !prev.contains([',', '"'])
                 && out.ends_with(&format!(" and {b} and "))
             {
@@ -32772,7 +32755,7 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
             && s.joins.get(i) == Some(&Join::Then)
             && clauses[i + 1..]
                 .iter()
-                .any(|d| d.tail.is_empty() && d.text.contains(" up to X "))
+                .any(|d| d.tail.is_empty() && d.text.has(" up to X "))
         {
             deferred_where = Some(c.tail.clone());
             continue;
@@ -32808,21 +32791,21 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
     // 500.5a): the one-turn wording printed inside a clause.
     if s.lasting == Some(antikythera_core::card::Lasting::EndOfCombat) {
         out = out
-            .replace("until end of turn", "until end of combat")
-            .replace("this turn", "this combat");
+            .sub("until end of turn", "until end of combat")
+            .sub("this turn", "this combat");
     }
     // "Until your next turn, creatures your opponents control attack each
     // combat if able." (The Akroan War): the requirement outlasts a turn.
     if s.lasting == Some(antikythera_core::card::Lasting::YourNextTurn) {
         out = out
-            .replace("attack this turn if able", "attack each combat if able")
-            .replace("attacks this turn if able", "attacks each combat if able");
+            .sub("attack this turn if able", "attack each combat if able")
+            .sub("attacks this turn if able", "attacks each combat if able");
     }
     // "Until end of turn, target creature ... can attack as though it
     // didn't have defender." (The Pride of Hull Clade): the duration
     // already said.
     if s.eot_first {
-        out = out.replace(
+        out = out.sub(
             "can attack this turn as though it didn't have defender",
             "can attack as though it didn't have defender",
         );
@@ -32833,7 +32816,7 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
         && !s.eot_first
         && !out.contains(t.as_str())
         && !(s.lasting == Some(antikythera_core::card::Lasting::EndOfCombat)
-            && out.contains("this combat"))
+            && out.has("this combat"))
     {
         push_suffix(&mut out, t);
     }
@@ -32884,7 +32867,7 @@ fn w28_sentence_wordings(out: &str, ctx: &Ctx) -> Option<String> {
         const HEADS: &str = "If the number of coins that came up heads is ";
         let me = this_ref(ctx.card);
         let both = |o: &str, n: &str, side: &str| {
-            o.replace(
+            o.sub(
                 &format!("{HEADS}{n}, it "),
                 &format!("If both coins come up {side}, {me} "),
             )
@@ -32909,10 +32892,8 @@ fn w28_sentence_wordings(out: &str, ctx: &Ctx) -> Option<String> {
     // "Amass Zombies 2, then the Army you amassed deals damage equal to
     // its power to each non-Army creature." (Widespread Brutality): with
     // a group after it, the Army is named.
-    if out.starts_with("Amass ")
-        && out.contains(", then it deals damage equal to its power to each ")
-    {
-        return Some(out.replacen(
+    if out.starts_with("Amass ") && out.has(", then it deals damage equal to its power to each ") {
+        return Some(out.sub_n(
             ", then it deals damage equal to its power to each ",
             ", then the Army you amassed deals damage equal to its power to each ",
             1,
@@ -32926,14 +32907,14 @@ fn w28_sentence_wordings(out: &str, ctx: &Ctx) -> Option<String> {
         && out.matches("equal to the chosen number").count() == 2
     {
         return Some(
-            out.replacen("equal to the chosen number", "equal to that number", 1)
-                .replacen("equal to the chosen number", "equal to the number", 1),
+            out.sub_n("equal to the chosen number", "equal to that number", 1)
+                .sub_n("equal to the chosen number", "equal to the number", 1),
         );
     }
     // "Then draw a card if it has seven or more phyresis counters on it.
     // If it doesn't, scry 1." (Weatherlight Compleated): the other outcome
     // of a trailing counter condition.
-    if let Some(i) = out.find(" counters on it. Otherwise, ") {
+    if let Some(i) = out.at(" counters on it. Otherwise, ") {
         let (head, tail) = out.split_at(i);
         return Some(format!(
             "{head} counters on it. If it doesn't, {}",
@@ -32976,8 +32957,8 @@ fn its_controller_clause(inner: &[Sentence], ctx: &mut Ctx) -> (String, String) 
     // or creature card is revealed and exiles that card" (Indomitable
     // Creativity): a second verb joined by "and".
     let rest = rest
-        .replace("your ", "their ")
-        .replace(" is revealed and exile ", " is revealed and exiles ");
+        .sub("your ", "their ")
+        .sub(" is revealed and exile ", " is revealed and exiles ");
     (third, rest)
 }
 
@@ -33010,8 +32991,8 @@ fn shape_modes(
         let rest = rest
             .strip_prefix("an ")
             .or_else(|| rest.strip_prefix("a "))?;
-        let (kind, rest) = rest.split_once(" with base power and toughness ")?;
-        let (size, kw) = rest.split_once(" and gains ")?;
+        let (kind, rest) = rest.cut(" with base power and toughness ")?;
+        let (size, kw) = rest.cut(" and gains ")?;
         let kw = kw.strip_suffix('.')?;
         if kind.contains(' ') || size.contains(' ') || kw.contains([',', '.']) {
             return None;
@@ -33042,20 +33023,20 @@ fn sentence_wordings(out: &str) -> Option<String> {
     // battlefield tapped, then shuffle.\nIf this spell was kicked, untap
     // all Forests put onto the battlefield this way. They become 3/3 green
     // creatures with haste that are still lands." (Hunting Wilds).
-    if let Some((head, rest)) = out.split_once(" untap those lands and those lands become ")
-        && let Some((becomes, tail)) = rest.split_once(". They're still lands.")
-        && let Some((_, searched)) = head.rsplit_once("Search your library for ")
-        && let Some((what, _)) = searched.split_once(" cards, put them onto the battlefield")
+    if let Some((head, rest)) = out.cut(" untap those lands and those lands become ")
+        && let Some((becomes, tail)) = rest.cut(". They're still lands.")
+        && let Some((_, searched)) = head.cut_last("Search your library for ")
+        && let Some((what, _)) = searched.cut(" cards, put them onto the battlefield")
     {
         let noun = what.rsplit(' ').next().unwrap_or(what);
         return Some(format!(
             "{head} untap all {noun}s put onto the battlefield this way. They become {becomes} that are still lands.{tail}"
         ));
     }
-    if let Some((head, rest)) = out.split_once(still_land_base)
+    if let Some((head, rest)) = out.cut(still_land_base)
         && let Some((amount, tail)) = rest.split_once('.')
-        && let Some((lead, becomes)) = head.rsplit_once(". It becomes ")
-        && becomes.contains(" creature with ")
+        && let Some((lead, becomes)) = head.cut_last(". It becomes ")
+        && becomes.has(" creature with ")
     {
         return Some(format!(
             "{lead}. It becomes {becomes} and base power and toughness equal to {amount}. It's still a land.{tail}"
@@ -33065,8 +33046,8 @@ fn sentence_wordings(out: &str) -> Option<String> {
     // turn, and creatures you control can't be the targets of blue or
     // black spells this turn." (Autumn's Veil): two rules, a comma.
     let veil = " spells this turn and creatures you control can't be the targets of ";
-    if out.contains(veil) {
-        return Some(out.replacen(
+    if out.has(veil) {
+        return Some(out.sub_n(
             veil,
             " spells this turn, and creatures you control can't be the targets of ",
             1,
@@ -33076,8 +33057,8 @@ fn sentence_wordings(out: &str) -> Option<String> {
     // still a land. Put a +1/+1 counter on it for each land you had enter
     // the battlefield under your control this turn." (Emergent Sequence).
     let sequence = " creature. Put a +1/+1 counter on that land for each land that entered the battlefield under your control this turn.";
-    if let Some((head, tail)) = out.split_once(sequence)
-        && head.rsplit_once(". That land becomes ").is_some()
+    if let Some((head, tail)) = out.cut(sequence)
+        && head.cut_last(". That land becomes ").is_some()
     {
         return Some(format!(
             "{head} creature that's still a land. Put a +1/+1 counter on it for each land you had enter the battlefield under your control this turn.{tail}"
@@ -33086,12 +33067,12 @@ fn sentence_wordings(out: &str) -> Option<String> {
     // "Until end of turn, that creature gets +2/+0, gains trample if it's
     // red, and gains vigilance if it's white." (Aurelia, Exemplar of
     // Justice): a pump and two grants each under its own color check.
-    if let Some((head, rest)) = out.split_once(". It gets ")
-        && let Some((pump, rest)) = rest.split_once(" until end of turn. If that creature is ")
-        && let Some((c1, rest)) = rest.split_once(", it gains ")
-        && let Some((k1, rest)) = rest.split_once(" until end of turn. If that creature is ")
-        && let Some((c2, rest)) = rest.split_once(", it gains ")
-        && let Some((k2, tail)) = rest.split_once(" until end of turn.")
+    if let Some((head, rest)) = out.cut(". It gets ")
+        && let Some((pump, rest)) = rest.cut(" until end of turn. If that creature is ")
+        && let Some((c1, rest)) = rest.cut(", it gains ")
+        && let Some((k1, rest)) = rest.cut(" until end of turn. If that creature is ")
+        && let Some((c2, rest)) = rest.cut(", it gains ")
+        && let Some((k2, tail)) = rest.cut(" until end of turn.")
         && [c1, c2, k1, k2].iter().all(|w| !w.contains(' '))
     {
         return Some(format!(
@@ -33103,20 +33084,20 @@ fn sentence_wordings(out: &str) -> Option<String> {
     // green Elemental creature for as long as it has an awakening counter
     // on it. They're still lands." (Liege of the Tangle).
     let chosen_lands = "choose any number of target lands you control. Put ";
-    if let Some((head, rest)) = out.split_once(chosen_lands)
+    if let Some((head, rest)) = out.cut(chosen_lands)
         && let Some((counter, rest)) =
-            rest.split_once(" on each of those lands you control. Those lands you control become ")
-        && let Some((what, tail)) = rest.split_once(" for as long as it has ")
+            rest.cut(" on each of those lands you control. Those lands you control become ")
+        && let Some((what, tail)) = rest.cut(" for as long as it has ")
     {
         return Some(format!(
             "{head}choose any number of target lands you control and put {counter} on each of them. Each of those lands is {what} for as long as it has {tail} They're still lands."
         ));
     }
-    if out.contains(THEY_DONT_UNTAP.0) {
-        return Some(out.replacen(THEY_DONT_UNTAP.0, THEY_DONT_UNTAP.1, 1));
+    if out.has(THEY_DONT_UNTAP.0) {
+        return Some(out.sub_n(THEY_DONT_UNTAP.0, THEY_DONT_UNTAP.1, 1));
     }
-    if out.contains(UNATTACH_TAP) {
-        return Some(out.replacen(
+    if out.has(UNATTACH_TAP) {
+        return Some(out.sub_n(
             UNATTACH_TAP,
             " from a creature you control. If you do, tap that creature and it gains ",
             1,
@@ -33149,8 +33130,8 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     if let Some(fixed) = sentence_wordings(&out) {
         return fixed;
     }
-    if out.contains(CHOSEN_CREATURE_GAIN) {
-        return out.replacen(
+    if out.has(CHOSEN_CREATURE_GAIN) {
+        return out.sub_n(
             CHOSEN_CREATURE_GAIN,
             " creature card from it. You gain life equal to that creature card's toughness, then that player discards that card.",
             1,
@@ -33160,8 +33141,8 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // gets +X/+0 until end of turn and deals X damage to the player or
     // planeswalker it's attacking." (Myr Battlesphere): X is the number
     // tapped, the same count both times.
-    if let Some((head, rest)) = out.split_once("ou may tap any number of untapped ")
-        && let Some((noun, tail)) = rest.split_once(" you control. If you do, it gets +1/+0 until end of turn for each ")
+    if let Some((head, rest)) = out.cut("ou may tap any number of untapped ")
+        && let Some((noun, tail)) = rest.cut(" you control. If you do, it gets +1/+0 until end of turn for each ")
         && let Some(after) = tail.strip_prefix(noun)
         && let Some(after) = after.strip_prefix(" tapped this way and deals 1 damage to the player or planeswalker it's attacking for each ")
         && let Some(end) = after.strip_prefix(noun)
@@ -33177,7 +33158,7 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // rest of the cards revealed this way on the bottom of your library in
     // any order." (Aethermage's Touch): the grant to the card put before
     // the rest go to the bottom.
-    if let Some((head, gain)) = out.split_once(REST_ANY)
+    if let Some((head, gain)) = out.cut(REST_ANY)
         && head.starts_with("Reveal the top ")
         && gain.ends_with('"')
         && !gain[..gain.len() - 1].contains('"')
@@ -33207,7 +33188,7 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // "Target creature's controller reveals a card at random from their
     // hand." (Friendly Fire): the target named where its controller acts.
     if let Some(rest) = out.strip_prefix("Choose target ")
-        && let Some((what, tail)) = rest.split_once(". ")
+        && let Some((what, tail)) = rest.cut(". ")
         && !what.contains(['.', ','])
         && let Some(noun) = what.rsplit(' ').next()
         && let Some(tail) = tail.strip_prefix(&format!(
@@ -33223,10 +33204,10 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // chosen; put 2 +1/+1 counters on it`, the untargeted choice named
     // where the counters go.
     if let Some(rest) = out.strip_prefix("Choose up to one ")
-        && let Some((noun, tail)) = rest.split_once(". Put ")
+        && let Some((noun, tail)) = rest.cut(". Put ")
         && !noun.contains(' ')
-        && let Some((put, after)) = tail.split_once(" on it.")
-        && put.contains(" counter")
+        && let Some((put, after)) = tail.cut(" on it.")
+        && put.has(" counter")
     {
         return format!("Put {put} on up to one {noun}.{after}");
     }
@@ -33234,16 +33215,16 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // was cast from a graveyard, copy that spell twice instead. You may
     // choose new targets for the copies.": one new-targets sentence for
     // both copies (each copy still offers new targets).
-    if let Some(i) = out.find(NEW_TARGETS_COPY)
+    if let Some(i) = out.at(NEW_TARGETS_COPY)
         && out[i + NEW_TARGETS_COPY.len()..].starts_with(" If ")
-        && out[i..].contains(" instead. You may choose new targets for the copies.")
+        && out[i..].has(" instead. You may choose new targets for the copies.")
     {
         return format!("{}.{}", &out[..i], &out[i + NEW_TARGETS_COPY.len()..]);
     }
     // "Copy target instant or sorcery spell, then return it to its
     // owner's hand. You may choose new targets for the copy." (Narset's
     // Reversal): the copy's new targets after the joined sentence.
-    if let Some(i) = out.find(NEW_TARGETS_THEN)
+    if let Some(i) = out.at(NEW_TARGETS_THEN)
         && let Some(j) = out[i + NEW_TARGETS_THEN.len()..].find('.')
     {
         let k = i + NEW_TARGETS_THEN.len() + j;
@@ -33257,7 +33238,7 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // "Shuffle your library, then exile the top four cards." (Hazoret's
     // Undying Fury): the library just named.
     if let Some(rest) = out.strip_prefix(SHUFFLE_EXILE)
-        && let Some((n, tail)) = rest.split_once(" cards of your library.")
+        && let Some((n, tail)) = rest.cut(" cards of your library.")
         && !n.contains(' ')
     {
         return format!("{SHUFFLE_EXILE}{n} cards.{tail}");
@@ -33265,14 +33246,14 @@ fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     if let Some(t) = w28_sentence_wordings(&out, ctx) {
         return t;
     }
-    if out.contains(SADDLED_OR_CREWED) {
-        return out.replacen(
+    if out.has(SADDLED_OR_CREWED) {
+        return out.sub_n(
             SADDLED_OR_CREWED,
             "Until end of turn, that permanent becomes saddled if it's a Mount and becomes an artifact creature if it's a Vehicle.",
             1,
         );
     }
-    if let Some(i) = out.find(SEARCHED)
+    if let Some(i) = out.at(SEARCHED)
         && let Some(j) = out[i + SEARCHED.len()..].find('.')
     {
         let made = &out[i + SEARCHED.len()..i + SEARCHED.len() + j];
@@ -33296,14 +33277,14 @@ fn target_in_life_amount(out: &str) -> Option<String> {
         Some(r) => (false, r),
         None => (true, out.strip_prefix("choose target ")?),
     };
-    let (what, rest) = rest.split_once(". ")?;
+    let (what, rest) = rest.cut(". ")?;
     let (gain, rest) = [
         "You gain life equal to that ",
         "You may gain life equal to that ",
     ]
     .into_iter()
     .find_map(|g| rest.strip_prefix(g).map(|r| (g, r)))?;
-    let (noun, stat) = rest.strip_suffix('.')?.split_once("'s ")?;
+    let (noun, stat) = rest.strip_suffix('.')?.cut("'s ")?;
     if !matches!(stat, "power" | "toughness") || what.contains(['.', ',']) {
         return None;
     }
@@ -33327,12 +33308,12 @@ fn target_in_life_amount(out: &str) -> Option<String> {
 /// that <noun>'s controller equal to ...", one word for each.
 fn target_in_damage_recipient(out: &str) -> Option<String> {
     let rest = out.strip_prefix("Choose target ")?;
-    let (what, rest) = rest.split_once(". ")?;
-    if what.contains([' ', '.', ',']) || rest.contains(". ") || rest.contains('\n') {
+    let (what, rest) = rest.cut(". ")?;
+    if what.contains([' ', '.', ',']) || rest.has(". ") || rest.contains('\n') {
         return None;
     }
     let mid = format!(" deals damage to that {what}'s controller equal to ");
-    let (src, amount) = rest.split_once(&mid)?;
+    let (src, amount) = rest.cut(&mid)?;
     if !src.chars().next()?.is_uppercase() {
         return None;
     }
@@ -33352,7 +33333,7 @@ fn target_in_damage_recipient(out: &str) -> Option<String> {
 /// <what>.
 fn target_controller_sacrifices(out: &str) -> Option<String> {
     let rest = out.strip_prefix("Choose target ")?;
-    let (what, rest) = rest.split_once(". ")?;
+    let (what, rest) = rest.cut(". ")?;
     if what.contains(['.', ',']) {
         return None;
     }
@@ -33418,8 +33399,8 @@ fn pump_before_fight_text(s: &Sentence, t: Option<&Sentence>, ctx: &mut Ctx) -> 
     );
     let text = sentences_inner(&[s2, t2], ctx).replace('\n', " ");
     let rest = text.strip_prefix("If ")?;
-    let (cond, rest) = rest.split_once(", target creature you control gets ")?;
-    let (pump, foe) = rest.split_once(". It fights ")?;
+    let (cond, rest) = rest.cut(", target creature you control gets ")?;
+    let (pump, foe) = rest.cut(". It fights ")?;
     Some(format!(
         "Target creature you control fights {foe}\n{label} — The creature you control gets {pump} before it fights if {cond}."
     ))
@@ -33485,7 +33466,7 @@ fn mind_meld_text(s: &Sentence, t: Option<&Sentence>, ctx: &mut Ctx) -> Option<S
 /// from it" (Venarian Glimmer) keeps an X before. A filter of only a mana
 /// value is "a card" (Appetite for Brains).
 fn chosen_mv_after(what: String) -> (String, String) {
-    match what.split_once(" with mana value ") {
+    match what.cut(" with mana value ") {
         Some((w, mv)) if mv.starts_with("X ") => match mv.strip_suffix(" card") {
             Some(mv) => (
                 format!("{} card with mana value {mv}", w.trim_end()),
@@ -33673,7 +33654,7 @@ fn sentences_inner(ss: &[Sentence], ctx: &mut Ctx) -> String {
             let one = one.trim_end_matches('.');
             // "Incubate X twice, where X is the number of lands you
             // control." (Glistening Dawn).
-            match one.split_once(", where X is ") {
+            match one.cut(", where X is ") {
                 Some((head, x)) => {
                     let _ = write!(out, "{head} twice, where X is {x}.");
                 }
@@ -33867,7 +33848,7 @@ fn mana_trigger_body(trigger: &Trigger, mut text: String, card: &Card) -> String
     // "add one mana of any type that land produced": the tapped permanent
     // named by its kind.
     if let TriggerObj::Filter(f) = o
-        && text.contains("that permanent produced")
+        && text.has("that permanent produced")
     {
         let mut g = f.clone();
         g.who = None;
@@ -33886,17 +33867,17 @@ fn mana_trigger_body(trigger: &Trigger, mut text: String, card: &Card) -> String
             Some((first, rest)) if first.starts_with("non") => rest,
             _ => noun,
         };
-        text = text.replace("that permanent produced", &format!("that {noun} produced"));
+        text = text.sub("that permanent produced", &format!("that {noun} produced"));
     }
     // "Whenever a basic land is tapped for mana of the chosen color, its
     // controller adds an additional one mana of that color."
     if form.made == Some(antikythera_core::mana::Mana::Chosen) {
-        text = text.replace("of the chosen color", "of that color");
+        text = text.sub("of the chosen color", "of that color");
     }
     let Some(rest) = text.strip_prefix("add ") else {
         return text;
     };
-    let produced = rest.contains(" produced");
+    let produced = rest.has(" produced");
     let extra = if form.additional {
         "an additional "
     } else {
@@ -33934,7 +33915,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         return "at the beginning of the next combat".to_string();
     }
     if let Trigger::When(inner) = t {
-        return trigger_text(inner, ctx, next).replacen("whenever", "when", 1);
+        return trigger_text(inner, ctx, next).sub_n("whenever", "when", 1);
     }
     let this = |ctx: &mut Ctx| {
         ctx.source_mentioned = true;
@@ -33964,9 +33945,9 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             "at the beginning of the next combat phase".to_string()
         }
         Trigger::Next(inner) => trigger_text(inner, ctx, next)
-            .replacen("whenever you cast", "when you next cast", 1)
-            .replacen("whenever you attack", "when you next attack", 1)
-            .replacen("whenever you activate", "when you next activate", 1),
+            .sub_n("whenever you cast", "when you next cast", 1)
+            .sub_n("whenever you attack", "when you next attack", 1)
+            .sub_n("whenever you activate", "when you next activate", 1),
         // CR 603.2c.
         Trigger::Batch(inner) => match &**inner {
             // "Whenever this creature deals damage to one or more
@@ -34191,7 +34172,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             // "When this creature enters and whenever an opponent draws a
             // card ..., this creature deals 1 damage ..." (Orcish
             // Bowmasters): after another player's action likewise.
-            if b.contains(" another ") || b.starts_with("whenever an opponent ") {
+            if b.has(" another ") || b.starts_with("whenever an opponent ") {
                 ctx.source_mentioned = false;
             }
             format!("{a} and {b}")
@@ -34301,8 +34282,8 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             } else {
                 named.clone()
             };
-            let a = a.split_once(&named).map_or(a.as_str(), |(_, v)| v);
-            let b = b.split_once(&subject).map_or(b.as_str(), |(_, v)| v);
+            let a = a.cut(&named).map_or(a.as_str(), |(_, v)| v);
+            let b = b.cut(&subject).map_or(b.as_str(), |(_, v)| v);
             format!(
                 "{} {subject}{a} or {b}",
                 if *whenever { "whenever" } else { "when" }
@@ -34406,7 +34387,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 // "artifact and/or creature cards" (Dredger's Insight).
                 format!(
                     "{} cards",
-                    card_filter_phrase(f, ctx.card).replace(" or ", " and/or ")
+                    card_filter_phrase(f, ctx.card).sub(" or ", " and/or ")
                 )
             } else {
                 format!("{} cards", card_filter_phrase(f, ctx.card))
@@ -35308,7 +35289,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 // Aethermage); "Whenever this creature or another creature
                 // is returned to your hand from the battlefield" (Stormfront
                 // Riders).
-                let s = s.replacen(" you own", "", 1);
+                let s = s.sub_n(" you own", "", 1);
                 let from = if matches!(o, TriggerObj::ThisOr(_)) {
                     " from the battlefield"
                 } else {
@@ -35370,7 +35351,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
                 // 509.3c).
                 let p = filter_phrase(other, ctx.card, true);
                 let p = if other.colors.as_ref().is_some_and(|c| c.len() == 2) {
-                    p.replacen(" or ", " and/or ", 1)
+                    p.sub_n(" or ", " and/or ", 1)
                 } else {
                     p
                 };
@@ -35378,7 +35359,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             } else {
                 // "by a creature that has been dealt damage this turn"
                 // (Giant Shark).
-                filter_a(other, ctx.card).replace(
+                filter_a(other, ctx.card).sub(
                     " that was dealt damage this turn",
                     " that has been dealt damage this turn",
                 )
@@ -36027,7 +36008,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             // "a Lesson, Saga, or Shrine spell" (Guru Pathik).
             if base.or.as_ref().is_some_and(|a| a.or.is_some()) {
                 let s = a_spell(&base, ctx.card);
-                if s.contains(", or ") {
+                if s.has(", or ") {
                     return format!("whenever {who} {s}{that}");
                 }
             }
@@ -36036,7 +36017,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             // "Instant and sorcery spells" (a cost changer's subject) is
             // one spell here: "an instant or sorcery spell that targets a
             // creature" (repartee).
-            let what = what.replace("nstant and sorcery", "nstant or sorcery");
+            let what = what.sub("nstant and sorcery", "nstant or sorcery");
             let what = what.as_str();
             // "an artifact spell", but "a Giant spell".
             let what = if lower_spell_subject(&base) {
@@ -36056,13 +36037,13 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             }
             // "a creature spell of the chosen type" (Vanquisher's Banner).
             let noun = with_article(&spell_noun(&what))
-                .replace(" of the chosen type spell", " spell of the chosen type");
+                .sub(" of the chosen type spell", " spell of the chosen type");
             // "another spell that has flash" (Slitherwisp), "a spell that
             // has convoke": a keyword the spell has as it's cast.
             let noun = if base.keywords.len() == 1
                 && matches!(base.keywords[0], Keyword::Flash | Keyword::Convoke)
             {
-                noun.replace(" spell with ", " spell that has ")
+                noun.sub(" spell with ", " spell that has ")
             } else {
                 noun
             };
@@ -36135,7 +36116,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
             let subject = if *or_spell {
                 format!(
                     "{subject} or {}",
-                    subject.replacen("creature", "creature spell", 1)
+                    subject.sub_n("creature", "creature spell", 1)
                 )
             } else {
                 subject
@@ -36230,14 +36211,14 @@ fn trigger_filter_a(f: &Filter, card: &Card) -> String {
     }
     let s = controller_first(f, filter_a(f, card));
     if f.and_or {
-        return s.replacen(" or ", " and/or ", 1);
+        return s.sub_n(" or ", " and/or ", 1);
     }
     // "Whenever an instant or sorcery spell you control deals damage"
     // (Blaze Commando): an instant or sorcery as a source is a spell.
     if instant_sorcery_only(f) {
         for t in ["instant or sorcery", "instant", "sorcery"] {
-            if s.contains(&format!("{t} you control")) {
-                return s.replacen(t, &format!("{t} spell"), 1);
+            if s.has(&format!("{t} you control")) {
+                return s.sub_n(t, &format!("{t} spell"), 1);
             }
         }
     }
@@ -36325,7 +36306,7 @@ fn controller_first(f: &Filter, s: String) -> String {
         return s;
     }
     // "target creature you control without flying" too.
-    let quality = match (s.find(" with "), s.find(" without ")) {
+    let quality = match (s.at(" with "), s.at(" without ")) {
         (Some(a), Some(b)) => Some(a.min(b)),
         (a, b) => a.or(b),
     };
@@ -36482,13 +36463,13 @@ fn affects_to(a: &Affects, ctx: &mut Ctx) -> String {
 /// shadow", "a source of your choice of the chosen color" (CR 609.7a).
 fn chosen_source(f: &Filter, card: &Card) -> String {
     let p = filter_phrase(f, card, false);
-    let p = if let Some(i) = p.find("permanent") {
+    let p = if let Some(i) = p.at("permanent") {
         format!(
             "{}source of your choice{}",
             &p[..i],
             &p[i + "permanent".len()..]
         )
-    } else if let Some(i) = p.find("creature") {
+    } else if let Some(i) = p.at("creature") {
         let j = i + "creature".len();
         format!("{} of your choice{}", &p[..j], &p[j..])
     } else if p == "artifact" {
@@ -36526,17 +36507,14 @@ fn damage_source(a: &Affects, ctx: &mut Ctx) -> String {
             // either color.
             const COLORS: [&str; 5] = ["white", "blue", "black", "red", "green"];
             let p = filter_phrase(f, ctx.card, false);
-            if let Some((a, b)) = p
-                .strip_suffix(" permanent")
-                .unwrap_or(&p)
-                .split_once(" or ")
+            if let Some((a, b)) = p.strip_suffix(" permanent").unwrap_or(&p).cut(" or ")
                 && COLORS.contains(&a)
                 && COLORS.contains(&b)
             {
                 return format!("{a} sources and {b} sources");
             }
             // "artifact sources", "sources of the chosen color".
-            match p.find("permanent") {
+            match p.at("permanent") {
                 Some(i) => {
                     let pre = &p[..i];
                     let post = &p[i + "permanent".len()..];
@@ -36727,7 +36705,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     let cond = static_cond_text(c, ctx.card);
                     let this = this_ref(ctx.card);
                     let text = if cond.starts_with(&this) {
-                        text.replacen(&format!(" {this} would deal"), " it would deal", 1)
+                        text.sub_n(&format!(" {this} would deal"), " it would deal", 1)
                     } else {
                         text
                     };
@@ -36794,7 +36772,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                         && f.or.is_none()
                         && !f.enchanted =>
                 {
-                    filter_a(f, ctx.card).replacen("a permanent", "a source", 1)
+                    filter_a(f, ctx.card).sub_n("a permanent", "a source", 1)
                 }
                 Some(Affects::Objects(f)) => filter_a(f, ctx.card),
                 Some(f) => damage_source(f, ctx),
@@ -37037,7 +37015,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 format!("Double all damage {p} would deal.")
             }
             Affects::Objects(g) => {
-                let p = filter_phrase(g, ctx.card, true).replacen("permanents", "sources", 1);
+                let p = filter_phrase(g, ctx.card, true).sub_n("permanents", "sources", 1);
                 format!("Double all damage that {p} would deal.")
             }
             other => format!("Double all damage {} would deal.", affects_to(other, ctx)),
@@ -37077,7 +37055,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 Some(false) => "noncombat damage",
                 None => "damage",
             };
-            let by = filter_a(f, ctx.card).replacen("permanent", "source", 1);
+            let by = filter_a(f, ctx.card).sub_n("permanent", "source", 1);
             let what = ctx.card.counts.get(usize::from(*i)).map_or_else(
                 || "X".to_string(),
                 |c| count_phrase(&c.expr, ctx.card, false),
@@ -37199,23 +37177,23 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     // "If a source you control with an odd mana value"
                     // (Obosh, the Preypiercer): one source.
                     let p = filter_a(f, ctx.card)
-                        .replacen(" with odd mana values", " with an odd mana value", 1)
-                        .replacen(" with even mana values", " with an even mana value", 1);
-                    let by = if p.contains("permanent") {
-                        p.replacen("permanent", "source", 1)
+                        .sub_n(" with odd mana values", " with an odd mana value", 1)
+                        .sub_n(" with even mana values", " with an even mana value", 1);
+                    let by = if p.has("permanent") {
+                        p.sub_n("permanent", "source", 1)
                     } else if f.subtypes.len() > 1 || f.or.is_some() {
                         // "If a Lizard, Mouse, Otter, or Raccoon you
                         // control would deal damage" (Valley Flamecaller).
                         p
                     } else {
-                        p.replacen(" you control", " source you control", 1)
+                        p.sub_n(" you control", " source you control", 1)
                     };
                     // "If a red or artifact source you control would deal
                     // damage" (Mechanized Warfare): one noun for both.
                     let by = match by
                         .strip_prefix("a ")
                         .and_then(|r| r.strip_suffix(" you control"))
-                        .and_then(|r| r.split_once(" source or "))
+                        .and_then(|r| r.cut(" source or "))
                     {
                         Some((a, b)) if !a.contains(' ') && !b.contains(' ') => {
                             format!("a {a} or {b} source you control")
@@ -37237,7 +37215,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     }
                     let by = if by == "a source you control"
                         && to_text == "a permanent or player"
-                        && when.contains("this turn")
+                        && when.has("this turn")
                         && kind == "damage"
                     {
                         "any source you control".to_string()
@@ -37291,7 +37269,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     // "If an instant or sorcery source you control ..."
                     // (Pyromancer's Swath).
                     if *wording == DamageWording::FromSource {
-                        by = by.replacen(" spell", " source", 1);
+                        by = by.sub_n(" spell", " source", 1);
                     }
                     if matches!(to, Affects::Any) && matches!(outcome, Outcome::Double) {
                         format!("If {by} would deal {kind}{when}, it deals double that damage instead.")
@@ -37373,7 +37351,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 {
                     let c = &ctx.card.counts[usize::from(*i)];
                     let what = count_phrase(&c.expr, ctx.card, false);
-                    text.replace(
+                    text.sub(
                         " it deals that much damage plus X instead.",
                         &format!(
                             " it deals that much damage plus an amount of damage equal to {what} instead."
@@ -37389,7 +37367,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                         "its power" => format!("{}'s power", this_ref(ctx.card)),
                         _ => what,
                     };
-                    text.replace(
+                    text.sub(
                         " it deals that much damage plus X instead.",
                         &format!(" instead it deals that much damage plus X, where X is {what}."),
                     )
@@ -37411,10 +37389,10 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             Outcome::Prevent,
         ) if !this_turn && f.types.is_empty() && f.any_types.is_empty() && r.then.len() == 1 => {
             let p = filter_a(f, ctx.card);
-            let by = if p.contains("permanent") {
-                p.replacen("permanent", "source", 1)
+            let by = if p.has("permanent") {
+                p.sub_n("permanent", "source", 1)
             } else {
-                p.replacen(" you control", " source you control", 1)
+                p.sub_n(" you control", " source you control", 1)
             };
             let to = affects_to(to, ctx);
             let rest = sentences(&r.then, ctx);
@@ -37476,10 +37454,10 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     if f.types.is_empty() && f.any_types.is_empty() && f.subtypes.is_empty() =>
                 {
                     let p = filter_a(f, ctx.card);
-                    let by = if p.contains("permanent") {
-                        p.replacen("permanent", "source", 1)
+                    let by = if p.has("permanent") {
+                        p.sub_n("permanent", "source", 1)
                     } else {
-                        p.replacen(" you control", " source you control", 1)
+                        p.sub_n(" you control", " source you control", 1)
                     };
                     format!("If {by} would deal {kind} to {to}")
                 }
@@ -37492,7 +37470,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             let rest = sentences(&r.then, ctx);
             let rest = lowercase_first(rest.trim_end_matches('.'));
             if *outcome == Outcome::DamageInstead {
-                let rest = rest.replace(".\n", ". ");
+                let rest = rest.sub(".\n", ". ");
                 // "If damage would be dealt to this creature, put that many
                 // +1/+1 counters on it instead." (Phytohydra); "..., put
                 // that many -1/-1 counters on that creature instead."
@@ -37513,8 +37491,8 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 // "If Szadek would deal combat damage to a player, instead
                 // put that many +1/+1 counters on Szadek and that player
                 // mills that many cards.": two effects joined.
-                if let Some((first, second)) = rest.split_once(". ")
-                    && !second.contains(". ")
+                if let Some((first, second)) = rest.cut(". ")
+                    && !second.has(". ")
                 {
                     let first = match first.strip_suffix(" on it") {
                         Some(lead) => format!("{lead} on {}", this_ref(ctx.card)),
@@ -37531,8 +37509,8 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             // Guide): two sentences in the block are a list, the source
             // named in it.
             if r.then.len() == 2
-                && let Some((a, b)) = rest.split_once(". ")
-                && !b.contains(". ")
+                && let Some((a, b)) = rest.cut(". ")
+                && !b.has(". ")
                 && !b.starts_with("When ")
             {
                 let a = match a.strip_suffix(" from it") {
@@ -37633,17 +37611,17 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             let subj = format!("{subj} would gain life{}", replacement_while(r, ctx));
             match outcome {
                 Outcome::Prevent => format!("If {subj}, {obj} gains no life instead.")
-                    .replace("you gains", "you gain"),
+                    .sub("you gains", "you gain"),
                 Outcome::Double => format!("If {subj}, {obj} gains twice that much life instead.")
-                    .replace("you gains", "you gain"),
+                    .sub("you gains", "you gain"),
                 Outcome::PlusOne => {
                     format!("If {subj}, {obj} gains that much life plus 1 instead.")
-                        .replace("you gains", "you gain")
+                        .sub("you gains", "you gain")
                 }
                 // "If an opponent would gain life, that player loses that
                 // much life instead." (Tainted Remedy).
                 Outcome::LoseInstead => format!("If {subj}, {obj} loses that much life instead.")
-                    .replace("you loses", "you lose"),
+                    .sub("you loses", "you lose"),
                 _ => format!("If {subj}, something else happens instead."),
             }
         }
@@ -37737,7 +37715,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 Outcome::DrawEffects { late } => {
                     let then = sentences(&r.then, ctx);
                     if *late {
-                        let (first, rest) = then.split_once(". ").unwrap_or((&then, ""));
+                        let (first, rest) = then.cut(". ").unwrap_or((&then, ""));
                         let first = first.strip_suffix('.').unwrap_or(first);
                         let rest = if rest.is_empty() {
                             String::new()
@@ -37752,7 +37730,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     // "instead you draw two cards and you lose 1 life"
                     // (Blood Scrivener): both clauses with their subject.
                     let then = lowercase_first(&then);
-                    let then = if then.starts_with("draw ") && then.contains(" and you ") {
+                    let then = if then.starts_with("draw ") && then.has(" and you ") {
                         format!("you {then}")
                     } else {
                         then
@@ -38423,7 +38401,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             // returned creature".
             let amount = match amount
                 .strip_prefix("the ")
-                .and_then(|a| a.split_once("'s "))
+                .and_then(|a| a.cut("'s "))
             {
                 Some((whose, stat)) => format!("the {stat} of the {whose}"),
                 None => amount,
@@ -38483,7 +38461,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 };
                 // "for each instant and sorcery card exiled with it"
                 // (Murktide Regent): the entering object is "it".
-                let each = count_phrase(expr, ctx.card, true).replacen(
+                let each = count_phrase(expr, ctx.card, true).sub_n(
                     &format!(" exiled with {}", this_ref(ctx.card)),
                     " exiled with it",
                     1,
@@ -38746,7 +38724,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 .iter()
                 .map(|sentence| {
                     let one = sentences(std::slice::from_ref(sentence), ctx);
-                    lowercase_first(one.trim_end_matches('.')).replace("that creature", noun)
+                    lowercase_first(one.trim_end_matches('.')).sub("that creature", noun)
                 })
                 .collect();
             let cond = replacement_while(r, ctx);
@@ -38797,7 +38775,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             crate::ast::ThenWording::When | crate::ast::ThenWording::IfPrevented
         ) {
             // `controller of that source`: the prevented damage's source.
-            let then = then.replace("that creature's controller", "that source's controller");
+            let then = then.sub("that creature's controller", "that source's controller");
             // A reflexive ability with targets of its own (Phyrexian
             // Vindicator): its trigger condition is this sentence's.
             let then = match then.strip_prefix("When you do, ") {
@@ -38809,7 +38787,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             let from = match r.then.as_slice() {
                 [s] => match s.effects.as_slice() {
                     [Effect::IfPreventedFrom(f, _)] => {
-                        Some(filter_a(f, ctx.card).replacen("permanent", "source", 1))
+                        Some(filter_a(f, ctx.card).sub_n("permanent", "source", 1))
                     }
                     _ => None,
                 },
@@ -38857,22 +38835,22 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
 fn prevented_this_way(s: &str, for_each_first: bool) -> String {
     const WAY: &str = "the damage prevented this way";
     let s = s
-        .replace("gain that much life", &format!("gain life equal to {WAY}"))
-        .replace(
+        .sub("gain that much life", &format!("gain life equal to {WAY}"))
+        .sub(
             "gains that much life",
             &format!("gains life equal to {WAY}"),
         )
-        .replace(
+        .sub(
             "draw that many cards",
             &format!("draw cards equal to {WAY}"),
         )
-        .replace(
+        .sub(
             "draws that many cards",
             &format!("draws cards equal to {WAY}"),
         );
     // "Exile a card from your graveyard for each 1 damage prevented this
     // way." (Immortal Coil): a card at a time, so as many as there are.
-    let s = s.replacen(
+    let s = s.sub_n(
         "Repeat the following process that many times. Exile a card from your graveyard.",
         "Exile a card from your graveyard for each 1 damage prevented this way.",
         1,
@@ -38887,9 +38865,9 @@ fn prevented_this_way(s: &str, for_each_first: bool) -> String {
             // "Create a 3/1 red Elemental Shaman creature token with haste
             // for each 1 damage prevented this way." (Hostility).
             if let Some(rest) = body.strip_prefix("Create that many ")
-                && rest.contains(" tokens")
+                && rest.has(" tokens")
             {
-                let one = rest.replacen(" tokens", " token", 1);
+                let one = rest.sub_n(" tokens", " token", 1);
                 let a = if one.starts_with(['8', 'a', 'e', 'i', 'o', 'u']) {
                     "an"
                 } else {
@@ -38898,7 +38876,7 @@ fn prevented_this_way(s: &str, for_each_first: bool) -> String {
                 return format!("Create {a} {one} for each 1 damage prevented this way{end}");
             }
             if let Some(rest) = body.strip_prefix("Put that many ")
-                && let Some((kind, on)) = rest.split_once(" counters on ")
+                && let Some((kind, on)) = rest.cut(" counters on ")
             {
                 if for_each_first {
                     format!(
@@ -39111,13 +39089,13 @@ fn mod_text(m: &Mod, plural_form: bool) -> String {
                     // "can attack as though they didn't have defender";
                     // "Creatures enchanted player controls attack each
                     // combat if able".
-                    r.replace("though it didn't", "though they didn't")
-                        .replace("attacks each combat", "attack each combat")
+                    r.sub("though it didn't", "though they didn't")
+                        .sub("attacks each combat", "attack each combat")
                         // "Islands don't untap during their controllers'
                         // untap steps." (Choke).
                         // "Red creatures don't untap during their
                         // controllers' untap steps." (Wrath of Marit Lage).
-                        .replace(
+                        .sub(
                             "doesn't untap during its controller's untap step",
                             "don't untap during their controllers' untap steps",
                         )
@@ -39335,19 +39313,19 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         let noun = filter_phrase(&f, card, false);
         let body = static_text(&f, rest, card, lookup);
         let pred = body
-            .split_once(" is ")
-            .or_else(|| body.split_once(" are "))
+            .cut(" is ")
+            .or_else(|| body.cut(" are "))
             .map_or(body.as_str(), |(_, p)| p)
             .trim_end_matches('.')
-            .replace(
+            .sub(
                 " in addition to its other creature types",
                 " in addition to its other types",
             )
-            .replace(
+            .sub(
                 " in addition to their other creature types",
                 " in addition to its other types",
             )
-            .replace(
+            .sub(
                 " in addition to their other types",
                 " in addition to its other types",
             );
@@ -39379,7 +39357,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         // "permanent spells you control and nonland permanent cards you
         // own" (Encroaching Mycosynth): a land is never a spell.
         let spell_noun = noun.strip_prefix("nonland ").unwrap_or(&noun);
-        let head = static_text(filter, rest, card, lookup).replacen(
+        let head = static_text(filter, rest, card, lookup).sub_n(
             " in addition to their other creature types.",
             " in addition to their other types.",
             1,
@@ -39413,13 +39391,13 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         };
         // "This creature and enchanted creature each get +X/+X"
         // (Nighthowler): two single objects.
-        let body = match body.split_once(" gets ") {
+        let body = match body.cut(" gets ") {
             // "... each get +1/+1 for each creature you control and +1/+1
             // for each Aura you control" (Eidolon of Countless Battles).
             Some((subj, rest)) if filter.and_this && f.enchanted => format!(
                 "{} each get {}",
                 lowercase_first(subj),
-                rest.replace(" and gets +", " and +")
+                rest.sub(" and gets +", " and +")
             ),
             _ => lowercase_first(&body),
         };
@@ -39437,8 +39415,8 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         // have hexproof." (Shalai, Voice of Plenty): a list of three.
         if filter.and_you
             && f.or.is_some()
-            && let Some((subj, rest)) = body.split_once(" have ")
-            && let Some((a, b)) = subj.split_once(" and ")
+            && let Some((subj, rest)) = body.cut(" have ")
+            && let Some((a, b)) = subj.cut(" and ")
         {
             return format!("{head}, {a}, and {b} have {rest}");
         }
@@ -39459,7 +39437,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         };
         // "all green and/or blue creatures you control".
         let what = if filter.and_or {
-            what.replacen(" or ", " and/or ", 1)
+            what.sub_n(" or ", " and/or ", 1)
         } else {
             what
         };
@@ -39570,12 +39548,12 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         // "Unlicensed Hearse's power and toughness are each equal to the
         // number of cards exiled with it": after the name, a pronoun.
         if card.kind != Kind::Token && !*noun {
-            n = n.replace(&format!("exiled with {}", this_ref(card)), "exiled with it");
+            n = n.sub(&format!("exiled with {}", this_ref(card)), "exiled with it");
         }
         // "This creature's power and toughness are each equal to the number
         // of lore counters on it." (Myth Realized): named once already.
         if *noun {
-            n = n.replace(&format!("counters on {}", this_ref(card)), "counters on it");
+            n = n.sub(&format!("counters on {}", this_ref(card)), "counters on it");
         }
         // "Sutured Ghoul's power is equal to the total power of the exiled
         // cards and its toughness is equal to their total toughness.": a
@@ -39671,7 +39649,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         (
             format!(
                 "Each {}",
-                filter_phrase(filter, card, false).replacen(" or ", " and ", 1)
+                filter_phrase(filter, card, false).sub_n(" or ", " and ", 1)
             ),
             false,
         )
@@ -40061,9 +40039,9 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             // Null Rod wording).
             let clause = activation.unwrap_or_default();
             let what = subject.strip_prefix("All ").unwrap_or(&subject);
-            let what = match what.rfind(", or ") {
+            let what = match what.at_last(", or ") {
                 Some(i) => format!("{}, and {}", &what[..i], &what[i + 5..]),
-                None => what.replacen(" or ", " and ", 1),
+                None => what.sub_n(" or ", " and ", 1),
             };
             let rest = &clause[4..];
             let rest = rest.strip_prefix("activated abilities ").unwrap_or(rest);
@@ -40328,7 +40306,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                         && let crate::ast::CountExpr::Permanents(f) = &c.expr
                         && f.attached_to == Some(AttachedRef::Source)
                     {
-                        p = p.replacen(
+                        p = p.sub_n(
                             &format!(" attached to {}", it_obj(card)),
                             &format!(" attached to {}", this_ref(card)),
                             1,
@@ -40430,7 +40408,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                 _ => false,
             })
         {
-            parts[i] = parts[i].replacen(" all abilities", " all other abilities", 1);
+            parts[i] = parts[i].sub_n(" all abilities", " all other abilities", 1);
         }
     }
     // "has menace and \"Whenever ...\"", "has trample and ward {1}": one
@@ -40473,7 +40451,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             let prev = prev.strip_prefix("has ").unwrap_or(prev);
             if keyword_grant
                 && prev.starts_with("protection from ")
-                && !prev.contains(" and ")
+                && !prev.has(" and ")
                 && let Some(q) = rest.strip_prefix("protection ")
             {
                 rest = q.to_string();
@@ -40534,8 +40512,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             && parts[i + 1].ends_with(" all abilities")
         {
             parts[i] = "\u{2}".to_string();
-            parts[i + 1] =
-                parts[i + 1].replacen(" all abilities", " all land types and abilities", 1);
+            parts[i + 1] = parts[i + 1].sub_n(" all abilities", " all land types and abilities", 1);
         }
     }
     // "is a legendary Soldier in addition to its other types"
@@ -40569,9 +40546,9 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                 .counts
                 .get(usize::from(*c))
                 .is_some_and(|c| c.style == crate::ast::CountStyle::Where)
-            && parts[i].contains("+X/+0, where X")
+            && parts[i].has("+X/+0, where X")
         {
-            parts[i] = parts[i].replacen("+X/+0, where X", &format!("+X/+{t}, where X"), 1);
+            parts[i] = parts[i].sub_n("+X/+0, where X", &format!("+X/+{t}, where X"), 1);
             parts[i + 1] = "\u{2}".to_string();
         }
     }
@@ -40597,7 +40574,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             )
             && ca.style == crate::ast::CountStyle::Where
             && cb.style == crate::ast::CountStyle::Where
-            && parts[i].contains("+X/+0, where X")
+            && parts[i].has("+X/+0, where X")
         {
             let pa = count_phrase(&ca.expr, card, false);
             let pb = count_phrase(&cb.expr, card, false);
@@ -40607,7 +40584,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             };
             parts[i] = format!(
                 "{} and Y is {pb}",
-                parts[i].replacen("+X/+0, where X", "+X/+Y, where X", 1)
+                parts[i].sub_n("+X/+0, where X", "+X/+Y, where X", 1)
             );
             parts[i + 1] = "\u{2}".to_string();
         }
@@ -40703,7 +40680,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             && !plural_form
             && parts[i].starts_with("is ")
             && let Some(each) = parts[i + 1]
-                .split_once(" base power and base toughness each equal to ")
+                .cut(" base power and base toughness each equal to ")
                 .map(|(_, e)| e.to_string())
         {
             // "... is a creature with power and toughness each equal to
@@ -40729,7 +40706,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             continue;
         };
         let with = format!(" with base power and toughness {p}/{t}");
-        let joined = match parts[i].split_once(" in addition to its other types") {
+        let joined = match parts[i].cut(" in addition to its other types") {
             Some((head, tail)) => format!("{head}{with} in addition to its other types{tail}"),
             None => format!("{}{with}", parts[i]),
         };
@@ -40754,11 +40731,11 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             // or more keywords and a quoted ability are one serial list.
             let kws = run[0]
                 .strip_prefix("has ")
-                .filter(|k| !k.contains('"') && !k.contains(" from ") && k.contains(" and "));
+                .filter(|k| !k.contains('"') && !k.has(" from ") && k.has(" and "));
             parts[i - 1] = if run.len() == 2
                 && run[1].starts_with('"')
                 && !run[0].contains('"')
-                && let Some(j) = run[0].rfind(", and ")
+                && let Some(j) = run[0].at_last(", and ")
             {
                 // "has first strike, trample, indestructible, haste, and
                 // \"Whenever ...\"" (Kaldra Compleat): the quote ends the
@@ -40768,7 +40745,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                 && run[1].starts_with('"')
                 && let Some(kws) = kws
             {
-                let kws = kws.replacen(", and ", ", ", 1).replacen(" and ", ", ", 1);
+                let kws = kws.sub_n(", and ", ", ", 1).sub_n(" and ", ", ", 1);
                 format!("has {kws}, and {}", run[1])
             } else if run.len() == 2 {
                 format!("{} and {}", run[0], run[1])
@@ -40794,14 +40771,14 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
     // the new identity, what else it has and loses is a sentence of its
     // own.
     let split = parts.len() >= 3
-        && parts[0].contains(" with base power and toughness ")
+        && parts[0].has(" with base power and toughness ")
         && !plural_form
         && mods.last() == Some(&Mod::RemoveAllAbilities);
     // "is a Dragon with base power and toughness 4/4, flying, and
     // \"{R}: ...\"": what it has joins the "with".
     if !split
         && parts.len() >= 3
-        && parts[0].contains(" with base power and toughness ")
+        && parts[0].has(" with base power and toughness ")
         && parts[1..]
             .iter()
             .all(|p| p.starts_with("has ") || p.starts_with('"'))
@@ -40818,7 +40795,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
     // ability, the added type is a sentence of its own.
     let type_after_list = !plural_form
         && parts.len() == 3
-        && parts[1].contains(", and \"")
+        && parts[1].has(", and \"")
         && parts[1].ends_with(".\"")
         && parts[2].ends_with(" in addition to its other types")
         && (parts[2].starts_with("is a ") || parts[2].starts_with("is an "));
@@ -40830,7 +40807,7 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         && parts.len() >= 3
         && parts
             .last()
-            .is_some_and(|p| p.starts_with("gets ") && p.contains(", where X is "))
+            .is_some_and(|p| p.starts_with("gets ") && p.has(", where X is "))
         && parts[..parts.len() - 1]
             .iter()
             .all(|p| p.starts_with("has ") && !p.contains('"'));
@@ -40877,15 +40854,15 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
         // \"... until end of turn\" and is a Wizard" (Job select
         // Equipment).
         format!("{subject} {}", list(&parts))
-            .replace(".\", ", ",\" ")
-            .replace(".\" and ", "\" and ")
+            .sub(".\", ", ",\" ")
+            .sub(".\" and ", "\" and ")
     };
     if let Some(n) = name {
         // "loses all abilities and is a Citizen with base power and
         // toughness 1/1 and \"{T}: Add {C}\" named Humble Merchant".
         if let [lose, is, has] = &parts[..]
             && lose.starts_with("loses all ")
-            && is.contains(" with base power and toughness ")
+            && is.has(" with base power and toughness ")
             && let Some(q) = has
                 .trim_start_matches('\u{1}')
                 .trim_start_matches("has ")
@@ -40945,7 +40922,7 @@ fn block_rule_phrase(r: &crate::ast::BlockRule, card: &Card, this_turn: bool) ->
             let names: Vec<&str> = cs.iter().map(|c| color_name(*c)).collect();
             p = p.replacen(&names.join(" or "), &names.join(" and/or "), 1);
         } else if f.or.is_some() && f.or.as_ref().is_some_and(|o| o.or.is_none()) {
-            p = p.replacen(" and ", " and/or ", 1);
+            p = p.sub_n(" and ", " and/or ", 1);
         }
         p
     };
@@ -40955,7 +40932,7 @@ fn block_rule_phrase(r: &crate::ast::BlockRule, card: &Card, this_turn: bool) ->
         // creatures", "by Knights or Walls" (but colors "and/or").
         BlockRule::NotBy(f) if f.or.is_some() && f.colors.is_none() => format!(
             "can't be blocked by {}{turn}",
-            filter_phrase(f, card, true).replacen(" and ", " or ", 1)
+            filter_phrase(f, card, true).sub_n(" and ", " or ", 1)
         ),
         BlockRule::NotBy(f) | BlockRule::NotByWorded(f) => {
             format!("can't be blocked by {}{turn}", pl(f))
@@ -41094,7 +41071,7 @@ fn protection_text(f: &Filter, card: &Card) -> String {
         };
         let phrase = filter_phrase(&g, card, true);
         let quality = phrase
-            .split_once("with ")
+            .cut("with ")
             .map_or(phrase.as_str(), |(_, q)| q)
             .to_string();
         format!("Protection from {quality}")
@@ -41260,7 +41237,7 @@ fn quoted_with(
     // prints the bare symbol only on a planeswalker's own text).
     if let Ability::Activated { cost, .. } = a
         && cost.loyalty.is_some()
-        && let Some((c, rest)) = text.split_once(": ")
+        && let Some((c, rest)) = text.cut(": ")
     {
         return format!("\"[{c}]: {rest}\"");
     }
@@ -41343,8 +41320,7 @@ fn that_player_text(c: &StaticCond, they: bool, card: &Card) -> String {
             format!("{subj} didn't cast {rest}")
         }
         _ => {
-            let t =
-                static_cond_text(c, card).replace(" under your control", " under their control");
+            let t = static_cond_text(c, card).sub(" under your control", " under their control");
             if let Some(r) = t.strip_prefix("you control ") {
                 format!("{subj} {control} {r}")
             } else if let Some(r) = t.strip_prefix("you had ") {
@@ -41702,7 +41678,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 && let Some(stat) = f.status.greatest
             {
                 let stat = format!("{stat:?}").to_lowercase();
-                let stat = stat.replace("manavalue", "mana value");
+                let stat = stat.sub("manavalue", "mana value");
                 let noun = type_noun(f.types[0]);
                 // "if you control a creature with the greatest power among
                 // creatures on the battlefield" (Primal Empathy).
@@ -41731,14 +41707,14 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 each_with_article(&f, card)
             } else if f.or.is_some() && f.or.as_ref().is_some_and(|a| a.or.is_none()) {
                 // "seven or more lands and/or Treefolk".
-                let p = filter_phrase(&f, card, true).replacen(" and ", " and/or ", 1);
+                let p = filter_phrase(&f, card, true).sub_n(" and ", " and/or ", 1);
                 format!("{} {p}", or_more(*at_least))
             } else {
                 format!("{} {}", or_more(*at_least), filter_phrase(&f, card, true))
             };
             // "if you control three or more permanents you don't own"
             // (Agent of Treachery).
-            let unowned = if f.status.not_own && !what.contains(" own") {
+            let unowned = if f.status.not_own && !what.has(" own") {
                 " you don't own"
             } else {
                 ""
@@ -41758,7 +41734,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             },
             card,
         )
-        .replacen("you control", "your team controls", 1),
+        .sub_n("you control", "your team controls", 1),
         StaticCond::YourTurn | StaticCond::DuringYourTurn => "it's your turn".to_string(),
         StaticCond::NotYourTurn => "it's not your turn".to_string(),
         StaticCond::NotTheirTurn => "it's not their turn".to_string(),
@@ -41974,7 +41950,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             // "a creature has a -1/-1 counter on it" (Tenacious Hunter):
             // a counter on any permanent, whoever controls it.
             if f.status.counter.is_some()
-                && let Some((head, rest)) = p.split_once(" with ")
+                && let Some((head, rest)) = p.cut(" with ")
                 && rest.ends_with(" on it")
                 && head.split(' ').count() == 2
             {
@@ -42276,7 +42252,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             if let Some(rest) = now.strip_prefix("it's ") {
                 format!("it was {rest}")
             } else {
-                now.replacen(" is ", " was ", 1)
+                now.sub_n(" is ", " was ", 1)
             }
         }
         StaticCond::OpponentHasMoreBy { what, by } => {
@@ -42374,7 +42350,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 (OppDid::Cast, Some(f)) => {
                     let mut p = card_filter_phrase(f, card);
                     if f.colors.as_ref().is_some_and(|c| c.len() > 1) && f.or.is_none() {
-                        p = p.replace(" or ", " and/or ");
+                        p = p.sub(" or ", " and/or ");
                     }
                     format!(
                         "an opponent cast {} this turn",
@@ -43029,7 +43005,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             let mut p = card_filter_phrase(filter, card);
             // Spell mastery: "instant and/or sorcery cards".
             if filter.or.is_some() || !filter.any_types.is_empty() {
-                p = p.replace(" or ", " and/or ");
+                p = p.sub(" or ", " and/or ");
             }
             format!(
                 "{} {} {p} cards in your graveyard",
@@ -43067,7 +43043,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
         }
         // "if {C} wasn't spent to cast it" (Wumpus Aberration).
         StaticCond::Not(a) if matches!(**a, StaticCond::ManaSpent { .. }) => {
-            static_cond_text(a, card).replacen(" was spent ", " wasn't spent ", 1)
+            static_cond_text(a, card).sub_n(" was spent ", " wasn't spent ", 1)
         }
         // "If the {2}{U} cost was paid, ... If that cost wasn't paid, ..."
         // (Ingenious Mastery).
@@ -43791,7 +43767,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             if *negated { "haven't" } else { "'ve" },
             antikythera_core::dungeons::DUNGEON_NAMES[usize::from(*dungeon & 3)]
         )
-        .replace("you 've", "you've"),
+        .sub("you 've", "you've"),
         StaticCond::RingTempted(n) => format!(
             "the Ring has tempted you {} or more times this game",
             number_word(u32::from(*n))
@@ -43867,7 +43843,7 @@ fn is_predicate(f: &Filter, card: &Card) -> String {
     }
     let p = target_predicate(f, card);
     // "as long as it's a Detective you control" (Burden of Proof).
-    if f.who == Some(Who::You) && !p.contains("you control") {
+    if f.who == Some(Who::You) && !p.has("you control") {
         return format!("{p} you control");
     }
     p
@@ -43948,22 +43924,22 @@ fn restrictions_text(cost: &Cost, card: &Card) -> String {
                         c => about_source(c),
                     };
                     if about {
-                        t = t.replace("it's", &format!("this {noun} is"));
+                        t = t.sub("it's", &format!("this {noun} is"));
                         // "Activate only if Kitsa's power is 3 or greater".
-                        t = t.replace("its power", &format!("{}'s power", this_ref(card)));
+                        t = t.sub("its power", &format!("{}'s power", this_ref(card)));
                         // "Activate only if this land entered this turn".
-                        t = t.replace("it entered", &format!("this {noun} entered"));
+                        t = t.sub("it entered", &format!("this {noun} entered"));
                         // "Activate only if this creature doesn't have
                         // defender" (Surge Engine).
-                        t = t.replace("it doesn't", &format!("this {noun} doesn't"));
+                        t = t.sub("it doesn't", &format!("this {noun} doesn't"));
                     }
                     // "Activate only if you have exactly seven cards in
                     // hand." (Magus of the Library).
                     if matches!(c, StaticCond::HandExactly(_)) {
-                        t = t.replace(" cards in your hand", " cards in hand");
+                        t = t.sub(" cards in your hand", " cards in hand");
                     }
                     if *c == StaticCond::BeingBlocked {
-                        t = t.replace("blocking it", &format!("blocking this {noun}"));
+                        t = t.sub("blocking it", &format!("blocking this {noun}"));
                     }
                     format!("if {t}")
                 }
@@ -44107,7 +44083,7 @@ fn conditional_static(
             && let Some(rest) = body.strip_prefix(&name)
         {
             let cond =
-                static_cond_text(b, card).replacen("it's", &format!("{} is", this_ref(card)), 1);
+                static_cond_text(b, card).sub_n("it's", &format!("{} is", this_ref(card)), 1);
             return format!("During your turn, as long as {cond}, it {rest}");
         }
         let rest = conditional_static(body, b, true, card, subtype_first);
@@ -44120,7 +44096,7 @@ fn conditional_static(
     let this = capitalize(&this_ref(card));
     if first
         && matches!(c, StaticCond::Or(..))
-        && let Some((a, b)) = cond.split_once(" or ")
+        && let Some((a, b)) = cond.cut(" or ")
         && let (Some(a), Some(b)) = (a.strip_prefix("it's "), b.strip_prefix("it's "))
         && let Some(rest) = body.strip_prefix(&format!("{this} "))
     {
@@ -44133,24 +44109,24 @@ fn conditional_static(
         && let Some(both) = cond
             .strip_prefix("there is ")
             .and_then(|x| x.strip_suffix(" in your graveyard"))
-        && both.contains(" and ")
+        && both.has(" and ")
     {
         cond = format!("{both} are in your graveyard");
     }
     // "as long as it's enchanted" about the subject; "as long as this
     // creature is enchanted" when the subject is something else.
     if about_source(c) && !body.starts_with(&capitalize(&this_ref(card))) {
-        cond = cond.replacen(
+        cond = cond.sub_n(
             "it has a counter",
             &format!("{} has a counter", this_ref(card)),
             1,
         );
-        cond = cond.replace("it's", &format!("{} is", this_ref(card)));
-        cond = cond.replace("it entered", &format!("{} entered", this_ref(card)));
+        cond = cond.sub("it's", &format!("{} is", this_ref(card)));
+        cond = cond.sub("it entered", &format!("{} entered", this_ref(card)));
         // "as long as this Equipment's power ...": not the subject's.
         if !first {
-            cond = cond.replace("its power", &format!("{}'s power", this_ref(card)));
-            cond = cond.replace("its toughness", &format!("{}'s toughness", this_ref(card)));
+            cond = cond.sub("its power", &format!("{}'s power", this_ref(card)));
+            cond = cond.sub("its toughness", &format!("{}'s toughness", this_ref(card)));
         }
     }
     if first {
@@ -44192,20 +44168,20 @@ fn conditional_static(
             format!("it {}", &body[this.len()..])
         } else if about_source(c) && body.starts_with(&this) {
             // "As long as this creature is equipped, it gets +1/+1."
-            cond = cond.replacen(
+            cond = cond.sub_n(
                 "it has a counter",
                 &format!("{} has a counter", this_ref(card)),
                 1,
             );
-            cond = cond.replace("it's", &format!("{} is", this_ref(card)));
-            cond = cond.replace("it entered", &format!("{} entered", this_ref(card)));
+            cond = cond.sub("it's", &format!("{} is", this_ref(card)));
+            cond = cond.sub("it entered", &format!("{} entered", this_ref(card)));
             // "As long as this Spacecraft isn't a creature, it has
             // hexproof." (Romulan Bird-of-Prey).
             if matches!(c, StaticCond::Isnt(_)) && cond.starts_with("it isn't ") {
                 cond = format!("{}{}", this_ref(card), &cond["it".len()..]);
             }
             // "As long as this creature's power is 5 or greater, ..."
-            cond = cond.replace("its power", &format!("{}'s power", this_ref(card)));
+            cond = cond.sub("its power", &format!("{}'s power", this_ref(card)));
             it_after_cond(&body[this.len()..])
         } else if let StaticCond::AttachedIs(_) = c
             && let Some(rest) = body
@@ -44260,7 +44236,7 @@ fn conditional_static(
         if matches!(c, StaticCond::SourceCounters { at_least, n, .. } if *at_least || *n > 0)
             && body.starts_with(&capitalize(&this_ref(card)))
         {
-            cond = cond.replacen(&format!("{} has", this_ref(card)), "it has", 1);
+            cond = cond.sub_n(&format!("{} has", this_ref(card)), "it has", 1);
         }
         // "Equipped creature has deathtouch during your turn."
         if *c == StaticCond::DuringYourTurn {
@@ -44308,11 +44284,11 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // up to 1 land card ...`.
     const AMONG: &str = " card from among them onto the battlefield.";
     const UP_TO: &str = "Put up to one ";
-    if let Some(i) = text.find(UP_TO)
-        && let Some(j) = text[i..].find(AMONG).map(|j| i + j)
+    if let Some(i) = text.at(UP_TO)
+        && let Some(j) = text[i..].at(AMONG).map(|j| i + j)
         && text[j + AMONG.len()..].starts_with(" Put up to one ")
         && let Some(k) = text[j + AMONG.len() + 1 + UP_TO.len()..]
-            .find(AMONG)
+            .at(AMONG)
             .map(|k| j + AMONG.len() + 1 + UP_TO.len() + k)
         && !text[i + UP_TO.len()..j].contains('.')
         && !text[j + AMONG.len() + 1 + UP_TO.len()..k].contains('.')
@@ -44329,7 +44305,7 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     }
     // "Creatures you control have trample and haste and get +2/+2 for each
     // ..." (Ellywick Tumblestrum's emblem): two keywords before a pump.
-    text = text.replace(
+    text = text.sub(
         " have trample, haste, and get +",
         " have trample and haste and get +",
     );
@@ -44337,7 +44313,7 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // your hand. If it's legendary, you gain 3 life. Put the rest on the
     // bottom ..." (Ellywick Tumblestrum): a check on the card taken comes
     // before the rest is put back.
-    if let Some(i) = text.find(&format!("{REST} If it's "))
+    if let Some(i) = text.at(&format!("{REST} If it's "))
         && let Some(end) = text[i + REST.len() + 1..].find('.')
     {
         let start = i + REST.len() + 1;
@@ -44348,18 +44324,18 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // "X can't be greater than the amount of life you gained this turn."
     // (Shanna, Purifying Blade): a `pay {X} at most life gained this turn`
     // bound, after the rest of the ability.
-    if text.contains(X_CAP_LIFE_GAINED) {
-        text = text.replace(X_CAP_LIFE_GAINED, "");
+    if text.has(X_CAP_LIFE_GAINED) {
+        text = text.sub(X_CAP_LIFE_GAINED, "");
         text.push_str(" X can't be greater than the amount of life you gained this turn.");
     }
     // "return that card to the battlefield under your control. Attach this
     // Equipment to that creature." (Scythe of the Wretched).
-    text = text.replace(
+    text = text.sub(
         "return that card to the battlefield under your control. Attach this Equipment to it.",
         "return that card to the battlefield under your control. Attach this Equipment to that creature.",
     );
     // "instead you draw two cards and you lose 1 life." (Blood Scrivener).
-    text = text.replace(
+    text = text.sub(
         ", instead you draw two cards and lose 1 life.",
         ", instead you draw two cards and you lose 1 life.",
     );
@@ -44367,10 +44343,10 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // Forest lands in addition to their other types." (Life and Limb): two
     // subtypes, each made the other's card type, with one P/T and color.
     if let Some(rest) = text.strip_prefix("Each ")
-        && let Some((a, rest)) = rest.split_once(" or ")
-        && let Some((b, rest)) = rest.split_once(" has base power and toughness ")
-        && let Some((pt, rest)) = rest.split_once(", is ")
-        && let Some((color, rest)) = rest.split_once(", is a ")
+        && let Some((a, rest)) = rest.cut(" or ")
+        && let Some((b, rest)) = rest.cut(" has base power and toughness ")
+        && let Some((pt, rest)) = rest.cut(", is ")
+        && let Some((color, rest)) = rest.cut(", is a ")
         && rest
             == format!(
                 "{b} creature in addition to its other types, and is a {a} land in addition to its other types."
@@ -44383,7 +44359,7 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // "If that spell has mana value 5 or greater, put a +1/+1 counter on
     // this creature." (Prismari Apprentice): a cast trigger's spell judged
     // by mana value alone (`is with mana value ...`, no card type).
-    text = text.replace(
+    text = text.sub(
         ". If that spell is a permanent with mana value ",
         ". If that spell has mana value ",
     );
@@ -44391,8 +44367,8 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // creature deals damage this turn, you gain that much life." (Paladin
     // of Prahv): a delayed trigger about a target, its target named in the
     // trigger.
-    if let Some((head, rest)) = text.split_once(": Choose target ")
-        && let Some((noun, tail)) = rest.split_once(". Whenever it deals damage this turn, ")
+    if let Some((head, rest)) = text.cut(": Choose target ")
+        && let Some((noun, tail)) = rest.cut(". Whenever it deals damage this turn, ")
         && !noun.contains(' ')
     {
         text = format!("{head}: Whenever target {noun} deals damage this turn, {tail}");
@@ -44402,9 +44378,9 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // additional time." (Sanctum of All): a count condition on the
     // controller's permanents after the event.
     if let Some(rest) = text.strip_prefix("As long as you control ")
-        && let Some((cond, rest)) = rest.split_once(", if a triggered ability of ")
+        && let Some((cond, rest)) = rest.cut(", if a triggered ability of ")
         && let Some(whose) = rest.strip_suffix(" triggers, it triggers an additional time.")
-        && cond.contains(" or more ")
+        && cond.has(" or more ")
     {
         text = format!(
             "If a triggered ability of {whose} triggers while you control {cond}, that ability triggers an additional time."
@@ -44414,24 +44390,24 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // graveyard.\n1—9 | Put this card on top of your library. ..."
     // (Loathsome Troll): a die roll activated from the graveyard says so
     // once, after the roll, rather than in each result.
-    if let Some((cost, rows)) = text.split_once(": Roll a d20.\n")
-        && !cost.contains(". ")
+    if let Some((cost, rows)) = text.cut(": Roll a d20.\n")
+        && !cost.has(". ")
         && rows
             .lines()
-            .all(|l| l.contains(" this card from your graveyard "))
+            .all(|l| l.has(" this card from your graveyard "))
     {
         text = format!(
             "{cost}: Roll a d20. Activate only if this card is in your graveyard.\n{}",
-            rows.replace(" this card from your graveyard ", " this card ")
+            rows.sub(" this card from your graveyard ", " this card ")
         );
     }
     // "{2}{R}{G}, Discard this card: ... Shuffle this card into your
     // library from your graveyard, then draw a card." (Kogla and Yidaro):
     // the discarded card is shuffled in from the graveyard it went to.
-    if text.contains(", Discard this card: ") || text.starts_with("Discard this card: ") {
+    if text.has(", Discard this card: ") || text.starts_with("Discard this card: ") {
         let from = format!("Shuffle {} into its owner's library", card.name);
-        if text.contains(&from) {
-            text = text.replacen(
+        if text.has(&from) {
+            text = text.sub_n(
                 &from,
                 "Shuffle this card into your library from your graveyard",
                 1,
@@ -44441,7 +44417,7 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // "then you may pay eight {E}. If you pay, untap all creatures you
     // control, and after this phase, there is an additional combat phase."
     // (Lightning Runner).
-    text = text.replacen(
+    text = text.sub_n(
         " {E}. If you do, untap all creatures you control and after this phase, there is an additional combat phase.",
         " {E}. If you pay, untap all creatures you control, and after this phase, there is an additional combat phase.",
         1,
@@ -44449,10 +44425,10 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // "Until your next turn, it gains trample if you control a Dwarf and
     // hexproof if you control an Elf." (Doors of Durin): two conditional
     // grants with one duration.
-    if let Some((head, rest)) = text.split_once(" It gains ")
-        && let Some((first, rest)) = rest.split_once(" until your next turn if you control ")
-        && let Some((a, rest)) = rest.split_once(". It gains ")
-        && let Some((second, rest)) = rest.split_once(" until your next turn if you control ")
+    if let Some((head, rest)) = text.cut(" It gains ")
+        && let Some((first, rest)) = rest.cut(" until your next turn if you control ")
+        && let Some((a, rest)) = rest.cut(". It gains ")
+        && let Some((second, rest)) = rest.cut(" until your next turn if you control ")
         && let Some((b, tail)) = rest.split_once('.')
         && !first.contains(' ')
         && !second.contains(' ')
@@ -44465,10 +44441,10 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // "Then you may pay an amount of {E} equal to that card's mana value.
     // If you do, return it from your graveyard to the battlefield."
     // (Jolted Awake): the target card named by its zone again.
-    if text.contains(" equal to that card's mana value. If you do, return it to the battlefield.")
-        && text.contains(" target artifact or creature card in your graveyard.")
+    if text.has(" equal to that card's mana value. If you do, return it to the battlefield.")
+        && text.has(" target artifact or creature card in your graveyard.")
     {
-        text = text.replacen(
+        text = text.sub_n(
             " equal to that card's mana value. If you do, return it to the battlefield.",
             " equal to that card's mana value. If you do, return it from your graveyard to the battlefield.",
             1,
@@ -44479,7 +44455,7 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // If you didn't create a token this way, create ..." (Springheart
     // Nantuko, a bestow creature; `if attached is creature you control`):
     // the token is created only by paying, so "otherwise" is the same.
-    if let Some((head, tail)) = text.split_once(
+    if let Some((head, tail)) = text.cut(
         " if enchanted creature is a creature you control. If you do, create a token that's a copy of enchanted creature. Otherwise, create ",
     ) && card
         .abilities
@@ -44494,8 +44470,8 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // artifact or creature card from their graveyard. Exile the chosen
     // cards." (Dreams of Steel and Oil): a card from the revealed hand and
     // one of the same kind from that player's graveyard.
-    if let Some((head, rest)) = text.split_once(". You choose ")
-        && let Some((what, tail)) = rest.split_once(" from it and exile that card. Exile ")
+    if let Some((head, rest)) = text.cut(". You choose ")
+        && let Some((what, tail)) = rest.cut(" from it and exile that card. Exile ")
         && tail == format!("{} from that player's graveyard.", lowercase_first(what))
     {
         text = format!(
@@ -44506,13 +44482,13 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // that card into your hand. Exile all other cards revealed this way,
     // and you lose 1 life for each of the exiled cards." (Spoils of the
     // Vault).
-    if text.contains(" with that name. Put that card into your hand. Exile all other cards revealed this way and you lose 1 life for each card exiled this way.") {
+    if text.has(" with that name. Put that card into your hand. Exile all other cards revealed this way and you lose 1 life for each card exiled this way.") {
         text = text
-            .replace(
+            .sub(
                 " with that name. Put that card into your hand.",
                 " with that name, then put that card into your hand.",
             )
-            .replace(
+            .sub(
                 " revealed this way and you lose 1 life for each card exiled this way.",
                 " revealed this way, and you lose 1 life for each of the exiled cards.",
             );
@@ -44520,7 +44496,7 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // "For each color, return up to one target card of that color from
     // your graveyard to your hand." (All Suns' Dawn, Rogues' Gallery).
     if let Some(rest) = text.strip_prefix("Return up to one target ")
-        && let Some((what, tail)) = rest.split_once(" of each color from ")
+        && let Some((what, tail)) = rest.cut(" of each color from ")
     {
         text = format!("For each color, return up to one target {what} of that color from {tail}");
     }
@@ -44528,8 +44504,8 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // can't, they lose 2 life and you draw a card. Then repeat this process
     // for an enchantment and a planeswalker." (Invoke Despair): the same
     // sacrifice and fallback, written out three times, for three types.
-    if let Some((head, rest)) = text.split_once(" of their choice. If they can't, ")
-        && let Some((fallback, rest)) = rest.split_once(". Then that player sacrifices ")
+    if let Some((head, rest)) = text.cut(" of their choice. If they can't, ")
+        && let Some((fallback, rest)) = rest.cut(". Then that player sacrifices ")
     {
         let again = format!(" of their choice. If they can't, {fallback}.");
         let parts: Vec<&str> = rest.split(". Then that player sacrifices ").collect();
@@ -44552,8 +44528,8 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     for pw in ["Liliana", "Chandra", "Nissa", "Vraska", "Kaya", "Nahiri"] {
         let check =
             format!("If that permanent was a {pw} planeswalker, that permanent's controller");
-        if text.contains(&check) {
-            text = text.replace(
+        if text.has(&check) {
+            text = text.sub(
                 &check,
                 &format!("If that permanent was a {pw} planeswalker, her controller"),
             );
@@ -44573,8 +44549,8 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // +1/+1 counter and a lifelink counter on Arwen." (Arwen, Mortal
     // Queen): the same counters on the target and on a named character.
     if card.pronoun.is_some()
-        && let Some(i) = text.find(". Put ")
-        && let Some(j) = text[i..].find(" on it and put ")
+        && let Some(i) = text.at(". Put ")
+        && let Some(j) = text[i..].at(" on it and put ")
     {
         let what = text[i + ". Put ".len()..i + j].to_string();
         let tail = format!(" on it and put {what} on {}.", it_obj(card));
@@ -44591,8 +44567,8 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // Equipment attached to Valduk, create ...": a leading "for each" of a
     // step trigger names the source, not yet mentioned.
     if text.starts_with("At the beginning of ")
-        && let Some(i) = text.find(", for each ")
-        && let Some(j) = text[i..].find(" attached to it, ")
+        && let Some(i) = text.at(", for each ")
+        && let Some(j) = text[i..].at(" attached to it, ")
         && !text[..i + j].contains(&this_ref(card))
     {
         text.replace_range(
@@ -44604,9 +44580,9 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // creature card, the player puts the card into their graveyard and
     // this enchantment becomes a copy of that card." (Shapeshifter's
     // Marrow): the revealing player and card named again with "the".
-    if text.contains("that player reveals the top card of their library. If it's a creature card, that player puts that card into their graveyard and ")
+    if text.has("that player reveals the top card of their library. If it's a creature card, that player puts that card into their graveyard and ")
     {
-        text = text.replacen(
+        text = text.sub_n(
             "If it's a creature card, that player puts that card into",
             "If it's a creature card, the player puts the card into",
             1,
@@ -44617,20 +44593,20 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // you draw a card, you gain 2 life, you create ..., then you sacrifice
     // this enchantment." (Doom Foretold): after another player's act, the
     // fallback names that player, and each clause of the list its subject.
-    if text.contains("that player sacrifices ")
-        && let Some(i) = text.find(". If you can't, that player ")
+    if text.has("that player sacrifices ")
+        && let Some(i) = text.at(". If you can't, that player ")
     {
-        let end = text[i + 2..].find(". ").map_or(text.len(), |e| i + 2 + e);
+        let end = text[i + 2..].at(". ").map_or(text.len(), |e| i + 2 + e);
         let sentence = text[i..end]
-            .replacen(
+            .sub_n(
                 ". If you can't, that player discards ",
                 ". If that player can't, they discard ",
                 1,
             )
-            .replace(", loses ", ", they lose ")
-            .replace(", gain ", ", you gain ")
-            .replace(", create ", ", you create ")
-            .replace(", then sacrifice ", ", then you sacrifice ");
+            .sub(", loses ", ", they lose ")
+            .sub(", gain ", ", you gain ")
+            .sub(", create ", ", you create ")
+            .sub(", then sacrifice ", ", then you sacrifice ");
         text.replace_range(i..end, &sentence);
     }
     // "... deals X damage to any target. If a creature is dealt damage
@@ -44646,10 +44622,8 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     }
     // "Exile target card from a graveyard. If it was a permanent card,
     // ..." (Lion Sash): the one card exiled this way, named "it".
-    if text
-        .contains("Exile target card from a graveyard. If a permanent card was exiled this way, ")
-    {
-        text = text.replacen(
+    if text.has("Exile target card from a graveyard. If a permanent card was exiled this way, ") {
+        text = text.sub_n(
             "Exile target card from a graveyard. If a permanent card was exiled this way, ",
             "Exile target card from a graveyard. If it was a permanent card, ",
             1,
@@ -44658,8 +44632,8 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // "Other creatures you control enter with an additional +1/+1 counter
     // on them for each mana from a Treasure spent to cast them." (Kalain,
     // Reclusive Painter): the entering creatures, plural.
-    if text.contains(" counter on them for each mana from a Treasure spent to cast it.") {
-        text = text.replacen(
+    if text.has(" counter on them for each mana from a Treasure spent to cast it.") {
+        text = text.sub_n(
             " counter on them for each mana from a Treasure spent to cast it.",
             " counter on them for each mana from a Treasure spent to cast them.",
             1,
@@ -44670,8 +44644,8 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
     // condition, "it" after.
     let name = this_ref(card);
     let named_twice = format!(" exiled with {name}, transform {name}.");
-    if text.contains(&named_twice) {
-        text = text.replacen(
+    if text.has(&named_twice) {
+        text = text.sub_n(
             &named_twice,
             &format!(" exiled with {name}, transform it."),
             1,
@@ -44681,22 +44655,212 @@ fn wording_fixups(card: &Card, mut text: String) -> String {
 }
 
 pub fn ability_text(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
+    if let Some(i) = remembered_index(card, a, lookup) {
+        if let Some(text) = REMEMBERED.with_borrow(|r| r.as_ref().and_then(|r| r.texts[i].clone()))
+        {
+            return text;
+        }
+        let text = ability_text_fresh(card, a, lookup);
+        // The printing may have nested another card's; this one's list is
+        // back in place by now.
+        REMEMBERED.with_borrow_mut(|r| {
+            if let Some(r) = r.as_mut().filter(|r| r.is_for(card, lookup)) {
+                r.texts[i] = Some(text.clone());
+            }
+        });
+        return text;
+    }
+    ability_text_fresh(card, a, lookup)
+}
+
+/// The texts of one card's abilities, kept while that card is compiled
+/// (`remember`). The compiler prints each ability twice, once in the
+/// card's text and once as the ability's own.
+struct Remembered {
+    /// The card, its ability list and the definitions it was printed
+    /// against, to compare addresses with: never read through.
+    card: *const Card,
+    abilities: *const Ability,
+    lookup: *const (),
+    texts: Vec<Option<String>>,
+    /// The card's whole text, when it was printed ahead (`print_ahead`).
+    oracle: Option<String>,
+}
+
+impl Remembered {
+    fn is_for(&self, card: &Card, lookup: &dyn Lookup) -> bool {
+        std::ptr::eq(self.card, card)
+            && std::ptr::eq(self.lookup, std::ptr::from_ref(lookup).cast())
+    }
+}
+
+thread_local! {
+    static REMEMBERED: std::cell::RefCell<Option<Remembered>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Which of the remembered card's own abilities `a` is, if `card` is that
+/// card and `lookup` what it is being printed against. An ability
+/// elsewhere (inside another, built for the occasion, or another card's)
+/// is none of them.
+fn remembered_index(card: &Card, a: &Ability, lookup: &dyn Lookup) -> Option<usize> {
+    REMEMBERED.with_borrow(|r| {
+        let r = r.as_ref().filter(|r| r.is_for(card, lookup))?;
+        let offset = (std::ptr::from_ref(a) as usize).checked_sub(r.abilities as usize)?;
+        let i = offset / size_of::<Ability>();
+        (offset % size_of::<Ability>() == 0 && i < r.texts.len()).then_some(i)
+    })
+}
+
+/// Ends `remember` when dropped, and holds the card and the definitions
+/// borrowed until then: neither can move or change while the texts are
+/// kept.
+pub(crate) struct Remembering<'a> {
+    before: Option<Remembered>,
+    held: std::marker::PhantomData<(&'a Card, &'a dyn Lookup)>,
+}
+
+impl Drop for Remembering<'_> {
+    fn drop(&mut self) {
+        let before = self.before.take();
+        REMEMBERED.with_borrow_mut(|r| *r = before);
+    }
+}
+
+/// Keep the text `ability_text` gives for each of `card`'s own abilities
+/// printed against `lookup`, until the value returned is dropped: asking
+/// again costs a copy. A text depends on nothing but the card, the ability
+/// and the definitions `lookup` finds.
+pub(crate) fn remember<'a>(card: &'a Card, lookup: &'a dyn Lookup) -> Remembering<'a> {
+    // What another thread has printed of this card already.
+    let ahead = AHEAD.with_borrow_mut(|a| {
+        a.as_mut()
+            .filter(|a| std::ptr::eq(a.lookup, std::ptr::from_ref(lookup).cast()))
+            .and_then(|a| a.cards.remove(&(std::ptr::from_ref(card) as usize)))
+            .filter(|c| c.abilities.len() == card.abilities.len())
+    });
+    let (oracle, texts) = match ahead {
+        Some(c) => (Some(c.oracle), c.abilities),
+        None => (None, vec![None; card.abilities.len()]),
+    };
+    let now = Remembered {
+        card: std::ptr::from_ref(card),
+        abilities: card.abilities.as_ptr(),
+        lookup: std::ptr::from_ref(lookup).cast(),
+        texts,
+        oracle,
+    };
+    Remembering {
+        before: REMEMBERED.with_borrow_mut(|r| r.replace(now)),
+        held: std::marker::PhantomData,
+    }
+}
+
+/// A card's texts, printed before it is compiled.
+struct Ahead {
+    oracle: String,
+    /// As `Remembered::texts`: those of its abilities the card's text
+    /// asked for.
+    abilities: Vec<Option<String>>,
+}
+
+/// The texts of many cards (`print_ahead`), by each card's address, and
+/// the definitions they were printed against. The addresses are compared,
+/// never read through.
+struct AheadOf {
+    lookup: *const (),
+    cards: std::collections::HashMap<usize, Ahead>,
+}
+
+/// `AheadOf`, holding the cards and the definitions borrowed.
+pub(crate) struct PrintedAhead<'a> {
+    texts: AheadOf,
+    held: std::marker::PhantomData<(&'a [Card], &'a dyn Lookup)>,
+}
+
+thread_local! {
+    /// What `remember` starts from, while `PrintedAhead::during` runs.
+    static AHEAD: std::cell::RefCell<Option<AheadOf>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Print the Oracle text of each of `cards` and of its faces against
+/// `lookup`, on the cores `cores::each` uses, for `remember` to start
+/// from while they are compiled (`PrintedAhead::during`). Printing is a
+/// third of compiling a card and depends on no other card's compiling.
+/// Nothing is printed here when there is one core: each card is then
+/// printed as it is compiled, as it is when its text isn't found here.
+pub(crate) fn print_ahead<'a, L: Lookup + Sync>(
+    cards: &'a [Card],
+    lookup: &'a L,
+) -> PrintedAhead<'a> {
+    let mut texts = AheadOf {
+        lookup: std::ptr::from_ref(lookup).cast(),
+        cards: std::collections::HashMap::new(),
+    };
+    if crate::cores::threads(cards.len()) > 1 {
+        let all: Vec<&Card> = cards
+            .iter()
+            .flat_map(|c| std::iter::once(c).chain(&c.faces))
+            .collect();
+        let printed = crate::cores::each(&all, |card| {
+            // A card the compiler would refuse may not print at all: left
+            // for the compiler to say so.
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                let _texts = remember(card, lookup);
+                let oracle = oracle_text_fresh(card, lookup);
+                let abilities = REMEMBERED
+                    .with_borrow_mut(|r| r.as_mut().map(|r| std::mem::take(&mut r.texts)))
+                    .unwrap_or_default();
+                Ahead { oracle, abilities }
+            }))
+            .ok()
+        });
+        texts.cards = all
+            .iter()
+            .zip(printed)
+            .filter_map(|(card, texts)| Some((std::ptr::from_ref(*card) as usize, texts?)))
+            .collect();
+    }
+    PrintedAhead {
+        texts,
+        held: std::marker::PhantomData,
+    }
+}
+
+impl PrintedAhead<'_> {
+    /// Run `f`, in which `remember` finds these texts. The cards and the
+    /// definitions are borrowed for as long as this call lasts.
+    pub(crate) fn during<R>(self, f: impl FnOnce() -> R) -> R {
+        /// Takes the texts away again, also when `f` panics.
+        struct Done;
+        impl Drop for Done {
+            fn drop(&mut self) {
+                AHEAD.with_borrow_mut(|a| *a = None);
+            }
+        }
+        AHEAD.with_borrow_mut(|a| *a = Some(self.texts));
+        let _done = Done;
+        f()
+    }
+}
+
+fn ability_text_fresh(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
     let text = wording_fixups(card, ability_text_raw(card, a, lookup));
     // Quoted abilities in a list end inside the quote with the list's
     // punctuation, not their own period: 'It gains "This creature attacks
     // each combat if able" and "When ..."', '... gains haste, "When ...,"
     // and "At ..."' (Carnage, Crimson Chaos; Terminal Velocity).
-    if text.contains(".\" and \"") || text.contains(".\", \"") {
+    if text.has(".\" and \"") || text.has(".\", \"") {
         return text
-            .replace(".\" and \"", "\" and \"")
-            .replace(".\", and \"", ",\" and \"")
-            .replace(".\", \"", ",\" \"");
+            .sub(".\" and \"", "\" and \"")
+            .sub(".\", and \"", ",\" and \"")
+            .sub(".\", \"", ",\" \"");
     }
     // 'gets +1/+0, gains "Whenever ..., draw cards equal to its
     // toughness," and can attack ...' (The Pride of Hull Clade): a quoted
     // ability before the list's last item.
-    if text.contains(".\", and ") {
-        return text.replace(".\", and ", ",\" and ");
+    if text.has(".\", and ") {
+        return text.sub(".\", and ", ",\" and ");
     }
     text
 }
@@ -44853,7 +45017,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         }
         Ability::Enchant(t) => match t.base() {
             Target::UpTo(_) | Target::Random(_) | Target::Many { .. } => unreachable!("base"),
-            Target::Spec(s) => format!("Enchant {}", target_phrase(*s).replace("target ", "")),
+            Target::Spec(s) => format!("Enchant {}", target_phrase(*s).sub("target ", "")),
             Target::CreatureOfSubtype(sub) => format!("Enchant {sub} creature"),
             Target::Filter(f)
             | Target::Spell(f)
@@ -44932,7 +45096,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             }
             let mut ctx = Ctx::new(card, lookup, targets);
             let other = lowercase_first(&cost_text(other, &mut ctx));
-            format!("Equip {sub}\u{2014}Pay {mana} or {other}.").replace(" \u{2014}", "\u{2014}")
+            format!("Equip {sub}\u{2014}Pay {mana} or {other}.").sub(" \u{2014}", "\u{2014}")
         }
         // "{3}, {T}, Sacrifice an artifact or discard a nonland card: ..."
         Ability::ActivatedOr {
@@ -44954,7 +45118,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             );
             let mut ctx = Ctx::new(card, lookup, targets);
             let other = lowercase_first(&cost_text(other, &mut ctx));
-            text.replacen(": ", &format!(" or {other}: "), 1)
+            text.sub_n(": ", &format!(" or {other}: "), 1)
         }
         Ability::Pawprint { limit, modes } => {
             let mut out = format!(
@@ -44990,17 +45154,17 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 })
                 .collect();
             let split = |t: &str| -> Option<(String, String)> {
-                let i = t.find(PT)?;
+                let i = t.at(PT)?;
                 let rest = &t[i + PT.len()..];
                 let end = rest
                     .find(|c: char| !(c.is_ascii_digit() || c == '/'))
                     .unwrap_or(rest.len());
                 let pt = &rest[..end];
-                if !pt.contains('/') || rest[end..].contains(PT) {
+                if !pt.contains('/') || rest[end..].has(PT) {
                     return None;
                 }
                 Some((
-                    format!("{}the chosen {PT}{}", &t[..i], rest[end..].trim_end()).replace(
+                    format!("{}the chosen {PT}{}", &t[..i], rest[end..].trim_end()).sub(
                         "the chosen base power and toughness ",
                         "the chosen base power and toughness",
                     ),
@@ -45018,7 +45182,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 let _ = write!(
                     out,
                     "\n{}",
-                    parts[0].0.replace(".\" and has ", "\" and has ")
+                    parts[0].0.sub(".\" and has ", "\" and has ")
                 );
                 for ((c, m), (_, pt)) in modes.iter().zip(&parts) {
                     let _ = write!(
@@ -45184,7 +45348,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         ""
                     };
                     return format!("Equip {sub}\u{2014}{}.{once}", cost_text(cost, &mut ctx))
-                        .replace(" \u{2014}", "\u{2014}");
+                        .sub(" \u{2014}", "\u{2014}");
                 }
                 let once = if cost.per_turn == 1 {
                     ". Activate only once each turn."
@@ -45198,7 +45362,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 // to activate if it targets a colorless creature." (Ghostfire
                 // Blade): a paragraph of its own.
                 if let Some(rest) = reduce.strip_prefix(" This ability costs ")
-                    && rest.contains(" if it targets ")
+                    && rest.has(" if it targets ")
                     && once.is_empty()
                 {
                     return format!(
@@ -45256,12 +45420,12 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // "Remove any number of +1/+1 counters from ~: Create that
             // many ..." (the ability's X).
             if cost.remove_any {
-                body = body.replacen(" X ", " that many ", 1);
+                body = body.sub_n(" X ", " that many ", 1);
             }
             // "Remove all charge counters from this artifact: It deals that
             // much damage to target creature." (Relic Amulet).
             if cost.remove_all {
-                body = body.replacen(" X damage", " that much damage", 1);
+                body = body.sub_n(" X damage", " that much damage", 1);
             }
             // "Remove three charge counters from this artifact: This
             // artifact becomes a 6/6 Construct artifact creature with
@@ -45275,7 +45439,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     .is_some_and(|r| r.starts_with(|c: char| c.is_ascii_digit()))
                 && body.ends_with(" until end of turn.")
             {
-                body = body.replacen("It", &format!("This {}", self_noun(card)), 1);
+                body = body.sub_n("It", &format!("This {}", self_noun(card)), 1);
             }
             // "{0}: This creature gets +3/+3 until end of turn. ... Activate
             // only ... if this permanent is a creature." (Chronatog Totem):
@@ -45283,7 +45447,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // calls itself one.
             let restrictions = restrictions_text(cost, card);
             if !card.types.contains(&CardType::Creature)
-                && restrictions.contains("only if this permanent is a creature")
+                && restrictions.has("only if this permanent is a creature")
                 && let Some(rest) = body.strip_prefix(&format!("This {} gets ", self_noun(card)))
             {
                 body = format!("This creature gets {rest}");
@@ -45548,7 +45712,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     if out.ends_with(&this_ref(card)) {
                         out.push_str(" for the first time each turn");
                     } else {
-                        let noun = if out.contains(" permanent") {
+                        let noun = if out.has(" permanent") {
                             "permanent"
                         } else {
                             "creature"
@@ -45605,7 +45769,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 Some(crate::ast::TrigCond::While(StaticCond::DuringYourTurn))
                     if matches!(trigger, Trigger::GainsLifeFirst { .. }) =>
                 {
-                    out = out.replace(
+                    out = out.sub(
                         "for the first time each turn",
                         "for the first time during each of your turns",
                     );
@@ -45642,7 +45806,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     // -1/-1 counter on it" (Encumbered Reejerey): named
                     // once already.
                     let this = this_ref(card);
-                    if (out.contains(&capitalize(&this)) || out.contains(&format!(" {this} ")))
+                    if (out.contains(&capitalize(&this)) || out.has(&format!(" {this} ")))
                         && let Some(rest) = text.strip_prefix(&format!("{this} "))
                     {
                         text = format!("{} {rest}", it_subj(card));
@@ -45650,7 +45814,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     // "Whenever you cast a spell while Fire Lord Azula is
                     // attacking": not named yet, so named here.
                     if !out.contains(&capitalize(&this))
-                        && !out.contains(&format!(" {this}"))
+                        && !out.has(&format!(" {this}"))
                         && let Some(rest) = text.strip_prefix("it's ")
                     {
                         text = format!("{this} is {rest}");
@@ -45719,7 +45883,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 )) => {
                     let text = static_cond_text(c, card);
                     out.push_str(", if ");
-                    out.push_str(&text.replacen(" to cast that spell", " to cast it", 1));
+                    out.push_str(&text.sub_n(" to cast that spell", " to cast it", 1));
                 }
                 // "When this creature dies, if it wasn't a Demon, ..."
                 // (Infernal Vessel): as it last existed (CR 603.10a).
@@ -45764,7 +45928,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         && card.kind != Kind::Token
                         && !card.supertypes.contains(&Supertype::Legendary) =>
                 {
-                    out = out.replacen(
+                    out = out.sub_n(
                         &format!("this {} is dealt", self_noun(card)),
                         "this permanent is dealt",
                         1,
@@ -45781,9 +45945,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 {
                     let text = static_cond_text(c, card);
                     let text = if card.pronoun == Some(crate::ast::Pronoun::They) {
-                        text.replacen("it's", "they were", 1)
+                        text.sub_n("it's", "they were", 1)
                     } else {
-                        text.replacen("it's", "it was", 1)
+                        text.sub_n("it's", "it was", 1)
                     };
                     out.push_str(", if ");
                     out.push_str(&text);
@@ -45799,7 +45963,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         && static_cond_text(c, card).starts_with("it has ") =>
                 {
                     out.push_str(", if ");
-                    out.push_str(&static_cond_text(c, card).replacen(
+                    out.push_str(&static_cond_text(c, card).sub_n(
                         "it has",
                         &format!("{} has", this_ref(card)),
                         1,
@@ -45822,7 +45986,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     } else {
                         "this permanent is".to_string()
                     };
-                    out.push_str(&static_cond_text(c, card).replacen("it's", &this, 1));
+                    out.push_str(&static_cond_text(c, card).sub_n("it's", &this, 1));
                     ctx.source_mentioned = true;
                 }
                 // "At the beginning of each end step, if this creature was
@@ -45871,8 +46035,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     if names_source {
                         let this = this_ref(card);
                         cond = cond
-                            .replacen(" and it isn't ", &format!(" and {this} isn't "), 1)
-                            .replacen(" and it's ", &format!(" and {this} is "), 1);
+                            .sub_n(" and it isn't ", &format!(" and {this} isn't "), 1)
+                            .sub_n(" and it's ", &format!(" and {this} is "), 1);
                     }
                     // "At the beginning of your end step, if this creature
                     // is equipped, transform it." (Avacynian Missionaries):
@@ -46037,8 +46201,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // Reincarnated): the card in exile, its owner's to begin with.
             if matches!(condition, Some(crate::ast::TrigCond::ExiledWithCounter(_))) {
                 text = text
-                    .replace(". Then if it has no ", ". Then if this card has no ")
-                    .replace(
+                    .sub(". Then if it has no ", ". Then if this card has no ")
+                    .sub(
                         " to the battlefield under its owner's control.",
                         " to the battlefield.",
                     );
@@ -46061,7 +46225,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             ) && text.starts_with("your life total becomes ")
                 && out.ends_with("your life total is less than your starting life total, ")
             {
-                text = text.replacen("your life total becomes ", "it becomes ", 1);
+                text = text.sub_n("your life total becomes ", "it becomes ", 1);
             }
             // "At the beginning of your upkeep, if there are four or more
             // land cards in your graveyard and you both own and control
@@ -46092,7 +46256,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // paying its mana cost if it's a spell with lesser mana value.
             // If you don't cast it, put it into your hand." (Rashmi,
             // Eternities Crafter).
-            text = text.replacen(
+            text = text.sub_n(
                 "reveal the top card of your library. If it's a nonland card with lesser mana value, you may cast it without paying its mana cost. If you don't, put it into your hand.",
                 "reveal the top card of your library. You may cast it without paying its mana cost if it's a spell with lesser mana value. If you don't cast it, put it into your hand.",
                 1,
@@ -46100,7 +46264,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // "you may reveal the top card of your library. If you do, you
             // may cast that card without paying its mana cost if the two
             // spells have the same mana value." (Powerbalance).
-            text = text.replacen(
+            text = text.sub_n(
                 "you may reveal the top card of your library. If a nonland card with that spell's mana value is revealed this way, you may cast it without paying its mana cost.",
                 "you may reveal the top card of your library. If you do, you may cast that card without paying its mana cost if the two spells have the same mana value.",
                 1,
@@ -46108,7 +46272,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // "Toralf deals damage equal to the excess to any target other
             // than that permanent." (Toralf, God of Fury).
             if matches!(trigger, Trigger::DealtExcess { .. }) {
-                text = text.replacen(
+                text = text.sub_n(
                     " deals that much damage to ",
                     " deals damage equal to the excess to ",
                     1,
@@ -46123,7 +46287,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 if matches!(**a, Trigger::Sacrifices(_) | Trigger::Sacrificed { .. })
                     || matches!(**b, Trigger::Discards { .. }))
             {
-                out = out.replacen(
+                out = out.sub_n(
                     "put that card onto the battlefield",
                     "put that card from a graveyard onto the battlefield",
                     1,
@@ -46140,10 +46304,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "this card to your hand"
                 };
                 out = out
-                    .replacen("this card from your graveyard to your hand", back, 1)
+                    .sub_n("this card from your graveyard to your hand", back, 1)
                     // "..., you may put this card on top of your library."
                     // (Moss-Pit Skeleton).
-                    .replacen(
+                    .sub_n(
                         "this card from your graveyard on top of your library",
                         "this card on top of your library",
                         1,
@@ -46359,7 +46523,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 && let Some(group) = body
                     .strip_prefix("All ")
                     .and_then(|rest| rest.strip_suffix(" can't have counters put on it."))
-                && let Some((head, last)) = group.rsplit_once(", and ")
+                && let Some((head, last)) = group.cut_last(", and ")
             {
                 body = format!("Counters can't be put on {head}, or {last}.");
             }
@@ -46374,16 +46538,16 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     Mod::AddKeywords(_),
                     Mod::AddAbility(_),
                 ] = mods.as_slice()
-                && let Some((head, rest)) = body.split_once(" and has ")
-                && let Some((kws, quoted)) = rest.split_once(" and \"")
-                && !kws.contains(" and ")
+                && let Some((head, rest)) = body.cut(" and has ")
+                && let Some((kws, quoted)) = rest.cut(" and \"")
+                && !kws.has(" and ")
             {
                 body = format!("{head}, has {kws}, and has \"{quoted}");
             }
             // "This creature doesn't untap during your untap step if ..."
             // (Goblin Rock Sled).
             if filter.relation == Relation::This {
-                body = body.replace(
+                body = body.sub(
                     "doesn't untap during its controller's untap step",
                     "doesn't untap during your untap step",
                 );
@@ -46428,9 +46592,9 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                                 _ => false,
                             })
                     })
-                && !body.contains(" gets an additional ")
+                && !body.has(" gets an additional ")
             {
-                body = body.replacen(" gets ", " gets an additional ", 1);
+                body = body.sub_n(" gets ", " gets an additional ", 1);
             }
             // "Creatures you control also get +1/+0 and have trample as
             // long as you control six or more creatures." (Jetmir, Nexus
@@ -46452,7 +46616,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                                 && m.iter().any(|x| matches!(x, Mod::ModifyPt { .. })))
                     })
             {
-                body = body.replacen(" get ", " also get ", 1);
+                body = body.sub_n(" get ", " also get ", 1);
             }
             match condition {
                 None => body,
@@ -46615,7 +46779,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             {
                 return format!("{label} — Whenever {}", with_article(rest));
             }
-            match (ability.as_ref(), text.split_once(" — ")) {
+            match (ability.as_ref(), text.cut(" — ")) {
                 (
                     Ability::Triggered {
                         trigger: Trigger::Chapter(_),
@@ -46672,7 +46836,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 );
                 // "Spells your opponents cast during your turn cost {1}
                 // more" leads with the condition here.
-                let plain = plain.replacen(
+                let plain = plain.sub_n(
                     "Spells your opponents cast during your turn cost",
                     "During your turn, spells your opponents cast cost",
                     1,
@@ -46720,11 +46884,11 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         "Each spell a player casts costs {amount} for each other spell that player has cast this turn."
                     );
                 }
-                if let Some((subject, rest)) = plain.split_once(" spells cost ") {
+                if let Some((subject, rest)) = plain.cut(" spells cost ") {
                     return format!(
                         "Each {} spell costs {}",
                         lowercase_first(subject),
-                        rest.replacen(" you control", " its controller controls", 1)
+                        rest.sub_n(" you control", " its controller controls", 1)
                     );
                 }
                 return plain;
@@ -46835,8 +46999,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 };
                 // "The first instant or sorcery spell" (one spell).
                 let subject = lowercase_first(&cost_spells_subject(filter, card))
-                    .replacen("spells", "spell", 1)
-                    .replacen("instant and sorcery", "instant or sorcery", 1);
+                    .sub_n("spells", "spell", 1)
+                    .sub_n("instant and sorcery", "instant or sorcery", 1);
                 // "non-Lemur creature spell" (a subtype keeps its case).
                 let subject = match subject.strip_prefix("Non-") {
                     Some(rest) => format!("non-{rest}"),
@@ -46889,7 +47053,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         c.expr,
                         crate::ast::CountExpr::SourcePower | crate::ast::CountExpr::SourceToughness
                     ) {
-                        phrase.replacen("its", &format!("{}'s", this_ref(card)), 1)
+                        phrase.sub_n("its", &format!("{}'s", this_ref(card)), 1)
                     } else if let crate::ast::CountExpr::AttachedStat(stat) = c.expr {
                         // "where X is equipped creature's power" (Glamdring,
                         // Foe-hammer).
@@ -46979,7 +47143,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 g.each = false;
                 g.status.has_mutate = false;
                 let subject =
-                    lowercase_first(&cost_spells_subject(&g, card)).replacen("spells", "spell", 1);
+                    lowercase_first(&cost_spells_subject(&g, card)).sub_n("spells", "spell", 1);
                 return format!(
                     "{head}Each {subject}{whose} costs {{{}}} {more} to cast if it has mutate.",
                     generic.unsigned_abs()
@@ -46992,7 +47156,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 g.each = false;
                 g.status.toughness_over_power = false;
                 let subject =
-                    lowercase_first(&cost_spells_subject(&g, card)).replacen("spells", "spell", 1);
+                    lowercase_first(&cost_spells_subject(&g, card)).sub_n("spells", "spell", 1);
                 return format!(
                     "{head}Each {subject}{whose} with toughness greater than its power costs \
                      {{{}}} {more} to cast.",
@@ -47117,7 +47281,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             let body = format!(
                 "{subject} {whose}{from}{mv} cost {{{amount}}} {more} to cast{per_text}{cond_tail}."
             )
-            .replace("  ", " ");
+            .sub("  ", " ");
             if head.is_empty() {
                 body
             } else {
@@ -47322,7 +47486,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     let rest = rest
                         .strip_suffix('s')
                         .unwrap_or(&rest)
-                        .replace(" and ", " or ");
+                        .sub(" and ", " or ");
                     return format!(
                         "Each {} or {} {rest} {whose}{from} has {}.",
                         color(cs[0]),
@@ -48013,7 +48177,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 };
                 // "Craft with four or more nonlands with activated
                 // abilities" (materials may be cards in a graveyard).
-                let what = what.replacen("nonland permanents", "nonlands", 1);
+                let what = what.sub_n("nonland permanents", "nonlands", 1);
                 format!("Craft with {what} {c}")
             }
             crate::ast::Mechanic::Eternalize(c) => format!("Eternalize {c}"),
@@ -48132,7 +48296,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     _ => "N times",
                 }
             )
-            .replace("with  that", "with that"),
+            .sub("with  that", "with that"),
             crate::ast::Mechanic::ExileEnters(k, n) => {
                 let k = format!("{k:?}").to_lowercase();
                 format!(
@@ -48323,7 +48487,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 _ => "block",
             };
             // "unless an opponent has been dealt damage this turn".
-            let cond = static_cond_text(cond, card).replace(" was dealt ", " has been dealt ");
+            let cond = static_cond_text(cond, card).sub(" was dealt ", " has been dealt ");
             // "Sab-Sunen can't attack or block unless it has an even
             // number of counters on it.": named just before.
             let cond = match cond.strip_prefix(&format!("{} has ", this_ref(card))) {
@@ -48719,7 +48883,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // you may play lands and cast spells from among those cards."
             // (Colfenor's Plans).
             if *look {
-                let what = what.replace(&format!("{whose} exiled with {with}"), "those cards");
+                let what = what.sub(&format!("{whose} exiled with {with}"), "those cards");
                 return format!(
                     "You may look at the {whose} exiled with {with}, and you may {what}."
                 );
@@ -49184,7 +49348,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             ..
         } => format!(
             "If a triggered ability of {} or {} triggers, that ability triggers an additional time.",
-            with_article(&controller_first(s, filter_phrase(s, card, false)).replacen(
+            with_article(&controller_first(s, filter_phrase(s, card, false)).sub_n(
                 "permanent",
                 "spell",
                 1
@@ -49268,7 +49432,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 format!("As long as {t}, ")
             })
         )
-        .replacen("each", if cond.is_some() { "each" } else { "Each" }, 1),
+        .sub_n("each", if cond.is_some() { "each" } else { "Each" }, 1),
         Ability::UntapLimit {
             players,
             n: most,
@@ -49515,10 +49679,10 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             // can't be cast." (Gaddock Teeg): a with-quality follows
             // "spells".
             if let Some(head) = subject.strip_suffix(" spells")
-                && let Some((noun, with)) = head.split_once(" with ")
+                && let Some((noun, with)) = head.cut(" with ")
                 && !noun.contains(' ')
             {
-                let with = with.replace("in its mana cost", "in their mana costs");
+                let with = with.sub("in its mana cost", "in their mana costs");
                 subject = format!("{noun} spells with {with}");
             }
             format!("{subject}{} can't be cast.", equal_chosen_phrase(eq))
@@ -49640,7 +49804,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                         c.expr,
                         crate::ast::CountExpr::SourcePower | crate::ast::CountExpr::SourceToughness
                     ) {
-                        phrase.replacen("its", &format!("{}'s", this_ref(card)), 1)
+                        phrase.sub_n("its", &format!("{}'s", this_ref(card)), 1)
                     } else {
                         phrase
                     };
@@ -50134,7 +50298,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 // than or equal to the amount of mana spent to cast this
                 // creature" (Mockingbird): the place before the bound.
                 let p = filter_phrase(f, card, false);
-                let (what, bound) = match p.find(" with mana value ") {
+                let (what, bound) = match p.at(" with mana value ") {
                     Some(i) if f.status.bound.is_some() => p.split_at(i),
                     _ => (p.as_str(), ""),
                 };
@@ -50393,7 +50557,7 @@ fn graveyard_cast_text(card: &Card, g: &crate::ast::GraveyardCast) -> String {
             let kind = e.filter.as_ref().map_or(String::new(), |f| {
                 let p = card_filter_phrase(f, card);
                 if f.and_or {
-                    p.replacen(" or ", " and/or ", 1) + " "
+                    p.sub_n(" or ", " and/or ", 1) + " "
                 } else {
                     p + " "
                 }
@@ -50558,7 +50722,7 @@ fn merge_chosen_tokens(lines: &mut Vec<String>) {
     let mut j = i;
     while let Some(l) = lines.get(j)
         && let Some(body) = l.strip_prefix("• ")
-        && let Some((name, ability)) = body.split_once(" — ")
+        && let Some((name, ability)) = body.cut(" — ")
     {
         let words: Vec<&str> = name.split(' ').collect();
         let [color, kind] = words.as_slice() else {
@@ -50570,7 +50734,7 @@ fn merge_chosen_tokens(lines: &mut Vec<String>) {
         let token = format!(" {color} {kind} creature token");
         let Some(generic) = ability
             .contains(&token)
-            .then(|| ability.replacen(&token, " creature token of the chosen color and type", 1))
+            .then(|| ability.sub_n(&token, " creature token of the chosen color and type", 1))
         else {
             return;
         };
@@ -50581,7 +50745,7 @@ fn merge_chosen_tokens(lines: &mut Vec<String>) {
         names.push(name.to_string());
         j += 1;
     }
-    if names.len() < 2 || !choose.contains(&format!("choose {}", or_list(&names))) {
+    if names.len() < 2 || !choose.has(&format!("choose {}", or_list(&names))) {
         return;
     }
     let Some(merged) = rest else {
@@ -50590,8 +50754,18 @@ fn merge_chosen_tokens(lines: &mut Vec<String>) {
     lines.splice(i..j, [merged]);
 }
 
-#[allow(clippy::too_many_lines)]
 pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
+    // Printed ahead of the card's compiling (`print_ahead`).
+    let ahead = REMEMBERED.with_borrow_mut(|r| {
+        r.as_mut()
+            .filter(|r| r.is_for(card, lookup))
+            .and_then(|r| r.oracle.take())
+    });
+    ahead.unwrap_or_else(|| oracle_text_fresh(card, lookup))
+}
+
+#[allow(clippy::too_many_lines)]
+fn oracle_text_fresh(card: &Card, lookup: &dyn Lookup) -> String {
     let mut lines: Vec<String> = Vec::new();
     // "Bargain", then "This spell costs {3} less to cast if ..." come
     // first, before keywords.
@@ -50657,9 +50831,9 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         if matches!(a, Ability::CondCost { .. })
             && let Some(prev) = lines.last_mut()
             && prev.starts_with("This spell costs {")
-            && prev.contains(" less to cast if ")
+            && prev.has(" less to cast if ")
             && let Some(rest) = text.strip_prefix("This spell costs ")
-            && rest.contains(" less to cast if ")
+            && rest.has(" less to cast if ")
         {
             // "... if you control a Spirit. It also costs {1} less to
             // cast if you control an enchantment." (Geistlight Snare).
@@ -50983,8 +51157,8 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             // control.]" (Lantern Flare): the cleaved spell's X is its
             // cost's, so the spell's definition of X is a sentence of its
             // own at the end.
-            if !cut.contains(", where X is ")
-                && let Some((head, def)) = text.split_once(", where X is ")
+            if !cut.has(", where X is ")
+                && let Some((head, def)) = text.cut(", where X is ")
                 && let Some(def) = def.strip_suffix('.')
                 && !def.contains('.')
             {
@@ -50996,7 +51170,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
         // (Skinshifter): a modal activated ability's restriction follows
         // its head.
         if matches!(card.abilities[i], Ability::Activated { .. })
-            && let Some((head, modes)) = text.split_once(": Choose one \u{2014}\n")
+            && let Some((head, modes)) = text.cut(": Choose one \u{2014}\n")
             && let Some(modes) = modes.strip_suffix(" Activate only once each turn.")
         {
             text = format!("{head}: Choose one. Activate only once each turn.\n{modes}");
@@ -51065,7 +51239,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
                 if r.event == Replaces::Enters
                     && matches!(r.outcome, Outcome::EnterWithCounters { .. })
                     && r.cond.is_some()
-                    && text.contains(" enters with an additional X ")
+                    && text.has(" enters with an additional X ")
                     && i > 0
                     && matches!(
                         &card.abilities[i - 1],
@@ -51111,8 +51285,8 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
                     ) =>
             {
                 if let Some(last) = lines.last_mut()
-                    && last.contains(" as long as it's ")
-                    && let Some((_, rest)) = text.split_once(", ")
+                    && last.has(" as long as it's ")
+                    && let Some((_, rest)) = text.cut(", ")
                 {
                     let _ = write!(last, " Otherwise, {rest}");
                     i += 1;
@@ -51133,7 +51307,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             {
                 if let Some(last) = lines.last_mut()
                     && let Some(head) = last.strip_suffix('.')
-                    && let Some((cond, rest)) = text.split_once(", ")
+                    && let Some((cond, rest)) = text.cut(", ")
                     && head.starts_with(&format!("{cond}, prevent all "))
                 {
                     *last = format!("{head} and {rest}");
@@ -51179,12 +51353,12 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
                     && matches!(&card.abilities[i - 1],
                         Ability::Static { filter: f, condition: None, .. } if f == filter)
                     && let Some(last) = lines.last()
-                    && let Some((subject, _)) = last.split_once(" get ")
+                    && let Some((subject, _)) = last.cut(" get ")
                     && !subject.contains('.')
                 {
                     let group = format!(", {} have ", lowercase_first(subject));
-                    if text.starts_with("As long as ") && text.contains(&group) {
-                        text = text.replacen(&group, ", they also have ", 1);
+                    if text.starts_with("As long as ") && text.has(&group) {
+                        text = text.sub_n(&group, ", they also have ", 1);
                         joined = true;
                     }
                 }
@@ -51272,7 +51446,7 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             }
             Ability::SpellsHave { joined: true, .. } => {
                 if let Some(last) = lines.last_mut()
-                    && let Some((_, kws)) = text.rsplit_once(" have ")
+                    && let Some((_, kws)) = text.cut_last(" have ")
                     && let Some(subject) = last.strip_suffix(&format!(" have {kws}"))
                 {
                     // A subtype keeps its capital ("Lesson spells"); a
@@ -51302,8 +51476,8 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             {
                 if let Some(last) = lines.last_mut()
                     && let Some(head) = last.strip_suffix('.')
-                    && let Some((who, _)) = head.split_once(" can't block ")
-                    && let Some((_, by)) = text.split_once(" can't be blocked by ")
+                    && let Some((who, _)) = head.cut(" can't block ")
+                    && let Some((_, by)) = text.cut(" can't be blocked by ")
                 {
                     *last = format!("{who} can't block or be blocked by {by}");
                     i += 1;
@@ -51467,9 +51641,9 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     // "choose two colors. / Whenever you cast a spell, if it's at least
     // one of the chosen colors, ..." (Tablet of the Guilds): a spell of
     // either chosen color.
-    if lines.iter().any(|l| l.contains("choose two colors")) {
+    if lines.iter().any(|l| l.has("choose two colors")) {
         for l in &mut lines {
-            *l = l.replace(
+            *l = l.sub(
                 "cast a spell of the chosen color, ",
                 "cast a spell, if it's at least one of the chosen colors, ",
             );
@@ -51492,33 +51666,32 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
 /// in one sentence, and the count and the random pick read from them.
 fn aim_counters(line: &mut String) {
     const MARK: &str = " counter on each of them.";
-    if let Some((head, _)) = line.split_once(MARK)
-        && let Some((choose, put)) = head.rsplit_once(". Put ")
-        && let Some((_, chosen)) = choose.rsplit_once(", choose ")
-        && !chosen.contains(". ")
+    if let Some((head, _)) = line.cut(MARK)
+        && let Some((choose, put)) = head.cut_last(". Put ")
+        && let Some((_, chosen)) = choose.cut_last(", choose ")
+        && !chosen.has(". ")
         && chosen
             .split(' ')
             .next()
             .is_some_and(|w| matches!(w, "two" | "three" | "four" | "five" | "six" | "seven"))
         && (put.starts_with("a ") || put.starts_with("an "))
     {
-        *line = line.replacen(
+        *line = line.sub_n(
             &format!(". Put {put}{MARK}"),
             &format!(" and put {put}{MARK}"),
             1,
         );
     }
-    let Some((head, rest)) = line.split_once(", if there are ") else {
+    let Some((head, rest)) = line.cut(", if there are ") else {
         return;
     };
-    let Some((count, rest)) = rest.split_once(" or more ") else {
+    let Some((count, rest)) = rest.cut(" or more ") else {
         return;
     };
-    let Some((group, rest)) = rest.split_once(" with ") else {
+    let Some((group, rest)) = rest.cut(" with ") else {
         return;
     };
-    let Some((kind, rest)) = rest.split_once(" counters on them on the battlefield, destroy ")
-    else {
+    let Some((kind, rest)) = rest.cut(" counters on them on the battlefield, destroy ") else {
         return;
     };
     let Some(picked) = rest.strip_suffix(" counter on it chosen at random.") else {
@@ -51528,10 +51701,10 @@ fn aim_counters(line: &mut String) {
         return;
     };
     let singular = noun.strip_suffix('s').unwrap_or(noun);
-    let group_one = group.replacen(noun, singular, 1);
+    let group_one = group.sub_n(noun, singular, 1);
     // Ruling: an indestructible one isn't picked (`without
     // indestructible`, wording only).
-    let picked = picked.replacen(" without indestructible", "", 1);
+    let picked = picked.sub_n(" without indestructible", "", 1);
     if picked == format!("a {group_one} with an {kind}")
         || picked == format!("a {group_one} with a {kind}")
     {
@@ -51577,7 +51750,7 @@ fn nest_quotes(line: &str) -> String {
         prev = Some(c);
     }
     if nested {
-        out = out.replace(".'\".", ".'\"");
+        out = out.sub(".'\".", ".'\"");
     }
     out
 }
@@ -51753,8 +51926,8 @@ pub fn normalize(text: &str) -> String {
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")
-            .replace(" .", ".")
-            .replace(" ,", ",");
+            .sub(" .", ".")
+            .sub(" ,", ",");
         if line.is_empty() {
             continue;
         }
@@ -51762,7 +51935,7 @@ pub fn normalize(text: &str) -> String {
         // Dusk): three protections in one list, one line each below.
         let line = match line.strip_prefix("Protection from ") {
             Some(rest)
-                if rest.contains(", and from ")
+                if rest.has(", and from ")
                     && rest
                         .split(", ")
                         .skip(1)
@@ -51770,15 +51943,15 @@ pub fn normalize(text: &str) -> String {
             {
                 format!(
                     "Protection from {}",
-                    rest.replace(", and from ", " and from ")
-                        .replace(", from ", " and from ")
+                    rest.sub(", and from ", " and from ")
+                        .sub(", from ", " and from ")
                 )
             }
             _ => line,
         };
         // "Flying; banding": older keyword lines separate with semicolons
         // (one of them had reminder text).
-        let sep = if line.contains("; ") && !line.contains(", ") {
+        let sep = if line.has("; ") && !line.has(", ") {
             "; "
         } else {
             ", "
@@ -52498,8 +52671,8 @@ fn search_what(e: &Effect, ctx: &mut Ctx) -> String {
         // "up to two creature and/or planeswalker cards" (Samut, the
         // Tested): several cards of either type.
         let p = filter_phrase(filter, ctx.card, false);
-        let p = if p.contains(" or ") && !p.contains(" or toughness") {
-            p.replacen(" or ", " and/or ", 1)
+        let p = if p.has(" or ") && !p.has(" or toughness") {
+            p.sub_n(" or ", " and/or ", 1)
         } else {
             p
         };
@@ -52708,7 +52881,7 @@ fn cost_target_text(
             // cast for each creature it targets." (Battlefield Thaumaturge)
             Some(g) => format!(
                 "Each {}{whose} costs {{{n}}} {more} to cast for each {} it targets.",
-                lowercase_first(&subject).replacen("spells", "spell", 1),
+                lowercase_first(&subject).sub_n("spells", "spell", 1),
                 filter_phrase(g, card, false)
             ),
             None => format!("{subject}{whose} cost {{{n}}} {more} to cast for each target."),
