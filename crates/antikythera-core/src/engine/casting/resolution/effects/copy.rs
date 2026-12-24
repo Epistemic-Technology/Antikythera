@@ -1,0 +1,200 @@
+//! Copies as an effect resolves (CR 707): copying spells, casting copies of
+//! cards, and a permanent becoming a copy.
+
+use super::on_battlefield;
+use crate::card::{CopyUntil, Recipient};
+use crate::engine::casting::EffectCtx;
+use crate::event::Event;
+use crate::ids::ObjId;
+use crate::state::{AltCast, GameState, ObjKind, Target, Zone};
+use smallvec::SmallVec;
+
+impl GameState {
+    /// `Effect::BecomeCopy`.
+    #[allow(clippy::too_many_lines)]
+    pub(in crate::engine::casting) fn become_copy_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        of: Recipient,
+        except: bool,
+        who: Option<Recipient>,
+        until: CopyUntil,
+    ) {
+        use crate::card::CopyUntil;
+        // The exceptions are the source card's (`except` block).
+        let x = if except {
+            self.except_card(ctx.source)
+        } else {
+            None
+        };
+        let copiers: SmallVec<[ObjId; 4]> = match who {
+            None => self
+                .current_object(ctx.source)
+                .filter(|s| self.objects[*s].zone == Zone::Battlefield)
+                .into_iter()
+                .collect(),
+            Some(w) => self
+                .recipients(ctx, w)
+                .into_iter()
+                .filter_map(|t| on_battlefield(self, t))
+                .collect(),
+        };
+        // What is copied: a permanent, or a card in a graveyard or
+        // exile ("a creature card exiled with it").
+        // "becomes a copy of this creature" once the source has left
+        // the battlefield: its copiable values as it last existed
+        // there (CR 608.2h), not the card's (a creature that was
+        // itself a copy of Permeating Mass).
+        if of == crate::card::Recipient::Source
+            && !self
+                .objects
+                .get(ctx.source)
+                .is_some_and(|o| o.zone == Zone::Battlefield)
+            && let Some(l) = self
+                .lki
+                .get(&ctx.source)
+                .filter(|l| l.object.zone == Zone::Battlefield)
+            && until == CopyUntil::Permanent
+        {
+            let (def, ex, sized) = (l.object.def, x.or(l.object.except), l.object.sized);
+            for id in copiers {
+                self.set_copy_def(id, def, ex, sized);
+                self.emit(Event::BecameCopy { obj: id, of: def });
+            }
+            return;
+        }
+        let of_targets = self.recipients(ctx, of);
+        let of_obj = of_targets
+            .iter()
+            .find_map(|t| on_battlefield(self, *t).or_else(|| self.copiable_card(*t)));
+        // "Return target creature to its owner's hand. You may have
+        // Shapeshifters you control become copies of that creature"
+        // (Absorb Identity): a permanent that has left for a zone
+        // whose cards aren't copied, as it last existed on the
+        // battlefield (CR 608.2h); likewise a spell ("becomes a
+        // copy of that spell", The Myriad Pools) returned to a
+        // hand, as it last existed on the stack (CR 707.2).
+        // (The triggering spell is followed to the card it became;
+        // its own last known information is the spell's.)
+        let triggering = (of == crate::card::Recipient::TriggeringObject)
+            .then_some(ctx.trigger_obj)
+            .flatten()
+            .map(Target::Object);
+        let left = if of_obj.is_none() {
+            triggering.iter().chain(&of_targets).find_map(|t| match t {
+                Target::Object(o) => self
+                    .lki
+                    .get(o)
+                    .filter(|l| {
+                        l.object.zone == Zone::Battlefield
+                            || (l.object.zone == Zone::Stack && l.object.kind == ObjKind::Card)
+                    })
+                    .map(|l| (l.object.def, l.object.except, l.object.sized)),
+                Target::Player(_) => None,
+            })
+        } else {
+            None
+        };
+        if of_obj.is_none() && left.is_none() {
+            return;
+        }
+        for id in copiers {
+            if Some(id) == of_obj {
+                continue;
+            }
+            let (def, before, sized) = {
+                let o = &self.objects[id];
+                (o.def, o.except, o.sized)
+            };
+            // CR 611.2b: a copy effect lasting while its source is
+            // there, or attached, doesn't begin if it isn't.
+            let source_on = self
+                .objects
+                .get(ctx.source)
+                .filter(|o| o.zone == Zone::Battlefield);
+            let linked = match until {
+                CopyUntil::ThisLeaves if source_on.is_none() => continue,
+                CopyUntil::WhileAttached if source_on.is_none_or(|o| o.attached_to != Some(id)) => {
+                    continue;
+                }
+                CopyUntil::ThisLeaves => Some((ctx.source, false)),
+                CopyUntil::WhileAttached => Some((ctx.source, true)),
+                _ => None,
+            };
+            match (of_obj, left) {
+                (Some(of_obj), _) => self.become_copy(id, of_obj, x),
+                (None, Some((d, ex, sz))) => {
+                    self.set_copy_def(id, d, x.or(ex), sz);
+                    self.emit(Event::BecameCopy { obj: id, of: d });
+                }
+                (None, None) => continue,
+            }
+            let next_turn_of = match until {
+                CopyUntil::Permanent => continue,
+                CopyUntil::YourNextTurn => Some(ctx.controller),
+                _ => None,
+            };
+            let copied = self.objects[id].def;
+            self.temp_copies.push(crate::state::TempCopy {
+                obj: id,
+                def,
+                except: before,
+                sized,
+                copied,
+                next_turn_of,
+                linked,
+                end_step: until == CopyUntil::NextEndStep,
+            });
+        }
+    }
+
+    /// `Effect::CopySpell`.
+    pub(in crate::engine::casting) fn copy_spell_effect(&mut self, ctx: &mut EffectCtx) {
+        // Storm's and replicate's one trigger makes every copy.
+        for _ in 0..ctx.trigger_amount.max(1) {
+            self.copy_spell(ctx);
+        }
+    }
+
+    /// `Effect::CastParadigmCopy`.
+    pub(in crate::engine::casting) fn cast_paradigm_copy_effect(&mut self, ctx: &mut EffectCtx) {
+        // CR 702.192a, 707.12: the copy is made in exile and may be
+        // cast free; not cast, it ceases to exist.
+        let Some(&(_, card, _)) = self.paradigms.iter().find(|(_, _, s)| *s == ctx.source) else {
+            return;
+        };
+        let p = ctx.controller;
+        let copy = self.new_object(card, p, Zone::Exile);
+        self.objects[copy].cast = self.objects[copy].cast.copied();
+        self.player_mut(p).exile.push(copy);
+        // The decision names the exiled card while it is there (the
+        // copy is new to this resolution).
+        let shown = if self.objects.contains_key(ctx.source) {
+            ctx.source
+        } else {
+            copy
+        };
+        if !self.offer_exile_cast_shown(copy, AltCast::Free, p, shown) {
+            self.remove_from_game(copy);
+        }
+    }
+
+    /// `Effect::CastCipherCopy`.
+    pub(in crate::engine::casting) fn cast_cipher_copy_effect(&mut self, ctx: &mut EffectCtx) {
+        // CR 707.12: the copy is made in exile and cast from there;
+        // not cast, it ceases to exist.
+        let Some(card) = self
+            .current_object(ctx.source)
+            .filter(|c| self.objects[*c].zone == Zone::Exile)
+        else {
+            return;
+        };
+        let p = ctx.controller;
+        let copy = self.new_object(self.objects[card].def, p, Zone::Exile);
+        self.objects[copy].cast = self.objects[copy].cast.copied();
+        self.player_mut(p).exile.push(copy);
+        if !self.offer_exile_cast_shown(copy, AltCast::Free, p, card) {
+            self.remove_from_game(copy);
+        }
+    }
+}

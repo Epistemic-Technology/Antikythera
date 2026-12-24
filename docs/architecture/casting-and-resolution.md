@@ -15,7 +15,7 @@ How a spell or ability gets from an option at priority to its effects, which fun
 | [`engine/ability_mana.rs`](../../crates/antikythera-core/src/engine/ability_mana.rs) | Payments that need mana abilities with costs of their own |
 | [`engine/mod.rs`](../../crates/antikythera-core/src/engine/mod.rs) | The order of announcement, undoing a cast |
 | [`engine/triggers.rs`](../../crates/antikythera-core/src/engine/triggers.rs) | Resolving an ability (`resolve_ability`) |
-| [`casting/resolution/effects/`](../../crates/antikythera-core/src/engine/casting/resolution/effects/counters.rs) | Handlers moved out of `casting.rs`; so far one counter effect |
+| [`casting/resolution/effects/`](../../crates/antikythera-core/src/engine/casting/resolution/effects.rs) | Handlers for effects, one module for each family ([below](#effect-families)) |
 
 ## Casting (CR 601.2)
 
@@ -93,7 +93,7 @@ An Aura spell with an illegal target doesn't resolve, unless it was cast with be
 |---|---|
 | `apply_effects` | Runs a list in order. Neighbouring damage instructions that happen together are one event |
 | `apply_effect` | Wraps one instruction: holds back entering events so that they happen together, groups simultaneous damage |
-| `apply_effect_now` | Matches the effect and handles it |
+| `apply_effect_now` | Matches the effect and calls its handler. Every effect has an arm in this one match |
 | `recipients` | Turns a `Recipient` ("target 1", "you", "each creature") into the objects and players affected |
 
 `EffectCtx` carries what one instruction tells the next:
@@ -106,6 +106,39 @@ An Aura spell with an illegal target doesn't resolve, unless it was cast with be
 | `x`, `did`, `created`, `chosen` | X, whether the last instruction did anything ("if you do"), what it made or chose |
 
 "This way" text reads a separate record on the state, opened by `begin_this_way`. It starts with what was moved to pay the costs, so a spell can refer to the creature sacrificed for it.
+
+### Effect families
+
+`apply_effect_now` is a dispatcher. An arm passes the effect's fields to a handler named after the effect: `Effect::GainLife` goes to `gain_life_effect`. Handlers are methods of `GameState`, grouped by family:
+
+| Module | Effects |
+|---|---|
+| [`effects/counters.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/counters.rs) | Counters put on, taken off, moved and doubled; poison and energy |
+| [`effects/damage.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/damage.rs) | Damage, fights and bites |
+| [`effects/life.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/life.rs) | Life gained, lost, set and exchanged; winning and losing the game |
+| [`effects/hand.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/hand.rs) | Drawing, discarding, revealing a hand, cards put or exiled from a hand |
+| [`effects/library.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/library.rs) | Mill, scry, search, shuffle, looking at and digging through the top cards |
+| [`effects/zones.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/zones.rs) | Returning to hand or the battlefield, exiling, cards leaving graveyards |
+| [`effects/destroy.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/destroy.rs) | Destroying, regenerating, sacrificing |
+| [`effects/tokens.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/tokens.rs) | Tokens, token copies and emblems |
+| [`effects/control.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/control.rs) | Control of permanents and of a player's turn |
+| [`effects/combat.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/combat.rs) | Tapping and untapping; who attacks and blocks |
+| [`effects/mana.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/mana.rs) | Adding mana, and limits on spending it |
+| [`effects/stack.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/stack.rs) | Countering, changing targets, what a spell on the stack is given |
+| [`effects/copy.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/copy.rs) | Copying spells, casting copies, becoming a copy |
+| [`effects/play.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/play.rs) | Permission to cast or play cards, bans, cost changes, casting while resolving |
+| [`effects/characteristics.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/characteristics.rs) | Power and toughness, abilities, types, colors, protection |
+| [`effects/turns.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/turns.rs) | Extra and skipped turns, phases and steps; rule changes; replacement effects |
+| [`effects/flow.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/flow.rs) | Conditions, repetition, "for each", delayed and reflexive triggers |
+| [`effects/optional.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/optional.rs) | "You may", "unless", and payments made while resolving |
+| [`effects/choices.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/choices.rs) | Choices and votes |
+| [`effects/random.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/random.rs) | Coin flips, die rolls, clashes |
+| [`effects/faces.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/faces.rs) | Transforming, flipping, melding, face-down permanents |
+| [`effects/keyword_actions.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/keyword_actions.rs) | Other keyword actions and designations |
+
+- **Short arms stay.** An arm of three lines or fewer has nothing to move but a call.
+- **Order is in the match.** Where an effect has several arms, the first that matches runs, and each handler's comment says which case it takes.
+- **Many fields, one argument.** A handler for an effect with many fields takes the whole effect and destructures it. Its `unreachable!` covers only the variants the match never sends it.
 
 ### What must stay true
 
