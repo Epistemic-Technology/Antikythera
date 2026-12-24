@@ -3,7 +3,9 @@
 use smallvec::SmallVec;
 
 mod grants;
+mod resolution;
 mod ways;
+use resolution::effects::on_battlefield;
 use ways::CostBasis;
 
 use crate::card::{
@@ -25271,14 +25273,6 @@ impl GameState {
 
     #[allow(clippy::too_many_lines, clippy::many_single_char_names)]
     fn apply_effect_now(&mut self, ctx: &mut EffectCtx, effect: &Effect) {
-        let on_battlefield = |st: &GameState, t: Target| match t {
-            Target::Object(id) => st
-                .objects
-                .get(id)
-                .is_some_and(|o| o.zone == Zone::Battlefield)
-                .then_some(id),
-            Target::Player(_) => None,
-        };
         match effect {
             Effect::DealDamage { amount, to } => {
                 let excess_away = self
@@ -25742,69 +25736,7 @@ impl GameState {
                 }
             }
             Effect::RemoveCounters { kind, count, to } => {
-                // "Remove a bait counter from this Equipment. If you do,
-                // ...": with none to remove, it isn't done (CR 608.2c).
-                let mut removed = false;
-                // "Remove all charge counters from this artifact. Add one
-                // mana of any color for each charge counter removed this
-                // way." (Coalition Relic): how many came off is the X of
-                // what follows.
-                let all = *count == crate::card::Num::N(crate::card::REMOVE_ALL);
-                let mut total = 0;
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        let before = self.objects[id].counters(CounterKind::Any);
-                        let n = self.eval_num(*count, ctx);
-                        if *kind == CounterKind::Any && !all {
-                            // "Remove X counters from target permanent"
-                            // (Thornmantle Striker): each of a kind the
-                            // controller chooses (CR 122.8).
-                            self.remove_counters_chosen(ctx, id, None, n, false);
-                        } else {
-                            self.remove_counters(id, *kind, n);
-                        }
-                        let after = self
-                            .objects
-                            .get(id)
-                            .map_or(0, |o| o.counters(CounterKind::Any));
-                        total += before.saturating_sub(after);
-                        removed |= after < before;
-                    } else if let Some(id) = self.suspended_target(t).or_else(|| {
-                        // "remove an egg counter from it" (Darigaaz
-                        // Reincarnated): an ability of a card in exile
-                        // removing counters from that card.
-                        (*to == Recipient::Source
-                            && t == Target::Object(ctx.source)
-                            && self
-                                .objects
-                                .get(ctx.source)
-                                .is_some_and(|o| o.zone == Zone::Exile))
-                        .then_some(ctx.source)
-                    }) {
-                        // "Remove two time counters from target permanent
-                        // or suspended card."
-                        let n = self.eval_num(*count, ctx);
-                        let before = self.objects[id].counters(CounterKind::Any);
-                        self.remove_exiled_counters(id, *kind, n);
-                        removed |= self
-                            .objects
-                            .get(id)
-                            .is_some_and(|o| o.counters(CounterKind::Any) < before);
-                    }
-                }
-                if all {
-                    ctx.x = total;
-                    // "remove all +1/+1 counters from Ashling, and it deals
-                    // that much damage ..." (Ashling the Pilgrim): outside a
-                    // triggered ability, "that much" is the number removed.
-                    if ctx.trigger_obj.is_none()
-                        && ctx.trigger_player.is_none()
-                        && ctx.trigger_amount == 0
-                    {
-                        ctx.trigger_amount = total;
-                    }
-                }
-                ctx.did = removed;
+                self.remove_counters_effect(ctx, *kind, *count, *to);
             }
             Effect::RemoveCounterChosen {
                 to,
