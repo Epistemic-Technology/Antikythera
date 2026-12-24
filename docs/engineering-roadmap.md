@@ -104,7 +104,7 @@ Update the walkthrough and architecture pages in the same change that moves a re
 - [x] Centralize nested-effect traversal and test that nested effects are visited (`card/nested.rs`, `antikythera-dsl/tests/nested_effects.rs`).
 - [x] Unify casting proposal validation so action enumeration and execution agree on legality. Timing, activation permission and the "can't" rules each have one implementation, and `aky legality` and `aky scenario --legality` check that offers and execution agree. What is not yet shared is listed in [casting and resolution](architecture/casting-and-resolution.md); 43 scenarios hold an offer that can't be finished (two entries in `KNOWN-ISSUES.md`).
 - [x] Generate repetitive DSL transformations for the Phase 1 counter family from one definition (`counter_effects!` in `ast/counters.rs`; the parser, formatter and Oracle wording stay by hand).
-- [ ] Consolidate static dependency and capability analysis.
+- [x] Consolidate static dependency and capability analysis. Per-effect facts are one match with no catch-all, and `CardPool::audit` recomputes every stored fact (`card/analysis.rs`; [the inventory](architecture/static-analysis.md) lists what was left, with its defaults).
 - [x] Strengthen replay version checks and report where replay diverges (`aky replay --check`). The engine marker is still the crate version; the decision trace is what catches a change in behaviour.
 - [ ] Compare the next similar mechanic with the Phase 1 baseline. Record whether independent definitions and manual edits across compiler stages decreased, regardless of file names.
 
