@@ -69,7 +69,7 @@ scenario "remove counters: all of a kind, from every permanent" {
   assert graveyard B contains "Serra Angel"
 }
 
-# CR 122.8.
+# CR 608.2d.
 scenario "remove counters: of no named kind, the controller chooses each" {
   battlefield A: 5 "Swamp"
   battlefield B: "Hill Giant" with 1 +1/+1 and 1 flying

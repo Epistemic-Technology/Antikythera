@@ -93,7 +93,7 @@ Keep DSL and runtime types distinct. Preserve exhaustive matches, public import 
 - [x] Preserve decision rationale in `docs/decisions/` and link from the original locations.
 - [x] Move dated reports, benchmark results, and coverage waves into `docs/history/`, retaining links from the original locations.
 - [x] Separate correctness defects in `KNOWN-ISSUES.md` from missing coverage in `docs/coverage-backlog.md`. Cross-link related entries and preserve identifiers used by skipped scenarios.
-- [ ] Ask a contributor to find the counter handler, explain its invariants, and run the checks using only the index and guides. Fix any gaps they identify.
+- [x] Ask a contributor to find the counter handler, explain its invariants, and run the checks using only the index and guides. Fix any gaps they identify.
 
 ## Phase 3: Reduce architectural change coupling
 

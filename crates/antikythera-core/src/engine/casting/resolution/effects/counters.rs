@@ -39,7 +39,7 @@ impl GameState {
                 if kind == CounterKind::Any && !all {
                     // "Remove X counters from target permanent"
                     // (Thornmantle Striker): each of a kind the
-                    // controller chooses (CR 122.8).
+                    // controller chooses (CR 608.2d).
                     self.remove_counters_chosen(ctx, id, None, n, false);
                 } else {
                     self.remove_counters(id, kind, n);

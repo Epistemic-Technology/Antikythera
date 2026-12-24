@@ -7187,7 +7187,7 @@ impl GameState {
 
     /// Remove up to `limit` counters from the permanent `id`, one at a
     /// time, each of a kind its controller (`ctx.controller`) chooses
-    /// among those on it (only `only`, if given) (CR 122.8); with
+    /// among those on it (only `only`, if given) (CR 608.2d); with
     /// `optional` the player may stop (`Choice::Done`, last). Asks only
     /// when there is a choice to make. Returns how many came off.
     fn remove_counters_chosen(

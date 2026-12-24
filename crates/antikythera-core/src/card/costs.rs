@@ -160,7 +160,7 @@ pub struct Cost {
     /// crewed, and "can't crew" and "crews as though" don't apply.
     #[serde(default)]
     pub tap_power: bool,
-    /// "Remove a charge counter from this artifact" (CR 122.8).
+    /// "Remove a charge counter from this artifact" as a cost.
     pub remove_counters: Option<(CounterKind, u32)>,
     /// "Put a -1/-1 counter on this creature" (CR 118.3, 602.2b): the
     /// counters go on the source as the cost is paid; it may die to state-
