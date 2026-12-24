@@ -1,0 +1,8 @@
+card "Kobold Overlord" {
+  oracle_id 5839bc83-868e-402a-9233-ad3d2871ac6d
+  cost {1}{R}
+  type Creature — Kobold
+  pt 1/2
+  keywords first strike
+  static other Kobold creature you control: has first strike
+}

@@ -1,0 +1,7 @@
+card "Keeper of Tresserhorn" {
+  oracle_id ce976cb2-2b69-4d00-918c-d4900244ac86
+  cost {5}{B}
+  type Creature — Avatar
+  pt 6/6
+  triggered whenever this attacks and isn't blocked: this assigns no combat damage this turn and defending player loses 2 life
+}

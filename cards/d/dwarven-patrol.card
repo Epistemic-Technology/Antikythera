@@ -1,0 +1,8 @@
+card "Dwarven Patrol" {
+  oracle_id 4369adc8-d8e0-4d51-b2a9-7e4a8dfd9f8f
+  cost {2}{R}
+  type Creature — Dwarf
+  pt 4/2
+  keywords doesn't untap
+  triggered whenever you cast nonred spell: untap this
+}

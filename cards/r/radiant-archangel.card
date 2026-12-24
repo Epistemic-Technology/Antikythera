@@ -1,0 +1,8 @@
+card "Radiant, Archangel" {
+  oracle_id 859cbe11-e1e6-4309-94da-8725db1b3fc2
+  cost {3}{W}{W}
+  type Legendary Creature — Angel
+  pt 3/3
+  keywords flying, vigilance
+  static this: +1/+1 count each other creature with flying on battlefield
+}

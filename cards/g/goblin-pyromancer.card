@@ -1,0 +1,8 @@
+card "Goblin Pyromancer" {
+  oracle_id 696ee797-0c32-4bff-8c3d-02d05835b138
+  cost {3}{R}
+  type Creature — Goblin Wizard
+  pt 2/2
+  triggered when this enters: each Goblin creature gets +3/+0
+  triggered at beginning of each end step: destroy each Goblin
+}

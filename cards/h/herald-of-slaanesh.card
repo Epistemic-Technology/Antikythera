@@ -1,0 +1,8 @@
+card "Herald of Slaanesh" {
+  oracle_id ea912e4f-c734-4c7b-9e80-8961ca57cdd3
+  cost {2}{R}
+  type Creature — Demon
+  pt 2/2
+  label "Locus of Slaanesh" spells Demon you cast cost {2} less
+  static other Demon you control: has haste
+}

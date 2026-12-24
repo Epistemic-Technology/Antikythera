@@ -1,0 +1,7 @@
+card "Worf, Chief Tactical Officer" {
+  oracle_id 26e86be4-52e1-47cb-b548-c434482bd3ad
+  cost {2}{W}
+  type Legendary Creature — Klingon Warrior Officer
+  pt 2/3
+  keywords vigilance
+}

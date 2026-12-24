@@ -1,0 +1,8 @@
+card "Ma Chao, Western Warrior" {
+  oracle_id 023e26d8-b67d-43dd-89b1-8905b1183094
+  cost {3}{R}{R}
+  type Legendary Creature — Human Soldier Warrior
+  pt 3/3
+  keywords horsemanship
+  triggered whenever this attacks alone: this can't be blocked until end of combat
+}

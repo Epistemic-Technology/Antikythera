@@ -1,0 +1,7 @@
+card "Embrace the Unknown" {
+  oracle_id 9f36dd20-350c-4046-b57f-e6b5cc9aa999
+  cost {2}{R}
+  type Sorcery
+  spell: impulse 2 next turn first
+  retrace
+}

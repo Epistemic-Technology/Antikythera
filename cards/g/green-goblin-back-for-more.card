@@ -1,0 +1,9 @@
+card "Green Goblin, Back for More" {
+  oracle_id 622fbc01-9099-4b6c-b2ce-e41247fc7355
+  cost {3}{B}{B}
+  type Legendary Creature — Goblin Human Villain
+  pt 4/4
+  keywords flying, menace
+  triggered at beginning of your combat: you may discard 1 cards; if you do, each opponent discards 1 cards
+  mayhem {3}{B}{B}
+}

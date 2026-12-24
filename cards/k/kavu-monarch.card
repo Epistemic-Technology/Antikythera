@@ -1,0 +1,8 @@
+card "Kavu Monarch" {
+  oracle_id 98cc734d-16d5-4c3c-98ca-a45efad27127
+  cost {2}{R}{R}
+  type Creature — Kavu
+  pt 3/3
+  static Kavu creature: has trample
+  triggered whenever other Kavu enters: put 1 +1/+1 counters on this
+}

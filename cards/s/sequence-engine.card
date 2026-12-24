@@ -1,0 +1,6 @@
+card "Sequence Engine" {
+  oracle_id 87c1bd51-6a85-4a14-af7b-a5b02ab69d73
+  cost {2}{G}
+  type Artifact
+  activated {X}, {T}, sorcery: exile target creature card with mana value X from a graveyard; create 1 "0/0 green and blue Fractal creature"; put X +1/+1 counters on target 1
+}

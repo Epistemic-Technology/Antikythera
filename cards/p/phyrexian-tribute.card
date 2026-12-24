@@ -1,0 +1,7 @@
+card "Phyrexian Tribute" {
+  oracle_id c06b993b-a36a-412a-a732-d678a4179791
+  cost {2}{B}
+  type Sorcery
+  additional cost sacrifice 2 creature
+  spell: destroy target artifact
+}

@@ -1,0 +1,7 @@
+card "Asgardian Inspiration" {
+  oracle_id 1be4bb28-6ad7-4df9-98b7-fa32061e7a95
+  cost {R}
+  type Sorcery
+  spell: impulse 1 this turn it
+  triggered from graveyard whenever a source you control deals noncombat damage to an opponent: you may pay {2}; if you do, return this to hand
+}

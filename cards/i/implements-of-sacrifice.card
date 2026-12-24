@@ -1,0 +1,6 @@
+card "Implements of Sacrifice" {
+  oracle_id 74558981-4226-4961-be33-0af867d0bdf2
+  cost {2}
+  type Artifact
+  activated {1}, {T}, sacrifice this: add any 2
+}

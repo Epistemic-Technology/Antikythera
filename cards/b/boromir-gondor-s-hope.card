@@ -1,0 +1,7 @@
+card "Boromir, Gondor's Hope" {
+  oracle_id 5bb5e4e5-c3b4-4f67-83e1-bde9ce9f18c4
+  cost {2}{W}{U}
+  type Legendary Creature — Human Warrior
+  pt 3/4
+  triggered whenever this enters or attacks: dig 6 take Human or artifact card may revealing rest bottom random
+}

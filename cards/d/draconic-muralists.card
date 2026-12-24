@@ -1,0 +1,7 @@
+card "Draconic Muralists" {
+  oracle_id 4dfad4ec-9695-4f3a-8269-4cc00c26204c
+  cost {3}{G}
+  type Creature — Dragon Bard
+  pt 4/3
+  triggered when this dies: you may search Dragon card reveal to hand
+}

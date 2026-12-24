@@ -1,0 +1,7 @@
+card "Aysen Abbey" {
+  oracle_id 6ff85e73-bf7a-4a9c-80ef-6ce76656fab7
+  type Land
+  mana {C}
+  activated {1}, {T}: add {W}
+  activated {2}, {T}: add {G} or {U}
+}

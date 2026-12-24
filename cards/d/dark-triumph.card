@@ -1,0 +1,7 @@
+card "Dark Triumph" {
+  oracle_id 885630a8-c43b-4804-acd6-14a7c7321d73
+  cost {4}{B}
+  type Instant
+  alternative cost sacrifice creature, if you control Swamp
+  spell: each creature you control gets +2/+0
+}

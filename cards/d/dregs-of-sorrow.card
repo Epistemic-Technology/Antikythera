@@ -1,0 +1,6 @@
+card "Dregs of Sorrow" {
+  oracle_id 8126e60b-cf3d-4bf0-bfb5-f1e914d3e20e
+  cost {X}{4}{B}
+  type Sorcery
+  spell: destroy X target nonblack creatures; draw X cards
+}

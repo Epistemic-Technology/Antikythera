@@ -1,0 +1,6 @@
+card "Purify" {
+  oracle_id cfd1b276-ef5d-4f60-9f63-a548ad315e07
+  cost {3}{W}{W}
+  type Sorcery
+  spell: destroy all andlist artifact or enchantment
+}

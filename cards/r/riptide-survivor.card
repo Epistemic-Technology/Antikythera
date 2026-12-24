@@ -1,0 +1,8 @@
+card "Riptide Survivor" {
+  oracle_id 10a64ae9-919f-4c04-8c8a-cce12554502c
+  cost {2}{U}
+  type Creature — Human Wizard
+  pt 2/1
+  morph {1}{U}{U}
+  triggered when this is turned face up: discard 2 cards then draw 3 cards
+}

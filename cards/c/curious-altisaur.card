@@ -1,0 +1,8 @@
+card "Curious Altisaur" {
+  oracle_id 80686908-abb5-4728-a5f6-71baca27f467
+  cost {3}{G}
+  type Creature — Dinosaur
+  pt 2/5
+  keywords reach, vigilance
+  triggered whenever Dinosaur you control deals combat damage to a player: draw 1 cards
+}

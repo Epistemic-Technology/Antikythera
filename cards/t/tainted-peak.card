@@ -1,0 +1,6 @@
+card "Tainted Peak" {
+  oracle_id b2bae7fc-0668-4b34-9cd6-0d80aea52275
+  type Land
+  mana {C}
+  activated {T}, if you control Swamp: add {B} or {R}
+}

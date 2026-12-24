@@ -1,0 +1,7 @@
+card "Alpha Kavu" {
+  oracle_id f1a76cca-829a-4576-a560-f1af34b80b87
+  cost {2}{G}
+  type Creature — Kavu
+  pt 2/2
+  activated {1}{G}: target Kavu creature gets -1/+1
+}

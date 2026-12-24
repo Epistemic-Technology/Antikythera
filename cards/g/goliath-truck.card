@@ -1,0 +1,8 @@
+card "Goliath Truck" {
+  oracle_id d94144b0-8967-4904-bb6b-44b0022d1f19
+  cost {4}
+  type Artifact — Vehicle
+  pt 4/4
+  label "Stowage" triggered whenever this attacks: put 2 +1/+1 counters on another target attacking creature
+  crew 2
+}

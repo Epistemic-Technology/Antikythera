@@ -1,0 +1,9 @@
+card "Blight Grenade" {
+  oracle_id ae24b863-974c-4efa-ab41-23cfa1906c54
+  cost {4}{B}
+  type Sorcery
+  spell {
+    destroy target creature
+    all creatures gets -3/-3
+  }
+}

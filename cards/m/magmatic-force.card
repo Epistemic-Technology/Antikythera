@@ -1,0 +1,7 @@
+card "Magmatic Force" {
+  oracle_id ea73153b-1ecb-4593-a9ec-ce4f54e69824
+  cost {5}{R}{R}{R}
+  type Creature — Elemental
+  pt 7/7
+  triggered at beginning of every upkeep: deal 3 damage to any target
+}

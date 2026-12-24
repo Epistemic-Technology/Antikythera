@@ -1,0 +1,9 @@
+card "Vampire Charmseeker" {
+  oracle_id 993bc179-4e24-4161-866f-5e146cbdd2f5
+  cost {6}{U}{B}
+  type Creature — Vampire Wizard
+  pt 3/4
+  assist
+  keyword flying
+  triggered when this enters: return target instant, sorcery, or creature card from a graveyard to hand
+}

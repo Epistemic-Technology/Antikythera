@@ -1,0 +1,6 @@
+card "Cabal Pit" {
+  oracle_id 92392467-a22f-4dd7-a0eb-393bef956dc0
+  type Land
+  activated {T}: add {B}; deal 1 damage to you
+  label "Threshold" activated {B}, {T}, sacrifice this, if 7 cards in your graveyard: target creature gets -2/-2
+}

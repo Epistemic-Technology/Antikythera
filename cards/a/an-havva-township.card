@@ -1,0 +1,7 @@
+card "An-Havva Township" {
+  oracle_id 40ae17be-9998-4ee4-9d95-82a08895405f
+  type Land
+  mana {C}
+  activated {1}, {T}: add {G}
+  activated {2}, {T}: add {R} or {W}
+}

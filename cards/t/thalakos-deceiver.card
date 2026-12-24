@@ -1,0 +1,8 @@
+card "Thalakos Deceiver" {
+  oracle_id c304777a-39a9-4a2a-8cec-8116afb34c5b
+  cost {3}{U}
+  type Creature — Thalakos Wizard
+  pt 1/1
+  keywords shadow
+  triggered whenever this attacks and isn't blocked: you may sacrifice this; if you do, gain control of target creature indefinitely
+}

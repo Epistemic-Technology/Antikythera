@@ -1,0 +1,9 @@
+card "Trelane, Squire of Gothos" {
+  oracle_id 3c516327-00a3-4d03-87a3-73b4a90719d3
+  cost {5}{U}
+  type Legendary Creature — Q
+  pt 4/5
+  keywords vigilance
+  ward {2}
+  keyword can't be blocked
+}

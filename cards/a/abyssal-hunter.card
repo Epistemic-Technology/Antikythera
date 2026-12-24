@@ -1,0 +1,7 @@
+card "Abyssal Hunter" {
+  oracle_id b96ccc2f-88e5-4522-924e-76fc76dc3b39
+  cost {3}{B}
+  type Creature — Human Assassin
+  pt 1/1
+  activated {B}, {T}: tap target creature; this creature bites that creature
+}

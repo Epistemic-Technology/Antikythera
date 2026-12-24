@@ -1,0 +1,9 @@
+card "Skeleton Crew" {
+  oracle_id 2536750c-3c4f-4e00-b517-680ad4fd2ecc
+  cost {3}{B}
+  type Creature — Skeleton Pirate
+  pt 3/3
+  static each thatare orlist other Skeleton or Pirate creature you control: +1/+1
+  triggered whenever one or more creature cards leave your graveyard: create 1 "2/2 black Skeleton Pirate creature"
+  activated {5}{B}, from graveyard: return this to battlefield tapped
+}

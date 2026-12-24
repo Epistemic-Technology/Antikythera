@@ -1,0 +1,7 @@
+card "Yuan Shao's Infantry" {
+  oracle_id 8ad91015-db7f-43ea-97c9-bf2bf5656858
+  cost {3}{R}
+  type Creature — Human Soldier
+  pt 2/2
+  triggered whenever this attacks alone: this creature can't be blocked until end of combat
+}

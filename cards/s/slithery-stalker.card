@@ -1,0 +1,9 @@
+card "Slithery Stalker" {
+  oracle_id 0c31edd0-a471-4994-8209-b0a7370fc27b
+  cost {1}{B}{B}
+  type Creature — Nightmare Horror
+  pt 1/1
+  keywords swampwalk
+  triggered when this enters: exile target green or white creature an opponent controls
+  triggered when this leaves the battlefield: return exiled card to battlefield
+}

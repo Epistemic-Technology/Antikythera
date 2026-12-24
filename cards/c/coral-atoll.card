@@ -1,0 +1,7 @@
+card "Coral Atoll" {
+  oracle_id 3f347ebf-e0d2-4ae0-ad84-df7a460404e0
+  type Land
+  enters tapped
+  triggered whenever this enters: sacrifice this unless you return 1 untapped Island you control chosen
+  activated {T}: add {C}{U}
+}

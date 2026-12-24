@@ -1,0 +1,7 @@
+card "Grafted Skullcap" {
+  oracle_id 7694887a-2f3b-4ef1-b598-f3323f018ef4
+  cost {4}
+  type Artifact
+  triggered at beginning of your draw step: draw 1 card
+  triggered at beginning of your end step: discard hand
+}

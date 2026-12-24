@@ -1,0 +1,6 @@
+card "Arcum's Sleigh" {
+  oracle_id 40960ec8-e3be-45f2-8d27-316d82c69123
+  cost {1}
+  type Artifact
+  activated {2}, {T}, during combat, if defending player controls snow land: target creature gains vigilance
+}

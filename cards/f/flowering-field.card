@@ -1,0 +1,7 @@
+card "Flowering Field" {
+  oracle_id 40155cfb-078a-4359-9551-9c71266d8a1c
+  cost {1}{W}
+  type Enchantment — Aura
+  enchant land
+  static enchanted: has ability { activated {T}: prevent next 1 damage to any target this turn }
+}

@@ -1,0 +1,9 @@
+card "Broodmate Tyrant" {
+  oracle_id 9b984236-39cf-4552-827b-e81c26cfb388
+  cost {4}{B}{R}{G}
+  type Creature — Dragon
+  pt 5/5
+  keywords flying
+  triggered when this enters: create 1 "5/5 red Dragon creature with flying"
+  encore {5}{B}{R}{G}
+}

@@ -1,0 +1,6 @@
+card "Deluge of Doom" {
+  oracle_id a81fcdf8-59e7-471d-96ce-f87e656572b1
+  cost {2}{B}
+  type Sorcery
+  spell: all creatures gets -1/-1 count where card types in your graveyard
+}

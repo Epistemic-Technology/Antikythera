@@ -1,0 +1,7 @@
+card "Iron Suitcase" {
+  oracle_id d2ba20a0-7c08-49ed-b960-4b3154a8c025
+  cost {1}
+  type Artifact
+  triggered when this enters: scry 2
+  activated {3}: this becomes 3/3 Construct artifact creature with flying
+}

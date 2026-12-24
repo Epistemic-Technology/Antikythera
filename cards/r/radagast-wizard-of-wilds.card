@@ -1,0 +1,12 @@
+card "Radagast, Wizard of Wilds" {
+  oracle_id 50f144f8-29eb-4af7-9a50-eded3b9c83c2
+  cost {2}{G}{U}
+  type Legendary Creature — Avatar Wizard
+  pt 3/5
+  ward {1}
+  static Beast or Bird you control: has ward {1}
+  triggered whenever you cast with mana value 5 or greater spell: choose one {
+    mode: create 1 "3/3 green Beast creature"
+    mode: create 1 "2/2 blue Bird creature with flying"
+  }
+}

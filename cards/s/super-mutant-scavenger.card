@@ -1,0 +1,8 @@
+card "Super Mutant Scavenger" {
+  oracle_id 2972b9c8-d9b3-4bb3-b9c5-9aa70fb1ac71
+  cost {4}{G}
+  type Creature — Mutant Warrior
+  pt 5/5
+  keywords trample
+  triggered when this enters or dies: return up to 1 target Aura or Equipment card from your graveyard to hand
+}

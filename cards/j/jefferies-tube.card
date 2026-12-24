@@ -1,0 +1,8 @@
+card "Jefferies Tube" {
+  oracle_id 2ca270f1-a8a2-438f-9321-2c653165f3e4
+  cost {1}
+  type Artifact
+  activated {2}, {T}: put 2 charge counters on target artifact
+  activated {3}, {T}: target creature you control can't be blocked
+  activated {4}, {T}: draw 1 cards; you may put land card from hand onto battlefield tapped
+}

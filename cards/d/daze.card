@@ -1,0 +1,7 @@
+card "Daze" {
+  oracle_id 70486bee-6ee7-41ea-b834-8caf4699302b
+  cost {1}{U}
+  type Instant
+  alternative cost return Island you control
+  spell: counter target spell unless its controller pays {1}
+}

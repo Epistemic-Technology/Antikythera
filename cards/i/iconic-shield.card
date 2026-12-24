@@ -1,0 +1,7 @@
+card "Iconic Shield" {
+  oracle_id 1c4fdd52-dc99-4942-bdaa-93f74dd4ebdc
+  cost {W}
+  type Artifact — Equipment
+  static enchanted: +1/+2, has ability { triggered whenever this attacks: another target attacking creature gains indestructible }
+  equip {3}
+}

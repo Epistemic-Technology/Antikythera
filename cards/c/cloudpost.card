@@ -1,0 +1,6 @@
+card "Cloudpost" {
+  oracle_id f705c0eb-9c6c-4315-a860-208ed0c5d93e
+  type Land — Locus
+  enters tapped
+  activated {T}: add {C} count each Locus on battlefield
+}

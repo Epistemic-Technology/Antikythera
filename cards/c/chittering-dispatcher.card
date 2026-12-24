@@ -1,0 +1,9 @@
+card "Chittering Dispatcher" {
+  oracle_id c1b276b7-f1b3-4f6f-b6a2-1315d805e0f2
+  cost {2}{G}
+  type Creature — Eldrazi Drone
+  pt 2/3
+  keywords devoid
+  myriad
+  triggered when this leaves the battlefield: create 1 "Eldrazi Spawn"
+}

@@ -1,0 +1,8 @@
+card "Silvos, Rogue Elemental" {
+  oracle_id 665b8bbf-c30b-4875-a5c2-fc3b9767ecac
+  cost {3}{G}{G}{G}
+  type Legendary Creature — Elemental
+  pt 8/5
+  keywords trample
+  activated {G}: regenerate this
+}

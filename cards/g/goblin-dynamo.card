@@ -1,0 +1,8 @@
+card "Goblin Dynamo" {
+  oracle_id 381fdb36-2467-421c-8b89-419d14955175
+  cost {5}{R}{R}
+  type Creature — Goblin Mutant
+  pt 4/4
+  activated {T}: deal 1 damage to any target
+  activated {X}{R}, {T}, sacrifice this: deal X damage to any target
+}

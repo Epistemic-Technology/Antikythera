@@ -1,0 +1,7 @@
+card "Caldera Lake" {
+  oracle_id c737d27b-db14-4bd4-8f16-bcbd4401c47b
+  type Land
+  enters tapped
+  mana {C}
+  activated {T}: add {U} or {R}; deal 1 damage to you
+}

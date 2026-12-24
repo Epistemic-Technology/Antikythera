@@ -1,0 +1,7 @@
+card "Charisma Bobblehead" {
+  oracle_id 77897962-7d67-4fa8-858f-2f35a322d7c6
+  cost {3}
+  type Artifact — Bobblehead
+  mana any
+  activated {4}, {T}, sorcery: create count where Bobblehead you control "1/1 white Soldier creature"
+}

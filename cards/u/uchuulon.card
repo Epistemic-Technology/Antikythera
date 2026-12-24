@@ -1,0 +1,8 @@
+card "Uchuulon" {
+  oracle_id 1f266fa4-6667-49db-9d24-dfbabf1449ca
+  cost {3}{B}
+  type Creature — Crab Ooze Horror
+  pt */4
+  static this: cda power count andor Crabs or Oozes or Horror you control
+  label "Horrific Symbiosis" triggered at beginning of your end step: exile up to 1 target creature card from an opponent's graveyard; if you do, create token copy of this creature
+}

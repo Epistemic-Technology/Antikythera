@@ -1,0 +1,8 @@
+card "Dragonstalker" {
+  oracle_id d9410a82-1b7f-4f3a-a0fd-53099d7594ec
+  cost {4}{W}
+  type Creature — Bird Soldier
+  pt 3/3
+  keywords flying
+  protection from Dragon
+}

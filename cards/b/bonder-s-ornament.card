@@ -1,0 +1,7 @@
+card "Bonder's Ornament" {
+  oracle_id 634a61a1-47a4-4a23-b138-fb487e6a7cba
+  cost {3}
+  type Artifact
+  mana any
+  activated {4}, {T}: each player who controls a permanent named this draws 1 cards
+}

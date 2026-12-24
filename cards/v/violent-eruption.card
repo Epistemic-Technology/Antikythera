@@ -1,0 +1,7 @@
+card "Violent Eruption" {
+  oracle_id 842578ca-0a86-4e96-bfd5-45931488f7c1
+  cost {1}{R}{R}{R}
+  type Instant
+  spell: deal 4 damage divided among any number of targets
+  madness {1}{R}{R}
+}

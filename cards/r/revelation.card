@@ -1,0 +1,6 @@
+card "Revelation" {
+  oracle_id 251ff4e4-3be4-424e-8dd7-eb4ede7b415c
+  cost {G}
+  type World Enchantment
+  hands revealed players
+}

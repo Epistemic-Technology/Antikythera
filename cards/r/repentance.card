@@ -1,0 +1,6 @@
+card "Repentance" {
+  oracle_id 9a345a67-0c6c-4f6f-b3c9-d525199cdbfa
+  cost {2}{W}
+  type Sorcery
+  spell: target creature bites itself
+}

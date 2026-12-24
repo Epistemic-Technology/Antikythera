@@ -1,0 +1,9 @@
+card "Chronomancer" {
+  oracle_id 9833e3bd-6e7f-41b7-bf7e-ffb74ff17844
+  cost {1}{B}
+  type Artifact Creature — Necron Wizard
+  pt 1/1
+  keywords flying
+  label "Atomic Transmutation" activated {1}, {T}, sacrifice other artifact: draw 1 cards
+  unearth {2}{B}
+}

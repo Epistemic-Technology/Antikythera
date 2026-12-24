@@ -1,0 +1,7 @@
+card "Pyromania" {
+  oracle_id 2c89cf19-8dc6-422e-bbf8-4dd5a399c630
+  cost {2}{R}
+  type Enchantment
+  activated {1}{R}, discard 1 card at random: deal 1 damage to any target
+  activated {1}{R}, sacrifice this: deal 1 damage to any target
+}

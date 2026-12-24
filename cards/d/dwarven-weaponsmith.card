@@ -1,0 +1,7 @@
+card "Dwarven Weaponsmith" {
+  oracle_id a3541870-3dc9-4571-be98-c0a2b6c468fb
+  cost {1}{R}
+  type Creature — Dwarf Artificer
+  pt 1/1
+  activated {T}, sacrifice artifact, during your upkeep: put 1 +1/+1 counters on target creature
+}

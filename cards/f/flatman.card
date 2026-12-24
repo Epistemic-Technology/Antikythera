@@ -1,0 +1,7 @@
+card "Flatman" {
+  oracle_id 3a7e3423-4df3-4e10-9861-ac2f403bc49d
+  cost {3}{G}
+  type Legendary Creature — Mutant Hero
+  pt 1/10
+  label "Origami-Fu" activated {2}{G}: switch pt of this
+}

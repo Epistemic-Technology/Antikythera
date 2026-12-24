@@ -1,0 +1,8 @@
+card "Canyon Drake" {
+  oracle_id b5b46c99-1cc1-465a-a831-3fd6665ef560
+  cost {2}{R}{R}
+  type Creature — Drake
+  pt 1/2
+  keywords flying
+  activated {1}, discard 1 card at random: this gets +2/+0
+}

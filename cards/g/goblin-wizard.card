@@ -1,0 +1,8 @@
+card "Goblin Wizard" {
+  oracle_id 912c99a0-ee97-4bb9-8ab7-2e469d74fa03
+  cost {2}{R}{R}
+  type Creature — Goblin Wizard
+  pt 1/1
+  activated {T}: you may put Goblin permanent card from hand onto battlefield
+  activated {R}: target Goblin gains protection from white
+}

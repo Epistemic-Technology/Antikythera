@@ -1,0 +1,6 @@
+card "Convalescent Care" {
+  oracle_id 162407d9-3e3c-440f-a7a9-22936d99fc8a
+  cost {1}{W}{W}
+  type Enchantment
+  triggered at beginning of your upkeep if your life 5 or less: you gain 3 life and draw 1 card
+}

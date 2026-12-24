@@ -1,0 +1,7 @@
+card "Cloudreach Cavalry" {
+  oracle_id fe4af83a-3554-44cd-94ed-18b773cf6d60
+  cost {1}{W}
+  type Creature — Human Soldier
+  pt 1/1
+  static as long as you control Bird, this: +2/+2, has flying
+}

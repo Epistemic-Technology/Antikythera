@@ -1,0 +1,8 @@
+card "Prowler, Misguided Mentor" {
+  oracle_id 8a56c2a7-7131-4495-aa27-52f48e5f1fb6
+  cost {2}{G}
+  type Legendary Creature — Human Rogue Villain
+  pt 3/3
+  can't be blocked by creature with power 2 or less
+  triggered whenever this deals combat damage to a player: put 1 +1/+1 counters on another target creature you control
+}

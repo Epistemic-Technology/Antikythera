@@ -1,0 +1,10 @@
+card "Gimli of the Glittering Caves" {
+  oracle_id f6747295-d21d-40d7-bc70-baa4a37ae668
+  cost {2}{R}
+  type Legendary Creature — Dwarf Warrior
+  pt 1/1
+  short_name "Gimli"
+  keywords double strike
+  triggered whenever other legendary creature you control enters: put 1 +1/+1 counters on this
+  triggered whenever this deals combat damage to a player: create 1 "Treasure"
+}

@@ -1,0 +1,8 @@
+card "Endless Wurm" {
+  oracle_id ce4d714c-c22b-47be-a372-a3139c4e5b1c
+  cost {3}{G}{G}
+  type Creature — Wurm
+  pt 9/9
+  keywords trample
+  triggered at beginning of your upkeep step: sacrifice this unless you sacrifice 1 enchantment chosen
+}

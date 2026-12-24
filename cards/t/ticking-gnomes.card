@@ -1,0 +1,8 @@
+card "Ticking Gnomes" {
+  oracle_id 963de959-848d-48df-90fa-88a6d988b9fe
+  cost {3}
+  type Artifact Creature — Gnome
+  pt 3/3
+  echo {3}
+  activated sacrifice this: deal 1 damage to any target
+}

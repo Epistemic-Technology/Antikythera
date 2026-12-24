@@ -1,0 +1,8 @@
+card "Undead Gladiator" {
+  oracle_id 4da2425d-2118-4116-855d-2ef80693a7b7
+  cost {1}{B}{B}
+  type Creature — Zombie Barbarian
+  pt 3/1
+  activated {1}{B}, discard 1 card, from graveyard, during your upkeep: return this to hand
+  cycling {1}{B}
+}

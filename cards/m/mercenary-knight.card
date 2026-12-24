@@ -1,0 +1,7 @@
+card "Mercenary Knight" {
+  oracle_id ed5429bb-233a-4528-bf7d-df5f6b192b1c
+  cost {2}{B}
+  type Creature — Human Mercenary Knight
+  pt 4/4
+  triggered whenever this enters: sacrifice this unless you discard 1 creature card chosen
+}

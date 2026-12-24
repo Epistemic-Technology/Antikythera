@@ -1,0 +1,6 @@
+card "Hanna's Custody" {
+  oracle_id 57b0205d-ad9d-45b7-8556-0733aa7a4987
+  cost {2}{W}
+  type Enchantment
+  static all artifact: has shroud
+}

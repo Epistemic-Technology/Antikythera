@@ -1,0 +1,7 @@
+card "Ashen Firebeast" {
+  oracle_id 7246e3a0-f8b7-4c1b-ae75-a1eb8990a728
+  cost {6}{R}{R}
+  type Creature — Elemental Beast
+  pt 6/6
+  activated {1}{R}: deal 1 damage to each creature without flying
+}

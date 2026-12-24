@@ -1,0 +1,8 @@
+card "Sumala Rumblers" {
+  oracle_id 09189f67-b33f-4775-bfd5-862154da7526
+  cost {2}{G/W}{G/W}
+  type Creature — Wurm
+  pt */4
+  static this: cda power count creature you control
+  myriad
+}

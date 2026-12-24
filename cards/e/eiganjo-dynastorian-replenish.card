@@ -1,0 +1,14 @@
+card "Eiganjo Dynastorian // Replenish" {
+  oracle_id 09b7ea91-2620-4c45-af3c-60bbeab89966
+  layout prepare
+  cost {2}{W}
+  type Creature — Fox Advisor
+  pt 2/3
+  keywords vigilance
+  triggered whenever you attack with 2 or more creatures: this becomes prepared
+  face "Replenish" {
+    cost {3}{W}
+    type Sorcery
+    spell: return all enchantment card from your graveyard to battlefield
+  }
+}

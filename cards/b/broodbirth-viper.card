@@ -1,0 +1,8 @@
+card "Broodbirth Viper" {
+  oracle_id a8455828-9c61-4ef9-a5f1-1f0cc6fbf446
+  cost {4}{U}
+  type Creature — Snake
+  pt 3/3
+  myriad
+  triggered whenever this deals combat damage to a player: you may draw 1 cards
+}

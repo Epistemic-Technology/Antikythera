@@ -1,0 +1,6 @@
+card "Nacre Talisman" {
+  oracle_id f87aaed9-7f78-4f8b-8af5-44d4be1d6f30
+  cost {2}
+  type Artifact
+  triggered whenever a player casts white spell: you may pay {3}; if you do, untap target permanent
+}

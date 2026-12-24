@@ -1,0 +1,10 @@
+card "Type-03 Borg Vessel" {
+  oracle_id ff2ab17e-185b-4782-a4e2-e8ace40ef1bb
+  cost {3}{W}
+  type Artifact — Spacecraft
+  pt 5/5
+  spells artifact you cast cost {1} less
+  station
+  station 7: flying
+  triggered whenever you cast a spell: create 1 "1/1 colorless Borg artifact creature"
+}

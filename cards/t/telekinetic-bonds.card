@@ -1,0 +1,6 @@
+card "Telekinetic Bonds" {
+  oracle_id 708a76cc-d4ab-4dfd-98dd-815f5bc99364
+  cost {2}{U}{U}{U}
+  type Enchantment
+  triggered whenever a player discards a card: you may pay {1}{U}; if you do, you may tap or untap target permanent
+}

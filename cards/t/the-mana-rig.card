@@ -1,0 +1,7 @@
+card "The Mana Rig" {
+  oracle_id 58678469-77e5-4c1b-88d6-5e6642b0c8ca
+  cost {3}
+  type Legendary Artifact
+  triggered whenever you cast multicolored spell: create 1 tapped "Powerstone"
+  activated {X}{X}{X}, {T}: dig X take 2 card may rest bottom random
+}

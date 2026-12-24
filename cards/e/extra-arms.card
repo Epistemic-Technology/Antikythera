@@ -1,0 +1,7 @@
+card "Extra Arms" {
+  oracle_id 1470f614-88eb-4d3c-bc4f-270dfb512b6c
+  cost {4}{R}
+  type Enchantment — Aura
+  enchant creature
+  triggered whenever enchanted creature attacks: it deals 2 damage to any target
+}

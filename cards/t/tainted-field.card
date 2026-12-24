@@ -1,0 +1,6 @@
+card "Tainted Field" {
+  oracle_id 439de49b-1091-4688-9ffb-80a025df31c2
+  type Land
+  mana {C}
+  activated {T}, if you control Swamp: add {W} or {B}
+}

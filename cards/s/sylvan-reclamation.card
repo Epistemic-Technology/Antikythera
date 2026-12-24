@@ -1,0 +1,7 @@
+card "Sylvan Reclamation" {
+  oracle_id aeec8e85-6571-4da6-8a48-f5d3985ca10b
+  cost {3}{G}{W}
+  type Instant
+  spell: exile up to 2 target andor artifact or enchantment
+  basic landcycling {2}
+}

@@ -1,0 +1,7 @@
+card "Seton, Krosan Protector" {
+  oracle_id 48d9747f-f9eb-4f71-93c9-e5151a7ff3ea
+  cost {G}{G}{G}
+  type Legendary Creature — Centaur Druid
+  pt 2/2
+  activated tap untapped Druid you control: add {G}
+}

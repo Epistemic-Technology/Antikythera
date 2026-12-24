@@ -1,0 +1,7 @@
+card "Krosan Reclamation" {
+  oracle_id e69252a6-8c27-4af9-8cbe-11eb416a6a46
+  cost {1}{G}
+  type Instant
+  spell: target player shuffles up to 2 target card from their graveyard into library
+  flashback {1}{G}
+}

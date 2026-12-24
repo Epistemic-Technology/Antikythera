@@ -1,0 +1,7 @@
+card "Galecaster Colossus" {
+  oracle_id d8379d8f-df17-4473-938d-7ac198d17980
+  cost {5}{U}{U}
+  type Creature — Giant Wizard
+  pt 5/6
+  activated tap untapped Wizard you control: return target nonland permanent you don't control to hand
+}

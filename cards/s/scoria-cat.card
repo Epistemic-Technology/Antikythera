@@ -1,0 +1,7 @@
+card "Scoria Cat" {
+  oracle_id 88ef3413-21bc-428a-9803-d275e437c4bd
+  cost {3}{R}{R}
+  type Creature — Cat
+  pt 3/3
+  static this: +3/+3 as long as you control no untapped land
+}

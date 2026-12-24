@@ -1,0 +1,6 @@
+card "Misers' Cage" {
+  oracle_id 72a1e724-eb32-4781-b44d-3b1ed02a5a8b
+  cost {3}
+  type Artifact
+  triggered at beginning of each opponent's upkeep step if that player hand 5 or more: deal 2 damage to that player
+}

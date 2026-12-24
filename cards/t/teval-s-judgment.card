@@ -1,0 +1,10 @@
+card "Teval's Judgment" {
+  oracle_id 71fc2393-f55c-4b06-897c-fb7d4199b5f5
+  cost {2}{B}
+  type Enchantment
+  triggered whenever one or more cards leave your graveyard: choose one unchosen this turn {
+    mode: draw 1 cards
+    mode: create 1 "Treasure"
+    mode: create 1 "2/2 black Zombie Druid creature"
+  }
+}

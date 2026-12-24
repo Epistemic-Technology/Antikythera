@@ -1,0 +1,7 @@
+card "Frenetic Ogre" {
+  oracle_id 6eb4b649-c578-4b29-8da1-7c757412bec0
+  cost {4}{R}
+  type Creature — Ogre
+  pt 2/3
+  activated {R}, discard 1 card at random: this gets +3/+0
+}

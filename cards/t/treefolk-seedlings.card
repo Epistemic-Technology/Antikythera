@@ -1,0 +1,7 @@
+card "Treefolk Seedlings" {
+  oracle_id 87285539-29c8-4cc7-a22c-4a4b96a61e82
+  cost {2}{G}
+  type Creature — Treefolk
+  pt 2/*
+  static this: cda toughness count Forest you control
+}

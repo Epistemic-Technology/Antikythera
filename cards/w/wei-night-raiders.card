@@ -1,0 +1,8 @@
+card "Wei Night Raiders" {
+  oracle_id d24ee48a-86a9-4a72-9311-79b6ea3f41f2
+  cost {2}{B}{B}
+  type Creature — Human Soldier
+  pt 2/2
+  keywords horsemanship
+  triggered whenever this deals damage to opponent: that player discards 1 cards
+}

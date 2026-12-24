@@ -1,0 +1,8 @@
+card "Yavimaya Ants" {
+  oracle_id 3f5bbfaa-cbd7-47af-9aa2-abb49d672734
+  cost {2}{G}{G}
+  type Creature — Insect
+  pt 5/1
+  keywords trample, haste
+  cumulative upkeep {G}{G}
+}

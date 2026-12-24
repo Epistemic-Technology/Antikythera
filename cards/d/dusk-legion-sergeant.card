@@ -1,0 +1,8 @@
+card "Dusk Legion Sergeant" {
+  oracle_id f8b12c43-d83a-4e5b-a525-5ee1ae850817
+  cost {1}{B}
+  type Creature — Vampire Soldier
+  pt 2/2
+  keywords menace
+  activated {1}{B}, sacrifice this: each single nontoken Vampire creature you control gains persist
+}

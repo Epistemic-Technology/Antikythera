@@ -1,0 +1,6 @@
+card "Pride of the Perfect" {
+  oracle_id 83e2b251-bd60-4c5c-b9e2-32c22b28fb8b
+  cost {3}{B}
+  type Enchantment
+  static Elf you control: +2/+0
+}

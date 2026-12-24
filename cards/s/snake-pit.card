@@ -1,0 +1,6 @@
+card "Snake Pit" {
+  oracle_id 115bd33d-4875-4014-ae9f-0052f5acdbb2
+  cost {3}{G}
+  type Enchantment
+  triggered whenever an opponent casts blue or black spell: you may create 1 "1/1 green Snake creature"
+}

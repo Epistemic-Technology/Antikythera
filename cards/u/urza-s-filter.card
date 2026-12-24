@@ -1,0 +1,6 @@
+card "Urza's Filter" {
+  oracle_id 46484242-28ed-43d2-b33a-1e5c1771acca
+  cost {4}
+  type Artifact
+  spells Multicolored cost {2} less
+}

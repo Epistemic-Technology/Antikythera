@@ -1,0 +1,6 @@
+card "Equilibrium" {
+  oracle_id cbc052e7-817f-43b0-b8e3-96b1644d798b
+  cost {1}{U}{U}
+  type Enchantment
+  triggered whenever you cast creature spell: you may pay {1}; if you do, return target creature to hand
+}

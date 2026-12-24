@@ -1,0 +1,14 @@
+card "Illusion // Reality" {
+  oracle_id 5af2689d-c45c-4d45-b6a9-f32e8410b336
+  layout split
+  face "Illusion" {
+    cost {U}
+    type Instant
+    spell: target spell or permanent becomes color of choice
+  }
+  face "Reality" {
+    cost {2}{G}
+    type Instant
+    spell: destroy target artifact
+  }
+}

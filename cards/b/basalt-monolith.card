@@ -1,0 +1,8 @@
+card "Basalt Monolith" {
+  oracle_id 6b8cf2a0-b045-4d91-9d91-c602d40c6237
+  cost {3}
+  type Artifact
+  keywords doesn't untap
+  activated {T}: add {C}{C}{C}
+  activated {3}: untap this
+}

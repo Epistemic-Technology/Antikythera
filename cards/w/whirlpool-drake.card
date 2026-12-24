@@ -1,0 +1,9 @@
+card "Whirlpool Drake" {
+  oracle_id aef9fcf0-b755-40f6-821d-836ae1b5497a
+  cost {3}{U}
+  type Creature — Drake
+  pt 2/2
+  keywords flying
+  triggered whenever this enters: shuffle cards from hand into library then draw count that many shuffled this way cards
+  triggered whenever this dies: shuffle cards from hand into library then draw count that many shuffled this way cards
+}

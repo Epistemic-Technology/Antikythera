@@ -1,0 +1,8 @@
+card "Amanda Grayson, Logic's Link" {
+  oracle_id 13d4a70f-c48c-4739-8f3e-5f0302c5484c
+  cost {3}{G}
+  type Legendary Creature — Human Advisor
+  pt 2/3
+  affinity for Vulcan
+  label "Landfall" triggered whenever land you control enters: put 2 +1/+1 counters on target creature you control
+}

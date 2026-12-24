@@ -1,0 +1,8 @@
+card "Zombie Brute" {
+  oracle_id 377177f3-65e5-4909-bf12-48a473b1861d
+  cost {6}{B}
+  type Creature — Zombie
+  pt 5/4
+  amplify 1
+  keyword trample
+}

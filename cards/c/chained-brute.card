@@ -1,0 +1,8 @@
+card "Chained Brute" {
+  oracle_id 3835cb81-b6e4-4be8-9d49-8307ddc2e1a2
+  cost {1}{R}
+  type Creature — Devil
+  pt 4/3
+  keywords doesn't untap
+  activated {1}, sacrifice other creature, during your turn: untap this
+}

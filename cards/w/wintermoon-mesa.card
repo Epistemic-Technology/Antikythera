@@ -1,0 +1,7 @@
+card "Wintermoon Mesa" {
+  oracle_id a4a6f95e-856c-4eb5-82ba-b2406be22b23
+  type Land
+  enters tapped
+  mana {C}
+  activated {2}, {T}, sacrifice this: tap 2 target land
+}

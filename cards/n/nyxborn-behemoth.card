@@ -1,0 +1,9 @@
+card "Nyxborn Behemoth" {
+  oracle_id 58e20ca7-5fe3-49ff-bee0-0388722e3cab
+  cost {10}{G}{G}
+  type Enchantment Creature — Beast
+  pt 10/10
+  this spell costs {1} less count where total mana value noncreature enchantment you control
+  keyword trample
+  activated {1}{G}, sacrifice other enchantment: this gains indestructible
+}

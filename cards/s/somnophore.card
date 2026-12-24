@@ -1,0 +1,8 @@
+card "Somnophore" {
+  oracle_id 86541bba-7db8-4893-addf-8a4a42168ce4
+  cost {2}{U}{U}
+  type Creature — Illusion
+  pt 2/2
+  keywords flying
+  triggered whenever this deals damage to player: tap target creature that player controls; that creature gains doesn't untap for as long as this remains
+}

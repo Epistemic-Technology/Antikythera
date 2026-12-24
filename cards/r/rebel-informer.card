@@ -1,0 +1,8 @@
+card "Rebel Informer" {
+  oracle_id 85ef10fd-4a48-4a37-baad-f663fb5439e0
+  cost {2}{B}
+  type Creature — Human Mercenary Rebel
+  pt 1/2
+  untargetable by white spells or abilities from white sources
+  activated {3}: put target nontoken Rebel on bottom of library
+}

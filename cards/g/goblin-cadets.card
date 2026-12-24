@@ -1,0 +1,7 @@
+card "Goblin Cadets" {
+  oracle_id 32dc847a-d8e9-4bc5-aa73-dfe69ff330a2
+  cost {R}
+  type Creature — Goblin
+  pt 2/1
+  triggered whenever this blocks or becomes blocked: target opponent gains control of it
+}

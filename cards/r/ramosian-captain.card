@@ -1,0 +1,8 @@
+card "Ramosian Captain" {
+  oracle_id 30255f36-2e26-4990-8b54-27f38130d45b
+  cost {1}{W}{W}
+  type Creature — Human Rebel
+  pt 2/2
+  keywords first strike
+  activated {5}, {T}: search Rebel permanent card with mana value 4 or less to battlefield
+}

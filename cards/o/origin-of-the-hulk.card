@@ -1,0 +1,8 @@
+card "Origin of the Hulk" {
+  oracle_id 7398c8b2-373a-41c7-ac6c-7329f5944462
+  cost {2}{G}
+  type Enchantment — Saga
+  triggered chapter 1: create 1 "1/1 green and white Citizen creature"
+  triggered chapter 2: put 2 +1/+1 counters on target creature you control
+  triggered chapter 3: target creature you control gets +3/+3 and gains trample
+}

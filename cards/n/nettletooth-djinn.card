@@ -1,0 +1,7 @@
+card "Nettletooth Djinn" {
+  oracle_id f1d300b6-f9cf-40a9-8520-d78cd7d813cf
+  cost {3}{G}
+  type Creature — Djinn
+  pt 4/4
+  triggered at beginning of your upkeep: deal 1 damage to you
+}

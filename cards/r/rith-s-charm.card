@@ -1,0 +1,10 @@
+card "Rith's Charm" {
+  oracle_id 9dbccdc5-61f7-4a7d-bbbc-5cab393e24f7
+  cost {R}{G}{W}
+  type Instant
+  choose one {
+    mode: destroy target nonbasic land
+    mode: create 3 "1/1 green Saproling creature"
+    mode: prevent all damage chosen source would deal this turn
+  }
+}

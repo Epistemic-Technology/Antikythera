@@ -1,0 +1,7 @@
+card "Cinder Seer" {
+  oracle_id 64b63797-9db0-41fa-b2eb-fbf51de0e337
+  cost {3}{R}
+  type Creature — Human Wizard
+  pt 1/1
+  activated {2}{R}, {T}: reveal any number red card in hand chosen; deal count where revealed this way damage to any target
+}

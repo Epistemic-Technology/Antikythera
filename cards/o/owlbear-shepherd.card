@@ -1,0 +1,7 @@
+card "Owlbear Shepherd" {
+  oracle_id e81035b5-d922-48f8-af20-0025da4721c6
+  cost {2}{G}
+  type Creature — Goblin Druid
+  pt 1/4
+  triggered at beginning of your end step if total power 8 or more: draw 1 cards
+}

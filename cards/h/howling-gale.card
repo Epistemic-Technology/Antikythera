@@ -1,0 +1,7 @@
+card "Howling Gale" {
+  oracle_id 06118cec-ae63-4720-988d-df9cc15ccfab
+  cost {1}{G}
+  type Instant
+  spell: deal 1 damage to each creature with flying and each player
+  flashback {1}{G}
+}

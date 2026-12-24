@@ -1,0 +1,7 @@
+card "Entangler" {
+  oracle_id 285cf707-df0c-4eb9-8f60-5d052ee8eb8c
+  cost {2}{W}{W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has can block any number of creatures
+}

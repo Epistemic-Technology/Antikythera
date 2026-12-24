@@ -1,0 +1,8 @@
+card "Skeleton Ship" {
+  oracle_id 8c85887d-5935-46ec-a075-dc9f5133bb96
+  cost {3}{U}{B}
+  type Legendary Creature — Skeleton
+  pt 0/3
+  triggered when you control no Island: sacrifice this
+  activated {T}: put 1 -1/-1 counters on target creature
+}

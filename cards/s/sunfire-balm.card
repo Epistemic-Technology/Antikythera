@@ -1,0 +1,8 @@
+card "Sunfire Balm" {
+  oracle_id 61d2f269-8674-4429-a07c-59972afd9ede
+  cost {2}{W}
+  type Instant
+  spell: prevent next 4 damage to any target this turn
+  cycling {1}{W}
+  triggered when you cycle this: you may prevent next 1 damage to any target this turn
+}

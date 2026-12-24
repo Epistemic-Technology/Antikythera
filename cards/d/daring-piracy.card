@@ -1,0 +1,6 @@
+card "Daring Piracy" {
+  oracle_id ae74efc6-4649-4783-a3a5-7a34d4667f64
+  cost {2}{R}
+  type Enchantment
+  triggered at beginning of your combat: create 1 "1/1 red Pirate creature with menace and haste"; delayed that token: exile it at beginning of the next end step
+}

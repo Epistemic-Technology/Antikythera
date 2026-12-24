@@ -1,0 +1,6 @@
+card "Didgeridoo" {
+  oracle_id e9a2cb10-6526-4a5c-bda7-e2f328b377dc
+  cost {1}
+  type Artifact
+  activated {3}: you may put Minotaur permanent card from hand onto battlefield
+}

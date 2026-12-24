@@ -1,0 +1,8 @@
+card "Stark's Ingenuity" {
+  oracle_id 913e6ff0-b522-45a3-9a1e-4a87a515cc1d
+  cost {2}{U}
+  type Enchantment — Aura
+  enchant creature you control
+  triggered when this enters: you may pay {X}; if you do, draw X cards
+  triggered whenever you draw a card: put 1 +1/+1 counters on enchanted creature
+}

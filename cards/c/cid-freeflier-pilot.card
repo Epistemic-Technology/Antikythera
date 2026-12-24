@@ -1,0 +1,9 @@
+card "Cid, Freeflier Pilot" {
+  oracle_id d3bdfb25-dfb2-4df4-b502-ef0909a39f86
+  cost {1}{W}
+  type Legendary Creature — Human Warrior Pilot
+  pt 2/2
+  spells Equipment or Vehicle you cast cost {1} less
+  label "Jump" static during your turn, this: has flying
+  activated {2}, {T}: return target Equipment or Vehicle card from your graveyard to hand
+}

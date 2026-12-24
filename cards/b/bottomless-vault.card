@@ -1,0 +1,8 @@
+card "Bottomless Vault" {
+  oracle_id e43413e4-be17-49af-978a-26210d05f52a
+  type Land
+  enters tapped
+  keyword may choose not to untap
+  triggered at beginning of your upkeep step if this is tapped: put 1 storage counter on this
+  activated {T}, remove any number storage counters from this: add {B} count each storage counters removed this way
+}

@@ -1,0 +1,6 @@
+card "Hesitation" {
+  oracle_id 11eb31d9-cbcb-4ec5-abab-dfa646addbba
+  cost {1}{U}
+  type Enchantment
+  triggered when a player casts a spell: sacrifice this and counter that spell
+}

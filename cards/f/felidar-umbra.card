@@ -1,0 +1,9 @@
+card "Felidar Umbra" {
+  oracle_id 278574f6-e083-461b-8bac-52ed51f0cf63
+  cost {1}{W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has lifelink
+  activated {1}{W}: attach to target creature you control
+  replace destroy enchanted: umbra armor
+}

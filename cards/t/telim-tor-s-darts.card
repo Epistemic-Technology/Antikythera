@@ -1,0 +1,6 @@
+card "Telim'Tor's Darts" {
+  oracle_id 0c978da4-9caa-4b4b-be52-889677962ec9
+  cost {2}
+  type Artifact
+  activated {2}, {T}: deal 1 damage to target player or planeswalker
+}

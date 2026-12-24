@@ -1,0 +1,7 @@
+card "Balduvian Dead" {
+  oracle_id 18d6b89a-3588-43d9-a247-4747a7d784fc
+  cost {3}{B}
+  type Creature — Zombie
+  pt 2/3
+  activated {2}{R}, exile creature card from graveyard: create 1 "3/1 black and red Graveborn creature with haste"; delayed that token: sacrifice it at beginning of the next end step
+}

@@ -1,0 +1,8 @@
+card "Tribal Forcemage" {
+  oracle_id 245934d9-c7b7-4a97-9c56-7760d934ef27
+  cost {1}{G}
+  type Creature — Elf Wizard
+  pt 1/1
+  morph {1}{G}
+  triggered when this is turned face up: each creature of creature type of choice gets +2/+2 and gains trample
+}

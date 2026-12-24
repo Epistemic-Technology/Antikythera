@@ -1,0 +1,7 @@
+card "Necrosavant" {
+  oracle_id 6732a587-e3cc-4c30-9267-f8949dd8724a
+  cost {3}{B}{B}{B}
+  type Creature — Zombie Giant
+  pt 5/5
+  activated {3}{B}{B}, sacrifice creature, from graveyard, during your upkeep: return this to battlefield
+}

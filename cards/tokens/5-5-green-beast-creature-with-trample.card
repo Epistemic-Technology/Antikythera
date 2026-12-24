@@ -1,0 +1,7 @@
+token "5/5 green Beast creature with trample" {
+  name "Beast"
+  type Creature — Beast
+  pt 5/5
+  color green
+  keywords trample
+}

@@ -1,0 +1,6 @@
+card "Moonlit Wake" {
+  oracle_id c93965a8-c527-4b1f-8322-b043f910ffb7
+  cost {2}{W}
+  type Enchantment
+  triggered whenever a creature dies: you gains 1 life
+}

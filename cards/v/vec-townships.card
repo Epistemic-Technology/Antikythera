@@ -1,0 +1,6 @@
+card "Vec Townships" {
+  oracle_id b0a4680f-9707-431c-b5d5-7d4424783602
+  type Land
+  mana {C}
+  activated {T}: add {G} or {W}; this land doesn't untap next untap step
+}

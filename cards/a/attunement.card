@@ -1,0 +1,6 @@
+card "Attunement" {
+  oracle_id 5ea46ccf-5e36-4889-bf64-00d4f327e9b2
+  cost {2}{U}
+  type Enchantment
+  activated return this: draw 3 cards then discard 4 cards
+}

@@ -1,0 +1,14 @@
+card "Defacing Duskmage // Vandal's Edit" {
+  oracle_id 27c366cf-00d7-47d4-9577-736bfc4a3b81
+  layout prepare
+  cost {W}{B}
+  type Creature — Dog Warlock
+  pt 2/2
+  keywords deathtouch
+  triggered whenever an opponent draws their second card each turn: this becomes prepared
+  face "Vandal's Edit" {
+    cost {1}{W}{B}
+    type Instant
+    spell: draw 2 cards; each player loses 2 life
+  }
+}

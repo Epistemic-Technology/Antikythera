@@ -1,0 +1,6 @@
+card "Searing Flesh" {
+  oracle_id d9cb5ae8-5594-46c4-9b77-4f9c6402bcd2
+  cost {6}{R}
+  type Sorcery
+  spell: deal 7 damage to target opponent or planeswalker
+}

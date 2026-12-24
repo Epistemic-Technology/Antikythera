@@ -1,0 +1,7 @@
+card "Dwarven Lieutenant" {
+  oracle_id 06e18c42-d158-494d-979c-c2ac074a8ee3
+  cost {R}{R}
+  type Creature — Dwarf Soldier
+  pt 1/2
+  activated {1}{R}: target Dwarf creature gets +1/+0
+}

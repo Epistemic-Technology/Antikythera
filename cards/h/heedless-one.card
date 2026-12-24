@@ -1,0 +1,7 @@
+card "Heedless One" {
+  oracle_id c4ec45e9-1a4d-42a0-beca-e4dcdfc88fa3
+  cost {3}{G}
+  type Creature — Elf Avatar
+  keywords trample
+  static this: cda pt count Elf on battlefield
+}

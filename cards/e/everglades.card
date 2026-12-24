@@ -1,0 +1,7 @@
+card "Everglades" {
+  oracle_id ef3b8b0c-cea7-4bae-934c-9c65fd64245d
+  type Land
+  enters tapped
+  triggered whenever this enters: sacrifice this unless you return 1 untapped Swamp you control chosen
+  activated {T}: add {C}{B}
+}

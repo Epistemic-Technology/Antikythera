@@ -1,0 +1,6 @@
+card "Mountain Valley" {
+  oracle_id 0b7393aa-d563-45bc-9946-8e7d1729d498
+  type Land
+  enters tapped
+  activated {T}, sacrifice this: search Mountain or Forest card to battlefield
+}

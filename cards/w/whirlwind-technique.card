@@ -1,0 +1,9 @@
+card "Whirlwind Technique" {
+  oracle_id a4477852-66eb-4a54-b4c1-760cbf624f82
+  cost {4}{U}{U}
+  type Instant — Lesson
+  spell {
+    target player draws 2 cards then target 1 discards 1 cards
+    airbend up to 2 target creatures
+  }
+}

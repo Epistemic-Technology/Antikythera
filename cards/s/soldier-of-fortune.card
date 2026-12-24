@@ -1,0 +1,7 @@
+card "Soldier of Fortune" {
+  oracle_id 8b2367b3-3a8d-442f-8d58-6e4c03fa5a46
+  cost {R}
+  type Creature — Human Mercenary
+  pt 1/1
+  activated {R}, {T}: target player shuffles library
+}

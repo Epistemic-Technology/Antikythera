@@ -1,0 +1,9 @@
+card "Atraxi Warden" {
+  oracle_id 5f31a2d6-649a-40f4-89ce-95c635340e9e
+  cost {4}{W}{W}
+  type Creature — Alien Eye
+  pt 6/6
+  keywords flying
+  triggered when this enters: exile up to 1 target tapped creature
+  suspend 5 {1}{W}
+}

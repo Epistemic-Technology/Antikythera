@@ -1,0 +1,9 @@
+card "Lightning Dragon" {
+  oracle_id be0fc708-b205-4307-85f3-f8fd1efd4cf6
+  cost {2}{R}{R}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying
+  echo {2}{R}{R}
+  activated {R}: this gets +1/+0
+}

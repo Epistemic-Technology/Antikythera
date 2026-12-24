@@ -1,0 +1,6 @@
+card "Wrong Turn" {
+  oracle_id d1cfbbcc-4aee-4400-b5a8-18713829ae72
+  cost {2}{U}
+  type Instant
+  spell: target opponent gains control of target creature
+}

@@ -1,0 +1,7 @@
+card "Flame On!" {
+  oracle_id e715d33e-3d60-4623-b843-db0b906ae98b
+  cost {4}{R}
+  type Sorcery
+  keywords rebound
+  spell: put count where graveyard noncreature, nonland +1/+1 counters on target creature; target 1 gains flying
+}

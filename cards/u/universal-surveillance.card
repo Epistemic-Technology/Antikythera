@@ -1,0 +1,7 @@
+card "Universal Surveillance" {
+  oracle_id c5a5c17d-d1e4-4d23-9d2b-1c2febdcb0e7
+  cost {X}{U}{U}{U}
+  type Sorcery
+  keywords improvise
+  spell: draw X cards
+}

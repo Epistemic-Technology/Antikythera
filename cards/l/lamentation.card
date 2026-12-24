@@ -1,0 +1,8 @@
+card "Lamentation" {
+  oracle_id 88e43e62-8bce-41b3-ac2d-47043fcc7077
+  cost {5}{B}
+  type Creature — Elemental Incarnation
+  pt 5/4
+  triggered when this enters: destroy target creature an opponent controls; you gains 3 life
+  encore {6}{B}{B}
+}

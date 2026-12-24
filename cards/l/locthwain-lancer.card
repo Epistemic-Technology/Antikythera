@@ -1,0 +1,8 @@
+card "Locthwain Lancer" {
+  oracle_id a9baa117-ab06-4af5-9a09-4be423d7cbbd
+  cost {4}{B}
+  type Creature — Human Knight
+  pt 5/5
+  keywords menace
+  triggered whenever a nontoken Knight you control dies: each opponent loses 1 life and you draws 1 cards
+}

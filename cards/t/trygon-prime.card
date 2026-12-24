@@ -1,0 +1,7 @@
+card "Trygon Prime" {
+  oracle_id 6b2d1d7b-a4b4-46c3-a50b-df7e60f39ee2
+  cost {2}{G}{U}
+  type Creature — Tyranid
+  pt 4/4
+  label "Subterranean Assault" triggered whenever this attacks: put 1 +1/+1 counters on this and put 1 +1/+1 counters on up to 1 another target attacking creature; that creature can't be blocked
+}

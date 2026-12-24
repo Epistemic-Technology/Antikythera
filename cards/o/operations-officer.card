@@ -1,0 +1,9 @@
+card "Operations Officer" {
+  oracle_id c8ed45e6-ae4f-4c44-9f73-45793f30acd6
+  cost {3}{W}
+  type Creature — Human Officer
+  pt 2/2
+  keywords lifelink
+  triggered when this enters: draw 1 cards
+  triggered whenever this attacks: put 1 +1/+1 counters on this
+}

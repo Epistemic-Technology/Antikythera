@@ -1,0 +1,9 @@
+card "Inquisitor Greyfax" {
+  oracle_id 9439d6eb-4c10-451d-85c4-3752611c671c
+  cost {1}{W}{U}{B}
+  type Legendary Creature — Human Inquisitor
+  pt 3/3
+  keywords vigilance
+  label "Unquestionable Wisdom" static other creature you control: +1/+0, has vigilance
+  label "Hunt for Heresy" activated {1}, {T}: tap target creature an opponent controls; investigate
+}

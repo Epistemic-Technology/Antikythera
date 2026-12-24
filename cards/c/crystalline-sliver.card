@@ -1,0 +1,7 @@
+card "Crystalline Sliver" {
+  oracle_id ba3aa1eb-722a-47d3-83be-96daddb50265
+  cost {W}{U}
+  type Creature — Sliver
+  pt 2/2
+  static all Sliver: has shroud
+}

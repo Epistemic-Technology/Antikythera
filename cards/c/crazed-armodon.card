@@ -1,0 +1,7 @@
+card "Crazed Armodon" {
+  oracle_id ce7d672a-7cb9-40e5-a8ad-dd3ce0f8ecd3
+  cost {2}{G}{G}
+  type Creature — Elephant
+  pt 3/3
+  activated {G}, once: this gets +3/+0 and gains trample; delayed this: destroy this creature at beginning of the next end step
+}

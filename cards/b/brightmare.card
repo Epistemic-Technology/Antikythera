@@ -1,0 +1,7 @@
+card "Brightmare" {
+  oracle_id 32025108-0dba-40bd-88db-5fcc48e3d054
+  cost {2}{W}
+  type Creature — Unicorn
+  pt 2/3
+  triggered when this enters: tap up to 1 target creature; you gain count equal power of that target 1 life
+}

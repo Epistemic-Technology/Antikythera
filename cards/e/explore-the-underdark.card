@@ -1,0 +1,9 @@
+card "Explore the Underdark" {
+  oracle_id 13bad22a-6ba3-4197-8658-e47049a1cf1f
+  cost {4}{G}
+  type Sorcery
+  spell {
+    search up to 2 basic land card or Gate card to battlefield tapped
+    take initiative
+  }
+}

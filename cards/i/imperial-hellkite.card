@@ -1,0 +1,9 @@
+card "Imperial Hellkite" {
+  oracle_id 99642419-ab24-4770-9f1c-84d2806441b5
+  cost {5}{R}{R}
+  type Creature — Dragon
+  pt 6/6
+  keywords flying
+  morph {6}{R}{R}
+  triggered when this is turned face up: you may search Dragon card reveal to hand
+}

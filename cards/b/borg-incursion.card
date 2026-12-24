@@ -1,0 +1,6 @@
+card "Borg Incursion" {
+  oracle_id f00dfc16-c253-4483-94fb-3c2beabd5820
+  cost {2}{W}
+  type Instant
+  spell: create 2 "1/1 colorless Borg artifact creature" then each artifact creature you control gains protection from color of choice
+}

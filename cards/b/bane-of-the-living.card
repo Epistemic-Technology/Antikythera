@@ -1,0 +1,8 @@
+card "Bane of the Living" {
+  oracle_id c99e4768-192c-49bf-8f51-c204a2248326
+  cost {2}{B}{B}
+  type Creature — Insect
+  pt 4/3
+  morph {X}{B}{B}
+  triggered when this is turned face up: all creatures gets -1/-1 X
+}

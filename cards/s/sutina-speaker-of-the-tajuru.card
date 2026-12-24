@@ -1,0 +1,8 @@
+card "Sutina, Speaker of the Tajuru" {
+  oracle_id 91f410c5-4313-462f-8d21-da63988d919f
+  cost {2}{G}
+  type Legendary Creature — Elf Scout
+  pt 2/2
+  triggered when this enters: search basic land card to battlefield tapped
+  triggered whenever this attacks: you may return 1 land you control chosen; when you do, put 1 +1/+1 counters on target creature
+}

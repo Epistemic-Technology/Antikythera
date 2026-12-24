@@ -1,0 +1,6 @@
+card "Onyx Talisman" {
+  oracle_id d19a19ed-33f9-400d-9669-c393d7127652
+  cost {2}
+  type Artifact
+  triggered whenever a player casts black spell: you may pay {3}; if you do, untap target permanent
+}

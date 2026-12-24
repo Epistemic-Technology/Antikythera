@@ -1,0 +1,7 @@
+card "Ancestral Tribute" {
+  oracle_id 380ea3b6-8eb4-466a-8680-ce5cfed9b8c4
+  cost {5}{W}{W}
+  type Sorcery
+  spell: you gain count each 2 graveyard life
+  flashback {9}{W}{W}{W}
+}

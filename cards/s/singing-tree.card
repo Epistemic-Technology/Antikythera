@@ -1,0 +1,7 @@
+card "Singing Tree" {
+  oracle_id 23f9bee4-ac7e-4828-82c0-576fee0d29b7
+  cost {3}{G}
+  type Creature — Plant
+  pt 0/3
+  activated {T}: target attacking creature has base power 0 until end of turn
+}

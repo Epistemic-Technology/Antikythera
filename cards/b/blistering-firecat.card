@@ -1,0 +1,9 @@
+card "Blistering Firecat" {
+  oracle_id b3595359-0d40-495e-85da-6a56fbce7357
+  cost {1}{R}{R}{R}
+  type Creature — Elemental Cat
+  pt 7/1
+  keywords trample, haste
+  triggered at beginning of each end step: sacrifice this
+  morph {R}{R}
+}

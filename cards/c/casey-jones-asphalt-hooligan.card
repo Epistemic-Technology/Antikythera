@@ -1,0 +1,8 @@
+card "Casey Jones, Asphalt Hooligan" {
+  oracle_id 1eaa37a3-8769-4213-bcd5-39bcf4771273
+  cost {2}{R}
+  type Legendary Creature — Human Berserker
+  pt 2/2
+  keywords double strike
+  activated {4}, any player: double this power
+}

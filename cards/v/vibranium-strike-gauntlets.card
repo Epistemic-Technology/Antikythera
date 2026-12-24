@@ -1,0 +1,9 @@
+card "Vibranium Strike Gauntlets" {
+  oracle_id 4a9d36eb-db72-459a-8de9-6d04a1d7563c
+  cost {4}
+  type Artifact — Equipment
+  keywords flash
+  triggered when this enters: attach it to target creature you control
+  static equipped: +3/+0, has trample, has ability { triggered whenever this deals combat damage to a player: draw 1 card }
+  equip {3}
+}

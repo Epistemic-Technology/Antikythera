@@ -1,0 +1,7 @@
+card "Coiling Woodworm" {
+  oracle_id 75dcdf05-b392-4a96-98ae-5ec4cd425eee
+  cost {2}{G}
+  type Creature — Insect Worm
+  pt */1
+  static this: cda power count Forest on battlefield
+}

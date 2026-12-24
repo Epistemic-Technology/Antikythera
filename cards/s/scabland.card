@@ -1,0 +1,7 @@
+card "Scabland" {
+  oracle_id 2896f01d-003b-4d68-9d0a-64990ba59cbe
+  type Land
+  enters tapped
+  mana {C}
+  activated {T}: add {R} or {W}; deal 1 damage to you
+}

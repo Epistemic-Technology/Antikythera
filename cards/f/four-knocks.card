@@ -1,0 +1,7 @@
+card "Four Knocks" {
+  oracle_id 64fe83b1-5aae-4433-82c3-a11c8c83137e
+  cost {2}{W}
+  type Enchantment
+  vanishing 4
+  triggered at beginning of your first main: draw 1 cards
+}

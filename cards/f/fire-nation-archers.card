@@ -1,0 +1,8 @@
+card "Fire Nation Archers" {
+  oracle_id 2e735849-1930-4f43-86b4-da660ade15bc
+  cost {3}{R}
+  type Creature — Human Archer
+  pt 3/4
+  keywords reach
+  activated {5}: deal 2 damage to each opponent; create 1 "2/2 red Soldier creature"
+}

@@ -1,0 +1,8 @@
+card "Minion of Tevesh Szat" {
+  oracle_id 93fbf4a7-4283-4eec-afde-6780149b56df
+  cost {4}{B}{B}{B}
+  type Creature — Demon Minion
+  pt 4/4
+  triggered at beginning of your upkeep: deal 2 damage to you unless you pay {B}{B}
+  activated {T}: target creature gets +3/-2
+}

@@ -1,0 +1,6 @@
+card "Scalding Tongs" {
+  oracle_id 939a0cdf-b5e8-4d7d-adb3-f7b2fd7aab8f
+  cost {2}
+  type Artifact
+  triggered at beginning of your upkeep if hand 3 or less: deal 1 damage to target opponent or planeswalker
+}

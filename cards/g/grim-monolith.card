@@ -1,0 +1,8 @@
+card "Grim Monolith" {
+  oracle_id 229d6627-1292-4ae1-8849-b0f956fa6540
+  cost {2}
+  type Artifact
+  keywords doesn't untap
+  activated {T}: add {C}{C}{C}
+  activated {4}: untap this
+}

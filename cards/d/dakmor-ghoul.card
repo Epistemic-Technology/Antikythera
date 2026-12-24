@@ -1,0 +1,7 @@
+card "Dakmor Ghoul" {
+  oracle_id 6b25b7d7-ebb1-474c-9898-e027dbf0bbdd
+  cost {2}{B}{B}
+  type Creature — Zombie
+  pt 2/2
+  triggered when this enters: target opponent loses 2 life and you gains 2 life
+}

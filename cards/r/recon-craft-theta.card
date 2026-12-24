@@ -1,0 +1,10 @@
+card "Recon Craft Theta" {
+  oracle_id 8fba247e-9849-4a06-84ff-242894b0503a
+  cost {4}
+  type Artifact — Vehicle
+  pt 4/4
+  keywords flying
+  triggered when this enters: create 1 "0/0 blue Alien creature"; put 1 +1/+1 counters on this
+  triggered whenever this attacks: proliferate
+  crew 2
+}

@@ -1,0 +1,8 @@
+card "Katara, Heroic Healer" {
+  oracle_id 703032eb-98b3-4ecf-8b92-4f4f1551c5d7
+  cost {4}{W}
+  type Legendary Creature — Human Warrior Ally
+  pt 2/3
+  keywords lifelink
+  triggered when this enters: put 1 +1/+1 counters on each other creature you control
+}

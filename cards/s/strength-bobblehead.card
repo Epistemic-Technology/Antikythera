@@ -1,0 +1,7 @@
+card "Strength Bobblehead" {
+  oracle_id bd0e22d1-4789-406d-9293-3ade30365b32
+  cost {3}
+  type Artifact — Bobblehead
+  mana any
+  activated {3}, {T}, sorcery: put count where Bobblehead you control +1/+1 counters on target creature
+}

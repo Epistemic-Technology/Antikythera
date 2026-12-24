@@ -1,0 +1,7 @@
+card "Uktabi Wildcats" {
+  oracle_id dd25afe0-a69a-4e0b-b364-b88d3a522ed3
+  cost {4}{G}
+  type Creature — Cat
+  static this: cda pt count Forest you control
+  activated {G}, sacrifice Forest: regenerate this
+}

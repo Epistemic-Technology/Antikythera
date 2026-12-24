@@ -1,0 +1,8 @@
+card "Primaris Chaplain" {
+  oracle_id bd024849-3005-4509-ad83-65a9bcf956ac
+  cost {2}{W}{B}
+  type Creature — Astartes Cleric
+  pt 3/3
+  battle cry
+  label "Rosarius" triggered whenever this attacks: this gains indestructible
+}

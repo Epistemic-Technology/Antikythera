@@ -1,0 +1,7 @@
+card "Elven Warhounds" {
+  oracle_id ae997fee-2c1f-43c8-9dba-8b409d8e449e
+  cost {3}{G}
+  type Creature — Dog
+  pt 2/2
+  triggered whenever this becomes blocked by a creature: put that creature on top of library
+}
