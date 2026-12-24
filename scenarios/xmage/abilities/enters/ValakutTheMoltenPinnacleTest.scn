@@ -125,7 +125,6 @@ scenario "ValakutTheMoltenPinnacleTest.sixAndValakutEnterWithScapeshiftDamageToP
 }
 
 scenario "ValakutTheMoltenPinnacleTest.sixWithShocklandsAndValakutEnterWithScapeshiftDamageToPlayerB" {
-  skip "unadjudicated: copies of 'Valakut, the Molten Pinnacle' in A's Battlefield is 0, expected 1"
   # from cards/abilities/enters/ValakutTheMoltenPinnacleTest.java
   battlefield A: 7 "Forest"
   hand A: "Scapeshift"

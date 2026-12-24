@@ -16,13 +16,13 @@ scenario "Hermit of the Natterknolls transforms when no spells were cast last tu
   assert toughness "Lone Wolf of the Natterknolls" 5
 }
 
-scenario "Lone Wolf (transformed at the first upkeep) draws two on an opponent's spell" {
+scenario "Lone Wolf (transformed at the second upkeep) draws two on an opponent's spell" {
   battlefield A: "Hermit of the Natterknolls // Lone Wolf of the Natterknolls"
   battlefield B: "Mountain"
   hand B: "Lightning Bolt"
   start turn 1 A
-  turn 1 begin_combat B: cast "Lightning Bolt" targeting player A
-  run_to turn 1 end_combat
+  turn 3 begin_combat B: cast "Lightning Bolt" targeting player A
+  run_to turn 3 end_combat
   assert power "Lone Wolf of the Natterknolls" 3
-  assert hand A count 2
+  assert hand A count 3
 }

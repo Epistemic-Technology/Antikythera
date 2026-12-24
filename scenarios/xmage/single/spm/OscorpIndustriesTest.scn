@@ -33,7 +33,7 @@ scenario "OscorpIndustriesTest.testCantPlayWithoutDiscard" {
   graveyard A: "Oscorp Industries"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: check cannot_cast "Oscorp Industries"
+  turn 1 precombat_main A: check cannot_play "Oscorp Industries"
   run_through turn 1 end
   assert life A 20
   assert battlefield A lacks "Oscorp Industries"
@@ -47,7 +47,7 @@ scenario "OscorpIndustriesTest.testOscorpIndustriesNextTurn" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: activate "Thought Courier" targeting auto
   answer A: "Oscorp Industries"
-  turn 3 precombat_main A: check cannot_cast "Oscorp Industries"
+  turn 3 precombat_main A: check cannot_play "Oscorp Industries"
   run_through turn 3 precombat_main
   assert life A 20
   assert battlefield A lacks "Oscorp Industries"

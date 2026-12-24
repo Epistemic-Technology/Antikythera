@@ -45,9 +45,9 @@ scenario "DamageDistributionTest.testDoubleStrikeTrampleVersusIndestructible" {
 }
 
 scenario "DamageDistributionTest.testDoubleStrikeTrampleVersusIndestructibleGod" {
-  skip "unadjudicated: life of A is 8, expected 14"
   # from combat/DamageDistributionTest.java
   lenient combat
+  opening hand
   battlefield A: "Heliod, God of the Sun"
   battlefield A: "Terra Eternal"
   battlefield A: "Terra Eternal"

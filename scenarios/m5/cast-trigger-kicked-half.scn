@@ -1,0 +1,43 @@
+# CR 603.4: a "when you cast this, if it was kicked with its {G} kicker"
+# ability checks its condition as the spell is cast; with two kickers
+# (CR 702.33f) only the ability of the kicker paid triggers.
+
+scenario "only the paid kicker's cast trigger goes on the stack" {
+  battlefield A: 5 "Wastes", 3 "Tropical Island"
+  hand A: "Wastescape Battlemage"
+  battlefield B: "Darksteel Relic", "Squire", 2 "Island"
+  hand B: "Counterspell"
+  turn 1 precombat_main A: cast "Wastescape Battlemage" kicked
+  answer A: yes
+  answer A: no
+  turn 1 precombat_main B: check stack count 2
+  turn 1 precombat_main B: cast "Counterspell" targeting "Wastescape Battlemage"
+  run_through turn 1 end
+  assert exile B contains "Darksteel Relic"
+  assert battlefield B contains "Squire"
+  assert graveyard A contains "Wastescape Battlemage"
+}
+
+scenario "both kickers paid, both cast triggers" {
+  battlefield A: 5 "Wastes", 3 "Tropical Island"
+  hand A: "Wastescape Battlemage"
+  battlefield B: "Darksteel Relic", "Squire"
+  turn 1 precombat_main A: cast "Wastescape Battlemage" kicked
+  answer A: yes
+  answer A: yes
+  run_through turn 1 end
+  assert exile B contains "Darksteel Relic"
+  assert hand B contains "Squire"
+  assert battlefield A contains "Wastescape Battlemage"
+}
+
+scenario "not kicked, no cast trigger" {
+  battlefield A: 5 "Wastes", 3 "Tropical Island"
+  hand A: "Wastescape Battlemage"
+  battlefield B: "Darksteel Relic", "Squire"
+  turn 1 precombat_main A: cast "Wastescape Battlemage"
+  turn 1 precombat_main B: check stack count 1
+  run_through turn 1 end
+  assert battlefield B contains "Darksteel Relic"
+  assert battlefield B contains "Squire"
+}

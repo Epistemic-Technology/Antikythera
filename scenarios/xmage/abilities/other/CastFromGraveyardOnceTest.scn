@@ -28,7 +28,7 @@ scenario "CastFromGraveyardOnceTest.testDanithaAllowsOneCast" {
 }
 
 scenario "CastFromGraveyardOnceTest.testDanithaMDFC" {
-  skip "unadjudicated: cast 'Sword of the Realms' is not legal for A; legal options: [pass]"
+  skip "known issue: A graveyard cast permission with a spell filter judges a modal double-faced card by its front face (ran: cast 'Sword of the Realms' is not legal for A; legal options: [pass])"
   # from cards/abilities/other/CastFromGraveyardOnceTest.java
   battlefield A: "Danitha, New Benalia's Light"
   graveyard A: "Halvar, God of Battle"

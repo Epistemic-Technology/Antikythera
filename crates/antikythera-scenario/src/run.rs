@@ -458,6 +458,7 @@ impl Runner {
         if name == "PlayerA" || name == "PlayerB" {
             return true;
         }
+        let name = name.strip_suffix(ONLY_COPY).unwrap_or(name);
         let st = self.state();
         let slots: Vec<String> = st
             .objects
@@ -641,6 +642,13 @@ impl Runner {
             | DecisionKind::PriorityAction
             | DecisionKind::DeclareAttackers
             | DecisionKind::DeclareBlockers => return Ok(None),
+            // What the `attack` line says the creature attacks: a queued
+            // name is for a later choice (a token entering attacking).
+            DecisionKind::ChooseAttackTarget { attacker }
+                if self.attack_targets.iter().any(|(a, ..)| *a == attacker) =>
+            {
+                return Ok(None);
+            }
             DecisionKind::AssignCombatDamage { .. } => {
                 // XMage's "skip" at a division takes its default division,
                 // as an unscripted one does under `lenient combat`.
@@ -738,6 +746,18 @@ impl Runner {
                         found = Some(i);
                     }
                 }
+                // Lenient: XMage takes the only legal target without
+                // asking; the queued ones are for later questions.
+                if found.is_none() && from_queue && self.lenient_targets && d.options.len() == 1 {
+                    if self
+                        .pending_targets
+                        .as_ref()
+                        .is_some_and(|t| index + 1 >= t.len())
+                    {
+                        self.pending_targets = None;
+                    }
+                    return Ok(Some(0));
+                }
                 let Some(i) = found else {
                     return fail(
                         line,
@@ -805,18 +825,50 @@ impl Runner {
         {
             return Ok(Some(i));
         }
+        // XMage asks about the kicker before the modes it allows ("If this
+        // spell was kicked, choose any number instead"), the engine after:
+        // the `yes` waits for that question.
+        if let DecisionKind::ChooseMode { spell } = d.kind
+            && matches!(self.answers[p].front(), Some((_, Queued::YesNo(true))))
+            && self
+                .state()
+                .obj(spell)
+                .is_some_and(|o| self.state().pool.get(o.def).kicker.is_some())
+        {
+            let yes = self.answers[p].pop_front();
+            let found = self.queued_modes(d, spell, p);
+            if let Some(yes) = yes {
+                self.answers[p].push_front(yes);
+            }
+            if found.is_some() {
+                return Ok(found);
+            }
+        }
         // Entries skipped as picked unasked, put back if nothing after them
         // answers this decision.
         let mut skipped = Vec::new();
         while let Some((_, item)) = self.answers[p].front().cloned() {
             let found = match &item {
                 Queued::YesNo(yes) if index_of(d, &Choice::Accept).is_some() => {
-                    let want = if *yes {
+                    // "You may choose not to untap" in the untap step:
+                    // XMage asks whether to untap it, the engine whether
+                    // to keep it tapped.
+                    let keep_tapped = self.state().step == Step::Untap
+                        && matches!(d.kind, DecisionKind::YouMay { .. })
+                        && d.options.first() == Some(&Choice::Decline);
+                    let want = if *yes != keep_tapped {
                         Choice::Accept
                     } else {
                         Choice::Decline
                     };
-                    index_of(d, &Choice::Decline).and(index_of(d, &want))
+                    // A kicker the chosen modes already require is asked
+                    // about with `Accept` alone.
+                    let forced = want == Choice::Accept
+                        && matches!(d.kind, DecisionKind::Kicker { .. })
+                        && d.options.len() == 1;
+                    index_of(d, &Choice::Decline)
+                        .or(forced.then_some(0))
+                        .and(index_of(d, &want))
                 }
                 // "You may sacrifice a creature", "you may have it enter as
                 // a copy": the options are the things to pick and a
@@ -826,6 +878,25 @@ impl Runner {
                     // mana paid with life): XMage asks once for each, so
                     // the answer is the run of `yes` before a `no`.
                     if d.options.iter().all(|c| matches!(c, Choice::X(_))) {
+                        // Two kickers (CR 702.33f) are one question here,
+                        // of which were paid: XMage asks about each.
+                        if let DecisionKind::Multikicker { spell } = d.kind
+                            && let Some(o) = self.state().obj(spell)
+                            && self.state().pool.get(o.def).kicker2.is_some()
+                        {
+                            let mut paid = 0;
+                            for bit in [1, 2] {
+                                let Some((_, Queued::YesNo(y))) = self.answers[p].front().cloned()
+                                else {
+                                    break;
+                                };
+                                self.answers[p].pop_front();
+                                if y {
+                                    paid |= bit;
+                                }
+                            }
+                            return Ok(index_of(d, &Choice::X(paid)));
+                        }
                         let mut n = 0;
                         while let Some((_, Queued::YesNo(y))) = self.answers[p].front().cloned() {
                             if index_of(d, &Choice::X(n + 1)).is_none() && y {
@@ -900,6 +971,16 @@ impl Runner {
                         }
                         break;
                     };
+                    // A search whose finds are queued as targets: the `no`
+                    // answers a later question (whether a land found
+                    // enters untapped), not this one.
+                    if !*yes
+                        && matches!(d.kind, DecisionKind::SearchLibrary)
+                        && let Some((_, TargetRef::Object(r))) = self.queued[p].front()
+                        && d.options.iter().any(|c| named(self, c, &r.name))
+                    {
+                        break;
+                    }
                     self.answers[p].pop_front();
                     if *yes {
                         // One thing to take: `yes` takes it.
@@ -2437,9 +2518,17 @@ impl Runner {
             let a = self.actions[i].clone();
             if let Action::Check(assertion) = &a.action {
                 match &**assertion {
-                    Assertion::CanCast(name, want) | Assertion::CanActivate(name, want) => {
+                    Assertion::CanCast(name, want)
+                    | Assertion::CanPlay(name, want)
+                    | Assertion::CanActivate(name, want, _) => {
+                        let nth = match **assertion {
+                            Assertion::CanActivate(_, _, n) => n,
+                            _ => None,
+                        };
                         let verbs: &[&str] = if matches!(**assertion, Assertion::CanCast(..)) {
                             &["cast", "play"]
+                        } else if matches!(**assertion, Assertion::CanPlay(..)) {
+                            &["play"]
                         } else {
                             &["activate"]
                         };
@@ -2447,16 +2536,38 @@ impl Runner {
                         let can = d.options.iter().any(|c| {
                             // A face by its own name (a split half, an
                             // adventure, a prepare spell).
-                            if cast && let Choice::CastFace { card, face } = c {
+                            // `can_play`: a land face only.
+                            if verbs[0] != "activate"
+                                && let Choice::CastFace { card, face } = c
+                            {
                                 let st = self.state();
                                 let def = st.pool.get(st.objects[*card].def);
-                                if def
-                                    .faces
-                                    .get(usize::from(*face))
-                                    .is_some_and(|f| st.pool.get(*f).name == *name)
-                                {
+                                if def.faces.get(usize::from(*face)).is_some_and(|f| {
+                                    let f = st.pool.get(*f);
+                                    f.name == *name && (cast || f.is_land())
+                                }) {
                                     return true;
                                 }
+                            }
+                            // `ability N`: the Nth activated ability the
+                            // permanent has.
+                            if let Some(n) = nth {
+                                let st = self.state();
+                                return matches!(c, Choice::Activate { source, ability, .. }
+                                if st.name_of(*source) == *name
+                                    && st.characteristics(*source).is_some_and(|ch| {
+                                        ch.abilities
+                                            .iter()
+                                            .copied()
+                                            .filter(|a| {
+                                                matches!(
+                                                    st.pool.ability(*a),
+                                                    AbilityDef::Activated(_)
+                                                )
+                                            })
+                                            .nth(n - 1)
+                                            == Some(*ability)
+                                    }));
                             }
                             let text = self.describe_choice(c);
                             verbs
@@ -2641,7 +2752,17 @@ impl Runner {
                     } else if *bestowed {
                         Choice::CastBestow(self.in_hand(a.line, whose, name)?)
                     } else if *mutated && *from_graveyard {
-                        Choice::CastMutate(self.in_graveyard(a.line, whose, name)?)
+                        // Lenient: a card the test set up in the graveyard
+                        // may have been returned to the hand since.
+                        match self.in_graveyard(a.line, whose, name) {
+                            Err(_)
+                                if self.lenient_targets
+                                    && self.in_hand(a.line, whose, name).is_ok() =>
+                            {
+                                Choice::CastMutate(self.in_hand(a.line, whose, name)?)
+                            }
+                            r => Choice::CastMutate(r?),
+                        }
                     } else if *mutated {
                         Choice::CastMutate(self.in_hand(a.line, whose, name)?)
                     } else if *overloaded {
@@ -2711,6 +2832,14 @@ impl Runner {
                                 && d.options.contains(&Choice::CastPermitted(id))
                             {
                                 Choice::CastPermitted(id)
+                            } else if self.lenient_targets
+                                && !d.options.contains(&Choice::Cast(id))
+                                && let Some(other) = self.only_graveyard_cast(d)
+                            {
+                                // Lenient: XMage's tests name "Flashback",
+                                // whichever card has it to use (one Past in
+                                // Flames gave it).
+                                other
                             } else {
                                 Choice::Cast(id)
                             }
@@ -2806,6 +2935,22 @@ impl Runner {
                             .flatten()
                     })
             });
+            // Offering (CR 702.48) beside the plain cast: XMage asks
+            // whether to offer, and a queued `yes` says so.
+            let found = match found {
+                Some(_)
+                    if any_cost
+                        && matches!(option, Choice::Cast(_))
+                        && self.state().def_of(id).is_some_and(|def| def.offering)
+                        && matches!(
+                            self.answers[d.player.index()].front(),
+                            Some((_, Queued::YesNo(true)))
+                        ) =>
+                {
+                    index_of(d, &Choice::CastAlt(id)).or(found)
+                }
+                other => other,
+            };
             // "illegal cast ... splicing X": the cast is made, and X must
             // not be offered for splicing onto it.
             let splice_refusal =
@@ -3227,7 +3372,18 @@ impl Runner {
             if !self.lenient_targets || a.illegal || !stack_empty {
                 return None;
             }
-            let pool = &self.state().pool;
+            let st = self.state();
+            let pool = &st.pool;
+            // The permanent that is the named card, showing another face
+            // (a crafted Sunbird Standard is Sunbird Effigy).
+            let same_card = d.options.iter().position(|c| {
+                matches!(c, Choice::Activate { source: s, .. }
+                    if st.objects[*s].controller == of.unwrap_or(whose)
+                        && pool.get(st.objects[*s].card).name == source)
+            });
+            if same_card.is_some() {
+                return same_card;
+            }
             let mut others = d.options.iter().enumerate().filter(|(_, c)| {
                 matches!(c, Choice::Activate { ability, .. }
                     if matches!(pool.ability(*ability),
@@ -3307,7 +3463,14 @@ impl Runner {
                 };
                 let (needed, optional, more) =
                     (specs.len(), optional_count(specs), unbounded(specs));
-                let targets = expand_auto(targets, needed);
+                let mut targets = expand_auto(targets, needed);
+                // Lenient: a target the test left to XMage, there being
+                // one choice for it.
+                if self.lenient_targets && !targets.is_empty() {
+                    while targets.len() < needed {
+                        targets.push(TargetRef::Auto);
+                    }
+                }
                 if (targets.len() > needed && !more)
                     || targets.len() + optional + self.queued[d.player.index()].len() < needed
                 {
@@ -3553,6 +3716,17 @@ impl Runner {
             .unwrap_or(0)
     }
 
+    /// The one cast of a card in a graveyard on offer, if there is just one.
+    fn only_graveyard_cast(&self, d: &Decision) -> Option<Choice> {
+        let st = self.state();
+        let mut casts = d
+            .options
+            .iter()
+            .filter(|c| matches!(c, Choice::Cast(x) if st.objects[*x].zone == Zone::Graveyard));
+        let only = casts.next()?;
+        casts.next().is_none().then(|| only.clone())
+    }
+
     /// `any_cost`: a card no longer in the zone the line has it cast from
     /// (a converted test names none), as it is offered from another.
     fn offered_elsewhere(
@@ -3661,7 +3835,30 @@ impl Runner {
                 }
                 for (name, at) in names {
                     let used: Vec<ObjId> = legal.iter().chain(&illegal).copied().collect();
-                    let id = self.creature_of(a.line, whose, name, &used)?;
+                    let mut id = self.creature_of(a.line, whose, name, &used)?;
+                    // Lenient: of several creatures of that name, one that
+                    // may attack (a token copy with haste beside the card
+                    // that just entered).
+                    if self.lenient_combat && !a.illegal {
+                        let offered = |x: ObjId| {
+                            d.options.iter().any(|c| match c {
+                                Choice::Attackers(set) => set.contains(&x),
+                                Choice::AddAttacker(y) => *y == x,
+                                _ => false,
+                            })
+                        };
+                        let st = self.state();
+                        if !offered(id)
+                            && let Some(other) = st.battlefield.iter().copied().find(|x| {
+                                st.objects[*x].controller == whose
+                                    && !used.contains(x)
+                                    && st.name_of(*x) == *name
+                                    && offered(*x)
+                            })
+                        {
+                            id = other;
+                        }
+                    }
                     if let Some(tr) = at {
                         self.attack_targets.push((id, tr.clone(), a.illegal));
                     }
@@ -4702,7 +4899,7 @@ impl Runner {
                     ),
                 )
             }
-            Assertion::CanCast(..) | Assertion::CanActivate(..) => fail(
+            Assertion::CanCast(..) | Assertion::CanPlay(..) | Assertion::CanActivate(..) => fail(
                 line,
                 "can_cast and can_activate belong in a `check` action, where a player has priority",
             ),

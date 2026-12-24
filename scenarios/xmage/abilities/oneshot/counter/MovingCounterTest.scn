@@ -71,8 +71,8 @@ scenario "MovingCounterTest.testFateTransfer" {
 }
 
 scenario "MovingCounterTest.testLeechBonder" {
-  skip "unadjudicated: 'Leech Bonder''s ability takes 2 target(s) but 1 were scripted"
   # from cards/abilities/oneshot/counter/MovingCounterTest.java
+  lenient targets
   lenient combat
   battlefield A: 3 "Island"
   hand A: "Leech Bonder"

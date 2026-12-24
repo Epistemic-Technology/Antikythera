@@ -209,7 +209,7 @@ scenario "ConspireTest.testConspire_User" {
 }
 
 scenario "ConspireTest.testConspire_AI_can" {
-  skip "unadjudicated: life of B is 17, expected 14"
+  skip "adjudicated: CR 702.78a: paying conspire is optional; the test scripts no choice and asserts that XMage's AI pays it (ran: life of B is 17, expected 14)"
   # from cards/abilities/keywords/ConspireTest.java
   hand A: "Burn Trail"
   battlefield A: 4 "Mountain"
