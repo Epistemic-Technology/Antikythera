@@ -27,7 +27,7 @@ Every later phase relies on CI to catch regressions. The `ci` workflow last pass
 - [x] Generate the changing statistics in `README.md` from the coverage report (`aky-cards report --readme`; the games-per-second figure is still by hand).
 - [ ] Automatically verify flag and enum-table invariants.
 - [ ] Add a fixed complex-board benchmark suite and record baseline results.
-- [ ] Avoid retaining simulation records when the caller does not need them.
+- [x] Avoid retaining simulation records when the caller does not need them.
 
 ### Trace and extract one counter effect
 

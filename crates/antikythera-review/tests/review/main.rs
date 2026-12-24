@@ -35,7 +35,7 @@ pub fn game(deck_a: &str, deck_b: &str, agent_a: &str, agent_b: &str, seed: u64)
         antikythera_agents::by_name(agent_a, seed).expect("a built-in agent"),
         antikythera_agents::by_name(agent_b, seed + 1).expect("a built-in agent"),
     ];
-    let mut rec = antikythera_sim::play(&pool, &config, &mut agents).record;
+    let (_, mut rec) = antikythera_sim::play(&pool, &config, &mut agents);
     for (k, v) in [
         ("deck_a", deck_a),
         ("deck_b", deck_b),
