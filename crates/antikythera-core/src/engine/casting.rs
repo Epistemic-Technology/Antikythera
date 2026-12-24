@@ -17,7 +17,7 @@ use crate::card::{
 use crate::decision::{Choice, DecisionKind};
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
-use crate::mana::{Color, ColorSet, Mana, ManaRequirement};
+use crate::mana::{Color, Mana, ManaRequirement};
 use crate::state::{
     Affected, AltCast, CastInfo, Chosen, ContinuousEffect, DelayedTrigger, Duration, GameObject,
     GameState, ObjKind, ReplacementEffect, StackAbility, Target, Zone,
@@ -25442,21 +25442,7 @@ impl GameState {
                 power,
                 toughness,
                 to,
-            } => {
-                for t in self.recipients(ctx, *to) {
-                    let Some(id) = on_battlefield(self, t) else {
-                        continue;
-                    };
-                    self.effect_until_end_of_turn(
-                        ctx,
-                        id,
-                        smallvec::smallvec![Modification::ModifyPt {
-                            power: *power,
-                            toughness: *toughness,
-                        }],
-                    );
-                }
-            }
+            } => self.pump_effect(ctx, *power, *toughness, *to),
             Effect::Destroy { to } => self.destroy_effect(ctx, *to),
             Effect::GainLife { amount, who } => self.gain_life_effect(ctx, *amount, *who),
             Effect::LoseLife { amount, who } => self.lose_life_effect(ctx, *amount, *who),
@@ -25825,215 +25811,21 @@ impl GameState {
             Effect::Untap { to } => self.untap_effect(ctx, *to),
             Effect::RemoveFromCombat { what } => self.remove_from_combat_effect(ctx, *what),
             Effect::BecomeBlocked { what } => self.become_blocked_effect(ctx, *what),
-            Effect::Grant { keywords, to } => {
-                for t in self.recipients(ctx, *to) {
-                    // "You gain shroud until end of turn" (CR 702.18c,
-                    // 702.11c, 702.16).
-                    if let Target::Player(p) = t {
-                        self.grant_player(ctx, p, *keywords, None);
-                        continue;
-                    }
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.effect_until_end_of_turn(
-                            ctx,
-                            id,
-                            smallvec::smallvec![Modification::AddKeywords(*keywords)],
-                        );
-                    } else if let Target::Object(id) = t
-                        && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
-                    {
-                        // "If that mana is spent on a creature spell, it
-                        // gains haste until end of turn." (Generator
-                        // Servant): the permanent the spell becomes has it.
-                        self.spell_grants.push((
-                            id,
-                            *keywords,
-                            ctx.source,
-                            ctx.controller,
-                            false,
-                            None,
-                        ));
-                    }
-                }
-            }
+            Effect::Grant { keywords, to } => self.grant_effect(ctx, *keywords, *to),
             Effect::GrantShared {
                 keywords,
                 holders,
                 graveyard,
                 to,
-            } => {
-                let you = ctx.controller;
-                let chars: Vec<crate::state::Characteristics> = if *graveyard {
-                    self.player(you)
-                        .graveyard
-                        .iter()
-                        .filter_map(|id| {
-                            let c = self.base_characteristics(&self.objects[*id]);
-                            holders.matches(*id, you, &c, None, Some(you)).then_some(c)
-                        })
-                        .collect()
-                } else {
-                    self.permanents_of(you)
-                        .filter_map(|id| {
-                            self.characteristics(id).filter(|c| {
-                                holders.matches(id, you, c, Some(ctx.source), Some(you))
-                                    && self.status_ok(holders, id)
-                            })
-                        })
-                        .collect()
-                };
-                let (ks, abilities) = self.shared_keywords_of(*keywords, chars.into_iter());
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        let mut parts: SmallVec<[Modification; 2]> =
-                            smallvec::smallvec![Modification::AddKeywords(ks)];
-                        parts.extend(abilities.iter().map(|a| Modification::AddAbility(*a)));
-                        self.effect_until_end_of_turn(ctx, id, parts);
-                    }
-                }
-            }
+            } => self.grant_shared_effect(ctx, *keywords, holders, *graveyard, *to),
             Effect::GainControl { of, forever } => self.gain_control_effect(ctx, *of, *forever),
             Effect::PumpVar {
                 power,
                 toughness,
                 times,
                 to,
-            } => {
-                let n = i32::try_from(self.eval_num(*times, ctx)).unwrap_or(i32::MAX);
-                let (p, t) = (power.saturating_mul(n), toughness.saturating_mul(n));
-                // "for each other ...": judged from each recipient, all
-                // before any is pumped (CR 608.2h).
-                let other = self.other_relative_count(*times, ctx);
-                let recips = self.recipients(ctx, *to);
-                let per: Option<Vec<i32>> = other.map(|def| {
-                    let (src, counts) = (ctx.source, ctx.counts);
-                    ctx.counts = Some(def);
-                    let v = recips
-                        .iter()
-                        .map(|r| {
-                            on_battlefield(self, *r).map_or(n, |id| {
-                                ctx.source = id;
-                                i32::try_from(self.eval_num(*times, ctx)).unwrap_or(i32::MAX)
-                            })
-                        })
-                        .collect();
-                    (ctx.source, ctx.counts) = (src, counts);
-                    v
-                });
-                for (i, r) in recips.into_iter().enumerate() {
-                    let (p, t) = match per.as_ref().and_then(|v| v.get(i)) {
-                        Some(&k) => (power.saturating_mul(k), toughness.saturating_mul(k)),
-                        None => (p, t),
-                    };
-                    if let Some(id) = on_battlefield(self, r) {
-                        self.effect_until_end_of_turn(
-                            ctx,
-                            id,
-                            smallvec::smallvec![Modification::ModifyPt {
-                                power: p,
-                                toughness: t
-                            }],
-                        );
-                    }
-                }
-            }
-            Effect::GrantAbility { ability, to } => {
-                for t in self.recipients(ctx, *to) {
-                    // "You gain protection from everything until your
-                    // next turn" (CR 702.16).
-                    if let Target::Player(p) = t {
-                        if matches!(self.pool.ability(*ability), AbilityDef::Protection(_)) {
-                            self.grant_player(ctx, p, KeywordSet::NONE, Some(*ability));
-                        }
-                        // "You ... gain hexproof from blue and from black
-                        // until end of turn." (Veil of Summer, CR 702.11d).
-                        if matches!(self.pool.ability(*ability), AbilityDef::HexproofFrom(_)) {
-                            self.grant_player(ctx, p, KeywordSet::NONE, None);
-                            if let Some(g) = self.player_grants.last_mut() {
-                                g.hexproof_from = Some(*ability);
-                            }
-                        }
-                        // "You may cast spells this turn as though they had
-                        // flash." (Alchemist's Refuge, CR 702.8): every
-                        // spell the player casts, for the duration.
-                        if let AbilityDef::CostChange(cc) = self.pool.ability(*ability)
-                            && cc.generic == 0
-                            && cc.spells == crate::card::ObjFilter::default()
-                            && cc.from == crate::card::SpellFrom::default()
-                            && cc.cond.is_none()
-                            && cc
-                                .grant
-                                .as_ref()
-                                .is_some_and(|g| g.keywords == KeywordSet::of([Keyword::Flash]))
-                        {
-                            self.grant_player(ctx, p, KeywordSet::of([Keyword::Flash]), None);
-                        }
-                        // "You may cast sorcery spells this turn as though
-                        // they had flash." (Complete the Circuit): only
-                        // spells matching the grant's filter.
-                        if let AbilityDef::CostChange(cc) = self.pool.ability(*ability)
-                            && cc.generic == 0
-                            && cc.spells != crate::card::ObjFilter::default()
-                            && cc.from == crate::card::SpellFrom::default()
-                            && cc.cond.is_none()
-                            && cc
-                                .grant
-                                .as_ref()
-                                .is_some_and(|g| g.keywords == KeywordSet::of([Keyword::Flash]))
-                        {
-                            self.grant_player(ctx, p, KeywordSet::NONE, None);
-                            if let Some(g) = self.player_grants.last_mut() {
-                                g.flash_for = Some(*ability);
-                            }
-                        }
-                        continue;
-                    }
-                    if let Some(id) = on_battlefield(self, t) {
-                        // "It gains 'If this creature would die, exile it
-                        // instead.'" (Can't Stay Away): the replacement
-                        // scan looks at granted abilities only while
-                        // something grants one (sticky for the game: the
-                        // counts gate slow paths only).
-                        if matches!(self.pool.ability(*ability), AbilityDef::Replacement(_)) {
-                            self.replacement_sources += 1;
-                            self.grant_sources += 1;
-                        }
-                        self.effect_until_end_of_turn(
-                            ctx,
-                            id,
-                            smallvec::smallvec![Modification::AddAbility(*ability)],
-                        );
-                    } else if let Target::Object(id) = t
-                        && self.lasting == Some(crate::card::Lasting::Forever)
-                        && self.objects.get(id).is_some_and(|o| o.zone == Zone::Stack)
-                    {
-                        // "When you cast this spell, ... Thief of Existence
-                        // gains '...'": the permanent the spell becomes has
-                        // it from the moment it enters, as for Hall of the
-                        // Bandit Lord's haste (`apply_spell_grants`).
-                        self.spell_grants.push((
-                            id,
-                            KeywordSet::NONE,
-                            ctx.source,
-                            ctx.controller,
-                            true,
-                            Some(*ability),
-                        ));
-                    } else if let Target::Object(id) = t
-                        && self.objects.get(id).is_some_and(|o| o.zone == Zone::Exile)
-                        && matches!(self.pool.ability(*ability), AbilityDef::Activated(_))
-                    {
-                        // An activated ability granted to a card in exile
-                        // (Q, Stacking the Deck): it has it for as long as
-                        // it stays there (CR 400.7).
-                        let objects = &self.objects;
-                        self.exile_abilities.retain(|(c, _)| {
-                            objects.get(*c).is_some_and(|o| o.zone == Zone::Exile)
-                        });
-                        self.exile_abilities.push((id, *ability));
-                    }
-                }
-            }
+            } => self.pump_var_effect(ctx, *power, *toughness, *times, *to),
+            Effect::GrantAbility { ability, to } => self.grant_ability_effect(ctx, *ability, *to),
             Effect::BlocksIfAble { blocker, attacker } => {
                 self.blocks_if_able_effect(ctx, *blocker, *attacker);
             }
@@ -26079,29 +25871,8 @@ impl GameState {
             } => self.extra_steps_effect(ctx, *step, *n, *after_phase),
             Effect::ChooseSkipThisTurn { who } => self.choose_skip_this_turn_effect(ctx, *who),
             Effect::SkipNextUntap { to } => self.skip_next_untap_effect(ctx, *to),
-            Effect::LoseLandTypes { to } => {
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.effect_until_end_of_turn(
-                            ctx,
-                            id,
-                            smallvec::smallvec![Modification::NoLandTypes],
-                        );
-                    }
-                }
-            }
-            Effect::CreatureTypes { to, all } => {
-                let part = if *all {
-                    Modification::AllCreatureTypes
-                } else {
-                    Modification::NoCreatureTypes
-                };
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part.clone()]);
-                    }
-                }
-            }
+            Effect::LoseLandTypes { to } => self.lose_land_types_effect(ctx, *to),
+            Effect::CreatureTypes { to, all } => self.creature_types_effect(ctx, *to, *all),
             Effect::GrantFlashback {
                 to,
                 harmonize,
@@ -26134,17 +25905,7 @@ impl GameState {
                 self.loyalty_twice.push((ctx.controller, (**f).clone()));
             }
             Effect::LoyaltyAgain => self.loyalty_again_effect(ctx),
-            Effect::SwitchPt { to } => {
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.effect_until_end_of_turn(
-                            ctx,
-                            id,
-                            smallvec::smallvec![Modification::SwitchPt],
-                        );
-                    }
-                }
-            }
+            Effect::SwitchPt { to } => self.switch_pt_effect(ctx, *to),
             Effect::PutFromHand { filter, tapped, .. }
                 if filter.relation == crate::card::Relation::This =>
             {
@@ -26159,63 +25920,11 @@ impl GameState {
                 graveyard,
                 attach,
             } => self.put_from_hand_effect(ctx, filter, *tapped, *graveyard, *attach),
-            Effect::Strip { keywords, to } => {
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.effect_until_end_of_turn(
-                            ctx,
-                            id,
-                            smallvec::smallvec![Modification::RemoveKeywords(*keywords)],
-                        );
-                    }
-                }
-            }
+            Effect::Strip { keywords, to } => self.strip_effect(ctx, *keywords, *to),
             Effect::PutInLibrary { what, place } => self.put_in_library_effect(ctx, *what, *place),
             Effect::PutInGraveyard { what } => self.put_in_graveyard_effect(ctx, *what),
-            Effect::CantBeTargeted { what, ban } => {
-                for t in self.recipients(ctx, *what) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.untargetable.push((id, ctx.controller, *ban));
-                    }
-                }
-            }
-            Effect::PlayerChooses { who, filter } => {
-                let mut chosen = Vec::new();
-                let mut unchosen = Vec::new();
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    let cands: Vec<ObjId> = self
-                        .permanents_of(p)
-                        .filter(|id| {
-                            self.characteristics(*id).is_some_and(|c| {
-                                filter.matches(*id, p, &c, Some(ctx.source), Some(p))
-                            }) && self.status_ok(filter, *id)
-                        })
-                        .collect();
-                    if cands.is_empty() {
-                        ctx.created = None;
-                        ctx.did = false;
-                        continue;
-                    }
-                    let options: Vec<Choice> =
-                        cands.iter().map(|id| Choice::Sacrifice(*id)).collect();
-                    let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
-                    if let Choice::Sacrifice(id) = options[k] {
-                        ctx.created = Some(id);
-                        chosen.push((p, id));
-                        unchosen.extend(cands.into_iter().filter(|c| *c != id));
-                    }
-                }
-                // "Destroy the rest." (Divine Reckoning); "You gain control
-                // of those creatures." (Riches).
-                if let Some(log) = self.this_way.as_mut() {
-                    log.group = chosen.iter().map(|(_, id)| *id).collect();
-                    log.chosen = chosen;
-                    log.unchosen = unchosen;
-                }
-            }
+            Effect::CantBeTargeted { what, ban } => self.cant_be_targeted_effect(ctx, *what, *ban),
+            Effect::PlayerChooses { who, filter } => self.player_chooses_effect(ctx, *who, filter),
             Effect::ChooseFor(spec) => self.choose_for(ctx, spec),
             Effect::Balance(kinds) => self.balance(kinds),
             Effect::PermanentPilesSacrifice { who } => {
@@ -26319,87 +26028,10 @@ impl GameState {
             Effect::RevealHand { who } => self.reveal_hand_effect(ctx, *who),
             Effect::ExileRandomFromHand { who } => self.exile_random_from_hand_effect(ctx, *who),
             Effect::RevealRandom { who } => self.reveal_random_effect(ctx, *who),
-            Effect::Vote { options, words } => {
-                let def = self.resolving_def(ctx);
-                let choices: Vec<Choice> = (0..usize::from(*options)).map(Choice::Mode).collect();
-                let labels: Vec<String> = words.iter().map(|w| format!("vote for {w}")).collect();
-                let tally = self.vote(ctx, DecisionKind::ChooseOption { def }, &choices, &labels);
-                let get =
-                    |i: usize| u8::try_from(tally.get(i).copied().unwrap_or(0)).unwrap_or(u8::MAX);
-                ctx.chosen = Chosen::Votes([get(0), get(1)]);
-            }
-            Effect::VoteReturn { filter } => {
-                let you = ctx.controller;
-                let cards: Vec<ObjId> = self
-                    .player(you)
-                    .graveyard
-                    .iter()
-                    .copied()
-                    .filter(|id| {
-                        let o = &self.objects[*id];
-                        let c = self.zone_characteristics(*id, o);
-                        filter.matches(*id, o.owner, &c, Some(ctx.source), Some(you))
-                            && self.status_ok(filter, *id)
-                    })
-                    .collect();
-                if cards.is_empty() {
-                    return;
-                }
-                let choices: Vec<Choice> = cards
-                    .iter()
-                    .map(|id| Choice::Discard {
-                        card: *id,
-                        def: self.objects[*id].def,
-                    })
-                    .collect();
-                let tally = self.vote(ctx, DecisionKind::ChooseCard, &choices, &[]);
-                let most = tally.iter().copied().max().unwrap_or(0);
-                if most == 0 {
-                    return;
-                }
-                for (id, n) in cards.into_iter().zip(tally) {
-                    if n == most {
-                        ctx.created = Some(self.move_object(id, Zone::Hand, false));
-                    }
-                }
-            }
-            // CR 705.2: a flip with no call; each coin comes up heads
-            // half the time.
-            Effect::FlipCoins(n) => {
-                // "those coins come up heads" (Edgar, King of Figaro).
-                let mut heads = 0u8;
-                if self.first_flips_won(ctx.controller) {
-                    heads = *n;
-                } else {
-                    for _ in 0..*n {
-                        if self.flip_one_coin(ctx.controller) {
-                            heads += 1;
-                        }
-                    }
-                }
-                self.coins_heads = heads;
-            }
-            // "Flip a coin until you lose a flip." Edgar, King of Figaro
-            // wins only the first flip (one instruction's first coin).
-            Effect::FlipUntilLose => {
-                let mut wins = 0u32;
-                let mut first = self.first_flips_won(ctx.controller);
-                // A flip is lost half the time; the bound only guards a
-                // broken random number generator.
-                for _ in 0..10_000 {
-                    let win = first || self.flip_one_coin(ctx.controller);
-                    first = false;
-                    self.emit(Event::FlippedCoin {
-                        player: ctx.controller,
-                        won: win,
-                    });
-                    if !win {
-                        break;
-                    }
-                    wins += 1;
-                }
-                self.coins_heads = u8::try_from(wins).unwrap_or(u8::MAX);
-            }
+            Effect::Vote { options, words } => self.vote_effect(ctx, *options, words),
+            Effect::VoteReturn { filter } => self.vote_return_effect(ctx, filter),
+            Effect::FlipCoins(n) => self.flip_coins_effect(ctx, *n),
+            Effect::FlipUntilLose => self.flip_until_lose_effect(ctx),
             Effect::RevealRandomLandOrCast { who } => {
                 self.reveal_random_land_or_cast_effect(ctx, *who);
             }
@@ -26407,132 +26039,18 @@ impl GameState {
             Effect::SearchRandomOfDifferent { filter, n } => {
                 self.search_random_of_different_effect(ctx, filter, *n);
             }
-            // Fiery Gambit.
             Effect::FlipUntilLoseOrStop { tiers } => {
-                let p = ctx.controller;
-                let def = self.resolving_def(ctx);
-                let mut wins = 0u32;
-                let mut lost = false;
-                let mut first = self.first_flips_won(p);
-                for _ in 0..10_000 {
-                    let win = first || self.flip_one_coin(p);
-                    first = false;
-                    self.emit(Event::FlippedCoin {
-                        player: p,
-                        won: win,
-                    });
-                    if !win {
-                        lost = true;
-                        break;
-                    }
-                    wins += 1;
-                    let k = self.choose_mid_labeled(
-                        p,
-                        DecisionKind::ChooseOption { def },
-                        vec![Choice::Mode(0), Choice::Mode(1)],
-                        vec!["flip again".to_string(), "stop flipping".to_string()],
-                    );
-                    if k == 1 {
-                        break;
-                    }
-                }
-                self.coins_heads = u8::try_from(wins).unwrap_or(u8::MAX);
-                ctx.did = !lost;
-                // "If you lose a flip, Fiery Gambit has no effect."
-                if lost {
-                    return;
-                }
-                for (i, tier) in tiers.iter().enumerate() {
-                    if wins as usize > i {
-                        for e in tier {
-                            self.apply_effect(ctx, e);
-                        }
-                    }
-                }
+                self.flip_until_lose_or_stop_effect(ctx, tiers);
             }
-            // "flip a coin for each creature that isn't a Demon, Devil, or
-            // Imp. Destroy each creature whose coin comes up tails."
-            Effect::DestroyOnTails { to } => {
-                let ts = self.recipients(ctx, *to);
-                let all_heads = self.first_flips_won(ctx.controller);
-                let mut tails: Vec<ObjId> = Vec::new();
-                for t in ts {
-                    if let Some(id) = on_battlefield(self, t)
-                        && !all_heads
-                        && !self.flip_one_coin(ctx.controller)
-                    {
-                        tails.push(id);
-                    }
-                }
-                let together = self.begin_together(tails.len());
-                for id in tails {
-                    self.destroy(id);
-                }
-                self.end_together(together);
-            }
+            Effect::DestroyOnTails { to } => self.destroy_on_tails_effect(ctx, *to),
             Effect::ScrambleControl { of } => self.scramble_control_effect(ctx, *of),
-            Effect::IfRolledAtLeast(n, then) => {
-                if ctx.trigger_amount >= *n {
-                    for e in then {
-                        self.apply_effect(ctx, e);
-                    }
-                }
-            }
+            Effect::IfRolledAtLeast(n, then) => self.if_rolled_at_least_effect(ctx, *n, then),
             Effect::RandomGraveyardCard => self.random_graveyard_card_effect(ctx),
-            // Tyrant of Discord: until a land is sacrificed this way.
             Effect::SacrificeRandomUntilLand { who } => {
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    for _ in 0..1000 {
-                        let perms: Vec<ObjId> = self.permanents_of(p).collect();
-                        if perms.is_empty() {
-                            break;
-                        }
-                        let id = perms[rand::Rng::random_range(&mut self.rng, 0..perms.len())];
-                        let land = self.characteristics(id).is_some_and(|c| c.is_land());
-                        self.sacrifice(id);
-                        if land
-                            || self
-                                .objects
-                                .get(id)
-                                .is_some_and(|o| o.zone == Zone::Battlefield)
-                        {
-                            break;
-                        }
-                    }
-                }
+                self.sacrifice_random_until_land_effect(ctx, *who);
             }
-            // Mana Clash: both coins heads on the same flip ends it.
             Effect::FlipDamageUntilHeads { with } => {
-                let you = ctx.controller;
-                let Some(opp) = self
-                    .recipients(ctx, *with)
-                    .into_iter()
-                    .find_map(|t| match t {
-                        Target::Player(p) => Some(p),
-                        Target::Object(_) => None,
-                    })
-                else {
-                    return;
-                };
-                let mut first = [self.first_flips_won(you), self.first_flips_won(opp)];
-                let source = ctx.source;
-                for _ in 0..10_000 {
-                    let a = first[0] || self.flip_one_coin(you);
-                    let b = first[1] || self.flip_one_coin(opp);
-                    first = [false, false];
-                    if !a {
-                        self.deal_damage(source, Target::Player(you), 1, false);
-                    }
-                    if !b {
-                        self.deal_damage(source, Target::Player(opp), 1, false);
-                    }
-                    if (a && b) || self.result.is_some() {
-                        break;
-                    }
-                }
+                self.flip_damage_until_heads_effect(ctx, *with);
             }
             Effect::LookExileRandom { look, exile } => {
                 self.look_exile_random_effect(ctx, *look, *exile);
@@ -26545,72 +26063,10 @@ impl GameState {
                 self.reveal_random_discard_nonland_effect(ctx, *who, *count);
             }
             Effect::FlipCoin { won, lost, no_call } => {
-                // CR 705.2: the flipper calls heads or tails; the call
-                // matches the result half the time.
-                let win =
-                    self.first_flips_won(ctx.controller) || self.flip_one_coin(ctx.controller);
-                // A flip with no call is neither won nor lost (CR 705.2).
-                if !*no_call {
-                    self.emit(Event::FlippedCoin {
-                        player: ctx.controller,
-                        won: win,
-                    });
-                }
-                // "When you win the flip, ..." / "When you lose the flip,
-                // ...": the branch's reflexive ability triggers (CR 603.12).
-                ctx.did = true;
-                for e in if win { won } else { lost } {
-                    self.apply_effect(ctx, e);
-                }
-                ctx.did = win;
+                self.flip_coin_effect(ctx, won, lost, *no_call);
             }
-            Effect::Clash { won } => {
-                // "Otherwise, that player gains control of enchanted
-                // creature." (Captivating Glance): with no other player of
-                // its own (a step trigger's is its controller), the
-                // ability's "that player" is the opponent clashed with (CR
-                // 701.23a).
-                if ctx.trigger_player.is_none_or(|t| t == ctx.controller) {
-                    let p = ctx.controller;
-                    let mut opp = self.next_player(p);
-                    while opp != p && self.player(opp).lost.is_some() {
-                        opp = self.next_player(opp);
-                    }
-                    if opp != p {
-                        ctx.trigger_player = Some(opp);
-                    }
-                }
-                // "Otherwise, ..." follows whether the clash was won.
-                ctx.did = self.clash(ctx.controller);
-                if ctx.did {
-                    for e in won {
-                        self.apply_effect(ctx, e);
-                    }
-                }
-            }
-            Effect::RollDie { sides, rows } => loop {
-                let result = self.roll_die(ctx.controller, *sides);
-                // CR 706.3a: the row whose range holds the result.
-                let Some(row) = rows.iter().find(|r| (r.lo..=r.hi).contains(&result)) else {
-                    break;
-                };
-                for e in &row.effects {
-                    self.apply_effect(ctx, e);
-                }
-                // "You may roll again." (Delina, Wild Mage).
-                if !row.effects.contains(&Effect::RollAgain) {
-                    break;
-                }
-                let def = self.source_def(ctx);
-                if self.choose_mid(
-                    ctx.controller,
-                    DecisionKind::YouMay { def },
-                    vec![Choice::Accept, Choice::Decline],
-                ) != 0
-                {
-                    break;
-                }
-            },
+            Effect::Clash { won } => self.clash_effect(ctx, won),
+            Effect::RollDie { sides, rows } => self.roll_die_effect(ctx, *sides, rows),
             Effect::DiscardRandom { count, who } => self.discard_random_effect(ctx, *count, *who),
             Effect::DiscardChosen { .. } => self.discard_chosen_effect(ctx, effect),
             Effect::Sacrifice { what } => self.sacrifice_effect(ctx, *what),
@@ -26674,206 +26130,31 @@ impl GameState {
                     }
                 }
             }
-            Effect::Animate {
-                to,
-                types,
-                subtypes,
-                pt,
-                colors,
-                keywords,
-                indefinite,
-                loses_abilities,
-                in_addition,
-                supertype,
-                name,
-                size,
-                set_types,
-            } => {
-                let mut parts: SmallVec<[Modification; 2]> = SmallVec::new();
-                // CR 205.4: "becomes a legendary ..." adds the supertype.
-                if let Some(st) = supertype {
-                    parts.push(Modification::AddSupertype(*st));
-                    self.renamed = true;
-                }
-                if let Some(n) = name {
-                    parts.push(Modification::SetName(*n));
-                    self.renamed = true;
-                }
-                if !types.is_empty() {
-                    parts.push(if *in_addition {
-                        Modification::AddTypes(*types)
-                    } else if *set_types {
-                        Modification::SetTypes(*types)
-                    } else {
-                        Modification::BecomeTypes(*types)
-                    });
-                }
-                // CR 205.1a: the first creature type replaces the old ones,
-                // the rest join it ("a 4/4 Phyrexian Eye artifact creature");
-                // "in addition to its other ... types" (CR 205.1b) adds them
-                // all.
-                for (i, s) in subtypes.iter().enumerate() {
-                    // "with ... all creature types" (CR 205.3m).
-                    if *s == crate::card::Subtype::ALL_CREATURE_TYPES {
-                        parts.push(Modification::AllCreatureTypes);
-                        continue;
-                    }
-                    parts.push(if i == 0 && s.is_creature_type() && !*in_addition {
-                        Modification::SetCreatureType(*s)
-                    } else {
-                        Modification::AddSubtype(*s)
-                    });
-                }
-                if let Some(c) = colors {
-                    parts.push(if *in_addition {
-                        Modification::AddColors(*c)
-                    } else {
-                        Modification::SetColors(*c)
-                    });
-                }
-                // CR 613.1f: in layer 6, in the order written: it loses its
-                // abilities, then gains the effect's keywords.
-                if *loses_abilities {
-                    parts.push(Modification::RemoveAllAbilities);
-                }
-                if !keywords.is_empty() {
-                    parts.push(Modification::AddKeywords(*keywords));
-                }
-                if let Some((power, toughness)) = pt {
-                    parts.push(Modification::SetPt {
-                        power: PtValue::Fixed(*power),
-                        toughness: PtValue::Fixed(*toughness),
-                    });
-                }
-                // "becomes an X/X ... creature, where X is ...": X fixed as
-                // the effect resolves (CR 608.2h).
-                if let Some(n) = size {
-                    let v = i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX);
-                    parts.push(Modification::SetPt {
-                        power: PtValue::Fixed(v),
-                        toughness: PtValue::Fixed(v),
-                    });
-                }
-                let duration = if *indefinite {
-                    Duration::Permanent
-                } else {
-                    Duration::UntilEndOfTurn
-                };
-                for t in self.recipients(ctx, *to) {
-                    let Some(id) = on_battlefield(self, t) else {
-                        continue;
-                    };
-                    self.effect_on(ctx, id, parts.clone(), duration);
-                }
-            }
-            // Assimilate: "It's a Borg artifact creature and loses all
-            // other creature types." Other card types, supertypes, and
-            // noncreature subtypes stay (its rulings: a Dryad Arbor is an
-            // Artifact Land Creature — Forest Borg).
-            Effect::Assimilated { to, borg } => {
-                let parts: SmallVec<[Modification; 2]> = smallvec::smallvec![
-                    Modification::AddTypes(crate::card::TypeSet::of([
-                        crate::card::CardType::Artifact,
-                        crate::card::CardType::Creature,
-                    ])),
-                    Modification::SetCreatureType(*borg),
-                ];
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.effect_on(ctx, id, parts.clone(), Duration::Permanent);
-                    }
-                }
-            }
+            Effect::Animate { .. } => self.animate_effect(ctx, effect),
+            Effect::Assimilated { to, borg } => self.assimilated_effect(ctx, *to, *borg),
             Effect::BecomeColor {
                 to,
                 colors,
                 indefinite,
                 in_addition,
-            } => {
-                let duration = if *indefinite {
-                    Duration::Permanent
-                } else {
-                    Duration::UntilEndOfTurn
-                };
-                let m = if *in_addition {
-                    Modification::AddColors(*colors)
-                } else {
-                    Modification::SetColors(*colors)
-                };
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.effect_on(ctx, id, smallvec::smallvec![m.clone()], duration);
-                    }
-                }
-            }
+            } => self.become_color_effect(ctx, *to, *colors, *indefinite, *in_addition),
             Effect::TypeChange {
                 to,
                 add,
                 types,
                 supertype,
-            } => {
-                let mut parts: SmallVec<[Modification; 2]> = SmallVec::new();
-                if let Some(st) = supertype {
-                    parts.push(if *add {
-                        Modification::AddSupertype(*st)
-                    } else {
-                        Modification::RemoveSupertype(*st)
-                    });
-                }
-                if !types.is_empty() {
-                    parts.push(if *add {
-                        Modification::AddTypes(*types)
-                    } else {
-                        Modification::RemoveTypes(*types)
-                    });
-                }
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.effect_on(ctx, id, parts.clone(), Duration::UntilEndOfTurn);
-                    }
-                }
-            }
+            } => self.type_change_effect(ctx, *to, *add, *types, *supertype),
             Effect::BecomeLandType {
                 to,
                 land,
                 indefinite,
-            } => {
-                let duration = if *indefinite {
-                    Duration::Permanent
-                } else {
-                    Duration::UntilEndOfTurn
-                };
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.effect_on(
-                            ctx,
-                            id,
-                            smallvec::smallvec![Modification::SetLandType(*land)],
-                            duration,
-                        );
-                    }
-                }
-            }
+            } => self.become_land_type_effect(ctx, *to, *land, *indefinite),
             // CR 608.2d: chosen as the effect resolves, for what follows.
             Effect::Choose(kind) => {
                 let def = self.source_def(ctx);
                 ctx.chosen = self.choose_kind(ctx.controller, *kind, def);
             }
-            // "Target player chooses a card name" (CR 608.2d): that player
-            // makes the choice; none if they're no longer a legal target.
-            Effect::ChooseBy { who, kind } => {
-                let def = self.source_def(ctx);
-                let chooser = self
-                    .recipients(ctx, *who)
-                    .into_iter()
-                    .find_map(|t| match t {
-                        Target::Player(p) => Some(p),
-                        Target::Object(_) => None,
-                    });
-                if let Some(p) = chooser {
-                    ctx.chosen = self.choose_kind(p, *kind, def);
-                }
-            }
+            Effect::ChooseBy { who, kind } => self.choose_by_effect(ctx, *who, *kind),
             Effect::FromOutside {
                 reveal,
                 keep,
@@ -26883,277 +26164,26 @@ impl GameState {
             Effect::WishCard { filter, exile, top } => {
                 self.wish_card(ctx, filter.as_deref(), *exile, *top);
             }
-            Effect::ChooseKept(kind) => {
-                let def = self.source_def(ctx);
-                ctx.chosen = self.choose_kind(ctx.controller, *kind, def);
-                let secret = self.pool.get(def).secret_choice;
-                if let Some(o) = self.objects.get_mut(ctx.source)
-                    && o.zone == Zone::Battlefield
-                {
-                    o.chosen = ctx.chosen;
-                    // "Then secretly choose ...": hidden from the other
-                    // players.
-                    if secret {
-                        o.marks |= crate::state::OBJ_SECRET_CHOICE;
-                    }
-                    // Its statics read the choice (CR 607.2a).
-                    self.cbump();
-                }
-            }
+            Effect::ChooseKept(kind) => self.choose_kept_effect(ctx, *kind),
             Effect::HexproofFromChosen { to, abilities } => {
-                let Some(c) = self.resolution_chosen(ctx).color() else {
-                    return;
-                };
-                let part = Modification::AddAbility(abilities[c as usize]);
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part.clone()]);
-                    }
-                }
+                self.hexproof_from_chosen_effect(ctx, *to, *abilities);
             }
             Effect::ProtectionFromTypeOfChoice { to, abilities } => {
-                let recipients = self.recipients(ctx, *to);
-                if !recipients
-                    .iter()
-                    .any(|t| on_battlefield(self, *t).is_some())
-                {
-                    return;
-                }
-                let def = self.source_def(ctx);
-                let kind = ChoiceKind::CardType {
-                    except: None,
-                    look: false,
-                    only: crate::card::TypeSet::EMPTY,
-                };
-                let Chosen::CardType(t) = self.choose_kind(ctx.controller, kind, def) else {
-                    return;
-                };
-                let part = Modification::AddAbility(abilities[t as usize]);
-                for r in recipients {
-                    if let Some(id) = on_battlefield(self, r) {
-                        self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part.clone()]);
-                    }
-                }
+                self.protection_from_type_of_choice_effect(ctx, *to, *abilities);
             }
             Effect::ProtectionOfControllersChoice { to } => {
-                let def = self.source_def(ctx);
-                for t in self.recipients(ctx, *to) {
-                    let Some(id) = on_battlefield(self, t) else {
-                        continue;
-                    };
-                    let who = self.objects[id].controller;
-                    if let Chosen::Color(c) =
-                        self.choose_kind(who, ChoiceKind::Color { except: None }, def)
-                    {
-                        let part =
-                            Modification::AddKeywords(KeywordSet::of([Keyword::protection_from(
-                                c,
-                            )]));
-                        self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part]);
-                    }
-                }
+                self.protection_of_controllers_choice_effect(ctx, *to);
             }
-            Effect::ProtectionFromChosen { to } => {
-                let Some(c) = self.resolution_chosen(ctx).color() else {
-                    return;
-                };
-                let part = Modification::AddKeywords(KeywordSet::of([Keyword::protection_from(c)]));
-                for t in self.recipients(ctx, *to) {
-                    if let Target::Player(p) = t {
-                        self.grant_player(
-                            ctx,
-                            p,
-                            KeywordSet::of([Keyword::protection_from(c)]),
-                            None,
-                        );
-                        continue;
-                    }
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part.clone()]);
-                    }
-                }
-            }
+            Effect::ProtectionFromChosen { to } => self.protection_from_chosen_effect(ctx, *to),
             Effect::BecomeChosen { to, indefinite, .. } => {
-                let part = match self.resolution_chosen(ctx) {
-                    Chosen::Color(c) => Modification::SetColors(ColorSet::of([c])),
-                    // CR 305.7: a basic land type replaces the land's others.
-                    Chosen::Subtype(s) => match s.basic_color() {
-                        Some(c) => Modification::SetLandType(c),
-                        None => Modification::SetCreatureType(s),
-                    },
-                    Chosen::None
-                    | Chosen::Votes(_)
-                    | Chosen::Option(_)
-                    | Chosen::Card(_)
-                    | Chosen::Parity(_)
-                    | Chosen::LandOrNonland(_)
-                    | Chosen::Number(_)
-                    | Chosen::NotedLife(_)
-                    | Chosen::CardType(_)
-                    | Chosen::Player(_)
-                    | Chosen::Colors(_) => return,
-                };
-                let duration = if *indefinite {
-                    Duration::Permanent
-                } else {
-                    Duration::UntilEndOfTurn
-                };
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.effect_on(ctx, id, smallvec::smallvec![part.clone()], duration);
-                    }
-                }
+                self.become_chosen_effect(ctx, *to, *indefinite);
             }
             Effect::OfChoice {
                 to,
                 kind,
                 protection,
                 in_addition,
-            } => {
-                let recipients = self.recipients(ctx, *to);
-                // "You gain protection from the color of your choice until
-                // end of turn" (CR 702.16): a player.
-                if *protection && let [Target::Player(p)] = recipients[..] {
-                    let def = self.source_def(ctx);
-                    if let Chosen::Color(c) = self.choose_kind(ctx.controller, *kind, def) {
-                        self.grant_player(
-                            ctx,
-                            p,
-                            KeywordSet::of([Keyword::protection_from(c)]),
-                            None,
-                        );
-                    }
-                    return;
-                }
-                // "Target instant or sorcery spell becomes the color of
-                // your choice." (Vodalian Mystic): a spell on the stack
-                // (`GameState::spell_colors`).
-                let spells: SmallVec<[ObjId; 1]> = recipients
-                    .iter()
-                    .filter_map(|t| match t {
-                        Target::Object(id)
-                            if self.objects.get(*id).is_some_and(|o| o.zone == Zone::Stack) =>
-                        {
-                            Some(*id)
-                        }
-                        _ => None,
-                    })
-                    .collect();
-                if !spells.is_empty() && matches!(kind, ChoiceKind::Color { .. }) && !*protection {
-                    let def = self.source_def(ctx);
-                    if let Chosen::Color(c) = self.choose_kind(ctx.controller, *kind, def) {
-                        let objects = &self.objects;
-                        self.spell_colors.retain(|(s, _)| {
-                            objects.get(*s).is_some_and(|o| o.zone == Zone::Stack)
-                        });
-                        for s in spells {
-                            self.spell_colors.push((s, ColorSet::of([c])));
-                        }
-                        self.cbump();
-                    }
-                    return;
-                }
-                // CR 608.2b: with no legal recipient left, nothing to choose.
-                // "you and each permanent you control gain protection from
-                // the color of your choice" (Faith's Shield): a player
-                // among the recipients counts too.
-                if !recipients.iter().any(|t| {
-                    on_battlefield(self, *t).is_some()
-                        || (*protection && matches!(t, Target::Player(_)))
-                }) {
-                    return;
-                }
-                // "the color or colors of your choice": a color at a time,
-                // until the player is done (at least one; never colorless).
-                if *kind == ChoiceKind::Colors {
-                    let mut set = ColorSet::default();
-                    loop {
-                        let mut options: Vec<Choice> = Color::ALL
-                            .into_iter()
-                            .filter(|c| !set.contains(*c))
-                            .map(Choice::Color)
-                            .collect();
-                        // Done first: by default, one color.
-                        if set != ColorSet::default() {
-                            options.insert(0, Choice::Done);
-                        }
-                        let k = match options.len() {
-                            0 => break,
-                            1 => 0,
-                            _ => self.choose_mid(
-                                ctx.controller,
-                                DecisionKind::ChooseColor,
-                                options.clone(),
-                            ),
-                        };
-                        match options[k.min(options.len() - 1)] {
-                            Choice::Color(c) => set = set.with(c),
-                            _ => break,
-                        }
-                    }
-                    for t in recipients {
-                        if let Some(id) = on_battlefield(self, t) {
-                            self.effect_until_end_of_turn(
-                                ctx,
-                                id,
-                                smallvec::smallvec![Modification::SetColors(set)],
-                            );
-                        }
-                    }
-                    return;
-                }
-                let def = self.source_def(ctx);
-                let chosen = self.choose_kind(ctx.controller, *kind, def);
-                // "... and gains hexproof from that color" reads it.
-                if ctx.chosen == Chosen::None {
-                    ctx.chosen = chosen;
-                }
-                let part = match (chosen, *protection) {
-                    (Chosen::Color(c), true) => {
-                        Modification::AddKeywords(KeywordSet::of([Keyword::protection_from(c)]))
-                    }
-                    (Chosen::Color(c), false) => Modification::SetColors(ColorSet::of([c])),
-                    (Chosen::Subtype(s), _) => match s.basic_color() {
-                        // "becomes the basic land type of your choice in
-                        // addition to its other types" (Navigator's
-                        // Compass, CR 305.7): it keeps its land types.
-                        Some(c) if matches!(kind, ChoiceKind::LandType(_)) && *in_addition => {
-                            Modification::AddLandType(c)
-                        }
-                        Some(c) if matches!(kind, ChoiceKind::LandType(_)) => {
-                            Modification::SetLandType(c)
-                        }
-                        _ if *in_addition => Modification::AddSubtype(s),
-                        _ => Modification::SetCreatureType(s),
-                    },
-                    (
-                        Chosen::None
-                        | Chosen::Votes(_)
-                        | Chosen::Option(_)
-                        | Chosen::Card(_)
-                        | Chosen::Parity(_)
-                        | Chosen::LandOrNonland(_)
-                        | Chosen::Number(_)
-                        | Chosen::NotedLife(_)
-                        | Chosen::CardType(_)
-                        | Chosen::Player(_)
-                        | Chosen::Colors(_),
-                        _,
-                    ) => {
-                        return;
-                    }
-                };
-                for t in recipients {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.effect_until_end_of_turn(ctx, id, smallvec::smallvec![part.clone()]);
-                    } else if let (Target::Player(p), Modification::AddKeywords(ks)) = (t, &part) {
-                        // The player of "you and each permanent you
-                        // control" (Faith's Shield), until end of turn.
-                        let ks = *ks;
-                        self.grant_player(ctx, p, ks, None);
-                    }
-                }
-            }
+            } => self.of_choice_effect(ctx, *to, *kind, *protection, *in_addition),
             Effect::IfCondition(cond, inner) => {
                 let holds = self.if_condition_holds(ctx, *cond);
                 if holds {
@@ -27414,83 +26444,11 @@ impl GameState {
                 to,
                 power,
                 toughness,
-            } => {
-                for t in self.recipients(ctx, *to) {
-                    let Some(id) = on_battlefield(self, t) else {
-                        continue;
-                    };
-                    self.effect_until_end_of_turn(
-                        ctx,
-                        id,
-                        smallvec::smallvec![Modification::SetPt {
-                            power: PtValue::Fixed(*power),
-                            toughness: PtValue::Fixed(*toughness),
-                        }],
-                    );
-                }
-            }
-            Effect::LoseSubtype { to, subtype } => {
-                for t in self.recipients(ctx, *to) {
-                    if let Some(id) = on_battlefield(self, t) {
-                        self.effect_until_end_of_turn(
-                            ctx,
-                            id,
-                            smallvec::smallvec![Modification::RemoveSubtype(*subtype)],
-                        );
-                    }
-                }
-            }
-            Effect::SetBaseToughness { to, n } => {
-                // CR 608.2h: the value is locked in as the effect resolves.
-                let v = i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX);
-                for t in self.recipients(ctx, *to) {
-                    let Some(id) = on_battlefield(self, t) else {
-                        continue;
-                    };
-                    self.effect_until_end_of_turn(
-                        ctx,
-                        id,
-                        smallvec::smallvec![Modification::SetPt {
-                            power: PtValue::Unchanged,
-                            toughness: PtValue::Fixed(v),
-                        }],
-                    );
-                }
-            }
-            Effect::SetBasePower { to, n } => {
-                // CR 608.2h: the value is locked in as the effect resolves.
-                let v = i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX);
-                for t in self.recipients(ctx, *to) {
-                    let Some(id) = on_battlefield(self, t) else {
-                        continue;
-                    };
-                    self.effect_until_end_of_turn(
-                        ctx,
-                        id,
-                        smallvec::smallvec![Modification::SetPt {
-                            power: PtValue::Fixed(v),
-                            toughness: PtValue::Unchanged,
-                        }],
-                    );
-                }
-            }
-            Effect::SetBasePtVar { to, n } => {
-                // CR 608.2h: the value is locked in as the effect resolves.
-                let v = i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX);
-                for t in self.recipients(ctx, *to) {
-                    let Some(id) = on_battlefield(self, t) else {
-                        continue;
-                    };
-                    self.effect_until_end_of_turn(
-                        ctx,
-                        id,
-                        smallvec::smallvec![Modification::SetPt {
-                            power: PtValue::Fixed(v),
-                            toughness: PtValue::Fixed(v),
-                        }],
-                    );
-                }
-            }
+            } => self.set_base_pt_effect(ctx, *to, *power, *toughness),
+            Effect::LoseSubtype { to, subtype } => self.lose_subtype_effect(ctx, *to, *subtype),
+            Effect::SetBaseToughness { to, n } => self.set_base_toughness_effect(ctx, *to, *n),
+            Effect::SetBasePower { to, n } => self.set_base_power_effect(ctx, *to, *n),
+            Effect::SetBasePtVar { to, n } => self.set_base_pt_var_effect(ctx, *to, *n),
             Effect::YouMay(inner) => {
                 // "Do this only once each turn.": done already, it isn't
                 // offered (`TurnLimit::Do`).
@@ -28733,14 +27691,7 @@ impl GameState {
                 self.ascend(ctx.controller);
             }
             Effect::UntilYourNextTurn { to, parts } => {
-                let parts: SmallVec<[Modification; 2]> = parts.iter().cloned().collect();
-                for t in self.recipients(ctx, *to) {
-                    let Some(id) = on_battlefield(self, t) else {
-                        continue;
-                    };
-                    let d = Duration::UntilYourNextTurn(ctx.controller);
-                    self.effect_on(ctx, id, parts.clone(), d);
-                }
+                self.until_your_next_turn_effect(ctx, *to, parts);
             }
             Effect::Lasting { lasting, effects } => self.apply_lasting(ctx, *lasting, effects),
             Effect::Repeat {
@@ -29325,33 +28276,7 @@ impl GameState {
                 to,
                 toughness,
                 triple,
-            } => {
-                for t in self.recipients(ctx, *to) {
-                    let Some(id) = on_battlefield(self, t) else {
-                        continue;
-                    };
-                    let Some(c) = self.characteristics(id) else {
-                        continue;
-                    };
-                    // CR 701.10b, c: +X/+0 with X its power, which may be
-                    // negative; tripled, +2X/+0.
-                    let k = if *triple { 2 } else { 1 };
-                    let power = i32::from(c.power) * k;
-                    let tough = if *toughness {
-                        i32::from(c.toughness) * k
-                    } else {
-                        0
-                    };
-                    self.effect_until_end_of_turn(
-                        ctx,
-                        id,
-                        smallvec::smallvec![Modification::ModifyPt {
-                            power,
-                            toughness: tough,
-                        }],
-                    );
-                }
-            }
+            } => self.double_pt_effect(ctx, *to, *toughness, *triple),
             Effect::DoubleCounters {
                 kind: Some(CounterKind::Any),
                 to,
