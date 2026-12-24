@@ -833,6 +833,7 @@ mod tests {
     /// and they remember it after the control ends; the controlled player
     /// sees nothing more of theirs.
     #[test]
+    #[allow(clippy::many_single_char_names)]
     fn controller_sees_and_keeps_the_controlled_hand() {
         let pool = Arc::new(test_pool());
         let forest = pool.lookup("Forest").unwrap();
@@ -866,7 +867,7 @@ mod tests {
             hand.iter()
                 .all(|id| s.visible_to(a, *id) && s.knows(a, *id))
         );
-        assert!(s.describe(a).matches("hand: ").count() == 2);
+        assert_eq!(s.describe(a).matches("hand: ").count(), 2);
         // Nothing of A's is shown to B.
         assert!(s.observe(b).players[0].hand.is_none());
         assert!(s.player(a).hand.iter().all(|id| !s.visible_to(b, *id)));

@@ -321,14 +321,13 @@ impl Work<'_> {
             let ok = host.is_some_and(|h| match on {
                 crate::card::OnHost::Creature => h.is_creature(),
                 crate::card::OnHost::Land => h.is_land(),
-                crate::card::OnHost::Permanent => true,
+                // The effect's controller is judged by `matching`.
+                crate::card::OnHost::Permanent | crate::card::OnHost::PermanentYouControl => true,
                 crate::card::OnHost::CreatureYouControl => {
                     h.is_creature()
                         && host_id
                             .is_some_and(|hid| self.controller_of(hid) == self.controller_of(id))
                 }
-                // The effect's controller is judged by `matching`.
-                crate::card::OnHost::PermanentYouControl => true,
             });
             if !ok {
                 return false;

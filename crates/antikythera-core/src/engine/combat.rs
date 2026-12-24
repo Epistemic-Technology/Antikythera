@@ -1918,6 +1918,20 @@ pub(super) fn compose(
     true
 }
 
+/// The combat damage a creature assigns (CR 510.1a): its power, or its
+/// toughness for "assigns combat damage equal to its toughness rather than
+/// its power".
+fn combat_damage_of(c: &crate::state::Characteristics) -> u32 {
+    let n = if c.has(Keyword::AssignsToughness) {
+        c.toughness
+    } else if c.power < 0 && c.has(Keyword::AssignsNegativePower) {
+        -c.power
+    } else {
+        c.power
+    };
+    u32::try_from(n).unwrap_or(0)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1950,18 +1964,4 @@ mod tests {
         assert_eq!(block_choices(2, 1), 3);
         assert_eq!(block_choices(3, usize::MAX), 8);
     }
-}
-
-/// The combat damage a creature assigns (CR 510.1a): its power, or its
-/// toughness for "assigns combat damage equal to its toughness rather than
-/// its power".
-fn combat_damage_of(c: &crate::state::Characteristics) -> u32 {
-    let n = if c.has(Keyword::AssignsToughness) {
-        c.toughness
-    } else if c.power < 0 && c.has(Keyword::AssignsNegativePower) {
-        -c.power
-    } else {
-        c.power
-    };
-    u32::try_from(n).unwrap_or(0)
 }

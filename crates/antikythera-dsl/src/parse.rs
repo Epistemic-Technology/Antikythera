@@ -1090,6 +1090,7 @@ fn step_by_name(w: &str) -> Option<Step> {
 /// and its kin) from whether it is worded "a card exiled with this".
 type ExiledRel = fn(bool) -> SameRef;
 
+#[allow(clippy::struct_excessive_bools)]
 struct P {
     toks: Vec<Spanned>,
     pos: usize,
@@ -2694,6 +2695,7 @@ impl P {
 
     /// The rest of `static [each] <filter> card [or <filter> card] in your
     /// graveyard: has <grant>` after the first filter (`Ability::CardGrant`).
+    #[allow(clippy::too_many_lines)]
     fn card_grant(
         &mut self,
         mut filter: Filter,
@@ -3064,7 +3066,7 @@ impl P {
                 self.expect_word("x")?;
                 match self.mana_cost()?.symbols() {
                     [antikythera_core::mana::ManaSymbol::Colored(c)] => {
-                        mana.push(Mana::Colored(*c))
+                        mana.push(Mana::Colored(*c));
                     }
                     _ => return self.unexpected("one colored mana symbol after `x`"),
                 }
@@ -6375,7 +6377,12 @@ impl P {
                         return self.fail("escape exile types 1 to 9");
                     }
                     self.end_stmt()?;
-                    return Ok(Ability::Mechanic(Mechanic::Escape(c, 0, false, t as u8)));
+                    return Ok(Ability::Mechanic(Mechanic::Escape(
+                        c,
+                        0,
+                        false,
+                        u8::try_from(t).unwrap_or(u8::MAX),
+                    )));
                 }
                 let n = self.number()?;
                 let worded = self.eat_word("worded");
@@ -8777,12 +8784,12 @@ impl P {
                 };
                 // Cascade and ripple trigger as the spell is cast, judged
                 // after it was; the others are judged while it is cast.
-                if !(keywords.iter().all(|k| *k == Keyword::Cascade)
-                    && !*storm
-                    && affinity.is_none()
-                    && !*conspire
-                    && *casualty == 0
-                    && !*replicate)
+                if keywords.iter().any(|k| *k != Keyword::Cascade)
+                    || *storm
+                    || affinity.is_some()
+                    || *conspire
+                    || *casualty != 0
+                    || *replicate
                 {
                     return self.fail("`spells first ... have` takes cascade or ripple");
                 }
@@ -12926,6 +12933,7 @@ impl P {
     /// improvise, delve, cascade, `storm`, `affinity for <filter>`,
     /// `conspire`, `casualty N`; after `spells <filter> you control have`
     /// (`control`): lifelink, deathtouch, wither, split second.
+    #[allow(clippy::too_many_lines)]
     fn spells_have(
         &mut self,
         filter: Filter,
@@ -28533,6 +28541,7 @@ impl P {
             .any(|t| matches!(t, Tok::Word(w) if w == "energy"))
     }
 
+    #[allow(clippy::too_many_lines)]
     fn num(&mut self) -> R<Num> {
         if self.at_words(&["that", "much"]) {
             // The triggering event's amount: none for a step or life
@@ -32778,6 +32787,7 @@ impl P {
     /// At `that shares <what> with <object>` or `that doesn't share
     /// creature type with <object>` (`SameRef::Shares`): its length in
     /// tokens and the relation.
+    #[allow(clippy::too_many_lines)]
     fn at_share_relation(&self) -> Option<(usize, SameRef)> {
         use crate::ast::{ShareObj, ShareWhat};
         let (mut n, neg) =
@@ -33127,41 +33137,22 @@ impl P {
                             .is_some_and(|w| card_type(&w).is_some() || w == "or"));
                 let more = matches!(
                     (next.as_deref(), after.as_deref()),
-                    (Some("you"), Some("don't" | "control" | "own"))
-                        | (Some("an"), Some("opponent"))
-                        | (Some("target"), Some("player" | "opponent"))
-                        | (Some("defending" | "your"), Some("player" | "opponents"))
-                        | (
-                            Some("that"),
-                            Some(
-                                "was" | "entered" | "dealt" | "blocked" | "attacked" | "player" | "share"
-                                    | "opponent" | "doesn't" | "isnt"
-                            )
-                        )
-                        | (Some("other"), Some("than"))
-                        | (Some("controller"), Some("of"))
-                        | (Some("with" | "without"), Some("aura"))
-                        | (
-                            Some("with"),
-                            Some(
-                                "counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest"
-                                    | "nonmana" | "phyrexian" | "other" | "tapping"
-                            )
-                        )
-                        | (Some("whose"), Some("controller"))
-                        | (Some("could"), Some("produce"))
-                        | (Some("blocked" | "controlled"), Some("by"))
-                        | (Some("blocking"), Some("this" | "it" | "or"))
-                        | (Some("crewed" | "saddled"), Some("it"))
-                        // `target permanent of chosen color`, as `format`
-                        // writes it (Pentarch Paladin).
-                        | (Some("of"), Some("chosen" | "that"))
-                        // `target creature of opponent choice card from your
-                        // graveyard` (Mausoleum Turnkey).
-                        | (Some("of"), Some("opponent" | "its"))
-                        // `target permanent another player controls that
-                        // shares card type with it` (Confusion in the Ranks).
-                        | (Some("another"), Some("player"))
+                    (Some("you"), Some("don't" | "control" | "own")) |
+(Some("an"), Some("opponent")) | (Some("target"), Some("player" | "opponent"))
+| (Some("defending" | "your"), Some("player" | "opponents")) |
+(Some("that"),
+Some("was" | "entered" | "dealt" | "blocked" | "attacked" | "player" | "share"
+| "opponent" | "doesn't" | "isnt")) | (Some("other"), Some("than")) |
+(Some("controller"), Some("of")) | (Some("with" | "without"), Some("aura")) |
+(Some("with"),
+Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
+"nonmana" | "phyrexian" | "other" | "tapping")) |
+(Some("whose"), Some("controller")) | (Some("could"), Some("produce")) |
+(Some("blocked" | "controlled"), Some("by")) |
+(Some("blocking"), Some("this" | "it" | "or")) |
+(Some("crewed" | "saddled"), Some("it")) |
+(Some("of"), Some("chosen" | "that" | "opponent" | "its")) |
+(Some("another"), Some("player"))
                 ) || comma_type
                     || (next.as_deref() == Some("or")
                         && !matches!(
@@ -35271,9 +35262,9 @@ impl P {
                 // count each graveyard creature tapped and attacking "Wolf"`
                 // (Kessig Cagebreakers): the token's too.
                 "tapped" | "untapped"
-                    if !matches!(self.peek_at(1), Some(Tok::Str(_)))
-                        && !self.at_words(&["tapped", "this", "way"])
-                        && !(self.at_words(&["tapped", "and", "attacking"])
+                    if !(matches!(self.peek_at(1), Some(Tok::Str(_)))
+                        || self.at_words(&["tapped", "this", "way"])
+                        || self.at_words(&["tapped", "and", "attacking"])
                             && matches!(self.peek_at(3), Some(Tok::Str(_)))) =>
                 {
                     f.tapped = Some(w == "tapped");
@@ -38957,6 +38948,7 @@ impl P {
     /// `one or more cards are put into exile from graveyards andor the
     /// battlefield`, `one or more <filter> andor <filter> cards in your
     /// graveyard are put into exile` (CR 603.2c).
+    #[allow(clippy::too_many_lines)]
     fn exile_batch(&mut self) -> R<Option<Trigger>> {
         let words = [
             "one",
@@ -42765,6 +42757,33 @@ fn other_target(spec: Target) -> Option<Target> {
     })
 }
 
+/// The filter of "if it was enchanted or equipped" (`TrigCond::ItIs`).
+pub(crate) fn was_enchanted_or_equipped() -> crate::ast::Filter {
+    crate::ast::Filter {
+        status: antikythera_core::card::StatusQuals {
+            enchanted_or_equipped: true,
+            ..Default::default()
+        },
+        ..crate::ast::Filter::default()
+    }
+}
+
+/// The turn record a "for the first time each turn" batch trigger reads
+/// (`TurnLimit::FirstTime`).
+pub(crate) fn first_time_kind(trigger: &Trigger) -> Option<antikythera_core::card::TurnEvent> {
+    use antikythera_core::card::{CardType, TurnEvent};
+    match trigger {
+        Trigger::DiscardsBatch { whose: Who::You } => Some(TurnEvent::Discarded),
+        Trigger::Batch(t) => match &**t {
+            Trigger::PutIntoGraveyard(f) if f.types == [CardType::Land] => {
+                Some(TurnEvent::LandCardToGraveyard)
+            }
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -42995,32 +43014,5 @@ card "Blood Artist" {
     fn reports_line_numbers() {
         let err = parse("card \"X\" {\n  cost {R}\n  bogus here\n}\n").unwrap_err();
         assert_eq!(err.line, 3);
-    }
-}
-
-/// The filter of "if it was enchanted or equipped" (`TrigCond::ItIs`).
-pub(crate) fn was_enchanted_or_equipped() -> crate::ast::Filter {
-    crate::ast::Filter {
-        status: antikythera_core::card::StatusQuals {
-            enchanted_or_equipped: true,
-            ..Default::default()
-        },
-        ..crate::ast::Filter::default()
-    }
-}
-
-/// The turn record a "for the first time each turn" batch trigger reads
-/// (`TurnLimit::FirstTime`).
-pub(crate) fn first_time_kind(trigger: &Trigger) -> Option<antikythera_core::card::TurnEvent> {
-    use antikythera_core::card::{CardType, TurnEvent};
-    match trigger {
-        Trigger::DiscardsBatch { whose: Who::You } => Some(TurnEvent::Discarded),
-        Trigger::Batch(t) => match &**t {
-            Trigger::PutIntoGraveyard(f) if f.types == [CardType::Land] => {
-                Some(TurnEvent::LandCardToGraveyard)
-            }
-            _ => None,
-        },
-        _ => None,
     }
 }

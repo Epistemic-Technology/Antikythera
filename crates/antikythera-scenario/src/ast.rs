@@ -87,6 +87,7 @@ pub struct SetupSpec {
 }
 
 #[derive(Clone, Debug)]
+#[allow(clippy::large_enum_variant)]
 pub enum Statement {
     Action(ScriptedAction),
     RunTo {

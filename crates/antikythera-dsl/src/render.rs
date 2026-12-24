@@ -2689,6 +2689,7 @@ impl<'a> Ctx<'a> {
         t
     }
 
+    #[allow(clippy::too_many_lines)]
     fn target_first_inner(&mut self, i: usize) -> String {
         self.target_mentioned[i] = true;
         // "X target creatures", "one or two targets", "any number of
@@ -2982,6 +2983,7 @@ impl<'a> Ctx<'a> {
 
     /// A target's phrase, with "of an opponent's choice" or "of their
     /// choice" for a target another player chooses (`Filter::chooser`).
+    #[allow(clippy::match_same_arms)]
     fn target_phrase_of(&self, i: usize) -> String {
         let chooser = match self.targets[i].base() {
             Target::Filter(f) | Target::GraveyardCard { filter: f, .. } => f.chooser,
@@ -3155,7 +3157,7 @@ impl<'a> Ctx<'a> {
     }
 
     /// A recipient as the object of a verb.
-    #[allow(clippy::too_many_lines)] // one arm per recipient
+    #[allow(clippy::match_same_arms, clippy::too_many_lines)] // one arm per recipient
     fn obj(&mut self, r: Recipient) -> String {
         match r {
             Recipient::Targets(a, n) => {
@@ -6364,7 +6366,7 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
             s.push_str(" another target player controls");
         }
         Some(antikythera_core::card::ThatPlayer::Target(_)) => {
-            s.push_str(" target player controls")
+            s.push_str(" target player controls");
         }
         // "creatures controlled by that player or by that planeswalker's
         // controller can't block this turn" (Concussive Bolt): the plural.
@@ -9841,6 +9843,7 @@ fn x_sign(v: i32, other: i32) -> &'static str {
 }
 
 /// The variable amounts an effect uses.
+#[allow(clippy::match_same_arms)]
 fn nums_of(e: &Effect) -> Vec<Num> {
     match e {
         Effect::DealDamage { amount, .. }
@@ -9933,7 +9936,7 @@ fn nums_of(e: &Effect) -> Vec<Num> {
 
 /// "the number of creatures you control" (or "for each creature you
 /// control" with `each`).
-#[allow(clippy::too_many_lines)] // one arm per count
+#[allow(clippy::match_same_arms, clippy::too_many_lines)] // one arm per count
 fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
     use crate::ast::CountExpr;
     if let CountExpr::Times(_, inner) = c {
@@ -12132,6 +12135,7 @@ fn current_reveals_x(ctx: &Ctx) -> bool {
     }
 }
 
+#[allow(clippy::match_same_arms, clippy::too_many_lines)]
 fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
     use crate::ast::CountStyle;
     // "for each creature you control with power greater than that
@@ -27133,7 +27137,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                 } else {
                     format!(" with {}", keywords_list(keywords))
                 };
-                let subs = subtypes.iter().map(|s| format!("{s} ")).collect::<String>();
+                let mut subs = String::new();
+                for s in subtypes {
+                    let _ = write!(subs, "{s} ");
+                }
                 // "They become 5/5 Elemental creatures with flying and
                 // haste until end of turn." (Nissa, Steward of Elements).
                 let until = if *indefinite { "" } else { " until end of turn" };
@@ -32085,6 +32092,7 @@ fn creature_type_list(f: &Filter) -> Option<String> {
     Some(format!("{}, or {last}", with_article(&names.join(", "))))
 }
 
+#[allow(clippy::too_many_lines)]
 fn target_predicate(f: &Filter, card: &Card) -> String {
     // "if it was historic" (Curator's Ward): an adjective (CR 700.6).
     if f.subtypes == [crate::ast::HISTORIC]
@@ -33675,6 +33683,7 @@ fn sentence_wordings(out: &str) -> Option<String> {
     None
 }
 
+#[allow(clippy::too_many_lines)]
 fn sentences(ss: &[Sentence], ctx: &mut Ctx) -> String {
     // "Search your library for any number of artifact cards, exile them,
     // then create that many 1/1 colorless Myr artifact creature tokens.
@@ -37226,7 +37235,7 @@ fn bare_spell_source(f: &Filter) -> bool {
 
 /// A replacement as a sentence (capitalized, terminated). `this_turn`
 /// renders the until-end-of-turn form a spell creates.
-#[allow(clippy::too_many_lines)]
+#[allow(clippy::many_single_char_names, clippy::too_many_lines)]
 fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
     let mut out = match (&r.event, &r.outcome) {
         // `damage instant or sorcery would deal to you or other permanent
@@ -44847,6 +44856,7 @@ const X_CAP_LIFE_GAINED: &str = "\u{1}";
 /// The text of one ability, as Oracle prints it.
 /// Whole-ability wordings Oracle uses for one card's phrasing, applied
 /// after the ability is rendered (wave 27, wording-13).
+#[allow(clippy::too_many_lines)]
 fn wording_fixups(card: &Card, mut text: String) -> String {
     const REST: &str = " Put the rest on the bottom of your library in a random order.";
     // "You may put a Saga card and/or a land card from among them onto the
@@ -45249,7 +45259,7 @@ pub fn ability_text(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
     text
 }
 
-#[allow(clippy::too_many_lines)] // one arm per ability kind
+#[allow(clippy::many_single_char_names, clippy::too_many_lines)] // one arm per ability kind
 fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
     let no_targets: &[Target] = &[];
     match a {
@@ -51138,6 +51148,7 @@ fn merge_chosen_tokens(lines: &mut Vec<String>) {
     lines.splice(i..j, [merged]);
 }
 
+#[allow(clippy::too_many_lines)]
 pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
     let mut lines: Vec<String> = Vec::new();
     // "Bargain", then "This spell costs {3} less to cast if ..." come

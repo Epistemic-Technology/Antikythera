@@ -613,6 +613,7 @@ fn stage_cards(card: &Card) -> Vec<Card> {
     ]
 }
 
+#[allow(clippy::struct_excessive_bools)]
 struct Compiler<'a> {
     pool: &'a mut CardPool,
     card: &'a Card,

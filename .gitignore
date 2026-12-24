@@ -16,7 +16,8 @@ dist/
 
 # Fetched card data (pinned by data/sources.lock, see design.md §5)
 /data/scryfall
-/data/mtgjson
+# (data/mtgjson is committed: MTGJSON serves only its latest build, so a
+# pinned hash cannot be fetched again later)
 /data/xmage
 *.part
 
