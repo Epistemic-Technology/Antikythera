@@ -26,7 +26,8 @@ fn comparable(mut def: CardDef) -> CardDef {
 #[test]
 fn corpus_compiles() {
     let pool = builtin_pool();
-    assert!(pool.len() >= 130, "{} definitions", pool.len());
+    // Over 26,800 on 2026-12-23, tokens included.
+    assert!(pool.len() >= 26_500, "{} definitions", pool.len());
     for name in [
         "Lightning Bolt",
         "Grizzly Bears",

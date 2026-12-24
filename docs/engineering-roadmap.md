@@ -19,8 +19,8 @@ Every later phase relies on CI to catch regressions. The `ci` workflow last pass
 ### Verification and baselines
 
 - [ ] Enforce the Oracle round-trip gate in CI. Fail if its required inputs are missing.
-- [ ] Make named gates fail when a requested card is missing.
-- [ ] Make fuzz scripts return a failing exit status on detected failures.
+- [x] Make named gates fail when a requested card is missing.
+- [x] Make fuzz scripts return a failing exit status on detected failures.
 - [ ] Fail when a new skipped scenario does not reference a known issue, and validate the references that exist.
 - [ ] Adjudicate the 316 scenarios skipped as `unadjudicated` (of 341 skipped on 2026-12-23): fix each, or link it to a known issue.
 - [ ] Generate a coverage report distinguishing implemented cards from cards exercised by scenarios.

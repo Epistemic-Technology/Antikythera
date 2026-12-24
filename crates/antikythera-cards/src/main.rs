@@ -789,7 +789,8 @@ fn run() -> Result<ExitCode> {
             Ok(ExitCode::SUCCESS)
         }
         Command::Gate { diff, names } => {
-            let cards = antikythera_dsl::builtin_cards()?;
+            let (cards, skipped) = antikythera_dsl::builtin_cards_and_skipped()?;
+            let unchecked = gate::unchecked(&names, &cards, &skipped);
             // A card that parses but doesn't compile (an unknown token, a
             // form the compiler refuses) breaks every game and scenario, or
             // is skipped when the cards are read at run time: each one
@@ -856,7 +857,11 @@ fn run() -> Result<ExitCode> {
             for (k, n) in &counts {
                 println!("{k:<16}{n:>6}");
             }
-            let bad = counts.get("MISMATCH").copied().unwrap_or(0)
+            for u in &unchecked {
+                println!("UNCHECKED {u}");
+            }
+            let bad = unchecked.len()
+                + counts.get("MISMATCH").copied().unwrap_or(0)
                 + counts.get("HEADER").copied().unwrap_or(0)
                 + counts.get("COMPILE ERROR").copied().unwrap_or(0)
                 + stray
