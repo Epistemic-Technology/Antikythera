@@ -31,11 +31,11 @@ Every later phase relies on CI to catch regressions. The `ci` workflow last pass
 
 ### Trace and extract one counter effect
 
-- [ ] Publish `docs/architecture/overview.md` describing the current engine and card compiler.
-- [ ] Write `docs/development/adding-a-mechanic.md` around one existing counter effect. Link its parser, AST, formatter, Oracle renderer, compiler, runtime definition, handler, and scenario.
-- [ ] Record the manual edits, flags, nested-effect checks, and what each test proves. Use this as the Phase 3 baseline.
-- [ ] Confirm a focused scenario captures the current behavior before moving the handler. Add coverage if needed.
-- [ ] Extract the handler from `apply_effect_now` into `resolution/effects/counters.rs`, leaving dispatch in place. Rerun the scenario and update the walkthrough links.
+- [x] Publish [`docs/architecture/overview.md`](architecture/overview.md) describing the current engine and card compiler.
+- [x] Write [`docs/development/adding-a-mechanic.md`](development/adding-a-mechanic.md) around one existing counter effect. Link its parser, AST, formatter, Oracle renderer, compiler, runtime definition, handler, and scenario.
+- [x] Record the manual edits, flags, nested-effect checks, and what each test proves. Use this as the Phase 3 baseline.
+- [x] Confirm a focused scenario captures the current behavior before moving the handler. Add coverage if needed (`scenarios/m5/remove-counters.scn`).
+- [x] Extract the handler from `apply_effect_now` into `resolution/effects/counters.rs` (under `engine/casting/`), leaving dispatch in place. Rerun the scenario and update the walkthrough links.
 
 ## Phase 2: Improve development throughput and split the busiest modules
 

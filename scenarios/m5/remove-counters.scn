@@ -1,0 +1,107 @@
+# `remove N <kind> counters from <recipient>`: one scenario for each branch
+# of its handler. docs/development/adding-a-mechanic.md follows this effect
+# through the compiler and engine, and uses this file.
+
+scenario "remove counters: a fixed number of one kind, and no more than that" {
+  battlefield A: 2 "Mountain", "Grizzly Bears" with 3 time and 1 +1/+1
+  hand A: "Fury Charm"
+  turn 1 A: cast "Fury Charm" mode 3 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" time 1
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "remove counters: fewer there than asked for removes what there is" {
+  battlefield A: 2 "Mountain", "Grizzly Bears" with 1 time
+  hand A: "Fury Charm"
+  turn 1 A: cast "Fury Charm" mode 3 targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" time 0
+}
+
+# CR 608.2c: "Remove a bait counter from this Equipment. If you do, ..."
+scenario "remove counters: with one removed, 'if you do' happens" {
+  battlefield A: "Grizzly Bears" tapped, "Fishing Pole" on "Grizzly Bears" with 1 bait
+  start turn 2 B end
+  run_to turn 3 draw
+  assert counters "Fishing Pole" bait 0
+  assert battlefield A contains 1 "Fish"
+}
+
+scenario "remove counters: with none to remove, 'if you do' doesn't happen" {
+  battlefield A: "Grizzly Bears" tapped, "Fishing Pole" on "Grizzly Bears"
+  start turn 2 B end
+  run_to turn 3 draw
+  assert untapped "Grizzly Bears"
+  assert battlefield A lacks "Fish"
+}
+
+scenario "remove counters: all of a kind, and X is how many came off" {
+  battlefield A: "Coalition Relic" with 2 charge, 2 "Mountain"
+  hand A: "Hill Giant"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  turn 1 A: cast "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Coalition Relic" charge 0
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "remove counters: all of a kind, and 'that much' is how many came off" {
+  battlefield A: "Ashling the Pilgrim" with 2 +1/+1, 6 "Mountain"
+  start turn 1 A
+  turn 1 A: activate "Ashling the Pilgrim"
+  turn 1 A: activate "Ashling the Pilgrim"
+  turn 1 A: activate "Ashling the Pilgrim"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "remove counters: all of a kind, from every permanent" {
+  battlefield A: "Oblivion Stone", 5 "Plains", "Grizzly Bears" with 2 fate
+  battlefield B: "Hill Giant" with 1 fate and 1 +1/+1, "Serra Angel"
+  start turn 1 A
+  turn 1 A: activate "Oblivion Stone" ability 2
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" fate 0
+  assert counters "Hill Giant" fate 0
+  assert counters "Hill Giant" +1/+1 1
+  assert graveyard B contains "Serra Angel"
+}
+
+# CR 122.8.
+scenario "remove counters: of no named kind, the controller chooses each" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Hill Giant" with 1 +1/+1 and 1 flying
+  hand A: "Thornmantle Striker"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thornmantle Striker"
+  turn 1 A: trigger "Thornmantle Striker" mode 1 targeting "Hill Giant"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 1
+  assert counters "Hill Giant" flying 0
+}
+
+# CR 702.62b: a suspended card is in exile, not on the battlefield.
+scenario "remove counters: from a suspended card" {
+  battlefield A: 3 "Mountain"
+  hand A: "Shivan Sand-Mage", "Fury Charm"
+  turn 1 A: suspend "Shivan Sand-Mage"
+  turn 1 A: cast "Fury Charm" mode 3 targeting "Shivan Sand-Mage"
+  run_to turn 1 end
+  assert counters "Shivan Sand-Mage" time 2
+}
+
+scenario "remove counters: from the source, a card in exile that isn't suspended" {
+  battlefield A: "Darigaaz Reincarnated"
+  battlefield B: "Swamp", "Mountain"
+  hand B: "Terminate"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Terminate" targeting "Darigaaz Reincarnated"
+  run_to turn 3 precombat_main
+  assert exile A contains "Darigaaz Reincarnated"
+  assert counters "Darigaaz Reincarnated" egg 2
+}

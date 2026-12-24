@@ -1,0 +1,24 @@
+//! Handlers for effects, one module for each family. `apply_effect_now`
+//! (casting.rs) matches the effect and calls its handler; most effects are
+//! still handled in that match.
+//!
+//! A handler takes the effect's fields and the resolving ability's
+//! `EffectCtx`, and leaves in the context what later instructions read:
+//! `did` ("if you do"), `x`, `trigger_amount` ("that much").
+
+mod counters;
+
+use crate::ids::ObjId;
+use crate::state::{GameState, Target, Zone};
+
+/// `t`, if it is an object on the battlefield.
+pub(in crate::engine::casting) fn on_battlefield(st: &GameState, t: Target) -> Option<ObjId> {
+    match t {
+        Target::Object(id) => st
+            .objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::Battlefield)
+            .then_some(id),
+        Target::Player(_) => None,
+    }
+}
