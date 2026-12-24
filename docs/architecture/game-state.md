@@ -49,7 +49,7 @@ One calculation covers the whole battlefield and is kept until `cversion` change
 | Call | When the change can affect |
 |---|---|
 | `cbump` | Characteristics: the battlefield, counters, effects, attachments |
-| `off_board_bump` | Characteristics, but only through a static ability that reads something off the board: whose turn it is |
+| `off_board_bump` | Characteristics, but only through a static ability that reads something off the board: whose turn it is, a graveyard |
 | `combat_bump` | Combat status |
 | `sba_touch` | State-based actions only: damage, life |
 | `bump` | Neither, such as tapping |

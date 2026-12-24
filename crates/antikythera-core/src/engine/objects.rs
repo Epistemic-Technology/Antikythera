@@ -853,13 +853,18 @@ impl GameState {
         );
         // Locked-in effects stop applying to the object (CR 611.2c);
         // nothing else about them changes.
+        let mut effects_changed = false;
         for e in &mut self.effects {
             if let Affected::Objects(set) = &mut e.affected {
+                let n = set.len();
                 set.retain(|x| *x != id);
+                effects_changed |= set.len() != n;
             }
         }
-        self.effects
-            .retain(|e| !matches!(&e.affected, Affected::Objects(set) if set.is_empty()));
+        if effects_changed {
+            self.effects
+                .retain(|e| !matches!(&e.affected, Affected::Objects(set) if set.is_empty()));
+        }
         let timestamp = self.tick();
         let (def, except) = if to == Zone::Battlefield {
             // CR 709.5d: a Room that wasn't cast as a half enters with
@@ -1467,8 +1472,6 @@ impl GameState {
         if old.zone == Zone::Stack && !self.splices.is_empty() {
             self.splices.retain(|s| s.spell != id);
         }
-        // Graveyards feed characteristic-defining abilities (Tarmogoyf).
-        let affects_chars = |z: Zone| matches!(z, Zone::Battlefield | Zone::Graveyard);
         // A static counting cards in hand (Empyrial Armor) sees hand moves.
         let hand_static = (old.zone == Zone::Hand || to == Zone::Hand)
             && self.turn_static_sources > 0
@@ -1482,13 +1485,20 @@ impl GameState {
         // "As long as a library has twenty or fewer cards in it" (a draw).
         let library_static =
             (old.zone == Zone::Library || to == Zone::Library) && self.library_static_sources > 0;
-        if affects_chars(old.zone)
-            || affects_chars(to)
+        if old.zone == Zone::Battlefield
+            || to == Zone::Battlefield
+            || effects_changed
             || hand_static
             || exile_static
             || library_static
         {
             self.cbump();
+        } else if old.zone == Zone::Graveyard || to == Zone::Graveyard {
+            // Graveyards feed characteristic-defining abilities
+            // (Tarmogoyf), conditions (threshold) and counts, all of them
+            // off the board.
+            self.off_board_bump();
+            self.sba_touch();
         } else {
             self.bump();
         }

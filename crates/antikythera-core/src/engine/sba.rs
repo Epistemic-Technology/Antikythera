@@ -486,8 +486,10 @@ impl GameState {
             for id in tokens_gone {
                 self.remove_from_zone_list(id);
                 self.objects.remove(id);
-                // A graveyard it sat in feeds characteristics (threshold).
-                self.cbump();
+                // A graveyard it sat in feeds characteristics (threshold),
+                // off the board.
+                self.off_board_bump();
+                self.sba_touch();
                 acted = true;
             }
             for id in unattach {
