@@ -8,6 +8,7 @@ How a spell or ability gets from an option at priority to its effects, which fun
 | [`engine/cast_way.rs`](../../crates/antikythera-core/src/engine/cast_way.rs) | `CastWay`: how this cast was allowed (zone, permission, alternative cost, face), and putting the card on the stack |
 | [`casting/ways.rs`](../../crates/antikythera-core/src/engine/casting/ways.rs) | `CostBasis`, `cost_of`: what a cast costs, and what mana may pay for it |
 | [`casting/permissions.rs`](../../crates/antikythera-core/src/engine/casting/permissions.rs) | Whether a spell may be cast or an ability activated now: timing and flash, the zone, and permissions to play the top card of a library, a card in exile, or a spell without paying |
+| [`casting/costs.rs`](../../crates/antikythera-core/src/engine/casting/costs.rs) | The parts of a total cost: what static abilities and the spell's own text add or take off (`cost_delta`), the requirement of a spell being cast (`spell_requirements`), what an ability or a special action costs (`activation_mana`). Nothing here pays |
 | [`casting/grants.rs`](../../crates/antikythera-core/src/engine/casting/grants.rs) | Abilities a permanent gives cards in other zones, such as flashback |
 | [`engine/ability_mana.rs`](../../crates/antikythera-core/src/engine/ability_mana.rs) | Payments that need mana abilities with costs of their own |
 | [`engine/mod.rs`](../../crates/antikythera-core/src/engine/mod.rs) | The order of announcement, undoing a cast |
@@ -50,7 +51,7 @@ A step with a new choice belongs in this chain, so that the order can be read in
 
 `finish_cast` does the rest without giving anyone priority:
 
-1. `cast_requirements` fixes the total cost, now that the spell is on the stack and everything is chosen.
+1. `cast_requirements` (`casting/costs.rs`) fixes the total cost, now that the spell is on the stack and everything is chosen.
 2. If it can't be paid, `undo_cast` takes the cast back.
 3. It asks how to pay Phyrexian mana, or whether to spend mana that makes the spell uncounterable. After each answer it starts again from the top.
 4. Delve and permanents tapped as a cost come first, then mana, including convoke and improvise (`pay_from`), then other costs (`pay_other_costs`). A permanent tapped or chosen for one cost can't also make mana.
@@ -64,7 +65,7 @@ An activated ability goes on the stack as an object of `ObjKind::Ability`. It ch
 
 ### What must stay true
 
-- **Offered means castable.** The offer and the payment must agree. Both take the cost from `cost_of` and the usable mana from `basis_sources`; a cost change added to only one of them offers a cast that is then undone, or hides a legal one.
+- **Offered means castable.** The offer and the payment must agree. Both take the cost from `cost_of` and the usable mana from `basis_sources`; a cost change added to only one of them offers a cast that is then undone, or hides a legal one. `cost_of` adds up the parts in `casting/costs.rs`; a new cost change is a part there, read by `cost_of`.
 - **Nothing is paid until everything is chosen.** Up to payment, undoing a cast only has to put the card back.
 - **`undo_cast` clears every per-spell record.** X, divisions, bargains, splices and others are kept in lists on `GameState` keyed by the spell. A new one must be cleared there.
 - **The permission is decided once.** `begin_way` records what it allowed and what it adds to the cost. Later steps read that record, since by then the card is a new object in another zone.
