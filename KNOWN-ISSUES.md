@@ -1541,14 +1541,11 @@ wrong.
   `antikythera-dsl` build script is left pointing at the worktree's path;
   after the worktree is deleted the build embeds an empty pool, with no error,
   until `cargo clean -p antikythera-dsl`.
-- **Merged branches can collide silently on free bits and table lengths.** Two
-  branches can take the same bit of `DefFlags` (u64), `GameObject::marks`
-  (u16), `SpendWays` or the watch bits, or each set `TurnEvent::COUNT`, the
-  length of `Keyword::ALL` or `CounterKind::NAMED` to the same new value, and
-  the merge is clean. Only `CastInfo` has a test. Signatures and shared walks
-  collide the same way: a new effect that nests effects must be added to the
-  module-level `walk` / `Effect::with_nested` in card.rs, and a new life cost
-  must go through `GameState::pay_life`.
+- **Merged branches can collide silently on shared walks.** A new effect that
+  nests effects must be added to the module-level `walk` /
+  `Effect::with_nested` in card.rs, and a new life cost must go through
+  `GameState::pay_life`; nothing fails when one is missed. (Flag bits and
+  table lengths are checked by `crates/antikythera-core/tests/tables.rs`.)
 - **The agents and the Python bindings read mana value from the definition.**
   `GameState::mana_value` gives a copy with no mana cost 0, a melded permanent
   the sum of its front faces and a transformed permanent its front face's, but

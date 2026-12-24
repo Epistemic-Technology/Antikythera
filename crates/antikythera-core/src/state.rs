@@ -762,34 +762,6 @@ impl SpentMana {
 pub struct CastInfo(u32);
 
 impl CastInfo {
-    /// Every flag and field, for the test that no two share a bit
-    /// (parallel branches have twice picked the same free bit).
-    #[cfg(test)]
-    const ALL: [u32; 22] = [
-        Self::KICKS_MASK,
-        Self::OFFSPRING,
-        Self::BARGAINED,
-        Self::OTHER_COST,
-        Self::CONSPIRED,
-        Self::COPY,
-        Self::INSTANT_TIMING,
-        Self::AS_CAST,
-        Self::CASUALTY,
-        Self::TEAMWORK,
-        Self::OPTIONAL_PAID,
-        Self::REPLICATE_MASK,
-        Self::BEHELD,
-        Self::KICKED,
-        Self::FLASHBACK,
-        Self::ADVENTURE,
-        Self::BUYBACK,
-        Self::EVOKED,
-        Self::MODE,
-        Self::MODE_HIGH,
-        Self::MODE_TOP,
-        Self::CAST_MASK,
-    ];
-
     /// Cast with its offspring cost paid (CR 702.175a); kept by the
     /// permanent, for its trigger.
     const OFFSPRING: u32 = 0x100;
@@ -12763,15 +12735,6 @@ pub(crate) const fn creature_share_negate(w: crate::card::SameWhat) -> Option<bo
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn cast_info_flags_share_no_bit() {
-        let mut seen = 0u32;
-        for f in super::CastInfo::ALL {
-            assert_eq!(seen & f, 0, "flag {f:#x} overlaps another");
-            seen |= f;
-        }
-    }
-
     /// Each `CastInfo` fact has its own bit: casting from hand once shared
     /// a bit with paying the second additional cost.
     #[test]
