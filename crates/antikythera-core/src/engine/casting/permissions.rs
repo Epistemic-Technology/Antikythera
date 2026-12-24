@@ -144,6 +144,12 @@ impl GameState {
     /// Leave out of a priority listing what a "can't" rule forbids `p`.
     #[inline]
     pub(in crate::engine) fn retain_permitted(&self, p: PlayerId, options: &mut Vec<Choice>) {
+        // Nothing listed, nothing to forbid: at such a priority (most of
+        // them: another player's turn, no instant in hand) the rules
+        // aren't looked for.
+        if options.is_empty() {
+            return;
+        }
         let pro = self.prohibitions(p);
         if pro.any() {
             options.retain(|c| !self.prohibited(p, &pro, c));
