@@ -4,9 +4,10 @@ How a spell or ability gets from an option at priority to its effects, which fun
 
 | File | Owns |
 |---|---|
-| [`engine/casting.rs`](../../crates/antikythera-core/src/engine/casting.rs) | Listing what a player can do, paying, finishing a cast, resolving |
+| [`engine/casting.rs`](../../crates/antikythera-core/src/engine/casting.rs) | Listing what a player can do, finishing a cast or an activation, resolving |
 | [`engine/cast_way.rs`](../../crates/antikythera-core/src/engine/cast_way.rs) | `CastWay`: how this cast was allowed (zone, permission, alternative cost, face), and putting the card on the stack |
 | [`casting/ways.rs`](../../crates/antikythera-core/src/engine/casting/ways.rs) | `CostBasis`, `cost_of`: what a cast costs, and what mana may pay for it |
+| [`casting/payment.rs`](../../crates/antikythera-core/src/engine/casting/payment.rs) | Mana sources and what their mana may be spent on, whether a cost can be paid (`payable`), the plan that pays it (`payment_plan_from`), and paying: mana (`pay_from`) and the rest (`pay_other_costs`) |
 | [`casting/permissions.rs`](../../crates/antikythera-core/src/engine/casting/permissions.rs) | Whether a spell may be cast or an ability activated now: timing and flash, the zone, and permissions to play the top card of a library, a card in exile, or a spell without paying |
 | [`casting/costs.rs`](../../crates/antikythera-core/src/engine/casting/costs.rs) | The parts of a total cost: what static abilities and the spell's own text add or take off (`cost_delta`), the requirement of a spell being cast (`spell_requirements`), what an ability or a special action costs (`activation_mana`). Nothing here pays |
 | [`casting/grants.rs`](../../crates/antikythera-core/src/engine/casting/grants.rs) | Abilities a permanent gives cards in other zones, such as flashback |
@@ -58,6 +59,8 @@ A step with a new choice belongs in this chain, so that the order can be read in
 5. It records the cast, emits `Event::Cast`, queues triggers such as storm and cascade, and gives the caster priority.
 
 Mana is paid by a plan the engine picks (`payment_plan_from`), not by tapping lands one at a time. If no plan of plain mana sources works, it looks for one that uses mana abilities with costs.
+
+The steps of the payment are in `finish_cast`, in `casting.rs`; what each step calls is in `casting/payment.rs`. Payment doesn't ask again whether the spell may be cast. It does decide which mana abilities may be activated to pay: `mana_sources` and `restricted_sources` leave out a permanent whose abilities can't be activated (CR 302.6, 602.5) with tests of their own, written beside the ones in `activation_options`.
 
 ### Abilities
 
