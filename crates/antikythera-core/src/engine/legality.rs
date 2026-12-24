@@ -48,6 +48,10 @@ pub struct Disagreement {
 /// action counts as having no legal continuation: the first option of each
 /// question, the last, then seeded picks.
 const POLICIES: u64 = 6;
+/// Ways tried of an action that the first `POLICIES` all ended undone,
+/// before it is reported: an X and a target that must match are found by
+/// few seeds.
+const POLICIES_WHEN_UNDONE: u64 = 40;
 /// Answers given to one action before the check gives up on it (neither
 /// finished nor undone: not counted).
 const MAX_ANSWERS: u32 = 300;
@@ -122,7 +126,10 @@ impl Engine {
     fn try_action(&self, begin: impl Fn(&mut Engine) -> bool) -> Result<End, ()> {
         let before = self.state.undone_actions;
         let mut worst = End::Unfinished;
-        for policy in 0..POLICIES {
+        for policy in 0..POLICIES_WHEN_UNDONE {
+            if policy >= POLICIES && !matches!(worst, End::Undone) {
+                break;
+            }
             let end = catch_unwind(AssertUnwindSafe(|| {
                 let mut e = self.clone();
                 if !begin(&mut e) {

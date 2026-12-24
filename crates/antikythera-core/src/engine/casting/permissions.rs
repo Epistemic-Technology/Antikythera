@@ -442,8 +442,11 @@ impl GameState {
                 || !self.may_play_another_land(p)
                 || self.choice_prohibited(p, &Choice::PlayLand(id));
         }
-        // A split card is cast as one of its halves (CR 709.3).
+        // A split card is cast as one of its halves (CR 709.3); a card
+        // with no mana cost can't be cast for it (CR 202.1b).
         def.layout == crate::card::Layout::Split
+            || def.no_mana_cost
+            || self.graveyard_only_elsewhere(def, id)
             || !self.timing_ok(p, def, id, sorcery_timing)
             || def
                 .cast_only
