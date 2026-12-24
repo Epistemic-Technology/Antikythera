@@ -18,7 +18,10 @@ Context Protocol (MCP).
   beats greedy 62% to 38%.
 
 See [KNOWN-ISSUES.md](KNOWN-ISSUES.md) for known rules inaccuracies and
-[design.md](design.md) for the architecture and roadmap.
+[design.md](design.md) for the design. The
+[architecture overview](docs/architecture/overview.md) is a map of the code,
+and [Adding a mechanic](docs/development/adding-a-mechanic.md) follows one
+effect through it.
 
 ## Card availability
 
