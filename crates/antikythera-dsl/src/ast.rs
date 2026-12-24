@@ -16,6 +16,9 @@ pub use conditions::{
     ThisWayWording, TrigCond, that_player_cond, this_way_verb, this_way_word,
 };
 
+mod counters;
+pub use counters::{ByHand, CounterEffect};
+
 mod costs;
 pub use costs::{
     AltCost, Behold, Cost, CostItem, CostKeyword, CraftMaterials, ExileCards, GraveyardCast,
@@ -7353,6 +7356,8 @@ pub enum RegenNoun {
 #[derive(Clone, Eq, PartialEq, Debug, Serialize)]
 #[allow(clippy::large_enum_variant)]
 pub enum Effect {
+    /// An effect on counters: `ast/counters.rs` defines the family.
+    Counters(CounterEffect),
     /// "deals N damage to A and B" (one effect per recipient once compiled).
     /// `deal x damage divided evenly among any number of targets`:
     /// "deals X damage divided evenly, rounded down, among any number of
@@ -7449,172 +7454,12 @@ pub enum Effect {
         count: Num,
         who: Option<Recipient>,
     },
-    AddCounters {
-        kind: CounterKind,
-        count: Num,
-        to: Recipient,
-    },
-    /// `put 1 +1/+1 counter on 1 chosen Snail you control`: "put a +1/+1
-    /// counter on a Snail you control" (Wick, the Whorled Mind): the
-    /// controller chooses one of their permanents matching the filter as
-    /// it resolves, not targeted (CR 608.2d); with none, nothing happens.
-    AddCountersChosen {
-        kind: CounterKind,
-        count: Num,
-        filter: Filter,
-    },
-    /// `for each color put 1 +1/+1 counter on chosen Dragon you control of
-    /// that color win 5`: "for each color, put a +1/+1 counter on a Dragon
-    /// you control of that color. If you put +1/+1 counters on five
-    /// Dragons this way, you win the game." (Call the Spirit Dragons; no
-    /// `win`, `win_at` 0).
-    CountersEachColor {
-        kind: CounterKind,
-        count: Num,
-        filter: Filter,
-        win_at: u8,
-    },
-    /// `put 1 stun counter on one of them`: "Put a stun counter on one of
-    /// them." (Aerith Rescue Mission): on one of the targets so far
-    /// (`of`, all of them), chosen by the controller as it resolves.
-    AddCountersOneOf {
-        kind: CounterKind,
-        count: Num,
-        of: Recipient,
-        /// `on either of them`: "either of them" (wording only).
-        either: bool,
-    },
-    /// `put up to x +1/+0 counters on this capped 4`: "Put up to X +1/+0
-    /// counters on this creature. This ability can't cause the total
-    /// number of +1/+0 counters on this creature to be greater than
-    /// four."
-    AddCountersCapped {
-        kind: CounterKind,
-        count: Num,
-        to: Recipient,
-        cap: u32,
-    },
-    /// `put 1 +1/+1 counter and 1 reach counter on target creature`:
-    /// several kinds at once ("Put a +1/+1 counter, a reach counter, and a
-    /// deathtouch counter on target creature"), at least two.
-    AddCounterList {
-        counters: Vec<(CounterKind, Num)>,
-        to: Recipient,
-    },
     /// `deal 3 damage divided among 1 to 3 targets`: "deals 3 damage
     /// divided as you choose among one, two, or three targets" (CR
     /// 601.2d); `to` is a variable target group.
     DealDamageDivided {
         amount: Num,
         to: Recipient,
-    },
-    /// `distribute 2 +1/+1 counters among 1 to 2 target creatures`.
-    DistributeCounters {
-        kind: CounterKind,
-        count: Num,
-        to: Recipient,
-    },
-    /// `distribute 3 stun counters among any number of tapped creature
-    /// your opponents control`: "distribute three stun counters among any
-    /// number of tapped creatures your opponents control" (Crashing Wave):
-    /// untargeted, divided as the effect happens (CR 608.2d), one counter
-    /// at a time on a matching permanent the controller chooses.
-    DistributeCountersChosen {
-        kind: CounterKind,
-        /// A number, or a count (`count that many creature died this
-        /// turn`: "that many", Feast of the Victorious Dead; `count equal
-        /// +1/+1 counters on this`: "a number of +1/+1 counters equal to
-        /// ...", Vastwood Hydra), evaluated once as the effect begins.
-        count: Num,
-        filter: Filter,
-    },
-    RemoveCounters {
-        kind: CounterKind,
-        count: Num,
-        to: Recipient,
-    },
-    RemoveAllCounters {
-        to: Recipient,
-    },
-    /// `remove all hatchling counters from this worded all of them`:
-    /// `RemoveCounters` of every counter of that kind, worded after a
-    /// condition that counted them: `all of them` "remove all of them"
-    /// (Ludevic's Test Subject), `them` "remove them" (Heirloom Mirror),
-    /// `them all` "remove them all" (Strixhaven Stadium, `them_all`).
-    /// Wording only.
-    RemoveAllWorded {
-        kind: CounterKind,
-        to: Recipient,
-        all: bool,
-        them_all: bool,
-    },
-    /// `keyword counters haste, flying from target 1`: "If that creature
-    /// has haste and Super-Adaptoid doesn't, put a haste counter on
-    /// Super-Adaptoid. Do the same for flying."
-    KeywordCountersFrom {
-        from: Recipient,
-        kinds: Vec<CounterKind>,
-    },
-    /// `remove 1 counter from target permanent`: "remove a counter from
-    /// target permanent" (of a kind the controller chooses); `remove up to
-    /// 3 counters from target creature` (`up_to` 3).
-    RemoveCounterChosen {
-        to: Recipient,
-        up_to: u8,
-        /// `remove up to X counters from target permanent` (Hex
-        /// Parasite): the limit is X; X is then the number removed.
-        up_to_x: bool,
-        /// `remove up to 4 charge counters from target noncreature
-        /// artifact` (Gremlin Mine): that kind only.
-        kind: Option<CounterKind>,
-    },
-    /// `put another counter of chosen kind on target enchantment you
-    /// control`: "Choose a counter on target enchantment you control. Put
-    /// another counter of that kind on it." (Dathon, His Heart Open).
-    /// `add or remove counter of each kind on target permanent`: "for each
-    /// kind of counter on target permanent, put another counter of that
-    /// kind on it or remove one from it" (Quarry Hauler).
-    AddOrRemoveEachKind {
-        to: Recipient,
-    },
-    /// `random counter kind on this from flying, first strike, +1/+1`:
-    /// "choose a kind of counter at random that this creature doesn't
-    /// have on it from among flying, first strike, and +1/+1. Put a
-    /// counter of that kind on this creature." (Crystalline Giant).
-    /// `put choice reach, vigilance, trample counter on them`: "For each
-    /// of them, put your choice of a reach counter, a vigilance counter,
-    /// or a trample counter on it." (Invoke the Ancients); on `it`, "Put
-    /// your choice of ... on it." (Vivien, Monsters' Advocate).
-    /// `put either count that many counters on target 1 +1/+1, charge
-    /// counters on 1 chosen artifact you control`: "If that artifact had
-    /// counters on it, put that many +1/+1 counters or charge counters on
-    /// an artifact you control." (Dismantle): `count` of the chosen kind.
-    ChosenCounterKind {
-        kinds: Vec<CounterKind>,
-        to: Recipient,
-        count: Num,
-        /// `put plus choice flying, first strike, lifelink, vigilance
-        /// counter on it`: "Put a +1/+1 counter and a counter from among
-        /// flying, first strike, lifelink, or vigilance on it." (Elspeth
-        /// Resplendent).
-        plus_one: bool,
-    },
-    RandomCounterKind {
-        kinds: Vec<CounterKind>,
-        to: Recipient,
-    },
-    AddCounterChosen {
-        to: Recipient,
-        /// `put additional counter of chosen kind on target permanent`:
-        /// "Choose a counter on target permanent. Put an additional
-        /// counter of that kind on that permanent." (Ichormoon Gauntlet;
-        /// wording only).
-        additional: bool,
-        /// `give another counter of chosen kind to target permanent or
-        /// player`: "Choose a counter on target permanent or player. Give
-        /// that permanent or player another counter of that kind."
-        /// (Animation Module; wording only).
-        give: bool,
     },
     /// `trigger again while tapped another target creature you control`:
     /// "Choose another target creature you control. For as long as
@@ -9011,13 +8856,6 @@ pub enum Effect {
         /// `exact`).
         times: Option<Num>,
     },
-    /// `double the number of +1/+1 counters on this`, `double the number
-    /// of each kind of counter on target permanent` (`kind` None) (CR
-    /// 701.10e).
-    DoubleCounters {
-        kind: Option<CounterKind>,
-        to: Recipient,
-    },
     /// `double your life total`, `double target player life total`,
     /// `double its controller life total` (CR 701.10d).
     DoubleLife {
@@ -9713,14 +9551,6 @@ pub enum Effect {
         filter: Filter,
         amount: Num,
     },
-    /// `proliferate` (CR 701.27); `proliferate X times`: "Proliferate X
-    /// times." (`count where ...` for X).
-    Proliferate {
-        times: Option<Num>,
-        /// `proliferate twice again`: "proliferate, then proliferate
-        /// again" (Roalesk, Apex Hybrid); wording only.
-        again: bool,
-    },
     /// `the ring tempts you` (CR 701.54): "the Ring tempts you".
     RingTempts,
     /// `become monarch` (CR 725): "you become the monarch".
@@ -9746,14 +9576,6 @@ pub enum Effect {
     Endure {
         what: Recipient,
         count: Num,
-    },
-    /// `put 1 +1/+1 counter or loyalty counter on it`: "Put a +1/+1
-    /// counter or a loyalty counter on it." (Elspeth Conquers Death): the
-    /// first kind on a creature, the second on a planeswalker.
-    AddCounterByType {
-        creature: CounterKind,
-        other: CounterKind,
-        to: Recipient,
     },
     /// `they can't phase in`, `it can't phase in`: "Until the end of your
     /// next turn, they can't phase in." (Teferi, Timeless Voyager), "It
@@ -10703,20 +10525,6 @@ pub enum Effect {
         /// `<who> reveals until 4 land card`: "until they reveal four land
         /// cards" (Mind Funeral): until that many match.
         count: Option<Num>,
-    },
-    /// `put its counters on <what>` ("put its counters on target creature
-    /// you control": the source's, as it last existed), `move all counters
-    /// from <what> onto <what>`, `move 1 +1/+1 counter from this onto
-    /// <what>` (CR 122.5).
-    MoveCounters {
-        from: Recipient,
-        to: Recipient,
-        kind: Option<CounterKind>,
-        count: Option<u32>,
-        /// `move all counters from this onto ...` written so: "move all
-        /// counters from The Ozolith onto target creature" where `put its
-        /// counters on` prints "put its counters on" (wording only).
-        moved: bool,
     },
     /// `<who> shuffles` ("Then that player shuffles", CR 701.24); `<who>
     /// shuffles library` ("Target player shuffles their library").

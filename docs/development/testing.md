@@ -49,7 +49,7 @@ Files run 8 at a time, or as many as `--jobs N` or `AKY_JOBS=N` says. The output
 To run only the scenarios that name cards using one mechanic:
 
 ```
-target/iter/aky scenario $(target/iter/aky-cards mechanics Effect::RemoveCounters --files --scenarios scenarios)
+target/iter/aky scenario $(target/iter/aky-cards mechanics CounterEffect::RemoveCounters --files --scenarios scenarios)
 ```
 
 `aky-cards mechanics` takes one or more mechanics: an enum variant of the syntax tree, a keyword such as `first strike`, or a type such as `Trigger` ([details](../architecture/overview.md#what-checks-what)).
@@ -134,6 +134,7 @@ The tests are in [`record.rs`](../../crates/antikythera-core/src/record.rs): `ca
 | [`antikythera-dsl/tests/corpus.rs`](../../crates/antikythera-dsl/tests/corpus.rs) | Every card compiles, is in the right file, and survives being formatted |
 | Other tests in `antikythera-dsl/tests` | The compiler refuses cards it would get wrong |
 | [`antikythera-core/tests/tables.rs`](../../crates/antikythera-core/tests/tables.rs) | No two flags share a bit, and lists of keywords and counters are complete |
+| [`antikythera-dsl/tests/nested_effects.rs`](../../crates/antikythera-dsl/tests/nested_effects.rs) | Every effect held inside another effect or an ability is reached by `Effect::visit`: checked on a made-up value of every variant and on every compiled ability |
 | `antikythera-mcp`, `antikythera-review`, `antikythera-sim`, `antikythera-formats` | Those crates |
 | `pytest crates/antikythera-py/python/tests` | The Python bindings, once built. CI doesn't run it |
 

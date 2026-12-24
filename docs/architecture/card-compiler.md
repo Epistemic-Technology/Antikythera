@@ -29,6 +29,8 @@ Each of these files is one large module. A family of effects that has been split
 |---|---|---|---|---|
 | Counters | [`parse/counters.rs`](../../crates/antikythera-dsl/src/parse/counters.rs) | [`compile/counters.rs`](../../crates/antikythera-dsl/src/compile/counters.rs) | [`format/counters.rs`](../../crates/antikythera-dsl/src/format/counters.rs) | [`render/counters.rs`](../../crates/antikythera-dsl/src/render/counters.rs) |
 
+The counter family is also defined in one place, [`ast/counters.rs`](../../crates/antikythera-dsl/src/ast/counters.rs). A table there lists each effect's fields and how the compiler carries each over. A macro writes the syntax tree's `CounterEffect` from it, and the engine effect for every member the engine has under the same name with the same fields. `compile/counters.rs` holds only the members that become something else. The parser, the formatter and the Oracle text are written by hand, and each matches `CounterEffect` without a catch-all, so a new member stops the build until they have it.
+
 The parser's order of alternatives stays in `parse.rs` (`verb_first`, `clause`): an arm there checks the words and calls the family's production. Wording shared by every effect, such as number words, plurals and the names of counters, stays in `render.rs`.
 
 Only compiling leads to the engine. Formatting and rendering work from the tree, so a mistake in the compiler shows up in neither. Scenarios have to catch that.
@@ -50,6 +52,7 @@ The dependency goes one way: the compiler knows the engine's types, and the engi
 - **Keywords.** The engine implements most keywords itself. The rest are expanded from text in the card language (`KEYWORD_EXPANSIONS`).
 - **Refusals.** Statements that parse but mean nothing are errors, not ignored. Tests such as [`refusals16.rs`](../../crates/antikythera-dsl/tests/refusals16.rs) hold these.
 - **Whole-tree checks.** A check that asks whether a tree mentions something anywhere (a `Granter`, a second target) uses the visitor in [`walk.rs`](../../crates/antikythera-dsl/src/walk.rs), which reads the tree's structure. Don't search a tree's debug print.
+- **Effects inside effects.** A check of every effect of a compiled ability uses `AbilityDef::all_effects` or `Effect::with_nested`, both built on `Effect::held` in [`card/nested.rs`](../../crates/antikythera-core/src/card/nested.rs), the one list of which engine effects hold others. Don't match on effects to find the ones inside them. [`tests/nested_effects.rs`](../../crates/antikythera-dsl/tests/nested_effects.rs) checks that list against the types' structure.
 - **Flags.** `CardPool` stores each filter, condition and ability once, and works out facts the engine asks for often, such as whether an ability can ask a question.
 
 ## Loading

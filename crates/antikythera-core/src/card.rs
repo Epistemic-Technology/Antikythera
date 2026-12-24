@@ -23,6 +23,9 @@ pub use costs::{
     TaxScope, UnlessCost, beam_me_up_cost,
 };
 
+mod nested;
+pub use nested::Held;
+
 mod conditions;
 pub use conditions::{
     Condition, EffectCond, HandPlayer, MoreWhat, PaidCost, SourceHistory, SpentKind,
@@ -16264,117 +16267,6 @@ impl AbilityDef {
             return true;
         }
         self.all_effects().iter().any(|e| e.names_granter())
-    }
-
-    /// Every effect this ability can apply, across modes and "you may"
-    /// clauses, for static inspection.
-    pub fn all_effects(&self) -> Vec<&Effect> {
-        let mut out = Vec::new();
-        match self {
-            AbilityDef::Modal(modes) => {
-                for m in modes {
-                    for e in &m.effects {
-                        walk(e, &mut out);
-                    }
-                }
-            }
-            other => {
-                for e in other.effects() {
-                    walk(e, &mut out);
-                }
-            }
-        }
-        out
-    }
-}
-
-/// Every effect of `e`, itself first, then those nested in it (the
-/// conditions' and choices' effects), in printed order.
-fn walk<'a>(e: &'a Effect, out: &mut Vec<&'a Effect>) {
-    out.push(e);
-    if let Effect::YouMay(inner)
-    | Effect::PlayerMay { effects: inner, .. }
-    | Effect::PlayerDoes { effects: inner, .. }
-    | Effect::AnyPlayerMay { effects: inner, .. }
-    | Effect::IfKicked(inner)
-    | Effect::IfYouDo(inner)
-    | Effect::IfYouDoOr(_, inner)
-    | Effect::Otherwise(inner)
-    | Effect::IfCondition(_, inner)
-    | Effect::IfTarget { then: inner, .. }
-    | Effect::IfCard { then: inner, .. }
-    | Effect::IfThisWay { then: inner, .. }
-    | Effect::IfExcessDamage(inner)
-    | Effect::FixAmount { then: inner, .. }
-    | Effect::IfAny { then: inner, .. }
-    | Effect::OneOf(inner)
-    | Effect::Lasting { effects: inner, .. }
-    | Effect::RepeatEach { effects: inner, .. }
-    | Effect::ForEachTargetController(inner)
-    | Effect::UnlessPays { effects: inner, .. }
-    | Effect::UnlessPaysCost { effects: inner, .. }
-    | Effect::UnlessSacrifices { effects: inner, .. }
-    | Effect::SpendOnly { effects: inner, .. }
-    | Effect::SpendRider { effects: inner, .. }
-    | Effect::Repeat { effects: inner, .. }
-    | Effect::CumulativeUpkeepDo(inner)
-    | Effect::WithX { then: inner, .. }
-    | Effect::RepeatProcessWhile(inner) = e
-    {
-        for i in inner {
-            walk(i, out);
-        }
-    }
-    if let Effect::FlipUntilLoseOrStop { tiers } = e {
-        for i in tiers.iter().flatten() {
-            walk(i, out);
-        }
-    }
-    if let Effect::IfRolledAtLeast(_, inner) = e {
-        for i in inner {
-            walk(i, out);
-        }
-    }
-    if let Effect::FlipCoin { won, lost, .. } = e {
-        for i in won.iter().chain(lost) {
-            walk(i, out);
-        }
-    }
-    if let Effect::Clash { won } = e {
-        for i in won {
-            walk(i, out);
-        }
-    }
-    if let Effect::UnlessYou { act, effects } = e {
-        for i in act.iter().chain(effects) {
-            walk(i, out);
-        }
-    }
-    if let Effect::RollDie { rows, .. } = e {
-        for i in rows.iter().flat_map(|r| &r.effects) {
-            walk(i, out);
-        }
-    }
-    if let Effect::Instead { base, alt, .. } = e {
-        for i in base.iter().chain(alt) {
-            walk(i, out);
-        }
-    }
-    if let Effect::Modes(modes) = e {
-        for m in modes {
-            for i in &m.effects {
-                walk(i, out);
-            }
-        }
-    }
-}
-
-impl Effect {
-    /// This effect and every effect nested in it (`walk`).
-    pub fn with_nested(&self) -> Vec<&Effect> {
-        let mut out = Vec::new();
-        walk(self, &mut out);
-        out
     }
 }
 

@@ -97,10 +97,10 @@ A `CardDef` carries flags computed when it's compiled, so common checks don't wa
 
 `aky-cards report` lists which cards a scenario has exercised.
 
-`aky-cards mechanics Effect::RemoveCounters` lists the cards that use a mechanic (an enum variant of the syntax tree, a DSL keyword such as `first strike`, or a type such as `Trigger`) and the scenarios that name those cards. `--card NAME` lists a card's mechanics instead, `--json` prints either as JSON, and `--files` prints only the scenario files, to run just those:
+`aky-cards mechanics CounterEffect::RemoveCounters` lists the cards that use a mechanic (an enum variant of the syntax tree, a DSL keyword such as `first strike`, or a type such as `Trigger`) and the scenarios that name those cards. `--card NAME` lists a card's mechanics instead, `--json` prints either as JSON, and `--files` prints only the scenario files, to run just those:
 
 ```
-target/iter/aky scenario $(target/iter/aky-cards mechanics Effect::RemoveCounters --files --scenarios scenarios)
+target/iter/aky scenario $(target/iter/aky-cards mechanics CounterEffect::RemoveCounters --files --scenarios scenarios)
 ```
 
 The index is read off the parsed cards ([`mechanics.rs`](../../crates/antikythera-cards/src/mechanics.rs), `mechanics::Index`) and kept in `data/cache` (with the other [authoring caches](../../scripts/coverage/README.md#caches-for-the-authoring-tools)) until a card file, a scenario file or the binary changes.
