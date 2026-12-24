@@ -41,3 +41,15 @@ scenario "DeepSpace9Test.test_Station9_CreaturesYouControlGetBoost" {
   assert pt any B "Silvercoat Lion" 2 2
   assert is not any "Deep Space 9" creature
 }
+
+scenario "DeepSpace9Test.test_EntersTrigger_ExileHappensBeforePermanentsEnter" {
+  # from cards/single/trk/DeepSpace9Test.java
+  hand A: "Deep Space 9"
+  battlefield A: 9 "Mountain"
+  library A: "Divination", "Plains", "Lightning Bolt", "Stonebinder's Familiar", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Deep Space 9" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Stonebinder's Familiar"
+  assert counters any "Stonebinder's Familiar" +1/+1 0
+}

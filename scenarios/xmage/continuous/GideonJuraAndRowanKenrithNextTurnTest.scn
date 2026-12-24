@@ -1,0 +1,17 @@
+# Converted from XMage's cards/continuous/GideonJuraAndRowanKenrithNextTurnTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GideonJuraAndRowanKenrithNextTurnTest.test_SingleOpponentMustAttackGideonJura" {
+  # from cards/continuous/GideonJuraAndRowanKenrithNextTurnTest.java
+  battlefield A: "Gideon Jura"
+  battlefield B: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Gideon Jura" targeting player B
+  turn 1 postcombat_main A: check counters A "Gideon Jura" loyalty 8
+  turn 2 postcombat_main A: check counters A "Gideon Jura" loyalty 6
+  turn 3 postcombat_main A: check counters A "Gideon Jura" loyalty 6
+  turn 4 postcombat_main A: check counters A "Gideon Jura" loyalty 6
+  run_through turn 4 end
+}

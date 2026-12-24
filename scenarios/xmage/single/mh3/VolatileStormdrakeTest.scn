@@ -1,0 +1,42 @@
+# Converted from XMage's cards/single/mh3/VolatileStormdrakeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "VolatileStormdrakeTest.test_Hexproof_From_Triggered" {
+  # from cards/single/mh3/VolatileStormdrakeTest.java
+  battlefield B: "Volatile Stormdrake"
+  battlefield A: 4 "Swamp"
+  hand A: "Ravenous Chupacabra"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Ravenous Chupacabra" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield B contains 1 "Volatile Stormdrake"
+  assert battlefield A contains 1 "Ravenous Chupacabra"
+}
+
+scenario "VolatileStormdrakeTest.test_Hexproof_From_Activated" {
+  # from cards/single/mh3/VolatileStormdrakeTest.java
+  battlefield B: "Volatile Stormdrake"
+  battlefield A: "Alluring Siren"
+  hand B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_activate "Alluring Siren"
+  turn 2 precombat_main B: cast "Memnite" any_cost targeting auto
+  turn 3 precombat_main A: check can_activate "Alluring Siren"
+  run_through turn 3 begin_combat
+}
+
+scenario "VolatileStormdrakeTest.test_CanBeTargetted_BySpell" {
+  skip "unadjudicated: cast 'Murder' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  # from cards/single/mh3/VolatileStormdrakeTest.java
+  battlefield B: "Volatile Stormdrake"
+  battlefield A: 3 "Swamp"
+  hand A: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Murder" any_cost targeting any "Volatile Stormdrake"
+  run_through turn 1 begin_combat
+  assert graveyard B contains 1 "Volatile Stormdrake"
+}

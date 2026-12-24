@@ -17,6 +17,22 @@ scenario "CursesTest.testCurseOfBloodletting" {
   assert life B 14
 }
 
+scenario "CursesTest.testCurseOfEchoes" {
+  # from cards/abilities/curses/CursesTest.java
+  battlefield A: 5 "Island"
+  battlefield B: 5 "Island"
+  hand A: "Curse of Echoes"
+  hand B: "Jace's Ingenuity"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Curse of Echoes" any_cost targeting player B
+  turn 1 postcombat_main B: cast "Jace's Ingenuity" any_cost targeting auto
+  answer A: yes
+  run_through turn 1 end
+  assert hand A count 3
+  assert hand B count 3
+}
+
 scenario "CursesTest.testCurseOfExhaustion2" {
   # from cards/abilities/curses/CursesTest.java
   battlefield A: 4 "Mountain"

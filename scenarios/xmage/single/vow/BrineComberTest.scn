@@ -1,0 +1,17 @@
+# Converted from XMage's cards/single/vow/BrineComberTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BrineComberTest.test_Aura" {
+  # from cards/single/vow/BrineComberTest.java
+  battlefield A: "Brine Comber"
+  battlefield A: "Forest"
+  hand A: "Rancor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Rancor" any_cost targeting any "Brine Comber"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Spirit"
+  assert battlefield A contains 1 "Rancor"
+  assert pt any A "Brine Comber" 3 1
+}

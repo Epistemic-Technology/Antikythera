@@ -1,0 +1,25 @@
+# Converted from XMage's cards/single/ltr/RadagastTheBrownTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RadagastTheBrownTest.libraryTest" {
+  # from cards/single/ltr/RadagastTheBrownTest.java
+  hand A: "Radagast the Brown"
+  battlefield A: 10 "Savannah"
+  battlefield B: 10 "Amoeboid Changeling"
+  library A: "Stampeding Elk Herd", "Boggart Shenanigans", "Overbeing of Myth", "Heliod's Emissary", "Amoeboid Changeling", "Goblin Guide"
+  library B: "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", "Swamp", 30 "Mountain"
+  answer A: yes
+  target A: "Stampeding Elk Herd"
+  turn 1 precombat_main A: cast "Radagast the Brown" any_cost targeting auto
+  answer A: yes
+  target A: "Goblin Guide"
+  turn 3 precombat_main A: cast "Stampeding Elk Herd" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert hand A count 1
+  assert hand A contains 1 "Stampeding Elk Herd"
+  assert library A count 5
+  run_through turn 3 postcombat_main
+  assert hand A count 2
+  assert hand A contains 1 "Goblin Guide"
+}

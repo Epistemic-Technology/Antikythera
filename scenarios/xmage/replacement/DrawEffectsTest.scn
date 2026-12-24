@@ -56,6 +56,63 @@ scenario "DrawEffectsTest.testReflection3" {
   assert hand B count 3
 }
 
+scenario "DrawEffectsTest.testScrivener1" {
+  # from cards/replacement/DrawEffectsTest.java
+  battlefield A: "Blood Scrivener"
+  battlefield A: 5 "Island"
+  battlefield B: 5 "Island"
+  hand A: "Radical Idea"
+  hand B: "Radical Idea"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Radical Idea" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Radical Idea" any_cost targeting auto
+  run_through turn 1 end
+  assert graveyard A contains 1 "Radical Idea"
+  assert graveyard B contains 1 "Radical Idea"
+  assert hand A count 2
+  assert hand B count 1
+  assert life A 19
+}
+
+scenario "DrawEffectsTest.testScrivener2" {
+  # from cards/replacement/DrawEffectsTest.java
+  battlefield A: "Blood Scrivener"
+  battlefield A: 5 "Island"
+  battlefield B: 5 "Island"
+  hand A: "Quick Study"
+  hand B: "Quick Study"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Quick Study" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Quick Study" any_cost targeting auto
+  run_through turn 1 end
+  assert graveyard A contains 1 "Quick Study"
+  assert graveyard B contains 1 "Quick Study"
+  assert hand A count 3
+  assert hand B count 2
+  assert life A 19
+}
+
+scenario "DrawEffectsTest.testScrivener3" {
+  # from cards/replacement/DrawEffectsTest.java
+  battlefield A: "Blood Scrivener"
+  battlefield A: 5 "Island"
+  battlefield B: 5 "Island"
+  hand A: "Jace's Ingenuity"
+  hand B: "Jace's Ingenuity"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Jace's Ingenuity" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Jace's Ingenuity" any_cost targeting auto
+  run_through turn 1 end
+  assert graveyard A contains 1 "Jace's Ingenuity"
+  assert graveyard B contains 1 "Jace's Ingenuity"
+  assert hand A count 4
+  assert hand B count 3
+  assert life A 19
+}
+
 scenario "DrawEffectsTest.testAsmodeus1" {
   # from cards/replacement/DrawEffectsTest.java
   battlefield A: "Asmodeus the Archfiend"

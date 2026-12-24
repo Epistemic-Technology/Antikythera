@@ -16,7 +16,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 98 |
+| 2. Wrong in a specific interaction | 97 |
 | 3. The engine chooses for the player | 11 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
@@ -321,14 +321,13 @@ touch the most played cards come first.
   running (`this_way` is `Some`). A discard caused by an opponent's static
   ability or cost outside a resolution would not count; no Standard card makes
   you discard that way.
-- **An "as this enters" choice isn't seen by other replacement effects of the
-  same entry.** Metallic Mimic's own "each other creature you control of the
-  chosen type enters with an additional +1/+1 counter" and Bramblewood Paragon
-  judge a creature entering at the same time against no chosen type (CR
-  614.12, 616.1). `MetallicMiminTest`.
-
 ### Continuous effects and characteristics
 
+- **A split card's halves aren't compared as names by "same name" effects.**
+  Names are compared by definition, so a half on the stack ("Ready") doesn't
+  match the whole card in another zone ("Ready // Willing"), which has both
+  names (CR 709.4a). Test of Talents leaves the other copies, and Mindreaver
+  can't target the spell. `SearchNameExileTests`, `RoomCardTest`.
 - **The Necrobloom's dredge grant survives losing its abilities.** "Land
   cards in your graveyard have dredge 2." is `CardDef::land_dredge`, read
   from each of the player's permanents' definitions as a draw is replaced
@@ -473,17 +472,6 @@ touch the most played cards come first.
   things. The fix: `enter_sneaking` should enter with `attacking_at` set in
   its `Enter`, as `EnterAttacking` does, not call `enter_attacking` after.
   No card is known to show it.
-
-### Counters and tokens
-
-- **Counters put on a player skip the order choice.** Poison and energy are
-  doubled ("put twice that many", Innkeeper's Talent) and then halved (an
-  opposing Vorinclex, Monstrous Raider) always in that order
-  (`player_counters`); the affected player should be asked to order the two
-  (CR 616.1). The same setup on a permanent asks. A fix needs a
-  `ChooseReplacement` question where both apply, which `player_counters`
-  (a `&self` count with five callers) can't ask, and a mid-decision
-  snapshot for it. `scenarios/unconfirmed/faces-open.scn`.
 
 ### Card faces, face-down and merged permanents
 

@@ -2,6 +2,55 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "KikiJikiMirrorBreakerTest.testSimpleCopy" {
+  # from cards/copy/KikiJikiMirrorBreakerTest.java
+  battlefield A: 5 "Mountain"
+  battlefield A: "Kiki-Jiki, Mirror Breaker"
+  battlefield A: "Voice of Resurgence"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Kiki-Jiki, Mirror Breaker" targeting auto
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 2 "Voice of Resurgence"
+}
+
+scenario "KikiJikiMirrorBreakerTest.testSimpleCopySacrificeAtEnd" {
+  # from cards/copy/KikiJikiMirrorBreakerTest.java
+  battlefield A: 5 "Mountain"
+  battlefield A: "Kiki-Jiki, Mirror Breaker"
+  battlefield A: "Voice of Resurgence"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Kiki-Jiki, Mirror Breaker" targeting auto
+  run_through turn 1 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Elemental"
+  assert battlefield A contains 1 "Voice of Resurgence"
+}
+
+scenario "KikiJikiMirrorBreakerTest.testCopyAndCopiedTokenDies" {
+  # from cards/copy/KikiJikiMirrorBreakerTest.java
+  battlefield A: 5 "Mountain"
+  battlefield A: "Kiki-Jiki, Mirror Breaker"
+  battlefield A: "Voice of Resurgence"
+  battlefield B: 3 "Mountain"
+  hand B: "Flamebreak"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: activate "Kiki-Jiki, Mirror Breaker" targeting auto
+  turn 2 postcombat_main B: cast "Flamebreak" any_cost targeting auto
+  run_through turn 2 end
+  assert life A 17
+  assert life B 17
+  assert graveyard B contains 1 "Flamebreak"
+  assert battlefield A lacks "Voice of Resurgence"
+  assert graveyard A contains 1 "Voice of Resurgence"
+  assert battlefield A contains 2 "Elemental"
+}
+
 scenario "KikiJikiMirrorBreakerTest.testTokenNotSacrificedIfNotControlled" {
   # from cards/copy/KikiJikiMirrorBreakerTest.java
   battlefield A: "Island"

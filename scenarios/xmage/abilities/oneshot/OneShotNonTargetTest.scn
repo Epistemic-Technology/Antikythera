@@ -2,6 +2,29 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "OneShotNonTargetTest.NonTargetAdjusterTest" {
+  skip "unadjudicated: A's Graveyard contains 'Python' but should not"
+  # from cards/abilities/oneshot/OneShotNonTargetTest.java
+  hand A: "Temporal Firestorm"
+  battlefield A: 2 "Plains"
+  battlefield A: 2 "Island"
+  battlefield A: 5 "Mountain"
+  battlefield A: "Squire"
+  battlefield A: "Python"
+  battlefield A: "Watchwolf"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Temporal Firestorm" any_cost targeting auto
+  answer A: yes
+  answer A: yes
+  answer A: "Squire"
+  answer A: "Python"
+  run_through turn 1 end
+  assert graveyard A lacks "Squire"
+  assert graveyard A lacks "Python"
+  assert graveyard A contains 1 "Watchwolf"
+}
+
 scenario "OneShotNonTargetTest.BlackSunsTwilightAdjusterWithTargetTest" {
   # from cards/abilities/oneshot/OneShotNonTargetTest.java
   hand A: "Black Sun's Twilight"

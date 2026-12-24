@@ -1,0 +1,205 @@
+# Converted from XMage's cards/single/emn/TamiyoFieldResearcherTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TamiyoFieldResearcherTest.testFieldResearcherFirstEffectOnGideon" {
+  # from cards/single/emn/TamiyoFieldResearcherTest.java
+  lenient combat
+  battlefield A: "Tamiyo, Field Researcher"
+  battlefield A: "Gideon, Ally of Zendikar"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Gideon, Ally of Zendikar" ability 2 targeting auto
+  turn 3 precombat_main A: activate "Gideon, Ally of Zendikar" targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  turn 3 precombat_main A: activate "Tamiyo, Field Researcher" targeting auto
+  target A: "Knight Ally"
+  target A: "Gideon, Ally of Zendikar"
+  turn 3 A: attack "Knight Ally"
+  turn 3 A: attack "Gideon, Ally of Zendikar"
+  answer A: "Until your next turn"
+  run_through turn 3 end_combat
+  assert life B 13
+  assert battlefield A contains 1 "Tamiyo, Field Researcher"
+  assert battlefield A contains 1 "Gideon, Ally of Zendikar"
+  assert battlefield A contains 1 "Knight Ally"
+  assert hand A count 3
+}
+
+scenario "TamiyoFieldResearcherTest.testFieldResearcherFirstEffectSimpleCreatureAttacks" {
+  # from cards/single/emn/TamiyoFieldResearcherTest.java
+  lenient combat
+  hand A: "Tamiyo, Field Researcher"
+  battlefield A: "Forest"
+  battlefield A: "Plains"
+  battlefield A: 2 "Island"
+  battlefield A: "Bronze Sable"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Tamiyo, Field Researcher" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Tamiyo, Field Researcher" targeting auto
+  target A: "Bronze Sable"
+  turn 1 A: attack "Bronze Sable"
+  run_through turn 1 end_combat
+  assert life B 18
+  assert hand A count 1
+}
+
+scenario "TamiyoFieldResearcherTest.testFieldResearcherFirstEffectSimpleCreaturesAttacks" {
+  # from cards/single/emn/TamiyoFieldResearcherTest.java
+  lenient combat
+  hand A: "Tamiyo, Field Researcher"
+  battlefield A: "Forest"
+  battlefield A: "Plains"
+  battlefield A: 2 "Island"
+  battlefield A: "Bronze Sable"
+  battlefield A: "Sylvan Advocate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Tamiyo, Field Researcher" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Tamiyo, Field Researcher" targeting auto
+  target A: "Bronze Sable"
+  target A: "Sylvan Advocate"
+  turn 1 A: attack "Bronze Sable"
+  turn 1 A: attack "Sylvan Advocate"
+  answer A: "Until your next turn"
+  run_through turn 1 end_combat
+  assert life B 16
+  assert hand A count 2
+}
+
+scenario "TamiyoFieldResearcherTest.testFieldResearcherFirstEffectAttackAndBlock" {
+  # from cards/single/emn/TamiyoFieldResearcherTest.java
+  lenient combat
+  hand A: "Tamiyo, Field Researcher"
+  battlefield A: "Forest"
+  battlefield A: "Plains"
+  battlefield A: 2 "Island"
+  battlefield A: "Sylvan Advocate"
+  battlefield B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Tamiyo, Field Researcher" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Tamiyo, Field Researcher" targeting auto
+  target A: "Sylvan Advocate"
+  target A: none
+  turn 1 A: attack "Sylvan Advocate"
+  turn 2 B: attack "Memnite"
+  turn 2 A: block "Memnite" with "Sylvan Advocate"
+  run_through turn 2 end_combat
+  assert life B 18
+  assert hand A count 2
+}
+
+scenario "TamiyoFieldResearcherTest.testFieldResearcherFirstEffectOnlyPersistsUntilYourNextTurn" {
+  skip "unadjudicated: scripted attack for A at turn 3 declare_attackers was never offered a decision there (now at turn 3 end_combat)"
+  # from cards/single/emn/TamiyoFieldResearcherTest.java
+  lenient combat
+  hand A: "Tamiyo, Field Researcher"
+  battlefield A: "Forest"
+  battlefield A: "Plains"
+  battlefield A: 2 "Island"
+  battlefield A: "Sylvan Advocate"
+  hand B: "Hero's Downfall"
+  battlefield B: "Memnite"
+  battlefield B: 3 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Tamiyo, Field Researcher" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Tamiyo, Field Researcher" targeting auto
+  target A: "Sylvan Advocate"
+  target A: none
+  turn 1 A: attack "Sylvan Advocate"
+  turn 2 B: attack "Memnite"
+  turn 2 A: block "Memnite" with "Sylvan Advocate"
+  turn 3 upkeep B: cast "Hero's Downfall" any_cost targeting auto
+  target B: "Tamiyo, Field Researcher"
+  turn 3 A: attack "Sylvan Advocate"
+  run_through turn 3 end_combat
+  assert graveyard A contains 1 "Tamiyo, Field Researcher"
+  assert graveyard B contains 1 "Hero's Downfall"
+  assert life B 16
+  assert hand A count 3
+}
+
+scenario "TamiyoFieldResearcherTest.testDrawEffectGetsRemoved" {
+  # from cards/single/emn/TamiyoFieldResearcherTest.java
+  lenient combat
+  hand A: "Tamiyo, Field Researcher"
+  battlefield A: "Forest"
+  battlefield A: "Plains"
+  battlefield A: 2 "Island"
+  battlefield A: "Sylvan Advocate"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Pillarfield Ox"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Tamiyo, Field Researcher" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Tamiyo, Field Researcher" targeting any "Sylvan Advocate"
+  turn 1 A: attack "Sylvan Advocate"
+  turn 3 precombat_main A: activate "Tamiyo, Field Researcher" targeting any "Pillarfield Ox", any "Silvercoat Lion"
+  turn 3 A: attack "Pillarfield Ox"
+  turn 3 A: attack "Silvercoat Lion"
+  answer A: "Until your next turn"
+  run_through turn 3 end_combat
+  assert battlefield A contains 1 "Tamiyo, Field Researcher"
+  assert life B 14
+  assert hand A count 4
+}
+
+scenario "TamiyoFieldResearcherTest.testFieldResearcherFirstAbilityTargetOpponentCreature" {
+  # from cards/single/emn/TamiyoFieldResearcherTest.java
+  lenient combat
+  hand A: "Tamiyo, Field Researcher"
+  battlefield A: "Forest"
+  battlefield A: "Plains"
+  battlefield A: 2 "Island"
+  battlefield B: "Bronze Sable"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Tamiyo, Field Researcher" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Tamiyo, Field Researcher" targeting auto
+  target A: "Bronze Sable"
+  turn 2 B: attack "Bronze Sable"
+  run_through turn 2 end_combat
+  assert life A 18
+  assert hand A count 1
+}
+
+scenario "TamiyoFieldResearcherTest.testFieldResearcherFirstAbilityTargetOpponentCreatures" {
+  # from cards/single/emn/TamiyoFieldResearcherTest.java
+  lenient combat
+  hand A: "Tamiyo, Field Researcher"
+  battlefield A: "Forest"
+  battlefield A: "Plains"
+  battlefield A: 2 "Island"
+  battlefield B: "Bronze Sable"
+  battlefield B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Tamiyo, Field Researcher" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Tamiyo, Field Researcher" targeting auto
+  target A: "Bronze Sable"
+  target A: "Memnite"
+  turn 2 B: attack "Bronze Sable"
+  turn 2 B: attack "Memnite"
+  answer A: "Until your next turn"
+  run_through turn 2 end_combat
+  assert life A 17
+  assert hand A count 2
+}

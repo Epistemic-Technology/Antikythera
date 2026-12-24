@@ -1,0 +1,164 @@
+# Converted from XMage's cards/single/mh3/FangsOfKaloniaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FangsOfKaloniaTest.test_Basic" {
+  # from cards/single/mh3/FangsOfKaloniaTest.java
+  hand A: 2 "Fangs of Kalonia"
+  battlefield A: "Grizzly Bears"
+  battlefield A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Fangs of Kalonia" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check power A "Grizzly Bears" 4
+  turn 1 precombat_main A: check toughness A "Grizzly Bears" 4
+  turn 1 precombat_main A: cast "Fangs of Kalonia" any_cost targeting any "Grizzly Bears"
+  run_through turn 1 postcombat_main
+  assert pt any A "Grizzly Bears" 8 8
+}
+
+scenario "FangsOfKaloniaTest.test_Overload" {
+  skip "unadjudicated: power/toughness of 'Arcbound Lancer' is [], expected 10/10"
+  # from cards/single/mh3/FangsOfKaloniaTest.java
+  hand A: "Fangs of Kalonia"
+  battlefield A: "Grizzly Bears"
+  battlefield A: "Arcbound Lancer"
+  battlefield A: 6 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Fangs of Kalonia" overloaded targeting auto
+  run_through turn 1 postcombat_main
+  assert pt any A "Grizzly Bears" 4 4
+  assert pt any A "Arcbound Lancer" 10 10
+}
+
+scenario "FangsOfKaloniaTest.test_Vorinclex" {
+  # from cards/single/mh3/FangsOfKaloniaTest.java
+  hand A: 2 "Fangs of Kalonia"
+  battlefield A: "Grizzly Bears"
+  hand A: "Arcbound Lancer"
+  battlefield A: 11 "Forest"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Arcbound Lancer" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check power A "Arcbound Lancer" 2
+  turn 1 precombat_main A: check toughness A "Arcbound Lancer" 2
+  turn 1 precombat_main A: cast "Fangs of Kalonia" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Fangs of Kalonia" any_cost targeting any "Arcbound Lancer"
+  run_through turn 1 postcombat_main
+  assert pt any A "Grizzly Bears" 2 2
+  assert pt any A "Arcbound Lancer" 2 2
+}
+
+scenario "FangsOfKaloniaTest.test_HardenedScales" {
+  # from cards/single/mh3/FangsOfKaloniaTest.java
+  hand A: 2 "Fangs of Kalonia"
+  battlefield A: "Grizzly Bears"
+  hand A: "Arcbound Lancer"
+  battlefield A: 11 "Forest"
+  battlefield A: "Hardened Scales"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Arcbound Lancer" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check power A "Arcbound Lancer" 5
+  turn 1 precombat_main A: check toughness A "Arcbound Lancer" 5
+  turn 1 precombat_main A: cast "Fangs of Kalonia" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Fangs of Kalonia" any_cost targeting any "Arcbound Lancer"
+  run_through turn 1 postcombat_main
+  assert pt any A "Grizzly Bears" 7 7
+  assert pt any A "Arcbound Lancer" 15 15
+}
+
+scenario "FangsOfKaloniaTest.test_DoubleReplacement1" {
+  # from cards/single/mh3/FangsOfKaloniaTest.java
+  hand A: 2 "Fangs of Kalonia"
+  hand A: "Arcbound Lancer"
+  battlefield A: 9 "Forest"
+  battlefield A: "Hardened Scales"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Arcbound Lancer" any_cost targeting auto
+  answer A: "Hardened Scales"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check power A "Arcbound Lancer" 2
+  turn 1 precombat_main A: check toughness A "Arcbound Lancer" 2
+  turn 1 precombat_main A: cast "Fangs of Kalonia" any_cost targeting any "Arcbound Lancer"
+  answer A: "Hardened Scales"
+  run_through turn 1 postcombat_main
+  assert pt any A "Arcbound Lancer" 5 5
+}
+
+scenario "FangsOfKaloniaTest.test_DoubleReplacement2" {
+  skip "unadjudicated: power of 'Arcbound Lancer' is 2, expected 3"
+  # from cards/single/mh3/FangsOfKaloniaTest.java
+  hand A: 2 "Fangs of Kalonia"
+  hand A: "Arcbound Lancer"
+  battlefield A: 9 "Forest"
+  battlefield A: "Hardened Scales"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Arcbound Lancer" any_cost targeting auto
+  answer A: "Vorinclex, Monstrous Raider"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check power A "Arcbound Lancer" 3
+  turn 1 precombat_main A: check toughness A "Arcbound Lancer" 3
+  turn 1 precombat_main A: cast "Fangs of Kalonia" any_cost targeting any "Arcbound Lancer"
+  answer A: "Vorinclex, Monstrous Raider"
+  run_through turn 1 postcombat_main
+  assert pt any A "Arcbound Lancer" 3 3
+}
+
+scenario "FangsOfKaloniaTest.test_VorinclexOverload" {
+  # from cards/single/mh3/FangsOfKaloniaTest.java
+  hand A: "Fangs of Kalonia"
+  battlefield A: "Grizzly Bears"
+  hand A: "Arcbound Lancer"
+  battlefield A: 13 "Forest"
+  battlefield B: "Vorinclex, Monstrous Raider"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Arcbound Lancer" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check power A "Arcbound Lancer" 2
+  turn 1 precombat_main A: check toughness A "Arcbound Lancer" 2
+  turn 1 precombat_main A: cast "Fangs of Kalonia" overloaded targeting auto
+  run_through turn 1 postcombat_main
+  assert pt any A "Grizzly Bears" 2 2
+  assert pt any A "Arcbound Lancer" 2 2
+}
+
+scenario "FangsOfKaloniaTest.test_HardenedScalesOverload" {
+  # from cards/single/mh3/FangsOfKaloniaTest.java
+  hand A: "Fangs of Kalonia"
+  battlefield A: "Grizzly Bears"
+  hand A: "Arcbound Lancer"
+  battlefield A: 13 "Forest"
+  battlefield A: "Hardened Scales"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Arcbound Lancer" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check power A "Arcbound Lancer" 5
+  turn 1 precombat_main A: check toughness A "Arcbound Lancer" 5
+  turn 1 precombat_main A: cast "Fangs of Kalonia" overloaded targeting auto
+  run_through turn 1 postcombat_main
+  assert pt any A "Grizzly Bears" 7 7
+  assert pt any A "Arcbound Lancer" 15 15
+}

@@ -1,0 +1,21 @@
+# Converted from XMage's cards/triggers/events/SearchShuffleTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SearchShuffleTest.testEvent" {
+  skip "unadjudicated: +1/+1 counters on 'Cosi's Trickster' is 0, expected 1"
+  # from cards/triggers/events/SearchShuffleTest.java
+  battlefield A: "Cosi's Trickster"
+  battlefield A: "Leonin Arbiter"
+  battlefield A: "Arid Mesa"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Arid Mesa" targeting auto
+  run_through turn 1 begin_combat
+  assert life A 19
+  assert life B 20
+  assert battlefield A lacks "Arid Mesa"
+  assert battlefield A lacks "Mountain"
+  assert battlefield A lacks "Plains"
+  assert counters any "Cosi's Trickster" +1/+1 1
+}

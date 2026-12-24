@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "LifelinkInCombatTest.testTwoBlockers" {
-  skip "unadjudicated: power/toughness of 'Brion Stoutarm' is [(6, 6)], expected 5/5"
+  skip "unadjudicated: queued answer Done was never used"
   # from combat/LifelinkInCombatTest.java
   lenient combat
   battlefield A: "Brion Stoutarm"

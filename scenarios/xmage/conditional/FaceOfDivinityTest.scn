@@ -1,0 +1,23 @@
+# Converted from XMage's cards/conditional/FaceOfDivinityTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FaceOfDivinityTest.test_BoostCondition" {
+  # from cards/conditional/FaceOfDivinityTest.java
+  hand A: "Face of Divinity"
+  battlefield A: 3 "Plains"
+  battlefield A: "Balduvian Bears"
+  hand A: "Aether Tunnel"
+  battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Face of Divinity" any_cost targeting any "Balduvian Bears"
+  turn 1 begin_combat A: check power A "Balduvian Bears" 4
+  turn 1 begin_combat A: check toughness A "Balduvian Bears" 4
+  turn 1 begin_combat A: check has not A "Balduvian Bears" first_strike
+  turn 1 postcombat_main A: cast "Aether Tunnel" any_cost targeting any "Balduvian Bears"
+  turn 1 end A: check power A "Balduvian Bears" 5
+  turn 1 end A: check toughness A "Balduvian Bears" 4
+  turn 1 end A: check has A "Balduvian Bears" first_strike
+  run_through turn 1 end
+}

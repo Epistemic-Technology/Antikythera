@@ -35,3 +35,21 @@ scenario "ChampionTest.testExiledCreatureReturns" {
   assert exile B lacks "Goblin Roughrider"
   assert graveyard A contains 1 "Lightning Crafter"
 }
+
+scenario "ChampionTest.testMistbindClique" {
+  # from cards/abilities/keywords/ChampionTest.java
+  battlefield A: 4 "Island"
+  battlefield A: "Zephyr Sprite"
+  hand A: "Mistbind Clique"
+  battlefield B: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  target A: player B
+  turn 1 precombat_main A: cast "Mistbind Clique" any_cost targeting auto
+  answer A: yes
+  answer A: "Zephyr Sprite"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Mistbind Clique"
+  assert exile A contains 1 "Zephyr Sprite"
+  assert tapped all "Plains"
+}

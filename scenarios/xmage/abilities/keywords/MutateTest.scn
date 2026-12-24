@@ -766,6 +766,88 @@ scenario "MutateTest.testMutateCardOverCardConditionalFalse" {
   assert has not any A "Dreamtail Heron" double_strike
 }
 
+scenario "MutateTest.testMutateCardUnderCardCopySpell" {
+  # from cards/abilities/keywords/MutateTest.java
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Forest"
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Swamp"
+  battlefield A: "Volo, Guide to Monsters"
+  hand A: "Dreamtail Heron"
+  battlefield A: "Beastcaller Savant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 postcombat_main A: cast "Dreamtail Heron" mutated targeting any "Beastcaller Savant"
+  answer A: no
+  answer A: yes
+  answer A: "Whenever this creature mutates, draw a card."
+  run_through turn 1 end
+  assert hand A count 3
+}
+
+scenario "MutateTest.testMutateCardOverCardCopySpell" {
+  # from cards/abilities/keywords/MutateTest.java
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Forest"
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Swamp"
+  battlefield A: "Volo, Guide to Monsters"
+  hand A: "Dreamtail Heron"
+  battlefield A: "Beastcaller Savant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 postcombat_main A: cast "Dreamtail Heron" mutated targeting any "Beastcaller Savant"
+  answer A: yes
+  answer A: no
+  answer A: "Whenever this creature mutates, draw a card."
+  run_through turn 1 end
+  assert hand A count 3
+}
+
+scenario "MutateTest.testMutateCardUnderTokenCopySpell" {
+  # from cards/abilities/keywords/MutateTest.java
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Forest"
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Swamp"
+  battlefield A: "Volo, Guide to Monsters"
+  hand A: "Dreamtail Heron"
+  hand A: "Advent of the Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Advent of the Wurm" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Dreamtail Heron" mutated targeting any "Wurm"
+  answer A: no
+  answer A: yes
+  answer A: "Whenever this creature mutates, draw a card."
+  run_through turn 1 end
+  assert hand A count 3
+}
+
+scenario "MutateTest.testMutateCardOverTokenCopySpell" {
+  # from cards/abilities/keywords/MutateTest.java
+  battlefield A: 10 "Island"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Forest"
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Swamp"
+  battlefield A: "Volo, Guide to Monsters"
+  hand A: "Dreamtail Heron"
+  hand A: "Advent of the Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Advent of the Wurm" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Dreamtail Heron" mutated targeting any "Wurm"
+  answer A: yes
+  answer A: no
+  answer A: "Whenever this creature mutates, draw a card."
+  run_through turn 1 end
+  assert hand A count 3
+}
+
 scenario "MutateTest.testMutateCardOverReptilianReflectionCopy" {
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"

@@ -1,0 +1,62 @@
+# Converted from XMage's cards/replacement/PulmonicSliverTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PulmonicSliverTest.testKillSpellOnOtherSliver" {
+  # from cards/replacement/PulmonicSliverTest.java
+  battlefield A: "Pulmonic Sliver"
+  battlefield A: "Venom Sliver"
+  hand B: "Doom Blade"
+  battlefield B: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: cast "Doom Blade" any_cost targeting auto
+  target B: "Venom Sliver"
+  answer A: yes
+  run_through turn 1 begin_combat
+  assert graveyard B contains 1 "Doom Blade"
+  assert graveyard A lacks "Venom Sliver"
+  assert battlefield A lacks "Venom Sliver"
+  assert library A contains 1 "Venom Sliver"
+}
+
+scenario "PulmonicSliverTest.testDamnationOnSlivers" {
+  skip "unadjudicated: A's Graveyard contains 'Venom Sliver' but should not"
+  # from cards/replacement/PulmonicSliverTest.java
+  battlefield A: "Pulmonic Sliver"
+  battlefield A: "Venom Sliver"
+  hand B: "Damnation"
+  battlefield B: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Damnation" any_cost targeting auto
+  answer A: yes
+  answer A: yes
+  run_through turn 2 begin_combat
+  assert graveyard B contains 1 "Damnation"
+  assert graveyard A lacks "Venom Sliver"
+  assert battlefield A lacks "Venom Sliver"
+  assert library A contains 1 "Venom Sliver"
+  assert graveyard A lacks "Pulmonic Sliver"
+  assert battlefield A lacks "Pulmonic Sliver"
+  assert library A contains 1 "Pulmonic Sliver"
+}
+
+scenario "PulmonicSliverTest.testExileOnSliver" {
+  # from cards/replacement/PulmonicSliverTest.java
+  battlefield A: "Pulmonic Sliver"
+  battlefield A: "Venom Sliver"
+  hand B: "Path to Exile"
+  battlefield B: "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Path to Exile" any_cost targeting auto
+  target B: "Venom Sliver"
+  answer A: yes
+  run_through turn 2 begin_combat
+  assert graveyard B contains 1 "Path to Exile"
+  assert graveyard A lacks "Venom Sliver"
+  assert battlefield A lacks "Venom Sliver"
+  assert library A lacks "Venom Sliver"
+  assert exile A contains 1 "Venom Sliver"
+}

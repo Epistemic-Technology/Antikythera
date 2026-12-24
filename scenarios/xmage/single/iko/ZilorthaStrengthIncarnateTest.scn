@@ -16,6 +16,36 @@ scenario "ZilorthaStrengthIncarnateTest.testNotPresent_combatDamageResolvesLetha
   assert graveyard B contains 1 "Drannith Healer"
 }
 
+scenario "ZilorthaStrengthIncarnateTest.testPresent_combatDamageResolvesLethalityUsingPower" {
+  # from cards/single/iko/ZilorthaStrengthIncarnateTest.java
+  lenient combat
+  battlefield A: "Zilortha, Strength Incarnate"
+  battlefield A: "Savai Sabertooth"
+  battlefield B: "Drannith Healer"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Savai Sabertooth"
+  turn 1 B: block "Savai Sabertooth" with "Drannith Healer"
+  run_through turn 1 end_combat
+  assert graveyard A lacks "Savai Sabertooth"
+  assert graveyard B contains 1 "Drannith Healer"
+}
+
+scenario "ZilorthaStrengthIncarnateTest.testPresent_oneDamageRequiredToDestroyZeroPowerCreature" {
+  # from cards/single/iko/ZilorthaStrengthIncarnateTest.java
+  lenient combat
+  battlefield A: "Zilortha, Strength Incarnate"
+  battlefield A: "Aegis Turtle"
+  battlefield B: "Aegis Turtle"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Aegis Turtle"
+  turn 1 B: block "Aegis Turtle" with "Aegis Turtle"
+  run_through turn 1 end_combat
+  assert graveyard A lacks "Aegis Turtle"
+  assert graveyard B lacks "Aegis Turtle"
+}
+
 scenario "ZilorthaStrengthIncarnateTest.testNotPresent_flameSpillResolvesAsNormal" {
   # from cards/single/iko/ZilorthaStrengthIncarnateTest.java
   battlefield A: "Savai Sabertooth"
@@ -28,4 +58,73 @@ scenario "ZilorthaStrengthIncarnateTest.testNotPresent_flameSpillResolvesAsNorma
   assert graveyard A contains 1 "Savai Sabertooth"
   assert graveyard B contains 1 "Flame Spill"
   assert life A 17
+}
+
+scenario "ZilorthaStrengthIncarnateTest.testPresent_flameSpillResolvesUsingPower" {
+  # from cards/single/iko/ZilorthaStrengthIncarnateTest.java
+  battlefield A: "Zilortha, Strength Incarnate"
+  battlefield A: "Savai Sabertooth"
+  battlefield B: 3 "Mountain"
+  hand B: "Flame Spill"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: cast "Flame Spill" any_cost targeting any "Savai Sabertooth"
+  run_through turn 1 end_combat
+  assert graveyard A contains 1 "Savai Sabertooth"
+  assert graveyard B contains 1 "Flame Spill"
+  assert life A 19
+}
+
+scenario "ZilorthaStrengthIncarnateTest.testPresent_leavesBattlefield_damageResolvesLethalityUsingPower_thenCheckedAgainstToughness" {
+  # from cards/single/iko/ZilorthaStrengthIncarnateTest.java
+  lenient combat
+  battlefield A: "Zilortha, Strength Incarnate"
+  battlefield A: "Savai Sabertooth"
+  battlefield B: "Drannith Healer"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Savai Sabertooth"
+  turn 1 B: block "Savai Sabertooth" with "Drannith Healer"
+  turn 1 postcombat_main B: cast "Murder" any_cost targeting any "Zilortha, Strength Incarnate"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Zilortha, Strength Incarnate"
+  assert graveyard A contains 1 "Savai Sabertooth"
+  assert graveyard B contains 1 "Drannith Healer"
+  assert graveyard B contains 1 "Murder"
+}
+
+scenario "ZilorthaStrengthIncarnateTest.testPresent_ownedByBothPlayers" {
+  # from cards/single/iko/ZilorthaStrengthIncarnateTest.java
+  lenient combat
+  battlefield A: "Zilortha, Strength Incarnate"
+  battlefield A: "Maned Serval"
+  battlefield B: "Zilortha, Strength Incarnate"
+  battlefield B: "Maned Serval"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Maned Serval"
+  turn 1 B: block "Maned Serval" with "Maned Serval"
+  run_through turn 1 end_combat
+  assert graveyard A contains 1 "Maned Serval"
+  assert graveyard B contains 1 "Maned Serval"
+}
+
+scenario "ZilorthaStrengthIncarnateTest.testAbsent_entersBattlefield_damageResolvesLethalityUsingToughness_thenCheckedAgainstPower" {
+  # from cards/single/iko/ZilorthaStrengthIncarnateTest.java
+  lenient combat
+  hand A: "Zilortha, Strength Incarnate"
+  battlefield A: 3 "Mountain"
+  battlefield A: 2 "Forest"
+  battlefield A: "Maned Serval"
+  battlefield B: "Maned Serval"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Maned Serval"
+  turn 1 B: block "Maned Serval" with "Maned Serval"
+  turn 1 postcombat_main A: cast "Zilortha, Strength Incarnate" any_cost targeting auto
+  run_through turn 1 end
+  assert graveyard A contains 1 "Maned Serval"
+  assert graveyard B lacks "Maned Serval"
 }

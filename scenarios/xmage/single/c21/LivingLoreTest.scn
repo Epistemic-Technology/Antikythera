@@ -1,0 +1,91 @@
+# Converted from XMage's cards/single/c21/LivingLoreTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LivingLoreTest.testZCC" {
+  # from cards/single/c21/LivingLoreTest.java
+  lenient combat
+  hand A: "Living Lore"
+  hand A: "Unsummon"
+  graveyard A: "Cruel Ultimatum"
+  graveyard A: "Lightning Bolt"
+  battlefield A: 9 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Living Lore" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Cruel Ultimatum"
+  turn 1 precombat_main A: check power A "Living Lore" 7
+  turn 1 precombat_main A: check toughness A "Living Lore" 7
+  turn 1 precombat_main A: cast "Unsummon" any_cost targeting any "Living Lore"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Living Lore" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Lightning Bolt"
+  turn 1 precombat_main A: check power A "Living Lore" 1
+  turn 1 precombat_main A: check toughness A "Living Lore" 1
+  turn 3 A: attack "Living Lore"
+  answer A: yes
+  answer A: yes
+  target A: player B
+  run_through turn 3 end_combat
+  assert graveyard A contains 1 "Living Lore"
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert exile A contains 1 "Cruel Ultimatum"
+  assert life B 16
+}
+
+scenario "LivingLoreTest.testPullFromEternity" {
+  # from cards/single/c21/LivingLoreTest.java
+  hand A: "Living Lore"
+  hand A: "Pull from Eternity"
+  graveyard A: "Cruel Ultimatum"
+  graveyard A: "Lightning Bolt"
+  battlefield A: 5 "Tundra"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Living Lore" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Cruel Ultimatum"
+  turn 1 precombat_main A: check power A "Living Lore" 7
+  turn 1 precombat_main A: check toughness A "Living Lore" 7
+  turn 1 precombat_main A: cast "Pull from Eternity" any_cost targeting any "Cruel Ultimatum"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Living Lore"
+  assert graveyard A contains 1 "Cruel Ultimatum"
+  assert graveyard A contains 1 "Pull from Eternity"
+}
+
+scenario "LivingLoreTest.testLivingLoreNotSharingExile" {
+  # from cards/single/c21/LivingLoreTest.java
+  lenient combat
+  hand A: 2 "Living Lore"
+  graveyard A: "Cruel Ultimatum"
+  graveyard A: "Chaplain's Blessing"
+  battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Living Lore" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Chaplain's Blessing"
+  turn 3 precombat_main A: cast "Living Lore" any_cost targeting auto
+  turn 3 precombat_main A: wait
+  turn 3 precombat_main B: wait
+  target A: "Cruel Ultimatum"
+  turn 3 A: attack "Living Lore"
+  answer A: yes
+  answer A: yes
+  run_through turn 3 postcombat_main
+  assert graveyard A contains 1 "Living Lore"
+  assert battlefield A contains 1 "Living Lore"
+  assert pt any A "Living Lore" 7 7
+  assert life A 25
+  assert life B 19
+  assert graveyard A contains 1 "Chaplain's Blessing"
+  assert exile A contains 1 "Cruel Ultimatum"
+}

@@ -1,0 +1,18 @@
+# Converted from XMage's cards/triggers/dies/SilumgarScavengerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SilumgarScavengerTest.test_BoostOnDies" {
+  # from cards/triggers/dies/SilumgarScavengerTest.java
+  hand A: "Silumgar Scavenger"
+  battlefield A: 5 "Swamp"
+  battlefield A: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Silumgar Scavenger" any_cost targeting auto
+  answer A: yes
+  answer A: "Balduvian Bears"
+  turn 1 begin_combat A: check counters A "Silumgar Scavenger" +1/+1 1
+  turn 1 begin_combat A: check has A "Silumgar Scavenger" haste
+  run_through turn 1 end
+}

@@ -16,6 +16,21 @@ scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefield_JourneyToEternity" 
   assert attached any "Journey to Eternity" to any "Grizzly Bears"
 }
 
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_AcademyResearchers" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  hand A: "Academy Researchers"
+  battlefield A: 3 "Island"
+  hand A: "Glasswing Grace"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Academy Researchers" any_cost targeting auto
+  answer A: yes
+  answer A: "Glasswing Grace"
+  run_through turn 1 end
+  assert attached any "Glasswing Grace" to any "Academy Researchers"
+  assert pt any A "Academy Researchers" 4 4
+}
+
 scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_BoonweaverGiant" {
   # from cards/enchantments/AuraPutOntoBattlefieldTest.java
   hand A: "Boonweaver Giant"
@@ -32,6 +47,37 @@ scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_BoonweaverG
   assert pt any A "Boonweaver Giant" 6 6
 }
 
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_DanithaBenaliasHope" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  hand A: "Danitha, Benalia's Hope"
+  battlefield A: 5 "Plains"
+  graveyard A: "Glasswing Grace"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Danitha, Benalia's Hope" any_cost targeting auto
+  answer A: yes
+  answer A: "Glasswing Grace"
+  run_through turn 1 end
+  assert attached any "Glasswing Grace" to any "Danitha, Benalia's Hope"
+  assert pt any A "Danitha, Benalia's Hope" 6 6
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_Evershrike" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  graveyard A: "Evershrike"
+  battlefield A: 7 "Plains"
+  hand A: "Glasswing Grace"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Evershrike" targeting auto
+  answer A: x 5
+  answer A: yes
+  answer A: "Glasswing Grace"
+  run_through turn 1 end
+  assert attached any "Glasswing Grace" to any "Evershrike"
+  assert pt any A "Evershrike" 6 6
+}
+
 scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_ForumFilibuster" {
   # from cards/enchantments/AuraPutOntoBattlefieldTest.java
   battlefield A: "Forum Filibuster"
@@ -42,6 +88,20 @@ scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_ForumFilibu
   run_through turn 1 precombat_main
   assert attached any "Glasswing Grace" to any "Inkling"
   assert pt any A "Inkling" 4 3
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_LightPawsEmperorsVoice" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  battlefield A: "Light-Paws, Emperor's Voice"
+  hand A: "Ancestral Mask"
+  battlefield A: 3 "Forest"
+  library A: "Strength of the Harvest", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Ancestral Mask" any_cost targeting any "Light-Paws, Emperor's Voice"
+  answer A: yes
+  target A: "Strength of the Harvest"
+  run_through turn 1 end
+  assert attached any "Strength of the Harvest" to any "Light-Paws, Emperor's Voice"
 }
 
 scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_NomadMythmaker" {
@@ -74,6 +134,36 @@ scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_OneLastJob"
   run_through turn 1 end
   assert attached any "Glasswing Grace" to any "Grizzly Bears"
   assert pt any A "Grizzly Bears" 4 4
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_Retether" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  hand A: "Retether"
+  battlefield A: 4 "Plains"
+  graveyard A: "Journey to Eternity"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Retether" any_cost targeting auto
+  answer A: "Grizzly Bears"
+  run_through turn 1 end
+  assert attached any "Journey to Eternity" to any "Grizzly Bears"
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_SovereignsOfLostAlara" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  lenient combat
+  battlefield A: "Sovereigns of Lost Alara"
+  battlefield A: "Grizzly Bears"
+  library A: "Glasswing Grace", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Grizzly Bears"
+  answer A: "Whenever a creature you control attacks alone, you may search"
+  answer A: yes
+  target A: "Glasswing Grace"
+  run_through turn 1 end_combat
+  assert attached any "Glasswing Grace" to any "Grizzly Bears"
+  assert life B 15
 }
 
 scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_ArachnusSpinner" {

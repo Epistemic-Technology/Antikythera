@@ -1,0 +1,15 @@
+# Converted from XMage's cards/single/dmu/KarnsSylexTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KarnsSylexTest.blockPhyrexianMana" {
+  # from cards/single/dmu/KarnsSylexTest.java
+  hand A: "Tezzeret's Gambit"
+  battlefield A: "Karn's Sylex" tapped
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Tezzeret's Gambit"
+  run_through turn 1 precombat_main
+  assert life A 20
+}

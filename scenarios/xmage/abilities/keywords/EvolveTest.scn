@@ -54,6 +54,24 @@ scenario "EvolveTest.testCreatureComesStrongerIntoPlayCounter" {
   assert pt any A "Kird Ape" 2 3
 }
 
+scenario "EvolveTest.testEvolveWithMasterBiomance" {
+  # from cards/abilities/keywords/EvolveTest.java
+  battlefield A: "Forest"
+  battlefield A: "Experiment One"
+  battlefield A: "Master Biomancer"
+  hand A: "Experiment One"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Experiment One" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 2 "Experiment One"
+  assert battlefield A contains 1 "Master Biomancer"
+  assert pt any A "Experiment One" 2 2
+  assert pt any A "Experiment One" 3 3
+}
+
 scenario "EvolveTest.testMultipleCreaturesComeIntoPlay" {
   # from cards/abilities/keywords/EvolveTest.java
   battlefield A: 6 "Mountain"
@@ -102,4 +120,38 @@ scenario "EvolveTest.testMultipleCreaturesComeIntoPlaySuddenDisappearance" {
   assert battlefield A contains 1 "Crocanura"
   assert pt any A "Battering Krasis" 3 2
   assert pt any A "Crocanura" 2 4
+}
+
+scenario "EvolveTest.testRenegadeKrasis" {
+  # from cards/abilities/keywords/EvolveTest.java
+  hand A: "Renegade Krasis"
+  battlefield A: 16 "Forest"
+  hand A: 2 "Ivy Lane Denizen"
+  hand A: "Adaptive Snapjaw"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Ivy Lane Denizen" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Renegade Krasis" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Ivy Lane Denizen"
+  turn 1 precombat_main A: cast "Ivy Lane Denizen" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  target A: "Renegade Krasis"
+  answer A: "Whenever another green creature"
+  turn 1 precombat_main A: cast "Adaptive Snapjaw" any_cost targeting auto
+  target A: "Adaptive Snapjaw"
+  target A: "Adaptive Snapjaw"
+  answer A: "Evolve"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Renegade Krasis"
+  assert battlefield A contains 2 "Ivy Lane Denizen"
+  assert battlefield A contains 1 "Adaptive Snapjaw"
+  assert pt any A "Adaptive Snapjaw" 9 5
+  assert pt any A "Renegade Krasis" 6 5
+  assert pt any A "Ivy Lane Denizen" 2 3
+  assert pt any A "Ivy Lane Denizen" 5 6
 }

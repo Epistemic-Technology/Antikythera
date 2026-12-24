@@ -1,0 +1,143 @@
+# Converted from XMage's cards/continuous/AngelOfJubilationTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AngelOfJubilationTest.testBoost" {
+  # from cards/continuous/AngelOfJubilationTest.java
+  battlefield A: "Angel of Jubilation"
+  battlefield A: "Devout Chaplain"
+  battlefield A: "Corpse Traders"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert pt any A "Angel of Jubilation" 3 3
+  assert pt any A "Devout Chaplain" 3 3
+  assert pt any A "Corpse Traders" 3 3
+}
+
+scenario "AngelOfJubilationTest.testNoBoostOnBattlefieldLeave" {
+  # from cards/continuous/AngelOfJubilationTest.java
+  battlefield A: "Angel of Jubilation"
+  battlefield A: "Devout Chaplain"
+  battlefield A: "Corpse Traders"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Angel of Jubilation"
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Angel of Jubilation"
+  assert pt any A "Devout Chaplain" 2 2
+  assert pt any A "Corpse Traders" 3 3
+}
+
+scenario "AngelOfJubilationTest.testOpponentCantSacrificeCreatures" {
+  # from cards/continuous/AngelOfJubilationTest.java
+  battlefield A: "Angel of Jubilation"
+  battlefield B: "Nantuko Husk"
+  battlefield B: "Corpse Traders"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: check cannot_activate "Nantuko Husk"
+  run_through turn 1 end
+  assert pt any B "Nantuko Husk" 2 2
+  assert battlefield B contains 1 "Corpse Traders"
+}
+
+scenario "AngelOfJubilationTest.testOpponentCantSacrificeCreaturesAsPartOfPermanentsOptions" {
+  # from cards/continuous/AngelOfJubilationTest.java
+  battlefield A: "Angel of Jubilation"
+  battlefield B: "Barrin, Master Wizard"
+  battlefield B: "Nantuko Husk"
+  battlefield B: 2 "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: check cannot_activate "Barrin, Master Wizard"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Angel of Jubilation"
+  assert battlefield B contains 1 "Nantuko Husk"
+}
+
+scenario "AngelOfJubilationTest.testOpponentCantSacrificeCreatureSource" {
+  # from cards/continuous/AngelOfJubilationTest.java
+  battlefield A: "Angel of Jubilation"
+  battlefield B: "Children of Korlis"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: check cannot_activate "Children of Korlis"
+  run_through turn 1 end
+  assert battlefield B contains 1 "Children of Korlis"
+}
+
+scenario "AngelOfJubilationTest.testOpponentCanSacrificeAllLands" {
+  # from cards/continuous/AngelOfJubilationTest.java
+  battlefield A: "Angel of Jubilation"
+  battlefield B: "Tomb of Urami"
+  battlefield B: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: activate "Tomb of Urami" ability 2 targeting auto
+  run_through turn 1 end
+  assert battlefield B lacks "Swamp"
+}
+
+scenario "AngelOfJubilationTest.testAthreosLifePayNotPrevented" {
+  # from cards/continuous/AngelOfJubilationTest.java
+  battlefield A: "Angel of Jubilation"
+  battlefield A: "Silvercoat Lion"
+  battlefield A: "Athreos, God of Passage"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Silvercoat Lion"
+  answer B: yes
+  target A: player B
+  run_through turn 1 end
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert life A 20
+  assert life B 17
+}
+
+scenario "AngelOfJubilationTest.testGriselbrandCantPay" {
+  # from cards/continuous/AngelOfJubilationTest.java
+  battlefield A: "Angel of Jubilation"
+  battlefield B: "Griselbrand"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: check cannot_activate "Griselbrand"
+  run_through turn 1 begin_combat
+}
+
+scenario "AngelOfJubilationTest.testCanSacrificeTriggeredAbility" {
+  # from cards/continuous/AngelOfJubilationTest.java
+  battlefield A: "Angel of Jubilation"
+  hand A: "Unscrupulous Contractor"
+  hand B: "Unscrupulous Contractor"
+  battlefield A: "Bear Cub"
+  battlefield B: "Bear Cub"
+  battlefield A: 3 "Swamp"
+  battlefield B: 3 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Unscrupulous Contractor" any_cost targeting auto
+  answer A: yes
+  answer A: "Bear Cub"
+  target A: player A
+  turn 2 precombat_main B: cast "Unscrupulous Contractor" any_cost targeting auto
+  answer B: yes
+  answer B: "Bear Cub"
+  target B: player B
+  run_through turn 2 end
+  assert hand A count 2
+  assert life A 18
+  assert graveyard A contains 1 "Bear Cub"
+  assert hand B count 3
+  assert life B 18
+  assert graveyard B contains 1 "Bear Cub"
+}

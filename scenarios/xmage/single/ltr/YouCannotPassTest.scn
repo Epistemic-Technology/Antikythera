@@ -1,0 +1,39 @@
+# Converted from XMage's cards/single/ltr/YouCannotPassTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "YouCannotPassTest.testBlocked" {
+  # from cards/single/ltr/YouCannotPassTest.java
+  lenient combat
+  battlefield A: "Yargle, Glutton of Urborg"
+  battlefield B: "Indomitable Ancients"
+  battlefield A: "Plains"
+  hand A: "You Cannot Pass!"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Yargle, Glutton of Urborg"
+  turn 1 B: block "Yargle, Glutton of Urborg" with "Indomitable Ancients"
+  turn 1 postcombat_main A: cast "You Cannot Pass!" any_cost targeting any "Indomitable Ancients"
+  run_through turn 1 end
+  assert graveyard A contains 1 "You Cannot Pass!"
+  assert graveyard B contains 1 "Indomitable Ancients"
+  assert damage any A "Yargle, Glutton of Urborg" 2
+}
+
+scenario "YouCannotPassTest.testBlockedBy" {
+  # from cards/single/ltr/YouCannotPassTest.java
+  lenient combat
+  battlefield A: "Indomitable Ancients"
+  battlefield B: "Yargle, Glutton of Urborg"
+  battlefield A: "Plains"
+  hand A: "You Cannot Pass!"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Indomitable Ancients"
+  turn 1 B: block "Indomitable Ancients" with "Yargle, Glutton of Urborg"
+  turn 1 postcombat_main A: cast "You Cannot Pass!" any_cost targeting any "Indomitable Ancients"
+  run_through turn 1 end
+  assert graveyard A contains 1 "You Cannot Pass!"
+  assert graveyard A contains 1 "Indomitable Ancients"
+  assert damage any B "Yargle, Glutton of Urborg" 2
+}

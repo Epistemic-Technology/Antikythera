@@ -1,0 +1,75 @@
+# Converted from XMage's cards/single/c21/LaeliaTheBladeReforgedTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LaeliaTheBladeReforgedTest.controllerExilesOwnCards" {
+  # from cards/single/c21/LaeliaTheBladeReforgedTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Laelia, the Blade Reforged"
+  hand A: "Cranial Extraction"
+  hand A: "Llanowar Elves"
+  graveyard A: "Llanowar Elves"
+  library A: "Llanowar Elves", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Cranial Extraction" any_cost targeting player A
+  answer A: "Llanowar Elves"
+  answer A: "Llanowar Elves"
+  answer A: "Llanowar Elves"
+  answer A: "Llanowar Elves"
+  run_through turn 1 end
+  assert counters any "Laelia, the Blade Reforged" +1/+1 1
+}
+
+scenario "LaeliaTheBladeReforgedTest.opponentExilesControllersCards" {
+  # from cards/single/c21/LaeliaTheBladeReforgedTest.java
+  battlefield A: 4 "Swamp"
+  hand A: "Cranial Extraction"
+  battlefield B: "Laelia, the Blade Reforged"
+  hand B: "Llanowar Elves"
+  graveyard B: "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: "Llanowar Elves", 30 "Mountain"
+  turn 1 precombat_main A: cast "Cranial Extraction" any_cost targeting player B
+  answer A: "Llanowar Elves"
+  answer A: "Llanowar Elves"
+  answer A: "Llanowar Elves"
+  answer A: "Llanowar Elves"
+  run_through turn 1 end
+  assert counters any "Laelia, the Blade Reforged" +1/+1 1
+}
+
+scenario "LaeliaTheBladeReforgedTest.controllerExilesOpponentsCards" {
+  # from cards/single/c21/LaeliaTheBladeReforgedTest.java
+  battlefield A: 4 "Swamp"
+  battlefield A: "Laelia, the Blade Reforged"
+  hand A: "Cranial Extraction"
+  hand B: "Llanowar Elves"
+  graveyard B: "Llanowar Elves"
+  library A: 30 "Mountain"
+  library B: "Llanowar Elves", 30 "Mountain"
+  turn 1 precombat_main A: cast "Cranial Extraction" any_cost targeting player B
+  answer A: "Llanowar Elves"
+  answer A: "Llanowar Elves"
+  answer A: "Llanowar Elves"
+  answer A: "Llanowar Elves"
+  run_through turn 1 end
+  assert counters any "Laelia, the Blade Reforged" +1/+1 0
+}
+
+scenario "LaeliaTheBladeReforgedTest.opponentExilesOwnCards" {
+  # from cards/single/c21/LaeliaTheBladeReforgedTest.java
+  battlefield A: 4 "Swamp"
+  hand A: "Cranial Extraction"
+  hand A: "Llanowar Elves"
+  graveyard A: "Llanowar Elves"
+  battlefield B: "Laelia, the Blade Reforged"
+  library A: "Llanowar Elves", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Cranial Extraction" any_cost targeting player A
+  answer A: "Llanowar Elves"
+  answer A: "Llanowar Elves"
+  answer A: "Llanowar Elves"
+  answer A: "Llanowar Elves"
+  run_through turn 1 end
+  assert counters any "Laelia, the Blade Reforged" +1/+1 0
+}

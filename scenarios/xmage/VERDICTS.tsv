@@ -6,23 +6,20 @@
 #   rules   the test expects what the Comprehensive Rules do not; the note
 #           cites the rule
 #   engine  our bug; the note names its KNOWN-ISSUES.md entry
-MultiversalPassageTest.testMultiversalPassage	engine	Multiversal Passage asks for the life payment before the land type
-SpendOnlyManaProducedByTest.castMyrSuperion	engine	Myr Superion can't be cast with {C}{C} from one creature
+SpendOnlyManaProducedByTest.castMyrSuperion	engine	Spells that say "spend only mana produced by ..." can't use mana already in the pool or two mana from one source
 MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	engine	Two permissions for the top card of the library: only one is used
 CloneTest.testCloningFaceDownCreature	engine	A copy of a face-down creature counts as face down
 TokenLimitTest.testOnePlayerHitsLimitWithOtherPlayer	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 BruenorBattlehammerTest.testHauberk	engine	Bruenor Battlehammer's free equip waives only the mana
 VraskaTheSilencerTest.test_CorrectTypes	engine	Vraska, the Silencer's returned card enters as a creature
 IrmaPartTimeMutantTest.testCopySynthInfiltratorCopyingCreature	engine	A copy of a copy drops the first copy's exceptions
-SearchNameExileTests.testSearchAndExileSplitSpell	engine	same-name filters compare definitions (a split card's halves)
-RoomCardTest.testNameMatchOnStack	engine	same-name filters compare definitions (a split card's halves)
-MetallicMiminTest.testMetallicMimicBramblewoodParagon	engine	an as-enters choice isn't seen by other replacements of the same entry (Metallic Mimic)
-MetallicMiminTest.testMetallicMimic	engine	an as-enters choice isn't seen by other replacements of the same entry (Metallic Mimic)
-IdentityThiefTest.testCopyPrimalClay	engine	the as-enters choice is not a copiable value
-MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature	engine	Muldrotha's type pick is the engine's
-MuldrothaTheGravetideTest.test_CastCardLosesType_MustNotBlockOtherType	engine	Muldrotha's type pick is the engine's
-ElrondMoonReaderTest.test_ManaAbilityOfCreature_Draw	engine	Elrond misses a creature's mana ability
-BarracksOfTheThousandTest.trigger_onceTwice_doublemana	engine	"using mana produced by this" ignores mana left in the pool
+SearchNameExileTests.testSearchAndExileSplitSpell	engine	A split card's halves aren't compared as names by "same name" effects
+RoomCardTest.testNameMatchOnStack	engine	A split card's halves aren't compared as names by "same name" effects
+IdentityThiefTest.testCopyPrimalClay	engine	"As this creature enters, it becomes your choice of ..." isn't a copiable value
+MuldrothaTheGravetideTest.test_ArtifactCreature_ThenArtifactOrCreature	rules	CR 601.3 and the card's ruling: the caster chooses the type as the spell is cast; the test scripts no choice and expects XMage to settle it later
+MuldrothaTheGravetideTest.test_CastCardLosesType_MustNotBlockOtherType	rules	CR 601.3 and the card's ruling: the caster chooses the type as the spell is cast; the test scripts no choice and expects XMage to settle it later
+ElrondMoonReaderTest.test_ManaAbilityOfCreature_Draw	engine	"Whenever you activate an ability of a creature" misses automatic mana payment
+BarracksOfTheThousandTest.trigger_onceTwice_doublemana	engine	"Whenever you cast a spell using mana produced by this" sees only the permanents payment tapped for the spell
 VenserFerventForgerTest.testCantCopyOwnSpell	rules	CR 700.2a: a mode that can't be given legal targets can't be chosen; the test picks one
 TokenLimitTest.testOnePlayerHitsLimit	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 CavernOfSoulsTest.testDrakeCanBeCountered	rules	CR 601.2g, 605.3a: the player chooses which of Cavern of Souls' mana abilities pays; the test asserts XMage's automatic payment using {C}, and ours uses the mana that makes the spell uncounterable

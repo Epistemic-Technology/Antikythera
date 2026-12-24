@@ -215,7 +215,6 @@ scenario "CollectEvidenceTest.testMonitorTrigger" {
 }
 
 scenario "CollectEvidenceTest.testMonitorTriggerTwice" {
-  skip "unadjudicated: copies of 'Thopter' in A's Battlefield is 1, expected 2"
   # from cards/cost/additional/CollectEvidenceTest.java
   battlefield A: 7 "Island"
   hand A: "Surveillance Monitor"

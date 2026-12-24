@@ -1,0 +1,15 @@
+# Converted from XMage's cards/single/mh3/PrimalPrayersTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PrimalPrayersTest.test_DoesntGiveFlash_RegularCast" {
+  # from cards/single/mh3/PrimalPrayersTest.java
+  battlefield A: "Primal Prayers"
+  battlefield A: 2 "Forest"
+  hand A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check can_cast "Grizzly Bears"
+  turn 1 begin_combat A: check cannot_cast "Grizzly Bears"
+  run_through turn 1 end_combat
+}

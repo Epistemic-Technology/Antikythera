@@ -33,3 +33,23 @@ scenario "ChatterfangSquirrelGeneralTest.testChatterfangOpponent" {
   assert battlefield B lacks "Soldier"
   assert battlefield B lacks "Squirrel"
 }
+
+scenario "ChatterfangSquirrelGeneralTest.testChatterfangPlusAcademyManufactor" {
+  # from cards/replacement/ChatterfangSquirrelGeneralTest.java
+  battlefield A: "Chatterfang, Squirrel General"
+  battlefield A: "Academy Manufactor"
+  battlefield A: "Plains"
+  hand A: "Thraben Inspector"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Thraben Inspector" any_cost targeting auto
+  answer A: "Academy Manufactor"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Plains"
+  assert battlefield A contains 1 "Chatterfang, Squirrel General"
+  assert battlefield A contains 1 "Academy Manufactor"
+  assert battlefield A contains 1 "Clue"
+  assert battlefield A contains 1 "Food"
+  assert battlefield A contains 1 "Treasure"
+  assert battlefield A contains 3 "Squirrel"
+}

@@ -1,0 +1,19 @@
+# Converted from XMage's cards/triggers/OneOrMoreCardsGoToGraveyardTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "OneOrMoreCardsGoToGraveyardTest.TestCrawlingSensation" {
+  # from cards/triggers/OneOrMoreCardsGoToGraveyardTest.java
+  battlefield A: "Crawling Sensation"
+  hand A: "Evolving Wilds"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: yes
+  turn 1 precombat_main A: play "Evolving Wilds"
+  turn 2 precombat_main A: activate "Evolving Wilds" targeting auto
+  target A: "Mountain"
+  run_through turn 2 begin_combat
+  assert graveyard A contains 1 "Evolving Wilds"
+  assert battlefield A contains 1 "Mountain"
+  assert battlefield A contains 2 "Insect"
+}

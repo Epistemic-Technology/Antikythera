@@ -1,0 +1,55 @@
+# Converted from XMage's cards/single/m3c/PlanarNexusTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PlanarNexusTest.testTronLand" {
+  # from cards/single/m3c/PlanarNexusTest.java
+  battlefield A: "Planar Nexus"
+  battlefield A: "Urza's Tower"
+  hand A: "Gilded Sentinel"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Gilded Sentinel" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert battlefield A contains 1 "Gilded Sentinel"
+}
+
+scenario "PlanarNexusTest.testSpreadingSeas" {
+  # from cards/single/m3c/PlanarNexusTest.java
+  battlefield A: "Island"
+  battlefield A: "Planar Nexus"
+  hand A: "Spreading Seas"
+  hand A: "Glimmerpost"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Spreading Seas" any_cost targeting any "Planar Nexus"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: play "Glimmerpost"
+  run_through turn 1 postcombat_main
+  assert life A 21
+}
+
+scenario "PlanarNexusTest.testGateSearch" {
+  # from cards/single/m3c/PlanarNexusTest.java
+  battlefield A: 2 "Forest"
+  hand A: "Gatecreeper Vine"
+  library A: "Planar Nexus", 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: yes
+  target A: "Planar Nexus"
+  turn 1 precombat_main A: cast "Gatecreeper Vine" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert hand A contains 1 "Planar Nexus"
+}
+
+scenario "PlanarNexusTest.testDesertGraveyard" {
+  # from cards/single/m3c/PlanarNexusTest.java
+  graveyard A: "Planar Nexus"
+  battlefield A: "Sidewinder Naga"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 precombat_main
+  assert pt any A "Sidewinder Naga" 4 2
+  assert has any A "Sidewinder Naga" trample
+}

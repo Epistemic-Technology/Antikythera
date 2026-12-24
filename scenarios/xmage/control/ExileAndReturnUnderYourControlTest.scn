@@ -43,7 +43,7 @@ scenario "ExileAndReturnUnderYourControlTest.testVillainousWealthExilesBoost" {
 }
 
 scenario "ExileAndReturnUnderYourControlTest.testVillainousWealthAndQuicken" {
-  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: CastFromExile { card: ObjId(70v1) } [[accept; decline]] | CastFromExile { card: ObjId(69v1) } [[accept; decline]] | CastFromExile { card: ObjId(68v1) } [[accept; decline]]"
+  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: CastFromExile { card: ObjId(70v1) } [[accept; decline]] | CastFromExile { card: ObjId(69v1) } [[accept; decline]] | CastFromExile { card: ObjId(68v1) } [[accept; decline]] | ChooseCard [[discard Mox Sapphire; discard Quicken]]"
   # from cards/control/ExileAndReturnUnderYourControlTest.java
   hand A: "Villainous Wealth"
   battlefield A: 2 "Swamp"

@@ -1,0 +1,55 @@
+# Converted from XMage's cards/replacement/AcademyManufactorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AcademyManufactorTest.testAcademyManufactor" {
+  # from cards/replacement/AcademyManufactorTest.java
+  battlefield A: "Academy Manufactor"
+  battlefield A: "Plains"
+  hand A: "Thraben Inspector"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Thraben Inspector" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Plains"
+  assert battlefield A contains 1 "Academy Manufactor"
+  assert battlefield A contains 1 "Thraben Inspector"
+  assert battlefield A contains 1 "Clue"
+  assert battlefield A contains 1 "Food"
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "AcademyManufactorTest.testMultipleReplacementEffect" {
+  # from cards/replacement/AcademyManufactorTest.java
+  battlefield A: 2 "Academy Manufactor"
+  battlefield A: "Anointed Procession"
+  battlefield A: "Plains"
+  hand A: "Thraben Inspector"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Thraben Inspector" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Plains"
+  assert battlefield A contains 2 "Academy Manufactor"
+  assert battlefield A contains 1 "Anointed Procession"
+  assert battlefield A contains 1 "Thraben Inspector"
+  assert battlefield A contains 6 "Clue"
+  assert battlefield A contains 6 "Food"
+  assert battlefield A contains 6 "Treasure"
+}
+
+scenario "AcademyManufactorTest.testTokenLimit" {
+  skip "unadjudicated: cards in A's Battlefield is 737, expected 508"
+  # from cards/replacement/AcademyManufactorTest.java
+  battlefield A: 6 "Academy Manufactor"
+  battlefield A: "Plains"
+  hand A: "Thraben Inspector"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Thraben Inspector" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Plains"
+  assert battlefield A contains 6 "Academy Manufactor"
+  assert battlefield A contains 1 "Thraben Inspector"
+  assert battlefield A count 508
+}

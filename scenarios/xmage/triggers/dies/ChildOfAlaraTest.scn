@@ -1,0 +1,33 @@
+# Converted from XMage's cards/triggers/dies/ChildOfAlaraTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ChildOfAlaraTest.testChildOfAlaraOblivionRingInteraction" {
+  # from cards/triggers/dies/ChildOfAlaraTest.java
+  hand A: "Tamiyo, Field Researcher"
+  battlefield A: 2 "Plains"
+  battlefield A: 2 "Island"
+  battlefield A: 2 "Forest"
+  battlefield A: "Hill Giant"
+  battlefield A: "Child of Alara"
+  hand B: "Daring Demolition"
+  hand B: "Oblivion Ring"
+  battlefield B: 4 "Swamp"
+  battlefield B: 4 "Plains"
+  battlefield B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Tamiyo, Field Researcher" any_cost targeting auto
+  turn 2 precombat_main B: cast "Oblivion Ring" any_cost targeting auto
+  target B: "Tamiyo, Field Researcher"
+  turn 2 precombat_main A: wait
+  turn 2 precombat_main B: wait
+  turn 2 precombat_main B: cast "Daring Demolition" any_cost targeting any "Child of Alara"
+  run_through turn 2 begin_combat
+  assert graveyard B contains 1 "Daring Demolition"
+  assert graveyard A contains 1 "Child of Alara"
+  assert graveyard B contains 1 "Oblivion Ring"
+  assert graveyard B contains 1 "Memnite"
+  assert graveyard A contains 1 "Hill Giant"
+  assert battlefield A contains 1 "Tamiyo, Field Researcher"
+}

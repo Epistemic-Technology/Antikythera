@@ -1,0 +1,25 @@
+# Converted from XMage's cards/single/shm/GlamerSpinnersTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GlamerSpinnersTest.testGlamerSpinners" {
+  # from cards/single/shm/GlamerSpinnersTest.java
+  hand A: "Glamer Spinners"
+  battlefield A: 5 "Island"
+  hand B: "Feral Invocation"
+  battlefield B: 3 "Forest"
+  battlefield B: "Memnite"
+  battlefield B: "Kraken Hatchling"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: cast "Feral Invocation" any_cost targeting any "Memnite"
+  turn 1 begin_combat B: check power B "Memnite" 3
+  turn 1 begin_combat B: check toughness B "Memnite" 3
+  turn 1 postcombat_main A: cast "Glamer Spinners" any_cost targeting auto
+  target A: "Memnite"
+  answer A: "Kraken Hatchling"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Glamer Spinners"
+  assert pt any B "Memnite" 1 1
+  assert pt any B "Kraken Hatchling" 2 6
+}

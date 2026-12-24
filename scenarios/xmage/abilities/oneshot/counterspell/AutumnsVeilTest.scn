@@ -1,0 +1,23 @@
+# Converted from XMage's cards/abilities/oneshot/counterspell/AutumnsVeilTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AutumnsVeilTest.testCantBeCounteredNormal" {
+  # from cards/abilities/oneshot/counterspell/AutumnsVeilTest.java
+  battlefield A: 3 "Forest"
+  hand A: "Autumn's Veil"
+  hand A: "Runeclaw Bear"
+  hand B: "Counterspell"
+  battlefield B: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Autumn's Veil" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Runeclaw Bear" any_cost targeting auto
+  turn 1 postcombat_main B: cast "Counterspell" any_cost targeting any "Runeclaw Bear" in response to "Runeclaw Bear"
+  run_through turn 1 end
+  assert life A 20
+  assert life B 20
+  assert graveyard A contains 1 "Autumn's Veil"
+  assert graveyard B contains 1 "Counterspell"
+  assert battlefield A contains 1 "Runeclaw Bear"
+}

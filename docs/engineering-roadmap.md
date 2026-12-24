@@ -11,18 +11,18 @@ Every later phase relies on CI to catch regressions. The `ci` workflow last pass
 - [x] Fix the Clippy errors that stop `ci` before it reaches the tests.
 - [x] Pin the Rust toolchain so a new stable release cannot break CI.
 - [x] Commit the MTGJSON files. MTGJSON serves only its latest build, so the pinned hashes could no longer be fetched.
-- [ ] Confirm `cargo test --workspace` passes on a GitHub runner.
-- [ ] Confirm the `data` workflow passes.
+- [x] Confirm `cargo test --workspace` passes on a GitHub runner.
+- [x] Confirm the `data` workflow passes.
 
 ## Phase 1: Strengthen the safety net and document the current architecture
 
 ### Verification and baselines
 
-- [ ] Enforce the Oracle round-trip gate in CI. Fail if its required inputs are missing.
+- [x] Enforce the Oracle round-trip gate in CI. Fail if its required inputs are missing.
 - [x] Make named gates fail when a requested card is missing.
 - [x] Make fuzz scripts return a failing exit status on detected failures.
-- [ ] Fail when a new skipped scenario does not reference a known issue, and validate the references that exist.
-- [ ] Adjudicate the 316 scenarios skipped as `unadjudicated` (of 341 skipped on 2026-12-23): fix each, or link it to a known issue.
+- [x] Fail when a new skipped scenario does not reference a known issue, and validate the references that exist.
+- [ ] Adjudicate the 369 scenarios skipped as `unadjudicated` (of 390 skipped on 2026-12-23, after refreshing the converted XMage tests): fix each, or link it to a known issue.
 - [ ] Generate a coverage report distinguishing implemented cards from cards exercised by scenarios.
 - [ ] Generate the changing statistics in `README.md` from the coverage report.
 - [ ] Automatically verify flag and enum-table invariants.

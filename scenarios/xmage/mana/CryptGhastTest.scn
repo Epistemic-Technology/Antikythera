@@ -1,0 +1,16 @@
+# Converted from XMage's cards/mana/CryptGhastTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CryptGhastTest.TestNormal" {
+  # from cards/mana/CryptGhastTest.java
+  battlefield A: "Crypt Ghast"
+  hand A: "Erebos's Titan"
+  battlefield A: "Swamp"
+  battlefield A: "Badlands"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Erebos's Titan" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Erebos's Titan"
+}

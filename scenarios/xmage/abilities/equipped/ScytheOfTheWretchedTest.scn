@@ -1,0 +1,45 @@
+# Converted from XMage's cards/abilities/equipped/ScytheOfTheWretchedTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ScytheOfTheWretchedTest.testEquipDied" {
+  # from cards/abilities/equipped/ScytheOfTheWretchedTest.java
+  lenient combat
+  battlefield A: "Oreskos Swiftclaw"
+  battlefield B: 4 "Plains"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Scythe of the Wretched"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: activate "Scythe of the Wretched" targeting any "Silvercoat Lion"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 A: block "Silvercoat Lion" with "Oreskos Swiftclaw"
+  run_through turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Oreskos Swiftclaw"
+  assert battlefield B contains 1 "Oreskos Swiftclaw"
+  assert pt any B "Oreskos Swiftclaw" 5 3
+  assert graveyard B contains 1 "Silvercoat Lion"
+}
+
+scenario "ScytheOfTheWretchedTest.testEquipDiedInCombat" {
+  # from cards/abilities/equipped/ScytheOfTheWretchedTest.java
+  lenient combat
+  battlefield A: "Serra Angel"
+  battlefield B: 4 "Plains"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Scythe of the Wretched"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: activate "Scythe of the Wretched" targeting any "Silvercoat Lion"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 A: block "Silvercoat Lion" with "Serra Angel"
+  run_through turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert battlefield A lacks "Serra Angel"
+  assert battlefield B contains 1 "Serra Angel"
+  assert pt any B "Serra Angel" 6 6
+  assert graveyard B contains 1 "Silvercoat Lion"
+}

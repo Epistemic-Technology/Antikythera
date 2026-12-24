@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/khm/MoritteOfTheFrostTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MoritteOfTheFrostTest.test_MustBeAnyTypeInHand" {
+  # from cards/single/khm/MoritteOfTheFrostTest.java
+  battlefield A: "Myr Reservoir"
+  hand A: "Moritte of the Frost"
+  battlefield A: "Forest"
+  battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Myr Reservoir" targeting auto
+  turn 1 precombat_main A: check can_cast "Moritte of the Frost"
+  turn 1 precombat_main A: cast "Moritte of the Frost" any_cost targeting auto
+  answer A: no
+  run_through turn 1 end
+  assert graveyard A contains 1 "Moritte of the Frost"
+}

@@ -1,0 +1,60 @@
+# Converted from XMage's cards/rules/EnterWithCountersDoubleFacedCardTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "EnterWithCountersDoubleFacedCardTest.test_ReturnFromGraveyardWithCounter_GracefulRestoration" {
+  # from cards/rules/EnterWithCountersDoubleFacedCardTest.java
+  hand A: "Graceful Restoration"
+  battlefield A: 5 "Scrubland"
+  graveyard A: "Kytheon, Hero of Akros"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Graceful Restoration" any_cost targeting auto
+  answer A: "1"
+  target A: "Kytheon, Hero of Akros"
+  run_through turn 1 end
+  assert counters any "Kytheon, Hero of Akros" +1/+1 1
+}
+
+scenario "EnterWithCountersDoubleFacedCardTest.test_ExileThenReturnWithCounter_PlanarIncision" {
+  # from cards/rules/EnterWithCountersDoubleFacedCardTest.java
+  hand A: "Planar Incision"
+  battlefield A: 2 "Island"
+  battlefield A: "Kytheon, Hero of Akros"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Planar Incision" any_cost targeting any "Kytheon, Hero of Akros"
+  run_through turn 1 end
+  assert counters any "Kytheon, Hero of Akros" +1/+1 1
+}
+
+scenario "EnterWithCountersDoubleFacedCardTest.test_DiesAndReturnWithCounter_FeignDeath" {
+  # from cards/rules/EnterWithCountersDoubleFacedCardTest.java
+  hand A: "Feign Death"
+  battlefield A: "Swamp"
+  hand A: "Lightning Bolt"
+  battlefield A: "Mountain"
+  battlefield A: "Kytheon, Hero of Akros"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Feign Death" any_cost targeting any "Kytheon, Hero of Akros"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Kytheon, Hero of Akros"
+  run_through turn 1 end
+  assert counters any "Kytheon, Hero of Akros" +1/+1 1
+  assert tapped all "Kytheon, Hero of Akros"
+}
+
+scenario "EnterWithCountersDoubleFacedCardTest.test_CustomEffect_GhostVacuum" {
+  # from cards/rules/EnterWithCountersDoubleFacedCardTest.java
+  battlefield A: "Ghost Vacuum"
+  battlefield A: 6 "Wastes"
+  graveyard B: "Kytheon, Hero of Akros"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Ghost Vacuum" targeting any "Kytheon, Hero of Akros"
+  turn 3 precombat_main A: activate "Ghost Vacuum" ability 2 targeting auto
+  run_through turn 3 end
+  assert counters any "Kytheon, Hero of Akros" flying 1
+}

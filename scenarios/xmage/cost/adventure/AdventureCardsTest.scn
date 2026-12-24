@@ -147,6 +147,27 @@ scenario "AdventureCardsTest.testCastCuriousPairWithMysteriousPathlighter" {
   assert graveyard A count 0
 }
 
+scenario "AdventureCardsTest.testCastMemoryTheft" {
+  # from cards/cost/adventure/AdventureCardsTest.java
+  battlefield A: "Forest"
+  hand A: "Curious Pair"
+  hand A: "Opt"
+  battlefield B: "Swamp"
+  battlefield B: "Swamp"
+  battlefield B: "Swamp"
+  hand B: "Memory Theft"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Treats to Share" any_cost targeting auto
+  turn 2 precombat_main B: cast "Memory Theft" any_cost targeting player A
+  answer B: "Opt"
+  answer B: "Curious Pair"
+  run_through turn 2 begin_combat
+  assert hand A count 0
+  assert exile A lacks "Curious Pair"
+  assert graveyard A count 2
+}
+
 scenario "AdventureCardsTest.testCastTreatsToShareWithLuckyClover" {
   # from cards/cost/adventure/AdventureCardsTest.java
   battlefield A: "Forest"
@@ -239,6 +260,35 @@ scenario "AdventureCardsTest.testMultipleAdventures" {
   assert pt any A "Eager Cadet" 5 1
   assert exile A count 0
   assert graveyard A count 0
+}
+
+scenario "AdventureCardsTest.testCastTreatsToShareWithMelek" {
+  # from cards/cost/adventure/AdventureCardsTest.java
+  battlefield A: "Melek, Izzet Paragon"
+  battlefield A: "Forest"
+  library A: "Curious Pair"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Treats to Share" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert hand A count 0
+  assert battlefield A count 4
+  assert battlefield A contains 2 "Food"
+  assert battlefield A lacks "Curious Pair"
+  assert exile A contains 1 "Curious Pair"
+  assert graveyard A count 0
+}
+
+scenario "AdventureCardsTest.testCantCastCuriousPairWithMelek" {
+  # from cards/cost/adventure/AdventureCardsTest.java
+  battlefield A: "Melek, Izzet Paragon"
+  battlefield A: 2 "Forest"
+  library A: "Curious Pair"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Curious Pair"
+  turn 1 precombat_main A: check can_cast "Treats to Share"
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Curious Pair"
+  assert library A count 1
 }
 
 scenario "AdventureCardsTest.testCastCuriousPairWithGarruksHorde" {

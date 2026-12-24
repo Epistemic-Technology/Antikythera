@@ -1,0 +1,68 @@
+# Converted from XMage's cards/cost/splitcards/CastSplitCardsFromOtherZonesTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CastSplitCardsFromOtherZonesTest.testCastTearFromOpponentsHand" {
+  # from cards/cost/splitcards/CastSplitCardsFromOtherZonesTest.java
+  battlefield A: 5 "Mountain"
+  hand A: "Mindclaw Shaman"
+  battlefield B: "Sanguine Bond"
+  battlefield B: "Icy Manipulator"
+  hand B: "Wear // Tear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Mindclaw Shaman" any_cost targeting auto
+  target A: player B
+  answer A: yes
+  answer A: "Cast Tear"
+  target A: "Sanguine Bond"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Mindclaw Shaman"
+  assert graveyard B contains 1 "Wear // Tear"
+  assert graveyard B lacks "Icy Manipulator"
+  assert graveyard B contains 1 "Sanguine Bond"
+}
+
+scenario "CastSplitCardsFromOtherZonesTest.testCastWearFromOpponentsHand" {
+  # from cards/cost/splitcards/CastSplitCardsFromOtherZonesTest.java
+  battlefield A: 5 "Mountain"
+  hand A: "Mindclaw Shaman"
+  battlefield B: "Sanguine Bond"
+  battlefield B: "Icy Manipulator"
+  hand B: "Wear // Tear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Mindclaw Shaman" any_cost targeting auto
+  target A: player B
+  answer A: yes
+  answer A: "Cast Wear"
+  target A: "Icy Manipulator"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Mindclaw Shaman"
+  assert graveyard B contains 1 "Wear // Tear"
+  assert graveyard B contains 1 "Icy Manipulator"
+  assert graveyard B lacks "Sanguine Bond"
+}
+
+scenario "CastSplitCardsFromOtherZonesTest.testCastFusedFromOpponentsHand" {
+  skip "unadjudicated: copies of 'Sanguine Bond' in B's Graveyard is 0, expected 1"
+  # from cards/cost/splitcards/CastSplitCardsFromOtherZonesTest.java
+  battlefield A: 5 "Mountain"
+  hand A: "Mindclaw Shaman"
+  battlefield B: "Sanguine Bond"
+  battlefield B: "Icy Manipulator"
+  hand B: "Wear // Tear"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Mindclaw Shaman" any_cost targeting auto
+  target A: player B
+  answer A: yes
+  answer A: "Cast fused Wear // Tear"
+  target A: "Icy Manipulator"
+  target A: "Sanguine Bond"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Mindclaw Shaman"
+  assert graveyard B contains 1 "Wear // Tear"
+  assert graveyard B contains 1 "Icy Manipulator"
+  assert graveyard B contains 1 "Sanguine Bond"
+}

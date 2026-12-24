@@ -27,6 +27,21 @@ scenario "CastFromGraveyardOnceTest.testDanithaAllowsOneCast" {
   assert battlefield A contains 1 "Bonesplitter"
 }
 
+scenario "CastFromGraveyardOnceTest.testDanithaMDFC" {
+  skip "unadjudicated: cast 'Sword of the Realms' is not legal for A; legal options: [pass]"
+  # from cards/abilities/other/CastFromGraveyardOnceTest.java
+  battlefield A: "Danitha, New Benalia's Light"
+  graveyard A: "Halvar, God of Battle"
+  battlefield A: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check cannot_cast "Halvar, God of Battle"
+  turn 1 precombat_main A: check can_cast "Sword of the Realms"
+  turn 1 precombat_main A: cast "Sword of the Realms" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Sword of the Realms"
+}
+
 scenario "CastFromGraveyardOnceTest.testKaradorCastAdventure" {
   # from cards/abilities/other/CastFromGraveyardOnceTest.java
   battlefield A: "Karador, Ghost Chieftain"

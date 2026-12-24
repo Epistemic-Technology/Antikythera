@@ -158,3 +158,69 @@ scenario "ExertTest.stolenExertCreatureShouldUntapDuringOwnersUntapStep" {
   assert life B 24
   assert untapped all "Glory-Bound Initiate"
 }
+
+scenario "ExertTest.combatCelebrantExertedCannotExertAgainDuringNextCombatPhase" {
+  skip "unadjudicated: A controls no (further) 'Memnite' (battlefield: 'Combat Celebrant', 'Memnite')"
+  # from cards/abilities/keywords/ExertTest.java
+  lenient combat
+  battlefield A: "Combat Celebrant"
+  battlefield A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Combat Celebrant"
+  turn 1 A: attack "Memnite"
+  answer A: yes
+  turn 1 A: attack "Memnite"
+  run_through turn 1 combat_damage
+  assert life B 15
+  assert tapped all "Combat Celebrant"
+  assert untapped all "Memnite"
+  run_through turn 1 postcombat_main
+  assert life B 14
+  assert tapped all "Combat Celebrant"
+  assert tapped all "Memnite"
+}
+
+scenario "ExertTest.combatCelebrantExertedCannotExertDuringNextCombatPhase_InteractionWithAlwaysWatching" {
+  skip "unadjudicated: A controls no (further) 'Combat Celebrant' (battlefield: 'Always Watching', 'Combat Celebrant', 'Memnite')"
+  # from cards/abilities/keywords/ExertTest.java
+  lenient combat
+  battlefield A: "Always Watching"
+  battlefield A: "Combat Celebrant"
+  battlefield A: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Combat Celebrant"
+  turn 1 A: attack "Memnite"
+  answer A: yes
+  turn 1 A: attack "Combat Celebrant"
+  turn 1 A: attack "Memnite"
+  run_through turn 1 combat_damage
+  assert life B 13
+  assert untapped all "Combat Celebrant"
+  assert untapped all "Memnite"
+  run_through turn 1 postcombat_main
+  assert untapped all "Combat Celebrant"
+  assert untapped all "Memnite"
+  assert life B 6
+}
+
+scenario "ExertTest.combatCelebrantExertedCannotExertAgainDuringNextCombatPhase_InteractionWithArlinnKord" {
+  skip "unadjudicated: A controls no (further) 'Combat Celebrant' (battlefield: 'Arlinn Kord', 'Combat Celebrant')"
+  # from cards/abilities/keywords/ExertTest.java
+  lenient combat
+  battlefield A: "Arlinn Kord"
+  battlefield A: "Combat Celebrant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Arlinn Kord" targeting auto
+  target A: "Combat Celebrant"
+  turn 1 A: attack "Combat Celebrant"
+  answer A: yes
+  turn 1 A: attack "Combat Celebrant"
+  run_through turn 1 postcombat_main
+  assert untapped all "Combat Celebrant"
+  assert counters any "Arlinn Kord" loyalty 4
+  assert life B 8
+  assert pt any A "Combat Celebrant" 6 3
+}

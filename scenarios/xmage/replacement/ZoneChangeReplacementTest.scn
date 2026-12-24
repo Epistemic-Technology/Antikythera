@@ -141,3 +141,21 @@ scenario "ZoneChangeReplacementTest.testWhipOfErebos" {
   assert graveyard A contains 1 "Terror"
   assert exile B contains 1 "Silvercoat Lion"
 }
+
+scenario "ZoneChangeReplacementTest.testAnafenzaExileInCombat" {
+  skip "unadjudicated: copies of 'Skyraker Giant' in B's Exile is 0, expected 1"
+  # from cards/replacement/ZoneChangeReplacementTest.java
+  lenient combat
+  battlefield A: "Anafenza, the Foremost"
+  battlefield B: "Skyraker Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Skyraker Giant"
+  turn 2 A: block "Skyraker Giant" with "Anafenza, the Foremost"
+  run_through turn 2 postcombat_main
+  assert life A 20
+  assert life B 20
+  assert exile B contains 1 "Skyraker Giant"
+  assert battlefield A lacks "Anafenza, the Foremost"
+  assert graveyard A contains 1 "Anafenza, the Foremost"
+}

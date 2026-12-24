@@ -1,0 +1,23 @@
+# Converted from XMage's cards/single/snc/UnleashTheInfernoTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UnleashTheInfernoTest.testExcessDamage" {
+  # from cards/single/snc/UnleashTheInfernoTest.java
+  battlefield B: "Stone Golem"
+  battlefield B: "Crucible of Worlds"
+  battlefield B: "Vedalken Orrery"
+  hand A: "Unleash the Inferno"
+  battlefield A: "Island"
+  battlefield A: "Swamp"
+  battlefield A: "Mountain"
+  battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Unleash the Inferno" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Unleash the Inferno"
+  assert graveyard B contains 1 "Stone Golem"
+  assert graveyard B contains 1 "Crucible of Worlds"
+  assert battlefield B contains 1 "Vedalken Orrery"
+}

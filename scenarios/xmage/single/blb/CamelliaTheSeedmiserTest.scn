@@ -20,3 +20,18 @@ scenario "CamelliaTheSeedmiserTest.TestTokensAreCreated" {
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Squirrel"
 }
+
+scenario "CamelliaTheSeedmiserTest.TestOneTokenForSimultaneousFoodSacrifice" {
+  # from cards/single/blb/CamelliaTheSeedmiserTest.java
+  battlefield A: "Camellia, the Seedmiser"
+  battlefield A: "Sorin, Ravenous Neonate"
+  battlefield A: "Sai, Master Thopterist"
+  battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Sorin, Ravenous Neonate" targeting auto
+  turn 3 precombat_main A: activate "Sorin, Ravenous Neonate" targeting auto
+  turn 5 upkeep A: activate "Sai, Master Thopterist" targeting auto
+  run_through turn 5 begin_combat
+  assert battlefield A contains 1 "Squirrel"
+}

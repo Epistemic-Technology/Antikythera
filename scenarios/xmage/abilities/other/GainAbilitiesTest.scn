@@ -1,0 +1,36 @@
+# Converted from XMage's cards/abilities/other/GainAbilitiesTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GainAbilitiesTest.testGainAbilityControlledSpells" {
+  skip "unadjudicated: cast 'Shock' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  # from cards/abilities/other/GainAbilitiesTest.java
+  graveyard A: "Hoarding Broodlord"
+  hand A: "Reanimate"
+  battlefield A: "Swamp"
+  battlefield A: "Firesong and Sunspeaker"
+  hand A: "Covetous Urge"
+  battlefield A: 4 "Island"
+  hand B: "Pestilent Spirit"
+  battlefield A: "Sol Ring"
+  library A: "Shock"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "Hoarding Broodlord"
+  target A: "Shock"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Covetous Urge" any_cost targeting player B
+  answer A: "Pestilent Spirit"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Pestilent Spirit" any_cost targeting auto
+  target A: "Hoarding Broodlord"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Shock" any_cost targeting any "Firesong and Sunspeaker"
+  target A: "Firesong and Sunspeaker"
+  run_through turn 1 begin_combat
+  assert life A 14
+  assert graveyard A contains 1 "Firesong and Sunspeaker"
+  assert tapped all "Hoarding Broodlord"
+}

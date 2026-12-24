@@ -1,0 +1,36 @@
+# Converted from XMage's cards/single/dka/AlphaBrawlTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AlphaBrawlTest.testCard" {
+  # from cards/single/dka/AlphaBrawlTest.java
+  battlefield A: 8 "Mountain"
+  hand A: "Alpha Brawl"
+  battlefield B: "Air Elemental"
+  battlefield B: 4 "Horned Turtle"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Alpha Brawl" any_cost targeting any "Air Elemental"
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield B lacks "Air Elemental"
+  assert battlefield B lacks "Horned Turtle"
+}
+
+scenario "AlphaBrawlTest.testCardWithInfect" {
+  # from cards/single/dka/AlphaBrawlTest.java
+  battlefield A: 8 "Mountain"
+  hand A: "Alpha Brawl"
+  battlefield B: "Blackcleave Goblin"
+  battlefield B: 2 "Air Elemental"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Alpha Brawl" any_cost targeting any "Blackcleave Goblin"
+  run_through turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield B lacks "Blackcleave Goblin"
+  assert battlefield B contains 2 "Air Elemental"
+  assert pt all B "Air Elemental" 2 2
+}

@@ -2,6 +2,21 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "ProliferateTest.testCastFromHandMovedToExile" {
+  # from cards/abilities/keywords/ProliferateTest.java
+  battlefield A: 3 "Mountain"
+  battlefield A: "Chandra, Pyromaster"
+  hand A: "Volt Charge"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Volt Charge" any_cost targeting player B
+  answer A: "Chandra, Pyromaster"
+  run_through turn 1 begin_combat
+  assert life B 17
+  assert graveyard A contains 1 "Volt Charge"
+  assert counters any "Chandra, Pyromaster" loyalty 5
+}
+
 scenario "ProliferateTest.testValidTargets" {
   skip "unadjudicated: +1/+1 counters on 'Sporeback Troll' is 0, expected 3"
   # from cards/abilities/keywords/ProliferateTest.java

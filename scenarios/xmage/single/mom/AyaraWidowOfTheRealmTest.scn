@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/mom/AyaraWidowOfTheRealmTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AyaraWidowOfTheRealmTest.testBackside" {
+  # from cards/single/mom/AyaraWidowOfTheRealmTest.java
+  lenient combat
+  battlefield A: "Ayara, Widow of the Realm"
+  graveyard A: "Noxious Gearhulk"
+  battlefield B: "Balduvian Bears"
+  battlefield A: 6 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Ayara, Widow of the Realm" ability 2 targeting auto
+  answer A: no
+  target A: "Noxious Gearhulk"
+  answer A: yes
+  target A: "Balduvian Bears"
+  turn 1 A: attack "Noxious Gearhulk" at player B
+  run_through turn 2 precombat_main
+  assert battlefield A contains 1 "Ayara, Furnace Queen"
+  assert exile A contains 1 "Noxious Gearhulk"
+  assert graveyard B contains 1 "Balduvian Bears"
+  assert life A 22
+  assert life B 15
+}

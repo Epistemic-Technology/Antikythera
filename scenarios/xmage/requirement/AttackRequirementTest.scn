@@ -53,3 +53,31 @@ scenario "AttackRequirementTest.testSimpleAttackRequirementBerserkersofBloodRidg
   assert life B 16
   assert tapped all "Berserkers of Blood Ridge"
 }
+
+scenario "AttackRequirementTest.test_SpecificDefender" {
+  # from cards/requirement/AttackRequirementTest.java
+  battlefield A: "Alluring Siren"
+  battlefield A: "Ajani Goldmane"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 upkeep A: activate "Alluring Siren" targeting any "Grizzly Bears"
+  run_through turn 2 postcombat_main
+  assert life A 18
+  assert counters any "Ajani Goldmane" loyalty 4
+}
+
+scenario "AttackRequirementTest.test_SpecificDefender_AttackCost_NotForced" {
+  # from cards/requirement/AttackRequirementTest.java
+  battlefield A: "Alluring Siren"
+  battlefield A: "Propaganda"
+  battlefield A: "Ajani Goldmane"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 upkeep A: activate "Alluring Siren" targeting any "Grizzly Bears"
+  run_through turn 2 postcombat_main
+  assert life A 20
+  assert counters any "Ajani Goldmane" loyalty 4
+  assert untapped all "Grizzly Bears"
+}

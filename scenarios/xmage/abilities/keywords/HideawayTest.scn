@@ -75,7 +75,7 @@ scenario "HideawayTest.testShelldockIsleHideawayConditionOpponentsLibrary" {
 }
 
 scenario "HideawayTest.testMultipleHideawayTriggers" {
-  skip "unadjudicated: queued answer Text('Whenever') was never used; decisions it could not answer: CastFromExile { card: ObjId(38v3) } [[accept; decline]] | CastFromExile { card: ObjId(34v3) } [[accept; decline]] | YouMay { def: CardRef(1983) } [[accept; decline]] | YouMay { def: CardRef(1983) } [[accept; decline]]"
+  skip "unadjudicated: queued answer Text('Whenever') was never used; decisions it could not answer: CastFromExile { card: ObjId(38v3) } [[accept; decline]] | CastFromExile { card: ObjId(34v3) } [[accept; decline]] | YouMay { def: CardRef(2053) } [[accept; decline]] | YouMay { def: CardRef(2053) } [[accept; decline]]"
   # from cards/abilities/keywords/HideawayTest.java
   lenient combat
   hand A: "Windbrisk Heights"

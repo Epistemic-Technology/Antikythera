@@ -36,6 +36,40 @@ scenario "SpellCastTriggerTest.testMonasteryMentor" {
   assert pt any A "Monastery Mentor" 4 4
 }
 
+scenario "SpellCastTriggerTest.testHarnessTheStormFirstTurn" {
+  # from cards/triggers/SpellCastTriggerTest.java
+  battlefield A: "Harness the Storm"
+  hand A: "Dance with Devils"
+  graveyard A: "Dance with Devils"
+  battlefield A: 8 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dance with Devils" any_cost targeting auto
+  answer A: yes
+  run_through turn 1 end
+  assert graveyard A contains 2 "Dance with Devils"
+  assert battlefield A contains 4 "Devil"
+}
+
+scenario "SpellCastTriggerTest.testHarnessTheStormThirdTurn" {
+  # from cards/triggers/SpellCastTriggerTest.java
+  battlefield A: "Harness the Storm"
+  hand A: "Dance with Devils"
+  hand A: "Read the Bones"
+  graveyard A: "Read the Bones"
+  battlefield A: 4 "Mountain"
+  battlefield A: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dance with Devils" any_cost targeting auto
+  turn 3 precombat_main A: cast "Read the Bones" any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert graveyard A contains 1 "Dance with Devils"
+  assert battlefield A contains 2 "Devil"
+  assert graveyard A contains 2 "Read the Bones"
+  assert hand A count 5
+}
+
 scenario "SpellCastTriggerTest.testDiamondKnightTrigger" {
   # from cards/triggers/SpellCastTriggerTest.java
   battlefield A: 6 "Volcanic Island"

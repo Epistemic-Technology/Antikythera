@@ -1,0 +1,44 @@
+# Converted from XMage's cards/single/mrd/MirrorGolemTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MirrorGolemTest.test_ProtectionSorcery" {
+  # from cards/single/mrd/MirrorGolemTest.java
+  hand A: "Mirror Golem"
+  hand A: "Pyroclasm"
+  graveyard A: "Divination"
+  battlefield A: 8 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Mirror Golem" any_cost targeting auto
+  target A: "Divination"
+  answer A: yes
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Pyroclasm" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert exile A contains 1 "Divination"
+  assert graveyard A contains 1 "Pyroclasm"
+  assert damage any A "Mirror Golem" 0
+}
+
+scenario "MirrorGolemTest.test_TokenCopy" {
+  # from cards/single/mrd/MirrorGolemTest.java
+  battlefield A: "Mirror Golem"
+  hand A: "Relm's Sketching"
+  hand A: "Storm's Wrath"
+  graveyard A: "Divination"
+  battlefield A: 8 "Volcanic Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Relm's Sketching" any_cost targeting any "Mirror Golem"
+  target A: "Divination"
+  answer A: yes
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Storm's Wrath" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert exile A contains 1 "Divination"
+  assert graveyard A contains 1 "Storm's Wrath"
+  assert battlefield A contains 1 "Mirror Golem"
+  assert graveyard A contains 1 "Mirror Golem"
+  assert damage any A "Mirror Golem" 0
+}

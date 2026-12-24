@@ -1,0 +1,75 @@
+# Converted from XMage's cards/single/rtr/JaceArchitectOfThoughtTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "JaceArchitectOfThoughtTest.testAbility1normal" {
+  # from cards/single/rtr/JaceArchitectOfThoughtTest.java
+  lenient combat
+  battlefield A: "Jace, Architect of Thought"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Jace, Architect of Thought" targeting auto
+  turn 2 B: attack "Silvercoat Lion"
+  run_through turn 2 end_combat
+  assert counters any "Jace, Architect of Thought" loyalty 5
+  assert pt any B "Silvercoat Lion" 1 2
+  assert life A 19
+  assert life B 20
+}
+
+scenario "JaceArchitectOfThoughtTest.test_DelayedTrigger_TriggerTwice" {
+  # from cards/single/rtr/JaceArchitectOfThoughtTest.java
+  lenient combat
+  battlefield A: "Jace, Architect of Thought"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Jace, Architect of Thought" targeting auto
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 B: attack "Grizzly Bears"
+  answer A: "Until"
+  run_through turn 2 end_combat
+  assert counters any "Jace, Architect of Thought" loyalty 5
+  assert pt any B "Silvercoat Lion" 1 2
+  assert life A 18
+  assert life B 20
+}
+
+scenario "JaceArchitectOfThoughtTest.testAbilit1lastOnlyUntilNextTurn" {
+  # from cards/single/rtr/JaceArchitectOfThoughtTest.java
+  lenient combat
+  battlefield A: "Jace, Architect of Thought"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Jace, Architect of Thought" targeting auto
+  turn 2 B: attack "Silvercoat Lion"
+  turn 4 B: attack "Silvercoat Lion"
+  run_through turn 4 end_combat
+  assert counters any "Jace, Architect of Thought" loyalty 5
+  assert pt any B "Silvercoat Lion" 2 2
+  assert life A 17
+  assert life B 20
+}
+
+scenario "JaceArchitectOfThoughtTest.testAbility1AfterJacesWasExiled" {
+  # from cards/single/rtr/JaceArchitectOfThoughtTest.java
+  lenient combat
+  battlefield A: "Jace, Architect of Thought"
+  hand B: "Dreadbore"
+  battlefield B: "Mountain"
+  battlefield B: "Swamp"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Jace, Architect of Thought" targeting auto
+  turn 2 precombat_main B: cast "Dreadbore" any_cost targeting any "Jace, Architect of Thought"
+  turn 2 B: attack "Silvercoat Lion"
+  run_through turn 2 end_combat
+  assert life A 19
+  assert life B 20
+  assert battlefield A lacks "Jace, Architect of Thought"
+  assert pt any B "Silvercoat Lion" 1 2
+}

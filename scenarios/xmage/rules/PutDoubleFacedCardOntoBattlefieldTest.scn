@@ -1,0 +1,83 @@
+# Converted from XMage's cards/rules/PutDoubleFacedCardOntoBattlefieldTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PutDoubleFacedCardOntoBattlefieldTest.test_Aetherplasm" {
+  # from cards/rules/PutDoubleFacedCardOntoBattlefieldTest.java
+  lenient combat
+  battlefield A: "Aetherplasm"
+  hand A: "Kytheon, Hero of Akros"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Grizzly Bears" at player A
+  turn 2 A: block "Grizzly Bears" with "Aetherplasm"
+  answer A: yes
+  answer A: yes
+  answer A: "Kytheon, Hero of Akros"
+  run_through turn 2 end
+  assert graveyard B contains 1 "Grizzly Bears"
+}
+
+scenario "PutDoubleFacedCardOntoBattlefieldTest.test_CallOfTheDeathDweller" {
+  # from cards/rules/PutDoubleFacedCardOntoBattlefieldTest.java
+  hand A: "Call of the Death-Dweller"
+  battlefield A: 3 "Swamp"
+  graveyard A: "Kytheon, Hero of Akros"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Call of the Death-Dweller" any_cost targeting any "Kytheon, Hero of Akros"
+  run_through turn 1 end
+  assert counters any "Kytheon, Hero of Akros" deathtouch 1
+  assert counters any "Kytheon, Hero of Akros" menace 1
+}
+
+scenario "PutDoubleFacedCardOntoBattlefieldTest.test_GhostVacuum" {
+  # from cards/rules/PutDoubleFacedCardOntoBattlefieldTest.java
+  battlefield A: "Ghost Vacuum"
+  battlefield A: 6 "Wastes"
+  graveyard B: "Kytheon, Hero of Akros"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Ghost Vacuum" targeting any "Kytheon, Hero of Akros"
+  turn 3 precombat_main A: activate "Ghost Vacuum" ability 2 targeting auto
+  run_through turn 3 end
+  assert pt any A "Kytheon, Hero of Akros" 1 1
+  assert is any "Kytheon, Hero of Akros" spirit
+}
+
+scenario "PutDoubleFacedCardOntoBattlefieldTest.test_LegionsInitiative" {
+  # from cards/rules/PutDoubleFacedCardOntoBattlefieldTest.java
+  battlefield A: "Legion's Initiative"
+  battlefield A: 2 "Plateau"
+  battlefield A: "Kytheon, Hero of Akros"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Legion's Initiative" targeting auto
+  turn 1 declare_attackers A: check has A "Kytheon, Hero of Akros" haste
+  run_through turn 1 end
+}
+
+scenario "PutDoubleFacedCardOntoBattlefieldTest.test_Pull" {
+  # from cards/rules/PutDoubleFacedCardOntoBattlefieldTest.java
+  hand A: "Push // Pull"
+  battlefield A: 6 "Swamp"
+  graveyard B: "Kytheon, Hero of Akros"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Pull" any_cost targeting any "Kytheon, Hero of Akros"
+  turn 1 begin_combat A: check has A "Kytheon, Hero of Akros" haste
+  run_through turn 2 upkeep
+  assert graveyard B contains 1 "Kytheon, Hero of Akros"
+}
+
+scenario "PutDoubleFacedCardOntoBattlefieldTest.test_SmileAtDeath" {
+  # from cards/rules/PutDoubleFacedCardOntoBattlefieldTest.java
+  battlefield A: "Smile at Death"
+  graveyard A: "Kytheon, Hero of Akros"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  target A: "Kytheon, Hero of Akros"
+  run_through turn 1 precombat_main
+  assert counters any "Kytheon, Hero of Akros" +1/+1 1
+}

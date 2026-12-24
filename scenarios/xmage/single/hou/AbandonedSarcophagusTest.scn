@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/hou/AbandonedSarcophagusTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AbandonedSarcophagusTest.cycledCardGoesToGraveyard" {
+  # from cards/single/hou/AbandonedSarcophagusTest.java
+  battlefield A: "Abandoned Sarcophagus"
+  battlefield A: 4 "Plains"
+  hand A: "Astral Drift"
+  hand A: "Ash Barrens"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Ash Barrens" targeting auto
+  target A: "Forest"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Astral Drift" targeting auto
+  run_through turn 1 end
+  assert hand A count 2
+  assert graveyard A count 2
+}

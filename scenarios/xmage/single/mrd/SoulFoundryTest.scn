@@ -1,0 +1,19 @@
+# Converted from XMage's cards/single/mrd/SoulFoundryTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SoulFoundryTest.testBloodlineKeeper" {
+  # from cards/single/mrd/SoulFoundryTest.java
+  battlefield A: 8 "Island"
+  hand A: "Soul Foundry"
+  hand A: "Bloodline Keeper"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Soul Foundry" any_cost targeting auto
+  answer A: yes
+  turn 1 postcombat_main A: activate "Soul Foundry" targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Soul Foundry"
+  assert exile A contains 1 "Bloodline Keeper"
+  assert battlefield A contains 1 "Bloodline Keeper"
+}

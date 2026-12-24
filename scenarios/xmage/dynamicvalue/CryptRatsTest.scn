@@ -1,0 +1,22 @@
+# Converted from XMage's cards/dynamicvalue/CryptRatsTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CryptRatsTest.damageOnlyCreatureAndPlayers" {
+  # from cards/dynamicvalue/CryptRatsTest.java
+  battlefield A: 10 "Swamp"
+  battlefield A: "Crypt Rats"
+  battlefield B: "Shivan Dragon"
+  battlefield A: "Gideon, Battle-Forged"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Crypt Rats" targeting auto
+  answer A: x 4
+  run_through turn 1 postcombat_main
+  assert life A 16
+  assert life B 16
+  assert graveyard A contains 1 "Crypt Rats"
+  assert damage any A "Swamp" 0
+  assert damage any B "Shivan Dragon" 4
+  assert damage any A "Gideon, Battle-Forged" 0
+}

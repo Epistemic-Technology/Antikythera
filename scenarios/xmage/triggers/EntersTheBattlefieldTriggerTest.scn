@@ -164,7 +164,7 @@ scenario "EntersTheBattlefieldTriggerTest.testReanimateHarmonicSliverOther" {
 }
 
 scenario "EntersTheBattlefieldTriggerTest.test_MultiTriggersAndSpellLKI" {
-  skip "unadjudicated: queued answer Text('Balduvian Bears') was never used; decisions it could not answer: YouMay { def: CardRef(25421) } [[accept; decline]] | PutFromHand [[discard Mountain; done]]"
+  skip "unadjudicated: queued answer Text('Balduvian Bears') was never used; decisions it could not answer: YouMay { def: CardRef(26051) } [[accept; decline]] | PutFromHand [[discard Mountain; done]]"
   # from cards/triggers/EntersTheBattlefieldTriggerTest.java
   graveyard A: "Uro, Titan of Nature's Wrath"
   battlefield A: 2 "Forest"

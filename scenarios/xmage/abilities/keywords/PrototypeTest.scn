@@ -1,0 +1,19 @@
+# Converted from XMage's cards/abilities/keywords/PrototypeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PrototypeTest.testMetamorphCopyB" {
+  # from cards/abilities/keywords/PrototypeTest.java
+  battlefield A: 11 "Volcanic Island"
+  hand A: "Blitz Automaton"
+  hand A: "Hulking Metamorph"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Blitz Automaton" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Hulking Metamorph" prototyped targeting auto
+  answer A: yes
+  answer A: "Blitz Automaton"
+  run_through turn 1 end
+  assert pt any A "Blitz Automaton" 6 4
+  assert pt any A "Blitz Automaton" 3 3
+}

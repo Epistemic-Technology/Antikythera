@@ -2,6 +2,44 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "KardurDoomscourgeAndKithkinMourncallerTest.testKDRemovedFromCombatViaRegenerateAbility" {
+  # from cards/triggers/KardurDoomscourgeAndKithkinMourncallerTest.java
+  lenient combat
+  battlefield A: "Kardur, Doomscourge"
+  battlefield A: "Elvish Archers"
+  battlefield B: "Serra Angel"
+  hand A: "Regenerate"
+  hand A: "Terror"
+  battlefield A: 4 "Forest"
+  battlefield A: 4 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Regenerate" any_cost targeting any "Elvish Archers"
+  turn 1 A: attack "Elvish Archers"
+  turn 1 B: block "Elvish Archers" with "Serra Angel"
+  turn 1 end_combat A: cast "Terror" any_cost targeting any "Elvish Archers"
+  run_through turn 1 postcombat_main
+  assert graveyard A contains 1 "Elvish Archers"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "KardurDoomscourgeAndKithkinMourncallerTest.testSuccessfulKDTrigger" {
+  # from cards/triggers/KardurDoomscourgeAndKithkinMourncallerTest.java
+  lenient combat
+  battlefield A: "Kardur, Doomscourge"
+  battlefield A: "Elvish Archers"
+  battlefield B: "Serra Angel"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Elvish Archers"
+  turn 1 B: block "Elvish Archers" with "Serra Angel"
+  run_through turn 1 postcombat_main
+  assert graveyard A contains 1 "Elvish Archers"
+  assert life A 21
+  assert life B 19
+}
+
 scenario "KardurDoomscourgeAndKithkinMourncallerTest.testKMTrigger" {
   # from cards/triggers/KardurDoomscourgeAndKithkinMourncallerTest.java
   lenient combat

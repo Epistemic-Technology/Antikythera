@@ -1,0 +1,120 @@
+# Converted from XMage's cards/replacement/SanctifierEnVecTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SanctifierEnVecTest.testEntersBattlefieldAbility" {
+  # from cards/replacement/SanctifierEnVecTest.java
+  graveyard A: "Divination"
+  graveyard A: "Lightning Bolt"
+  graveyard B: "Fatal Push"
+  battlefield A: 2 "Plains"
+  hand A: "Sanctifier en-Vec"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sanctifier en-Vec" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Sanctifier en-Vec"
+  assert graveyard A contains 1 "Divination"
+  assert exile A contains 1 "Lightning Bolt"
+  assert exile B contains 1 "Fatal Push"
+}
+
+scenario "SanctifierEnVecTest.testReplacementEffect" {
+  # from cards/replacement/SanctifierEnVecTest.java
+  hand A: 2 "Lightning Bolt"
+  hand A: "Divination"
+  hand B: "Jace, the Mind Sculptor"
+  hand B: "Fatal Push"
+  hand B: "One with Nothing"
+  battlefield A: "Sanctifier en-Vec"
+  battlefield B: "Midnight Reaper"
+  battlefield B: "Grizzly Bears"
+  battlefield A: 2 "Mountain"
+  battlefield A: 3 "Island"
+  battlefield B: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Midnight Reaper"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: cast "Divination" any_cost targeting auto
+  turn 2 precombat_main B: cast "One with Nothing" any_cost targeting auto
+  run_through turn 2 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Sanctifier en-Vec"
+  assert graveyard A contains 1 "Divination"
+  assert graveyard B contains 1 "Grizzly Bears"
+  assert exile A contains 2 "Lightning Bolt"
+  assert exile B contains 1 "Midnight Reaper"
+  assert exile B contains 1 "One with Nothing"
+  assert graveyard B contains 1 "Jace, the Mind Sculptor"
+  assert exile B contains 1 "Fatal Push"
+}
+
+scenario "SanctifierEnVecTest.testEtbWithPaintersServant" {
+  # from cards/replacement/SanctifierEnVecTest.java
+  graveyard A: "Divination"
+  graveyard A: "Lightning Bolt"
+  graveyard B: "Fatal Push"
+  battlefield A: 4 "Plains"
+  hand A: "Sanctifier en-Vec"
+  hand A: "Painter's Servant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Painter's Servant" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Black"
+  turn 1 precombat_main A: cast "Sanctifier en-Vec" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Painter's Servant"
+  assert battlefield A contains 1 "Sanctifier en-Vec"
+  assert exile A contains 1 "Divination"
+  assert exile A contains 1 "Lightning Bolt"
+  assert exile B contains 1 "Fatal Push"
+}
+
+scenario "SanctifierEnVecTest.testReplacementWithPaintersServant" {
+  skip "unadjudicated: cast 'Lightning Bolt' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  # from cards/replacement/SanctifierEnVecTest.java
+  hand A: 2 "Lightning Bolt"
+  hand A: "Divination"
+  hand A: "Painter's Servant"
+  hand B: "Jace, the Mind Sculptor"
+  hand B: "Fatal Push"
+  hand B: "One with Nothing"
+  battlefield A: "Sanctifier en-Vec"
+  battlefield B: "Midnight Reaper"
+  battlefield B: "Grizzly Bears"
+  battlefield A: 2 "Mountain"
+  battlefield A: 3 "Island"
+  battlefield A: 2 "Wastes"
+  battlefield B: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Painter's Servant" any_cost targeting auto
+  answer A: "Red"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Midnight Reaper"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: cast "Divination" any_cost targeting auto
+  turn 2 precombat_main B: cast "One with Nothing" any_cost targeting auto
+  run_through turn 2 end
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Painter's Servant"
+  assert battlefield A contains 1 "Sanctifier en-Vec"
+  assert exile B contains 1 "Jace, the Mind Sculptor"
+  assert exile A contains 1 "Divination"
+  assert exile B contains 1 "Grizzly Bears"
+  assert exile A contains 2 "Lightning Bolt"
+  assert exile B contains 1 "Midnight Reaper"
+  assert exile B contains 1 "One with Nothing"
+  assert exile B contains 1 "Jace, the Mind Sculptor"
+  assert exile B contains 1 "Fatal Push"
+}
