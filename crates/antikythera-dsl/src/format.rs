@@ -219,7 +219,12 @@ fn format_inner(card: &Card) -> String {
     }
     if let Some(c) = &card.cast_only {
         let early = matches!(c, StaticCond::Not(a) if **a == StaticCond::EarlyTurn);
-        let c = static_cond(c);
+        // "Cast this spell only during your turn." (Seedtime).
+        let c = if *c == StaticCond::DuringYourTurn {
+            "during your turn".to_string()
+        } else {
+            static_cond(c)
+        };
         let pre = card
             .cast_only_label
             .as_ref()
@@ -679,6 +684,10 @@ impl Fmt {
                 }
             }),
             Recipient::SourceCard => "this card".to_string(),
+            // "return that spell to its owner's hand" (Krark, the Thumbless).
+            Recipient::TriggeringObject if SPELL_TRIGGER.with(std::cell::Cell::get) => {
+                "that spell".to_string()
+            }
             Recipient::TriggeringObject | Recipient::SameThat => "that creature".to_string(),
             Recipient::TheTriggeringObject => "the creature".to_string(),
             Recipient::TriggeringOneOfThem => "one of them".to_string(),
@@ -14207,7 +14216,12 @@ fn static_cond(c: &StaticCond) -> String {
                 (OppDid::HadEnter, Some(f)) => {
                     format!("opponent had {num}{} enter this turn", filter(f))
                 }
-                (OppDid::Cast, Some(f)) => format!("opponent cast {} spell this turn", filter(f)),
+                (OppDid::Cast, Some(f)) => {
+                    // `blue spell`: a colour alone, not "blue permanent".
+                    let text = filter(f);
+                    let noun = text.strip_suffix(" permanent").unwrap_or(&text);
+                    format!("opponent cast {noun} spell this turn")
+                }
                 (OppDid::HasCast, Some(f)) => {
                     format!("opponent has cast {} spell this turn", filter(f))
                 }
@@ -15009,6 +15023,15 @@ fn restriction_base_text(r: &crate::ast::ManaRestriction) -> String {
 
 #[allow(clippy::too_many_lines)] // one arm per statement kind
 fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter]) {
+    // Only the trigger being formatted says whether "that spell" is its
+    // object; an ability inside or after it starts without one.
+    let outer = SPELL_TRIGGER.with(|c| c.replace(false));
+    ability_line(out, ability, indent, groups);
+    SPELL_TRIGGER.with(|c| c.set(outer));
+}
+
+#[allow(clippy::too_many_lines)]
+fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter]) {
     match ability {
         Ability::Keyword(k) => {
             let _ = writeln!(out, "{indent}keyword {}", keyword_name(*k));
@@ -16114,13 +16137,8 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                         " that target this".to_string()
                     } else {
                         format!(
-                            " that target {}{}{}",
+                            " that target {}{}",
                             if t.you { "you or " } else { "" },
-                            if t.filter.as_ref().is_some_and(|f| f.plural) {
-                                "plural "
-                            } else {
-                                ""
-                            },
                             t.filter.as_ref().map_or_else(String::new, filter)
                         )
                     },
