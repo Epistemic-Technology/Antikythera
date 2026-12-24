@@ -4104,10 +4104,12 @@ impl GameState {
         if Keyword::helps_pay(keywords) || bend > 0 {
             sources.extend(self.helper_sources(o.controller, keywords, bend));
         }
-        let mut req = self.spell_requirements(spell, 0);
-        if let Some(c) = def.optional_cost.as_deref() {
-            req.add(&c.mana.requirements(0));
-        }
+        // CR 601.2f: the total cost has the additional cost in it before
+        // any reduction applies (Arcane Melee takes {2} off the waterbend
+        // cost's mana where the spell's own has less generic mana).
+        let mut basis = self.spell_basis(spell, 0, o.cast.other_cost(), o.cast.mode());
+        basis.cast = cast;
+        let req = self.cost_of(&basis, &self.cost_changers());
         self.payable_tapping(o.controller, &sources, &req, None, &[])
     }
 

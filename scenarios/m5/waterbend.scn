@@ -104,3 +104,27 @@ scenario "waterbend: exhaust animates the Vehicle" {
   assert is "Invasion Submersible" creature
   assert power "Invasion Submersible" 3
 }
+
+# ----- CR 601.2f: a cost reduction applies to the total cost, the optional
+# additional cost's mana included. Spirit Water Revival ({1}{U}{U}) with
+# "waterbend {6}" under Arcane Melee costs {U}{U} and five more: six Islands
+# and a tapped creature pay it. (The spell's own cost has only {1} for
+# Arcane Melee's {2} to take.) -----
+
+scenario "a cost reduction takes generic mana off an optional waterbend cost" {
+  battlefield A: "Arcane Melee", "Grizzly Bears", 6 "Island"
+  hand A: "Spirit Water Revival"
+  library A: 10 "Island"
+  turn 1 A: cast "Spirit Water Revival" kicked
+  run_to turn 1 postcombat_main
+  assert hand A count 7
+}
+
+scenario "without the reduction the optional waterbend cost can't be paid" {
+  battlefield A: "Grizzly Bears", 6 "Island"
+  hand A: "Spirit Water Revival"
+  library A: 10 "Island"
+  turn 1 A: cast "Spirit Water Revival" kicked
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}

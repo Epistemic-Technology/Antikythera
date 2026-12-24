@@ -187,15 +187,14 @@ scenario "ExpendTest.test_OneTriggerEachTurn" {
 }
 
 scenario "ExpendTest.test_Expend8_Cast8Drop_Trigger" {
-  # Not asked here: a color is asked for each mana, not a number of each color
   # from cards/triggers/ExpendTest.java
   battlefield A: "Muerra, Trash Tactician"
   battlefield A: 7 "Forest"
   hand A: "Scaled Wurm"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  # XMage asks: answer A: x 1
-  # XMage asks: answer A: x 0
+  answer A: x 1
+  answer A: x 0
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Scaled Wurm" any_cost targeting auto
@@ -206,15 +205,14 @@ scenario "ExpendTest.test_Expend8_Cast8Drop_Trigger" {
 }
 
 scenario "ExpendTest.test_Expend8_Cast7Drop_NoTrigger" {
-  # Not asked here: a color is asked for each mana, not a number of each color
   # from cards/triggers/ExpendTest.java
   battlefield A: "Muerra, Trash Tactician"
   battlefield A: 6 "Forest"
   hand A: "Axebane Beast"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  # XMage asks: answer A: x 1
-  # XMage asks: answer A: x 0
+  answer A: x 1
+  answer A: x 0
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Axebane Beast" any_cost targeting auto

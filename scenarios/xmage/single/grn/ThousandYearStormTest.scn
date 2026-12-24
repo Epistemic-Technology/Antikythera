@@ -141,7 +141,7 @@ scenario "ThousandYearStormTest.test_WaitStackResolvedWithBolts" {
 }
 
 scenario "ThousandYearStormTest.test_GetControlNotCounts" {
-  skip "unadjudicated: cast 'Lightning Bolt' is not legal for B at turn 2 end; legal options: [pass]"
+  skip "known issue: Which lands pay a cost is chosen for the player (ran: cast 'Lightning Bolt' is not legal for B at turn 2 end; legal options: [pass])"
   # from cards/single/grn/ThousandYearStormTest.java
   battlefield A: 5 "Mountain"
   hand A: 2 "Lightning Bolt"

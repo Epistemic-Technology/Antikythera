@@ -61,6 +61,7 @@ pub struct ZoneSpec {
 }
 
 #[derive(Clone, Debug, Default)]
+#[allow(clippy::struct_excessive_bools)]
 pub struct SetupSpec {
     pub life: [Option<i32>; 2],
     /// `poison B: 9`: starting poison counters.
@@ -87,6 +88,10 @@ pub struct SetupSpec {
     /// `lenient targets`: an unscripted target that may be the opponent is
     /// (as `XMage`'s test player chooses), rather than the first legal one.
     pub lenient_targets: bool,
+    /// `lenient targets own`: as `lenient targets`, but an unscripted
+    /// target that may be the player is (as `XMage`'s test player aims
+    /// what helps).
+    pub lenient_own: bool,
 }
 
 #[derive(Clone, Debug)]

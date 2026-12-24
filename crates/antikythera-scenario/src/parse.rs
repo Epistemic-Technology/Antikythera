@@ -457,6 +457,10 @@ fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError>
             if line.peek_ident("targets") {
                 line.next();
                 sc.setup.lenient_targets = true;
+                if line.peek_ident("own") {
+                    line.next();
+                    sc.setup.lenient_own = true;
+                }
             } else {
                 line.keyword("combat")?;
                 sc.setup.lenient_combat = true;

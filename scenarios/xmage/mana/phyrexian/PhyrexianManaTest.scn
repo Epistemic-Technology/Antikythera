@@ -22,7 +22,7 @@ scenario "PhyrexianManaTest.testKrrikOnlyUsableByController" {
 }
 
 scenario "PhyrexianManaTest.testKrrikTriggeredAbility" {
-  skip "unadjudicated: life of A is 17, expected 15"
+  skip "known issue: K'rrik's life can't pay a cost paid as a spell or ability resolves (ran: life of A is 17, expected 15)"
   # from cards/mana/phyrexian/PhyrexianManaTest.java
   battlefield A: 4 "Swamp"
   battlefield A: "K'rrik, Son of Yawgmoth"
@@ -63,8 +63,8 @@ scenario "PhyrexianManaTest.testKrrikActivatedAbility" {
 }
 
 scenario "PhyrexianManaTest.testKrrikTrinispherePostPay" {
-  skip "unadjudicated: life of A is 20, expected 16"
   # from cards/mana/phyrexian/PhyrexianManaTest.java
+  lenient targets
   battlefield A: 3 "Swamp"
   battlefield A: "K'rrik, Son of Yawgmoth"
   battlefield A: "Trinisphere"

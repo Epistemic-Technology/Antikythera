@@ -94,8 +94,8 @@ scenario "AlaniaDivergentStormTest.test_ThreeOttersAdventureInstant" {
 }
 
 scenario "AlaniaDivergentStormTest.test_TwoInstants" {
-  skip "unadjudicated: Player(PlayerId(1)) is not a legal target; legal targets: ['Alania, Divergent Storm']"
   # from cards/single/blb/AlaniaDivergentStormTest.java
+  lenient targets
   battlefield A: 5 "Mountain"
   battlefield A: 5 "Island"
   battlefield A: 5 "Plains"
@@ -125,8 +125,8 @@ scenario "AlaniaDivergentStormTest.test_TwoInstants" {
 }
 
 scenario "AlaniaDivergentStormTest.test_TwoSorceries" {
-  skip "unadjudicated: Player(PlayerId(1)) is not a legal target; legal targets: ['Alania, Divergent Storm']"
   # from cards/single/blb/AlaniaDivergentStormTest.java
+  lenient targets
   battlefield A: 10 "Mountain"
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
