@@ -1608,6 +1608,55 @@ impl GameState {
                 && (self.name_cant_activate(id, true) || self.mana_silenced(p, id)))
     }
 
+    /// CR 602.5: whether `p` may activate the ability `a` (`ab`) of
+    /// `source` now, its costs and targets aside. Every list of activated
+    /// abilities asks this, for a permanent or for a card in a hand, a
+    /// graveyard or exile, and so does the payment that activates a mana
+    /// ability:
+    ///
+    /// - the time: "Activate only as a sorcery" (CR 602.5d) and a loyalty
+    ///   ability (CR 606.3) need `sorcery_timing`, unless an effect lets
+    ///   the permanent's be activated any time an instant could be cast
+    ///   (Jace's Machinations; Teferi, Master of Time; Leonin Shikari);
+    /// - the ability's own restrictions and the effects that forbid
+    ///   activating it (`activation_allowed`);
+    /// - how often: "only once each turn" (`per_turn`), a crafted ability
+    ///   under Locus of Enlightenment, a keyword's limit
+    ///   (`keyword_allows`), and a planeswalker's one loyalty ability a
+    ///   turn (`loyalty_room`).
+    pub(in crate::engine) fn activation_permitted(
+        &self,
+        p: PlayerId,
+        source: ObjId,
+        a: AbilityId,
+        ab: &crate::card::ActivatedAbility,
+        sorcery_timing: bool,
+    ) -> bool {
+        let loyalty = ab.is_loyalty();
+        if (ab.sorcery_speed || loyalty)
+            && !sorcery_timing
+            && !(loyalty && self.loyalty_any_time_for(p, source))
+            && !(self.player_static_sources > 0
+                && self.objects[source].zone == Zone::Battlefield
+                && self.activate_rule(p, source, ab, false))
+        {
+            return false;
+        }
+        self.activation_allowed(ab, a, p, source)
+            && !(ab.per_turn > 0
+                && self
+                    .activated_once
+                    .iter()
+                    .filter(|x| **x == (source, a))
+                    .count()
+                    >= usize::from(ab.per_turn))
+            && !(self.granted_once_sources > 0
+                && self.once_granted(source, a)
+                && self.activated_once.contains(&(source, a)))
+            && ab.keyword.is_none_or(|k| self.keyword_allows(k, source, a))
+            && (!loyalty || self.loyalty_room(p, source, ab))
+    }
+
     /// CR 602.5b: an ability's own restrictions on when it may be
     /// activated ("Activate only during your upkeep", "Activate only if you
     /// control an enchantment"), judged for the activating player.
@@ -1664,6 +1713,11 @@ impl GameState {
                 })
                 .sum::<usize>();
             return used < 1 + more;
+        }
+        // CR 702.49a: ninjutsu's "only while an attacker is unblocked" is
+        // its cost, a creature to return.
+        if k == ActivatedKeyword::Ninjutsu {
+            return true;
         }
         if k.once_ever() {
             !self.activated_ever.contains(&(id, a)) || self.exhaust_again(k, id)

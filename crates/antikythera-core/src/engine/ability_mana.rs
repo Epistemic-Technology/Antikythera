@@ -977,7 +977,8 @@ impl GameState {
             && req.phyrexian == [0; 5]
             && req.hybrid_phyrexian == [0; 10]
             && req.snow == 0;
-        if !plain_or_hybrid || !self.activation_allowed(ab, a, p, id) {
+        // Never "only as a sorcery" (left out above): the time isn't asked.
+        if !plain_or_hybrid || !self.activation_permitted(p, id, a, ab, false) {
             return None;
         }
         // "You may activate each of those abilities only once each turn."

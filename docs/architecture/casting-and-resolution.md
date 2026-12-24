@@ -29,7 +29,7 @@ priority_options ─► cast_choice ─► after_mode ─► after_... ─► ta
 
 ### 1. Offer
 
-`priority_options` lists the legal actions. A spell is listed if `castable` (`casting/permissions.rs`, with the checks for each other way to cast: `alt_castable`, `exile_castable`, `top_castable`) says that its timing is right, that its targets exist, and that the player can pay. The last uses `cost_of` and `basis_payable`, which the payment itself uses too. `activation_options` does the same for abilities, with one option for each way of paying a sacrifice or discard. An ability's own restrictions are `activation_allowed`. General prohibitions are `cast_forbidden` and `play_from_banned` in [`state.rs`](../../crates/antikythera-core/src/state.rs).
+`priority_options` lists the legal actions. A spell is listed if `castable` (`casting/permissions.rs`, with the checks for each other way to cast: `alt_castable`, `exile_castable`, `top_castable`) says that its timing is right, that its targets exist, and that the player can pay. The last uses `cost_of` and `basis_payable`, which the payment itself uses too. `activation_options` does the same for abilities, with one option for each way of paying a sacrifice or discard. Whether an ability may be activated at all is `activation_permitted`. General prohibitions are `cast_forbidden` and `play_from_banned` in [`state.rs`](../../crates/antikythera-core/src/state.rs).
 
 Whether targets exist is `spell_targets_available` and `mode_targets_available` in `casting/targets.rs`. They and the list of targets offered during announcement (`legal_targets`) put the same question to each candidate, `is_legal_target_for` in `state.rs`, which resolution asks again.
 
@@ -39,6 +39,7 @@ Some questions are the same for every way of casting a spell or activating an ab
 |---|---|---|
 | Is this a time the player may cast this card? (CR 117.1a, 307.1) | `timing_ok`: an instant or a spell with flash (`has_flash`) any time, others when a sorcery could be cast. `sorcery_time` in `state.rs` says when that is, for an empty stack or one holding only the spell being cast | Every `*_castable` function, `priority_options`, the listers in `casting/grants.rs`; `begin_way`, `x_options` and `additional_cost_options` for a spell cast when a sorcery couldn't be |
 | May this permanent's mana abilities be activated? (CR 302.6, 602.5, 605.1a) | `summoning_sick` for {T} and {Q}, `mana_abilities_barred` for "can't be activated", a chosen name, and a ban on the player | Every list of mana sources: `mana_sources`, `restricted_sources`, `ability_mana`; `activation_options` for {T} and {Q} costs |
+| May the player activate this ability now, costs and targets aside? (CR 602.5) | `activation_permitted`: the time ("only as a sorcery", loyalty abilities), the ability's own restrictions and the effects that forbid it (`activation_allowed`), and its uses in a turn | `activation_options`, the listers for a card in a hand, a graveyard or exile (`casting/grants.rs`), and `usable_mana_ability` for a mana ability activated to pay |
 
 An effect that lets a player cast a card while it resolves doesn't nest a cast inside the resolution. It queues the card in `exile_casts.pending`, and the main loop begins that cast before checking state-based actions.
 
@@ -71,7 +72,7 @@ A step with a new choice belongs in this chain, so that the order can be read in
 
 Mana is paid by a plan the engine picks (`payment_plan_from`), not by tapping lands one at a time. If no plan of plain mana sources works, it looks for one that uses mana abilities with costs.
 
-The steps of the payment are in `finish_cast`, in `casting.rs`; what each step calls is in `casting/payment.rs`. Payment doesn't ask again whether the spell may be cast. It does decide which mana abilities may be activated to pay, with the tests the offer uses: every list of mana sources leaves out a permanent that is summoning sick or whose abilities can't be activated (`summoning_sick`, `mana_abilities_barred`; CR 302.6, 602.5).
+The steps of the payment are in `finish_cast`, in `casting.rs`; what each step calls is in `casting/payment.rs`. Payment doesn't ask again whether the spell may be cast. It does decide which mana abilities may be activated to pay, with the tests the offer uses: every list of mana sources leaves out a permanent that is summoning sick or whose abilities can't be activated (`summoning_sick`, `mana_abilities_barred`; CR 302.6, 602.5), and a mana ability with a cost of its own is judged by `activation_permitted`.
 
 ### Abilities
 

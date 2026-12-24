@@ -1001,15 +1001,7 @@ impl GameState {
             let AbilityDef::Activated(ab) = self.pool.ability(a) else {
                 continue;
             };
-            if !((!ab.sorcery_speed || sorcery_timing)
-                && self.activation_allowed(ab, a, p, id)
-                && (ab.per_turn == 0
-                    || self
-                        .activated_once
-                        .iter()
-                        .filter(|x| **x == (id, a))
-                        .count()
-                        < usize::from(ab.per_turn))
+            if !(self.activation_permitted(p, id, a, ab, sorcery_timing)
                 && self.payable_for(
                     p,
                     sources,
@@ -1147,16 +1139,9 @@ impl GameState {
         options: &mut Vec<Choice>,
     ) {
         if !(ab.from_hand
-            && (!ab.sorcery_speed || sorcery_timing)
-            && self.activation_allowed(ab, a, p, id)
-            // "only once each turn" (forecast, CR 702.57b).
-            && (ab.per_turn == 0
-                || self
-                    .activated_once
-                    .iter()
-                    .filter(|x| **x == (id, a))
-                    .count()
-                    < usize::from(ab.per_turn))
+            // Its timing, restrictions, and "only once each turn"
+            // (forecast, CR 702.57b).
+            && self.activation_permitted(p, id, a, ab, sorcery_timing)
             // CR 119.4, 602.2b: life the player can pay for this cost
             // (none above 0 under Karn's Sylex).
             && (ab.cost.life == 0
@@ -1228,8 +1213,7 @@ impl GameState {
         options: &mut Vec<Choice>,
     ) {
         if !((ab.from_graveyard || ab.from_exile)
-            && (!ab.sorcery_speed || sorcery_timing)
-            && self.activation_allowed(ab, a, p, id)
+            && self.activation_permitted(p, id, a, ab, sorcery_timing)
             && self.payable_for(
                 p,
                 sources,

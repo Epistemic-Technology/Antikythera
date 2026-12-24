@@ -7895,7 +7895,6 @@ impl GameState {
             // (Arrest), or all but its mana abilities (CR 605.1a).
             let barred = c.has(Keyword::CantActivate);
             let barred_nonmana = c.has(Keyword::CantActivateNonMana);
-            let granted_once = self.flags_of(o).has_granted_once();
             for a in &c.abilities {
                 let AbilityDef::Activated(ab) = self.pool.ability(*a) else {
                     continue;
@@ -7912,41 +7911,16 @@ impl GameState {
                 if !allowed {
                     continue;
                 }
-                // Jace's Machinations: loyalty abilities any time an instant
-                // could be cast.
-                // Jace's Machinations, Teferi, Master of Time, Leonin
-                // Shikari: any time an instant could be cast.
-                let instant_ok = (ab.is_loyalty() && self.loyalty_any_time_for(p, id))
-                    || (self.player_static_sources > 0 && self.activate_rule(p, id, ab, false));
-                if ab.sorcery_speed && !sorcery_timing && !instant_ok {
+                // An ability of a card in another zone isn't a permanent's.
+                if ab.from_hand || (ab.from_graveyard && !ab.also_battlefield) || ab.from_exile {
                     continue;
                 }
-                if !self.activation_allowed(ab, *a, p, id) {
+                // Timing, the ability's restrictions, and its uses.
+                if !self.activation_permitted(p, id, *a, ab, sorcery_timing) {
                     continue;
                 }
                 // "X is the mana value of that card": none exiled, no X.
                 if ab.cost.x_exiled_mv && self.exiled_with(id).next().is_none() {
-                    continue;
-                }
-                if ab.from_hand
-                    || (ab.from_graveyard && !ab.also_battlefield)
-                    || ab.from_exile
-                    || (ab.per_turn > 0
-                        && self
-                            .activated_once
-                            .iter()
-                            .filter(|x| **x == (id, *a))
-                            .count()
-                            >= usize::from(ab.per_turn))
-                    || (granted_once
-                        && self.once_granted(id, *a)
-                        && self.activated_once.contains(&(id, *a)))
-                {
-                    continue;
-                }
-                if let Some(k) = ab.keyword
-                    && !self.keyword_allows(k, id, *a)
-                {
                     continue;
                 }
                 // CR 302.6: a creature's {T} needs it to have been controlled
@@ -8062,16 +8036,8 @@ impl GameState {
                 {
                     continue;
                 }
-                // CR 606.3: one loyalty ability per planeswalker per turn, at
-                // sorcery speed; CR 606.5: a −N cost needs N loyalty.
+                // CR 606.5: a −N cost needs N loyalty.
                 if ab.is_loyalty() {
-                    if !(sorcery_timing
-                        || self.loyalty_any_time_for(p, id)
-                        || (self.player_static_sources > 0 && self.activate_rule(p, id, ab, false)))
-                        || !self.loyalty_room(p, id, ab)
-                    {
-                        continue;
-                    }
                     let need = u32::try_from(
                         -ab.cost.loyalty
                             - if self.player_static_sources > 0 {
