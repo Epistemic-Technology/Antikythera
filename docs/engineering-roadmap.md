@@ -41,14 +41,14 @@ Every later phase relies on CI to catch regressions. The `ci` workflow last pass
 
 ### Authoring and scenario tools
 
-- [ ] Support persistent or batched authoring validation so checking one card need not rebuild the full corpus.
+- [x] Support persistent or batched authoring validation so checking one card need not rebuild the full corpus (`aky-cards check`, `check --serve`).
 - [ ] Cut card loading back from 2.6 s and 1.2 GB. Replace the compiler's searches of debug-printed ability trees. The searches are replaced (`antikythera-dsl/src/walk.rs`) and loading is at about 2.1 s and 555 MB on 2026-12-24; what remains: Oracle text rendered for every ability at load, each ability stored twice, and `ast::Filter` held inline.
-- [ ] Cache Oracle and similar-card indexes.
+- [x] Cache Oracle and similar-card indexes (`data/cache`).
 - [x] Index the cards and scenarios affected by each mechanic (`aky-cards mechanics`).
 - [x] Support bounded parallel scenario execution (`aky scenario --jobs N`, `AKY_JOBS`).
-- [ ] Provide structured authoring diagnostics.
-- [ ] Record template provenance for automatically authored cards.
-- [ ] Use provenance to revalidate related cards when a template changes.
+- [x] Provide structured authoring diagnostics (`gate --json`, `check --json`).
+- [x] Record template provenance for automatically authored cards (`data/provenance/`, `aky-cards provenance`).
+- [x] Use provenance to revalidate related cards when a template changes (`aky-cards revalidate`).
 
 ### Module splits
 
