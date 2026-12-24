@@ -25437,67 +25437,7 @@ impl GameState {
     #[allow(clippy::too_many_lines, clippy::many_single_char_names)]
     fn apply_effect_now(&mut self, ctx: &mut EffectCtx, effect: &Effect) {
         match effect {
-            Effect::DealDamage { amount, to } => {
-                let excess_away = self
-                    .this_way
-                    .as_ref()
-                    .is_some_and(|l| l.excess_to_controller);
-                let mut recipients = self.recipients(ctx, *to);
-                // Damage "to defending player" is printed today as "to the
-                // player or planeswalker that creature is attacking" (Raid
-                // Bombardment): the planeswalker or battle attacked.
-                if *to == Recipient::DefendingPlayer
-                    && let Some(at) = ctx
-                        .trigger_obj
-                        .and_then(|a| self.combat.as_ref()?.attacker(a).map(|at| at.attacking))
-                {
-                    recipients.clear();
-                    recipients.push(at);
-                }
-                for t in recipients {
-                    // "deals damage to each player equal to the number of
-                    // nonbasic lands that player controls": a player's
-                    // amount is read for them.
-                    let n = if let Target::Player(p) = t {
-                        let was = self.acting();
-                        self.set_acting(Some(p));
-                        let n = self.eval_num(*amount, ctx);
-                        self.set_acting(was);
-                        n
-                    } else {
-                        self.eval_num(*amount, ctx)
-                    };
-                    // CR 120.4a: "Excess damage is dealt to that
-                    // creature's controller instead"; from a source with
-                    // deathtouch (Pestilent Spirit's spells) all but 1.
-                    if excess_away
-                        && let Target::Object(id) = t
-                        && let Some(c) = self.characteristics(id)
-                        && c.is_creature()
-                        && self
-                            .objects
-                            .get(id)
-                            .is_some_and(|o| o.zone == Zone::Battlefield)
-                    {
-                        let deathtouch = self
-                            .characteristics_or_lki(ctx.source)
-                            .is_some_and(|s| s.has(crate::card::Keyword::Deathtouch))
-                            || (((self.pool.stack_grants && self.cost_change_sources > 0)
-                                || !self.spell_gains.is_empty())
-                                && self
-                                    .stack_spell_keywords(ctx.source)
-                                    .contains(crate::card::Keyword::Deathtouch));
-                        let lethal = self.lethal_left(id, &c, deathtouch);
-                        let ctl = self.objects[id].controller;
-                        self.deal_damage(ctx.source, t, n.min(lethal), false);
-                        if n > lethal {
-                            self.deal_damage(ctx.source, Target::Player(ctl), n - lethal, false);
-                        }
-                        continue;
-                    }
-                    self.deal_damage(ctx.source, t, n, false);
-                }
-            }
+            Effect::DealDamage { amount, to } => self.deal_damage_effect(ctx, *amount, *to),
             Effect::Pump {
                 power,
                 toughness,
@@ -25527,70 +25467,10 @@ impl GameState {
                 }
                 self.end_together(together);
             }
-            Effect::GainLife { amount, who } => {
-                let players: SmallVec<[PlayerId; 4]> = self
-                    .recipients(ctx, *who)
-                    .into_iter()
-                    .filter_map(|t| match t {
-                        Target::Player(p) => Some(p),
-                        Target::Object(_) => None,
-                    })
-                    .collect();
-                for (k, p) in players.iter().enumerate() {
-                    // A player named twice ("you and that player" when
-                    // that player is you, Angel of Destiny) gains once,
-                    // both amounts together, as one event (the ruling).
-                    if players[..k].contains(p) {
-                        continue;
-                    }
-                    let times = players.iter().filter(|q| *q == p).count();
-                    let n = self.eval_num(*amount, ctx);
-                    self.gain_life(*p, n.saturating_mul(u32::try_from(times).unwrap_or(1)));
-                }
-            }
-            Effect::LoseLife { amount, who } => {
-                let mut lost = 0u32;
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        self.set_acting(Some(p));
-                        let n = self.eval_num(*amount, ctx);
-                        lost = lost.saturating_add(n);
-                        self.lose_life(p, n);
-                    }
-                }
-                self.set_acting(None);
-                // "Target opponent loses 1 life for each attacking creature
-                // you control. You gain that much life."
-                ctx.trigger_amount = lost;
-            }
-            // CR 104.3e: "You lose the game."
-            Effect::LoseGame { who } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t
-                        && self.player(p).lost.is_none()
-                        && !self.cant_lose(p)
-                        && !self.lose_instead(p)
-                    {
-                        let reason = crate::state::LossReason::Effect;
-                        self.player_mut(p).lost = Some(reason);
-                        self.emit(Event::PlayerLost { player: p, reason });
-                        self.cbump();
-                    }
-                }
-            }
-            // CR 107.1a: rounded up.
-            Effect::LoseHalfLife { who } => {
-                let mut lost = 0u32;
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        let life = self.player(p).life.max(0);
-                        let n = life - life / 2;
-                        lost = lost.saturating_add(n.unsigned_abs());
-                        self.lose_life(p, n.unsigned_abs());
-                    }
-                }
-                ctx.trigger_amount = lost;
-            }
+            Effect::GainLife { amount, who } => self.gain_life_effect(ctx, *amount, *who),
+            Effect::LoseLife { amount, who } => self.lose_life_effect(ctx, *amount, *who),
+            Effect::LoseGame { who } => self.lose_game_effect(ctx, *who),
+            Effect::LoseHalfLife { who } => self.lose_half_life_effect(ctx, *who),
             Effect::DrawCards { count, who } => {
                 let each = *who == crate::card::Recipient::EachPlayer;
                 if each && let Some(l) = &mut self.this_way {
@@ -25633,17 +25513,8 @@ impl GameState {
                     self.deal_damage(ctx.source, t, n, false);
                 }
             }
-            // Fireball: only the targets still legal share it.
             Effect::DealDamageEvenly { amount, to } => {
-                let ts = self.recipients(ctx, *to);
-                let n = u32::try_from(ts.len()).unwrap_or(u32::MAX);
-                if let Some(each) = self.eval_num(*amount, ctx).checked_div(n)
-                    && each > 0
-                {
-                    for t in ts {
-                        self.deal_damage(ctx.source, t, each, false);
-                    }
-                }
+                self.deal_damage_evenly_effect(ctx, *amount, *to);
             }
             Effect::DistributeCounters { kind, to, .. } => {
                 self.distribute_counters_effect(ctx, *kind, *to);
@@ -26024,59 +25895,7 @@ impl GameState {
                 let night = night.unwrap_or(self.desig.day_night != crate::state::DayNight::Night);
                 self.set_day_night(!night);
             }
-            Effect::RedistributeLife => {
-                let ps: Vec<PlayerId> = self
-                    .players_in_game()
-                    .filter(|p| !self.life_cant_change(*p))
-                    .collect();
-                if ps.len() < 2 {
-                    return;
-                }
-                let lives: Vec<i32> = ps.iter().map(|p| self.player(*p).life).collect();
-                // Every assignment of the totals (n <= 4 in practice):
-                // the identity first.
-                let mut perms: Vec<Vec<usize>> = vec![(0..ps.len()).collect()];
-                let mut i = 0;
-                while i < perms.len() && perms.len() < 24 {
-                    let base = perms[i].clone();
-                    for a in 0..base.len() {
-                        for b in a + 1..base.len() {
-                            let mut q = base.clone();
-                            q.swap(a, b);
-                            if !perms.contains(&q) {
-                                perms.push(q);
-                            }
-                        }
-                    }
-                    i += 1;
-                }
-                let labels: Vec<String> = perms
-                    .iter()
-                    .map(|q| {
-                        q.iter()
-                            .map(|j| lives[*j].to_string())
-                            .collect::<Vec<_>>()
-                            .join(", ")
-                    })
-                    .collect();
-                let options: Vec<Choice> = (0..perms.len()).map(Choice::Mode).collect();
-                let def = self.source_def(ctx);
-                let k = self.choose_mid_labeled(
-                    ctx.controller,
-                    DecisionKind::ChooseOption { def },
-                    options,
-                    labels,
-                );
-                let chosen = perms[k.min(perms.len() - 1)].clone();
-                for (at, p) in ps.iter().enumerate() {
-                    let diff = lives[chosen[at]] - lives[at];
-                    match diff.cmp(&0) {
-                        std::cmp::Ordering::Less => self.change_life(*p, diff),
-                        std::cmp::Ordering::Greater => self.gain_life(*p, diff.unsigned_abs()),
-                        std::cmp::Ordering::Equal => {}
-                    }
-                }
-            }
+            Effect::RedistributeLife => self.redistribute_life_effect(ctx),
             Effect::ExchangeHandGraveyard => {
                 let p = ctx.controller;
                 let hand = self.player(p).hand.clone();
@@ -26786,245 +26605,20 @@ impl GameState {
                     }
                 }
             }
-            Effect::Fight { a, b } => {
-                // "Create a Monster Role token attached to target creature
-                // you control. When you do, that creature fights ..."
-                // (Curse of the Werefox): the creature the Role just
-                // created is on. Only a creature fights (CR 701.14a).
-                let host = |st: &GameState, t: Option<Target>| match t {
-                    Some(Target::Object(id))
-                        if st.characteristics(id).is_some_and(|c| !c.is_creature()) =>
-                    {
-                        st.objects
-                            .get(id)
-                            .and_then(|o| o.attached_to)
-                            .map(Target::Object)
-                            .or(t)
-                    }
-                    _ => t,
-                };
-                let x = self.recipients(ctx, *a).first().copied();
-                let x = host(self, x);
-                let y = self.recipients(ctx, *b).first().copied();
-                if let (Some(x), Some(y)) = (
-                    x.and_then(|t| on_battlefield(self, t)),
-                    y.and_then(|t| on_battlefield(self, t)),
-                ) && x != y
-                {
-                    let px = self.characteristics(x).map_or(0, |c| c.power.max(0));
-                    let py = self.characteristics(y).map_or(0, |c| c.power.max(0));
-                    self.deal_damage(x, Target::Object(y), u32::try_from(px).unwrap_or(0), false);
-                    self.deal_damage(y, Target::Object(x), u32::try_from(py).unwrap_or(0), false);
-                    // "Whenever a creature you control fights" (CR 701.14).
-                    for id in [x, y] {
-                        if let Some(player) = self.objects.get(id).map(|o| o.controller) {
-                            self.emit(Event::Acted {
-                                player,
-                                obj: Some(id),
-                                action: crate::card::KeywordAction::Fights,
-                                n: 1,
-                            });
-                        }
-                    }
-                }
-            }
-            Effect::ToughnessEachOther { a, b } => {
-                let x = self.recipients(ctx, *a).first().copied();
-                let y = self.recipients(ctx, *b).first().copied();
-                if let (Some(x), Some(y)) = (
-                    x.and_then(|t| on_battlefield(self, t)),
-                    y.and_then(|t| on_battlefield(self, t)),
-                ) && x != y
-                {
-                    let tx = self.characteristics(x).map_or(0, |c| c.toughness.max(0));
-                    let ty = self.characteristics(y).map_or(0, |c| c.toughness.max(0));
-                    self.deal_damage(x, Target::Object(y), u32::try_from(tx).unwrap_or(0), false);
-                    self.deal_damage(y, Target::Object(x), u32::try_from(ty).unwrap_or(0), false);
-                }
-            }
-            // "Each creature deals damage to itself equal to its power"
-            // (Solar Blaze): each one its own recipient.
+            Effect::Fight { a, b } => self.fight_effect(ctx, *a, *b),
+            Effect::ToughnessEachOther { a, b } => self.toughness_each_other_effect(ctx, *a, *b),
             Effect::Bite { source, to, twice } if source == to => {
-                let sources: SmallVec<[ObjId; 2]> = self
-                    .recipients(ctx, *source)
-                    .into_iter()
-                    .filter_map(|t| on_battlefield(self, t))
-                    .collect();
-                for x in sources {
-                    let p = self.characteristics(x).map_or(0, |c| c.power.max(0));
-                    let p = u32::try_from(p).unwrap_or(0);
-                    let p = if *twice { p.saturating_mul(2) } else { p };
-                    self.deal_damage(x, Target::Object(x), p, false);
-                }
+                self.bite_self_effect(ctx, *source, *twice);
             }
-            Effect::Bite { source, to, twice } => {
-                // CR 608.2b: an illegal target is unaffected. If the
-                // creature is no longer a legal target it deals no damage;
-                // if the recipient is illegal there is nothing to damage.
-                let to_all = self.recipients(ctx, *to);
-                if to_all.is_empty() {
-                    return;
-                }
-                // "Target creature you control deals damage equal to its
-                // power to each other creature": "other" is other than the
-                // creature dealing the damage.
-                let other = matches!(to, Recipient::Group(n)
-                    if self.pool.filter(*n).relation == crate::card::Relation::Other);
-                // CR 608.2h: the ability's source (or the triggering object)
-                // that has left the battlefield still deals the damage, its
-                // power as it last existed ("When this creature dies, it
-                // deals damage equal to its power to any target").
-                let mut sources: SmallVec<[ObjId; 2]> = self
-                    .recipients(ctx, *source)
-                    .into_iter()
-                    .filter_map(|t| on_battlefield(self, t))
-                    .collect();
-                if sources.is_empty() {
-                    let left = match source {
-                        Recipient::Source => Some(ctx.source),
-                        Recipient::TriggeringObject => ctx.trigger_obj,
-                        _ => None,
-                    };
-                    sources.extend(left.filter(|o| {
-                        self.lki.contains_key(o)
-                            && self
-                                .objects
-                                .get(*o)
-                                .is_none_or(|x| x.zone != Zone::Battlefield)
-                    }));
-                }
-                // "If the creature you control has trample, excess damage is
-                // dealt to that creature's controller instead." (Ram
-                // Through, CR 120.4a).
-                let excess_away = self
-                    .this_way
-                    .as_ref()
-                    .is_some_and(|l| l.excess_to_controller);
-                for x in sources {
-                    let p = self.characteristics_or_lki(x).map_or(0, |c| c.power.max(0));
-                    let p = u32::try_from(p).unwrap_or(0);
-                    let p = if *twice { p.saturating_mul(2) } else { p };
-                    for &y in &to_all {
-                        if other && y == Target::Object(x) {
-                            continue;
-                        }
-                        if excess_away
-                            && let Target::Object(id) = y
-                            && let Some(c) = self.characteristics(id)
-                            && c.is_creature()
-                            && self
-                                .objects
-                                .get(id)
-                                .is_some_and(|o| o.zone == Zone::Battlefield)
-                        {
-                            let deathtouch = self
-                                .characteristics_or_lki(x)
-                                .is_some_and(|s| s.has(crate::card::Keyword::Deathtouch));
-                            let lethal = self.lethal_left(id, &c, deathtouch);
-                            let ctl = self.objects[id].controller;
-                            self.deal_damage(x, y, p.min(lethal), false);
-                            if p > lethal {
-                                self.deal_damage(x, Target::Player(ctl), p - lethal, false);
-                            }
-                            continue;
-                        }
-                        self.deal_damage(x, y, p, false);
-                    }
-                }
-            }
+            Effect::Bite { source, to, twice } => self.bite_effect(ctx, *source, *to, *twice),
             Effect::DamageFrom { source, amount, to } => {
-                // CR 608.2h: a source that has left the battlefield still
-                // deals the damage, as it last existed there ("When this
-                // creature dies, it deals 1 damage to target player").
-                // "Sacrifice Blazing Torch: Blazing Torch deals 2 damage
-                // to any target": the sacrificed Equipment.
-                let left = match source {
-                    Recipient::TriggeringObject => ctx.trigger_obj,
-                    Recipient::Granter => self.this_way.as_ref().and_then(|l| l.granter),
-                    // "Damage is dealt even if that creature is also not on
-                    // the battlefield" (Bind the Monster's ruling).
-                    Recipient::Attached => match self.objects.get(ctx.source) {
-                        Some(o) if o.zone == Zone::Battlefield => o.attached_to,
-                        _ => self.lki.get(&ctx.source).and_then(|l| l.object.attached_to),
-                    },
-                    _ => None,
-                };
-                // "Each creature you control deals 1 damage to that
-                // creature" (Case of the Gateway Express): every object of
-                // a group is a source of its own damage (CR 120.3).
-                let mut sources: SmallVec<[ObjId; 2]> = self
-                    .recipients(ctx, *source)
-                    .into_iter()
-                    .filter_map(|t| on_battlefield(self, t))
-                    .collect();
-                if !matches!(
-                    source,
-                    Recipient::Group(_) | Recipient::EachCreatureYouControl
-                ) {
-                    sources.truncate(1);
-                }
-                // "that spell deals damage to each opponent" (Sorcerer
-                // Class): the triggering spell, still on the stack, is the
-                // source; once countered, as it last existed (the card's
-                // ruling).
-                if sources.is_empty()
-                    && *source == Recipient::TriggeringObject
-                    && let Some(o) = ctx.trigger_obj
-                    && self.objects.get(o).is_some_and(|x| x.zone == Zone::Stack)
-                {
-                    sources.push(o);
-                }
-                if sources.is_empty() {
-                    sources.extend(left.filter(|o| {
-                        self.lki.contains_key(o)
-                            && self
-                                .objects
-                                .get(*o)
-                                .is_none_or(|x| x.zone != Zone::Battlefield)
-                    }));
-                }
-                if sources.is_empty() {
-                    return;
-                }
-                let n = self.eval_num(*amount, ctx);
-                let to_all = self.recipients(ctx, *to);
-                for x in sources {
-                    for &y in &to_all {
-                        self.deal_damage(x, y, n, false);
-                    }
-                }
+                self.damage_from_effect(ctx, *source, *amount, *to);
             }
-            // "Each creature deals 1 damage to its controller" (Rakdos
-            // Charm), "each Aura attached to a creature deals 2 damage to
-            // the creature it's attached to" (Aura Barbs): every object its
-            // own source (CR 120.3), the recipient fixed before any damage.
             Effect::DamageFromEachToOwn {
                 source,
                 amount,
                 attached,
-            } => {
-                let n = self.eval_num(*amount, ctx);
-                let pairs: Vec<(ObjId, Target)> = self
-                    .recipients(ctx, *source)
-                    .into_iter()
-                    .filter_map(|t| on_battlefield(self, t))
-                    .filter_map(|x| {
-                        let o = self.objects.get(x)?;
-                        if *attached {
-                            let to = o.attached_to?;
-                            self.objects
-                                .get(to)
-                                .is_some_and(|t| t.zone == Zone::Battlefield)
-                                .then_some((x, Target::Object(to)))
-                        } else {
-                            Some((x, Target::Player(o.controller)))
-                        }
-                    })
-                    .collect();
-                for (x, y) in pairs {
-                    self.deal_damage(x, y, n, false);
-                }
-            }
+            } => self.damage_from_each_to_own_effect(ctx, *source, *amount, *attached),
             Effect::ExileGraveyard { who, filter, hand } => {
                 for t in self.recipients(ctx, *who) {
                     if let Target::Player(p) = t {
@@ -32720,19 +32314,7 @@ impl GameState {
             }
             Effect::AddEnergy { count, who } => self.add_energy_effect(ctx, *count, *who),
             Effect::PayEnergy(crate::card::PAY_ANY_ENERGY) => self.pay_any_energy_effect(ctx),
-            Effect::PayAnyLife => {
-                let p = ctx.controller;
-                let have = u32::try_from(self.payable_life(p).max(0))
-                    .unwrap_or(0)
-                    .min(99);
-                let options: Vec<Choice> = (0..=have).rev().map(Choice::X).collect();
-                let k = self.choose_mid(p, DecisionKind::ChooseX { spell: ctx.source }, options);
-                let paid = have.saturating_sub(u32::try_from(k).unwrap_or(0));
-                self.pay_life(p, i32::try_from(paid).unwrap_or(0));
-                ctx.x = paid;
-                ctx.trigger_amount = paid;
-                self.bump();
-            }
+            Effect::PayAnyLife => self.pay_any_life_effect(ctx),
             Effect::PayEnergyCount(count) => self.pay_energy_count_effect(ctx, *count),
             Effect::PayEnergy(n) => self.pay_energy_effect(ctx, *n),
             Effect::AddPoison { count, who } => self.add_poison_effect(ctx, *count, *who),
@@ -34006,116 +33588,13 @@ impl GameState {
                     );
                 }
             }
-            Effect::ExchangeLife { with } => {
-                ctx.did = false;
-                let me = ctx.controller;
-                let Some(them) = self
-                    .recipients(ctx, *with)
-                    .into_iter()
-                    .find_map(|t| match t {
-                        Target::Player(o) if o != me && self.player(o).lost.is_none() => Some(o),
-                        _ => None,
-                    })
-                else {
-                    return;
-                };
-                // CR 701.12b: not if either life total can't change.
-                if self.life_cant_change(me) || self.life_cant_change(them) {
-                    return;
-                }
-                let (mine, theirs) = (self.player(me).life, self.player(them).life);
-                // CR 701.12c: each gains or loses the life necessary to
-                // equal the other's former total.
-                let (loser, gainer, diff) = match mine.cmp(&theirs) {
-                    std::cmp::Ordering::Equal => return,
-                    std::cmp::Ordering::Greater => (me, them, mine - theirs),
-                    std::cmp::Ordering::Less => (them, me, theirs - mine),
-                };
-                // The loss is life lost (CR 701.12c): its replacements and
-                // floors apply (Bloodletter of Aclazotz).
-                self.lose_life(loser, diff.unsigned_abs());
-                self.gain_life(gainer, diff.unsigned_abs());
-                ctx.did = loser == me;
-            }
+            Effect::ExchangeLife { with } => self.exchange_life_effect(ctx, *with),
             Effect::ExchangeLifePt {
                 who,
                 with,
                 toughness,
-            } => {
-                let Some(p) = self
-                    .recipients(ctx, *who)
-                    .into_iter()
-                    .find_map(|t| match t {
-                        Target::Player(p) if self.player(p).lost.is_none() => Some(p),
-                        _ => None,
-                    })
-                else {
-                    return;
-                };
-                let Some(id) = self
-                    .recipients(ctx, *with)
-                    .into_iter()
-                    .find_map(|t| on_battlefield(self, t))
-                else {
-                    return;
-                };
-                let Some(c) = self.characteristics(id) else {
-                    return;
-                };
-                // CR 701.12b: an exchange that can't happen completely
-                // doesn't happen at all.
-                if self.life_cant_change(p) {
-                    return;
-                }
-                let value = i32::from(if *toughness { c.toughness } else { c.power });
-                let life = self.player(p).life;
-                if life < value {
-                    self.gain_life(p, (value - life).unsigned_abs());
-                } else if life > value {
-                    self.lose_life(p, (life - value).unsigned_abs());
-                }
-                let set = PtValue::Fixed(life);
-                let part = if *toughness {
-                    Modification::SetPt {
-                        power: PtValue::Unchanged,
-                        toughness: set,
-                    }
-                } else {
-                    Modification::SetPt {
-                        power: set,
-                        toughness: PtValue::Unchanged,
-                    }
-                };
-                self.effect_on(ctx, id, smallvec::smallvec![part], Duration::Permanent);
-            }
-            Effect::ExchangeLifeBetween { who } => {
-                let ps: SmallVec<[PlayerId; 2]> = self
-                    .recipients(ctx, *who)
-                    .into_iter()
-                    .filter_map(|t| match t {
-                        Target::Player(p) if self.player(p).lost.is_none() => Some(p),
-                        _ => None,
-                    })
-                    .collect();
-                let [a, b, ..] = ps[..] else {
-                    return;
-                };
-                if a == b {
-                    return;
-                }
-                // CR 701.12c: each gains or loses the life necessary to
-                // equal the other's former total.
-                let (la, lb) = (self.player(a).life, self.player(b).life);
-                let (loser, gainer, diff) = match la.cmp(&lb) {
-                    std::cmp::Ordering::Equal => return,
-                    std::cmp::Ordering::Greater => (a, b, la - lb),
-                    std::cmp::Ordering::Less => (b, a, lb - la),
-                };
-                // The loss is life lost (CR 701.12c): its replacements and
-                // floors apply (Bloodletter of Aclazotz).
-                self.lose_life(loser, diff.unsigned_abs());
-                self.gain_life(gainer, diff.unsigned_abs());
-            }
+            } => self.exchange_life_pt_effect(ctx, *who, *with, *toughness),
+            Effect::ExchangeLifeBetween { who } => self.exchange_life_between_effect(ctx, *who),
             // Peace in Our Time: nothing at all (CR 508.1c).
             Effect::CantAttackThisTurn { who } => {
                 for t in self.recipients(ctx, *who) {
@@ -34720,77 +34199,11 @@ impl GameState {
                 }
             }
             Effect::LifeBecomesHalfStarting { who } => {
-                // CR 119.5: the life gained or lost to reach the total.
-                let half = (self.starting_life + 1).div_euclid(2);
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        let life = self.player(p).life;
-                        if life < half {
-                            self.gain_life(p, (half - life).unsigned_abs());
-                        } else if life > half {
-                            self.lose_life(p, (life - half).unsigned_abs());
-                        }
-                    }
-                }
+                self.life_becomes_half_starting_effect(ctx, *who);
             }
-            Effect::LifeBecomes { who, to } => {
-                // CR 119.5: the life gained or lost to reach the total.
-                let lives = || self.players_in_game().map(|p| self.player(p).life);
-                let fixed = match to {
-                    crate::card::LifeTo::Starting => Some(self.starting_life),
-                    crate::card::LifeTo::HalfStartingDown => Some(self.starting_life.div_euclid(2)),
-                    crate::card::LifeTo::Highest => lives().max(),
-                    crate::card::LifeTo::Lowest => lives().min(),
-                    crate::card::LifeTo::Amount(_) => None,
-                };
-                let mut goals: SmallVec<[(PlayerId, i32); 4]> = SmallVec::new();
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        let goal = match (fixed, to) {
-                            (Some(g), _) => g,
-                            (None, crate::card::LifeTo::Amount(n)) => {
-                                self.set_acting(Some(p));
-                                i32::try_from(self.eval_num(*n, ctx)).unwrap_or(i32::MAX)
-                            }
-                            (None, _) => continue,
-                        };
-                        goals.push((p, goal));
-                    }
-                }
-                self.set_acting(None);
-                for (p, goal) in goals {
-                    let life = self.player(p).life;
-                    if life < goal {
-                        self.gain_life(p, (goal - life).unsigned_abs());
-                    } else if life > goal {
-                        self.lose_life(p, (life - goal).unsigned_abs());
-                    }
-                }
-            }
-            // CR 104.2b: "You win the game."
-            Effect::WinGame { who } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t
-                        && self.player(p).lost.is_none()
-                    {
-                        self.win_game(p);
-                    }
-                }
-            }
-            Effect::DoubleLife { who } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        // CR 701.10d: gain or lose so the total is twice
-                        // what it was.
-                        let life = self.player(p).life;
-                        if life > 0 {
-                            self.gain_life(p, life.unsigned_abs());
-                        } else if life < 0 {
-                            self.change_life(p, life);
-                        }
-                    }
-                }
-            }
+            Effect::LifeBecomes { who, to } => self.life_becomes_effect(ctx, *who, *to),
+            Effect::WinGame { who } => self.win_game_effect(ctx, *who),
+            Effect::DoubleLife { who } => self.double_life_effect(ctx, *who),
             Effect::SpendOnly {
                 effects,
                 restriction,

@@ -7,6 +7,8 @@
 //! `did` ("if you do"), `x`, `trigger_amount` ("that much").
 
 mod counters;
+mod damage;
+mod life;
 
 use crate::ids::ObjId;
 use crate::state::{GameState, Target, Zone};

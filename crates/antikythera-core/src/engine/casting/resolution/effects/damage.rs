@@ -1,0 +1,379 @@
+//! Damage dealt as an effect resolves (CR 120): by the source, by one
+//! permanent to another (fight, bite), divided among targets or shared evenly.
+
+use super::on_battlefield;
+use crate::card::{Num, Recipient};
+use crate::engine::casting::EffectCtx;
+use crate::event::Event;
+use crate::ids::ObjId;
+use crate::state::{GameState, Target, Zone};
+use smallvec::SmallVec;
+
+impl GameState {
+    /// `Effect::DealDamage`.
+    pub(in crate::engine::casting) fn deal_damage_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        amount: Num,
+        to: Recipient,
+    ) {
+        let excess_away = self
+            .this_way
+            .as_ref()
+            .is_some_and(|l| l.excess_to_controller);
+        let mut recipients = self.recipients(ctx, to);
+        // Damage "to defending player" is printed today as "to the
+        // player or planeswalker that creature is attacking" (Raid
+        // Bombardment): the planeswalker or battle attacked.
+        if to == Recipient::DefendingPlayer
+            && let Some(at) = ctx
+                .trigger_obj
+                .and_then(|a| self.combat.as_ref()?.attacker(a).map(|at| at.attacking))
+        {
+            recipients.clear();
+            recipients.push(at);
+        }
+        for t in recipients {
+            // "deals damage to each player equal to the number of
+            // nonbasic lands that player controls": a player's
+            // amount is read for them.
+            let n = if let Target::Player(p) = t {
+                let was = self.acting();
+                self.set_acting(Some(p));
+                let n = self.eval_num(amount, ctx);
+                self.set_acting(was);
+                n
+            } else {
+                self.eval_num(amount, ctx)
+            };
+            // CR 120.4a: "Excess damage is dealt to that
+            // creature's controller instead"; from a source with
+            // deathtouch (Pestilent Spirit's spells) all but 1.
+            if excess_away
+                && let Target::Object(id) = t
+                && let Some(c) = self.characteristics(id)
+                && c.is_creature()
+                && self
+                    .objects
+                    .get(id)
+                    .is_some_and(|o| o.zone == Zone::Battlefield)
+            {
+                let deathtouch = self
+                    .characteristics_or_lki(ctx.source)
+                    .is_some_and(|s| s.has(crate::card::Keyword::Deathtouch))
+                    || (((self.pool.stack_grants && self.cost_change_sources > 0)
+                        || !self.spell_gains.is_empty())
+                        && self
+                            .stack_spell_keywords(ctx.source)
+                            .contains(crate::card::Keyword::Deathtouch));
+                let lethal = self.lethal_left(id, &c, deathtouch);
+                let ctl = self.objects[id].controller;
+                self.deal_damage(ctx.source, t, n.min(lethal), false);
+                if n > lethal {
+                    self.deal_damage(ctx.source, Target::Player(ctl), n - lethal, false);
+                }
+                continue;
+            }
+            self.deal_damage(ctx.source, t, n, false);
+        }
+    }
+
+    /// `Effect::DealDamageEvenly`.
+    pub(in crate::engine::casting) fn deal_damage_evenly_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        amount: Num,
+        to: Recipient,
+    ) {
+        // Fireball: only the targets still legal share it.
+        let ts = self.recipients(ctx, to);
+        let n = u32::try_from(ts.len()).unwrap_or(u32::MAX);
+        if let Some(each) = self.eval_num(amount, ctx).checked_div(n)
+            && each > 0
+        {
+            for t in ts {
+                self.deal_damage(ctx.source, t, each, false);
+            }
+        }
+    }
+
+    /// `Effect::Fight`.
+    pub(in crate::engine::casting) fn fight_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        a: Recipient,
+        b: Recipient,
+    ) {
+        // "Create a Monster Role token attached to target creature
+        // you control. When you do, that creature fights ..."
+        // (Curse of the Werefox): the creature the Role just
+        // created is on. Only a creature fights (CR 701.14a).
+        let host = |st: &GameState, t: Option<Target>| match t {
+            Some(Target::Object(id))
+                if st.characteristics(id).is_some_and(|c| !c.is_creature()) =>
+            {
+                st.objects
+                    .get(id)
+                    .and_then(|o| o.attached_to)
+                    .map(Target::Object)
+                    .or(t)
+            }
+            _ => t,
+        };
+        let x = self.recipients(ctx, a).first().copied();
+        let x = host(self, x);
+        let y = self.recipients(ctx, b).first().copied();
+        if let (Some(x), Some(y)) = (
+            x.and_then(|t| on_battlefield(self, t)),
+            y.and_then(|t| on_battlefield(self, t)),
+        ) && x != y
+        {
+            let px = self.characteristics(x).map_or(0, |c| c.power.max(0));
+            let py = self.characteristics(y).map_or(0, |c| c.power.max(0));
+            self.deal_damage(x, Target::Object(y), u32::try_from(px).unwrap_or(0), false);
+            self.deal_damage(y, Target::Object(x), u32::try_from(py).unwrap_or(0), false);
+            // "Whenever a creature you control fights" (CR 701.14).
+            for id in [x, y] {
+                if let Some(player) = self.objects.get(id).map(|o| o.controller) {
+                    self.emit(Event::Acted {
+                        player,
+                        obj: Some(id),
+                        action: crate::card::KeywordAction::Fights,
+                        n: 1,
+                    });
+                }
+            }
+        }
+    }
+
+    /// `Effect::ToughnessEachOther`.
+    pub(in crate::engine::casting) fn toughness_each_other_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        a: Recipient,
+        b: Recipient,
+    ) {
+        let x = self.recipients(ctx, a).first().copied();
+        let y = self.recipients(ctx, b).first().copied();
+        if let (Some(x), Some(y)) = (
+            x.and_then(|t| on_battlefield(self, t)),
+            y.and_then(|t| on_battlefield(self, t)),
+        ) && x != y
+        {
+            let tx = self.characteristics(x).map_or(0, |c| c.toughness.max(0));
+            let ty = self.characteristics(y).map_or(0, |c| c.toughness.max(0));
+            self.deal_damage(x, Target::Object(y), u32::try_from(tx).unwrap_or(0), false);
+            self.deal_damage(y, Target::Object(x), u32::try_from(ty).unwrap_or(0), false);
+        }
+    }
+
+    /// `Effect::Bite` whose source is its recipient.
+    pub(in crate::engine::casting) fn bite_self_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        source: Recipient,
+        twice: bool,
+    ) {
+        // "Each creature deals damage to itself equal to its power"
+        // (Solar Blaze): each one its own recipient.
+        let sources: SmallVec<[ObjId; 2]> = self
+            .recipients(ctx, source)
+            .into_iter()
+            .filter_map(|t| on_battlefield(self, t))
+            .collect();
+        for x in sources {
+            let p = self.characteristics(x).map_or(0, |c| c.power.max(0));
+            let p = u32::try_from(p).unwrap_or(0);
+            let p = if twice { p.saturating_mul(2) } else { p };
+            self.deal_damage(x, Target::Object(x), p, false);
+        }
+    }
+
+    /// `Effect::Bite`.
+    pub(in crate::engine::casting) fn bite_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        source: Recipient,
+        to: Recipient,
+        twice: bool,
+    ) {
+        // CR 608.2b: an illegal target is unaffected. If the
+        // creature is no longer a legal target it deals no damage;
+        // if the recipient is illegal there is nothing to damage.
+        let to_all = self.recipients(ctx, to);
+        if to_all.is_empty() {
+            return;
+        }
+        // "Target creature you control deals damage equal to its
+        // power to each other creature": "other" is other than the
+        // creature dealing the damage.
+        let other = matches!(to, Recipient::Group(n)
+            if self.pool.filter(n).relation == crate::card::Relation::Other);
+        // CR 608.2h: the ability's source (or the triggering object)
+        // that has left the battlefield still deals the damage, its
+        // power as it last existed ("When this creature dies, it
+        // deals damage equal to its power to any target").
+        let mut sources: SmallVec<[ObjId; 2]> = self
+            .recipients(ctx, source)
+            .into_iter()
+            .filter_map(|t| on_battlefield(self, t))
+            .collect();
+        if sources.is_empty() {
+            let left = match source {
+                Recipient::Source => Some(ctx.source),
+                Recipient::TriggeringObject => ctx.trigger_obj,
+                _ => None,
+            };
+            sources.extend(left.filter(|o| {
+                self.lki.contains_key(o)
+                    && self
+                        .objects
+                        .get(*o)
+                        .is_none_or(|x| x.zone != Zone::Battlefield)
+            }));
+        }
+        // "If the creature you control has trample, excess damage is
+        // dealt to that creature's controller instead." (Ram
+        // Through, CR 120.4a).
+        let excess_away = self
+            .this_way
+            .as_ref()
+            .is_some_and(|l| l.excess_to_controller);
+        for x in sources {
+            let p = self.characteristics_or_lki(x).map_or(0, |c| c.power.max(0));
+            let p = u32::try_from(p).unwrap_or(0);
+            let p = if twice { p.saturating_mul(2) } else { p };
+            for &y in &to_all {
+                if other && y == Target::Object(x) {
+                    continue;
+                }
+                if excess_away
+                    && let Target::Object(id) = y
+                    && let Some(c) = self.characteristics(id)
+                    && c.is_creature()
+                    && self
+                        .objects
+                        .get(id)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                {
+                    let deathtouch = self
+                        .characteristics_or_lki(x)
+                        .is_some_and(|s| s.has(crate::card::Keyword::Deathtouch));
+                    let lethal = self.lethal_left(id, &c, deathtouch);
+                    let ctl = self.objects[id].controller;
+                    self.deal_damage(x, y, p.min(lethal), false);
+                    if p > lethal {
+                        self.deal_damage(x, Target::Player(ctl), p - lethal, false);
+                    }
+                    continue;
+                }
+                self.deal_damage(x, y, p, false);
+            }
+        }
+    }
+
+    /// `Effect::DamageFrom`.
+    pub(in crate::engine::casting) fn damage_from_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        source: Recipient,
+        amount: Num,
+        to: Recipient,
+    ) {
+        // CR 608.2h: a source that has left the battlefield still
+        // deals the damage, as it last existed there ("When this
+        // creature dies, it deals 1 damage to target player").
+        // "Sacrifice Blazing Torch: Blazing Torch deals 2 damage
+        // to any target": the sacrificed Equipment.
+        let left = match source {
+            Recipient::TriggeringObject => ctx.trigger_obj,
+            Recipient::Granter => self.this_way.as_ref().and_then(|l| l.granter),
+            // "Damage is dealt even if that creature is also not on
+            // the battlefield" (Bind the Monster's ruling).
+            Recipient::Attached => match self.objects.get(ctx.source) {
+                Some(o) if o.zone == Zone::Battlefield => o.attached_to,
+                _ => self.lki.get(&ctx.source).and_then(|l| l.object.attached_to),
+            },
+            _ => None,
+        };
+        // "Each creature you control deals 1 damage to that
+        // creature" (Case of the Gateway Express): every object of
+        // a group is a source of its own damage (CR 120.3).
+        let mut sources: SmallVec<[ObjId; 2]> = self
+            .recipients(ctx, source)
+            .into_iter()
+            .filter_map(|t| on_battlefield(self, t))
+            .collect();
+        if !matches!(
+            source,
+            Recipient::Group(_) | Recipient::EachCreatureYouControl
+        ) {
+            sources.truncate(1);
+        }
+        // "that spell deals damage to each opponent" (Sorcerer
+        // Class): the triggering spell, still on the stack, is the
+        // source; once countered, as it last existed (the card's
+        // ruling).
+        if sources.is_empty()
+            && source == Recipient::TriggeringObject
+            && let Some(o) = ctx.trigger_obj
+            && self.objects.get(o).is_some_and(|x| x.zone == Zone::Stack)
+        {
+            sources.push(o);
+        }
+        if sources.is_empty() {
+            sources.extend(left.filter(|o| {
+                self.lki.contains_key(o)
+                    && self
+                        .objects
+                        .get(*o)
+                        .is_none_or(|x| x.zone != Zone::Battlefield)
+            }));
+        }
+        if sources.is_empty() {
+            return;
+        }
+        let n = self.eval_num(amount, ctx);
+        let to_all = self.recipients(ctx, to);
+        for x in sources {
+            for &y in &to_all {
+                self.deal_damage(x, y, n, false);
+            }
+        }
+    }
+
+    /// `Effect::DamageFromEachToOwn`.
+    pub(in crate::engine::casting) fn damage_from_each_to_own_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        source: Recipient,
+        amount: Num,
+        attached: bool,
+    ) {
+        // "Each creature deals 1 damage to its controller" (Rakdos
+        // Charm), "each Aura attached to a creature deals 2 damage to
+        // the creature it's attached to" (Aura Barbs): every object its
+        // own source (CR 120.3), the recipient fixed before any damage.
+        let n = self.eval_num(amount, ctx);
+        let pairs: Vec<(ObjId, Target)> = self
+            .recipients(ctx, source)
+            .into_iter()
+            .filter_map(|t| on_battlefield(self, t))
+            .filter_map(|x| {
+                let o = self.objects.get(x)?;
+                if attached {
+                    let to = o.attached_to?;
+                    self.objects
+                        .get(to)
+                        .is_some_and(|t| t.zone == Zone::Battlefield)
+                        .then_some((x, Target::Object(to)))
+                } else {
+                    Some((x, Target::Player(o.controller)))
+                }
+            })
+            .collect();
+        for (x, y) in pairs {
+            self.deal_damage(x, y, n, false);
+        }
+    }
+}
