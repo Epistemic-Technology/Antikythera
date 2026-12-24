@@ -25471,23 +25471,7 @@ impl GameState {
             Effect::LoseLife { amount, who } => self.lose_life_effect(ctx, *amount, *who),
             Effect::LoseGame { who } => self.lose_game_effect(ctx, *who),
             Effect::LoseHalfLife { who } => self.lose_half_life_effect(ctx, *who),
-            Effect::DrawCards { count, who } => {
-                let each = *who == crate::card::Recipient::EachPlayer;
-                if each && let Some(l) = &mut self.this_way {
-                    l.each_draws = true;
-                }
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        self.set_acting(Some(p));
-                        let n = self.eval_num(*count, ctx);
-                        self.draw_n(p, n);
-                    }
-                }
-                self.set_acting(None);
-                if each && let Some(l) = &mut self.this_way {
-                    l.each_draws = false;
-                }
-            }
+            Effect::DrawCards { count, who } => self.draw_cards_effect(ctx, *count, *who),
             Effect::AddCounters { kind, count, to } => {
                 self.add_counters_effect(ctx, *kind, *count, *to);
             }
@@ -25672,83 +25656,13 @@ impl GameState {
                 }
                 self.end_together(together);
             }
-            // "Target player puts the bottom card of their library into
-            // their graveyard. If it's a creature card, ..." (Cellar Door):
-            // not a mill (CR 701.17a names the top); "it" after is the card.
             Effect::Mill {
                 count: crate::card::Num::N(crate::card::MILL_BOTTOM),
                 who,
-            } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        ctx.created = None;
-                        if let Some(&bottom) = self.player(p).library.first() {
-                            let new = self.move_object(bottom, Zone::Graveyard, false);
-                            if self
-                                .objects
-                                .get(new)
-                                .is_some_and(|o| o.zone == Zone::Graveyard)
-                            {
-                                ctx.created = Some(new);
-                            }
-                        }
-                    }
-                }
-            }
-            Effect::Mill { count, who } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        self.set_acting(Some(p));
-                        let n = self.eval_num(*count, ctx);
-                        self.set_acting(None);
-                        // "Mill a card. You may play that card this turn.":
-                        // the one card milled is "that card".
-                        let before = self.player(p).graveyard.len();
-                        self.mill(p, n);
-                        if n == 1
-                            && self.player(p).graveyard.len() > before
-                            && let Some(&new) = self.player(p).graveyard.last()
-                        {
-                            ctx.created = Some(new);
-                        }
-                    }
-                }
-            }
+            } => self.mill_bottom_effect(ctx, *who),
+            Effect::Mill { count, who } => self.mill_effect(ctx, *count, *who),
             Effect::ExileTop { who, count, face } => {
-                let n0 = self.eval_num(*count, ctx);
-                // "Exile the top card of your library face down and look at
-                // it. ... put the exiled card into your hand." (Ugin, the
-                // Ineffable; CR 607.2a): linked to a permanent that refers
-                // to it.
-                let link = self.objects.get(ctx.source).is_some_and(|o| {
-                    o.zone == Zone::Battlefield && self.pool.get(o.def).links_exile
-                });
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        // "exiles the top half of their library, rounded
-                        // up" (Ulamog, the Defiler): that player's count.
-                        let n = if matches!(count, crate::card::Num::Count(_)) {
-                            self.set_acting(Some(p));
-                            let n = self.eval_num(*count, ctx);
-                            self.set_acting(None);
-                            n
-                        } else {
-                            n0
-                        };
-                        for _ in 0..n {
-                            let Some(top) = self.player(p).library.last().copied() else {
-                                break;
-                            };
-                            let new = self.move_object(top, Zone::Exile, true);
-                            self.turn_face_down_in_exile(new, *face, ctx.controller);
-                            if link && self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile)
-                            {
-                                self.link_exile(ctx.source, new, false);
-                            }
-                            ctx.created = Some(new);
-                        }
-                    }
-                }
+                self.exile_top_effect(ctx, *who, *count, *face);
             }
             Effect::CreateEmblem {
                 emblem,
@@ -25896,23 +25810,7 @@ impl GameState {
                 self.set_day_night(!night);
             }
             Effect::RedistributeLife => self.redistribute_life_effect(ctx),
-            Effect::ExchangeHandGraveyard => {
-                let p = ctx.controller;
-                let hand = self.player(p).hand.clone();
-                let graveyard = self.player(p).graveyard.clone();
-                for id in hand {
-                    self.move_object(id, Zone::Graveyard, true);
-                }
-                for id in graveyard {
-                    if self
-                        .objects
-                        .get(id)
-                        .is_some_and(|o| o.zone == Zone::Graveyard)
-                    {
-                        self.move_object(id, Zone::Hand, false);
-                    }
-                }
-            }
+            Effect::ExchangeHandGraveyard => self.exchange_hand_graveyard_effect(ctx),
             Effect::GraveyardKeep { who, n } => {
                 let n = usize::from(*n);
                 for t in self.recipients(ctx, *who) {
@@ -25947,126 +25845,14 @@ impl GameState {
                     }
                 }
             }
-            Effect::ExchangeHandLibrary => {
-                let p = ctx.controller;
-                let hand = self.player(p).hand.clone();
-                let library = self.player(p).library.clone();
-                for id in hand {
-                    self.move_object(id, Zone::Library, true);
-                }
-                for id in library {
-                    if self
-                        .objects
-                        .get(id)
-                        .is_some_and(|o| o.zone == Zone::Library)
-                    {
-                        self.move_object(id, Zone::Hand, false);
-                    }
-                }
-            }
+            Effect::ExchangeHandLibrary => self.exchange_hand_library_effect(ctx),
             Effect::Fateseal { count } => {
                 let n = self.eval_num(*count, ctx);
                 let def = self.resolving_def(ctx);
                 self.fateseal(ctx.controller, n, def);
             }
-            Effect::Scry { count, who } => {
-                let n = self.eval_num(*count, ctx);
-                if *who == Recipient::You {
-                    self.scry_or_surveil(ctx.controller, n, false);
-                } else {
-                    // "Each player may scry 1": in turn order (CR 101.4),
-                    // each their own library.
-                    for t in self.recipients(ctx, *who) {
-                        if let Target::Player(p) = t {
-                            self.scry_or_surveil(p, n, false);
-                        }
-                    }
-                }
-            }
-            Effect::Search {
-                filter,
-                count,
-                to,
-                who,
-                may,
-                reveal,
-                graveyard,
-                name,
-                more,
-            } => {
-                // "Its controller may search their library": each searcher
-                // searches their own library.
-                let searchers: SmallVec<[PlayerId; 2]> = if *who == Recipient::You {
-                    smallvec::smallvec![ctx.controller]
-                } else {
-                    self.recipients(ctx, *who)
-                        .into_iter()
-                        .filter_map(|t| match t {
-                            Target::Player(p) => Some(p),
-                            Target::Object(_) => None,
-                        })
-                        .collect()
-                };
-                // "Players can't search libraries." (Mindlock Orb): the
-                // library is still shuffled (its rulings).
-                if !*graveyard
-                    && (self.player_static_sources > 0 || !self.rules.is_empty())
-                    && self.rule_in_force(crate::card::RuleKind::NoSearch)
-                {
-                    // "Then that player shuffles." (Bribery): that player's
-                    // library.
-                    let owner = more.as_ref().and_then(|m| m.library).and_then(|r| {
-                        self.recipients(ctx, r).into_iter().find_map(|t| match t {
-                            Target::Player(q) => Some(q),
-                            Target::Object(_) => None,
-                        })
-                    });
-                    // (A search that prints no shuffle leaves it to the
-                    // instruction that does.)
-                    if !more.as_ref().is_some_and(|m| m.no_shuffle) {
-                        for p in searchers {
-                            self.shuffle_library(owner.unwrap_or(p));
-                        }
-                    }
-                    return;
-                }
-                for p in searchers {
-                    // "Spells and abilities your opponents control can't
-                    // cause their controller to search their library."
-                    // (Ashiok, Dream Render): "then shuffle" still
-                    // shuffles; "you may search ... If you do" neither
-                    // searches nor shuffles (its rulings).
-                    // "Players can't search libraries." (Leonin Arbiter)
-                    // likewise, for any library: a search of a graveyard,
-                    // hand, and/or library still searches the rest (its
-                    // rulings).
-                    if (p == ctx.controller
-                        && !*graveyard
-                        && more.as_ref().is_none_or(|m| m.library.is_none())
-                        && self.self_search_banned(p))
-                        || (!*graveyard
-                            && more.as_ref().is_none_or(|m| !m.hand)
-                            && self.search_banned(p))
-                    {
-                        if *may {
-                            ctx.did = false;
-                        } else if !more.as_ref().is_some_and(|m| m.no_shuffle) {
-                            self.shuffle_library(p);
-                        }
-                        continue;
-                    }
-                    self.search_library(
-                        ctx,
-                        p,
-                        filter,
-                        *count,
-                        *to,
-                        *may,
-                        *reveal,
-                        (*graveyard, name.as_deref(), more.as_deref()),
-                    );
-                }
-            }
+            Effect::Scry { count, who } => self.scry_effect(ctx, *count, *who),
+            Effect::Search { .. } => self.search_effect(ctx, effect),
             Effect::Meld { partner, into } => {
                 self.meld(ctx.source, ctx.controller, partner, into);
             }
@@ -26397,214 +26183,29 @@ impl GameState {
             Effect::Surveil { count } => {
                 self.scry_or_surveil(ctx.controller, self.eval_num(*count, ctx), true);
             }
-            Effect::Discard { count, who } => {
-                ctx.couldnt = 0;
-                let mut players = self.recipients(ctx, *who);
-                // CR 101.4: "each player discards a card" (Liliana of the
-                // Veil): each player in turn order from the active player
-                // chooses, then every chosen card is discarded at once.
-                if players.len() > 1 {
-                    let n = self.num_players();
-                    let active = self.active_player.index();
-                    players.sort_by_key(|t| match t {
-                        Target::Player(p) => (p.index() + n - active) % n,
-                        Target::Object(_) => n,
-                    });
-                }
-                self.begin_asking();
-                let mut chosen: SmallVec<[(PlayerId, ObjId); 2]> = SmallVec::new();
-                for t in players {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    if self.player(p).hand.is_empty() {
-                        ctx.did = false;
-                    }
-                    self.set_acting(Some(p));
-                    let n = self.eval_num(*count, ctx);
-                    self.set_acting(None);
-                    let couldnt = (self.player(p).hand.len() as u64) < u64::from(n);
-                    if couldnt {
-                        ctx.couldnt += 1;
-                    }
-                    self.note_asked(p, couldnt);
-                    chosen.extend(self.discard_picks(p, n).into_iter().map(|c| (p, c)));
-                }
-                for (p, card) in chosen {
-                    self.discard_card(p, card);
-                }
-            }
-            Effect::DiscardAllButOne(who) => {
-                let players = self.recipients(ctx, *who);
-                self.begin_asking();
-                for t in players {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    let n = u32::try_from(self.player(p).hand.len().saturating_sub(1))
-                        .unwrap_or(u32::MAX);
-                    self.note_asked(p, false);
-                    self.discard_n(p, n);
-                }
-            }
+            Effect::Discard { count, who } => self.discard_effect(ctx, *count, *who),
+            Effect::DiscardAllButOne(who) => self.discard_all_but_one_effect(ctx, *who),
             Effect::HandToLibrary {
                 count,
                 who,
                 bottom,
                 shuffle,
-            } => {
-                let place = if *bottom {
-                    crate::card::LibraryPlace::Bottom
-                } else {
-                    crate::card::LibraryPlace::Top
-                };
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    // "If you do" (Fire Prophecy): a card was put back.
-                    if self.player(p).hand.is_empty() {
-                        ctx.did = false;
-                    }
-                    for _ in 0..self.eval_num(*count, ctx) {
-                        let options: Vec<Choice> = self
-                            .player(p)
-                            .hand
-                            .iter()
-                            .map(|id| Choice::Discard {
-                                card: *id,
-                                def: self.objects[*id].def,
-                            })
-                            .collect();
-                        if options.is_empty() {
-                            break;
-                        }
-                        let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
-                        if let Choice::Discard { card, .. } = options[k] {
-                            self.put_in_library(card, place);
-                        }
-                    }
-                    if *shuffle {
-                        self.shuffle_library(p);
-                    }
-                }
-            }
+            } => self.hand_to_library_effect(ctx, *count, *who, *bottom, *shuffle),
             Effect::ShuffleIntoLibrary {
                 who,
                 hand,
                 both,
                 filter,
                 permanents: true,
-            } => {
-                // "Each player shuffles their hand, graveyard, and all
-                // permanents they own into their library" (Sway of the
-                // Stars): every card moves first, then each library is
-                // shuffled (CR 701.24).
-                let players: Vec<PlayerId> = self
-                    .recipients(ctx, *who)
-                    .into_iter()
-                    .filter_map(|t| match t {
-                        Target::Player(p) => Some(p),
-                        Target::Object(_) => None,
-                    })
-                    .collect();
-                let mut ids: Vec<ObjId> = Vec::new();
-                for &p in &players {
-                    ids.extend(
-                        self.battlefield
-                            .iter()
-                            .copied()
-                            .filter(|id| self.objects[*id].owner == p),
-                    );
-                }
-                for &p in &players {
-                    let ps = self.player(p);
-                    let zones: [&[ObjId]; 2] = if *both {
-                        [&ps.hand, &ps.graveyard]
-                    } else if *hand {
-                        [&ps.hand, &[]]
-                    } else {
-                        [&ps.graveyard, &[]]
-                    };
-                    ids.extend(zones.into_iter().flatten().copied().filter(|id| {
-                        filter.as_ref().is_none_or(|f| {
-                            let o = &self.objects[*id];
-                            let c = self.zone_characteristics(*id, o);
-                            f.matches(*id, p, &c, Some(ctx.source), Some(ctx.controller))
-                        })
-                    }));
-                }
-                for id in ids {
-                    if self.objects.contains_key(id) {
-                        self.move_object(id, Zone::Library, true);
-                    }
-                }
-                for p in players {
-                    self.shuffle_library(p);
-                }
-            }
+            } => self.shuffle_all_into_library_effect(ctx, *who, *hand, *both, filter.as_ref()),
             Effect::ShuffleIntoLibrary {
                 who,
                 hand,
                 both,
                 filter,
                 ..
-            } => {
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    let ps = self.player(p);
-                    let (zone, also): (&[ObjId], &[ObjId]) = if *both {
-                        (&ps.hand, &ps.graveyard)
-                    } else if *hand {
-                        (&ps.hand, &[])
-                    } else {
-                        (&ps.graveyard, &[])
-                    };
-                    let cards: Vec<ObjId> = zone
-                        .iter()
-                        .chain(also)
-                        .copied()
-                        .filter(|id| {
-                            filter.as_ref().is_none_or(|f| {
-                                let o = &self.objects[*id];
-                                let c = self.zone_characteristics(*id, o);
-                                f.matches(*id, p, &c, Some(ctx.source), Some(ctx.controller))
-                                    && self.status_ok(f, *id)
-                            })
-                        })
-                        .collect();
-                    for c in cards {
-                        self.move_object(c, Zone::Library, true);
-                    }
-                    // CR 701.24: shuffled even if nothing moved.
-                    self.shuffle_library(p);
-                }
-            }
-            // "puts all the cards from their graveyard on the bottom of
-            // their library in a random order" (Endurance; CR 401.4).
-            Effect::GraveyardToBottom { who } => {
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    let mut cards = self.player(p).graveyard.clone();
-                    if cards.is_empty() {
-                        continue;
-                    }
-                    rand::seq::SliceRandom::shuffle(cards.as_mut_slice(), &mut self.rng);
-                    for c in cards {
-                        if self
-                            .objects
-                            .get(c)
-                            .is_some_and(|o| o.zone == Zone::Graveyard)
-                        {
-                            self.move_object(c, Zone::Library, false);
-                        }
-                    }
-                }
-            }
+            } => self.shuffle_into_library_effect(ctx, *who, *hand, *both, filter.as_ref()),
+            Effect::GraveyardToBottom { who } => self.graveyard_to_bottom_effect(ctx, *who),
             Effect::Fight { a, b } => self.fight_effect(ctx, *a, *b),
             Effect::ToughnessEachOther { a, b } => self.toughness_each_other_effect(ctx, *a, *b),
             Effect::Bite { source, to, twice } if source == to => {
@@ -28047,155 +27648,20 @@ impl GameState {
                     }
                 }
             }
-            // "Put this card from your hand onto the battlefield." (Urban
-            // Retreat, an ability activated from the hand): the source, if
-            // it is still the card in its controller's hand (CR 400.7).
             Effect::PutFromHand { filter, tapped, .. }
                 if filter.relation == crate::card::Relation::This =>
             {
-                let p = ctx.controller;
-                let card = ctx.source;
-                let in_hand = self
-                    .objects
-                    .get(card)
-                    .is_some_and(|o| o.zone == Zone::Hand && o.owner == p);
-                if in_hand {
-                    let new = self.put_onto_battlefield(card, p);
-                    if *tapped && self.objects.contains_key(new) {
-                        self.tap(new);
-                    }
-                    ctx.created = Some(new);
-                } else {
-                    ctx.did = false;
-                }
+                self.put_this_from_hand_effect(ctx, *tapped);
             }
             Effect::RevealHandOrTopPut { filter } => {
-                let p = ctx.controller;
-                let ps = self.player(p);
-                let options: Vec<Choice> = ps
-                    .hand
-                    .iter()
-                    .chain(ps.library.last())
-                    .map(|id| Choice::Discard {
-                        card: *id,
-                        def: self.objects[*id].def,
-                    })
-                    .collect();
-                ctx.did = false;
-                if options.is_empty() {
-                    return;
-                }
-                let k = self.choose_mid(p, DecisionKind::RevealHandOrTop, options.clone());
-                let Some(Choice::Discard { card, .. }) = options.get(k) else {
-                    return;
-                };
-                let card = *card;
-                if self.objects[card].zone == Zone::Hand {
-                    self.reveal_in_hand(card);
-                } else {
-                    self.reveal_in_library(card);
-                }
-                let o = &self.objects[card];
-                let c = self.zone_characteristics(card, o);
-                if filter.matches(card, p, &c, None, Some(p)) {
-                    let new = self.put_onto_battlefield(card, p);
-                    ctx.created = Some(new);
-                    ctx.did = true;
-                }
+                self.reveal_hand_or_top_put_effect(ctx, filter);
             }
             Effect::PutFromHand {
                 filter,
                 tapped,
                 graveyard,
                 attach,
-            } => {
-                let p = ctx.controller;
-                // "with mana value X or less", "... less than or equal to
-                // the number of lands you control": filled in as it
-                // happens.
-                let filter = &*self.chosen_filter(filter, ctx);
-                // "attached to this creature" (CR 303.4f): the host, if it
-                // is still on the battlefield.
-                let host: Option<Option<ObjId>> = attach.map(|r| {
-                    self.recipients(ctx, r).into_iter().find_map(|t| match t {
-                        Target::Object(h)
-                            if self
-                                .objects
-                                .get(h)
-                                .is_some_and(|o| o.zone == Zone::Battlefield) =>
-                        {
-                            Some(h)
-                        }
-                        _ => None,
-                    })
-                });
-                let ps = self.player(p);
-                let yard: &[ObjId] = if *graveyard { &ps.graveyard } else { &[] };
-                let mut options: Vec<Choice> = ps
-                    .hand
-                    .iter()
-                    .chain(yard.iter())
-                    .filter(|id| {
-                        let o = &self.objects[**id];
-                        let c = self.zone_characteristics(**id, o);
-                        filter.matches(**id, p, &c, None, Some(p))
-                            && self.status_ok(filter, **id)
-                            // An Aura that couldn't enchant the host stays
-                            // where it is (CR 303.4g), so isn't offered.
-                            && host.is_none_or(|h| match self.pool.get(o.def).enchant() {
-                                Some(s) if c.has_subtype(crate::card::Subtype::AURA) => h
-                                    .is_some_and(|h| {
-                                        self.is_legal_attachment(s, h)
-                                            && self.other_aura_ok(s, **id, h)
-                                    }),
-                                _ => true,
-                            })
-                    })
-                    .map(|id| Choice::Discard {
-                        card: *id,
-                        def: self.objects[*id].def,
-                    })
-                    .collect();
-                // "You may put ... If you don't, draw a card." (Origin of
-                // the Avengers): nothing put is not done.
-                let mut put = false;
-                if !options.is_empty() {
-                    options.push(Choice::Done);
-                    let k = self.choose_mid(p, DecisionKind::PutFromHand, options.clone());
-                    if let Some(Choice::Discard { card, .. }) = options.get(k) {
-                        let card = *card;
-                        let h = host.flatten();
-                        let aura = self.pool.get(self.objects[card].def).enchant().is_some();
-                        self.aura_hosted = h.is_some() && aura;
-                        let new = self.put_onto_battlefield(card, p);
-                        self.aura_hosted = false;
-                        if *tapped && self.objects.contains_key(new) {
-                            self.tap(new);
-                        }
-                        // An Equipment that can't equip the host enters
-                        // unattached (CR 301.5c; `attach` checks).
-                        if let Some(h) = h
-                            && self
-                                .objects
-                                .get(new)
-                                .is_some_and(|o| o.zone == Zone::Battlefield)
-                            && self.objects.contains_key(h)
-                        {
-                            if aura {
-                                self.objects[new].attached_to = Some(h);
-                                self.cbump();
-                            } else {
-                                self.attach(new, h);
-                            }
-                        }
-                        ctx.created = Some(new);
-                        put = true;
-                    }
-                }
-                if !put {
-                    ctx.did = false;
-                }
-            }
+            } => self.put_from_hand_effect(ctx, filter, *tapped, *graveyard, *attach),
             Effect::Strip { keywords, to } => {
                 for t in self.recipients(ctx, *to) {
                     if let Some(id) = on_battlefield(self, t) {
@@ -28207,57 +27673,7 @@ impl GameState {
                     }
                 }
             }
-            Effect::PutInLibrary { what, place } => {
-                let ts = self.recipients(ctx, *what);
-                for t in self.with_merged_siblings(&ctx.targets, ts) {
-                    let Target::Object(id) = t else {
-                        continue;
-                    };
-                    // "Put target exiled card with warp on the bottom of its
-                    // owner's library": a target card in exile.
-                    // "When God-Eternal Oketra dies or is put into exile from
-                    // the battlefield, you may put it into its owner's
-                    // library third from the top": the source, followed from
-                    // the battlefield into exile.
-                    if !self.objects.get(id).is_some_and(|o| {
-                        matches!(o.zone, Zone::Battlefield | Zone::Graveyard | Zone::Stack)
-                            || (o.zone == Zone::Exile
-                                && (matches!(what, crate::card::Recipient::Target(_))
-                                    || (*what == crate::card::Recipient::Source
-                                        && self.current_object_from_battlefield(ctx.source)
-                                            == Some(id))))
-                    }) {
-                        continue;
-                    }
-                    // "Put target card from a graveyard on your choice of the
-                    // top or bottom of its owner's library." (Not Forgotten):
-                    // the effect's controller chooses.
-                    let place = if *place == crate::card::LibraryPlace::ChosenTopOrBottom {
-                        let def = self.objects[id].def;
-                        let top = self.choose_mid(
-                            ctx.controller,
-                            crate::decision::DecisionKind::TopOrBottom { def },
-                            vec![
-                                crate::decision::Choice::Accept,
-                                crate::decision::Choice::Decline,
-                            ],
-                        ) == 0;
-                        if top {
-                            crate::card::LibraryPlace::Top
-                        } else {
-                            crate::card::LibraryPlace::Bottom
-                        }
-                    } else if let crate::card::LibraryPlace::BeneathTop(n) = place {
-                        // "just beneath the top X cards" (Quarry Colossus):
-                        // X + 1st from the top (CR 401.7).
-                        let x = self.eval_num(*n, ctx).saturating_add(1);
-                        crate::card::LibraryPlace::FromTop(u8::try_from(x).unwrap_or(u8::MAX))
-                    } else {
-                        *place
-                    };
-                    self.put_in_library(id, place);
-                }
-            }
+            Effect::PutInLibrary { what, place } => self.put_in_library_effect(ctx, *what, *place),
             // "Put target creature card with mana value X exiled with this
             // creature into its owner's graveyard", "Put each card exiled
             // with this artifact into its owner's graveyard" (CR 400.3):
@@ -28329,50 +27745,7 @@ impl GameState {
             }
             Effect::ThreePilesRandomSacrifice => self.three_piles_random_sacrifice(ctx.controller),
             Effect::LookPayLifeEach { count, life } => {
-                let p = ctx.controller;
-                let def = self.source_def(ctx);
-                let life_n = i32::try_from(*life).unwrap_or(i32::MAX);
-                let looked: SmallVec<[ObjId; 8]> = self
-                    .player(p)
-                    .library
-                    .iter()
-                    .rev()
-                    .take(usize::from(*count))
-                    .copied()
-                    .collect();
-                let bit = 1u8 << p.index().min(7);
-                for id in &looked {
-                    self.objects[*id].revealed |= bit;
-                }
-                let mut kept: SmallVec<[ObjId; 8]> = SmallVec::new();
-                for id in looked {
-                    let paid = self.payable_life(p) >= life_n
-                        && self.choose_mid_labeled(
-                            p,
-                            DecisionKind::PayOrCounter { def },
-                            vec![Choice::Accept, Choice::Decline],
-                            vec![format!("pay {life_n} life"), String::new()],
-                        ) == 0;
-                    if paid {
-                        self.pay_life(p, life_n);
-                        kept.push(id);
-                    } else if self
-                        .objects
-                        .get(id)
-                        .is_some_and(|o| o.zone == Zone::Library)
-                    {
-                        self.move_object(id, Zone::Graveyard, false);
-                    }
-                }
-                for id in kept {
-                    if self
-                        .objects
-                        .get(id)
-                        .is_some_and(|o| o.zone == Zone::Library)
-                    {
-                        self.move_object(id, Zone::Hand, false);
-                    }
-                }
+                self.look_pay_life_each_effect(ctx, *count, *life);
             }
             Effect::SacrificeAllBut { who, keep } => {
                 let keep = self.eval_num(*keep, ctx) as usize;
@@ -28563,216 +27936,20 @@ impl GameState {
                 }
             }
             Effect::ExileLibrary { who, keep, face } => {
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    let n = self.player(p).library.len().saturating_sub(*keep as usize);
-                    for _ in 0..n {
-                        let Some(top) = self.player(p).library.last().copied() else {
-                            break;
-                        };
-                        let new = self.move_object(top, Zone::Exile, true);
-                        self.turn_face_down_in_exile(new, *face, ctx.controller);
-                    }
-                }
+                self.exile_library_effect(ctx, *who, *keep, *face);
             }
-            Effect::ExileFromHand {
-                count,
-                who,
-                graveyard,
-                face,
-                all,
-                filter,
-            } => {
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    // "Exile all cards from your hand face down." (CR
-                    // 406.3): linked to the source, "those cards".
-                    if *all {
-                        let cards = if *graveyard {
-                            self.player(p).graveyard.clone()
-                        } else {
-                            self.player(p).hand.clone()
-                        };
-                        for card in cards {
-                            let new = self.move_object(card, Zone::Exile, false);
-                            if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
-                                if *face != crate::card::ExileFace::Up {
-                                    self.link_exile(ctx.source, new, false);
-                                }
-                                self.turn_face_down_in_exile(new, *face, ctx.controller);
-                            }
-                        }
-                        continue;
-                    }
-                    let ps = self.player(p);
-                    if if *graveyard { &ps.graveyard } else { &ps.hand }.is_empty() {
-                        ctx.did = false;
-                    }
-                    for _ in 0..self.eval_num(*count, ctx) {
-                        let ps = self.player(p);
-                        let options: Vec<Choice> =
-                            if *graveyard { &ps.graveyard } else { &ps.hand }
-                                .iter()
-                                .filter(|id| {
-                                    filter.as_ref().is_none_or(|f| {
-                                        let o = &self.objects[**id];
-                                        let c = self.zone_characteristics(**id, o);
-                                        f.matches(**id, o.owner, &c, None, Some(p))
-                                    })
-                                })
-                                .map(|id| Choice::Discard {
-                                    card: *id,
-                                    def: self.objects[*id].def,
-                                })
-                                .collect();
-                        if options.is_empty() {
-                            break;
-                        }
-                        let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
-                        if let Choice::Discard { card, .. } = options[k] {
-                            let new = self.move_object(card, Zone::Exile, false);
-                            // "You may play that card for as long as it
-                            // remains exiled." (Fiend of the Shadows).
-                            if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
-                                ctx.created = Some(new);
-                                // "exile a card from your hand face down"
-                                // (Bane Alley Broker, CR 406.3).
-                                if *face != crate::card::ExileFace::Up {
-                                    self.link_exile(ctx.source, new, false);
-                                    self.turn_face_down_in_exile(new, *face, ctx.controller);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            Effect::ExileFromHand { .. } => self.exile_from_hand_effect(ctx, effect),
             Effect::DrawDiscardDrawn { draw, discard } => {
-                let p = ctx.controller;
-                let before = self.player(p).hand.clone();
-                let n = self.eval_num(*draw, ctx);
-                self.apply_effect(
-                    ctx,
-                    &Effect::DrawCards {
-                        count: crate::card::Num::N(n),
-                        who: Recipient::You,
-                    },
-                );
-                for _ in 0..self.eval_num(*discard, ctx) {
-                    let options: Vec<Choice> = self
-                        .player(p)
-                        .hand
-                        .iter()
-                        .filter(|id| !before.contains(id))
-                        .map(|id| Choice::Discard {
-                            card: *id,
-                            def: self.objects[*id].def,
-                        })
-                        .collect();
-                    if options.is_empty() {
-                        break;
-                    }
-                    let k = self.choose_mid(p, DecisionKind::Discard, options.clone());
-                    if let Choice::Discard { card, .. } = options[k] {
-                        self.discard_card(p, card);
-                    }
-                }
+                self.draw_discard_drawn_effect(ctx, *draw, *discard);
             }
             Effect::ExileFromGraveyardOrHand {
                 who,
                 filter,
                 hand_only,
-            } => {
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    // CR 701.20a: the hand is revealed first.
-                    self.reveal_hand(p);
-                    let ps = self.player(p);
-                    let options: Vec<Choice> = ps
-                        .graveyard
-                        .iter()
-                        .chain(ps.hand.iter())
-                        .filter(|id| {
-                            let o = &self.objects[**id];
-                            // "or a card from their graveyard" (Agonizing
-                            // Remorse): any card there.
-                            if *hand_only && o.zone == Zone::Graveyard {
-                                return true;
-                            }
-                            let c = self.zone_characteristics(**id, o);
-                            filter.matches(**id, p, &c, Some(ctx.source), Some(ctx.controller))
-                                && self.status_ok(filter, **id)
-                        })
-                        .map(|id| Choice::Discard {
-                            card: *id,
-                            def: self.objects[*id].def,
-                        })
-                        .collect();
-                    if options.is_empty() {
-                        continue;
-                    }
-                    let k =
-                        self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options.clone());
-                    if let Choice::Discard { card, .. } = options[k] {
-                        let new = self.move_object(card, Zone::Exile, false);
-                        // "You may cast that card for as long as it remains
-                        // exiled" (Covetous Urge): linked to the source
-                        // (CR 607.2a).
-                        ctx.created = Some(new);
-                        if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
-                            self.link_exile(ctx.source, new, false);
-                        }
-                    }
-                }
-            }
-            Effect::RevealHand { who } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        self.reveal_hand(p);
-                        // "for each card with the chosen name revealed this
-                        // way" (Thought Hemorrhage).
-                        let hand = self.player(p).hand.clone();
-                        ctx.revealed.extend(hand);
-                    }
-                }
-            }
-            Effect::ExileRandomFromHand { who } => {
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    let n = self.player(p).hand.len();
-                    ctx.created = None;
-                    if n == 0 {
-                        continue;
-                    }
-                    let i = rand::Rng::random_range(&mut self.rng, 0..n);
-                    let card = self.player(p).hand[i];
-                    ctx.created = Some(self.move_object(card, Zone::Exile, false));
-                }
-            }
-            Effect::RevealRandom { who } => {
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    let n = self.player(p).hand.len();
-                    ctx.created = None;
-                    if n == 0 {
-                        continue;
-                    }
-                    let i = rand::Rng::random_range(&mut self.rng, 0..n);
-                    let card = self.player(p).hand[i];
-                    self.reveal_in_hand(card);
-                    // "then loses life equal to that card's mana value".
-                    ctx.created = Some(card);
-                }
-            }
+            } => self.exile_from_graveyard_or_hand_effect(ctx, *who, filter, *hand_only),
+            Effect::RevealHand { who } => self.reveal_hand_effect(ctx, *who),
+            Effect::ExileRandomFromHand { who } => self.exile_random_from_hand_effect(ctx, *who),
+            Effect::RevealRandom { who } => self.reveal_random_effect(ctx, *who),
             Effect::Vote { options, words } => {
                 let def = self.resolving_def(ctx);
                 let choices: Vec<Choice> = (0..usize::from(*options)).map(Choice::Mode).collect();
@@ -28897,55 +28074,8 @@ impl GameState {
                 self.player_mut(p).graveyard = order;
                 self.cbump();
             }
-            // Signal the Clans.
             Effect::SearchRandomOfDifferent { filter, n } => {
-                let p = ctx.controller;
-                self.log_event(crate::card::TurnEvent::Searched, p, 1);
-                let top_limit = self.search_limit(p);
-                let mut found: Vec<ObjId> = Vec::new();
-                while found.len() < usize::from(*n) {
-                    let options: Vec<Choice> = self
-                        .player(p)
-                        .library
-                        .iter()
-                        .rev()
-                        .take(top_limit)
-                        .copied()
-                        .filter(|id| {
-                            !found.contains(id) && {
-                                let o = &self.objects[*id];
-                                let c = self.zone_characteristics(*id, o);
-                                filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
-                            }
-                        })
-                        .map(|id| Choice::Target(Target::Object(id)))
-                        .chain(std::iter::once(Choice::Done))
-                        .collect();
-                    if options.len() == 1 {
-                        break;
-                    }
-                    let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
-                    let Choice::Target(Target::Object(id)) = options[k] else {
-                        break;
-                    };
-                    self.reveal_in_library(id);
-                    found.push(id);
-                }
-                self.emit(Event::Searched { player: p });
-                let names: Vec<&str> = found
-                    .iter()
-                    .map(|id| self.pool.get(self.objects[*id].def).name.as_str())
-                    .collect();
-                let distinct = found.len() == usize::from(*n)
-                    && names
-                        .iter()
-                        .enumerate()
-                        .all(|(i, a)| !names[..i].contains(a));
-                if distinct {
-                    let k = rand::Rng::random_range(&mut self.rng, 0..found.len());
-                    ctx.created = Some(self.move_object(found[k], Zone::Hand, false));
-                }
-                self.shuffle_library(p);
+                self.search_random_of_different_effect(ctx, filter, *n);
             }
             // Fiery Gambit.
             Effect::FlipUntilLoseOrStop { tiers } => {
@@ -29134,71 +28264,15 @@ impl GameState {
                     }
                 }
             }
-            // Orcish Librarian.
             Effect::LookExileRandom { look, exile } => {
-                let you = ctx.controller;
-                let mut top: Vec<ObjId> = self
-                    .player(you)
-                    .library
-                    .iter()
-                    .rev()
-                    .take(usize::from(*look))
-                    .copied()
-                    .collect();
-                let bit = 1u8 << you.index().min(7);
-                for id in &top {
-                    self.objects[*id].revealed |= bit;
-                }
-                for _ in 0..*exile {
-                    if top.is_empty() {
-                        break;
-                    }
-                    let k = rand::Rng::random_range(&mut self.rng, 0..top.len());
-                    let id = top.remove(k);
-                    self.move_object(id, Zone::Exile, false);
-                }
-                // The rest go back on top in the order chosen, the last
-                // chosen on top.
-                while top.len() > 1 {
-                    let options: Vec<Choice> = top
-                        .iter()
-                        .map(|id| Choice::Target(Target::Object(*id)))
-                        .collect();
-                    let k = self.choose_mid(you, DecisionKind::ChooseCard, options);
-                    let id = top.remove(k.min(top.len() - 1));
-                    self.move_object(id, Zone::Library, true);
-                }
-                if let Some(id) = top.pop() {
-                    self.move_object(id, Zone::Library, true);
-                }
+                self.look_exile_random_effect(ctx, *look, *exile);
             }
             // Fall.
             Effect::RevealEachUnlessLife { count, life } => {
                 self.reveal_each_unless_life(ctx, *count, *life);
             }
             Effect::RevealRandomDiscardNonland { who, count } => {
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    let mut hand = self.player(p).hand.clone();
-                    let mut revealed: Vec<ObjId> = Vec::new();
-                    for _ in 0..*count {
-                        if hand.is_empty() {
-                            break;
-                        }
-                        let k = rand::Rng::random_range(&mut self.rng, 0..hand.len());
-                        let id = hand.remove(k);
-                        self.reveal_in_hand(id);
-                        revealed.push(id);
-                    }
-                    for id in revealed {
-                        let land = self.base_characteristics(&self.objects[id]).is_land();
-                        if !land && self.objects.get(id).is_some_and(|o| o.zone == Zone::Hand) {
-                            self.discard_card(p, id);
-                        }
-                    }
-                }
+                self.reveal_random_discard_nonland_effect(ctx, *who, *count);
             }
             Effect::FlipCoin { won, lost, no_call } => {
                 // CR 705.2: the flipper calls heads or tails; the call
@@ -29267,201 +28341,8 @@ impl GameState {
                     break;
                 }
             },
-            Effect::DiscardRandom { count, who } => {
-                // "That player discards a card at random. If the player
-                // can't, you draw a card." (Urgoros): `ForEachCouldnt`
-                // counts the players who fell short.
-                ctx.couldnt = 0;
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    // "unless you discard a card at random": not with an
-                    // empty hand.
-                    if self.player(p).hand.is_empty() {
-                        ctx.did = false;
-                    }
-                    let n = self.eval_num(*count, ctx);
-                    if (self.player(p).hand.len() as u64) < u64::from(n) {
-                        ctx.couldnt += 1;
-                    }
-                    for _ in 0..n {
-                        let n = self.player(p).hand.len();
-                        if n == 0 {
-                            break;
-                        }
-                        let i = rand::Rng::random_range(&mut self.rng, 0..n);
-                        let card = self.player(p).hand[i];
-                        self.discard_card(p, card);
-                        // "Discard a card at random. If you do, ... deals
-                        // damage equal to that card's mana value ..."
-                        // (Kindle the Carnage): the card discarded.
-                        ctx.created = Some(self.current_object(card).unwrap_or(card));
-                        ctx.did = true;
-                    }
-                }
-            }
-            Effect::DiscardChosen {
-                who,
-                filter,
-                optional,
-                exile,
-                until,
-                top,
-                place,
-                battlefield,
-                picks,
-                reveal,
-                second,
-            } => {
-                // "If you do" / "If you don't": whether a card was chosen.
-                ctx.did = false;
-                // CR 610.3a: "until this leaves the battlefield" after it
-                // already has: nothing is exiled.
-                let gone = *until
-                    && !self
-                        .objects
-                        .get(ctx.source)
-                        .is_some_and(|o| o.zone == Zone::Battlefield);
-                // "a card of that color" (Addle): the color chosen as it
-                // resolves.
-                let filter = filter
-                    .as_ref()
-                    .map(|f| self.chosen_filter(f, ctx).into_owned());
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    // "reveals three cards from their hand": the player
-                    // chooses which (CR 701.20a); the rest stay hidden.
-                    let shown: SmallVec<[ObjId; 8]> = if let Some((n, _)) = reveal {
-                        let n = self.eval_num(*n, ctx) as usize;
-                        let mut rest: SmallVec<[ObjId; 8]> =
-                            self.player(p).hand.iter().copied().collect();
-                        let mut shown = SmallVec::new();
-                        while shown.len() < n && !rest.is_empty() {
-                            let k = if rest.len() + shown.len() <= n {
-                                0
-                            } else {
-                                let options: Vec<Choice> = rest
-                                    .iter()
-                                    .map(|id| Choice::Discard {
-                                        card: *id,
-                                        def: self.objects[*id].def,
-                                    })
-                                    .collect();
-                                self.choose_mid(p, DecisionKind::ChooseCard, options)
-                            };
-                            shown.push(rest.remove(k));
-                        }
-                        for id in &shown {
-                            self.reveal_in_hand(*id);
-                        }
-                        shown
-                    } else {
-                        self.reveal_hand(p);
-                        self.player(p).hand.iter().copied().collect()
-                    };
-                    if gone {
-                        continue;
-                    }
-                    let mut options: Vec<Choice> = shown
-                        .iter()
-                        .filter(|id| {
-                            filter.as_ref().is_none_or(|f| {
-                                let c = self.base_characteristics(&self.objects[**id]);
-                                f.matches(**id, p, &c, None, None) && self.status_ok(f, **id)
-                            })
-                        })
-                        .map(|id| Choice::Discard {
-                            card: *id,
-                            def: self.objects[*id].def,
-                        })
-                        .collect();
-                    // Distended Mindbender: the second filter's card is
-                    // chosen even with none for the first.
-                    let second_options = |st: &Self, chosen: &[ObjId]| -> Vec<Choice> {
-                        let Some(f) = second else {
-                            return Vec::new();
-                        };
-                        shown
-                            .iter()
-                            .filter(|id| !chosen.contains(id))
-                            .filter(|id| {
-                                let c = st.base_characteristics(&st.objects[**id]);
-                                f.matches(**id, p, &c, None, None) && st.status_ok(f, **id)
-                            })
-                            .map(|id| Choice::Discard {
-                                card: *id,
-                                def: st.objects[*id].def,
-                            })
-                            .collect()
-                    };
-                    if options.is_empty() && second_options(self, &[]).is_empty() {
-                        continue;
-                    }
-                    if *optional {
-                        options.push(Choice::Done);
-                    }
-                    // "You choose two of them. That player discards those
-                    // cards." (Noggin Whack).
-                    let picks = if *picks == crate::card::PICKS_X {
-                        ctx.x as usize
-                    } else {
-                        reveal.map_or(usize::from((*picks).max(1)), |(_, k)| usize::from(k.max(1)))
-                    };
-                    let mut chosen: SmallVec<[ObjId; 2]> = SmallVec::new();
-                    while chosen.len() < picks && !options.is_empty() {
-                        let k =
-                            self.choose_mid(ctx.controller, DecisionKind::Discard, options.clone());
-                        match options.remove(k) {
-                            Choice::Discard { card, .. } => chosen.push(card),
-                            _ => break,
-                        }
-                    }
-                    let more = second_options(self, &chosen);
-                    if !more.is_empty() {
-                        let k =
-                            self.choose_mid(ctx.controller, DecisionKind::Discard, more.clone());
-                        if let Some(Choice::Discard { card, .. }) = more.get(k) {
-                            chosen.push(*card);
-                        }
-                    }
-                    for card in chosen {
-                        if *exile {
-                            let new = self.move_object(card, Zone::Exile, false);
-                            // "Exile that card. ... you may cast that card":
-                            // the card exiled.
-                            ctx.created = Some(new);
-                            if *until
-                                && self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile)
-                            {
-                                self.link_exile(ctx.source, new, true);
-                                // CR 610.3: back to the hand it left.
-                                if let Some(l) = self.linked_exiles.last_mut() {
-                                    l.to_hand = true;
-                                }
-                            }
-                        } else if *battlefield {
-                            // Treacherous Urge (CR 110.2a: under your
-                            // control).
-                            ctx.created = Some(self.put_onto_battlefield_with(
-                                card,
-                                ctx.controller,
-                                super::replace::Enter::default(),
-                            ));
-                        } else if let Some(place) = place {
-                            // Perish the Thought, Lost Hours.
-                            self.put_in_library(card, *place);
-                        } else if *top {
-                            self.move_object(card, Zone::Library, true);
-                        } else {
-                            self.discard_card(p, card);
-                        }
-                        ctx.did = true;
-                    }
-                }
-            }
+            Effect::DiscardRandom { count, who } => self.discard_random_effect(ctx, *count, *who),
+            Effect::DiscardChosen { .. } => self.discard_chosen_effect(ctx, effect),
             Effect::Sacrifice { what } => {
                 let ts = self.sacrificed_by(ctx, *what);
                 let together = self.begin_together(ts.len());
@@ -30324,77 +29205,10 @@ impl GameState {
                 self.apply_effect(ctx, &options[k]);
             }
             Effect::DiscardUnless { who, count, filter } => {
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    // CR 608.2d: the player chooses: one matching card, or
-                    // `count` cards.
-                    let mut options: Vec<Choice> = self
-                        .player(p)
-                        .hand
-                        .iter()
-                        .filter(|id| {
-                            let o = &self.objects[**id];
-                            let c = self.zone_characteristics(**id, o);
-                            filter.matches(**id, p, &c, None, Some(p))
-                                && self.status_ok(filter, **id)
-                        })
-                        .map(|id| Choice::Discard {
-                            card: *id,
-                            def: self.objects[*id].def,
-                        })
-                        .collect();
-                    let n = self.eval_num(*count, ctx);
-                    if options.is_empty() {
-                        self.discard_n(p, n);
-                        continue;
-                    }
-                    options.push(Choice::Done);
-                    let k = self.choose_mid(p, DecisionKind::Discard, options.clone());
-                    match options[k] {
-                        Choice::Discard { card, .. } => self.discard_card(p, card),
-                        _ => self.discard_n(p, n),
-                    }
-                }
+                self.discard_unless_effect(ctx, *who, *count, filter);
             }
             Effect::DiscardAll { who, filter, one } => {
-                // "discards all cards with that name": the name chosen
-                // earlier in the resolution.
-                let filter = filter
-                    .as_ref()
-                    .map(|f| self.chosen_filter(f, ctx).into_owned());
-                if *one {
-                    ctx.couldnt = 0;
-                }
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    if filter.is_some() {
-                        self.reveal_hand(p);
-                    }
-                    let mut cards: Vec<ObjId> = self
-                        .player(p)
-                        .hand
-                        .iter()
-                        .copied()
-                        .filter(|id| {
-                            filter.as_ref().is_none_or(|f| {
-                                let o = &self.objects[*id];
-                                let c = self.zone_characteristics(*id, o);
-                                f.matches(*id, p, &c, None, Some(p)) && self.status_ok(f, *id)
-                            })
-                        })
-                        .collect();
-                    if *one {
-                        cards.truncate(1);
-                        ctx.couldnt += u32::from(cards.is_empty());
-                    }
-                    for c in cards {
-                        self.discard_card(p, c);
-                    }
-                }
+                self.discard_all_effect(ctx, *who, filter.as_ref(), *one);
             }
             Effect::IfTarget {
                 n,
@@ -32616,28 +31430,7 @@ impl GameState {
                     }
                 }
             }
-            Effect::LookAtPlayer { who } => {
-                let bit = 1 << ctx.controller.index().min(7);
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    let ps = self.player(p);
-                    let seen: Vec<ObjId> = ps
-                        .hand
-                        .iter()
-                        .chain(ps.library.last())
-                        .copied()
-                        .chain(
-                            self.permanents_of(p)
-                                .filter(|id| self.pool.is_face_down(self.objects[*id].def)),
-                        )
-                        .collect();
-                    for id in seen {
-                        self.objects[id].revealed |= bit;
-                    }
-                }
-            }
+            Effect::LookAtPlayer { who } => self.look_at_player_effect(ctx, *who),
             Effect::Goad { what } => {
                 for t in self.recipients(ctx, *what) {
                     let Some(id) = on_battlefield(self, t) else {
@@ -32918,105 +31711,15 @@ impl GameState {
             // 903.4f: the game has no commanders, so no mana.
             // `Effect::RollAgain` is read by the `Effect::RollDie` above.
             Effect::Modes(_) | Effect::AddManaCommander { .. } | Effect::RollAgain => {}
-            // Looking at the top cards keeps their order; the controller
-            // knows them where they are.
             Effect::LookAtTop { count, who, looker } => {
-                let n = self.eval_num(*count, ctx) as usize;
-                let mut bits = 0u8;
-                for t in self.recipients(ctx, *looker) {
-                    if let Target::Player(p) = t {
-                        bits |= 1 << p.index().min(7);
-                    }
-                }
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    let top: Vec<_> = self
-                        .player(p)
-                        .library
-                        .iter()
-                        .rev()
-                        .take(n)
-                        .copied()
-                        .collect();
-                    for id in top {
-                        self.objects[id].revealed |= bits;
-                    }
-                }
+                self.look_at_top_effect(ctx, *count, *who, *looker);
             }
             Effect::TopToBottom { count, reveal } => {
-                let n = self.eval_num(*count, ctx) as usize;
-                let p = ctx.controller;
-                let top: Vec<ObjId> = self
-                    .player(p)
-                    .library
-                    .iter()
-                    .rev()
-                    .take(n)
-                    .copied()
-                    .collect();
-                if *reveal {
-                    ctx.revealed.clear();
-                    for id in &top {
-                        self.reveal_in_library(*id);
-                        ctx.revealed.push(*id);
-                    }
-                }
-                self.put_on_bottom_in_order(p, top);
-                ctx.did = true;
+                self.top_to_bottom_effect(ctx, *count, *reveal);
             }
-            Effect::RevealTop { who, look } => {
-                // "Each player reveals the top card of their library"
-                // (parley): every card revealed is the resolution's.
-                ctx.revealed.clear();
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    let top = self.player(p).library.last().copied();
-                    ctx.created = top;
-                    let Some(top) = top else {
-                        continue;
-                    };
-                    ctx.revealed.push(top);
-                    if *look {
-                        self.objects[top].revealed |= 1 << ctx.controller.index().min(7);
-                    } else {
-                        if let Some(l) = &mut self.this_way {
-                            l.revealed.push(top);
-                        }
-                        self.reveal_in_library(top);
-                    }
-                }
-            }
+            Effect::RevealTop { who, look } => self.reveal_top_effect(ctx, *who, *look),
             Effect::ExileUntilCard { who, filter } => {
-                // "until you exile a legendary nonland card with lesser mana
-                // value" (Jodah, the Unifier): a relation filled in from the
-                // resolution.
-                let filter = &*self.chosen_filter(filter, ctx);
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    ctx.created = None;
-                    while let Some(top) = self.player(p).library.last().copied() {
-                        let new = self.move_object(top, Zone::Exile, true);
-                        let Some(o) = self.objects.get(new) else {
-                            break;
-                        };
-                        if o.zone != Zone::Exile {
-                            continue;
-                        }
-                        let c = self.base_characteristics(o);
-                        if filter.matches(new, o.owner, &c, Some(ctx.source), Some(ctx.controller))
-                            && self.status_ok(filter, new)
-                        {
-                            ctx.created = Some(new);
-                            break;
-                        }
-                    }
-                }
+                self.exile_until_card_effect(ctx, *who, filter);
             }
             Effect::MayPlayCard {
                 until,
@@ -33123,47 +31826,7 @@ impl GameState {
                 }
             }
             Effect::RevealUntil { who, filter, count } => {
-                // "until they reveal four land cards": the `want`th match
-                // ends it.
-                let want = count.map_or(1, |n| self.eval_num(n, ctx));
-                // "until you reveal a card with that name" (Spoils of the
-                // Vault): the name chosen earlier in the resolution.
-                let filter = self.chosen_filter(filter, ctx);
-                let filter = &*filter;
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    ctx.created = None;
-                    ctx.revealed.clear();
-                    let mut found = 0;
-                    if want == 0 {
-                        continue;
-                    }
-                    // CR 701.20: from the top down; the cards stay in the
-                    // library until an instruction moves them.
-                    let lib = self.player(p).library.clone();
-                    for id in lib.iter().rev() {
-                        self.reveal_in_library(*id);
-                        ctx.revealed.push(*id);
-                        let o = &self.objects[*id];
-                        let c = self.zone_characteristics(*id, o);
-                        if filter.matches(
-                            *id,
-                            o.controller,
-                            &c,
-                            Some(ctx.source),
-                            Some(ctx.controller),
-                        ) && self.status_ok(filter, *id)
-                        {
-                            ctx.created = Some(*id);
-                            found += 1;
-                            if found >= want {
-                                break;
-                            }
-                        }
-                    }
-                }
+                self.reveal_until_effect(ctx, *who, filter, *count);
             }
             Effect::IfCard {
                 filter,
@@ -33171,101 +31834,17 @@ impl GameState {
                 shares_type,
                 revealed,
                 then,
-            } => {
-                let source = self.characteristics_or_lki(ctx.source);
-                // "If its mana value is less than or equal to the number of
-                // lands you control" (Part in Friendship): the count as the
-                // effect happens.
-                let filter = &*self.chosen_filter(filter, ctx);
-                let holds = ctx
-                    .created
-                    .filter(|id| self.objects.contains_key(*id))
-                    .is_some_and(|id| {
-                        let o = &self.objects[id];
-                        // "If a creature card is revealed this way": a card
-                        // left unrevealed matches nothing (CR 701.20), nor
-                        // one revealed by another effect (a second Delver of
-                        // Secrets' trigger whose reveal was declined).
-                        if *revealed
-                            && (o.revealed != u8::MAX
-                                || self
-                                    .this_way
-                                    .as_ref()
-                                    .is_some_and(|l| !l.revealed.contains(&id)))
-                        {
-                            return false;
-                        }
-                        let c = self
-                            .characteristics(id)
-                            .unwrap_or_else(|| self.base_characteristics(o));
-                        let shares = !*shares_type
-                            || source.as_ref().is_some_and(|s| {
-                                c.subtypes
-                                    .iter()
-                                    .any(|t| t.is_creature_type() && s.has_subtype(*t))
-                                    || s.subtypes
-                                        .iter()
-                                        .any(|t| t.is_creature_type() && c.has_subtype(*t))
-                            });
-                        (shares
-                            && filter.matches(
-                                id,
-                                o.controller,
-                                &c,
-                                Some(ctx.source),
-                                Some(ctx.controller),
-                            )
-                            // "If it's a permanent card with mana value 3 or
-                            // less" (Matter Reshaper): the mana value is a
-                            // state part of the filter.
-                            && self.status_ok(filter, id))
-                            != *negated
-                    });
-                // For an "Otherwise" after it; optional actions inside set
-                // it again.
-                ctx.did = holds;
-                if holds {
-                    for e in then {
-                        self.apply_effect(ctx, e);
-                    }
-                }
-            }
+            } => self.if_card_effect(ctx, filter, *negated, *shares_type, *revealed, then),
             Effect::PutCard { what, to, random } => self.put_card(ctx, *what, *to, *random),
-            Effect::RevealCard => {
-                if let Some(id) = ctx.created.filter(|id| self.objects.contains_key(*id)) {
-                    if let Some(l) = &mut self.this_way {
-                        l.revealed.push(id);
-                    }
-                    if self.objects[id].zone == Zone::Hand {
-                        self.reveal_in_hand(id);
-                    } else {
-                        self.reveal_in_library(id);
-                    }
-                }
-            }
-            Effect::DrawReveal => {
-                let p = ctx.controller;
-                let before = self.player(p).hand.len();
-                self.draw_n(p, 1);
-                let hand = &self.player(p).hand;
-                ctx.created = (hand.len() > before).then(|| hand[hand.len() - 1]);
-                if let Some(id) = ctx.created {
-                    self.reveal_in_hand(id);
-                }
-            }
+            Effect::RevealCard => self.reveal_card_effect(ctx),
+            Effect::DrawReveal => self.draw_reveal_effect(ctx),
             Effect::MoveCounters {
                 from,
                 to,
                 kind,
                 count,
             } => self.move_counters(ctx, *from, *to, *kind, *count),
-            Effect::ShuffleLibrary { who } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        self.shuffle_library(p);
-                    }
-                }
-            }
+            Effect::ShuffleLibrary { who } => self.shuffle_library_effect(ctx, *who),
             Effect::EpicCopy => self.epic_copy(ctx.source),
             Effect::CastParadigmCopy => {
                 // CR 702.192a, 707.12: the copy is made in exile and may be
@@ -33704,38 +32283,7 @@ impl GameState {
                     stay,
                 }));
             }
-            Effect::CrossReveal { who } => {
-                let ps: SmallVec<[PlayerId; 2]> = self
-                    .recipients(ctx, *who)
-                    .into_iter()
-                    .filter_map(|t| match t {
-                        Target::Player(p) if self.player(p).lost.is_none() => Some(p),
-                        _ => None,
-                    })
-                    .collect();
-                let [a, b, ..] = ps[..] else {
-                    return;
-                };
-                if a == b {
-                    return;
-                }
-                let top = |s: &Self, p: PlayerId| s.player(p).library.last().copied();
-                let (ta, tb) = (top(self, a), top(self, b));
-                let mv =
-                    |s: &Self, c: Option<ObjId>| c.map_or(0, |id| s.mana_value(&s.objects[id]));
-                let (ma, mb) = (mv(self, ta), mv(self, tb));
-                for c in [ta, tb].into_iter().flatten() {
-                    self.reveal_in_library(c);
-                }
-                // Each loses life equal to the other's card (CR 119.3).
-                self.lose_life(a, mb);
-                self.lose_life(b, ma);
-                for c in [ta, tb].into_iter().flatten() {
-                    if self.objects.get(c).is_some_and(|o| o.zone == Zone::Library) {
-                        self.move_object(c, Zone::Hand, false);
-                    }
-                }
-            }
+            Effect::CrossReveal { who } => self.cross_reveal_effect(ctx, *who),
             Effect::GiveControl { of, to, to_owners } => {
                 ctx.did = false;
                 let players: Vec<PlayerId> = self
@@ -34178,26 +32726,8 @@ impl GameState {
             Effect::NoMaxHandSize {
                 who,
                 until_next_turn,
-            } => {
-                for t in self.recipients(ctx, *who) {
-                    if let Target::Player(p) = t {
-                        let pl = self.player_mut(p);
-                        if *until_next_turn {
-                            // Until that player's next turn begins (its
-                            // `turns_begun` passes this one).
-                            pl.no_max_hand_until = pl.turns_begun + 1;
-                        } else {
-                            pl.max_hand_size = usize::MAX;
-                        }
-                    }
-                }
-            }
-            Effect::ReduceMaxHandSize { by } => {
-                let pl = self.player_mut(ctx.controller);
-                if pl.max_hand_size != usize::MAX {
-                    pl.max_hand_size = pl.max_hand_size.saturating_sub(usize::from(*by));
-                }
-            }
+            } => self.no_max_hand_size_effect(ctx, *who, *until_next_turn),
+            Effect::ReduceMaxHandSize { by } => self.reduce_max_hand_size_effect(ctx, *by),
             Effect::LifeBecomesHalfStarting { who } => {
                 self.life_becomes_half_starting_effect(ctx, *who);
             }
@@ -34735,511 +33265,7 @@ impl GameState {
                     }
                 }
             }
-            Effect::Dig {
-                count,
-                filter,
-                optional,
-                all,
-                rest_graveyard,
-                take,
-                take_num,
-                total_mv,
-                also,
-                also2,
-                random,
-                top: back_on_top,
-                onto,
-                shuffle,
-                at_random,
-                split,
-                until,
-                field,
-                second,
-                exile_plot,
-                rest_hand,
-                rest_exile,
-                onto_counters,
-                onto_counter,
-                else_hand,
-                exile,
-                cast,
-                cloak,
-                graveyard,
-                per,
-                sac_first,
-                onto_or_hand,
-            } => {
-                let p = ctx.controller;
-                let n = self.eval_num(*count, ctx) as usize;
-                // "look at the top seven cards of your library. Then you
-                // may sacrifice a creature. If you do, ... where X is 1
-                // plus the sacrificed creature's mana value." (Birthing
-                // Ritual): `Some(None)` when none was sacrificed.
-                let sac_x: Option<Option<usize>> = if *sac_first {
-                    // The player looks first, then decides (its text's
-                    // order): the cards are seen as the sacrifice is asked.
-                    let bit = 1u8 << p.index().min(7);
-                    let looked: SmallVec<[ObjId; 8]> = self
-                        .player(p)
-                        .library
-                        .iter()
-                        .rev()
-                        .take(n)
-                        .copied()
-                        .collect();
-                    for id in looked {
-                        self.objects[id].revealed |= bit;
-                    }
-                    Some(self.dig_sacrifice(p))
-                } else {
-                    None
-                };
-                // "reveal the top X cards of your library, where X is ....
-                // You may put a green permanent card with mana value X or
-                // less from among them ..." (Hatchery Spider): the dig's X.
-                // Only a counted dig names its own X; with a number, X is
-                // the spell's or ability's (CR 107.3).
-                let counted = matches!(count, crate::card::Num::Count(_));
-                // "Reveal the top X cards ... permanent cards with mana
-                // value X or less" (Genesis Wave): the spell's X, filled in
-                // too (unfilled, the mana value wouldn't restrict).
-                let x = match sac_x {
-                    Some(Some(x)) => x,
-                    _ if counted => n,
-                    _ => ctx.x as usize,
-                };
-                // "with mana value less than or equal to the number of lands
-                // you control" (Loot, Exuberant Explorer): the count as the
-                // dig happens.
-                let bound_of = |f: &Option<crate::card::ObjFilter>| {
-                    f.as_ref()
-                        .and_then(|f| f.status.bound)
-                        .map(|b| self.eval_num(b.n, ctx))
-                };
-                let (bound, bound_also) = (bound_of(filter), bound_of(also));
-                // "land and/or legendary permanent cards with mana value X
-                // or less" (Kamahl's Druidic Vow): X filled in each
-                // alternative too (`dig_any_x`, `dig_fill_mv_x`).
-                let fill_x = |f: Option<&crate::card::ObjFilter>, bound: Option<u32>| {
-                    f.filter(|f| dig_any_x(f) || bound.is_some()).map(|f| {
-                        let mut g = f.clone();
-                        dig_fill_mv_x(&mut g, x);
-                        if let Some(v) = bound {
-                            GameState::fill_bound(&mut g, v);
-                        }
-                        g
-                    })
-                };
-                let filled = fill_x(filter.as_ref(), bound).map(Some);
-                let filled_also = fill_x(also.as_ref(), bound_also).map(Some);
-                let filter = filled.as_ref().unwrap_or(filter);
-                let also = filled_also.as_ref().unwrap_or(also);
-                // "a creature card of the chosen type" (Icon of Ancestry):
-                // the choice filled in (CR 607.2a).
-                let chosen_filled = filter
-                    .as_ref()
-                    .filter(|f| f.chosen || f.same.is_some())
-                    .map(|f| Some(self.chosen_filter(f, ctx).into_owned()));
-                let filter = chosen_filled.as_ref().unwrap_or(filter);
-                let matches = |s: &Self, f: Option<&crate::card::ObjFilter>, id: ObjId| {
-                    f.is_none_or(|f| {
-                        let c = s.base_characteristics(&s.objects[id]);
-                        f.matches(id, p, &c, Some(ctx.source), Some(p)) && s.status_ok(f, id)
-                    })
-                };
-                let lib = &self.player(p).library;
-                let top: Vec<ObjId> = if *until {
-                    // CR 701.20: from the top down until the `n`th matching
-                    // card, every card revealed.
-                    let mut found = 0;
-                    let mut top = Vec::new();
-                    for id in lib.iter().rev().copied() {
-                        if found >= n {
-                            break;
-                        }
-                        top.push(id);
-                        if matches(self, filter.as_ref(), id) {
-                            found += 1;
-                        }
-                    }
-                    for id in &top {
-                        self.reveal_in_library(*id);
-                    }
-                    top
-                } else {
-                    lib.iter().rev().take(n).copied().collect()
-                };
-                let mut taken: Vec<ObjId> = Vec::new();
-                if sac_x == Some(None) {
-                    // Nothing sacrificed: nothing is put onto the
-                    // battlefield; the rest go as usual.
-                } else if let Some(per) = per {
-                    // "For each card type, you may exile a card of that
-                    // type from among them." (with `until`, the filter
-                    // only counted the cards revealed).
-                    let f = if *until { None } else { filter.as_ref() };
-                    let ok: Vec<ObjId> = top
-                        .iter()
-                        .copied()
-                        .filter(|id| matches(self, f, *id))
-                        .collect();
-                    taken = self.dig_per(p, &ok, *per);
-                } else if *all {
-                    taken = top
-                        .iter()
-                        .copied()
-                        .filter(|id| matches(self, filter.as_ref(), *id))
-                        .collect();
-                } else {
-                    // Up to `take` cards matching the filter, one at a time,
-                    // then one matching `also` ("a creature card and/or a
-                    // land card").
-                    // "Put X cards from among them" (Stargaze): the take as
-                    // a number, X the spell's.
-                    let any = take_num.is_none() && *take == u32::MAX;
-                    let take = take_num.map_or(*take as usize, |k| self.eval_num(k, ctx) as usize);
-                    // "Put any number of ...": none is a number too.
-                    // "Choose a creature card and/or a land card from among
-                    // them." (Green Sun's Twilight, not "you may"): at
-                    // least one if there is one; the first may be passed
-                    // over only for an `also` card, which may be passed
-                    // over only once one is taken.
-                    let either = !*optional && also.is_some() && also2.is_none();
-                    let also_there =
-                        either && top.iter().any(|id| matches(self, also.as_ref(), *id));
-                    let picks: Vec<(Option<&crate::card::ObjFilter>, bool)> =
-                        std::iter::repeat_n(filter.as_ref(), take.min(top.len()))
-                            .map(|f| (f, *optional || any || also_there))
-                            .chain(also.as_ref().map(|f| (Some(f), true)))
-                            .chain(also2.as_ref().map(|f| (Some(f), true)))
-                            .collect();
-                    // "with total mana value 6 or less": only a card that
-                    // keeps the total within the bound.
-                    let bound = total_mv.map(|t| self.eval_num(t, ctx));
-                    let mv = |s: &Self, id: ObjId| s.mana_value(&s.objects[id]);
-                    // "with different powers": no power taken twice.
-                    let distinct = filter.as_ref().is_some_and(|f| {
-                        let mut g = Some(f);
-                        let mut any = false;
-                        while let Some(h) = g {
-                            any |= h.status.different_powers;
-                            g = h.or.as_deref();
-                        }
-                        any
-                    });
-                    let power = |s: &Self, id: ObjId| s.base_characteristics(&s.objects[id]).power;
-                    for (i, (f, may)) in picks.into_iter().enumerate() {
-                        let may = may && !(either && i > 0 && taken.is_empty());
-                        let used: u32 = taken.iter().map(|id| mv(self, *id)).sum();
-                        let powers: SmallVec<[i16; 8]> = if distinct {
-                            taken.iter().map(|id| power(self, *id)).collect()
-                        } else {
-                            SmallVec::new()
-                        };
-                        let mut options: Vec<Choice> = top
-                            .iter()
-                            .copied()
-                            .filter(|id| {
-                                !taken.contains(id)
-                                    && matches(self, f, *id)
-                                    && bound.is_none_or(|b| used + mv(self, *id) <= b)
-                                    // "You may cast a spell from among them
-                                    // without paying its mana cost": one
-                                    // that can be cast so.
-                                    && (!*cast || self.exile_castable(p, *id, AltCast::Free))
-                                    && !powers.contains(&power(self, *id))
-                            })
-                            .map(|id| Choice::Target(Target::Object(id)))
-                            .collect();
-                        if options.is_empty() {
-                            if also.is_some() {
-                                continue;
-                            }
-                            break;
-                        }
-                        if may && !*at_random {
-                            options.push(Choice::Decline);
-                        }
-                        // "Put a random creature card from among them ...":
-                        // from the game's random number generator.
-                        let k = if *at_random {
-                            rand::Rng::random_range(&mut self.rng, 0..options.len())
-                        } else {
-                            self.choose_mid(p, DecisionKind::SearchLibrary, options.clone())
-                        };
-                        match options[k] {
-                            Choice::Target(Target::Object(id)) => taken.push(id),
-                            _ if also.is_some() => {}
-                            _ => break,
-                        }
-                    }
-                }
-                // "Put all land cards revealed this way onto the battlefield
-                // tapped and put all creature cards revealed this way into
-                // your hand." (Zimone's Experiment): the lands first.
-                if let Some(f) = split {
-                    let (field, hand): (Vec<ObjId>, Vec<ObjId>) = taken
-                        .iter()
-                        .copied()
-                        .partition(|id| matches(self, Some(f), *id));
-                    for id in field {
-                        let new = self.put_onto_battlefield_with(
-                            id,
-                            p,
-                            super::replace::Enter {
-                                tapped: true,
-                                ..super::replace::Enter::default()
-                            },
-                        );
-                        ctx.created = Some(new);
-                    }
-                    for id in hand {
-                        self.move_object(id, Zone::Hand, false);
-                    }
-                } else if let Some(tapped) = *onto
-                    // "put the chosen cards onto the battlefield or into
-                    // your hand" (Green Sun's Twilight): one place for all.
-                    && !(*onto_or_hand
-                        && !taken.is_empty()
-                        && self.choose_mid(
-                            p,
-                            DecisionKind::ChooseOption {
-                                def: self.source_def(ctx),
-                            },
-                            vec![Choice::Mode(0), Choice::Mode(1)],
-                        ) == 1)
-                {
-                    // CR 110.2a: under the controller's control.
-                    for id in &taken {
-                        // "If that card has mana value 3 or less, it enters
-                        // with three additional +1/+1 counters on it."
-                        // (CR 122.6).
-                        let counters = onto_counters
-                            .filter(|(m, _)| self.mana_value(&self.objects[*id]) <= u32::from(*m))
-                            .map(|(_, n)| (CounterKind::PlusOnePlusOne, n))
-                            // "with a shield counter on it" (Elspeth
-                            // Resplendent).
-                            .or(onto_counter.map(|k| (k, 1)));
-                        let new = self.put_onto_battlefield_with(
-                            *id,
-                            p,
-                            super::replace::Enter {
-                                tapped,
-                                counters,
-                                ..super::replace::Enter::default()
-                            },
-                        );
-                        ctx.created = Some(new);
-                    }
-                    // "If you don't, put a card from among them into your
-                    // hand." (Planar Genesis): one card of any kind.
-                    if *else_hand && taken.is_empty() {
-                        let options: Vec<Choice> = top
-                            .iter()
-                            .map(|id| Choice::Target(Target::Object(*id)))
-                            .collect();
-                        if !options.is_empty() {
-                            let k =
-                                self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
-                            if let Choice::Target(Target::Object(id)) = options[k] {
-                                taken.push(id);
-                                self.move_object(id, Zone::Hand, false);
-                            }
-                        }
-                    }
-                } else if *cast {
-                    // CR 608.2g: cast from the library as the effect
-                    // finishes (the last pending is cast first).
-                    ctx.did = !taken.is_empty();
-                    let e = self.exile_casts.get_or_insert_with(Box::default);
-                    for id in taken.iter().rev() {
-                        e.pending.push((p, *id, AltCast::Free));
-                    }
-                } else if *exile {
-                    // "You may exile a creature card from among them." (CR
-                    // 406.3: face up): "the exiled card" after, none if
-                    // none was.
-                    ctx.created = None;
-                    for id in &taken {
-                        let new = self.move_object(*id, Zone::Exile, false);
-                        if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
-                            ctx.created = Some(new);
-                        }
-                    }
-                } else if *graveyard {
-                    // "Put all creature cards revealed this way into your
-                    // graveyard" (Old Stickfingers).
-                    for id in &taken {
-                        ctx.created = Some(self.move_object(*id, Zone::Graveyard, false));
-                    }
-                } else if *cloak {
-                    // "cloak two of them" (CR 701.58a).
-                    for id in &taken {
-                        ctx.created = Some(self.cloak_card(*id, p));
-                    }
-                } else if *exile_plot {
-                    // "You may exile a nonland card from among them. If you
-                    // do, it becomes plotted." (CR 702.170a).
-                    for id in &taken {
-                        let new = self.move_object(*id, Zone::Exile, false);
-                        if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
-                            self.mark_plotted(new);
-                            ctx.created = Some(new);
-                        }
-                    }
-                } else if let Some(fd) = field {
-                    // "You may put it onto the battlefield if it's your turn.
-                    // If you don't put it onto the battlefield, put it into
-                    // your hand." (CR 110.2a: under the controller's
-                    // control).
-                    for id in &taken {
-                        let mv = self.mana_value(&self.objects[*id]);
-                        let ok = fd.max_mv.is_none_or(|m| mv <= u32::from(m))
-                            && fd.cond.is_none_or(|c| {
-                                let c = self.pool.condition(c).clone();
-                                self.condition_for(&c, p, ctx.source, ctx.trigger_obj)
-                            });
-                        let def = self.objects[*id].def;
-                        if ok
-                            && self.choose_mid(
-                                p,
-                                DecisionKind::YouMay { def },
-                                vec![Choice::Accept, Choice::Decline],
-                            ) == 0
-                        {
-                            let new = self.put_onto_battlefield_with(
-                                *id,
-                                p,
-                                super::replace::Enter::default(),
-                            );
-                            ctx.created = Some(new);
-                            if fd.haste
-                                && self
-                                    .objects
-                                    .get(new)
-                                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                            {
-                                self.effect_until_end_of_turn(
-                                    ctx,
-                                    new,
-                                    smallvec::smallvec![Modification::AddKeywords(KeywordSet::of(
-                                        [Keyword::Haste]
-                                    ))],
-                                );
-                            }
-                        } else {
-                            self.move_object(*id, Zone::Hand, false);
-                        }
-                    }
-                } else if !*back_on_top {
-                    for id in &taken {
-                        self.move_object(*id, Zone::Hand, false);
-                    }
-                }
-                // "Then put any number of land cards from among them onto the
-                // battlefield tapped": one at a time, the controller choosing
-                // (CR 110.2a: under their control).
-                if let Some(sec) = second {
-                    loop {
-                        let mut options: Vec<Choice> = top
-                            .iter()
-                            .copied()
-                            .filter(|id| {
-                                !taken.contains(id)
-                                    && self
-                                        .objects
-                                        .get(*id)
-                                        .is_some_and(|o| o.zone == Zone::Library)
-                                    && matches(self, Some(&sec.0), *id)
-                            })
-                            .map(|id| Choice::Target(Target::Object(id)))
-                            .collect();
-                        if options.is_empty() {
-                            break;
-                        }
-                        options.push(Choice::Done);
-                        let k = self.choose_mid(p, DecisionKind::SearchLibrary, options.clone());
-                        let Choice::Target(Target::Object(id)) = options[k] else {
-                            break;
-                        };
-                        taken.push(id);
-                        let new = self.put_onto_battlefield_with(
-                            id,
-                            p,
-                            super::replace::Enter {
-                                tapped: sec.1,
-                                ..super::replace::Enter::default()
-                            },
-                        );
-                        ctx.created = Some(new);
-                    }
-                }
-                // "Then shuffle." (CR 701.24): the rest stay; the library is
-                // shuffled.
-                let mut top = top;
-                if *shuffle {
-                    self.shuffle_library(p);
-                    top.clear();
-                }
-                if *random && !*rest_graveyard {
-                    use rand::seq::SliceRandom;
-                    top.shuffle(&mut self.rng);
-                }
-                for id in top {
-                    if taken.contains(&id)
-                        || !self
-                            .objects
-                            .get(id)
-                            .is_some_and(|o| o.zone == Zone::Library)
-                    {
-                        continue;
-                    }
-                    if *rest_graveyard {
-                        self.move_object(id, Zone::Graveyard, false);
-                    } else if *rest_hand {
-                        self.move_object(id, Zone::Hand, false);
-                    } else if *rest_exile {
-                        self.move_object(id, Zone::Exile, false);
-                    } else {
-                        let new = self.move_object(id, Zone::Library, false);
-                        // The player who looked knows the cards they put on
-                        // the bottom, and where (not in a random order).
-                        if !*random
-                            && let Some(o) = self.objects.get_mut(new)
-                            && o.zone == Zone::Library
-                        {
-                            o.revealed |= 1 << p.index().min(7);
-                        }
-                    }
-                }
-                // "put up to two of them back on top of your library in any
-                // order" (Rowan's Grim Search): once the rest have gone,
-                // the kept cards are the library's top; the player picks
-                // each next card from the top down, as they lie first.
-                if *back_on_top && taken.len() > 1 {
-                    let lib = &self.player(p).library;
-                    let m = taken.len();
-                    if lib.len() >= m && lib[lib.len() - m..].iter().all(|id| taken.contains(id)) {
-                        let mut left: Vec<ObjId> =
-                            lib[lib.len() - m..].iter().rev().copied().collect();
-                        let mut order = Vec::with_capacity(m);
-                        while left.len() > 1 {
-                            let options: Vec<Choice> = left
-                                .iter()
-                                .map(|id| Choice::Target(Target::Object(*id)))
-                                .collect();
-                            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
-                            order.push(left.remove(k.min(left.len() - 1)));
-                        }
-                        order.extend(left);
-                        let lib = &mut self.player_mut(p).library;
-                        let len = lib.len();
-                        for (i, id) in order.into_iter().enumerate() {
-                            lib[len - 1 - i] = id;
-                        }
-                    }
-                }
-            }
+            Effect::Dig { .. } => self.dig_effect(ctx, effect),
             Effect::DigSplit {
                 count,
                 of,
@@ -35251,22 +33277,7 @@ impl GameState {
             } => self.dig_split(
                 ctx, *count, *of, *reveal, *opponent, piles, *rest, *alternate,
             ),
-            Effect::Piles {
-                count,
-                reveal,
-                face_down,
-                separator,
-                opponent_chooses,
-                form,
-            } => self.piles(
-                *form,
-                ctx,
-                *count,
-                *reveal,
-                *face_down,
-                *separator,
-                *opponent_chooses,
-            ),
+            Effect::Piles { .. } => self.piles_effect(ctx, effect),
             // CR 702.185a: the warped permanent is exiled; its owner may
             // cast it from exile on a later turn.
             // CR 601.3: "You may cast this card for as long as it remains
@@ -35467,69 +33478,7 @@ impl GameState {
                 }
             }
             Effect::ExileHandOrTarget { who, filter, or } => {
-                ctx.did = false;
-                // CR 610.3a: with the source gone, nothing is exiled.
-                let gone = !self
-                    .objects
-                    .get(ctx.source)
-                    .is_some_and(|o| o.zone == Zone::Battlefield);
-                let creatures: Vec<ObjId> = self
-                    .recipients(ctx, *or)
-                    .into_iter()
-                    .filter_map(|t| match t {
-                        Target::Object(id)
-                            if self
-                                .objects
-                                .get(id)
-                                .is_some_and(|o| o.zone == Zone::Battlefield) =>
-                        {
-                            Some(id)
-                        }
-                        _ => None,
-                    })
-                    .collect();
-                for t in self.recipients(ctx, *who) {
-                    let Target::Player(p) = t else {
-                        continue;
-                    };
-                    self.reveal_hand(p);
-                    if gone {
-                        continue;
-                    }
-                    let mut options: Vec<Choice> = self
-                        .player(p)
-                        .hand
-                        .iter()
-                        .filter(|id| {
-                            filter.as_ref().is_none_or(|f| {
-                                let c = self.base_characteristics(&self.objects[**id]);
-                                f.matches(**id, p, &c, None, None)
-                            })
-                        })
-                        .chain(creatures.iter())
-                        .map(|id| Choice::Target(Target::Object(*id)))
-                        .collect();
-                    if options.is_empty() {
-                        continue;
-                    }
-                    options.push(Choice::Done);
-                    let k =
-                        self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options.clone());
-                    let Choice::Target(Target::Object(card)) = options[k] else {
-                        continue;
-                    };
-                    let from_hand = self.objects[card].zone == Zone::Hand;
-                    let new = self.move_object(card, Zone::Exile, false);
-                    if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
-                        self.link_exile(ctx.source, new, true);
-                        // CR 610.3: back to the hand it left.
-                        if from_hand && let Some(l) = self.linked_exiles.last_mut() {
-                            l.to_hand = true;
-                        }
-                    }
-                    ctx.did = true;
-                    break;
-                }
+                self.exile_hand_or_target_effect(ctx, *who, filter.as_ref(), *or);
             }
             Effect::ChooseLinked(f) => {
                 let p = ctx.controller;

@@ -8,6 +8,8 @@
 
 mod counters;
 mod damage;
+mod hand;
+mod library;
 mod life;
 
 use crate::ids::ObjId;

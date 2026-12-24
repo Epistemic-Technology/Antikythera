@@ -108,6 +108,8 @@ An Aura spell with an illegal target doesn't resolve, unless it was cast with be
 | [`effects/counters.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/counters.rs) | Counters put on, taken off, moved and doubled; poison and energy |
 | [`effects/damage.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/damage.rs) | Damage, fights and bites |
 | [`effects/life.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/life.rs) | Life gained, lost, set and exchanged; winning and losing the game |
+| [`effects/hand.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/hand.rs) | Drawing, discarding, revealing a hand, cards put or exiled from a hand |
+| [`effects/library.rs`](../../crates/antikythera-core/src/engine/casting/resolution/effects/library.rs) | Mill, scry, search, shuffle, looking at and digging through the top cards |
 
 The other families are still handled in the match itself; they are being moved out one at a time.
 
