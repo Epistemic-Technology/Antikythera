@@ -58,8 +58,8 @@ Prioritize casting and the DSL pipeline. Split core types and state as work reac
 
 Keep announcement order visible in one place. Build on the existing `ways` and `grants` modules.
 
-- [ ] Move the remaining counter handlers into `resolution/effects/counters.rs`.
-- [ ] Extract other effect families from `apply_effect_now` into `resolution/effects/` one family at a time, leaving a dispatcher.
+- [x] Move the remaining counter handlers into `resolution/effects/counters.rs`.
+- [x] Extract other effect families from `apply_effect_now` into `resolution/effects/` one family at a time, leaving a dispatcher.
 - [x] Isolate casting permissions from `engine/casting.rs`.
 - [x] Separate cost computation from payment.
 - [x] Extract payment without duplicating permission checks.
