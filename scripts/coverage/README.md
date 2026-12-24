@@ -328,6 +328,25 @@ lines, digs, trigger heads) names no rule.
   line, not as another card's). Rows recorded at writing (`template`)
   are kept. Run it after a wave's merges (two minutes).
 
+## Revalidating a template's cards
+
+`aky-cards revalidate` reruns the checks on the cards related to a
+template when it changes or is found wrong.
+
+- Choose the cards with `--template <id or part of the pattern>`,
+  `--derived-from "Card"`, `--statement <regex>` (every card a line of
+  whose file matches, however it was authored) or by name; `--list` only
+  lists them.
+- It gates them as `check` does, then writes each template-authored one
+  again with the author as it is now, against the corpus without the
+  chosen cards: `CHANGED` when the author writes another file,
+  `UNAUTHORED` when it writes none (the rule no longer covers the card,
+  or a line of it is known only from the chosen cards).
+- `--scenarios scenarios` also runs the scenario files naming a chosen
+  card.
+- It fails on a gate or scenario failure; a changed file is reported,
+  not failed. `--diff` shows the texts, `--json` prints it all.
+
 ## Updating the availability figures
 
 After a wave is merged, run `aky-cards report --readme`: it runs every

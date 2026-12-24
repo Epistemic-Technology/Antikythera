@@ -18,6 +18,7 @@ pub mod lock;
 pub mod oracle_index;
 pub mod provenance;
 pub mod report;
+pub mod revalidate;
 pub mod scryfall;
 pub mod session;
 pub mod sets;

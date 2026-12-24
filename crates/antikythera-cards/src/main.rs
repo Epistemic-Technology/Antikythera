@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use antikythera_cards::{
-    DataDir, author, cache, check, evidence, ingest, legality, llm, provenance, report, session,
-    sets, similar, sources, stats, xmage,
+    DataDir, author, cache, check, evidence, ingest, legality, llm, provenance, report, revalidate,
+    session, sets, similar, sources, stats, xmage,
 };
 use anyhow::{Context as _, Result};
 use clap::{Parser, Subcommand};
@@ -88,6 +88,42 @@ enum Command {
         #[arg(long)]
         index: Option<PathBuf>,
         /// Card names.
+        names: Vec<String>,
+    },
+    /// Rerun the checks on the cards related to a template: the gate, the
+    /// author as it is now against each card's file, and (with
+    /// `--scenarios`) the scenarios naming them.
+    Revalidate {
+        /// A sentence rule of the template author: its id (`r:1a2b3c4d`)
+        /// or part of its pattern. Chooses the cards written with it.
+        #[arg(long)]
+        template: Vec<String>,
+        /// A corpus card: chooses the cards a statement of which was
+        /// taken from it.
+        #[arg(long)]
+        derived_from: Vec<String>,
+        /// A regular expression: chooses every card a line of whose file
+        /// matches, however the card was authored.
+        #[arg(long)]
+        statement: Vec<String>,
+        /// Run the scenario files under this directory that name a chosen
+        /// card.
+        #[arg(long)]
+        scenarios: Option<PathBuf>,
+        /// Only list the chosen cards.
+        #[arg(long)]
+        list: bool,
+        /// Show the texts of mismatches and the files the author now
+        /// writes.
+        #[arg(long)]
+        diff: bool,
+        /// Print the result as JSON.
+        #[arg(long)]
+        json: bool,
+        /// The index's directory.
+        #[arg(long)]
+        index: Option<PathBuf>,
+        /// More cards to revalidate, by name.
         names: Vec<String>,
     },
     /// Author card files from the snapshot for every card in a format whose
@@ -573,6 +609,136 @@ fn model_author(data: &DataDir, args: &ModelAuthorArgs) -> Result<ExitCode> {
 /// provenance index are.
 fn repo_root() -> PathBuf {
     std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+struct RevalidateArgs {
+    template: Vec<String>,
+    derived_from: Vec<String>,
+    statement: Vec<String>,
+    scenarios: Option<PathBuf>,
+    list: bool,
+    diff: bool,
+    json: bool,
+    index: Option<PathBuf>,
+    names: Vec<String>,
+}
+
+/// `revalidate`: choose the cards, then gate them, author them again and
+/// run their scenarios.
+#[allow(clippy::too_many_lines)] // one step after another
+fn revalidate_command(data: &DataDir, args: &RevalidateArgs) -> Result<ExitCode> {
+    let dir = args
+        .index
+        .clone()
+        .unwrap_or_else(|| provenance::dir(&repo_root()));
+    let index = provenance::Index::read(&dir)?;
+    let mut rules = std::collections::BTreeSet::new();
+    for query in &args.template {
+        let found = index.rules_matching(query);
+        anyhow::ensure!(
+            !found.is_empty(),
+            "no rule in {} has the id or a pattern containing {query:?}",
+            dir.display()
+        );
+        rules.extend(found);
+    }
+    let files = sources::Sources::read();
+    let patterns = args
+        .statement
+        .iter()
+        .map(|p| regex::Regex::new(p).with_context(|| format!("--statement {p:?}")))
+        .collect::<Result<Vec<_>>>()?;
+    let mut chosen = index.related(&rules, &args.derived_from);
+    // A card since deleted keeps its row until the next backfill.
+    let defined = files.files_by_name();
+    chosen.retain(|n| defined.contains_key(n.as_str()));
+    chosen.extend(revalidate::with_statement(&files, &patterns));
+    chosen.extend(args.names.iter().cloned());
+    drop(defined);
+    if args.list {
+        for name in &chosen {
+            println!("{name}");
+        }
+        return Ok(ExitCode::SUCCESS);
+    }
+    anyhow::ensure!(
+        !chosen.is_empty(),
+        "no card chosen: give --template, --derived-from, --statement or names"
+    );
+    let mut checker = session::Session::new(data);
+    let (report, results) = checker.check(&session::Request {
+        names: chosen.iter().cloned().collect(),
+        ..session::Request::default()
+    })?;
+    // Only cards the index knows were the author's are written again.
+    let authored: std::collections::BTreeSet<String> = chosen
+        .iter()
+        .filter(|n| index.cards.contains_key(*n))
+        .cloned()
+        .collect();
+    let corpus = antikythera_dsl::builtin_cards()?;
+    let again = revalidate::reauthor(data, &corpus, &files, &authored)?;
+    let ran = args.scenarios.as_ref().map(|dir| {
+        let pool = std::sync::Arc::new(antikythera_dsl::builtin_pool());
+        revalidate::run_scenarios(&pool, &revalidate::scenario_files(dir, &chosen))
+    });
+    let ok = report.ok() && ran.as_ref().is_none_or(|s| s.failed.is_empty());
+    if args.json {
+        println!(
+            "{}",
+            serde_json::json!({
+                "ok": ok,
+                "cards": chosen,
+                "rules": rules,
+                "gate": report.json_with(&results),
+                "reauthored": again,
+                "scenarios": ran,
+            })
+        );
+        return Ok(exit_code(ok));
+    }
+    println!(
+        "revalidating {} cards ({} template-authored)",
+        chosen.len(),
+        authored.len()
+    );
+    report.print(args.diff);
+    println!();
+    let count = |f: fn(&revalidate::Reauthored) -> bool| again.values().filter(|r| f(r)).count();
+    println!(
+        "author: {} as filed, {} changed, {} no longer authored",
+        count(|r| matches!(r, revalidate::Reauthored::Same)),
+        count(|r| matches!(r, revalidate::Reauthored::Changed { .. })),
+        count(|r| matches!(r, revalidate::Reauthored::NotAuthored { .. }))
+    );
+    for (name, r) in &again {
+        match r {
+            revalidate::Reauthored::Same => {}
+            revalidate::Reauthored::Changed { text } => {
+                println!("CHANGED  {name}");
+                if args.diff {
+                    println!("    {}", text.trim_end().replace('\n', "\n    "));
+                }
+            }
+            revalidate::Reauthored::NotAuthored { reason } => {
+                println!("UNAUTHORED {name}: {reason}");
+            }
+        }
+    }
+    if let Some(s) = &ran {
+        println!();
+        println!(
+            "scenarios: {} files, {} passed, {} failed, {} skipped",
+            s.files,
+            s.passed,
+            s.failed.len(),
+            s.skipped
+        );
+        for (file, scenario, message) in &s.failed {
+            println!("FAIL     {file}: {scenario}: {message}");
+        }
+    }
+    Ok(exit_code(ok))
 }
 
 fn exit_code(ok: bool) -> ExitCode {
@@ -1223,6 +1389,30 @@ fn run() -> Result<ExitCode> {
             }
             Ok(exit_code(!missing))
         }
+        Command::Revalidate {
+            template,
+            derived_from,
+            statement,
+            scenarios,
+            list,
+            diff,
+            json,
+            index,
+            names,
+        } => revalidate_command(
+            &data,
+            &RevalidateArgs {
+                template,
+                derived_from,
+                statement,
+                scenarios,
+                list,
+                diff,
+                json,
+                index,
+                names,
+            },
+        ),
         Command::Legality { check } => {
             let lock = ingest::verify(&data)?;
             let updated_at = lock
