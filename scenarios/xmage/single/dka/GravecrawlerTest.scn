@@ -52,7 +52,6 @@ scenario "GravecrawlerTest.testCopiedCantBlockAbilityWorks" {
 }
 
 scenario "GravecrawlerTest.testCantBlockAbilityAfterChangeZone" {
-  skip "unadjudicated: 'Gravecrawler' is not in B's hand (hand: 'Mountain')"
   # from cards/single/dka/GravecrawlerTest.java
   lenient combat
   battlefield A: "Mountain"

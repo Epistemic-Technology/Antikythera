@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "WardTest.wardMultipleAbilities" {
-  skip "unadjudicated: cast 'Solitude' is not legal for A at turn 1 precombat_main; legal options: [cast 'Solitude' alternative; pass]"
+  # Not asked here: a ward cost that can't be paid isn't asked about
   # from cards/abilities/keywords/WardTest.java
   hand A: "Solitude"
   hand A: "Healer's Hawk"
@@ -14,7 +14,7 @@ scenario "WardTest.wardMultipleAbilities" {
   answer A: "Healer's Hawk"
   answer A: "When {this} enters, exile up to one other target creature"
   target A: "Waterfall Aerialist"
-  answer A: no
+  # XMage asks: answer A: no
   run_through turn 1 end
   assert exile A contains 1 "Healer's Hawk"
   assert graveyard A contains 1 "Solitude"

@@ -190,7 +190,6 @@ scenario "PhantasmalImageTest.testVoiceOfResurgence" {
 }
 
 scenario "PhantasmalImageTest.test_SelfExploit_SidisiUndeadVizier_Normal" {
-  skip "unadjudicated: queued answer Text('Sidisi, Undead Vizier[only copy]') was never used; decisions it could not answer: YouMay { def: CardRef(21538) } [[accept; decline]]"
   # from cards/copy/PhantasmalImageTest.java
   hand A: "Phantasmal Image"
   battlefield A: 2 "Island"
@@ -210,7 +209,6 @@ scenario "PhantasmalImageTest.test_SelfExploit_SidisiUndeadVizier_Normal" {
 }
 
 scenario "PhantasmalImageTest.test_SelfExploit_SidisiUndeadVizier_Exile" {
-  skip "unadjudicated: queued answer Text('Sidisi, Undead Vizier[only copy]') was never used; decisions it could not answer: YouMay { def: CardRef(21538) } [[accept; decline]]"
   # from cards/copy/PhantasmalImageTest.java
   hand A: "Phantasmal Image"
   battlefield A: 2 "Island"

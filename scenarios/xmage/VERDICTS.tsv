@@ -52,7 +52,6 @@ DefilersTest.testRegularAccept	prompt	the life is the only way to pay, so it is 
 DefilersTest.testDoubleReduceBoth	prompt	the life is the only way to pay, so it is paid unasked
 DefilersTest.testTwoColors	prompt	the life is the only way to pay, so it is paid unasked
 RemoveCounterCostTest.testNovijenSages	prompt	with one legal pick the engine takes it unasked
-CastFromHandWithoutPayingManaCostTest.testJelevaCastingSavageBeatingFromExile	prompt	entwine is offered as a third mode, not by a question of its own
 HeartstoneTest.testSigilTracer	prompt	whether to change the copy's target is asked with the target
 NowhereToRunTest.testWardOnOwnCreatures	prompt	a cost that can't be paid isn't asked about
 LimitPerTurnTest.test_LimitOncePerTurn	prompt	payment picks which mana the source makes
@@ -92,7 +91,6 @@ UldarosTheorixTest.test_NoLegalTargetsDoesNothing	prompt	with nothing legal to p
 MaskwoodNexusTest.magdaSearch	prompt	the five Treasures are the only ones, so the cost takes them unasked
 EladamriKorvecdalTest.test_Activation_FromHand_NonCreature	prompt	the hand or the library is chosen by choosing the card
 EladamriKorvecdalTest.test_Activation_FromHand_Creature	prompt	the hand or the library is chosen by choosing the card
-TeamworkTest.teamworkDeclinedChoosesOnlyOneModeAndDoesNotTriggerAgentMariaHill	prompt	the mode is asked before teamwork; the engine's first mode is the test's
 HexParasiteTest.remove0Counters	prompt	the life is the only way to pay, so it is paid unasked
 FortuneLoyalSteedTest.test_Saddling	prompt	the last trigger left to order needs no pick
 MoseoVeinsNewDeanTest.test_Gain5_NoValidTarget	prompt	with nothing legal to pick the engine asks nothing
@@ -103,8 +101,6 @@ BecomesTargetTriggerTest.testUnsettledMarinerFieldOfRuin	prompt	a cost that can'
 BecomesTargetTriggerTest.testCounterAbilitySacrificedSource	prompt	a cost that can't be paid isn't asked about
 DivineVisitationTest.testDivineVisitationDoesNotReplaceNoncreatureTokens	prompt	a cost that can't be paid isn't asked about
 EntersTheBattlefieldTriggerTest.test_MultiTriggersAndSpellLKI	prompt	escape exiles five cards and there are only five; triggers of one name are ordered alike
-ExpendTest.test_Expend8_Cast8Drop_Trigger	prompt	a color is asked for each mana, not a number of each color
-ExpendTest.test_Expend8_Cast7Drop_NoTrigger	prompt	a color is asked for each mana, not a number of each color
 ReturnToHandEffectsTest.testStormfrontRidersTriggerForToken	prompt	a cost that can't be paid isn't asked about
 ZadaHedronGrinderTest.testTargetsByTestPlayer	prompt	which copy goes on the stack first is asked as a pick that can't be skipped
 UmezawasJitteTest.testTrampleSingleDamageTrigger	prompt	the damage division is asked as one question
@@ -116,3 +112,29 @@ SetBasePTSourceTest.testSuturedGhoul	engine	A card off the battlefield gets its 
 PreventDamageRemoveCountersTest.test_MagmaPummeler_KilledByMore	rules	Magma Pummeler's ruling: dealt more damage than it has counters, it still deals that much damage (all of what was prevented), not one for each counter removed
 PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_Die	rules	Magma Pummeler's ruling: dealt more damage than it has counters, it still deals that much damage (all of what was prevented), not one for each counter removed
 ForgeAnewTest.testForgeAnew	prompt	the free first equip is taken without asking
+CipherTest.testStolenIdentity	prompt	with one creature to encode the spell on the engine takes it unasked
+ConspireTest.testConspire_AI_can	rules	CR 702.78a: paying conspire is optional; the test scripts no choice and asserts that XMage's AI pays it
+EchoTest.testEchoTriggerChecksIdentity	engine	Which lands pay a cost is chosen for the player
+ManaWasSpentToCastTest.testSnowMana2	engine	Which lands pay a cost is chosen for the player
+CopySpellTest.copySpellWithKicker	engine	Which lands pay a cost is chosen for the player
+WardTest.wardMultipleAbilities	prompt	a ward cost that can't be paid isn't asked about
+CastFromGraveyardOnceTest.testDanithaMDFC	engine	A graveyard cast permission with a spell filter judges a modal double-faced card by its front face
+EndTurnEffectTest.testSpellAftermath	rules	CR 724.1: ending the turn has nobody draw, and the test stops in turn 1; it expects a card in B's hand that its own TODO can't account for
+GainAbilitiesTest.testGainAbilityControlledSpells	engine	Which creatures convoke taps is chosen for the player
+CloneTest.testCloneTriggered	rules	CR 603.3d: a trigger's controller chooses its target; the test scripts none for the copied Bloodgift Demon's and asserts XMage's AI pick, the Clone's controller, where ours takes the first legal player
+DefilersTest.testDoubleReduceOne	engine	Life for colored mana is paid only when the mana falls short
+CostModificationTest.test_ThatTargetSourceEffect_BorealElemental	engine	Which lands pay a cost is chosen for the player
+SanctifierEnVecTest.testReplacementWithPaintersServant	engine	Which lands pay a cost is chosen for the player
+ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureManaAbility_NoCopy	engine	Which lands pay a cost is chosen for the player
+PoolingVenomTest.testOwnLand	engine	Which lands pay a cost is chosen for the player
+ThousandYearStormTest.test_GetControlNotCounts	engine	Which lands pay a cost is chosen for the player
+ElrondMoonReaderTest.test_LandAndNoncreatureAbilities_NoTrigger	engine	Which lands pay a cost is chosen for the player
+PhyrexianManaTest.testKrrikTriggeredAbility	engine	K'rrik's life can't pay a cost paid as a spell or ability resolves
+JackdawSaviorTest.test_Simultaneous	engine	"Another target card" in a graveyard leaves out the source's own card when it died with the creature that triggered it
+ValgavothTerrorEaterTest.testCastMDFC	engine	A modal double-faced card's land face can't be played from exile
+MorningtidesLightTest.test_ReturnsTappedUnderOwners	engine	`run_through turn N cleanup` stops after the next turn's untap step
+CastSplitCardsFromOtherZonesTest.testCastFusedFromOpponentsHand	rules	CR 702.102a: fuse applies only to a card cast from its owner's own hand; Wear // Tear's ruling: cast from any zone other than your hand, a split card with fuse can't have both halves cast. The test fuses it from the opponent's hand with Mindclaw Shaman
+DoublingSeasonTest.test_LoyaltyCounters_DoubleSeason	rules	Doubling Season doubles the counters a planeswalker enters with (CR 614.1c, 306.5b); Tibalt starts on the battlefield and never enters, so it has its printed 2, where XMage's set-up makes it enter with 4. The +1 cost isn't doubled in either
+AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_OneLastJob	prompt	with one legal pick the engine takes it unasked
+AddManaOfAnyTypeProducedTest.testCastWithGemstoneCavern	prompt	payment picks which mana the source makes
+DawnhandDissidentTest.testBasic	prompt	payment picks which creatures the counters come from ("Remove counters from among creatures you control" picks the creatures, KNOWN-ISSUES.md)

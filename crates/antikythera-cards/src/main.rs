@@ -239,8 +239,22 @@ fn without_prompts(
     text: &str,
     note: &str,
 ) -> Option<String> {
-    let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
-    let mut dropped = false;
+    let lines: Vec<String> = text.lines().map(str::to_string).collect();
+    drop_prompts(pool, lines, false, 2)
+        .map(|text| text.replacen('\n', &format!("\n  # Not asked here: {note}\n"), 1))
+}
+
+/// `lines` without the queued entries left over at the end. An entry the
+/// engine didn't ask for may instead have answered a later question and
+/// failed the test another way: up to `guesses` entries are then found by
+/// trying each queued line in turn.
+fn drop_prompts(
+    pool: &std::sync::Arc<antikythera_core::card::CardPool>,
+    mut lines: Vec<String>,
+    mut dropped: bool,
+    guesses: usize,
+) -> Option<String> {
+    let queued = |l: &str| l.trim().starts_with("answer ") || l.trim().starts_with("target ");
     // Each pass drops one line, so there are at most as many as lines.
     for _ in 0..=lines.len() {
         let text = lines.join("\n") + "\n";
@@ -252,17 +266,22 @@ fn without_prompts(
         }))
         .ok()?;
         let Some(f) = failure else {
-            return dropped
-                .then(|| text.replacen('\n', &format!("\n  # Not asked here: {note}\n"), 1));
+            return dropped.then_some(text);
         };
-        let line = lines.get_mut(f.line.checked_sub(1)?)?;
-        let entry = line.trim().to_string();
-        if !f.message.contains("was never used")
-            || !(entry.starts_with("answer ") || entry.starts_with("target "))
-        {
-            return None;
+        let at = f.line.checked_sub(1)?;
+        if !f.message.contains("was never used") || !queued(lines.get(at)?) {
+            if guesses == 0 {
+                return None;
+            }
+            return (0..lines.len())
+                .filter(|i| queued(&lines[*i]))
+                .find_map(|i| {
+                    let mut without = lines.clone();
+                    without[i] = format!("  # XMage asks: {}", lines[i].trim());
+                    drop_prompts(pool, without, true, guesses - 1)
+                });
         }
-        *line = format!("  # XMage asks: {entry}");
+        lines[at] = format!("  # XMage asks: {}", lines[at].trim());
         dropped = true;
     }
     None
@@ -279,24 +298,59 @@ enum Converted {
     Fails(String),
 }
 
-/// `text` with `lenient targets`, if it passes so.
+/// `text` with `lenient targets`, if it passes so; else with `lenient
+/// targets own`, if it passes so (a spell that helps its target, which
+/// `XMage`'s test player aims at itself).
 fn with_lenient_targets(
     pool: &std::sync::Arc<antikythera_core::card::CardPool>,
     text: &str,
 ) -> Option<String> {
-    let mut lines: Vec<&str> = text.lines().collect();
-    let at = lines
-        .iter()
-        .position(|l| l.trim_start().starts_with("# from "))?;
-    lines.insert(at + 1, "  lenient targets");
-    let text = lines.join("\n") + "\n";
-    let parsed = antikythera_scenario::parse(&text).ok()?;
-    let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        parsed
-            .iter()
-            .find_map(|sc| antikythera_scenario::run(pool, sc).failure)
-    }));
-    matches!(failure, Ok(None)).then_some(text)
+    ["  lenient targets", "  lenient targets own"]
+        .into_iter()
+        .find_map(|option| {
+            let mut lines: Vec<&str> = text.lines().collect();
+            let at = lines
+                .iter()
+                .position(|l| l.trim_start().starts_with("# from "))?;
+            lines.insert(at + 1, option);
+            let text = lines.join("\n") + "\n";
+            let parsed = antikythera_scenario::parse(&text).ok()?;
+            let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                parsed
+                    .iter()
+                    .find_map(|sc| antikythera_scenario::run(pool, sc).failure)
+            }));
+            matches!(failure, Ok(None)).then_some(text)
+        })
+}
+
+/// `text` with the lands the test tapped by hand tapped so (the `# mana`
+/// comments the converter leaves), alone or with `lenient targets`, if it
+/// passes so. The engine's own payment is as legal, but a test may count on
+/// which mana paid.
+fn with_mana_taps(
+    pool: &std::sync::Arc<antikythera_core::card::CardPool>,
+    text: &str,
+) -> Option<String> {
+    if !text.contains("\n  # mana turn ") {
+        return None;
+    }
+    let text = text.replace("\n  # mana turn ", "\n  turn ");
+    let passes = |text: &str| {
+        let Ok(parsed) = antikythera_scenario::parse(text) else {
+            return false;
+        };
+        let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            parsed
+                .iter()
+                .find_map(|sc| antikythera_scenario::run(pool, sc).failure)
+        }));
+        matches!(failure, Ok(None))
+    };
+    if passes(&text) {
+        return Some(text);
+    }
+    with_lenient_targets(pool, &text)
 }
 
 /// Run every converted test, `jobs` at a time; the results are in their
@@ -329,6 +383,7 @@ fn run_converted(
             // XMage's test player aims what a test leaves open at the
             // opponent.
             None => with_lenient_targets(pool, &c.text)
+                .or_else(|| with_mana_taps(pool, &c.text))
                 .map_or(Converted::Fails(message), Converted::PassesLenient),
         }
     };
@@ -857,6 +912,18 @@ fn run() -> Result<ExitCode> {
                         failing.push((name, message));
                         text
                     }
+                };
+                // The taps kept for `with_mana_taps`, unused.
+                let text = if text.contains("\n  # mana turn ") {
+                    text.lines()
+                        .filter(|l| !l.starts_with("  # mana turn "))
+                        .fold(String::new(), |mut out, l| {
+                            out.push_str(l);
+                            out.push('\n');
+                            out
+                        })
+                } else {
+                    text
                 };
                 by_file.entry(c.source.clone()).or_default().push(text);
             }

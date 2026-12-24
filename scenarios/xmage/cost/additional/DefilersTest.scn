@@ -36,7 +36,7 @@ scenario "DefilersTest.testRegularDecline" {
 }
 
 scenario "DefilersTest.testDoubleReduceOne" {
-  skip "unadjudicated: life of A is 18, expected 16"
+  skip "known issue: Life for colored mana is paid only when the mana falls short (ran: life of A is 18, expected 16)"
   # from cards/cost/additional/DefilersTest.java
   battlefield A: "Forest"
   battlefield A: 2 "Defiler of Vigor"

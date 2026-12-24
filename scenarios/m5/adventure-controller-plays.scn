@@ -1,0 +1,23 @@
+# CR 715.3d: the controller of a spell cast as an Adventure exiles it as
+# it resolves, and that player (not the card's owner) may play it for as
+# long as it stays exiled, though not as an Adventure.
+
+scenario "an opponent's card sent on an adventure is played by the player who cast it" {
+  battlefield A: "Island", "Swamp", 6 "Forest"
+  hand A: "Psychic Intrusion"
+  hand B: "Curious Pair"
+  battlefield B: 2 "Forest"
+  turn 1 precombat_main A: cast "Psychic Intrusion" targeting player B
+  answer A: "Curious Pair"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Treats to Share" any_cost
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Food"
+  turn 1 precombat_main A: check cannot_cast "Treats to Share"
+  turn 1 precombat_main A: check can_cast "Curious Pair"
+  turn 2 precombat_main B: check cannot_cast "Curious Pair"
+  turn 3 precombat_main A: cast "Curious Pair"
+  run_through turn 3 end
+  assert battlefield A contains 1 "Curious Pair"
+  assert exile B count 0
+}

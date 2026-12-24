@@ -35,8 +35,8 @@ scenario "CraftTest.testExileCard" {
 }
 
 scenario "CraftTest.testEffigy" {
-  skip "unadjudicated: activating 'Sunbird Standard' is not legal for A at turn 3 precombat_main; legal options: [cast 'Woolly Thoctar'; play 'Mountain'; activate 'Sunbird Effigy'; pass]"
   # from cards/abilities/keywords/CraftTest.java
+  lenient targets
   battlefield A: 5 "Forest"
   battlefield A: "Sunbird Standard"
   battlefield A: "Woolly Thoctar"

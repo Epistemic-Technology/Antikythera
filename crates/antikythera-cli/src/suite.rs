@@ -1,6 +1,6 @@
 //! `aky bench-suite`: fixed workloads beyond the mono-red mirror, each
 //! stressing one part of the engine. Compare binaries with
-//! `scripts/bench-suite.sh`; docs/benchmarks has recorded results.
+//! `scripts/bench-suite.sh`; docs/history/benchmarks has recorded results.
 //!
 //! Workloads stay as they are: a changed one can't be compared with its
 //! past. The `random-*` decks are frozen copies of `random:<seed>` decks,

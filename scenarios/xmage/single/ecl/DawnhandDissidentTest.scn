@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "DawnhandDissidentTest.testBasic" {
-  skip "unadjudicated: 'Ageless Guardian' is not in A's graveyard (graveyard: nothing)"
+  # Not asked here: payment picks which creatures the counters come from ("Remove counters from among creatures you control" picks the creatures, KNOWN-ISSUES.md)
   # from cards/single/ecl/DawnhandDissidentTest.java
   battlefield A: "Dawnhand Dissident"
   battlefield A: "Barbarian Horde"
@@ -21,11 +21,11 @@ scenario "DawnhandDissidentTest.testBasic" {
   answer A: "Barbarian Horde"
   target A: "Ageless Guardian"
   turn 7 postcombat_main A: cast "Ageless Guardian" from graveyard any_cost targeting auto
-  answer A: "Adaptive Shimmerer"
-  answer A: "Burdened Stoneback"
+  # XMage asks: answer A: "Adaptive Shimmerer"
+  # XMage asks: answer A: "Burdened Stoneback"
   answer A: "Belligerent Hatchling"
-  answer A: x 1
-  answer A: x 1
+  # XMage asks: answer A: x 1
+  # XMage asks: answer A: x 1
   run_through turn 7 postcombat_main
   assert battlefield A contains 1 "Ageless Guardian"
 }

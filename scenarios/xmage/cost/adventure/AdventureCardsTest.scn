@@ -207,7 +207,6 @@ scenario "AdventureCardsTest.testCastTreatsToShareAndCounter" {
 }
 
 scenario "AdventureCardsTest.testCastOpponentsHandTreatsToShare" {
-  skip "unadjudicated: 'Treats to Share' is not in A's hand (hand: nothing)"
   # from cards/cost/adventure/AdventureCardsTest.java
   battlefield A: "Island"
   battlefield A: "Swamp"

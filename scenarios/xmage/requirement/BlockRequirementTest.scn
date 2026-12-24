@@ -91,7 +91,6 @@ scenario "BlockRequirementTest.testOkkBlocking" {
 }
 
 scenario "BlockRequirementTest.testSlayersCleaver" {
-  skip "unadjudicated: copies of 'Llanowar Elves' in B's Graveyard is 0, expected 1"
   # from cards/requirement/BlockRequirementTest.java
   lenient combat
   battlefield A: "Slayer's Cleaver"

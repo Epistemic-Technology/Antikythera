@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "LilianaTest.testCreatureGainsZombieAsAdditionalType" {
-  skip "unadjudicated: 0 of 1 'Yoked Ox' on the battlefield are tapped"
   # from cards/planeswalker/LilianaTest.java
   battlefield A: "Binding Mummy"
   hand A: "Liliana, Death's Majesty"

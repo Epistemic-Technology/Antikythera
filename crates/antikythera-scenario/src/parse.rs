@@ -457,6 +457,10 @@ fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError>
             if line.peek_ident("targets") {
                 line.next();
                 sc.setup.lenient_targets = true;
+                if line.peek_ident("own") {
+                    line.next();
+                    sc.setup.lenient_own = true;
+                }
             } else {
                 line.keyword("combat")?;
                 sc.setup.lenient_combat = true;
@@ -1311,8 +1315,20 @@ fn parse_assertion(line: &mut Line) -> Result<Assertion, ParseError> {
             Assertion::Damage(r, line.unsigned()?)
         }
         "can_cast" | "cannot_cast" => Assertion::CanCast(line.string()?, what == "can_cast"),
+        "can_play" | "cannot_play" => Assertion::CanPlay(line.string()?, what == "can_play"),
         "can_activate" | "cannot_activate" => {
-            Assertion::CanActivate(line.string()?, what == "can_activate")
+            let source = line.string()?;
+            let nth = if line.peek_ident("ability") {
+                line.pos += 1;
+                let n = line.count()?;
+                if n == 0 {
+                    return line.fail("abilities are numbered from 1");
+                }
+                Some(n)
+            } else {
+                None
+            };
+            Assertion::CanActivate(source, what == "can_activate", nth)
         }
         "pt" => {
             let r = line.obj_ref()?;

@@ -5,6 +5,12 @@
 #   auto-wave.sh plan       print what a run would do now, launch nothing
 #   auto-wave.sh run        check the meter and, if there is room, run a wave
 #
+# To end a running wave early, `touch` the file `stop` in the state
+# directory (~/.local/state/coverage-wave/stop): `usage` then reports the
+# week as spent, so the lead launches nothing more, lets its running
+# agents finish, integrates and reports. `run` starts nothing while the
+# file is there; remove it to allow the next wave.
+#
 # Run by the systemd user timer coverage-wave.timer. It launches nothing
 # unless it can read the meter, so every failure ends without spending.
 #
@@ -127,6 +133,10 @@ plan() {
 }
 
 show_meter() {
+  if [[ -e "$STATE/stop" ]]; then
+    echo "week: 100% used (a stop was requested: start nothing new, let running agents finish, then integrate and report)"
+    return
+  fi
   read_meter || exit 1
   printf 'week: %s%% used, resets %s\n' "$WEEK" "$(date -d "@$WEEK_RESET" '+%a %F %H:%M %Z')"
   if (( FIVE_RESET > 0 )); then
@@ -174,6 +184,7 @@ run() {
   exec 9>"$STATE/lock"
   flock -n 9 || stop "another run holds the lock"
 
+  [[ ! -e "$STATE/stop" ]] || stop "a stop was requested ($STATE/stop)"
   plan || { say "no wave: the meter could not be read"; exit 1; }
   say "week $WEEK% used, five hours $FIVE% used, reset $(date -d "@$WEEK_RESET" '+%a %H:%M %Z')"
   [[ -z "$SKIP" ]] || stop "$SKIP"

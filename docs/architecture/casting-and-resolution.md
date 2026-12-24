@@ -1,0 +1,109 @@
+# Casting and resolution
+
+How a spell or ability gets from an option at priority to its effects, which function owns each step, and what each step may rely on. Read the [overview](overview.md) first. Functions are named rather than given line numbers; the code here is being split into smaller files.
+
+| File | Owns |
+|---|---|
+| [`engine/casting.rs`](../../crates/antikythera-core/src/engine/casting.rs) | Listing what a player can do, paying, finishing a cast, resolving |
+| [`engine/cast_way.rs`](../../crates/antikythera-core/src/engine/cast_way.rs) | `CastWay`: how this cast was allowed (zone, permission, alternative cost, face), and putting the card on the stack |
+| [`casting/ways.rs`](../../crates/antikythera-core/src/engine/casting/ways.rs) | `CostBasis`, `cost_of`: what a cast costs, and what mana may pay for it |
+| [`casting/grants.rs`](../../crates/antikythera-core/src/engine/casting/grants.rs) | Abilities a permanent gives cards in other zones, such as flashback |
+| [`engine/ability_mana.rs`](../../crates/antikythera-core/src/engine/ability_mana.rs) | Payments that need mana abilities with costs of their own |
+| [`engine/mod.rs`](../../crates/antikythera-core/src/engine/mod.rs) | The order of announcement, undoing a cast |
+| [`engine/triggers.rs`](../../crates/antikythera-core/src/engine/triggers.rs) | Resolving an ability (`resolve_ability`) |
+| [`casting/resolution/effects/`](../../crates/antikythera-core/src/engine/casting/resolution/effects/counters.rs) | Handlers moved out of `casting.rs`; so far one counter effect |
+
+## Casting (CR 601.2)
+
+```
+priority_options ─► cast_choice ─► after_mode ─► after_... ─► targets ─► finish_cast ─► priority
+  list what's        move the card    one Flow state per           fix the cost,
+  castable           to the stack     question, skipping           pay everything,
+                                      what doesn't apply           emit Event::Cast
+```
+
+### 1. Offer
+
+`priority_options` lists the legal actions. A spell is listed if `castable` says that its timing is right, that its targets exist, and that the player can pay. The last uses `cost_of` and `basis_payable`, which the payment itself uses too. `activation_options` does the same for abilities, with one option for each way of paying a sacrifice or discard. General prohibitions are `cast_forbidden` and `play_from_banned` in [`state.rs`](../../crates/antikythera-core/src/state.rs).
+
+An effect that lets a player cast a card while it resolves doesn't nest a cast inside the resolution. It queues the card in `exile_casts.pending`, and the main loop begins that cast before checking state-based actions.
+
+### 2. Begin
+
+`cast_choice` turns the chosen option into a `CastWay` and uses up a once-each-turn permission. `begin_way` moves the card to the stack, where it is a new object, and records what later steps need: where it was cast from, the alternative cost (`AltCast`), the face, flashback. If the card came off the top of a library, the new top card stays hidden until the cast is finished.
+
+### 3. Announce
+
+The questions come in the order of the `after_*` functions in `engine/mod.rs`. Each returns the next `Flow` state, passing over steps this spell doesn't have:
+
+1. Mode
+2. Additional costs that are a choice, kicker, and the other optional costs (gift, buyback, offspring, replicate, bargain, casualty, teamwork, conspire, splice)
+3. X
+4. Targets, one at a time (`Flow::Casting`)
+5. Division of damage or counters among targets (`division_decision`)
+6. What to sacrifice, return or discard
+
+A step with a new choice belongs in this chain, so that the order can be read in one place.
+
+### 4. Pay
+
+`finish_cast` does the rest without giving anyone priority:
+
+1. `cast_requirements` fixes the total cost, now that the spell is on the stack and everything is chosen.
+2. If it can't be paid, `undo_cast` takes the cast back.
+3. It asks how to pay Phyrexian mana, or whether to spend mana that makes the spell uncounterable. After each answer it starts again from the top.
+4. Delve and permanents tapped as a cost come first, then mana, including convoke and improvise (`pay_from`), then other costs (`pay_other_costs`). A permanent tapped or chosen for one cost can't also make mana.
+5. It records the cast, emits `Event::Cast`, queues triggers such as storm and cascade, and gives the caster priority.
+
+Mana is paid by a plan the engine picks (`payment_plan_from`), not by tapping lands one at a time. If no plan of plain mana sources works, it looks for one that uses mana abilities with costs.
+
+### Abilities
+
+An activated ability goes on the stack as an object of `ObjKind::Ability`. It chooses targets through the same `Flow::Casting`, then `finish_ability_targets` leads to `finish_activation`, which pays. Triggered abilities choose targets the same way and have nothing to pay.
+
+### What must stay true
+
+- **Offered means castable.** The offer and the payment must agree. Both take the cost from `cost_of` and the usable mana from `basis_sources`; a cost change added to only one of them offers a cast that is then undone, or hides a legal one.
+- **Nothing is paid until everything is chosen.** Up to payment, undoing a cast only has to put the card back.
+- **`undo_cast` clears every per-spell record.** X, divisions, bargains, splices and others are kept in lists on `GameState` keyed by the spell. A new one must be cleared there.
+- **The permission is decided once.** `begin_way` records what it allowed and what it adds to the cost. Later steps read that record, since by then the card is a new object in another zone.
+
+## Resolution (CR 608)
+
+`resolve_top` takes the top object of the stack:
+
+1. An ability goes to `resolve_ability`, which first checks its "if" condition again (CR 603.4).
+2. `targets_legal` checks each target. If all are illegal, `Event::Fizzle` is emitted and the spell leaves the stack with no effect.
+3. Otherwise it builds an `EffectCtx` and runs `apply_effects`.
+4. A permanent spell enters the battlefield through `put_onto_battlefield`. Any other spell leaves through `leave_stack`, unless something sends it elsewhere: buyback, rebound, an Adventure going to exile.
+
+An Aura spell with an illegal target doesn't resolve, unless it was cast with bestow: then it enters as a creature (CR 608.3b). A mutating creature spell with one also enters as an ordinary creature.
+
+### Effects
+
+| Function | Does |
+|---|---|
+| `apply_effects` | Runs a list in order. Neighbouring damage instructions that happen together are one event |
+| `apply_effect` | Wraps one instruction: holds back entering events so that they happen together, groups simultaneous damage |
+| `apply_effect_now` | Matches the effect and handles it |
+| `recipients` | Turns a `Recipient` ("target 1", "you", "each creature") into the objects and players affected |
+
+`EffectCtx` carries what one instruction tells the next:
+
+| Field | Holds |
+|---|---|
+| `source`, `controller` | What the effect comes from, and "you" |
+| `targets`, `legal`, `division` | The targets, which are still legal, and how much each gets |
+| `trigger_obj`, `trigger_player`, `trigger_amount` | What set off a triggered ability |
+| `x`, `did`, `created`, `chosen` | X, whether the last instruction did anything ("if you do"), what it made or chose |
+
+"This way" text reads a separate record on the state, opened by `begin_this_way`. It starts with what was moved to pay the costs, so a spell can refer to the creature sacrificed for it.
+
+### What must stay true
+
+- **A handler can run more than once.** A question in the middle of an effect replays the whole action ([Decisions](decisions.md#questions-in-the-middle-of-an-action)). Depend only on the state and the answers.
+- **An illegal target is skipped, not removed.** `ctx.targets` keeps its order and `ctx.legal` says which to act on, so "target 2" stays target 2.
+- **Set `ctx.did` honestly.** "If you do" and "when you do" read it.
+- **Change the board through the pipeline** ([Events](events.md)). Otherwise replacement effects and triggers miss the change.
+
+[Adding a mechanic](../development/adding-a-mechanic.md) follows one effect through these steps.

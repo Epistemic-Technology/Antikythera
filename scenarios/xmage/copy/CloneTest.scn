@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "CloneTest.testCloneTriggered" {
-  skip "unadjudicated: life of A is 17, expected 18"
+  skip "adjudicated: CR 603.3d: a trigger's controller chooses its target; the test scripts none for the copied Bloodgift Demon's and asserts XMage's AI pick, the Clone's controller, where ours takes the first legal player (ran: life of A is 17, expected 18)"
   # from cards/copy/CloneTest.java
   battlefield A: "Bloodgift Demon"
   hand B: "Clone"

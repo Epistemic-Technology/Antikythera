@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "CounterlashTest.testCard" {
-  skip "unadjudicated: the engine asked for a target but no scripted cast is in progress"
   # from cards/single/dka/CounterlashTest.java
+  lenient targets own
   battlefield A: "Mountain"
   hand A: "Lightning Bolt"
   battlefield B: 6 "Island"

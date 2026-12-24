@@ -1,0 +1,48 @@
+# "If Bind the Monster is no longer on the battlefield as the
+# enters-the-battlefield ability resolves, use the power of the creature it was
+# last enchanting to determine how much damage is dealt. Damage is dealt even
+# if that creature is also not on the battlefield at that time." (its rulings)
+
+scenario "Bind the Monster: returned to hand, it still has the creature deal damage" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Bind the Monster", "Disperse"
+  turn 1 A: cast "Bind the Monster" targeting "Hill Giant"
+  turn 1 A: wait one
+  turn 1 B: wait one
+  turn 1 A: cast "Disperse" targeting "Bind the Monster"
+  run_to turn 1 postcombat_main
+  assert hand A contains 1 "Bind the Monster"
+  assert tapped all "Hill Giant"
+  assert life A 17
+}
+
+scenario "Bind the Monster: the creature returned to hand still deals the damage" {
+  battlefield A: 3 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Bind the Monster", "Disperse"
+  turn 1 A: cast "Bind the Monster" targeting "Hill Giant"
+  turn 1 A: wait one
+  turn 1 B: wait one
+  turn 1 A: cast "Disperse" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand B contains 1 "Hill Giant"
+  assert life A 17
+}
+
+# CR 113.7a, 608.2h: Deflecting Palm has left the stack when it deals its
+# damage; it is still the instant spell A cast.
+scenario "Satyr Firedancer: sees the damage Deflecting Palm deals" {
+  battlefield A: "Mountain", "Plains", "Satyr Firedancer"
+  battlefield B: "Mountain", "Silvercoat Lion"
+  hand A: "Deflecting Palm"
+  hand B: "Lightning Bolt"
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  turn 1 A: cast "Deflecting Palm" in response to "Lightning Bolt"
+  answer A: "Lightning Bolt"
+  target A: "Silvercoat Lion"
+  run_to turn 1 postcombat_main
+  assert life A 20
+  assert life B 17
+  assert graveyard B contains 1 "Silvercoat Lion"
+}

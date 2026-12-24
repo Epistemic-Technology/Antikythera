@@ -6,7 +6,7 @@
 
 scenario "transformed permanent: a werewolf that transformed counts" {
   battlefield A: "Mutagen Connoisseur", "Hinterland Logger"
-  run_to turn 1 main1
+  run_to turn 2 main1
   assert battlefield A contains "Timber Shredder"
   assert power "Mutagen Connoisseur" 1
 }

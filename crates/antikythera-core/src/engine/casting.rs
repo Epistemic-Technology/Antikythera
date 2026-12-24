@@ -2883,11 +2883,14 @@ impl GameState {
                 return ctx.trigger_obj.map_or(0, |id| self.stat_value(id, *stat));
             }
             CountExpr::AttachedStat(stat) => {
-                return self
-                    .objects
-                    .get(ctx.source)
-                    .and_then(|o| o.attached_to)
-                    .map_or(0, |id| self.stat_value(id, *stat));
+                // "If Bind the Monster is no longer on the battlefield ...
+                // use the power of the creature it was last enchanting"
+                // (its ruling, CR 608.2h).
+                return match self.objects.get(ctx.source) {
+                    Some(o) if o.zone == Zone::Battlefield => o.attached_to,
+                    _ => self.lki.get(&ctx.source).and_then(|l| l.object.attached_to),
+                }
+                .map_or(0, |id| self.stat_value(id, *stat));
             }
             // CR 608.2h: the moved object as it last existed.
             CountExpr::MovedStat {
@@ -11281,11 +11284,14 @@ impl GameState {
         let Choice::Sacrifice(victim) = options[k] else {
             return;
         };
+        // "If the creature with exploit isn't on the battlefield as the
+        // exploit ability resolves ... its other triggered ability won't
+        // trigger" (Silumgar Butcher's ruling). Sacrificing itself, it is.
         let def = self
             .objects
             .get(ctx.source)
-            .map(|o| o.def)
-            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def));
+            .filter(|o| o.zone == Zone::Battlefield)
+            .map(|o| o.def);
         // "Whenever a creature you control exploits a nontoken creature"
         // (Skull Skaab): emitted as the sacrifice happens, so a Skaab that
         // exploits itself still sees it (it looks back in time).
@@ -20606,7 +20612,32 @@ impl GameState {
             self.shuffle_library(owner);
             return;
         }
+        let controller = o.controller;
         let new = self.move_object(spell, Zone::Exile, true);
+        if controller != owner {
+            // CR 715.3d: the spell's controller exiles it and is the
+            // player who may play it, though not as an Adventure, for as
+            // long as it stays exiled; its owner may not.
+            if self.objects[new].zone == Zone::Exile {
+                let e = self.exile_casts.get_or_insert_with(Box::default);
+                e.playable.push(crate::state::PlayableExile {
+                    one_of: false,
+                    two: false,
+                    card: new,
+                    player: controller,
+                    until: crate::card::PlayUntil::Forever,
+                    cond: None,
+                    own_ends: 0,
+                    cast_only: false,
+                    free: false,
+                    source: new,
+                    adventure: false,
+                    faces: 1,
+                    rider: crate::card::CastRider::default(),
+                });
+            }
+            return;
+        }
         self.objects[new].cast.set_adventure(true);
         self.player_mut(owner).adventures_in_exile += 1;
     }
@@ -27255,6 +27286,12 @@ impl GameState {
                 let left = match source {
                     Recipient::TriggeringObject => ctx.trigger_obj,
                     Recipient::Granter => self.this_way.as_ref().and_then(|l| l.granter),
+                    // "Damage is dealt even if that creature is also not on
+                    // the battlefield" (Bind the Monster's ruling).
+                    Recipient::Attached => match self.objects.get(ctx.source) {
+                        Some(o) if o.zone == Zone::Battlefield => o.attached_to,
+                        _ => self.lki.get(&ctx.source).and_then(|l| l.object.attached_to),
+                    },
                     _ => None,
                 };
                 // "Each creature you control deals 1 damage to that
@@ -38582,7 +38619,33 @@ impl GameState {
             )
         };
         let mut run: Option<bool> = None;
+        // "Return target creature card ... to the battlefield. That creature
+        // is a black Zombie in addition to its other colors and types": the
+        // second part applies as the permanent enters (CR 611.2e), so its
+        // enters event waits for it (`GameState::held_enters`).
+        let enters_as = |i: usize| {
+            matches!(effects.get(i), Some(Effect::ReturnToBattlefield { .. }))
+                && matches!(
+                    effects.get(i + 1),
+                    Some(Effect::Animate {
+                        indefinite: true,
+                        ..
+                    })
+                )
+        };
+        // Whether holding was on, and kept, before the first part.
+        let mut held: Option<(bool, bool)> = None;
         for (i, effect) in effects.iter().enumerate() {
+            if held.is_none() && enters_as(i) {
+                held = Some((self.held_enters.is_some(), self.held_keep));
+                if !self.held_keep {
+                    self.release_enters();
+                }
+                if self.held_enters.is_none() {
+                    self.held_enters = Some(Vec::new());
+                }
+                self.held_keep = true;
+            }
             if !deals(effect) {
                 if let Some(began) = run.take() {
                     self.end_simultaneous_damage(began);
@@ -38639,6 +38702,17 @@ impl GameState {
                     self.apply_effect(ctx, &Effect::YouMay(vec![effect.clone()]));
                 }
                 _ => self.apply_effect(ctx, effect),
+            }
+            if !enters_as(i)
+                && let Some((holding, keep)) = held.take()
+            {
+                self.held_keep = keep;
+                if !keep {
+                    self.release_enters();
+                }
+                if !holding {
+                    self.held_enters = None;
+                }
             }
         }
         if let Some(began) = run {

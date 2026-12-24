@@ -20,7 +20,6 @@ scenario "CastSplitCardsWithAsThoughManaTest.test_AsThoughMana_Simple" {
 }
 
 scenario "CastSplitCardsWithAsThoughManaTest.test_AsThoughMana_Split_WearTear" {
-  skip "unadjudicated: 'Wear' is not in A's hand (hand: nothing)"
   # from cards/split/CastSplitCardsWithAsThoughManaTest.java
   hand A: "Dire Fleet Daredevil"
   battlefield A: 2 "Mountain"
@@ -41,7 +40,6 @@ scenario "CastSplitCardsWithAsThoughManaTest.test_AsThoughMana_Split_WearTear" {
 }
 
 scenario "CastSplitCardsWithAsThoughManaTest.test_AsThoughMana_Split_CatchRelease" {
-  skip "unadjudicated: 'Catch' is not in A's hand (hand: nothing)"
   # from cards/split/CastSplitCardsWithAsThoughManaTest.java
   hand A: "Dire Fleet Daredevil"
   battlefield A: 2 "Mountain"

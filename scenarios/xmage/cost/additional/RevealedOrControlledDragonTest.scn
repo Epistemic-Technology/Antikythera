@@ -17,7 +17,6 @@ scenario "RevealedOrControlledDragonTest.noDragon" {
 }
 
 scenario "RevealedOrControlledDragonTest.chooseNotToReveal" {
-  skip "unadjudicated: life of B is 17, expected 20"
   # from cards/cost/additional/RevealedOrControlledDragonTest.java
   battlefield A: 2 "Mountain"
   hand A: "Draconic Roar"
