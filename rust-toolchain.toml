@@ -1,3 +1,5 @@
 [toolchain]
-channel = "stable"
+# Pinned so a new stable release cannot turn CI red with new lints. Raise it
+# on purpose, in its own commit, and fix what Clippy then reports.
+channel = "1.100.0"
 components = ["rustfmt", "clippy"]

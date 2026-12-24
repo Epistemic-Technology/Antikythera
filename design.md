@@ -131,7 +131,7 @@ antikythera/
     sources.lock   pinned Scryfall and MTGJSON snapshot (committed)
     formats/       format legality table from the snapshot (committed)
     scryfall/      fetched bulk data (gitignored)
-    mtgjson/       fetched enumerations (gitignored)
+    mtgjson/       fetched enumerations (committed: old builds can't be refetched)
     cr/            Comprehensive Rules txt (pinned version)
     cards/         DSL card files, one per Oracle name, by first letter
     scenarios/     scenario tests
