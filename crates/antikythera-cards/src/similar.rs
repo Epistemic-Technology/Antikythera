@@ -269,7 +269,9 @@ mod tests {
     use super::*;
 
     /// The index, built cold and then from its cache, names the cards
-    /// `llm::similar` finds in the corpus, in its order.
+    /// `llm::similar` finds, in its order. On one card file in 25 (and
+    /// every token and emblem): the whole corpus takes a debug build
+    /// minutes, and says nothing more about the index.
     #[test]
     fn the_index_finds_what_the_corpus_scan_finds() {
         if std::env::var_os("MTG_CARDS_DIR").is_some() || !cache::enabled() {
@@ -278,8 +280,17 @@ mod tests {
         let root = std::env::temp_dir().join(format!("aky-similar-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let data = DataDir::new(&root);
-        let corpus = antikythera_dsl::builtin_cards().expect("the corpus");
-        let sources = Sources::read();
+        let mut sources = Sources::read();
+        let mut plain = 0;
+        sources.files.retain(|f| {
+            f.defines_other() || {
+                plain += 1;
+                plain % 25 == 0
+            }
+        });
+        let corpus = sources::load(&sources.files.iter().collect::<Vec<_>>(), false)
+            .expect("the sample")
+            .cards;
         let cold = Index::build(&data, &sources).expect("a cold build");
         let warm = Index::build(&data, &sources).expect("a build from the cache");
         assert!(
@@ -290,7 +301,7 @@ mod tests {
         let texts: Vec<String> = corpus
             .iter()
             .filter(|c| c.kind == Kind::Card)
-            .step_by(5003)
+            .step_by(199)
             .map(|c| render::oracle_text(c, &by_name))
             .chain([
                 "Draw two cards, then discard a card.".to_string(),
