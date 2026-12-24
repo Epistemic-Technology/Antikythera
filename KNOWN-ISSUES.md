@@ -1509,10 +1509,13 @@ wrong.
   same game in release). Possibly quadratic in modifications; not traced, and
   probably one cause. Batching the passes of one effect's token creations, or
   an incremental pass for a plain token, would fix the first.
-- **Start-up takes 0.70 s, about twice what it once did.** A quarter is page
-  faults and a quarter malloc, from a peak heap of 434 MB (179 MB earlier).
-  The fix is a lower peak (compile each card as it is parsed), which
-  `compile_order` and the by-name map stand in the way of. Rendering every
+- **Start-up takes 2.6 s and peaks at 1.2 GB (2026-12-23), up from 0.70 s
+  and 434 MB.** The compiler makes some decisions by printing a card's whole
+  ability tree with `{:?}` and searching the text (`compile.rs`: `card`, and
+  about 20 other places), several times for each card; the profile also shows
+  large moves of `ast::Card`. Walking the tree instead would fix the first; a
+  lower peak needs each card compiled as it is parsed, which `compile_order`
+  and the by-name map stand in the way of. Rendering every
   card's Oracle text for `CardDef::oracle_text` was 14% of start-up
   instructions (lazy rendering would need the AST kept, and `link_exiles`
   reads the text); dropping the pool at exit 2.5%.

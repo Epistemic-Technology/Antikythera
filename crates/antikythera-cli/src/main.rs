@@ -1,5 +1,7 @@
 //! Human and debugging CLI. See `design.md` §9.3.
 
+mod suite;
+
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -93,6 +95,8 @@ enum Command {
         #[arg(long, short)]
         verbose: bool,
     },
+    /// Run the fixed benchmark workloads (see scripts/bench-suite.sh).
+    BenchSuite,
     /// Measure state clone cost on a mid-game state.
     Bench {
         #[arg(long, default_value_t = 200)]
@@ -217,6 +221,10 @@ fn main() -> Result<()> {
                 rayon_threads(),
                 stats.games_per_second_cpu()
             );
+            println!(
+                "decisions: {:.0} per second wall",
+                stats.mean_decisions() * stats.games_per_second_wall()
+            );
             for (s, m) in stats.panics.iter().take(10) {
                 println!("panic (seed {s}): {m}");
             }
@@ -225,6 +233,9 @@ fn main() -> Result<()> {
             }
         }
         Command::Scenario { paths, verbose } => run_scenarios(paths, verbose),
+        Command::BenchSuite => {
+            suite::run(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))?;
+        }
         Command::Bench { warmup, iterations } => {
             let pool = Arc::new(builtin_pool());
             let decks = [

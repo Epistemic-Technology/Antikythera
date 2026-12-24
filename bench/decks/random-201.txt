@@ -1,0 +1,39 @@
+Deck
+ 1 Archmage's Newt
+ 1 Aura Graft
+ 1 Cliffrunner Behemoth
+ 1 Collective Unconscious
+ 1 Courage in Crisis
+ 1 Fae of Wishes
+12 Forest
+ 1 Frostpyre Arcanist
+ 1 Fyndhorn Elves
+ 1 Galuf's Final Act
+ 1 Gateway Sneak
+ 1 Gibbering Hyenas
+ 1 Instrument of the Bards
+ 1 Interplanar Beacon
+12 Island
+ 1 Kozilek's Channeler
+ 1 Kumena, Tyrant of Orazca
+ 1 Meandering Towershell
+ 1 Mistbreath Elder
+ 1 Nissa Revane
+ 1 Notorious Throng
+ 1 Phantasmal Bear
+ 1 Rancorous Archaic
+ 1 Regenesis
+ 1 Renet, Temporal Apprentice
+ 1 Rishadan Port
+ 1 Roots
+ 1 Sacred Excavation
+ 1 Shard of Broken Glass
+ 1 Shifting Loyalties
+ 1 Super Strength
+ 1 Tend the Sprigs
+ 1 Underwater Tunnel // Slimy Aquarium
+ 1 Vapor Snag
+ 1 Vastlands Scavenger
+ 1 Verduran Emissary
+ 1 Viral Drake
+ 1 Zegana, Utopian Speaker

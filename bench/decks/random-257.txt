@@ -1,0 +1,39 @@
+Deck
+ 1 Beckett Mariner, Impetuous Ensign
+ 1 Drakuseth, Maw of Flames
+ 1 Electrify
+ 1 Emissary of Despair
+ 1 Faceless Devourer
+ 1 Fear of Burning Alive
+ 1 Fearless Skald
+ 1 Flowstone Giant
+ 1 Frantic Scapegoat
+ 1 Goblin Freerunner
+ 1 Grixis Battlemage
+ 1 H.E.R.B.I.E., Lovable Robot
+ 1 Hijack
+ 1 Innocent Bystander
+ 1 Inside Information
+ 1 Kain, Traitorous Dragoon
+ 1 Kyoki, Sanity's Eclipse
+ 1 Magmatic Hellkite
+12 Mountain
+ 1 Mouser Attack!
+ 1 Murk Dwellers
+ 1 Painted Bluffs
+ 1 Painter's Servant
+ 1 Plague Wind
+ 1 Purphoros, God of the Forge
+ 1 Rocket-Powered Goblin Glider
+ 1 Shatter Assumptions
+ 1 Shrike Harpy
+ 1 Spirit of Malevolence
+ 1 Stain the Mind
+ 1 Sultai Monument
+ 1 Sultai Runemark
+12 Swamp
+ 1 The Eldest Reborn
+ 1 Tor Giant
+ 1 Torment of Scarabs
+ 1 Torrent of Fire
+ 1 Urza's Chalice

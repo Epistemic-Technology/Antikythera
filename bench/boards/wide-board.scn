@@ -1,0 +1,10 @@
+# Scaling with board size: one effect makes 8,000 tokens beside 8,000 other
+# creatures, with an anthem and a dies trigger in play; then a combat step.
+scenario "horn of gondor makes 8000 tokens" {
+  battlefield A: 8000 "Elite Vanguard", "Horn of Gondor", "Glorious Anthem", "Blood Artist", 3 "Plains"
+  battlefield B: 5 "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Horn of Gondor"
+  run_to turn 2 end
+  assert battlefield A contains 8000 "Human Soldier"
+}
