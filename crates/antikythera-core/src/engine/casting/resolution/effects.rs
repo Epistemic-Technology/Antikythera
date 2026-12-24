@@ -6,12 +6,15 @@
 //! `EffectCtx`, and leaves in the context what later instructions read:
 //! `did` ("if you do"), `x`, `trigger_amount` ("that much").
 
+mod control;
+mod copy;
 mod counters;
 mod damage;
 mod destroy;
 mod hand;
 mod library;
 mod life;
+mod tokens;
 mod zones;
 
 use crate::ids::ObjId;
