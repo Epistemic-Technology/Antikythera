@@ -13,7 +13,7 @@ scenario "ChangelingTest.coatOfArmsTest" {
   battlefield A: 2 "Woodland Changeling"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: activate "Mutavault" ability 2 targeting auto
+  turn 1 precombat_main A: activate "Mutavault" targeting auto
   turn 1 precombat_main A: activate "Smuggler's Copter" targeting auto
   answer A: "Mistform Ultimus"
   run_through turn 1 postcombat_main

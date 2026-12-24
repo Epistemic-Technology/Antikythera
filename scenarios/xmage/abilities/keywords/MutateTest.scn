@@ -974,8 +974,8 @@ scenario "MutateTest.testMutateCardUnderPersistCard" {
 }
 
 scenario "MutateTest.testMutateCardOverPersistCard" {
-  skip "unadjudicated: activating 'Aerie Ouphes' is not legal for A at turn 1 postcombat_main; legal options: [activate 'Brokkos, Apex of Forever'; pass]"
   # from cards/abilities/keywords/MutateTest.java
+  lenient targets
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
   battlefield A: 10 "Forest"

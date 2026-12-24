@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "FuryOfTheHordeTest.testCreaturesAttackTwice" {
-  skip "unadjudicated: A controls no (further) 'Craw Wurm' (battlefield: 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Craw Wurm', 'Goblin Roughrider')"
   # from cards/watchers/FuryOfTheHordeTest.java
   lenient combat
   battlefield A: 7 "Mountain"
@@ -37,7 +36,6 @@ scenario "FuryOfTheHordeTest.testCreaturesAttackOnce" {
 }
 
 scenario "FuryOfTheHordeTest.testCreaturesThatAttacked" {
-  skip "unadjudicated: A controls no (further) 'Craw Wurm' (battlefield: 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Mountain', 'Craw Wurm', 'Goblin Roughrider')"
   # from cards/watchers/FuryOfTheHordeTest.java
   lenient combat
   battlefield A: 7 "Mountain"

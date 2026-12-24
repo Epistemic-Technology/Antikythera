@@ -13,7 +13,7 @@ scenario "TreasureCoveTest.test_CanDrawAfterSacrifice" {
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: check hand A count 0
   turn 1 precombat_main A: check battlefield A contains 2 "Treasure"
-  turn 1 precombat_main A: activate "Treasure Cove" ability 2 targeting auto
+  turn 1 precombat_main A: activate "Treasure Cove" targeting auto
   answer A: "Treasure"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait

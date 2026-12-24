@@ -3,14 +3,13 @@
 # Do not edit: rerun the converter instead.
 
 scenario "ReconfigureTest.testAttach" {
-  skip "unadjudicated: activating 'Bronzeplate Boar' is not legal for A at turn 1 precombat_main; legal options: [activate 'Bronzeplate Boar'; pass]"
   # from cards/abilities/activated/ReconfigureTest.java
   battlefield A: 5 "Mountain"
   battlefield A: "Silvercoat Lion"
   battlefield A: "Bronzeplate Boar"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: activate "Bronzeplate Boar" ability 2 targeting any "Silvercoat Lion"
+  turn 1 precombat_main A: activate "Bronzeplate Boar" targeting any "Silvercoat Lion"
   run_through turn 1 end
   assert is not any "Bronzeplate Boar" creature
   assert is any "Bronzeplate Boar" equipment

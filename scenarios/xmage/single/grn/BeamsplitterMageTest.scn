@@ -24,7 +24,6 @@ scenario "BeamsplitterMageTest.testLightningBolt" {
 }
 
 scenario "BeamsplitterMageTest.testSeedsOfStrength" {
-  skip "unadjudicated: power/toughness of 'Beamsplitter Mage' is [(7, 7)], expected 5/5"
   # from cards/single/grn/BeamsplitterMageTest.java
   battlefield A: 2 "Savannah"
   battlefield A: "Silvercoat Lion"

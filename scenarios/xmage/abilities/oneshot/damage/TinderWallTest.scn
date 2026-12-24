@@ -12,7 +12,7 @@ scenario "TinderWallTest.testDamageFromInstantToPlayer" {
   library B: 30 "Mountain"
   turn 2 B: attack "Silvercoat Lion"
   turn 2 A: block "Silvercoat Lion" with "Tinder Wall"
-  turn 2 declare_blockers A: activate "Tinder Wall" ability 2 targeting any "Silvercoat Lion"
+  turn 2 declare_blockers A: activate "Tinder Wall" targeting any "Silvercoat Lion"
   run_through turn 2 end_combat
   assert graveyard A contains 1 "Tinder Wall"
   assert graveyard B contains 1 "Silvercoat Lion"

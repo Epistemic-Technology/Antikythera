@@ -40,7 +40,7 @@ scenario "InfectTest.testInkmothNexusLoseInfect" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Virulent Wound" any_cost targeting any "Melira, Sylvok Outcast"
-  turn 2 precombat_main B: activate "Inkmoth Nexus" ability 2 targeting auto
+  turn 2 precombat_main B: activate "Inkmoth Nexus" targeting auto
   turn 2 B: attack "Inkmoth Nexus"
   run_through turn 2 postcombat_main
   assert graveyard A contains 1 "Virulent Wound"
@@ -60,7 +60,7 @@ scenario "InfectTest.testInkmothPumpedByBecomeImmense1" {
   hand A: "Become Immense"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: activate "Inkmoth Nexus" ability 2 targeting auto
+  turn 1 precombat_main A: activate "Inkmoth Nexus" targeting auto
   turn 1 A: attack "Inkmoth Nexus"
   turn 1 declare_attackers A: cast "Become Immense" any_cost targeting auto
   target A: "Inkmoth Nexus"
@@ -80,11 +80,11 @@ scenario "InfectTest.testInkmothPumpedByBecomeImmense2" {
   hand A: "Might of Old Krosa"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: activate "Inkmoth Nexus" ability 2 targeting auto
+  turn 1 precombat_main A: activate "Inkmoth Nexus" targeting auto
   turn 1 A: attack "Inkmoth Nexus"
   turn 1 declare_attackers A: cast "Mutagenic Growth" any_cost targeting auto
   turn 1 declare_attackers A: cast "Might of Old Krosa" any_cost targeting auto
-  turn 3 precombat_main A: activate "Inkmoth Nexus" ability 2 targeting auto
+  turn 3 precombat_main A: activate "Inkmoth Nexus" targeting auto
   turn 3 A: attack "Inkmoth Nexus"
   turn 3 declare_attackers A: cast "Become Immense" any_cost targeting auto
   run_through turn 3 end_combat

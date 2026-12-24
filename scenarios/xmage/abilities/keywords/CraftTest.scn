@@ -44,7 +44,7 @@ scenario "CraftTest.testEffigy" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   target A: "Woolly Thoctar"
-  turn 1 precombat_main A: activate "Sunbird Standard" ability 2 targeting auto
+  turn 1 precombat_main A: activate "Sunbird Standard" targeting auto
   turn 3 precombat_main A: activate "Sunbird Standard" targeting auto
   turn 3 precombat_main A: cast "Woolly Thoctar" any_cost targeting auto
   run_through turn 3 end

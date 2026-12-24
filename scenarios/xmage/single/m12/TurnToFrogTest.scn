@@ -12,7 +12,7 @@ scenario "TurnToFrogTest.testCard" {
   hand B: "Turn to Frog"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: activate "Raging Ravine" ability 2 targeting auto
+  turn 1 precombat_main A: activate "Raging Ravine" targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main B: cast "Turn to Frog" any_cost targeting any "Raging Ravine"
@@ -34,11 +34,11 @@ scenario "TurnToFrogTest.testCard2" {
   hand B: "Turn to Frog"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: activate "Raging Ravine" ability 2 targeting auto
+  turn 1 precombat_main A: activate "Raging Ravine" targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main B: cast "Turn to Frog" any_cost targeting any "Raging Ravine"
-  turn 3 precombat_main A: activate "Raging Ravine" ability 2 targeting auto
+  turn 3 precombat_main A: activate "Raging Ravine" targeting auto
   turn 3 A: attack "Raging Ravine"
   run_through turn 3 end_combat
   assert life A 20

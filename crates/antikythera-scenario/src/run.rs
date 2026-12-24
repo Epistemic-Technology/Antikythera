@@ -210,6 +210,8 @@ struct Runner {
     lenient_combat: bool,
     /// `lenient targets`.
     lenient_targets: bool,
+    /// The spell or ability the last target was asked for.
+    targeting: Option<ObjId>,
     /// The last decision of each player was a pick a queued name made: once
     /// the names run out, "any number" stops there.
     picking: [bool; 2],
@@ -335,6 +337,7 @@ impl Runner {
             wait_from: std::collections::HashMap::new(),
             lenient_combat: sc.setup.lenient_combat,
             lenient_targets: sc.setup.lenient_targets,
+            targeting: None,
             picking: [false; 2],
             engine: Engine::from_setup(pool.clone(), &setup),
             fired: vec![false; actions.len()],
@@ -643,6 +646,29 @@ impl Runner {
                     .filter(|t| !matches!(t, TargetRef::Auto))
                     .cloned();
                 let from_queue = own.is_none();
+                // A target slot with nothing legal isn't asked about: the
+                // `none` queued for it answers nothing.
+                if let DecisionKind::ChooseTarget { spell, .. } = d.kind {
+                    if from_queue && self.targeting != Some(spell) {
+                        for _ in 0..index {
+                            if !matches!(self.queued[p].front(), Some((_, TargetRef::None))) {
+                                break;
+                            }
+                            self.queued[p].pop_front();
+                        }
+                    }
+                    self.targeting = Some(spell);
+                }
+                // Lenient: a `none` for an earlier question the engine
+                // didn't ask, having nothing legal to offer.
+                while from_queue
+                    && self.lenient_targets
+                    && self.queued[p].len() > 1
+                    && matches!(self.queued[p].front(), Some((_, TargetRef::None)))
+                    && index_of(d, &Choice::Done).is_none()
+                {
+                    self.queued[p].pop_front();
+                }
                 // A front entry the engine already acted on without asking.
                 while from_queue
                     && let Some((_, TargetRef::Object(r))) = self.queued[p].front().cloned()
@@ -3113,6 +3139,22 @@ impl Runner {
             }
         }
         let stack_empty = self.state().stack.is_empty();
+        // Lenient: XMage's tests name an ability by its text, whatever has
+        // it now (a transformed or mutated permanent, a card granted it).
+        // The one activation there is, when the source named has none.
+        let found = found.or_else(|| {
+            if !self.lenient_targets || a.illegal || !stack_empty {
+                return None;
+            }
+            let pool = &self.state().pool;
+            let mut others = d.options.iter().enumerate().filter(|(_, c)| {
+                matches!(c, Choice::Activate { ability, .. }
+                    if matches!(pool.ability(*ability),
+                        AbilityDef::Activated(ab) if !ab.is_mana_ability()))
+            });
+            let (only, _) = others.next()?;
+            others.next().is_none().then_some(only)
+        });
         let step = self.state().step;
         let i = self
             .actions
@@ -3430,6 +3472,25 @@ impl Runner {
             .unwrap_or(0)
     }
 
+    /// Lenient combat: `XMage`'s tests name an attacker again for the turn's
+    /// next combat phase, so a line naming one already attacking, with no
+    /// other of that name, waits for that phase.
+    fn attacks_again(
+        &self,
+        a: &ScriptedAction,
+        whose: PlayerId,
+        names: &[(String, Option<TargetRef>)],
+        legal: &[ObjId],
+        illegal: &[ObjId],
+    ) -> bool {
+        let used: Vec<ObjId> = legal.iter().chain(illegal).copied().collect();
+        self.lenient_combat
+            && names.iter().any(|(name, _)| {
+                used.iter().any(|x| self.state().name_of(*x) == name)
+                    && self.creature_of(a.line, whose, name, &used).is_err()
+            })
+    }
+
     fn declare_attackers(&mut self, d: &Decision, pos: Position) -> Res<ChoiceId> {
         if self.attack_queue.is_none() {
             let idxs = self.matching(d.player, pos, false, |a| matches!(a, Action::Attack(_)));
@@ -3444,6 +3505,11 @@ impl Runner {
                 // CR 723.5: a controlled player's attackers are chosen by
                 // the controlling player, whose line this is.
                 let whose = self.engine.controlled_player().unwrap_or(d.player);
+                if self.attacks_again(&a, whose, names, &legal, &illegal) {
+                    self.fired[i] = false;
+                    self.actions[i].combat = Some(self.state().combats_this_turn + 1);
+                    continue;
+                }
                 for (name, at) in names {
                     let used: Vec<ObjId> = legal.iter().chain(&illegal).copied().collect();
                     let id = self.creature_of(a.line, whose, name, &used)?;

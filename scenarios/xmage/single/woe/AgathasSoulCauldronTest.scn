@@ -15,8 +15,8 @@ scenario "AgathasSoulCauldronTest.testManaColor" {
 }
 
 scenario "AgathasSoulCauldronTest.testExileTriggerAddAbility" {
-  skip "unadjudicated: activating 'Stone Haven Medic' is not legal for A at turn 1 postcombat_main; legal options: [activate 'Grizzly Bears'; pass]"
   # from cards/single/woe/AgathasSoulCauldronTest.java
+  lenient targets
   battlefield A: "Mountain"
   battlefield A: "Agatha's Soul Cauldron"
   battlefield A: "Grizzly Bears"

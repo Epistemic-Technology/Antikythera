@@ -94,8 +94,8 @@ scenario "AbilitiesCostReductionTest.test_EquipOfItselfNotLess_BladeholdWarWhip"
 }
 
 scenario "AbilitiesCostReductionTest.test_NinjutsuCostLess_SilverFurMaster" {
-  skip "unadjudicated: activating 'Silver-Fur Master' is not legal for A at turn 1 declare_blockers; legal options: [activate 'Moonblade Shinobi' sacrificing 'Grizzly Bears'; pass]"
   # from cards/cost/modification/AbilitiesCostReductionTest.java
+  lenient targets
   lenient combat
   battlefield A: "Silver-Fur Master"
   hand A: "Moonblade Shinobi"

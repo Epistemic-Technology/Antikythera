@@ -637,6 +637,7 @@ fn norm_ability(text: &str, card: &str) -> String {
         "saga",
         "spacecraft",
         "token",
+        "card",
     ] {
         t = t.replace(&format!("this {kind}"), "~");
     }
@@ -667,7 +668,11 @@ fn activated_lines(oracle: &str) -> Vec<&str> {
             let l = line.to_lowercase();
             let cost = line.split(':').next().unwrap_or("");
             (line.contains(": ") && !cost.contains('.') && !cost.contains('"'))
-                || KEYWORDS.iter().any(|k| l.starts_with(k))
+                || KEYWORDS.iter().any(|k| {
+                    // "Equipped creature gets" is no equip ability.
+                    l.strip_prefix(k)
+                        .is_some_and(|rest| !rest.starts_with(|c: char| c.is_alphabetic()))
+                })
                 || l.split_whitespace()
                     .next()
                     .is_some_and(|w| w.ends_with("cycling"))
@@ -1087,6 +1092,34 @@ impl Conv<'_> {
 
     /// The permanent (or card) of the player's whose activated ability a
     /// test quotes, and the ability's number on it (0: its only one).
+    /// Whether `prefix` can only mean `source`'s one ability that isn't a
+    /// mana ability, which the runner takes when no number is given, or a
+    /// Class's level, of which only the next is ever legal. The engine's
+    /// order of a card's abilities needn't be the printed one.
+    fn needs_no_index(&self, source: &str, prefix: &str) -> bool {
+        let Some(text) = self.corpus.oracle.get(source) else {
+            return false;
+        };
+        let want = norm_ability(prefix, source);
+        let (mana, other): (Vec<&str>, Vec<&str>) = activated_lines(text)
+            .into_iter()
+            .partition(|l| l.contains(": Add "));
+        let means = |l: &&str| norm_ability(l, source).starts_with(&want);
+        if mana.iter().any(means) {
+            return false;
+        }
+        match other.as_slice() {
+            [one] => means(one),
+            _ => {
+                other
+                    .iter()
+                    .filter(|l| means(l))
+                    .all(|l| l.contains(": Level "))
+                    && other.iter().any(means)
+            }
+        }
+    }
+
     fn ability_source(&self, p: char, prefix: &str) -> Result<(String, usize), String> {
         let prefix_l = prefix.to_ascii_lowercase();
         // Which of the player's permanents has an activated ability
@@ -1146,8 +1179,30 @@ impl Conv<'_> {
                 }
             }
         }
+        // "Equip" granted to an Equipment that has none (Puresteel Paladin).
+        if found.is_empty() && prefix_l.starts_with("equip") {
+            for (owner, name) in &self.placed {
+                if *owner == p
+                    && !found.iter().any(|(n, _)| n == name)
+                    && self
+                        .corpus
+                        .oracle
+                        .get(name)
+                        .is_some_and(|t| t.contains("Equipped creature"))
+                {
+                    found.push((name.clone(), 0));
+                }
+            }
+        }
         match found.as_slice() {
-            [(source, index)] => Ok((source.clone(), *index)),
+            [(source, index)] => {
+                let index = if self.needs_no_index(source, prefix) {
+                    0
+                } else {
+                    *index
+                };
+                Ok((source.clone(), index))
+            }
             _ => Err(format!(
                 "activateAbility source: {} match(es) for \"{prefix}\"",
                 found.len()

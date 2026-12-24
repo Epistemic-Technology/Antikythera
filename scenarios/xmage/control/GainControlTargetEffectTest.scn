@@ -25,7 +25,7 @@ scenario "GainControlTargetEffectTest.testKeepControlOfMutavault" {
   battlefield B: "Mutavault"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 2 precombat_main B: activate "Mutavault" ability 2 targeting auto
+  turn 2 precombat_main B: activate "Mutavault" targeting auto
   turn 2 postcombat_main A: activate "Vedalken Shackles" targeting any "Mutavault"
   answer A: no
   run_through turn 3 precombat_main

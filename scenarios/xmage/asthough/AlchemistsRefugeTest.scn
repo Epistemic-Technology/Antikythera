@@ -11,7 +11,7 @@ scenario "AlchemistsRefugeTest.testCastAsThoughHasFlash" {
   hand A: "Elite Vanguard"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 2 precombat_main A: activate "Alchemist's Refuge" ability 2 targeting auto
+  turn 2 precombat_main A: activate "Alchemist's Refuge" targeting auto
   turn 2 begin_combat A: cast "Elite Vanguard" any_cost targeting auto
   run_through turn 2 begin_combat
   assert life A 20
