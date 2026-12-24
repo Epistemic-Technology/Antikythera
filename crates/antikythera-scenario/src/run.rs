@@ -4802,6 +4802,30 @@ fn expect<T: PartialEq + std::fmt::Debug>(line: usize, what: String, have: T, wa
     }
 }
 
+/// Targets that may be left unchosen ("up to two"; a variable group, CR
+/// 601.2c, counts as one; a target chosen at random is never scripted).
+fn optional_count(specs: &[antikythera_core::card::TargetSpec]) -> usize {
+    specs
+        .iter()
+        .filter(|s| {
+            matches!(
+                s,
+                antikythera_core::card::TargetSpec::UpTo(_)
+                    | antikythera_core::card::TargetSpec::Random(_)
+                    | antikythera_core::card::TargetSpec::Many(_)
+            )
+        })
+        .count()
+}
+
+/// Whether more targets than specs may be chosen (a variable group).
+fn unbounded(specs: &[antikythera_core::card::TargetSpec]) -> bool {
+    matches!(
+        specs.last(),
+        Some(antikythera_core::card::TargetSpec::Many(_))
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -4930,28 +4954,4 @@ mod tests {
         assert_eq!(r.skipped.as_deref(), Some("not yet"));
         assert!(!r.passed());
     }
-}
-
-/// Targets that may be left unchosen ("up to two"; a variable group, CR
-/// 601.2c, counts as one; a target chosen at random is never scripted).
-fn optional_count(specs: &[antikythera_core::card::TargetSpec]) -> usize {
-    specs
-        .iter()
-        .filter(|s| {
-            matches!(
-                s,
-                antikythera_core::card::TargetSpec::UpTo(_)
-                    | antikythera_core::card::TargetSpec::Random(_)
-                    | antikythera_core::card::TargetSpec::Many(_)
-            )
-        })
-        .count()
-}
-
-/// Whether more targets than specs may be chosen (a variable group).
-fn unbounded(specs: &[antikythera_core::card::TargetSpec]) -> bool {
-    matches!(
-        specs.last(),
-        Some(antikythera_core::card::TargetSpec::Many(_))
-    )
 }

@@ -2107,6 +2107,10 @@ impl std::ops::Index<&ObjId> for CharMap {
     }
 }
 
+/// Off-battlefield power and toughness: the `GameState::version` each was
+/// worked out at, the card, its power, its toughness.
+type CdaCache = SmallVec<[(u64, ObjId, i16, i16); 2]>;
+
 /// Cache of derived characteristics, valid for one `GameState::cversion`.
 /// A cloned state keeps it (the copy has the same `cversion`): a state
 /// restored from a mid-event snapshot then needs no layer pass, which
@@ -2130,7 +2134,7 @@ pub struct DerivedCache(
     /// The power and toughness a characteristic-defining ability gives
     /// cards off the battlefield (`GameState::cda_off_battlefield`), each
     /// for the `GameState::version` it was worked out at.
-    pub(crate) RefCell<SmallVec<[(u64, ObjId, i16, i16); 2]>>,
+    pub(crate) RefCell<CdaCache>,
 );
 
 /// A current borrow of the characteristics cache
@@ -6771,6 +6775,7 @@ impl GameState {
     /// permanent to keep under the legend rule (CR 704.5j; two legendary
     /// permanents, or one and a legendary spell about to resolve). The
     /// `Engine` snapshots the state before an action when this holds.
+    #[allow(clippy::too_many_lines)] // one check per kind of question
     pub fn may_need_mid_decision(&self, action: Option<&crate::decision::Choice>) -> bool {
         let replacers = self.replacement_sources as usize + self.replacements.len();
         // A land play puts a permanent onto the battlefield with no spell
@@ -12746,6 +12751,16 @@ fn replaces_kind(r: &crate::card::Replaces) -> u16 {
     }
 }
 
+/// For a creature-type relation, whether it is "doesn't share"
+/// (`SameWhat::SharesNoCreatureType`); `None` for other relations.
+pub(crate) const fn creature_share_negate(w: crate::card::SameWhat) -> Option<bool> {
+    match w {
+        crate::card::SameWhat::SharesCreatureType => Some(false),
+        crate::card::SameWhat::SharesNoCreatureType => Some(true),
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -12789,15 +12804,5 @@ mod tests {
         // 80 since the keyword set outgrew 64 bits (banding and "can't
         // crew Vehicles" took the last two; 2026-11-19).
         assert!(c <= 80, "Characteristics is {c} bytes");
-    }
-}
-
-/// For a creature-type relation, whether it is "doesn't share"
-/// (`SameWhat::SharesNoCreatureType`); `None` for other relations.
-pub(crate) const fn creature_share_negate(w: crate::card::SameWhat) -> Option<bool> {
-    match w {
-        crate::card::SameWhat::SharesCreatureType => Some(false),
-        crate::card::SameWhat::SharesNoCreatureType => Some(true),
-        _ => None,
     }
 }

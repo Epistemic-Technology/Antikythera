@@ -1610,6 +1610,7 @@ impl GameState {
         self.eval_count(inner, &ctx)
     }
 
+    #[allow(clippy::too_many_lines)] // one arm per count
     fn eval_count(&self, expr: &crate::card::CountExpr, ctx: &EffectCtx) -> u32 {
         use crate::card::CountExpr;
         let you = ctx.controller;
@@ -20915,18 +20916,14 @@ impl GameState {
             .get(id)
             .is_some_and(|o| {
                 matches!(o.zone, Zone::Graveyard | Zone::Exile) && !o.exiled_face_down()
-                    // "you may reveal the top card of your library. If you
-                    // reveal a creature card this way, this creature becomes
-                    // a copy of that card" (Vesuvan Drifter): a revealed
-                    // library card (CR 707.2).
-                    || (o.zone == Zone::Library && o.kind == ObjKind::Card)
                     // "becomes a copy of that spell" (The Myriad Pools): a
                     // spell's copiable values are its card's (CR 707.2).
                     || (o.zone == Zone::Stack && o.kind == ObjKind::Card)
                     // "If a creature card is revealed this way, you may
                     // have creatures you control ... become copies of that
-                    // card" (Deceiver of Form): the revealed top card of a
-                    // library, the only library card an effect names.
+                    // card" (Deceiver of Form, Vesuvan Drifter): the revealed
+                    // top card of a library, the only library card an effect
+                    // names (CR 707.2).
                     || o.zone == Zone::Library
             })
             .then_some(id)
@@ -25272,7 +25269,7 @@ impl GameState {
         }
     }
 
-    #[allow(clippy::too_many_lines)]
+    #[allow(clippy::too_many_lines, clippy::many_single_char_names)]
     fn apply_effect_now(&mut self, ctx: &mut EffectCtx, effect: &Effect) {
         let on_battlefield = |st: &GameState, t: Target| match t {
             Target::Object(id) => st

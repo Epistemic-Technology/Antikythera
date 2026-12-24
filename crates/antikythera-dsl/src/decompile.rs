@@ -5261,6 +5261,7 @@ impl Decompiler<'_> {
         }
     }
 
+    #[allow(clippy::match_same_arms)]
     fn modification(&self, m: &Modification) -> Mod {
         match m {
             Modification::AddAbility(a) => {

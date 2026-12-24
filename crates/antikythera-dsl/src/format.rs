@@ -1383,6 +1383,7 @@ impl Fmt {
         }
     }
 
+    #[allow(clippy::too_many_lines)]
     fn sentence(&mut self, s: &Sentence, targets: &[Target]) -> String {
         let mut out = String::new();
         if let Some(l) = &s.label {
@@ -1531,7 +1532,7 @@ impl Fmt {
             .join("; ")
     }
 
-    #[allow(clippy::too_many_lines)]
+    #[allow(clippy::many_single_char_names, clippy::too_many_lines)]
     fn effect(&mut self, effect: &Effect, t: &[Target]) -> String {
         match effect {
             Effect::LoyaltyAnyTime(f) => {
@@ -4819,19 +4820,19 @@ impl Fmt {
                 match until {
                     antikythera_core::card::CopyUntil::Permanent => {}
                     antikythera_core::card::CopyUntil::EndOfTurn => {
-                        s.push_str(" until end of turn")
+                        s.push_str(" until end of turn");
                     }
                     antikythera_core::card::CopyUntil::YourNextTurn => {
-                        s.push_str(" until your next turn")
+                        s.push_str(" until your next turn");
                     }
                     antikythera_core::card::CopyUntil::ThisLeaves => {
-                        s.push_str(" until this leaves")
+                        s.push_str(" until this leaves");
                     }
                     antikythera_core::card::CopyUntil::NextEndStep => {
                         s.push_str(" until the next end step");
                     }
                     antikythera_core::card::CopyUntil::WhileAttached => {
-                        s.push_str(" while attached")
+                        s.push_str(" while attached");
                     }
                 }
                 s
@@ -8461,6 +8462,7 @@ fn equal_before(n: Num) -> Option<String> {
 
 /// `creature card was exiled this way`, `you discarded card this way`,
 /// `the sacrificed creature was Human` (after `if`).
+#[allow(clippy::too_many_lines)]
 fn this_way_cond(c: &crate::ast::ThisWayCond) -> String {
     use crate::ast::ThisWayWording;
     if c.verb == antikythera_core::card::ThisWay::Countered {
@@ -10321,7 +10323,7 @@ fn filter_one(f: &Filter) -> String {
     }
     match f.status.on {
         Some(antikythera_core::card::OnHost::Creature) => {
-            words.push("attached to creature".to_string())
+            words.push("attached to creature".to_string());
         }
         Some(antikythera_core::card::OnHost::Land) => words.push("attached to land".to_string()),
         Some(antikythera_core::card::OnHost::Permanent) => {
@@ -10353,7 +10355,7 @@ fn filter_one(f: &Filter) -> String {
             words.push(format!("with {n} or more {} counters", k.name()));
         }
         Some(antikythera_core::card::CounterQual::NoCounters) => {
-            words.push("with no counters".to_string())
+            words.push("with no counters".to_string());
         }
         Some(antikythera_core::card::CounterQual::Without(k)) => match f.counter_without {
             1 => words.push(format!("without {} counter", k.name())),
@@ -15515,7 +15517,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 }
                 Some(antikythera_core::card::Condition::EchoDue) => head.push_str(" if echo due"),
                 Some(antikythera_core::card::Condition::NotRenowned) => {
-                    head.push_str(" if not renowned")
+                    head.push_str(" if not renowned");
                 }
                 Some(antikythera_core::card::Condition::ChoseOtherRingBearer) => {
                     head.push_str(" if you chose another ringbearer");
@@ -15552,11 +15554,11 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     head.push_str(" if you own this");
                 }
                 Some(antikythera_core::card::Condition::Harnessed) => {
-                    head.push_str(" if harnessed")
+                    head.push_str(" if harnessed");
                 }
                 Some(antikythera_core::card::Condition::Evolves) => head.push_str(" if evolves"),
                 Some(antikythera_core::card::Condition::Increments) => {
-                    head.push_str(" if increments")
+                    head.push_str(" if increments");
                 }
                 Some(antikythera_core::card::Condition::SpentOverPower) => {
                     head.push_str(" if spent over power");
@@ -15567,7 +15569,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                     head.push_str(" if tribute not paid");
                 }
                 Some(antikythera_core::card::Condition::Dethrones) => {
-                    head.push_str(" if dethrones")
+                    head.push_str(" if dethrones");
                 }
                 Some(antikythera_core::card::Condition::AttackedOpponent) => {
                     head.push_str(" if attacked opponent");
@@ -18039,37 +18041,6 @@ pub(crate) fn stat_span_word(stat: antikythera_core::card::Stat) -> &'static str
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::parse::parse;
-
-    #[test]
-    fn format_is_a_fixed_point() {
-        let src = "card \"Siege-Gang Commander\" {\n  cost {3}{R}{R}\n  type Creature — Goblin\n  pt 2/2\n  triggered whenever this enters: create 3 \"Goblin\"\n  activated {1}{R}, sacrifice Goblin you control: deal 2 damage to any target\n}\n";
-        let cards = parse(src).unwrap();
-        let text = format(&cards[0]);
-        assert_eq!(text, src);
-        assert_eq!(parse(&text).unwrap(), cards);
-    }
-
-    #[test]
-    fn target_spec_round_trips() {
-        for (ws, spec) in crate::parse::TARGETS {
-            let _ = ws;
-            let cards = parse(&format!(
-                "card \"X\" {{\n  type Instant\n  spell: destroy {}\n}}\n",
-                target_phrase(*spec)
-            ))
-            .unwrap();
-            let Ability::Spell { targets, .. } = &cards[0].abilities[0] else {
-                panic!()
-            };
-            assert_eq!(targets, &[Target::Spec(*spec)], "{}", target_phrase(*spec));
-        }
-    }
-}
-
 /// Whom a player-level "can't" binds, as the DSL writes it.
 pub fn rule_players_word(ps: antikythera_core::card::RulePlayers) -> &'static str {
     match ps {
@@ -18364,4 +18335,35 @@ pub(crate) fn that_compared(what: antikythera_core::card::MoreWhat, you_more: bo
         _ => unreachable!("no wording for {what:?} compared that way"),
     }
     .to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::parse::parse;
+
+    #[test]
+    fn format_is_a_fixed_point() {
+        let src = "card \"Siege-Gang Commander\" {\n  cost {3}{R}{R}\n  type Creature — Goblin\n  pt 2/2\n  triggered whenever this enters: create 3 \"Goblin\"\n  activated {1}{R}, sacrifice Goblin you control: deal 2 damage to any target\n}\n";
+        let cards = parse(src).unwrap();
+        let text = format(&cards[0]);
+        assert_eq!(text, src);
+        assert_eq!(parse(&text).unwrap(), cards);
+    }
+
+    #[test]
+    fn target_spec_round_trips() {
+        for (ws, spec) in crate::parse::TARGETS {
+            let _ = ws;
+            let cards = parse(&format!(
+                "card \"X\" {{\n  type Instant\n  spell: destroy {}\n}}\n",
+                target_phrase(*spec)
+            ))
+            .unwrap();
+            let Ability::Spell { targets, .. } = &cards[0].abilities[0] else {
+                panic!()
+            };
+            assert_eq!(targets, &[Target::Spec(*spec)], "{}", target_phrase(*spec));
+        }
+    }
 }

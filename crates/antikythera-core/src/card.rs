@@ -1803,7 +1803,7 @@ impl CreatureShare {
             if c.has(Keyword::Changeling) || c.subtypes.contains(&Subtype::ALL_CREATURE_TYPES) {
                 out.all = true;
             }
-            for s in c.subtypes.iter() {
+            for s in &c.subtypes {
                 if s.is_creature_type()
                     && *s != Subtype::ALL_CREATURE_TYPES
                     && !out.types.contains(s)
@@ -12058,8 +12058,8 @@ impl Effect {
             Effect::ChooseAct {
                 act: ChooseAct::FromBatch,
                 ..
-            } => true,
-            Effect::Suspect {
+            }
+            | Effect::Suspect {
                 what: Recipient::BatchOne { .. },
                 ..
             }
@@ -14860,6 +14860,9 @@ pub const WATCH_TRIGGERED: u32 = 524_288;
 
 /// Trigger conditions (CR 603.1). Each names the event and, where the
 /// ability's text restricts it, which objects or players it watches.
+// Built once per card definition and shared through the pool, so the size
+// of its largest variant costs nothing during a game.
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
 pub enum TriggerSpec {
     /// "When ~ enters" / "Whenever another creature enters".

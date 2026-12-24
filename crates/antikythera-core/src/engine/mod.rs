@@ -6392,7 +6392,7 @@ mod tests {
         // CR 601.2d.
         assert_eq!(casting::divisions(3, 2), vec![vec![1, 2], vec![2, 1]]);
         assert_eq!(casting::divisions(3, 3), vec![vec![1, 1, 1]]);
-        assert!(casting::divisions(2, 3).is_empty());
+        assert_eq!(casting::divisions(2, 3), Vec::<Vec<u32>>::new());
         assert_eq!(casting::divisions(5, 2).len(), 4);
         // Past the option cap: one heavy target each, and the even split.
         let many = casting::divisions(30, 6);

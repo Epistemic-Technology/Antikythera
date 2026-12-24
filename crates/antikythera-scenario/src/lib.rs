@@ -89,7 +89,11 @@ mod puzzle_files {
         let mut on_disk: Vec<String> = std::fs::read_dir(dir)
             .unwrap()
             .map(|e| e.unwrap().file_name().into_string().unwrap())
-            .filter(|n| n.ends_with(".scn"))
+            .filter(|n| {
+                std::path::Path::new(n)
+                    .extension()
+                    .is_some_and(|x| x == "scn")
+            })
             .collect();
         on_disk.sort();
         let mut embedded: Vec<&str> = super::PUZZLE_FILES.iter().map(|(n, _)| *n).collect();
