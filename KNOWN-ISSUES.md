@@ -16,8 +16,8 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 97 |
-| 3. The engine chooses for the player | 14 |
+| 2. Wrong in a specific interaction | 98 |
+| 3. The engine chooses for the player | 16 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
@@ -83,6 +83,13 @@ touch the most played cards come first.
   cast for mana only; the player isn't offered the life payment (CR 601.2b). A
   top card castable for life or for mana is always cast for mana.
   `MultipleAsThoughEffectsTest`.
+- **A graveyard cast permission with a spell filter judges a modal
+  double-faced card by its front face.** Danitha, New Benalia's Light ("you
+  may cast an Aura or Equipment spell from your graveyard") with Halvar, God
+  of Battle in the graveyard: its back face Sword of the Realms, an
+  Equipment, isn't offered. Only the face being cast is judged (CR 712.11c),
+  as a permission for exiled cards does (`PlayableExile::faces`).
+  `CastFromGraveyardOnceTest`.
 - **Bruenor Battlehammer's free equip waives only the mana.** "Pay {0} rather
   than pay the equip cost" leaves Demonmail Hauberk's sacrifice to be paid (CR
   118.9). `BruenorBattlehammerTest`. `FirstEquipFree` only zeroes the mana
@@ -587,6 +594,11 @@ hand first.
   choice isn't kept on the spell (`granted_alt_rest`, `granted_emerge`
   look it up again), so a fix offers one `Choice::CastAlt` per grant and
   records the grant used on the spell.
+- **Which creatures convoke taps is chosen for the player.** Payment taps
+  creatures for a spell with convoke as it plans the mana; the player isn't
+  asked which creatures to tap, or whether to tap any (CR 702.51a, 601.2h).
+  With Hoarding Broodlord giving two spells convoke, the first is paid with
+  the creature the player meant to keep for the second.
 - **"Pay {0} for the first equip each turn" is always taken.** Kíli: the
   player may choose to pay the normal cost. `static_activation_cost` zeroes
   the cost before the activation is offered, so a fix offers both
@@ -600,6 +612,12 @@ hand first.
   (`counters_among` in state.rs); the player chooses (CR 602.2b). Nine
   cards have such a cost. A fix asks as the cost is paid, as "remove a +1/+1
   counter from a creature you control" does (`choose_cost_picks`).
+- **Which lands pay a cost is chosen for the player.** A plain mana ability
+  (`{T}: Add {W}`) isn't offered to activate by hand, and payment taps the
+  lands it picks: Restoration Angel is cast with a Plains and three Mountains
+  where four Plains could pay, and {2}{U} taps three Islands, leaving none
+  for a blue spell cast in response. The player chooses which mana abilities
+  to activate (CR 601.2g, 605.3a).
 - **Life for colored mana is paid only when the mana falls short.** With
   Defiler of Vigor and two Forests, Grizzly Bears is cast for {1}{G}; the
   player isn't asked whether to pay 2 life for the {G} (CR 601.2b). A

@@ -19,7 +19,6 @@ scenario "FlameshadowConjuringTest.testCopyAndItsEffectsRemoved" {
 }
 
 scenario "FlameshadowConjuringTest.testWurmcoilEngine" {
-  skip "unadjudicated: cast 'Kill Shot' is not legal for B at turn 1 end_combat; legal options: [pass]"
   # from cards/copy/FlameshadowConjuringTest.java
   lenient combat
   battlefield A: 7 "Mountain"

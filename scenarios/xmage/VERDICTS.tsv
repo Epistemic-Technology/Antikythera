@@ -52,7 +52,6 @@ DefilersTest.testRegularAccept	prompt	the life is the only way to pay, so it is 
 DefilersTest.testDoubleReduceBoth	prompt	the life is the only way to pay, so it is paid unasked
 DefilersTest.testTwoColors	prompt	the life is the only way to pay, so it is paid unasked
 RemoveCounterCostTest.testNovijenSages	prompt	with one legal pick the engine takes it unasked
-CastFromHandWithoutPayingManaCostTest.testJelevaCastingSavageBeatingFromExile	prompt	entwine is offered as a third mode, not by a question of its own
 HeartstoneTest.testSigilTracer	prompt	whether to change the copy's target is asked with the target
 NowhereToRunTest.testWardOnOwnCreatures	prompt	a cost that can't be paid isn't asked about
 LimitPerTurnTest.test_LimitOncePerTurn	prompt	payment picks which mana the source makes
@@ -92,7 +91,6 @@ UldarosTheorixTest.test_NoLegalTargetsDoesNothing	prompt	with nothing legal to p
 MaskwoodNexusTest.magdaSearch	prompt	the five Treasures are the only ones, so the cost takes them unasked
 EladamriKorvecdalTest.test_Activation_FromHand_NonCreature	prompt	the hand or the library is chosen by choosing the card
 EladamriKorvecdalTest.test_Activation_FromHand_Creature	prompt	the hand or the library is chosen by choosing the card
-TeamworkTest.teamworkDeclinedChoosesOnlyOneModeAndDoesNotTriggerAgentMariaHill	prompt	the mode is asked before teamwork; the engine's first mode is the test's
 HexParasiteTest.remove0Counters	prompt	the life is the only way to pay, so it is paid unasked
 FortuneLoyalSteedTest.test_Saddling	prompt	the last trigger left to order needs no pick
 MoseoVeinsNewDeanTest.test_Gain5_NoValidTarget	prompt	with nothing legal to pick the engine asks nothing
@@ -116,3 +114,14 @@ SetBasePTSourceTest.testSuturedGhoul	engine	A card off the battlefield gets its 
 PreventDamageRemoveCountersTest.test_MagmaPummeler_KilledByMore	rules	Magma Pummeler's ruling: dealt more damage than it has counters, it still deals that much damage (all of what was prevented), not one for each counter removed
 PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_Die	rules	Magma Pummeler's ruling: dealt more damage than it has counters, it still deals that much damage (all of what was prevented), not one for each counter removed
 ForgeAnewTest.testForgeAnew	prompt	the free first equip is taken without asking
+CipherTest.testStolenIdentity	prompt	with one creature to encode the spell on the engine takes it unasked
+ConspireTest.testConspire_AI_can	rules	CR 702.78a: paying conspire is optional; the test scripts no choice and asserts that XMage's AI pays it
+EchoTest.testEchoTriggerChecksIdentity	engine	Which lands pay a cost is chosen for the player
+ManaWasSpentToCastTest.testSnowMana2	engine	Which lands pay a cost is chosen for the player
+CopySpellTest.copySpellWithKicker	engine	Which lands pay a cost is chosen for the player
+WardTest.wardMultipleAbilities	prompt	a ward cost that can't be paid isn't asked about
+CastFromGraveyardOnceTest.testDanithaMDFC	engine	A graveyard cast permission with a spell filter judges a modal double-faced card by its front face
+EndTurnEffectTest.testSpellAftermath	rules	CR 724.1: ending the turn has nobody draw, and the test stops in turn 1; it expects a card in B's hand that its own TODO can't account for
+GainAbilitiesTest.testGainAbilityControlledSpells	engine	Which creatures convoke taps is chosen for the player
+CloneTest.testCloneTriggered	rules	CR 603.3d: a trigger's controller chooses its target; the test scripts none for the copied Bloodgift Demon's and asserts XMage's AI pick, the Clone's controller, where ours takes the first legal player
+DefilersTest.testDoubleReduceOne	engine	Life for colored mana is paid only when the mana falls short

@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "GainAbilitiesTest.testGainAbilityControlledSpells" {
-  skip "unadjudicated: cast 'Shock' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  skip "known issue: Which creatures convoke taps is chosen for the player (ran: cast 'Shock' is not legal for A at turn 1 precombat_main; legal options: [pass])"
   # from cards/abilities/other/GainAbilitiesTest.java
   graveyard A: "Hoarding Broodlord"
   hand A: "Reanimate"

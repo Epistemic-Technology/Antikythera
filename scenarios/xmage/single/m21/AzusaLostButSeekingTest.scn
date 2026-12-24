@@ -11,6 +11,6 @@ scenario "AzusaLostButSeekingTest.playAdditionalLands" {
   turn 1 precombat_main A: play "Forest"
   turn 1 precombat_main A: play "Forest"
   turn 1 precombat_main A: play "Forest"
-  turn 1 precombat_main A: check cannot_cast "Forest"
+  turn 1 precombat_main A: check cannot_play "Forest"
   run_through turn 1 postcombat_main
 }

@@ -38,7 +38,7 @@ scenario "EndTurnEffectTest.testSpellSplitCard" {
 }
 
 scenario "EndTurnEffectTest.testSpellAftermath" {
-  skip "unadjudicated: cards in B's Hand is 0, expected 1"
+  skip "adjudicated: CR 724.1: ending the turn has nobody draw, and the test stops in turn 1; it expects a card in B's hand that its own TODO can't account for (ran: cards in B's Hand is 0, expected 1)"
   # from cards/abilities/other/EndTurnEffectTest.java
   battlefield A: 3 "Mountain"
   graveyard A: "Insult // Injury"

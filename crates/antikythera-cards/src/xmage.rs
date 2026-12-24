@@ -773,6 +773,9 @@ struct Conv<'a> {
     run_to: Option<String>,
     mutating: Option<char>,
     executed: bool,
+    /// Action lines of checks written after the last `execute()`, which
+    /// XMage never runs unless the test executes again.
+    unrun: Vec<usize>,
     /// Where each named card was set up, to qualify ambiguous names.
     owners: HashMap<String, HashSet<char>>,
     /// Each card set up outside the library: player, zone, name.
@@ -1325,6 +1328,7 @@ impl Conv<'_> {
                 if self.executed
                     && let Some(run) = self.run_to.take()
                 {
+                    self.unrun.clear();
                     self.actions.push(run);
                     self.actions.append(&mut self.asserts);
                     self.executed = false;
@@ -1442,6 +1446,10 @@ impl Conv<'_> {
                 };
                 let from = if how == "disturbed" {
                     " disturbed".to_string()
+                } else if how == "mutated" && in_zone("graveyard") && !in_zone("hand") {
+                    // By a permission to cast it from there (Brokkos, Apex
+                    // of Forever).
+                    " from graveyard mutated".to_string()
                 } else if how == "from graveyard" || (in_zone("graveyard") && !in_zone("hand")) {
                     " from graveyard any_cost".to_string()
                 } else if how.is_empty() {
@@ -1727,6 +1735,32 @@ impl Conv<'_> {
                                 .all(|s| matches!(s, "{W}" | "{U}" | "{B}" | "{R}" | "{G}" | "{C}"))
                     });
                 if plain {
+                    // Kept as a comment naming the one permanent that
+                    // reads so: where the test fails without the taps, it
+                    // is run with them (which mana pays can matter).
+                    let turn = self.int(&a[0])?;
+                    let step = Self::step(&a[1])?;
+                    let p = Self::player(&a[2])?;
+                    let line = text.trim_end_matches('.');
+                    let mut sources: Vec<&String> = self
+                        .zones
+                        .iter()
+                        .filter(|(q, z, name)| {
+                            *q == p
+                                && *z == "battlefield"
+                                && self
+                                    .corpus
+                                    .oracle
+                                    .get(name)
+                                    .is_some_and(|t| t.contains(line))
+                        })
+                        .map(|(_, _, name)| name)
+                        .collect();
+                    sources.dedup();
+                    if let [source] = sources.as_slice() {
+                        let line = format!("# mana turn {turn} {step} {p}: activate \"{source}\"");
+                        self.actions.push(line);
+                    }
                     Ok(())
                 } else {
                     Self::fail("unsupported: activateManaAbility")
@@ -1778,7 +1812,12 @@ impl Conv<'_> {
                         .or_else(|| arg.strip_prefix("SubType."))
                         .filter(|w| w.chars().all(|c| c.is_ascii_alphabetic()))
                     {
-                        words.push(w.to_ascii_lowercase());
+                        // A subtype with punctuation is quoted.
+                        words.push(if w == "URZAS" {
+                            "\"Urza's\"".to_string()
+                        } else {
+                            w.to_ascii_lowercase()
+                        });
                     } else {
                         return Self::fail(format!("{call} form"));
                     }
@@ -1940,16 +1979,44 @@ impl Conv<'_> {
                                 .or_else(|| text.strip_prefix("Play "));
                             if let Some(card) = card {
                                 let card = self.require_card(card)?;
-                                vec![format!("{can}_cast \"{card}\"")]
+                                // "Play": the land play, not a cast of the
+                                // same card (face down, CR 702.37c).
+                                let verb = if text.starts_with("Play ") {
+                                    "play"
+                                } else {
+                                    "cast"
+                                };
+                                vec![format!("{can}_{verb} \"{card}\"")]
                             } else {
-                                let (source, _) = self.ability_source(p, &text)?;
-                                vec![format!("{can}_activate \"{source}\"")]
+                                // Which ability, where the permanent has
+                                // several: a test may ask about each.
+                                let (source, index) = self.ability_source(p, &text)?;
+                                let several = self
+                                    .corpus
+                                    .activated
+                                    .get(&source)
+                                    .map(Vec::len)
+                                    .or_else(|| {
+                                        self.corpus
+                                            .oracle
+                                            .get(&source)
+                                            .map(|t| activated_lines(t).len())
+                                    })
+                                    .is_some_and(|n| n > 1);
+                                if several && index >= 1 {
+                                    vec![format!("{can}_activate \"{source}\" ability {index}")]
+                                } else {
+                                    vec![format!("{can}_activate \"{source}\"")]
+                                }
                             }
                         }
                         _ => return Self::fail("checkPlayableAbility form"),
                     },
                 };
                 for c in checks {
+                    if self.executed {
+                        self.unrun.push(self.actions.len());
+                    }
                     self.actions
                         .push(format!("turn {turn} {step} {p}: check {c}"));
                 }
@@ -2179,6 +2246,9 @@ impl Conv<'_> {
         let Some(run_to) = self.run_to.clone() else {
             return Err("no setStopAt".to_string());
         };
+        for i in std::mem::take(&mut self.unrun).into_iter().rev() {
+            self.actions.remove(i);
+        }
         // Libraries: XMage's test deck is all Mountains; the named cards go
         // on top of them unless the test emptied the library.
         for p in ['A', 'B'] {
@@ -2202,6 +2272,16 @@ impl Conv<'_> {
             .any(|a| a.contains(": attack ") || a.contains(": block "))
         {
             let _ = writeln!(out, "  lenient combat");
+        }
+        // XMage asks about a card that may begin the game on the
+        // battlefield (CR 103.6a) whenever one is in a starting hand.
+        if self.zones.iter().any(|(_, zone, name)| {
+            *zone == "hand"
+                && self.corpus.oracle.get(name).is_some_and(|t| {
+                    t.contains("in your opening hand, you may begin the game with")
+                })
+        }) {
+            let _ = writeln!(out, "  opening hand");
         }
         for s in &self.setup {
             let _ = writeln!(out, "  {s}");
@@ -2301,6 +2381,7 @@ fn convert_file(
             zones: Vec::new(),
             aliases: HashMap::new(),
             placed: Vec::new(),
+            unrun: Vec::new(),
             library_cleared: HashSet::new(),
             library_added: HashMap::new(),
             names_used: Vec::new(),
