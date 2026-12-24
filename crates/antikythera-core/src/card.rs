@@ -17362,6 +17362,10 @@ impl DefFlags {
     /// `CardDef::granted_once`: activations then check
     /// `GameState::once_granted`.
     const GRANTED_ONCE: u64 = 1 << 54;
+    /// A triggered ability of any kind (`CardDef::watch_mask` is not
+    /// zero): the permanents trigger detection looks at
+    /// (`GameState::watching_permanents`).
+    const WATCHES: u64 = 1 << 62;
     /// `MODIFIES_ENTERING`, for callers outside this module.
     pub const MODIFIES_ENTERING_FLAG: u64 = DefFlags::MODIFIES_ENTERING;
 
@@ -17382,6 +17386,10 @@ impl DefFlags {
 
     pub const fn has_triggers(self) -> bool {
         self.has(DefFlags::TRIGGERS)
+    }
+
+    pub const fn watches(self) -> bool {
+        self.has(DefFlags::WATCHES)
     }
 
     pub const fn has_replacements(self) -> bool {
@@ -19777,6 +19785,8 @@ impl CardPool {
                     })
             });
         def.except_watch_mask = def.copy_except.as_ref().map_or(0, |x| mask(&x.abilities));
+        def.except_flags
+            .set(DefFlags::WATCHES, def.except_watch_mask != 0);
         def.combat_static = def.abilities.iter().any(|a| {
             matches!(a, AbilityDef::Static(sa) if sa.affected.attacking
             || sa.affected.status.attacking_opponent
@@ -20070,6 +20080,7 @@ impl CardPool {
                 }),
         );
         self.object_firsts |= flags.has_object_firsts();
+        flags.set(DefFlags::WATCHES, def.watch_mask != 0);
         def.flags = flags;
         def.exile_works = def.abilities.iter().any(|a| match a {
             AbilityDef::Triggered(t) => t.from_exile,

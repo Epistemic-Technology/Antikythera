@@ -2045,6 +2045,9 @@ impl GameState {
     /// battlefield.
     pub(super) fn count_sources(&mut self, flags: DefFlags, legendary: bool, add: bool) {
         let d = |on: bool| u32::from(on);
+        if flags.watches() {
+            self.watching_changed();
+        }
         if add {
             // Sticky (`GameState::renamed`).
             self.renamed |= flags.has_renames();

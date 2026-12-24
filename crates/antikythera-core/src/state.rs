@@ -1319,6 +1319,9 @@ pub struct DerivedCache(
     /// (`layers::compute_battlefield_noting`): `GameState::off_board_bump`
     /// then leaves it be.
     pub(crate) std::cell::Cell<bool>,
+    /// The permanents trigger detection looks at
+    /// (`GameState::watching_permanents`), and whether the list is current.
+    pub(crate) RefCell<(bool, Vec<ObjId>)>,
 );
 
 /// A current borrow of the characteristics cache
@@ -1654,6 +1657,41 @@ impl Moved {
             ThisWay::PutOnTop => self.from == Zone::Library && self.to == Zone::Library,
         }
     }
+}
+
+/// Whether a replacement effect is of a kind that asks nothing as it
+/// applies: it prevents, multiplies or adds to the event, or moves it
+/// elsewhere, with no "you may" and no effects of its own. (Two that meet
+/// on one event still ask their order, CR 616.1.) For
+/// `GameState::asking_replacement_in_play`; a kind not listed is taken to
+/// ask.
+fn plain_replacement(r: &crate::card::ReplacementAbility) -> bool {
+    use crate::card::Replacement;
+    !r.may
+        && r.then.is_empty()
+        && matches!(
+            r.replacement,
+            Replacement::Prevent
+                | Replacement::PreventNext(_)
+                | Replacement::PreventNextTime
+                | Replacement::PreventHalfUp
+                | Replacement::PreventAllBut(_)
+                | Replacement::HealFirst
+                | Replacement::Regenerate
+                | Replacement::Double
+                | Replacement::Triple
+                | Replacement::TripleToThat
+                | Replacement::HalfDown
+                | Replacement::PlusOne
+                | Replacement::MinusOne
+                | Replacement::PlusN { .. }
+                | Replacement::RaiseTo(_)
+                | Replacement::PlusCount(_)
+                | Replacement::LoseInstead
+                | Replacement::Instead(_)
+                | Replacement::SkipDraw
+                | Replacement::EnterTapped
+        )
 }
 
 /// Last-known information about an object that left its zone (CR 113.7a).
@@ -3920,6 +3958,39 @@ impl GameState {
         self.may_watch_bit(def, except, event.watch_bit())
     }
 
+    /// The permanents whose definitions have a triggered ability
+    /// (`DefFlags::watches`), in battlefield order. Trigger detection reads
+    /// these, not the whole battlefield, for each event: making thousands
+    /// of tokens beside thousands of creatures was quadratic otherwise.
+    /// The list is rebuilt after `count_sources` sees such a permanent
+    /// arrive, leave or change definition; debug builds check it.
+    pub(crate) fn watching_permanents(&self) -> std::cell::Ref<'_, [ObjId]> {
+        let watching = |id: &ObjId| self.flags_of(&self.objects[*id]).watches();
+        {
+            let mut list = self.cache.8.borrow_mut();
+            if !list.0 {
+                list.1.clear();
+                list.1
+                    .extend(self.battlefield.iter().copied().filter(watching));
+                list.0 = true;
+            }
+        }
+        let list = self.cache.8.borrow();
+        debug_assert!(
+            list.1
+                .iter()
+                .eq(self.battlefield.iter().filter(|id| watching(id))),
+            "the list of permanents with triggered abilities is out of date"
+        );
+        std::cell::Ref::map(list, |l| l.1.as_slice())
+    }
+
+    /// A permanent with a triggered ability arrived, left or changed
+    /// (`watching_permanents`).
+    pub(crate) fn watching_changed(&self) {
+        self.cache.8.borrow_mut().0 = false;
+    }
+
     /// `may_watch` for an event's `Event::watch_bit`, worked out once.
     #[inline]
     pub fn may_watch_bit(&self, def: CardRef, except: Option<CardRef>, bit: u32) -> bool {
@@ -5854,8 +5925,19 @@ impl GameState {
             // for each as it is paid (CR 601.2h): a spell's, at whichever
             // action finishes casting it, or an ability's being activated
             // (its X or targets still to choose).
+            // Playing a land, or activating an ability with no spell
+            // being cast, pays no spell's cost (the ability's own is
+            // judged above).
             || (self.pick_cost_cards > 0
-                && !matches!(action, None | Some(crate::decision::Choice::Pass)))
+                && !matches!(action, None | Some(crate::decision::Choice::Pass))
+                && !(matches!(self.flow, Flow::Priority)
+                    && matches!(
+                        action,
+                        Some(
+                            crate::decision::Choice::Activate { .. }
+                                | crate::decision::Choice::PlayLand(_)
+                        )
+                    )))
             || (!matches!(self.flow, Flow::Priority)
                 && self
                     .stack
@@ -5869,10 +5951,15 @@ impl GameState {
             || (self.own_graveyard_replacers > 0 && replacers >= 1)
             // "If you would draw a card, instead look at the top three
             // cards ...": any draw may ask (Tomorrow, Azami's Familiar).
-            || (self.pool.draw_effects && replacers >= 1)
             // "you may prevent X of that damage" (Battletide Alchemist):
             // an optional replacement asks as it would apply.
-            || (self.pool.may_replacements && replacers >= 1)
+            // Only while a replacement effect that could ask is in play:
+            // the pool having such a card is not enough, or every game
+            // with any replacement effect copies the state before every
+            // action.
+            || ((self.pool.draw_effects || self.pool.may_replacements)
+                && replacers >= 1
+                && self.asking_replacement_in_play())
             // Kira Nerys: a creature entering attacking asks what it
             // attacks, during combat.
             || (self.pool.enters_attacking && replacers >= 1 && self.combat.is_some())
@@ -5959,6 +6046,109 @@ impl GameState {
             }))
     }
 
+    /// For `may_need_mid_decision`: whether some replacement effect in
+    /// play could ask a question as it applies, by itself. Looked for
+    /// among the stored effects and the abilities of permanents and
+    /// emblems, the sources `replacement_sources` and `replacements` count
+    /// (as `replace::candidates` looks). Only the kinds `plain_replacement`
+    /// lists are known not to ask; a card whose replacement works from a
+    /// graveyard, or applies to itself wherever it is, counts as asking.
+    #[cold]
+    #[inline(never)]
+    fn asking_replacement_in_play(&self) -> bool {
+        use crate::card::AbilityDef;
+        if self.graveyard_static_cards > 0
+            || self.own_graveyard_replacers > 0
+            || self
+                .replacements
+                .iter()
+                .any(|e| !plain_replacement(&e.ability))
+        {
+            return true;
+        }
+        if self.replacement_sources == 0 {
+            return false;
+        }
+        let asks = |a: &crate::card::AbilityId| matches!(self.pool.ability(*a), AbilityDef::Replacement(r) if !plain_replacement(r));
+        // A permanent may have a replacement ability granted to it.
+        let granted = self.grant_sources > 0;
+        self.battlefield.iter().any(|id| {
+            (granted || self.flags_of(&self.objects[*id]).has_replacements())
+                && self
+                    .characteristics(*id)
+                    .is_some_and(|c| c.abilities.iter().any(asks))
+        }) || self.emblems.iter().any(|id| {
+            self.pool
+                .get(self.objects[*id].def)
+                .ability_ids
+                .iter()
+                .any(asks)
+        })
+    }
+
+    /// For `rare_mid_choices`: whether two effects that change how many
+    /// counters a player gets could be in play (two replacements, or one
+    /// and a player-level static ability; `replace::player_counters` asks
+    /// their order).
+    fn player_counter_mods_in_play(&self) -> bool {
+        use crate::card::{AbilityDef, PlayerStaticKind, Replacement, Replaces};
+        let mut n = usize::from(self.player_static_in_play(|k| {
+            matches!(
+                k,
+                PlayerStaticKind::GetCountersPlusOne | PlayerStaticKind::EnergyPlusOne
+            )
+        }));
+        let granted = self.grant_sources > 0;
+        for id in &self.battlefield {
+            let o = &self.objects[*id];
+            if !granted && !self.flags_of(o).has_replacements() {
+                continue;
+            }
+            let Some(c) = self.characteristics(*id) else {
+                continue;
+            };
+            n += c
+                .abilities
+                .iter()
+                .filter(|a| {
+                    matches!(self.pool.ability(**a), AbilityDef::Replacement(r)
+                        if matches!(r.replaces, Replaces::AnyCounters { .. })
+                            && matches!(r.replacement, Replacement::Double | Replacement::HalfDown))
+                })
+                .count();
+        }
+        n >= 2
+    }
+
+    /// Whether a player-level static ability of a kind `is` accepts could
+    /// be in force: what `player_statics_of` gives, whatever its
+    /// conditions say now (an action may change that). With such
+    /// abilities granted, any could be.
+    fn player_static_in_play(&self, is: impl Fn(crate::card::PlayerStaticKind) -> bool) -> bool {
+        if self.player_static_sources == 0 && self.granted_player_statics == 0 {
+            return false;
+        }
+        let ids = self.player_static_ids();
+        if self.granted_player_statics > 0
+            || (self.pool.static_player_grants
+                && ids
+                    .iter()
+                    .any(|id| self.pool.get(self.objects[*id].def).grants_player_static))
+        {
+            return true;
+        }
+        ids.iter().any(|id| {
+            self.pool
+                .get(self.objects[*id].def)
+                .ability_ids
+                .iter()
+                .any(|a| {
+                    matches!(self.pool.ability(*a),
+                        crate::card::AbilityDef::PlayerStatic { kind, .. } if is(*kind))
+                })
+        })
+    }
+
     /// For `may_need_mid_decision`: whether `card`, cast from a graveyard
     /// by an "each permanent type" permission (Muldrotha), is a spell of
     /// several permanent types, asking which it counts as as the cast
@@ -5994,8 +6184,13 @@ impl GameState {
         !self.merged.is_empty()
             || (self.pool.player_counter_mods
                 && ((self.replacement_sources >= 1 && self.player_static_sources >= 1)
-                    || self.replacement_sources >= 2))
-            || (self.pool.loss_shufflers && self.player_static_sources > 0)
+                    || self.replacement_sources >= 2)
+                && (self.player_counter_mods_in_play() || self.asking_replacement_in_play()))
+            || (self.pool.loss_shufflers
+                && self.player_static_sources > 0
+                && self.player_static_in_play(|k| {
+                    k == crate::card::PlayerStaticKind::ShuffleInsteadOfLosing
+                }))
     }
 
     /// Whether a permanent on the battlefield has a "you may" replacement

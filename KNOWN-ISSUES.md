@@ -1615,14 +1615,18 @@ wrong. What the runner can't express is here too, not in the backlog.
   `may_need_mid_decision`'s stack check to `stack.last()` looks right but was
   not tried. `GameObject` is still 136 bytes; boxing `ability` (32 bytes) is
   the obvious cut but touches about 130 sites, a merge hazard.
-- **One card anywhere can make every action snapshot the whole state.**
+- **One card in play can make every action snapshot the whole state.**
   `may_need_mid_decision` reads global counts, so a single permanent or linked
   exile can turn snapshots on for every action (a linked exile once made
-  `GameState::clone` 41% of a random game). A draw replacement with effects,
-  `Replacement::DrawEffects` (Sages of the Anima; Tomorrow, Azami's Familiar;
-  Eruth, Tormented Prophet), asks mid-event, so a game with such a card
-  snapshots before every action while any replacement exists. Nothing guards
-  against a new card doing the same.
+  `GameState::clone` 41% of a random game, and still causes 4,771 of 6,556
+  copies in 20 Standard Jund against UW games, 143 of them used). Since
+  2026-12-24 a card merely in the pool no longer does this for draw, optional
+  and counter replacements; "enters attacking" and coin-flip cards still do,
+  during combat or with a spell on the stack. Other unused copies come from
+  cards with a chosen cost, a `renamed` flag that is never cleared, and
+  replacements of kinds `plain_replacement` doesn't list. Counts are in
+  [the 2026-12-24 measurements](docs/history/benchmarks/2026-12-24-snapshots-tokens-mcts.md).
+  Nothing guards against a new card doing the same.
 - **`may_need_mid_decision` does cost-pick work on every advance.** The
   stack-top `picks_many` check runs on every advance and `pick_cost_cards`
   counts every object ever created: about 2.8k instructions a mono-red mirror

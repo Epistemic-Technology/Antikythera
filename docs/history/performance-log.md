@@ -277,3 +277,14 @@ recipient is matched only when such an effect resolves): mono-red
 4,525→4,577, copy 1,388→1,399, slice6 813→812. Fuzz: 36,000 stress-deck
 and 10,000 random-deck games over the 4,124-card pool, 0 panics, 0
 unfinished.
+
+**Phase 4 of the engineering roadmap (2026-12-24, iter profile, one pinned
+core, best of five).** Trigger detection now looks only at permanents with
+a triggered ability, which made mass token creation linear (16,000 tokens
+beside 64,000 creatures: 16.4 s→0.03 s; the suite's wide-board 0.966
+s→0.016 s). Snapshot tests that read only the card pool now ask what is in
+play: replacement 196,111→220,425 decisions/s, standard-jund-uw
+61,289→68,424, random-204 198,668→232,560. Search playouts stopped copying
+each decision: 1,898→1,276 allocations and 384→337 µs a simulation. Tables
+and what was left alone are in
+[benchmarks/2026-12-24-snapshots-tokens-mcts.md](benchmarks/2026-12-24-snapshots-tokens-mcts.md).
