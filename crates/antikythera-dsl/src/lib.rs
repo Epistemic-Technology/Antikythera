@@ -7,6 +7,7 @@
 
 pub mod ast;
 pub mod compile;
+mod cores;
 pub mod format;
 pub mod lex;
 pub mod parse;
@@ -186,8 +187,10 @@ fn builtin_cards_here() -> Result<(Vec<ast::Card>, Vec<SkippedFile>), LoadError>
     // Read at run time (card authoring), a file being written or a second
     // copy of a card is skipped, not fatal.
     let lenient = std::env::var_os("MTG_CARDS_DIR").is_some();
-    for (path, text) in files {
-        let cards = match parse(text) {
+    // No file depends on another: parsed on every core, in any order.
+    let parsed = cores::each(files, |(_, text)| parse(text));
+    for ((path, text), parsed) in files.iter().zip(parsed) {
+        let cards = match parsed {
             Ok(c) => c,
             Err(e) if lenient => {
                 eprintln!("skipping {path}: {e}");
