@@ -10,7 +10,7 @@ use super::{CostBasis, EffectCtx, Sources, Spend, without};
 use crate::card::{AbilityDef, AbilityId, ActivatedKeyword, Keyword, SacCost};
 use crate::decision::Choice;
 use crate::ids::{ObjId, PlayerId};
-use crate::state::{AltCast, Chosen, GameState, Zone};
+use crate::state::{AltCast, GameState, Zone};
 use smallvec::SmallVec;
 
 /// One permission to play the top card of a library
@@ -1107,27 +1107,7 @@ impl GameState {
                     continue;
                 }
                 if let Some(m) = max {
-                    let ctx = EffectCtx {
-                        source: *src,
-                        controller: s.controller,
-                        targets: Vec::new(),
-                        division: Vec::new(),
-                        legal: Vec::new(),
-                        trigger_obj: None,
-                        trigger_player: None,
-                        trigger_other: None,
-                        trigger_amount: 0,
-                        created: None,
-                        revealed: Vec::new(),
-                        x: 0,
-                        did: true,
-                        chosen: Chosen::None,
-                        couldnt: 0,
-                        created_tokens: SmallVec::new(),
-                        counts: None,
-                        echo_free: false,
-                        source_left: false,
-                    };
+                    let ctx = EffectCtx::new(*src, s.controller);
                     if mv > self.eval_count(m, &ctx) {
                         continue;
                     }

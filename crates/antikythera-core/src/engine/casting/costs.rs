@@ -8,7 +8,7 @@ use super::{EffectCtx, grants};
 use crate::card::{AbilityDef, ActivatedAbility, ActivatedKeyword, Cost, TargetSpec};
 use crate::ids::{ObjId, PlayerId};
 use crate::mana::ManaRequirement;
-use crate::state::{AltCast, Chosen, GameState, Target, Zone};
+use crate::state::{AltCast, GameState, Target, Zone};
 use smallvec::SmallVec;
 
 /// {3}: what a face-down spell costs (CR 702.37c).
@@ -154,25 +154,8 @@ impl GameState {
                 // Counted by the card's own counts: face down, the
                 // permanent's definition has none.
                 let ctx = EffectCtx {
-                    source: id,
-                    controller: o.controller,
-                    targets: Vec::new(),
-                    division: Vec::new(),
-                    legal: Vec::new(),
-                    trigger_obj: None,
-                    trigger_player: None,
-                    trigger_other: None,
-                    trigger_amount: 0,
-                    created: None,
-                    revealed: Vec::new(),
-                    x: 0,
-                    did: true,
-                    chosen: Chosen::None,
-                    couldnt: 0,
-                    created_tokens: SmallVec::new(),
                     counts: Some(o.card),
-                    echo_free: false,
-                    source_left: false,
+                    ..EffectCtx::new(id, o.controller)
                 };
                 let n = sc.per.saturating_mul(self.eval_num(sc.times, &ctx));
                 Some(Cost {
@@ -270,25 +253,8 @@ impl GameState {
     /// being `x`.
     fn eval_num_x(&self, n: crate::card::Num, id: ObjId, p: PlayerId, x: u32) -> u32 {
         let ctx = EffectCtx {
-            source: id,
-            controller: p,
-            targets: Vec::new(),
-            division: Vec::new(),
-            legal: Vec::new(),
-            trigger_obj: None,
-            trigger_player: None,
-            trigger_other: None,
-            trigger_amount: 0,
-            created: None,
-            revealed: Vec::new(),
             x,
-            did: true,
-            chosen: Chosen::None,
-            couldnt: 0,
-            created_tokens: SmallVec::new(),
-            counts: None,
-            echo_free: false,
-            source_left: false,
+            ..EffectCtx::new(id, p)
         };
         self.eval_num(n, &ctx)
     }
@@ -1450,27 +1416,7 @@ impl GameState {
         };
         let times = match (&r.each, &r.condition) {
             (Some(count), _) => {
-                let ctx = EffectCtx {
-                    source,
-                    controller: p,
-                    targets: Vec::new(),
-                    division: Vec::new(),
-                    legal: Vec::new(),
-                    trigger_obj: None,
-                    trigger_player: None,
-                    trigger_other: None,
-                    trigger_amount: 0,
-                    created: None,
-                    revealed: Vec::new(),
-                    x: 0,
-                    did: true,
-                    chosen: Chosen::None,
-                    couldnt: 0,
-                    created_tokens: SmallVec::new(),
-                    counts: None,
-                    echo_free: false,
-                    source_left: false,
-                };
+                let ctx = EffectCtx::new(source, p);
                 self.eval_count(count, &ctx)
             }
             (None, Some(c)) => u32::from(self.condition_now(c, p, source)),

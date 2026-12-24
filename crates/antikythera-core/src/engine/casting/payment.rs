@@ -3975,25 +3975,8 @@ impl GameState {
                     let before = self.player(p).mana_pool;
                     self.tap(perm);
                     let mut ctx = EffectCtx {
-                        source: perm,
-                        controller: p,
-                        targets: Vec::new(),
-                        division: Vec::new(),
-                        legal: Vec::new(),
-                        trigger_obj: None,
-                        trigger_player: None,
-                        trigger_other: None,
-                        trigger_amount: 0,
-                        created: None,
-                        revealed: Vec::new(),
-                        x: 0,
-                        did: true,
-                        chosen: Chosen::None,
-                        couldnt: 0,
-                        created_tokens: SmallVec::new(),
                         counts: pool.counts_owner(a),
-                        echo_free: false,
-                        source_left: false,
+                        ..EffectCtx::new(perm, p)
                     };
                     for e in &ab.effects {
                         self.apply_effect(&mut ctx, e);
@@ -4163,29 +4146,13 @@ impl GameState {
             return;
         };
         let mut ctx = EffectCtx {
-            source: id,
-            controller: p,
-            targets: Vec::new(),
-            division: Vec::new(),
-            legal: Vec::new(),
-            trigger_obj: None,
-            trigger_player: None,
-            trigger_other: None,
-            trigger_amount: 0,
-            created: None,
-            revealed: Vec::new(),
-            x: 0,
-            did: true,
             // "This creature becomes that color": the mana's.
             chosen: match made {
                 [Mana::Colored(c)] => Chosen::Color(*c),
                 _ => Chosen::None,
             },
-            couldnt: 0,
-            created_tokens: SmallVec::new(),
             counts: pool.counts_owner(a),
-            echo_free: false,
-            source_left: false,
+            ..EffectCtx::new(id, p)
         };
         for e in ab.effects.iter().filter(|e| !e.adds_mana()) {
             self.apply_effect(&mut ctx, e);
