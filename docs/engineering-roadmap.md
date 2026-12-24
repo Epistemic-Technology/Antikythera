@@ -117,4 +117,4 @@ Use the Phase 1 benchmark suite for before-and-after measurements. Verify cache 
 - [x] Profile state snapshots and remove unnecessary copies. Most copies were never used; the tests that take one now ask what is in play. The unused copies that remain are listed in `docs/history/benchmarks/2026-12-24-snapshots-tokens-mcts.md`.
 - [x] Optimize mass token creation and measure scaling as the board grows. Trigger detection looks only at permanents that have a trigger, so creation is linear in the tokens made.
 - [x] Profile MCTS-specific cloning and allocation costs. The copy and re-deal are about 2% of a simulation; the playout is the rest.
-- [ ] Reprofile priority enumeration and rank the remaining hotspots.
+- [x] Reprofile priority enumeration and rank the remaining hotspots. Five fixes, and the ranked list of what is left, are in `docs/history/benchmarks/2026-12-24-priority-enumeration.md`.
