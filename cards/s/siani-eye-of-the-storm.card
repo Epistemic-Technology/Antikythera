@@ -1,0 +1,10 @@
+card "Siani, Eye of the Storm" {
+  oracle_id ecf808fd-4828-497e-b84b-1cb018a9924b
+  cost {3}{U}
+  type Legendary Creature — Djinn Monk
+  pt 3/2
+  short_name "Siani"
+  keywords flying
+  triggered whenever this attacks: scry count where attacking creature with flying
+  keywords partner
+}

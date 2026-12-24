@@ -1,0 +1,8 @@
+card "Ardenn, Intrepid Archaeologist" {
+  oracle_id 7c521612-21c6-4c4b-b10e-66e70928609b
+  cost {2}{W}
+  type Legendary Creature — Kor Scout
+  pt 2/2
+  triggered at beginning of your combat: you may attach any number Aura or Equipment you control to target permanent or player chosen
+  keywords partner
+}

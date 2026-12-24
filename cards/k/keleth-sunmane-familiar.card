@@ -1,0 +1,8 @@
+card "Keleth, Sunmane Familiar" {
+  oracle_id 6df7f4b4-a3a8-44d0-845f-84304bf6a3f8
+  cost {1}{W}
+  type Legendary Creature — Horse
+  pt 1/1
+  triggered whenever commander you control attacks: put 1 +1/+1 counter on it
+  keywords partner
+}

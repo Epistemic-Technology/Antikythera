@@ -1,0 +1,9 @@
+card "Kamahl, Heart of Krosa" {
+  oracle_id 343fd080-c2c2-4dcd-84dd-c065addbaebe
+  cost {6}{G}{G}
+  type Legendary Creature — Human Druid
+  pt 5/5
+  triggered at beginning of your combat: each creature you control gets +3/+3 and gains trample
+  activated {1}{G}: until end of turn, target land you control becomes 1/1 Elemental creature with vigilance, indestructible, haste
+  keywords partner
+}

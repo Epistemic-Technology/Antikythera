@@ -1,0 +1,8 @@
+card "Merry, Warden of Isengard" {
+  oracle_id 1b600345-2b89-45bc-98c8-609fdd08a5fd
+  cost {1}{G}{W}
+  type Legendary Creature — Halfling Advisor
+  pt 1/4
+  partner with "Pippin, Warden of Isengard"
+  triggered once each turn whenever one or more artifact you control enter: create 1 "1/1 white Soldier creature with lifelink"
+}
