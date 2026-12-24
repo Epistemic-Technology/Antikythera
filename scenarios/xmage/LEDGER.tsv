@@ -1560,7 +1560,7 @@ uncovered	cards/abilities/oneshot/damage/SoulBurnTest.java	SoulBurnTest.testDama
 uncovered	cards/abilities/oneshot/damage/SoulBurnTest.java	SoulBurnTest.testDamageBigCreatureSwampsAndMountains	uncovered card: Soul Burn
 pass	cards/abilities/oneshot/damage/SpitefulShadowsTest.java	SpitefulShadowsTest.SpitefulShadowsPoisonTest	
 pass	cards/abilities/oneshot/damage/SpitefulShadowsTest.java	SpitefulShadowsTest.SpitefulShadowsRegularTest	
-fail	cards/abilities/oneshot/damage/SpitefulShadowsTest.java	SpitefulShadowsTest.SpitefulShadowsMultiDamageTest	power/toughness of "Chandra's Spitfire" is [(7, 3)], expected 4/3
+pass	cards/abilities/oneshot/damage/SpitefulShadowsTest.java	SpitefulShadowsTest.SpitefulShadowsMultiDamageTest	
 pass	cards/abilities/oneshot/damage/TinderWallTest.java	TinderWallTest.testDamageFromInstantToPlayer	
 uncovered	cards/abilities/oneshot/destroy/BaneOfProgessTest.java	BaneOfProgessTest.testDestroy	uncovered card: Bane of Progress
 pass	cards/abilities/oneshot/destroy/BoilTest.java	BoilTest.testDestroy	
@@ -3946,7 +3946,7 @@ pass	cards/single/bok/PatronOfTheNezumiTest.java	PatronOfTheNezumiTest.testEffec
 pass	cards/single/bok/ShireiShizosCaretakerTest.java	ShireiShizosCaretakerTest.testRegular	
 pass	cards/single/bok/ShireiShizosCaretakerTest.java	ShireiShizosCaretakerTest.testLeftBattlefield	without prompts the engine doesn't show
 pass	cards/single/bok/ShireiShizosCaretakerTest.java	ShireiShizosCaretakerTest.testBlinked	without prompts the engine doesn't show
-fail	cards/single/bok/UmezawasJitteTest.java	UmezawasJitteTest.testTrampleSingleDamageTrigger	charge counters on "Umezawa's Jitte" is 6, expected 2
+pass	cards/single/bok/UmezawasJitteTest.java	UmezawasJitteTest.testTrampleSingleDamageTrigger	without prompts the engine doesn't show
 uncovered	cards/single/bot/BlasterCombatDJTest.java	BlasterCombatDJTest.test_GrantedModular_EntersWithCounterAndMovesOnDeath	uncovered card: Blaster, Combat DJ; assertAbility: ModularAbility
 uncovered	cards/single/bot/BlasterCombatDJTest.java	BlasterCombatDJTest.test_ConvertsWhenCountersArePutOnIt	uncovered card: Blaster, Combat DJ; uncovered card: Blaster, Morale Booster
 uncovered	cards/single/bot/BlasterCombatDJTest.java	BlasterCombatDJTest.test_CastFrontFace_NoCounters	uncovered card: Blaster, Combat DJ
@@ -4527,7 +4527,7 @@ uncovered	cards/single/exo/KeeperOfTheMindTest.java	KeeperOfTheMindTest.doubleAc
 uncovered	cards/single/exo/PenanceTest.java	PenanceTest.test_DamageOnCreature_Prevent	uncovered card: Penance; activateAbility source: 0 match(es) for "Put a card"
 uncovered	cards/single/exo/PenanceTest.java	PenanceTest.test_DamageOnYou_Prevent	uncovered card: Penance; activateAbility source: 0 match(es) for "Put a card"
 pass	cards/single/fdn/RiteOfPassageTest.java	RiteOfPassageTest.addCounterNonLethal	
-fail	cards/single/fdn/RiteOfPassageTest.java	RiteOfPassageTest.addCounterMultiDamage	+1/+1 counters on "Watchwolf" is 2, expected 1
+pass	cards/single/fdn/RiteOfPassageTest.java	RiteOfPassageTest.addCounterMultiDamage	
 pass	cards/single/fdn/RiteOfPassageTest.java	RiteOfPassageTest.addCounterNonLethalOppControlsVorinclex	
 uncovered	cards/single/fic/EdgarMasterMachinistTest.java	EdgarMasterMachinistTest.test_cast_from_yard	uncovered card: Edgar, Master Machinist
 uncovered	cards/single/fic/EdgarMasterMachinistTest.java	EdgarMasterMachinistTest.test_tapped_effect_wait_for_cleanup	uncovered card: Edgar, Master Machinist
@@ -7121,13 +7121,13 @@ ignored	cards/triggers/damage/DamageMultiLifelinkTriggerTest.java	DamageMultiLif
 ignored	cards/triggers/damage/DamageMultiLifelinkTriggerTest.java	DamageMultiLifelinkTriggerTest.testSpellDamageTargetAndYou	ignored in XMage
 ignored	cards/triggers/damage/DamageMultiLifelinkTriggerTest.java	DamageMultiLifelinkTriggerTest.testSpellDamageTargetAndController	ignored in XMage
 ignored	cards/triggers/damage/DamageMultiLifelinkTriggerTest.java	DamageMultiLifelinkTriggerTest.testSpellDamagePlayerAndControlled	ignored in XMage
-fail	cards/triggers/damage/DamageMultiTriggerTest.java	DamageMultiTriggerTest.testCreatureDamageTargetAndYou	+1/+1 counters on "Ajani's Pridemate" is 2, expected 1
+pass	cards/triggers/damage/DamageMultiTriggerTest.java	DamageMultiTriggerTest.testCreatureDamageTargetAndYou	
 uncovered	cards/triggers/damage/DamageMultiTriggerTest.java	DamageMultiTriggerTest.testCreatureDamageTargetAndSelf	uncovered card: Reckless Embermage; activateAbility source: 0 match(es) for "{1}{R}: "
-fail	cards/triggers/damage/DamageMultiTriggerTest.java	DamageMultiTriggerTest.testSpellDamageTargetAndTarget	+1/+1 counters on "Ajani's Pridemate" is 2, expected 1
-fail	cards/triggers/damage/DamageMultiTriggerTest.java	DamageMultiTriggerTest.testSpellDamageThreeTargets	+1/+1 counters on "Ajani's Pridemate" is 3, expected 1
-fail	cards/triggers/damage/DamageMultiTriggerTest.java	DamageMultiTriggerTest.testSpellDamageTargetAndYou	+1/+1 counters on "Ajani's Pridemate" is 2, expected 1
-fail	cards/triggers/damage/DamageMultiTriggerTest.java	DamageMultiTriggerTest.testSpellDamageTargetAndController	+1/+1 counters on "Ajani's Pridemate" is 2, expected 1
-fail	cards/triggers/damage/DamageMultiTriggerTest.java	DamageMultiTriggerTest.testSpellDamagePlayerAndControlled	+1/+1 counters on "Ajani's Pridemate" is 2, expected 1
+pass	cards/triggers/damage/DamageMultiTriggerTest.java	DamageMultiTriggerTest.testSpellDamageTargetAndTarget	
+pass	cards/triggers/damage/DamageMultiTriggerTest.java	DamageMultiTriggerTest.testSpellDamageThreeTargets	
+pass	cards/triggers/damage/DamageMultiTriggerTest.java	DamageMultiTriggerTest.testSpellDamageTargetAndYou	
+pass	cards/triggers/damage/DamageMultiTriggerTest.java	DamageMultiTriggerTest.testSpellDamageTargetAndController	
+pass	cards/triggers/damage/DamageMultiTriggerTest.java	DamageMultiTriggerTest.testSpellDamagePlayerAndControlled	
 uncovered	cards/triggers/damage/DealsCombatDamageTriggerTest.java	DealsCombatDamageTriggerTest.triggerSourceDealsDamage	uncovered card: Drinker of Sorrow
 uncovered	cards/triggers/damage/DealsCombatDamageTriggerTest.java	DealsCombatDamageTriggerTest.noTriggerOtherDealsDamage	uncovered card: Drinker of Sorrow
 uncovered	cards/triggers/damage/DealsCombatDamageTriggerTest.java	DealsCombatDamageTriggerTest.triggerTwoSourcesDealDamage	uncovered card: Drinker of Sorrow

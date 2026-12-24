@@ -3903,6 +3903,14 @@ pub struct GameState {
     /// event and isn't joined. Each effect of a resolution and each pass
     /// of state-based actions starts one.
     pub batch_from: Timestamp,
+    /// The first timestamp of the damage being dealt at once (CR 510.2, one
+    /// instruction, or damage instructions in a row): a "whenever this is
+    /// dealt damage" or "deals damage" trigger waiting with a later one is
+    /// about the same damage (`Engine::join_damage`).
+    pub damage_from: Timestamp,
+    /// Damage instructions in a row are being applied
+    /// (`Engine::apply_effects`): the next one doesn't move `damage_from`.
+    pub damage_run: bool,
     /// The excess (CR 120.4a: beyond lethal damage, or beyond its loyalty
     /// for a planeswalker) of the damage to a permanent whose
     /// `Event::Damage` is being emitted, judged before the damage was

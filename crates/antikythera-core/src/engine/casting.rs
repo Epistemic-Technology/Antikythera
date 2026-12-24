@@ -25246,6 +25246,9 @@ impl GameState {
             self.batch_from = self.next_timestamp;
         }
         self.batch_kind = kind;
+        if !self.damage_run {
+            self.damage_from = self.next_timestamp;
+        }
         self.shield_batch.clear();
         let outer = self.effect_controller.replace(ctx.controller);
         // What this instruction puts onto the battlefield enters at once
@@ -38476,9 +38479,12 @@ impl GameState {
             if !deals(effect) {
                 if let Some(began) = run.take() {
                     self.end_simultaneous_damage(began);
+                    self.damage_run = false;
                 }
             } else if run.is_none() && effects.get(i + 1).is_some_and(deals) {
                 run = Some(self.begin_simultaneous_damage());
+                self.damage_from = self.next_timestamp;
+                self.damage_run = true;
             }
             // A spree mode's third part sees the targets from its own
             // start (CR 702.172a).
@@ -38530,6 +38536,7 @@ impl GameState {
         }
         if let Some(began) = run {
             self.end_simultaneous_damage(began);
+            self.damage_run = false;
         }
     }
 

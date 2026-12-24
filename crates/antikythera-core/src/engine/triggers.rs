@@ -89,6 +89,8 @@ impl GameState {
         // Indexes into `fired` of batched abilities keeping their batch's
         // objects, and each object (`batch_kept`).
         let mut kept: SmallVec<[(usize, ObjId); 2]> = SmallVec::new();
+        // Waiting triggers this damage has been added to (`join_damage`).
+        let mut joined: SmallVec<[StackAbility; 2]> = SmallVec::new();
         for w in &watchers {
             let mut abilities: SmallVec<[AbilityId; 8]> =
                 w.chars.abilities.iter().copied().collect();
@@ -243,6 +245,7 @@ impl GameState {
                 };
                 // "one or more creatures you control deal combat damage to
                 // a player": once per player dealt damage together.
+                let per_damage = once_per_damage(&t.trigger);
                 let player_batch = matches!(
                     t.trigger,
                     TriggerSpec::CreaturesDealCombatDamage(_)
@@ -268,6 +271,17 @@ impl GameState {
                         event_amount,
                     )
                 {
+                    continue;
+                }
+                let about = StackAbility {
+                    ability,
+                    source: w.source,
+                    def: w.chars.def,
+                    trigger_obj,
+                    trigger_player,
+                    trigger_amount: event_amount,
+                };
+                if per_damage && self.join_damage(&mut joined, about) {
                     continue;
                 }
                 // "put them onto the battlefield tapped": the ability keeps
@@ -642,6 +656,7 @@ impl GameState {
         event_amount: u32,
         fired: &mut SmallVec<[PendingTrigger; 2]>,
     ) {
+        let mut joined: SmallVec<[StackAbility; 2]> = SmallVec::new();
         let mut i = 0;
         while i < self.delayed_triggers.len() {
             let dt = self.delayed_triggers[i];
@@ -738,15 +753,19 @@ impl GameState {
             let amount = self
                 .attack_batch_amount(spec, trigger_player, &w)
                 .unwrap_or(event_amount);
+            let about = StackAbility {
+                trigger_obj,
+                trigger_player,
+                trigger_amount: amount,
+                ..dt.ability
+            };
+            if !once && once_per_damage(spec) && self.join_damage(&mut joined, about) {
+                continue;
+            }
             fired.push(PendingTrigger {
                 trigger_other: None,
                 controller: dt.controller,
-                ability: StackAbility {
-                    trigger_obj,
-                    trigger_player,
-                    trigger_amount: amount,
-                    ..dt.ability
-                },
+                ability: about,
                 timestamp: 0,
             });
             if once {
@@ -1195,6 +1214,43 @@ impl GameState {
             })
             .count();
         u32::try_from(n).ok()
+    }
+
+    /// Damage dealt at once is one event for "whenever this is dealt
+    /// damage" however many sources dealt it, and for "whenever this deals
+    /// damage" however many recipients it had (CR 603.2c, 510.2;
+    /// `once_per_damage`): the waiting triggers about the same object and
+    /// player get this damage's amount too. `joined` holds those this event
+    /// has been added to, since one object can have an ability twice.
+    #[cold]
+    fn join_damage(
+        &mut self,
+        joined: &mut SmallVec<[StackAbility; 2]>,
+        about: StackAbility,
+    ) -> bool {
+        let same = |a: &StackAbility| {
+            a.ability == about.ability
+                && a.source == about.source
+                && a.trigger_obj == about.trigger_obj
+                && a.trigger_player == about.trigger_player
+        };
+        if joined.iter().any(same) {
+            return true;
+        }
+        let from = self.damage_from;
+        let mut found = false;
+        for p in self
+            .pending_triggers
+            .iter_mut()
+            .filter(|p| p.timestamp >= from && same(&p.ability))
+        {
+            p.ability.trigger_amount += about.trigger_amount;
+            found = true;
+        }
+        if found {
+            joined.push(about);
+        }
+        found
     }
 
     /// Like `join_batch`, for one player: the damage of a waiting "one or
@@ -5478,4 +5534,33 @@ fn chapters_crossed(mask: u16, before: u32, n: u32) -> u16 {
         }
     };
     mask & bits(before.saturating_add(n)) & !bits(before)
+}
+
+/// Whether a trigger is about all the damage dealt at once to or by its
+/// triggering object or player (`Engine::join_damage`). "Deals damage to a
+/// creature" is not: "that creature" is each one. Nor is "to you or a
+/// permanent you control", once for each of them (Elesh Norn's ruling).
+fn once_per_damage(spec: &TriggerSpec) -> bool {
+    use crate::card::DamageVictim;
+    matches!(
+        spec,
+        TriggerSpec::DealtDamage(_)
+            | TriggerSpec::DealtCombatDamage(_)
+            | TriggerSpec::DealsDamage {
+                to: crate::card::DamageTo::Any,
+                ..
+            }
+            | TriggerSpec::SourceDealsDamage {
+                to: DamageVictim::You
+                    | DamageVictim::Opponent
+                    | DamageVictim::AnotherPlayer
+                    | DamageVictim::EnchantedPlayer
+                    | DamageVictim::This
+                    | DamageVictim::Any,
+                ..
+            }
+            | TriggerSpec::PlayerDealtDamage { .. }
+            | TriggerSpec::OpponentDealtDamage
+            | TriggerSpec::NoncombatDamageToOpponent { yours: false, .. }
+    )
 }

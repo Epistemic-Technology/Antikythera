@@ -1,0 +1,73 @@
+# Damage dealt at once is one event for "whenever this is dealt damage",
+# however many sources deal it, and for "whenever this deals damage",
+# however many recipients it has (CR 510.2, 603.2c). "That much" is the
+# total. Each case is one the cards' rulings give.
+
+scenario "enrage: two blockers' damage triggers it once" {
+  battlefield A: "Ripjaw Raptor"
+  battlefield B: "Memnite", "Eager Cadet"
+  library A: 10 "Forest"
+  turn 1 A: attack "Ripjaw Raptor"
+  turn 1 B: block "Ripjaw Raptor" with "Memnite"
+  turn 1 B: block "Ripjaw Raptor" with "Eager Cadet"
+  run_to turn 1 postcombat_main
+  assert damage "Ripjaw Raptor" 2
+  assert hand A count 1
+}
+
+scenario "enrage: first-strike damage and regular damage are two events" {
+  battlefield A: "Ripjaw Raptor"
+  battlefield B: "Memnite", "Elite Vanguard", "Boros Recruit"
+  library A: 10 "Forest"
+  turn 1 A: attack "Ripjaw Raptor"
+  turn 1 B: block "Ripjaw Raptor" with "Memnite"
+  turn 1 B: block "Ripjaw Raptor" with "Boros Recruit"
+  run_to turn 1 postcombat_main
+  assert damage "Ripjaw Raptor" 2
+  assert hand A count 2
+}
+
+scenario "enrage: two spells are two events" {
+  battlefield A: "Ripjaw Raptor", 2 "Mountain"
+  hand A: 2 "Shock"
+  library A: 10 "Forest"
+  turn 1 A: cast "Shock" targeting "Ripjaw Raptor"
+  turn 1 A: cast "Shock" targeting "Ripjaw Raptor"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Boros Reckoner: one trigger for the total" {
+  battlefield A: "Boros Reckoner"
+  battlefield B: "Memnite", "Eager Cadet"
+  turn 1 A: attack "Boros Reckoner"
+  turn 1 B: block "Boros Reckoner" with "Memnite"
+  turn 1 B: block "Boros Reckoner" with "Eager Cadet"
+  turn 1 A: trigger "Boros Reckoner" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Umezawa's Jitte: damage to two blockers puts two counters" {
+  battlefield A: "Umezawa's Jitte", "Craw Wurm", 2 "Forest"
+  battlefield B: "Memnite", "Eager Cadet"
+  turn 1 A: activate "Umezawa's Jitte" ability 2 targeting "Craw Wurm"
+  turn 1 A: attack "Craw Wurm"
+  turn 1 B: block "Craw Wurm" with "Memnite"
+  turn 1 B: block "Craw Wurm" with "Eager Cadet"
+  turn 1 A: assign "Craw Wurm" to "Memnite" 3, "Eager Cadet" 3
+  run_to turn 1 postcombat_main
+  assert counters "Umezawa's Jitte" charge 2
+}
+
+scenario "an ability a creature has twice triggers twice, each for the total" {
+  battlefield A: 2 "Spiteful Sliver", "Metallic Sliver"
+  battlefield B: 2 "Memnite"
+  turn 1 A: attack "Metallic Sliver"
+  turn 1 B: block "Metallic Sliver" with "Memnite"
+  turn 1 B: block "Metallic Sliver" with "Memnite"
+  turn 1 A: trigger "Metallic Sliver" targeting player B
+  turn 1 A: trigger "Metallic Sliver" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}

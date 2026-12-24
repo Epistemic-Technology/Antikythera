@@ -16,7 +16,6 @@ scenario "RiteOfPassageTest.addCounterNonLethal" {
 }
 
 scenario "RiteOfPassageTest.addCounterMultiDamage" {
-  skip "unadjudicated: +1/+1 counters on 'Watchwolf' is 2, expected 1"
   # from cards/single/fdn/RiteOfPassageTest.java
   lenient combat
   battlefield A: "Watchwolf"

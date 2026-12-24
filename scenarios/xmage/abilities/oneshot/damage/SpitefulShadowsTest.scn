@@ -37,7 +37,6 @@ scenario "SpitefulShadowsTest.SpitefulShadowsRegularTest" {
 }
 
 scenario "SpitefulShadowsTest.SpitefulShadowsMultiDamageTest" {
-  skip "unadjudicated: power/toughness of 'Chandra's Spitfire' is [(7, 3)], expected 4/3"
   # from cards/abilities/oneshot/damage/SpitefulShadowsTest.java
   lenient combat
   battlefield A: "Craw Wurm"
