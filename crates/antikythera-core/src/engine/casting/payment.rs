@@ -247,6 +247,15 @@ fn plain_payment_plan(
         }
         false
     }
+    // Each mana of the cost is one of the pool's or one source's: with too
+    // few of both there is no plan. Most refusals at a priority (the lands
+    // are tapped) end here.
+    let cost = u64::from(req.colored.iter().sum::<u32>())
+        + u64::from(req.colorless)
+        + u64::from(req.generic);
+    if cost > u64::from(pool.total()) + sources.len() as u64 {
+        return None;
+    }
     let mut pool = *pool;
     // The colored and colorless symbols the pool doesn't cover, one need
     // each, in color order.
