@@ -14107,6 +14107,12 @@ impl GameState {
             Effect::RemoveCounters { kind, count, to } => {
                 self.remove_counters_effect(ctx, *kind, *count, *to);
             }
+            Effect::RemoveCountersAmong {
+                kind,
+                count,
+                up_to,
+                filter,
+            } => self.remove_counters_among_effect(ctx, *kind, *count, *up_to, filter),
             Effect::RemoveCounterChosen {
                 to,
                 up_to,

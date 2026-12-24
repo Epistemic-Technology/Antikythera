@@ -569,6 +569,12 @@ impl P {
     /// and its `worded` variants.
     #[allow(clippy::too_many_lines)]
     pub(super) fn remove_counters(&mut self) -> R<Effect> {
+        // `remove any number +1/+1 counters from among creature you
+        // control`: before every form with one recipient, which would stop
+        // at `among`.
+        if self.at_from_among() {
+            return self.remove_counters_among();
+        }
         if self.eat_words(&["all", "counters", "from"]) {
             let to = self.recipient()?;
             return Ok(Effect::Counters(CounterEffect::RemoveAllCounters { to }));
@@ -684,6 +690,53 @@ impl P {
             kind,
             count,
             to,
+        }))
+    }
+
+    /// Whether this clause has `from among` ahead of it: the removal is
+    /// from a group, not from a recipient.
+    fn at_from_among(&self) -> bool {
+        let mut k = 0;
+        loop {
+            match self.peek_at(k) {
+                None | Some(Tok::Semi | Tok::Newline) => return false,
+                _ => {}
+            }
+            match self.word_at(k).as_deref() {
+                Some("from") => return self.word_at(k + 1).as_deref() == Some("among"),
+                Some("and" | "then") => return false,
+                _ => {}
+            }
+            k += 1;
+        }
+    }
+
+    /// `remove <any number | up to N | N> [<kind>] counters from among
+    /// <filter>`: `CounterEffect::RemoveCountersAmong`. `counters` alone is
+    /// any kind.
+    fn remove_counters_among(&mut self) -> R<Effect> {
+        let (count, up_to) = if self.eat_words(&["any", "number"]) {
+            (Num::N(antikythera_core::card::REMOVE_ALL), true)
+        } else {
+            let up_to = self.eat_words(&["up", "to"]);
+            (self.num()?, up_to)
+        };
+        let kind = if self.eat_word("counters") || self.eat_word("counter") {
+            CounterKind::Any
+        } else {
+            self.counter_kind()?
+        };
+        self.expect_words(&["from", "among"])?;
+        let filter = self.filter()?;
+        // "If you do, put twice that many +1/+1 counters on this
+        // creature": `that much` after it is the number removed, whatever
+        // the trigger's event.
+        self.no_trigger_amount = false;
+        Ok(Effect::Counters(CounterEffect::RemoveCountersAmong {
+            kind,
+            count,
+            up_to,
+            filter,
         }))
     }
 

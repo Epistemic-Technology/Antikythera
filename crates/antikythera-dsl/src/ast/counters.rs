@@ -228,6 +228,20 @@ counter_effects! {
             /// artifact` (Gremlin Mine): that kind only.
             kind: Option<CounterKind> = copy,
         }
+        /// `remove any number +1/+1 counters from among creature you control`:
+        /// "remove any number of +1/+1 counters from among creatures you
+        /// control" (Galloping Lizrog): the controller takes them from the
+        /// matching permanents as they choose, a counter at a time (CR
+        /// 608.2d). `remove 3 quest counters from among ...` is exactly
+        /// that many, `remove up to 3 stun counters from among ...` no more
+        /// than that, and `counters` with no kind any kind. "Any number" is
+        /// `up_to` a count of `REMOVE_ALL`.
+        RemoveCountersAmong {
+            kind: CounterKind = copy,
+            count: Num = copy,
+            up_to: bool = copy,
+            filter: Filter = filter,
+        }
         /// `remove all counters from target permanent`.
         RemoveAllCounters {
             to: Recipient = recipient,

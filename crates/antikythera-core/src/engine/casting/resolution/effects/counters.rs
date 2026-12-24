@@ -86,6 +86,78 @@ impl GameState {
         ctx.did = removed;
     }
 
+    /// `Effect::RemoveCountersAmong`: `count` counters of `kind` from the
+    /// permanents matching `filter`, a counter at a time from whichever of
+    /// them the controller chooses (CR 608.2d). With `up_to`, or "any
+    /// number" (`REMOVE_ALL`), the controller may stop. Sets `ctx.x` and
+    /// `ctx.trigger_amount` to the number removed, and `ctx.did` to whether
+    /// what was asked for was done: all `count` of them, or with `up_to` at
+    /// least one.
+    pub(in crate::engine::casting) fn remove_counters_among_effect(
+        &mut self,
+        ctx: &mut EffectCtx,
+        kind: CounterKind,
+        count: Num,
+        up_to: bool,
+        filter: &ObjFilter,
+    ) {
+        let any_number = count == Num::N(REMOVE_ALL);
+        let want = if any_number {
+            u32::MAX
+        } else {
+            self.eval_num(count, ctx)
+        };
+        let optional = up_to || any_number;
+        let mut removed = 0;
+        while removed < want {
+            let holders = self.counter_holders(ctx, kind, filter);
+            if holders.is_empty() {
+                break;
+            }
+            // Exactly N, with one place to take them from or no more
+            // than N there: nothing to choose.
+            let there: u32 = holders.iter().map(|(_, n)| *n).sum();
+            let forced = !optional && (holders.len() == 1 || there <= want - removed);
+            let pick = if forced {
+                0
+            } else {
+                let mut options: Vec<Choice> = holders
+                    .iter()
+                    .map(|(id, _)| Choice::Sacrifice(*id))
+                    .collect();
+                if optional {
+                    options.push(Choice::Done);
+                }
+                self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options)
+            };
+            // "Done" is the last option.
+            let Some(&(id, had)) = holders.get(pick) else {
+                break;
+            };
+            if kind == CounterKind::Any {
+                // Of a kind the controller chooses (CR 608.2d).
+                self.remove_counters_chosen(ctx, id, None, 1, false);
+            } else {
+                self.remove_counters(id, kind, 1);
+            }
+            let has = self.objects.get(id).map_or(0, |o| o.counters(kind));
+            if has >= had {
+                break;
+            }
+            removed += had - has;
+        }
+        // "If you do, put twice that many +1/+1 counters on this
+        // creature." (Galloping Lizrog); "equal to the number of counters
+        // removed this way" (Sensational Spider-Man).
+        ctx.x = removed;
+        ctx.trigger_amount = removed;
+        ctx.did = if optional {
+            removed > 0
+        } else {
+            removed == want
+        };
+    }
+
     /// `Effect::AddCounters`.
     pub(in crate::engine::casting) fn add_counters_effect(
         &mut self,
@@ -860,6 +932,25 @@ impl GameState {
         });
         def.and_then(|d| self.pool.get(d).counts.get(i as usize))
             .is_some_and(|e| matches!(e, crate::card::CountExpr::PowerOverBase))
+    }
+
+    /// The permanents matching `filter` that have a counter of `kind`
+    /// (`CounterKind::Any`: any counter), each with how many, for
+    /// `Effect::RemoveCountersAmong` and its "you may".
+    pub(in crate::engine::casting) fn counter_holders(
+        &self,
+        ctx: &EffectCtx,
+        kind: CounterKind,
+        filter: &ObjFilter,
+    ) -> SmallVec<[(ObjId, u32); 8]> {
+        self.battlefield
+            .iter()
+            .filter_map(|id| {
+                let n = self.objects[*id].counters(kind);
+                (n > 0 && self.filter_matches(filter, *id, ctx.source, ctx.controller))
+                    .then_some((*id, n))
+            })
+            .collect()
     }
 
     /// Remove up to `limit` counters from the permanent `id`, one at a

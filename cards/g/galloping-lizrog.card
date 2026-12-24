@@ -1,0 +1,8 @@
+card "Galloping Lizrog" {
+  oracle_id 3561cd52-961f-4098-9287-58ee43970f0f
+  cost {3}{G}{U}
+  type Creature — Frog Lizard
+  pt 3/3
+  keywords trample
+  triggered when this enters: you may remove any number +1/+1 counters from among creature you control; if you do, put 2 times that much +1/+1 counters on this creature
+}

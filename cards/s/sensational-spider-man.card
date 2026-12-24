@@ -1,0 +1,7 @@
+card "Sensational Spider-Man" {
+  oracle_id 8c489e39-b9ff-400f-a855-3cddf7e112e6
+  cost {1}{W}{U}
+  type Legendary Creature — Spider Human Hero
+  pt 3/3
+  triggered whenever this attacks: tap target creature defending player controls and put 1 stun counter on it; then you may remove up to 3 stun counters from among permanent; draw count equal stun counters removed this way cards
+}

@@ -827,6 +827,11 @@ impl Compiler<'_> {
             )
             // ... worded "remove all of them" (Sarulf, Realm Eater).
             && !walk::mentions(&card.abilities, "RemoveAllWorded")
+            // Or a removal from among a group ("you may remove up to three
+            // stun counters from among all permanents. Draw cards equal to
+            // the number of stun counters removed this way.", Sensational
+            // Spider-Man), X then the number removed.
+            && !walk::mentions(&card.abilities, "RemoveCountersAmong")
             // Or a chosen removal (`ChooseAct::RemoveCounter`), whose
             // counters removed are the resolution's X (Garnet, Princess of
             // Alexandria).

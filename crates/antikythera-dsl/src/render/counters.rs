@@ -358,6 +358,30 @@ pub(super) fn clause(e: &CounterEffect, ctx: &mut Ctx) -> Clause {
             };
             Clause::imperative(format!("remove {c} from {o}"))
         }
+        // "Remove any number of +1/+1 counters from among creatures you
+        // control." (Galloping Lizrog); "remove three quest counters from
+        // among permanents you control" (Overseer of Vault 76).
+        CounterEffect::RemoveCountersAmong {
+            kind,
+            count,
+            up_to,
+            filter,
+        } => {
+            let c = if *count == Num::N(antikythera_core::card::REMOVE_ALL) {
+                counters(Num::X, *kind).sub_n("X ", "any number of ", 1)
+            } else if *up_to {
+                format!("up to {}", counters(*count, *kind))
+            } else {
+                counters(*count, *kind)
+            };
+            // "from among all permanents" (Sensational Spider-Man): with
+            // nothing said about them.
+            let mut among = filter_phrase(filter, ctx.card, true);
+            if among == "permanents" {
+                among.insert_str(0, "all ");
+            }
+            Clause::imperative(format!("remove {c} from among {among}"))
+        }
         CounterEffect::DistributeCountersChosen {
             kind,
             count,

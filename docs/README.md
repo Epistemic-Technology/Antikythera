@@ -60,4 +60,5 @@ Records of their dates, not descriptions of the code now:
 - [Card authoring and verification](history/authoring-pipeline.md) and [interfaces](history/interfaces.md), as they were built
 - [Design as first written](history/original-design.md)
 - [Repository review, 2026-12-23](history/repository-review-2026-12-23.md)
+- [What adding one counter effect took, 2026-12-24](history/mechanic-cost-2026-12-24.md), against the Phase 1 baseline
 - [Triage of known issues, 2026-12-18](history/known-issues-triage-2026-12-18.md)
