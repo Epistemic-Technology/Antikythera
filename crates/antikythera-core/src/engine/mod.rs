@@ -144,6 +144,9 @@ pub struct Engine {
     /// The player whose decision `current` is when another player makes
     /// it for them (CR 723.5: `current` names the controlling player).
     controlled: Option<PlayerId>,
+    /// State copies taken before an action, and how many of them met a
+    /// question (`snapshot_counts`).
+    snapshots: (u32, u32),
 }
 
 impl Engine {
@@ -204,6 +207,7 @@ impl Engine {
             history: Vec::with_capacity(512),
             snapshot: None,
             controlled: None,
+            snapshots: (0, 0),
         };
         engine.advance(None, Vec::new());
         engine
@@ -408,6 +412,7 @@ impl Engine {
             history: Vec::new(),
             snapshot: None,
             controlled: None,
+            snapshots: (0, 0),
         };
         engine.advance(None, Vec::new());
         engine
@@ -436,6 +441,14 @@ impl Engine {
 
     pub fn history(&self) -> &[ChoiceId] {
         &self.history
+    }
+
+    /// For measurement: how many times the state was copied before an
+    /// action in case it asked a question in the middle of an event, and
+    /// how many of those copies were needed (a question was asked, the
+    /// state rolled back and the action later replayed).
+    pub fn snapshot_counts(&self) -> (u32, u32) {
+        self.snapshots
     }
 
     pub fn is_over(&self) -> bool {
@@ -564,6 +577,7 @@ impl Engine {
             return;
         }
         let (snapshot, log_len) = self.snapshot();
+        self.snapshots.0 += 1;
         let saved_action = action.clone();
         self.state.mid = crate::state::MidDecision {
             answers,
@@ -580,6 +594,7 @@ impl Engine {
             let answers = std::mem::take(&mut self.state.mid.answers);
             let zones = std::mem::take(&mut self.state.mid.seen);
             self.restore(snapshot, log_len);
+            self.snapshots.1 += 1;
             // The cards the action showed the player before asking stay
             // known while the question is open (the state is the one
             // before the action): the same card in the same zone.
