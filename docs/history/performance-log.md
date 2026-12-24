@@ -277,3 +277,27 @@ recipient is matched only when such an effect resolves): mono-red
 4,525→4,577, copy 1,388→1,399, slice6 813→812. Fuzz: 36,000 stress-deck
 and 10,000 random-deck games over the 4,124-card pool, 0 panics, 0
 unfinished.
+
+**Priority enumeration (2026-12-24, iter and release builds, one pinned
+core; [profile and ranked list](benchmarks/2026-12-24-priority-enumeration.md)).**
+Listing a player's options was 30% of a mono-red game and 25 to 38% of a
+Standard one. Half of it on simple decks was building a payment plan for
+every spell in hand at every priority, including the nine in ten where the
+player has nothing to pay with. Five changes, none of which alters what is
+listed: return from the prohibition filter when the list is empty, refuse a
+cost that exceeds the pool plus one mana per source before planning, list
+sources only for the colours in the cost, fetch the source list at the first
+cost that needs it, and keep an ability's sacrifice and discard choices off
+the heap. Release build, decisions/s: mono-red 1,346,580 → 1,567,914 (+16%),
+layers +8%, triggers +7%, copy +9%, MCTS +9%, random decks +2 to +6%,
+Standard +2%; mono-red mirror 2,590 → 2,986 games/s. The unification of the
+timing and permission predicates had cost 1.5% of a mono-red game's
+instructions (0.3% of its time), all of it the prohibition lookup now
+skipped. Two lessons: count instructions (`perf stat`, N+1 games less one)
+when the effect is under 3%, since the counts repeat to 0.02% where timings
+don't; and don't trust the iter build to a few percent on workloads that
+copy the state, because its 16 codegen units compile `GameState::clone`
+differently when nearby code moves (+6.7% instructions on the replacement
+deck from a change that never runs there, none of it in the release build).
+What is left is mostly outside listing: choosing a card name is 69% of one
+random deck's play, and snapshot copies are a quarter of the Standard decks'.
