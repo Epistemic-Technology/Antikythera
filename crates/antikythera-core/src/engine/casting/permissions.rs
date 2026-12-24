@@ -190,8 +190,24 @@ impl GameState {
                 | Choice::CastWebSlinging(id)
                 | Choice::CastImpending(id)
                 | Choice::CastHarmonize { card: id, .. }
-                | Choice::CastAlt(id) => !(creatures && creature(id)),
-                Choice::CastFaceDown(_) => !creatures,
+                | Choice::CastAlt(id)
+                | Choice::CastOverload(id)
+                | Choice::CastAwaken(id) => !(creatures && creature(id)),
+                // CR 702.140a: a mutating creature spell is a creature
+                // spell.
+                Choice::CastFaceDown(_) | Choice::CastMutate(_) => !creatures,
+                // CR 702.146a, 712.8c: cast transformed, the spell is its
+                // back face.
+                Choice::CastDisturb(id) => {
+                    !(creatures
+                        && self.objects.get(*id).is_some_and(|o| {
+                            self.pool
+                                .get(o.def)
+                                .faces
+                                .first()
+                                .is_some_and(|f| self.pool.get(*f).is_creature())
+                        }))
+                }
                 Choice::CastFace { card, face } => {
                     !(creatures
                         && self.objects.get(*card).is_some_and(|o| {
@@ -225,7 +241,9 @@ impl GameState {
                 | Choice::CastAlt(id)
                 | Choice::CastFaceDown(id)
                 | Choice::CastBestow(id)
-                | Choice::CastMutate(id) => !in_hand(id),
+                | Choice::CastMutate(id)
+                | Choice::CastOverload(id)
+                | Choice::CastAwaken(id) => !in_hand(id),
                 Choice::CastFace { card, .. } => !in_hand(card),
                 _ => true,
             };
@@ -285,7 +303,7 @@ impl GameState {
                             .pool
                             .get(o.def)
                             .faces
-                            .get(1)
+                            .first()
                             .copied()
                             .is_some_and(|f| self.spell_banned(p, *id, f))
                 }),

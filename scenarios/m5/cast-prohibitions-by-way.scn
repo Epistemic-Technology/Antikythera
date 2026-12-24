@@ -1,0 +1,80 @@
+# A "can't" rule on casting (CR 101.2) is judged on the spell as it would
+# be cast, whichever way the card is cast: a mutating creature spell is a
+# creature spell (CR 702.140a), a card cast with disturb is its back face,
+# name and types (CR 702.146a, 712.8c), and a card cast for its overload
+# cost from the hand is still played from the hand.
+
+scenario "Cease-Fire: a mutating creature spell is a creature spell" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", 2 "Island", 2 "Mountain"
+  hand A: "Cease-Fire"
+  hand B: "Lore Drakkis"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Cease-Fire" targeting player B
+  illegal turn 2 B: cast "Lore Drakkis" mutated targeting "Grizzly Bears"
+  illegal turn 2 B: cast "Lore Drakkis"
+  run_to turn 2 postcombat_main
+  assert hand B contains "Lore Drakkis"
+}
+
+scenario "Cease-Fire: a card cast with disturb is a creature spell if its back face is a creature" {
+  battlefield A: 3 "Plains"
+  battlefield B: 2 "Plains"
+  graveyard B: "Lunarch Veteran // Luminous Phantom"
+  hand A: "Cease-Fire"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Cease-Fire" targeting player B
+  illegal turn 2 B: cast "Lunarch Veteran" disturbed
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Lunarch Veteran"
+}
+
+scenario "Cease-Fire: a card cast with disturb as an Aura isn't a creature spell" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Grizzly Bears", 4 "Island"
+  graveyard B: "Gutter Skulker // Gutter Shortcut"
+  hand A: "Cease-Fire"
+  start turn 2 B upkeep
+  turn 2 upkeep A: cast "Cease-Fire" targeting player B
+  turn 2 B: cast "Gutter Skulker" disturbed targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Gutter Shortcut"
+}
+
+scenario "Voidstone Gargoyle: the back face's name can't be cast with disturb" {
+  battlefield A: 5 "Plains"
+  battlefield B: 2 "Plains"
+  graveyard B: "Lunarch Veteran // Luminous Phantom"
+  hand A: "Voidstone Gargoyle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Voidstone Gargoyle"
+  turn 1 A: choose "Luminous Phantom"
+  illegal turn 2 B: cast "Lunarch Veteran" disturbed
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Lunarch Veteran"
+}
+
+scenario "Voidstone Gargoyle: the front face's name doesn't stop the back face cast with disturb" {
+  battlefield A: 5 "Plains"
+  battlefield B: 2 "Plains"
+  graveyard B: "Lunarch Veteran // Luminous Phantom"
+  hand A: "Voidstone Gargoyle"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Voidstone Gargoyle"
+  turn 1 A: choose "Lunarch Veteran"
+  turn 2 B: cast "Lunarch Veteran" disturbed
+  run_to turn 2 postcombat_main
+  assert battlefield B contains "Luminous Phantom"
+}
+
+scenario "Memory Vessel: a card in the hand can't be cast for its overload cost either" {
+  battlefield A: "Memory Vessel", 6 "Forest", "Grizzly Bears"
+  hand A: "Scale Up"
+  library A: 12 "Plains"
+  library B: 12 "Plains"
+  turn 1 A: activate "Memory Vessel"
+  illegal turn 1 postcombat_main A: cast "Scale Up" overloaded
+  illegal turn 1 postcombat_main A: cast "Scale Up" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert hand A contains "Scale Up"
+}
