@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "SharuumTheHegemonTest.testCloneTriggered" {
-  skip "unadjudicated: life of A is 21, expected 24"
+  skip "unadjudicated: Player(PlayerId(1)) is not a legal target; legal targets: ['Sharuum the Hegemon']"
   # from cards/copy/SharuumTheHegemonTest.java
   battlefield A: "Sharuum the Hegemon"
   hand A: "Clone"

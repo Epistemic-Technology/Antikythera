@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "LimitPerTurnTest.test_LimitOncePerTurn" {
-  skip "unadjudicated: queued answer Text('White') was never used"
+  # Not asked here: payment picks which mana the source makes
   # from cards/mana/LimitPerTurnTest.java
   battlefield A: "Shire Scarecrow"
   battlefield A: 2 "Swamp"
@@ -13,18 +13,18 @@ scenario "LimitPerTurnTest.test_LimitOncePerTurn" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Elite Vanguard"
   turn 1 precombat_main A: check can_cast "Raging Goblin"
-  answer A: "White"
+  # XMage asks: answer A: "White"
   turn 1 precombat_main A: cast "Elite Vanguard" any_cost targeting auto
   turn 1 postcombat_main A: check cannot_cast "Raging Goblin"
   turn 3 precombat_main A: check can_cast "Raging Goblin"
-  answer A: "Red"
+  # XMage asks: answer A: "Red"
   turn 3 precombat_main A: cast "Raging Goblin" any_cost targeting auto
   run_through turn 3 end
   assert battlefield A count 5
 }
 
 scenario "LimitPerTurnTest.test_MultipleScarecrows" {
-  skip "unadjudicated: queued answer Text('Red') was never used"
+  # Not asked here: payment picks which mana the source makes
   # from cards/mana/LimitPerTurnTest.java
   battlefield A: 3 "Shire Scarecrow"
   battlefield A: 5 "Swamp"
@@ -34,9 +34,9 @@ scenario "LimitPerTurnTest.test_MultipleScarecrows" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Boggart Ram-Gang"
   turn 1 precombat_main A: check cannot_cast "Deus of Calamity"
-  answer A: "Red"
-  answer A: "Red"
-  answer A: "Green"
+  # XMage asks: answer A: "Red"
+  # XMage asks: answer A: "Red"
+  # XMage asks: answer A: "Green"
   turn 1 precombat_main A: cast "Boggart Ram-Gang" any_cost targeting auto
   run_through turn 1 end
   assert battlefield A contains 1 "Boggart Ram-Gang"

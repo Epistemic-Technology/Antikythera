@@ -18,7 +18,7 @@ scenario "ShireiShizosCaretakerTest.testRegular" {
 }
 
 scenario "ShireiShizosCaretakerTest.testLeftBattlefield" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # Not asked here: the return is offered as the end step's ability resolves, and only if Shirei is still there
   # from cards/single/bok/ShireiShizosCaretakerTest.java
   battlefield A: 6 "Swamp"
   battlefield A: "Shirei, Shizo's Caretaker"
@@ -28,14 +28,14 @@ scenario "ShireiShizosCaretakerTest.testLeftBattlefield" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Murder" any_cost targeting any "Muck Rats"
   turn 1 postcombat_main A: cast "Murder" any_cost targeting any "Shirei, Shizo's Caretaker"
-  answer A: yes
+  # XMage asks: answer A: yes
   run_through turn 1 end
   assert battlefield A lacks "Shirei, Shizo's Caretaker"
   assert battlefield A lacks "Muck Rats"
 }
 
 scenario "ShireiShizosCaretakerTest.testBlinked" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # Not asked here: the return is offered as the end step's ability resolves, and only if Shirei is still there
   # from cards/single/bok/ShireiShizosCaretakerTest.java
   battlefield A: 5 "Scrubland"
   battlefield A: "Shirei, Shizo's Caretaker"
@@ -46,7 +46,7 @@ scenario "ShireiShizosCaretakerTest.testBlinked" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Murder" any_cost targeting any "Muck Rats"
   turn 1 postcombat_main A: cast "Momentary Blink" any_cost targeting any "Shirei, Shizo's Caretaker"
-  answer A: yes
+  # XMage asks: answer A: yes
   run_through turn 1 end
   assert battlefield A contains 1 "Shirei, Shizo's Caretaker"
   assert battlefield A lacks "Muck Rats"

@@ -99,7 +99,7 @@ scenario "BecomesTargetTriggerTest.testGlyphKeeperCountersFirstAbilityButNotSeco
 }
 
 scenario "BecomesTargetTriggerTest.testDiffusionSliver" {
-  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # Not asked here: a cost that can't be paid isn't asked about
   # from cards/triggers/BecomesTargetTriggerTest.java
   battlefield A: "Diffusion Sliver"
   battlefield A: "Metallic Sliver"
@@ -109,9 +109,9 @@ scenario "BecomesTargetTriggerTest.testDiffusionSliver" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Metallic Sliver"
-  answer B: no
+  # XMage asks: answer B: no
   turn 1 postcombat_main B: activate "Cunning Sparkmage" targeting any "Diffusion Sliver"
-  answer B: no
+  # XMage asks: answer B: no
   run_through turn 1 end
   assert graveyard B contains 1 "Lightning Bolt"
   assert tapped all "Cunning Sparkmage"
@@ -234,7 +234,7 @@ scenario "BecomesTargetTriggerTest.testAngelicCubDoubleTarget" {
 }
 
 scenario "BecomesTargetTriggerTest.testUnsettledMarinerFieldOfRuin" {
-  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # Not asked here: a cost that can't be paid isn't asked about
   # from cards/triggers/BecomesTargetTriggerTest.java
   battlefield A: "Unsettled Mariner"
   battlefield A: "Evolving Wilds"
@@ -244,14 +244,14 @@ scenario "BecomesTargetTriggerTest.testUnsettledMarinerFieldOfRuin" {
   library B: 30 "Mountain"
   turn 1 precombat_main B: activate "Field of Ruin" targeting auto
   target B: "Evolving Wilds"
-  answer B: no
+  # XMage asks: answer B: no
   run_through turn 1 begin_combat
   assert graveyard A count 0
   assert graveyard B contains 1 "Field of Ruin"
 }
 
 scenario "BecomesTargetTriggerTest.testCounterAbilitySacrificedSource" {
-  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # Not asked here: a cost that can't be paid isn't asked about
   # from cards/triggers/BecomesTargetTriggerTest.java
   battlefield A: "Unsettled Mariner"
   battlefield A: "Glorious Anthem"
@@ -260,7 +260,7 @@ scenario "BecomesTargetTriggerTest.testCounterAbilitySacrificedSource" {
   library B: 30 "Mountain"
   turn 1 precombat_main B: activate "Felidar Cub" targeting auto
   target B: "Glorious Anthem"
-  answer B: no
+  # XMage asks: answer B: no
   run_through turn 1 begin_combat
   assert graveyard B contains 1 "Felidar Cub"
   assert pt any A "Unsettled Mariner" 3 3

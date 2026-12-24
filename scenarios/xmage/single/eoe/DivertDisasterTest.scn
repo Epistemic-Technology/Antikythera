@@ -37,7 +37,7 @@ scenario "DivertDisasterTest.test_NoPay" {
 }
 
 scenario "DivertDisasterTest.test_CantPay" {
-  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # Not asked here: a cost that can't be paid isn't asked about
   # from cards/single/eoe/DivertDisasterTest.java
   hand A: "Divert Disaster"
   hand B: "Elite Vanguard"
@@ -47,7 +47,7 @@ scenario "DivertDisasterTest.test_CantPay" {
   library B: 30 "Mountain"
   turn 2 precombat_main B: cast "Elite Vanguard" any_cost targeting auto
   turn 2 precombat_main A: cast "Divert Disaster" any_cost targeting any "Elite Vanguard" in response to "Elite Vanguard"
-  answer B: no
+  # XMage asks: answer B: no
   run_through turn 2 begin_combat
   assert tapped_count "Plains" 1
   assert battlefield A lacks "Lander"

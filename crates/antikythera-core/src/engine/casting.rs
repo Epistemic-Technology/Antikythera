@@ -11195,8 +11195,8 @@ impl GameState {
         }
     }
 
-    /// CR 702.60a: reveal the top N cards (set aside in exile while the
-    /// player chooses); each with the source's name may be cast without
+    /// CR 702.60a: the player may reveal the top N cards (set aside in
+    /// exile while they choose); if they do, each with the source's name may be cast without
     /// paying its mana cost; the rest go on the bottom in their order.
     fn ripple(&mut self, ctx: &EffectCtx) {
         let p = ctx.controller;
@@ -11217,6 +11217,15 @@ impl GameState {
             d.ripple
         };
         let name = d.name.clone();
+        if self.player(p).library.is_empty()
+            || self.choose_mid(
+                p,
+                DecisionKind::YouMay { def },
+                vec![Choice::Accept, Choice::Decline],
+            ) != 0
+        {
+            return;
+        }
         let mut revealed = Vec::new();
         for _ in 0..n {
             let Some(top) = self.player(p).library.last().copied() else {

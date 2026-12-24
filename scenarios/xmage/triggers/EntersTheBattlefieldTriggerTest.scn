@@ -164,7 +164,7 @@ scenario "EntersTheBattlefieldTriggerTest.testReanimateHarmonicSliverOther" {
 }
 
 scenario "EntersTheBattlefieldTriggerTest.test_MultiTriggersAndSpellLKI" {
-  skip "unadjudicated: queued answer Text('Balduvian Bears') was never used; decisions it could not answer: YouMay { def: CardRef(26051) } [[accept; decline]] | PutFromHand [[discard Mountain; done]]"
+  # Not asked here: escape exiles five cards and there are only five; triggers of one name are ordered alike
   # from cards/triggers/EntersTheBattlefieldTriggerTest.java
   graveyard A: "Uro, Titan of Nature's Wrath"
   battlefield A: 2 "Forest"
@@ -174,11 +174,11 @@ scenario "EntersTheBattlefieldTriggerTest.test_MultiTriggersAndSpellLKI" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Uro, Titan of Nature's Wrath" from graveyard any_cost targeting auto
   answer A: "Balduvian Bears"
-  answer A: "Balduvian Bears"
-  answer A: "Balduvian Bears"
-  answer A: "Balduvian Bears"
-  answer A: "Balduvian Bears"
-  answer A: "When {this} enters, sacrifice it"
+  # XMage asks: answer A: "Balduvian Bears"
+  # XMage asks: answer A: "Balduvian Bears"
+  # XMage asks: answer A: "Balduvian Bears"
+  # XMage asks: answer A: "Balduvian Bears"
+  # XMage asks: answer A: "When {this} enters, sacrifice it"
   answer A: no
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Uro, Titan of Nature's Wrath"

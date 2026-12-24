@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "FortuneLoyalSteedTest.test_Saddling" {
-  skip "unadjudicated: queued answer Text('When {this} enters, you gain 4 life') was never used"
+  # Not asked here: the last trigger left to order needs no pick
   # from cards/single/otj/FortuneLoyalSteedTest.java
   lenient combat
   battlefield A: "Fortune, Loyal Steed"
@@ -14,7 +14,7 @@ scenario "FortuneLoyalSteedTest.test_Saddling" {
   turn 1 precombat_main A: activate "Fortune, Loyal Steed" targeting auto
   turn 1 A: attack "Fortune, Loyal Steed" at player B
   answer A: "Lone Missionary"
-  answer A: "When {this} enters, you gain 4 life"
+  # XMage asks: answer A: "When {this} enters, you gain 4 life"
   target A: "Taiga"
   run_through turn 1 postcombat_main
   assert life A 24

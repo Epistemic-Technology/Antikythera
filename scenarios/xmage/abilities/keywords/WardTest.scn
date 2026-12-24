@@ -22,7 +22,7 @@ scenario "WardTest.wardMultipleAbilities" {
 }
 
 scenario "WardTest.wardPanharmonicon" {
-  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # Not asked here: the last trigger left to order needs no pick, and a second ward cost that can't be paid isn't asked about
   # from cards/abilities/keywords/WardTest.java
   battlefield A: "Panharmonicon"
   battlefield A: "Young Red Dragon"
@@ -36,16 +36,16 @@ scenario "WardTest.wardPanharmonicon" {
   answer A: "Whenever {this} or another Dragon"
   target A: "Roaming Throne"
   target A: "Roaming Throne"
-  answer B: "ward {2}"
+  # XMage asks: answer B: "ward {2}"
   answer A: yes
-  answer A: no
+  # XMage asks: answer A: no
   run_through turn 1 end
   assert battlefield B contains 1 "Roaming Throne"
   assert damage any B "Roaming Throne" 2
 }
 
 scenario "WardTest.wardPanharmoniconCounter" {
-  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # Not asked here: the last trigger left to order needs no pick, and ward costs that can't be paid aren't asked about
   # from cards/abilities/keywords/WardTest.java
   battlefield A: "Panharmonicon"
   battlefield A: "Young Red Dragon"
@@ -59,9 +59,9 @@ scenario "WardTest.wardPanharmoniconCounter" {
   answer A: "Whenever {this} or another Dragon"
   target A: "Roaming Throne"
   target A: "Roaming Throne"
-  answer B: "ward {2}"
-  answer A: no
-  answer A: no
+  # XMage asks: answer B: "ward {2}"
+  # XMage asks: answer A: no
+  # XMage asks: answer A: no
   run_through turn 1 end
   assert battlefield B contains 1 "Roaming Throne"
   assert damage any B "Roaming Throne" 0

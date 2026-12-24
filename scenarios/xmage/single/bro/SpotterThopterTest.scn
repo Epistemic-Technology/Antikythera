@@ -14,7 +14,6 @@ scenario "SpotterThopterTest.test_prototype_scry2" {
 }
 
 scenario "SpotterThopterTest.test_normal_scry4" {
-  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Desecration Demon', pick: None }) was never used"
   # from cards/single/bro/SpotterThopterTest.java
   hand A: "Spotter Thopter"
   battlefield A: 8 "Island"

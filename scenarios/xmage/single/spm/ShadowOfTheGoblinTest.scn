@@ -20,7 +20,6 @@ scenario "ShadowOfTheGoblinTest.testShadowOfTheGoblinFromHand" {
 }
 
 scenario "ShadowOfTheGoblinTest.testShadowOfTheGoblinFromExile" {
-  skip "unadjudicated: queued answer Text('<i>Unreliable Visions</i>') was never used; decisions it could not answer: OrderTriggers [[trigger of 'Shadow of the Goblin'; trigger of 'Party Thrasher']] | YouMay { def: CardRef(17460) } [[accept; decline]] | Discard [[discard Mountain]] | ChooseCard [['Mountain'; 'Mountain']]"
   # from cards/single/spm/ShadowOfTheGoblinTest.java
   battlefield A: "Shadow of the Goblin"
   battlefield A: "Mountain"
@@ -30,7 +29,7 @@ scenario "ShadowOfTheGoblinTest.testShadowOfTheGoblinFromExile" {
   exile A: "Misthollow Griffin"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  answer A: "<i>Unreliable Visions</i>"
+  answer A: "Unreliable Visions"
   answer A: yes
   answer A: "Mountain"
   answer A: "Mountain"

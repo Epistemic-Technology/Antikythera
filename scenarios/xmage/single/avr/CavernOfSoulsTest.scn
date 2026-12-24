@@ -34,7 +34,7 @@ scenario "CavernOfSoulsTest.testDrakeCountered" {
 }
 
 scenario "CavernOfSoulsTest.testDrakeCantBeCountered" {
-  skip "unadjudicated: queued answer Text('Blue') was never used"
+  # Not asked here: payment picks which mana the source makes
   # from cards/single/avr/CavernOfSoulsTest.java
   battlefield A: 3 "Mountain"
   hand A: "Cavern of Souls"
@@ -44,7 +44,7 @@ scenario "CavernOfSoulsTest.testDrakeCantBeCountered" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   answer A: "Drake"
-  answer A: "Blue"
+  # XMage asks: answer A: "Blue"
   turn 1 precombat_main A: play "Cavern of Souls"
   turn 1 precombat_main A: cast "Azure Drake" any_cost targeting auto
   turn 1 precombat_main B: cast "Remove Soul" any_cost targeting auto

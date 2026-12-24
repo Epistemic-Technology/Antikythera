@@ -93,7 +93,7 @@ scenario "KickerTest.test_Conditional_TriggeredAbilityMustSeeMultikickedStatus" 
 }
 
 scenario "KickerTest.test_ZCC_ReturnedPermanentMustNotBeKicked" {
-  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # Not asked here: a cost that can't be paid isn't asked about
   # from cards/abilities/keywords/KickerTest.java
   battlefield A: 5 "Swamp"
   hand A: "Gatekeeper of Malakir"
@@ -108,7 +108,7 @@ scenario "KickerTest.test_ZCC_ReturnedPermanentMustNotBeKicked" {
   answer B: "Birds of Paradise"
   turn 1 begin_combat B: cast "Boomerang" any_cost targeting any "Gatekeeper of Malakir"
   turn 1 postcombat_main A: cast "Gatekeeper of Malakir" any_cost targeting auto
-  answer A: no
+  # XMage asks: answer A: no
   run_through turn 1 end
   assert graveyard B contains 1 "Boomerang"
   assert graveyard B contains 1 "Birds of Paradise"
@@ -176,14 +176,14 @@ scenario "KickerTest.test_FreeCast_Normal" {
 }
 
 scenario "KickerTest.test_ConditionOnStackNotKicked" {
-  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # Not asked here: a cost that can't be paid isn't asked about
   # from cards/abilities/keywords/KickerTest.java
   battlefield A: 2 "Swamp"
   hand A: "Scourge of the Skyclaves"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Scourge of the Skyclaves" any_cost targeting auto
-  answer A: no
+  # XMage asks: answer A: no
   run_through turn 1 end
   assert life A 20
   assert life B 20
@@ -205,7 +205,7 @@ scenario "KickerTest.test_ConditionOnStackKicked" {
 }
 
 scenario "KickerTest.testSkizzikNotKicked" {
-  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # Not asked here: a cost that can't be paid isn't asked about
   # from cards/abilities/keywords/KickerTest.java
   lenient combat
   battlefield A: 4 "Mountain"
@@ -213,7 +213,7 @@ scenario "KickerTest.testSkizzikNotKicked" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Skizzik" any_cost targeting auto
-  answer A: no
+  # XMage asks: answer A: no
   turn 1 A: attack "Skizzik" at player B
   run_through turn 2 upkeep
   assert life A 20

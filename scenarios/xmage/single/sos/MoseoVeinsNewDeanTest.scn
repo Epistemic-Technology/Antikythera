@@ -13,7 +13,7 @@ scenario "MoseoVeinsNewDeanTest.test_NoTrigger" {
 }
 
 scenario "MoseoVeinsNewDeanTest.test_Gain5_NoValidTarget" {
-  skip "unadjudicated: queued target None was never used"
+  # Not asked here: with nothing legal to pick the engine asks nothing
   # from cards/single/sos/MoseoVeinsNewDeanTest.java
   battlefield A: "Moseo, Vein's New Dean"
   graveyard A: "Craw Wurm"
@@ -22,7 +22,7 @@ scenario "MoseoVeinsNewDeanTest.test_Gain5_NoValidTarget" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Chaplain's Blessing" any_cost targeting auto
-  target A: none
+  # XMage asks: target A: none
   run_through turn 2 begin_combat
   assert life A 25
   assert battlefield A lacks "Craw Wurm"

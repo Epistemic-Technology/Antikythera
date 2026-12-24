@@ -39,7 +39,7 @@ scenario "SpendOnlyManaProducedByTest.castMyrSuperionWithConvoke" {
 }
 
 scenario "SpendOnlyManaProducedByTest.castSecurityRhox" {
-  skip "unadjudicated: queued answer Text('Red') was never used"
+  # Not asked here: payment picks which mana the source makes
   # from cards/abilities/mana/SpendOnlyManaProducedByTest.java
   hand A: "Rapacious Dragon"
   hand A: "Security Rhox"
@@ -48,8 +48,8 @@ scenario "SpendOnlyManaProducedByTest.castSecurityRhox" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Rapacious Dragon" any_cost targeting auto
   turn 1 postcombat_main A: cast "Security Rhox" alternative targeting auto
-  answer A: "Red"
-  answer A: "Green"
+  # XMage asks: answer A: "Red"
+  # XMage asks: answer A: "Green"
   run_through turn 1 end
   assert battlefield A contains 1 "Rapacious Dragon"
   assert battlefield A contains 1 "Security Rhox"

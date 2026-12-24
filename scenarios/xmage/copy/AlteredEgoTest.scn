@@ -20,7 +20,7 @@ scenario "AlteredEgoTest.testAddingTheCounters" {
 }
 
 scenario "AlteredEgoTest.testNoCreatureToCopyAvailable" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # Not asked here: with nothing legal to pick the engine asks nothing
   # from cards/copy/AlteredEgoTest.java
   battlefield A: "Forest"
   battlefield A: 6 "Island"
@@ -29,7 +29,7 @@ scenario "AlteredEgoTest.testNoCreatureToCopyAvailable" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Altered Ego" any_cost targeting auto
   answer A: x 3
-  answer A: yes
+  # XMage asks: answer A: yes
   run_through turn 1 begin_combat
   assert battlefield A lacks "Altered Ego"
   assert graveyard A contains 1 "Altered Ego"

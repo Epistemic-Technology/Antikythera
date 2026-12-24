@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PropagandaTest.test_Propaganda1" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # Not asked here: declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
   # from cards/replacement/PropagandaTest.java
   lenient combat
   battlefield A: "Propaganda"
@@ -12,7 +12,7 @@ scenario "PropagandaTest.test_Propaganda1" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 2 B: attack "Silvercoat Lion"
-  answer B: yes
+  # XMage asks: answer B: yes
   run_through turn 2 postcombat_main
   assert life A 18
   assert tapped_count "Silvercoat Lion" 1
@@ -20,7 +20,7 @@ scenario "PropagandaTest.test_Propaganda1" {
 }
 
 scenario "PropagandaTest.test_Propaganda2" {
-  skip "unadjudicated: queued answer Text('Propaganda') was never used"
+  # Not asked here: declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
   # from cards/replacement/PropagandaTest.java
   lenient combat
   battlefield A: 2 "Propaganda"
@@ -29,9 +29,9 @@ scenario "PropagandaTest.test_Propaganda2" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 2 B: attack "Silvercoat Lion"
-  answer B: "Propaganda"
-  answer B: yes
-  answer B: yes
+  # XMage asks: answer B: "Propaganda"
+  # XMage asks: answer B: yes
+  # XMage asks: answer B: yes
   run_through turn 2 postcombat_main
   assert life A 18
   assert tapped_count "Silvercoat Lion" 1

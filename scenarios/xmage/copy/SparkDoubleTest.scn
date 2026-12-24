@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "SparkDoubleTest.test_SparkCopyEachOther" {
-  skip "unadjudicated: queued answer Text('Grizzly Bears[only copy]') was never used; decisions it could not answer: ChooseCopy [[copy A 'Grizzly Bears'; copy A 'Grizzly Bears'; copy nothing]]"
   # from cards/copy/SparkDoubleTest.java
   hand A: 2 "Spark Double"
   battlefield A: 8 "Island"

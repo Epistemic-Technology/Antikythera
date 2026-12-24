@@ -182,7 +182,7 @@ scenario "AlaniaDivergentStormTest.test_OtherCard" {
 }
 
 scenario "AlaniaDivergentStormTest.test_TwoOttersOpponentsHexproof" {
-  skip "unadjudicated: queued answer YesNo(false) was never used"
+  # Not asked here: with nothing legal to pick the engine asks nothing
   # from cards/single/blb/AlaniaDivergentStormTest.java
   battlefield A: 2 "Mountain"
   battlefield B: "Plains"
@@ -195,7 +195,7 @@ scenario "AlaniaDivergentStormTest.test_TwoOttersOpponentsHexproof" {
   turn 3 precombat_main A: cast "Coruscation Mage" any_cost targeting auto
   turn 3 precombat_main A: wait
   turn 3 precombat_main B: wait
-  answer A: no
+  # XMage asks: answer A: no
   run_through turn 3 begin_combat
   assert battlefield A contains 1 "Coruscation Mage"
 }

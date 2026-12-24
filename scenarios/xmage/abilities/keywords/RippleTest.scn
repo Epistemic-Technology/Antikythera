@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "RippleTest.testRippleWhenSameCardNotFound" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
   # from cards/abilities/keywords/RippleTest.java
   battlefield A: 4 "Swamp"
   hand A: 2 "Surging Dementia"

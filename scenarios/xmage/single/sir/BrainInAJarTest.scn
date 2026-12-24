@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "BrainInAJarTest.test_scry2" {
-  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Baleful Strix', pick: None }) was never used"
   # from cards/single/sir/BrainInAJarTest.java
   battlefield A: "Brain in a Jar"
   battlefield A: "Dragon Appeasement"

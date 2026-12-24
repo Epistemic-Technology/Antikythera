@@ -27,7 +27,7 @@ scenario "ChainerNightmareAdeptTest.testChainer" {
 }
 
 scenario "ChainerNightmareAdeptTest.testChainerTwice" {
-  skip "unadjudicated: queued answer Text('0') was never used"
+  # Not asked here: the two permissions to cast are alike, so which is used isn't asked
   # from cards/single/c19/ChainerNightmareAdeptTest.java
   lenient combat
   battlefield A: "Chainer, Nightmare Adept"
@@ -41,8 +41,8 @@ scenario "ChainerNightmareAdeptTest.testChainerTwice" {
   turn 1 precombat_main A: activate "Chainer, Nightmare Adept" targeting auto
   answer A: "Mountain"
   answer A: yes
-  answer A: "0"
-  answer A: "0"
+  # XMage asks: answer A: "0"
+  # XMage asks: answer A: "0"
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Feral Maaka" from graveyard any_cost targeting auto

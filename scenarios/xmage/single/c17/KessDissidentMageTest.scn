@@ -50,7 +50,7 @@ scenario "KessDissidentMageTest.testKessCastAdventure" {
 }
 
 scenario "KessDissidentMageTest.testKessCastAdventureAfterDeath" {
-  skip "unadjudicated: queued answer Text('Kess, Dissident Mage') was never used"
+  # Not asked here: Kess's is the only permission to cast the card
   # from cards/single/c17/KessDissidentMageTest.java
   battlefield A: "Kess, Dissident Mage"
   graveyard A: "Chaplain's Blessing"
@@ -70,7 +70,7 @@ scenario "KessDissidentMageTest.testKessCastAdventureAfterDeath" {
   turn 3 precombat_main A: check cannot_cast "Lonesome Unicorn"
   turn 3 precombat_main A: check can_cast "Rider in Need"
   turn 3 precombat_main A: cast "Rider in Need" any_cost targeting auto
-  answer A: "Kess, Dissident Mage"
+  # XMage asks: answer A: "Kess, Dissident Mage"
   turn 3 postcombat_main A: check cannot_cast "Chaplain's Blessing"
   run_through turn 3 end
   assert battlefield A contains 1 "Knight"

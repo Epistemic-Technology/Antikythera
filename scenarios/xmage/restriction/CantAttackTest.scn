@@ -18,7 +18,7 @@ scenario "CantAttackTest.testCowedByWisdom" {
 }
 
 scenario "CantAttackTest.sphereOfSafetyPaidCostAllowsAttack" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # Not asked here: declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
   # from cards/restriction/CantAttackTest.java
   lenient combat
   battlefield A: "Memnite"
@@ -27,7 +27,7 @@ scenario "CantAttackTest.sphereOfSafetyPaidCostAllowsAttack" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 A: attack "Memnite"
-  answer A: yes
+  # XMage asks: answer A: yes
   run_through turn 1 postcombat_main
   assert battlefield B contains 1 "Sphere of Safety"
   assert life B 19
@@ -52,7 +52,7 @@ scenario "CantAttackTest.sphereOfSafetyCostNotPaid_NoAttackAllowed" {
 }
 
 scenario "CantAttackTest.ghostlyPrison_PaidCost_AllowsAttack" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # Not asked here: declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
   # from cards/restriction/CantAttackTest.java
   lenient combat
   battlefield A: "Memnite"
@@ -61,7 +61,7 @@ scenario "CantAttackTest.ghostlyPrison_PaidCost_AllowsAttack" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 A: attack "Memnite"
-  answer A: yes
+  # XMage asks: answer A: yes
   run_through turn 1 postcombat_main
   assert battlefield B contains 1 "Ghostly Prison"
   assert life B 19

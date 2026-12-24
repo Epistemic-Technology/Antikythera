@@ -24,7 +24,7 @@ scenario "MeddlingMageTest.testMeddlingMageDefaultScenario" {
 }
 
 scenario "MeddlingMageTest.testMeddlingMageIsochronScepterScenario" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # Not asked here: a copy that can't be cast isn't offered
   # from cards/restriction/MeddlingMageTest.java
   hand A: "Meddling Mage"
   hand A: "Isochron Scepter"
@@ -44,7 +44,7 @@ scenario "MeddlingMageTest.testMeddlingMageIsochronScepterScenario" {
   turn 1 precombat_main B: wait
   turn 1 postcombat_main A: activate "Isochron Scepter" targeting auto
   answer A: yes
-  answer A: yes
+  # XMage asks: answer A: yes
   target A: "Meddling Mage"
   run_through turn 1 end
   assert battlefield A contains 1 "Meddling Mage"

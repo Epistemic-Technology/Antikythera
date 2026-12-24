@@ -107,7 +107,6 @@ scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked_And_D
 }
 
 scenario "PreventDamageRemoveCountersTest.test_UndergrowthChampion_DoubleBlocked" {
-  skip "unadjudicated: queued answer Done was never used"
   # from cards/prevention/PreventDamageRemoveCountersTest.java
   lenient combat
   battlefield A: "Undergrowth Champion"

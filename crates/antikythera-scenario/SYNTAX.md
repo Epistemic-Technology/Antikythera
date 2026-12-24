@@ -126,6 +126,12 @@ player meets looks at the front of them:
   without targeting (a sacrifice, a search) may also come from the front
   of the target queue. An entry that cannot answer the decision stays, and
   the decision is made as if nothing were queued.
+- Some answers read as XMage writes them. The cards a scry or surveil puts
+  down come from the front of the target queue, and the order of its piles
+  is a name at a time (the last put on top is the topmost). `yes` to "unless
+  that player ..." does it and `no` doesn't. `"Grizzly Bears[only copy]"` is
+  the one that is a copy. Under `lenient combat`, `done` takes the default
+  division of combat damage.
 
 A queue entry left over at the end fails the scenario, with one exception:
 an entry naming an object the engine has since acted on without asking is

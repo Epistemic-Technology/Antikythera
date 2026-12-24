@@ -17,7 +17,7 @@ fault, when it happens, the cards, and the rule or code it concerns.
 |---|---|
 | 1. Wrong in ordinary play | 0 |
 | 2. Wrong in a specific interaction | 97 |
-| 3. The engine chooses for the player | 11 |
+| 3. The engine chooses for the player | 14 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
@@ -596,6 +596,18 @@ hand first.
 
 ### Mana and payment
 
+- **"Remove counters from among creatures you control" picks the creatures.**
+  Novijen Sages takes its two +1/+1 counters from the creature with the most
+  (`counters_among` in state.rs); the player chooses (CR 602.2b). Nine
+  cards have such a cost. A fix asks as the cost is paid, as "remove a +1/+1
+  counter from a creature you control" does (`choose_cost_picks`).
+- **Life for colored mana is paid only when the mana falls short.** With
+  Defiler of Vigor and two Forests, Grizzly Bears is cast for {1}{G}; the
+  player isn't asked whether to pay 2 life for the {G} (CR 601.2b). A
+  Phyrexian symbol is asked about (`PhyrexianLife`), and so is K'rrik's.
+- **Waterbend's payment is chosen for the player.** Flexible Waterbender's
+  {3} taps three lands though artifacts and creatures could be tapped
+  instead (CR 701.67); the player isn't asked which.
 - **A payment that activates other mana abilities doesn't seek the mana that
   makes the spell uncounterable.** The caster is asked whether Cavern of
   Souls' restricted mana pays (`Flow::ChoosingUncounterable`), and a plain

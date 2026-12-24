@@ -43,7 +43,7 @@ scenario "ExileAndReturnUnderYourControlTest.testVillainousWealthExilesBoost" {
 }
 
 scenario "ExileAndReturnUnderYourControlTest.testVillainousWealthAndQuicken" {
-  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: CastFromExile { card: ObjId(70v1) } [[accept; decline]] | CastFromExile { card: ObjId(69v1) } [[accept; decline]] | CastFromExile { card: ObjId(68v1) } [[accept; decline]] | ChooseCard [[discard Mox Sapphire; discard Quicken]]"
+  # Not asked here: each exiled card is offered once, by one question, where XMage asks for a card and then whether to cast it
   # from cards/control/ExileAndReturnUnderYourControlTest.java
   hand A: "Villainous Wealth"
   battlefield A: 2 "Swamp"
@@ -54,10 +54,10 @@ scenario "ExileAndReturnUnderYourControlTest.testVillainousWealthAndQuicken" {
   turn 1 precombat_main A: cast "Villainous Wealth" any_cost targeting player B
   answer A: x 3
   answer A: "Mox Emerald"
-  answer A: yes
+  # XMage asks: answer A: yes
   answer A: "Mox Sapphire"
-  answer A: yes
-  answer A: yes
+  # XMage asks: answer A: yes
+  # XMage asks: answer A: yes
   run_through turn 1 precombat_main
   assert graveyard A contains 1 "Villainous Wealth"
   assert exile B count 0

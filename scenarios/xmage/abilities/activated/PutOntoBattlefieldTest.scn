@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PutOntoBattlefieldTest.testOozeFlux" {
-  skip "unadjudicated: queued answer X(2) was never used"
+  # Not asked here: with one legal pick the engine takes it unasked
   # from cards/abilities/activated/PutOntoBattlefieldTest.java
   battlefield A: "Ooze Flux"
   battlefield A: "Kalonian Hydra" with 4 +1/+1
@@ -13,7 +13,7 @@ scenario "PutOntoBattlefieldTest.testOozeFlux" {
   turn 1 precombat_main A: activate "Ooze Flux" targeting auto
   answer A: x 2
   answer A: "Kalonian Hydra"
-  answer A: x 2
+  # XMage asks: answer A: x 2
   run_through turn 1 begin_combat
   assert pt any A "Kalonian Hydra" 2 2
   assert battlefield A contains 1 "Ooze"

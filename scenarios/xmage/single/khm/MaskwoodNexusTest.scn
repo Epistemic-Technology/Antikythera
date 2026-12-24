@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MaskwoodNexusTest.magdaSearch" {
-  skip "unadjudicated: queued answer Text('Treasure') was never used"
+  # Not asked here: the five Treasures are the only ones, so the cost takes them unasked
   # from cards/single/khm/MaskwoodNexusTest.java
   battlefield A: "Magda, Brazen Outlaw"
   battlefield A: "Maskwood Nexus"
@@ -14,10 +14,10 @@ scenario "MaskwoodNexusTest.magdaSearch" {
   turn 1 precombat_main A: activate "Treasure Vault" targeting auto
   answer A: x 5
   answer A: "Treasure"
-  answer A: "Treasure"
-  answer A: "Treasure"
-  answer A: "Treasure"
-  answer A: "Treasure"
+  # XMage asks: answer A: "Treasure"
+  # XMage asks: answer A: "Treasure"
+  # XMage asks: answer A: "Treasure"
+  # XMage asks: answer A: "Treasure"
   turn 1 postcombat_main A: activate "Magda, Brazen Outlaw" targeting auto
   target A: "Pinnacle Monk"
   run_through turn 1 end

@@ -6,6 +6,10 @@
 #   rules   the test expects what the Comprehensive Rules do not; the note
 #           cites the rule
 #   engine  our bug; the note names its KNOWN-ISSUES.md entry
+#   prompt  the test answers a question the engine doesn't ask, and passes
+#           without the answer; the note says why it isn't asked. Read the
+#           test first: a choice the rules give the player that the engine
+#           makes for them needs a KNOWN-ISSUES.md entry
 SpendOnlyManaProducedByTest.castMyrSuperion	engine	Spells that say "spend only mana produced by ..." can't use mana already in the pool or two mana from one source
 MultipleAsThoughEffectsTest.testChoosingAlternateCastingMethod	engine	Two permissions for the top card of the library: only one is used
 CloneTest.testCloningFaceDownCreature	engine	A copy of a face-down creature counts as face down
@@ -24,3 +28,82 @@ VenserFerventForgerTest.testCantCopyOwnSpell	rules	CR 700.2a: a mode that can't 
 TokenLimitTest.testOnePlayerHitsLimit	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
 CavernOfSoulsTest.testDrakeCanBeCountered	rules	CR 601.2g, 605.3a: the player chooses which of Cavern of Souls' mana abilities pays; the test asserts XMage's automatic payment using {C}, and ours uses the mana that makes the spell uncounterable
 MeldTest.testMeld3	engine	Vanish into Memory on a melded permanent discards for one card's toughness
+PutOntoBattlefieldTest.testOozeFlux	prompt	with one legal pick the engine takes it unasked
+CompleatedTest.testLifePaid	prompt	the life is the only way to pay, so it is paid unasked
+EntwineTest.test_CastWithoutEntwine	prompt	a cost that can't be paid isn't asked about
+ExaltedTest.test_OwnAndGainAbilities	prompt	the last trigger left to order needs no pick
+HideawayTest.testMultipleHideawayTriggers	prompt	the last trigger left to order needs no pick
+KickerTest.test_ZCC_ReturnedPermanentMustNotBeKicked	prompt	a cost that can't be paid isn't asked about
+KickerTest.test_ConditionOnStackNotKicked	prompt	a cost that can't be paid isn't asked about
+KickerTest.testSkizzikNotKicked	prompt	a cost that can't be paid isn't asked about
+KickerWithAnyNumberModesAbilityTest.test_WithoutKicker	prompt	a cost that can't be paid isn't asked about
+MadnessTest.testFalkenrathGorgerWithAsylumVisitor	prompt	the test's second choice misspells the card and picks nothing
+OfferingTest.test_DontOfferRatNotDecreaseCC	prompt	with nothing legal to pick the engine asks nothing
+WardTest.wardPanharmonicon	prompt	the last trigger left to order needs no pick, and a second ward cost that can't be paid isn't asked about
+WardTest.wardPanharmoniconCounter	prompt	the last trigger left to order needs no pick, and ward costs that can't be paid aren't asked about
+SpendOnlyManaProducedByTest.castSecurityRhox	prompt	payment picks which mana the source makes
+ExileAndReturnUnderYourControlTest.testVillainousWealthAndQuicken	prompt	each exiled card is offered once, by one question, where XMage asks for a card and then whether to cast it
+TakeControlWhileSearchingLibraryTest.test_SimpleSearchingLibrary_Normal	prompt	with nothing legal to pick the engine asks nothing
+AlteredEgoTest.testNoCreatureToCopyAvailable	prompt	with nothing legal to pick the engine asks nothing
+CopySpellTest.BonecrusherGiantChangeTargets_BoneTargetBoth	prompt	conspire's trigger is not named by XMage's text for it; the engine's first order is the test's
+CopySpellTest.BonecrusherGiantChangeTargets_BoneTargetFirst	prompt	conspire's trigger is not named by XMage's text for it; the engine's first order is the test's
+PhantasmalImageTest.testCopyAlreadyTransformed	prompt	with nothing legal to pick the engine asks nothing
+DefilersTest.testRegularAccept	prompt	the life is the only way to pay, so it is paid unasked
+DefilersTest.testDoubleReduceBoth	prompt	the life is the only way to pay, so it is paid unasked
+DefilersTest.testTwoColors	prompt	the life is the only way to pay, so it is paid unasked
+RemoveCounterCostTest.testNovijenSages	prompt	with one legal pick the engine takes it unasked
+CastFromHandWithoutPayingManaCostTest.testJelevaCastingSavageBeatingFromExile	prompt	entwine is offered as a third mode, not by a question of its own
+HeartstoneTest.testSigilTracer	prompt	whether to change the copy's target is asked with the target
+NowhereToRunTest.testWardOnOwnCreatures	prompt	a cost that can't be paid isn't asked about
+LimitPerTurnTest.test_LimitOncePerTurn	prompt	payment picks which mana the source makes
+LimitPerTurnTest.test_MultipleScarecrows	prompt	payment picks which mana the source makes
+WaterbendTest.testJustMana	prompt	payment picks what waterbend taps, here the lands ("Waterbend's payment is chosen for the player", KNOWN-ISSUES.md)
+ConditionalManaTest.testNormalUse	prompt	payment picks which mana the source makes
+ConditionalManaTest.testConditionalManaCantSoftCounter	prompt	a cost that can't be paid isn't asked about
+PhyrexianManaTest.testKrrikOnlyUsableByController	prompt	the life is the only way to pay, so it is paid unasked
+PhyrexianManaTest.testPlayerCanCastBanehoundWithoutAvailableBlackMana	prompt	the life is the only way to pay, so it is paid unasked
+GainProtectionTest.testGainProtectionFromAnotherColor	prompt	artifacts or a color is asked first, and the test holds for either
+PropagandaTest.test_Propaganda1	prompt	declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
+PropagandaTest.test_Propaganda2	prompt	declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
+CantAttackTest.sphereOfSafetyPaidCostAllowsAttack	prompt	declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
+CantAttackTest.ghostlyPrison_PaidCost_AllowsAttack	prompt	declaring the attack agrees to its cost (CR 508.1), so it is paid unasked
+MeddlingMageTest.testMeddlingMageIsochronScepterScenario	prompt	a copy that can't be cast isn't offered
+CantBeTargetTest.testVinesofVastwood	prompt	a cost that can't be paid isn't asked about
+CantCastTest.testAlhammarret	prompt	with one legal pick the engine takes it unasked
+AuditoreAmbushTest.test_SearchOnly_NotInLibrary_ThenGraveyard	prompt	the library and the graveyard are searched by one question
+BruenorBattlehammerTest.testModifyOnce	prompt	{0} instead of the cost is always taken
+HeartPiercerManticoreTest.test_SacrificeGermWithLivingWeapon	prompt	with one legal pick the engine takes it unasked
+NewPerspectivesTest.newPerspectives_7Cards_FreeCycling	prompt	{0} instead of the cost is always taken
+NewPerspectivesTest.newPerspectives_PlayingSecondOneWithFewerThan7CardsOnCast	prompt	{0} instead of the cost is always taken
+NewPerspectivesTest.newPerspectives_PlayingSecondOneWithMoreThan7CardsOnCast	prompt	{0} instead of the cost is always taken
+CavernOfSoulsTest.testDrakeCantBeCountered	prompt	payment picks which mana the source makes
+EmeriaShepherdTest.emeriaInteractionWithBruna	prompt	the battlefield is offered first and the hand only if it is declined
+AlaniaDivergentStormTest.test_TwoOttersOpponentsHexproof	prompt	with nothing legal to pick the engine asks nothing
+ShireiShizosCaretakerTest.testLeftBattlefield	prompt	the return is offered as the end step's ability resolves, and only if Shirei is still there
+ShireiShizosCaretakerTest.testBlinked	prompt	the return is offered as the end step's ability resolves, and only if Shirei is still there
+KessDissidentMageTest.testKessCastAdventureAfterDeath	prompt	Kess's is the only permission to cast the card
+ChainerNightmareAdeptTest.testChainerTwice	prompt	the two permissions to cast are alike, so which is used isn't asked
+FlusterstormTest.testThatFlusterstormGoesToGraveyard	prompt	a cost that can't be paid isn't asked about
+DivertDisasterTest.test_CantPay	prompt	a cost that can't be paid isn't asked about
+ViviOrnitierTest.test_2Power	prompt	payment picks which mana the source makes
+UldarosTheorixTest.test_CanNotExileTwoCardsOfTheSameCardType	prompt	a second card sharing a type with the first isn't offered
+UldarosTheorixTest.test_FreeCastsAreLimitedToTotalManaValueOfSix	prompt	each exiled card is offered once, by one question, where XMage asks for a card and then whether to cast it
+UldarosTheorixTest.test_NoLegalTargetsDoesNothing	prompt	with nothing legal to pick the engine asks nothing
+MaskwoodNexusTest.magdaSearch	prompt	the five Treasures are the only ones, so the cost takes them unasked
+EladamriKorvecdalTest.test_Activation_FromHand_NonCreature	prompt	the hand or the library is chosen by choosing the card
+EladamriKorvecdalTest.test_Activation_FromHand_Creature	prompt	the hand or the library is chosen by choosing the card
+TeamworkTest.teamworkDeclinedChoosesOnlyOneModeAndDoesNotTriggerAgentMariaHill	prompt	the mode is asked before teamwork; the engine's first mode is the test's
+HexParasiteTest.remove0Counters	prompt	the life is the only way to pay, so it is paid unasked
+FortuneLoyalSteedTest.test_Saddling	prompt	the last trigger left to order needs no pick
+MoseoVeinsNewDeanTest.test_Gain5_NoValidTarget	prompt	with nothing legal to pick the engine asks nothing
+BalefulMasteryTest.test_BalefulMastery_AlternativeCost	prompt	with one legal pick the engine takes it unasked
+DestinedConfrontationTest.test_SacrificesCreaturesNotChosen	prompt	nothing else fits in the total power of 4, so there is no more to pick
+BecomesTargetTriggerTest.testDiffusionSliver	prompt	a cost that can't be paid isn't asked about
+BecomesTargetTriggerTest.testUnsettledMarinerFieldOfRuin	prompt	a cost that can't be paid isn't asked about
+BecomesTargetTriggerTest.testCounterAbilitySacrificedSource	prompt	a cost that can't be paid isn't asked about
+DivineVisitationTest.testDivineVisitationDoesNotReplaceNoncreatureTokens	prompt	a cost that can't be paid isn't asked about
+EntersTheBattlefieldTriggerTest.test_MultiTriggersAndSpellLKI	prompt	escape exiles five cards and there are only five; triggers of one name are ordered alike
+ExpendTest.test_Expend8_Cast8Drop_Trigger	prompt	a color is asked for each mana, not a number of each color
+ExpendTest.test_Expend8_Cast7Drop_NoTrigger	prompt	a color is asked for each mana, not a number of each color
+ReturnToHandEffectsTest.testStormfrontRidersTriggerForToken	prompt	a cost that can't be paid isn't asked about
+ZadaHedronGrinderTest.testTargetsByTestPlayer	prompt	which copy goes on the stack first is asked as a pick that can't be skipped

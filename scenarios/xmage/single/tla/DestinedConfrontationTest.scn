@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "DestinedConfrontationTest.test_SacrificesCreaturesNotChosen" {
-  skip "unadjudicated: queued answer Done was never used"
+  # Not asked here: nothing else fits in the total power of 4, so there is no more to pick
   # from cards/single/tla/DestinedConfrontationTest.java
   hand A: "Destined Confrontation"
   battlefield A: 4 "Plains"
@@ -15,9 +15,9 @@ scenario "DestinedConfrontationTest.test_SacrificesCreaturesNotChosen" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Destined Confrontation" any_cost targeting auto
   answer A: "Silvercoat Lion"
-  answer A: done
+  # XMage asks: answer A: done
   answer B: "Grizzly Bears"
-  answer B: done
+  # XMage asks: answer B: done
   run_through turn 1 begin_combat
   assert battlefield A contains 1 "Silvercoat Lion"
   assert graveyard A contains 1 "Hill Giant"

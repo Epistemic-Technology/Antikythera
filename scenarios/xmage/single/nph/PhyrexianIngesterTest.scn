@@ -27,7 +27,7 @@ scenario "PhyrexianIngesterTest.test_Panharmonicon" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Phyrexian Ingester" any_cost targeting auto
-  answer A: "<i>Imprint</i>"
+  answer A: "Imprint"
   target A: "Elite Vanguard"
   answer A: yes
   target A: "Grizzly Bears"

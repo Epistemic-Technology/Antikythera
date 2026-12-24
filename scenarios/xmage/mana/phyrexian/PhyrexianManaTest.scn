@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PhyrexianManaTest.testKrrikOnlyUsableByController" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # Not asked here: the life is the only way to pay, so it is paid unasked
   # from cards/mana/phyrexian/PhyrexianManaTest.java
   battlefield A: "K'rrik, Son of Yawgmoth"
   hand A: "Banehound"
@@ -11,7 +11,7 @@ scenario "PhyrexianManaTest.testKrrikOnlyUsableByController" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: check can_cast "Banehound"
-  answer A: yes
+  # XMage asks: answer A: yes
   turn 1 precombat_main A: cast "Banehound" any_cost targeting auto
   turn 2 precombat_main B: check cannot_cast "Banehound"
   run_through turn 2 end
@@ -88,14 +88,14 @@ scenario "PhyrexianManaTest.testKrrikTrinispherePostPay" {
 }
 
 scenario "PhyrexianManaTest.testPlayerCanCastBanehoundWithoutAvailableBlackMana" {
-  skip "unadjudicated: queued answer YesNo(true) was never used"
+  # Not asked here: the life is the only way to pay, so it is paid unasked
   # from cards/mana/phyrexian/PhyrexianManaTest.java
   battlefield A: "K'rrik, Son of Yawgmoth"
   hand A: "Banehound"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Banehound" any_cost targeting auto
-  answer A: yes
+  # XMage asks: answer A: yes
   run_through turn 1 begin_combat
   assert life A 18
   assert life B 20

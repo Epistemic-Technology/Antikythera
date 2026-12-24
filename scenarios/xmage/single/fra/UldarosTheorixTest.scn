@@ -27,7 +27,7 @@ scenario "UldarosTheorixTest.test_ExileOneCardOfEachCardType" {
 }
 
 scenario "UldarosTheorixTest.test_CanNotExileTwoCardsOfTheSameCardType" {
-  skip "unadjudicated: queued target Object(ObjRef { player: None, name: 'Grizzly Bears', pick: None }) was never used"
+  # Not asked here: a second card sharing a type with the first isn't offered
   # from cards/single/fra/UldarosTheorixTest.java
   battlefield A: 3 "Island"
   battlefield A: 3 "Swamp"
@@ -38,7 +38,7 @@ scenario "UldarosTheorixTest.test_CanNotExileTwoCardsOfTheSameCardType" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Uldaros Theorix" any_cost targeting auto
   target A: "Gray Ogre"
-  target A: "Grizzly Bears"
+  # XMage asks: target A: "Grizzly Bears"
   answer A: yes
   run_through turn 1 end
   assert exile A contains 1 "Gray Ogre"
@@ -47,7 +47,7 @@ scenario "UldarosTheorixTest.test_CanNotExileTwoCardsOfTheSameCardType" {
 }
 
 scenario "UldarosTheorixTest.test_FreeCastsAreLimitedToTotalManaValueOfSix" {
-  skip "unadjudicated: queued answer YesNo(true) was never used; decisions it could not answer: CastFromExile { card: ObjId(33v1) } [[accept; decline]]"
+  # Not asked here: each exiled card is offered once, by one question, where XMage asks for a card and then whether to cast it
   # from cards/single/fra/UldarosTheorixTest.java
   battlefield A: 3 "Island"
   battlefield A: 3 "Swamp"
@@ -64,7 +64,7 @@ scenario "UldarosTheorixTest.test_FreeCastsAreLimitedToTotalManaValueOfSix" {
   answer A: "Divination"
   answer A: yes
   answer A: "Gray Ogre"
-  answer A: yes
+  # XMage asks: answer A: yes
   run_through turn 1 end
   assert hand A count 2
   assert battlefield A contains 1 "Gray Ogre"
@@ -95,7 +95,7 @@ scenario "UldarosTheorixTest.test_PermanentCastThisWayIsAToken" {
 }
 
 scenario "UldarosTheorixTest.test_NoLegalTargetsDoesNothing" {
-  skip "unadjudicated: queued target None was never used"
+  # Not asked here: with nothing legal to pick the engine asks nothing
   # from cards/single/fra/UldarosTheorixTest.java
   battlefield A: 3 "Island"
   battlefield A: 3 "Swamp"
@@ -104,7 +104,7 @@ scenario "UldarosTheorixTest.test_NoLegalTargetsDoesNothing" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Uldaros Theorix" any_cost targeting auto
-  target A: none
+  # XMage asks: target A: none
   run_through turn 1 end
   assert battlefield A contains 1 "Uldaros Theorix"
   assert graveyard A contains 1 "Forest"
