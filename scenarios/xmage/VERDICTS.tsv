@@ -86,7 +86,6 @@ FlusterstormTest.testThatFlusterstormGoesToGraveyard	prompt	a cost that can't be
 DivertDisasterTest.test_CantPay	prompt	a cost that can't be paid isn't asked about
 ViviOrnitierTest.test_2Power	prompt	payment picks which mana the source makes
 UldarosTheorixTest.test_CanNotExileTwoCardsOfTheSameCardType	prompt	a second card sharing a type with the first isn't offered
-UldarosTheorixTest.test_FreeCastsAreLimitedToTotalManaValueOfSix	prompt	each exiled card is offered once, by one question, where XMage asks for a card and then whether to cast it
 UldarosTheorixTest.test_NoLegalTargetsDoesNothing	prompt	with nothing legal to pick the engine asks nothing
 MaskwoodNexusTest.magdaSearch	prompt	the five Treasures are the only ones, so the cost takes them unasked
 EladamriKorvecdalTest.test_Activation_FromHand_NonCreature	prompt	the hand or the library is chosen by choosing the card
@@ -103,7 +102,6 @@ DivineVisitationTest.testDivineVisitationDoesNotReplaceNoncreatureTokens	prompt	
 EntersTheBattlefieldTriggerTest.test_MultiTriggersAndSpellLKI	prompt	escape exiles five cards and there are only five; triggers of one name are ordered alike
 ReturnToHandEffectsTest.testStormfrontRidersTriggerForToken	prompt	a cost that can't be paid isn't asked about
 ZadaHedronGrinderTest.testTargetsByTestPlayer	prompt	which copy goes on the stack first is asked as a pick that can't be skipped
-UmezawasJitteTest.testTrampleSingleDamageTrigger	prompt	the damage division is asked as one question
 AlteredEgoTest.copyXCreature	prompt	the two "enters with" effects add the same counters in either order
 OathOfKayaTest.test_AttackingTwoPlaneswalkers	rules	the card's ruling: attacking more than one planeswalker triggers it once for each; the test expects one trigger
 AcademyManufactorTest.testTokenLimit	rules	no rule caps the number of tokens; the test asserts XMage's limit of 500
@@ -138,3 +136,14 @@ DoublingSeasonTest.test_LoyaltyCounters_DoubleSeason	rules	Doubling Season doubl
 AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_OneLastJob	prompt	with one legal pick the engine takes it unasked
 AddManaOfAnyTypeProducedTest.testCastWithGemstoneCavern	prompt	payment picks which mana the source makes
 DawnhandDissidentTest.testBasic	prompt	payment picks which creatures the counters come from ("Remove counters from among creatures you control" picks the creatures, KNOWN-ISSUES.md)
+AutumnsVeilTest.test_WhiteCounter	prompt	a cost that can't be paid isn't asked about
+EmrakulTheWorldAnewTest.test_Protection_Spells	engine	A card being offered for casting is judged as an ability's source by protection from spells and by hexproof from abilities
+VolatileStormdrakeTest.test_CanBeTargetted_BySpell	engine	A card being offered for casting is judged as an ability's source by protection from spells and by hexproof from abilities
+TeamworkTest.teamworkPaidWithAgentMariaHillChoosesBothModesAndTriggers	prompt	a spell cast using teamwork takes both modes without asking (Go Nuts!: "choose both instead"); the creatures tapped are the engine's pick, here the test's (KNOWN-ISSUES: Teamwork's creatures are chosen for the player)
+TeamworkTest.teamworkPaidWithoutAgentMariaHillDoesNotTriggerHer	engine	Teamwork's creatures are chosen for the player
+ReleaseToTheWindTest.test_Exile_ModalDoubleFacedCard	engine	Which lands pay a cost is chosen for the player
+TheCloneSagaTest.test_Normal	engine	Scenario runner: a Saga set up on the battlefield has no lore counter and no first chapter
+TreasureCoveTest.test_CanDrawAfterSacrifice	engine	Scenario runner: a Saga set up on the battlefield has no lore counter and no first chapter
+LiveLongAndProsperTest.test_DoubleNegativeLifeTotal_IsLifeLoss	rules	the test counts XMage's setLife setup as life lost, which Exquisite Blood answers; a life total a game starts with is not life lost to an effect or to damage (CR 119.2, 119.3, 103.4)
+GracefulTakedownTest.twoCreaturesDealingDamage	engine	Scenario runner: queued targets are taken in the order the engine asks for them
+AshPartyCrasherTest.celebrationBearThenItself	engine	Which lands pay a cost is chosen for the player

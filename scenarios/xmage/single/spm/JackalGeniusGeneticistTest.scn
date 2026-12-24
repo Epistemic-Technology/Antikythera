@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "JackalGeniusGeneticistTest.testJackalGeniusGeneticist" {
-  skip "unadjudicated: cast 'Ragavan, Nimble Pilferer' is not legal for A at turn 1 precombat_main; legal options: [cast 'Ragavan, Nimble Pilferer'; cast 'Ragavan, Nimble Pilferer' dashed; cast 'Bear Cub'; pass]"
   # from cards/single/spm/JackalGeniusGeneticistTest.java
   battlefield A: "Jackal, Genius Geneticist"
   battlefield A: 3 "Taiga"
@@ -11,7 +10,7 @@ scenario "JackalGeniusGeneticistTest.testJackalGeniusGeneticist" {
   hand A: "Bear Cub"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: cast "Ragavan, Nimble Pilferer" alternative targeting auto
+  turn 1 precombat_main A: cast "Ragavan, Nimble Pilferer" targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: cast "Bear Cub" any_cost targeting auto

@@ -22,7 +22,7 @@ scenario "ReleaseToTheWindTest.test_Exile_PermanentCard" {
 }
 
 scenario "ReleaseToTheWindTest.test_Exile_ModalDoubleFacedCard" {
-  skip "unadjudicated: cast 'Release to the Wind' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  skip "known issue: Which lands pay a cost is chosen for the player (ran: cast 'Release to the Wind' is not legal for A at turn 1 precombat_main; legal options: [pass])"
   # from cards/single/rix/ReleaseToTheWindTest.java
   hand A: "Release to the Wind"
   battlefield A: 3 "Island"

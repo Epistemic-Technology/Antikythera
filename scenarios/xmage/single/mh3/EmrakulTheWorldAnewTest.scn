@@ -27,7 +27,7 @@ scenario "EmrakulTheWorldAnewTest.test_Madness_And_Triggers" {
 }
 
 scenario "EmrakulTheWorldAnewTest.test_Protection_Spells" {
-  skip "unadjudicated: cast 'Murder' is legal for A; legal options: [cast 'Murder'; cast 'Pyroclasm'; pass]"
+  skip "known issue: A card being offered for casting is judged as an ability's source by protection from spells and by hexproof from abilities (ran: cast 'Murder' is legal for A; legal options: [cast 'Murder'; cast 'Pyroclasm'; pass])"
   # from cards/single/mh3/EmrakulTheWorldAnewTest.java
   battlefield B: "Emrakul, the World Anew"
   battlefield A: 3 "Swamp"

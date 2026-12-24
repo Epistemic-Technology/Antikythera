@@ -64,7 +64,6 @@ scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinks" {
 }
 
 scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinksBefore" {
-  skip "unadjudicated: scripted cast for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 declare_blockers)"
   # from cards/single/otj/FortuneLoyalSteedTest.java
   lenient combat
   battlefield A: "Fortune, Loyal Steed"
@@ -132,7 +131,6 @@ scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinksInResponseOfSaddling"
 }
 
 scenario "FortuneLoyalSteedTest.test_Saddling_FortuneBlinksTwice" {
-  skip "unadjudicated: scripted cast for A at turn 1 declare_attackers was never offered a decision there (now at turn 1 end_combat)"
   # from cards/single/otj/FortuneLoyalSteedTest.java
   lenient combat
   battlefield A: "Fortune, Loyal Steed"

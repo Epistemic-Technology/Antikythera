@@ -619,6 +619,27 @@ impl GameState {
                 {
                     options.push(Choice::CastAlt(pe.card));
                 }
+                // CR 702.96a, 118.9a: the card's own overload cost. A
+                // permission to play it that waives no cost leaves the
+                // player this alternative one (Mizzium Mortars exiled by
+                // Chandra, Pyromaster).
+                if let Some(face) = def.overload_face
+                    && !pe.adventure
+                    && pe.allows_face(None)
+                    && o.zone == Zone::Exile
+                    && !options.contains(&Choice::CastOverload(pe.card))
+                    && self.overload_castable(
+                        p,
+                        def,
+                        face,
+                        pe.card,
+                        sorcery_timing,
+                        &sources,
+                        &changers,
+                    )
+                {
+                    options.push(Choice::CastOverload(pe.card));
+                }
             }
         }
         // CR 607.2a, 601.3: cards exiled with a permanent whose ability
@@ -773,6 +794,17 @@ impl GameState {
                     )
                 {
                     options.push(Choice::CastAlt(top));
+                }
+            }
+            // CR 702.37c, 708.4: a card with morph or disguise, face down,
+            // when a permission covers the 2/2 creature spell with no
+            // name or color it would be (Assemble the Players's ruling).
+            let def = self.pool.get(self.objects[top].def);
+            if def.morph.is_some() {
+                let perms = self.top_permissions_as(p, top, Some(self.pool.face_down(false)));
+                if perms.iter().any(|t| !t.life) {
+                    let flash = perms.iter().any(|t| !t.life && t.flash);
+                    self.face_down_option(p, top, sorcery_timing || flash, &sources, &mut options);
                 }
             }
             // CR 715.3, 709.3: its Adventure, Omen, or other half, when a

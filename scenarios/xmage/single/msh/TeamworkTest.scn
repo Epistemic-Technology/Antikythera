@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TeamworkTest.teamworkPaidWithAgentMariaHillChoosesBothModesAndTriggers" {
-  skip "unadjudicated: queued answer Text('1') was never used; decisions it could not answer: Teamwork { spell: ObjId(2v3) } [[accept]]"
+  # Not asked here: a spell cast using teamwork takes both modes without asking (Go Nuts!: "choose both instead"); the creatures tapped are the engine's pick, here the test's (KNOWN-ISSUES: Teamwork's creatures are chosen for the player)
   # from cards/single/msh/TeamworkTest.java
   hand A: "Go Nuts!"
   battlefield A: "Forest"
@@ -15,14 +15,14 @@ scenario "TeamworkTest.teamworkPaidWithAgentMariaHillChoosesBothModesAndTriggers
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Go Nuts!" any_cost targeting auto
   answer A: yes
-  answer A: "1"
-  answer A: "2"
+  # XMage asks: answer A: "1"
+  # XMage asks: answer A: "2"
   target A: "Grizzly Bears"
   target A: "Grizzly Bears"
   target A: "Elite Vanguard"
   answer A: "Agent Maria Hill"
   answer A: "Silvercoat Lion"
-  answer A: done
+  # XMage asks: answer A: done
   run_through turn 1 begin_combat
   assert tapped all "Agent Maria Hill"
   assert tapped all "Silvercoat Lion"
@@ -35,7 +35,7 @@ scenario "TeamworkTest.teamworkPaidWithAgentMariaHillChoosesBothModesAndTriggers
 }
 
 scenario "TeamworkTest.teamworkPaidWithoutAgentMariaHillDoesNotTriggerHer" {
-  skip "unadjudicated: 0 of 1 'Agent Maria Hill' on the battlefield are untapped"
+  skip "known issue: Teamwork's creatures are chosen for the player (ran: 0 of 1 'Agent Maria Hill' on the battlefield are untapped)"
   # from cards/single/msh/TeamworkTest.java
   hand A: "Go Nuts!"
   battlefield A: "Forest"

@@ -29,7 +29,7 @@ scenario "VolatileStormdrakeTest.test_Hexproof_From_Activated" {
 }
 
 scenario "VolatileStormdrakeTest.test_CanBeTargetted_BySpell" {
-  skip "unadjudicated: cast 'Murder' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  skip "known issue: A card being offered for casting is judged as an ability's source by protection from spells and by hexproof from abilities (ran: cast 'Murder' is not legal for A at turn 1 precombat_main; legal options: [pass])"
   # from cards/single/mh3/VolatileStormdrakeTest.java
   battlefield B: "Volatile Stormdrake"
   battlefield A: 3 "Swamp"

@@ -309,6 +309,13 @@ impl Corpus {
             if let Some(d) = &c.display_name {
                 names.insert(d.clone());
             }
+            // A token's other face by its own name (an Incubator's
+            // "Phyrexian Token").
+            if matches!(c.kind, antikythera_dsl::ast::Kind::Token) {
+                for f in &c.faces {
+                    names.insert(f.name.clone());
+                }
+            }
         }
         Corpus {
             names,
@@ -781,6 +788,10 @@ struct Conv<'a> {
     /// Each card set up outside the library: player, zone, name.
     zones: Vec<(char, &'static str, String)>,
     aliases: HashMap<String, String>,
+    /// The player a battlefield card named with an alias was given to, and
+    /// the aliases the statement being read has named.
+    alias_owner: HashMap<String, char>,
+    alias_new: Vec<String>,
     /// The player each battlefield/hand card was given to, with its name.
     placed: Vec<(char, String)>,
     library_cleared: HashSet<char>,
@@ -820,6 +831,7 @@ impl Conv<'_> {
                     },
                     Some((name, alias)) => {
                         self.aliases.insert(alias.to_string(), name.to_string());
+                        self.alias_new.push(alias.to_string());
                         parts.push(name.to_string());
                     }
                     None => parts.push(part.to_string()),
@@ -1074,21 +1086,70 @@ impl Conv<'_> {
         }
     }
 
+    /// A response is made with its spell on the stack, so the responder's
+    /// own wait for an empty stack, when it is that player's last action
+    /// there and half of the pair a `castSpell(..., true)` writes (which
+    /// in `XMage` holds back only the caster), is not written.
+    fn drop_wait_before_response(&mut self, wait: &str) {
+        let Some(own) = wait.strip_suffix("wait") else {
+            return;
+        };
+        let Some(i) = self.actions.iter().rposition(|l| l.starts_with(own)) else {
+            return;
+        };
+        // The same turn and step, the other player.
+        let point = |l: &str| {
+            l.strip_suffix("A: wait")
+                .or_else(|| l.strip_suffix("B: wait"))
+                .map(str::to_string)
+        };
+        let paired = |l: Option<&String>| {
+            l.is_some_and(|l| l != wait && point(l).is_some() && point(l) == point(wait))
+        };
+        if self.actions[i] == wait
+            && (paired(self.actions.get(i + 1))
+                || paired(i.checked_sub(1).and_then(|k| self.actions.get(k))))
+        {
+            self.actions.remove(i);
+        }
+    }
+
     /// A target argument: a player or a `^`-separated list of card names.
     fn targets(&mut self, expr: &str) -> Result<Vec<String>, String> {
         if let Ok(p) = Self::player(expr) {
             return Ok(vec![format!("player {p}")]);
         }
+        // `@alias` alone names one player's permanent: whose, when both
+        // players were given one of that name on the battlefield.
+        let owners: Vec<Option<char>> = match expr.trim() {
+            e if e.starts_with('"') && e.ends_with('"') && e.len() >= 2 && !e.contains('+') => e
+                [1..e.len() - 1]
+                .split('^')
+                .map(|part| {
+                    let alias = part.strip_prefix('@')?;
+                    let owner = *self.alias_owner.get(alias)?;
+                    let name = self.aliases.get(alias)?;
+                    self.zones
+                        .iter()
+                        .any(|(q, z, n)| *q != owner && *z == "battlefield" && n == name)
+                        .then_some(owner)
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
         let s = self.string(expr)?;
         let mut out = Vec::new();
-        for part in s.split('^') {
+        for (i, part) in s.split('^').enumerate() {
             if part == "playerA" || part == "playerB" {
                 out.push(format!("player {}", &part[6..]));
                 continue;
             }
             let part = &self.require_card(part)?;
             // XMage takes the first legal target of that name.
-            out.push(format!("any \"{part}\""));
+            match owners.get(i).copied().flatten() {
+                Some(owner) => out.push(format!("any {owner} \"{part}\"")),
+                None => out.push(format!("any \"{part}\"")),
+            }
         }
         Ok(out)
     }
@@ -1364,6 +1425,11 @@ impl Conv<'_> {
                 if zone == "BATTLEFIELD" || zone == "HAND" {
                     self.placed.push((p, name.clone()));
                 }
+                for alias in std::mem::take(&mut self.alias_new) {
+                    if zone == "BATTLEFIELD" {
+                        self.alias_owner.insert(alias, p);
+                    }
+                }
                 let mut spec = if count == 1 {
                     format!("\"{name}\"")
                 } else {
@@ -1463,6 +1529,9 @@ impl Conv<'_> {
                 } else {
                     "auto".to_string()
                 };
+                if !respond.is_empty() {
+                    self.drop_wait_before_response(&format!("turn {turn} {step} {p}: wait"));
+                }
                 self.actions.push(format!(
                     "turn {turn} {step} {p}: cast \"{name}\"{from} targeting {ts}{respond}"
                 ));
@@ -1663,19 +1732,23 @@ impl Conv<'_> {
                             // made, which the scenario writes on the cast.
                             let lower = text.to_lowercase();
                             let how = if lower.contains("without paying") {
-                                "free"
+                                " free"
+                            } else if lower.starts_with("cast with no") {
+                                // "Cast with no alternative cost": for its
+                                // mana cost, the plain cast.
+                                ""
                             } else if lower.starts_with("cast with dash") {
-                                "dashed"
+                                " dashed"
                             } else if lower.starts_with("cast with evoke") {
-                                "evoked"
+                                " evoked"
                             } else if lower.starts_with("cast with blitz") {
-                                "blitzed"
+                                " blitzed"
                             } else if lower.starts_with("cast with prowl") {
-                                "prowled"
+                                " prowled"
                             } else if lower.starts_with("cast with warp") {
-                                "warped"
+                                " warped"
                             } else {
-                                "alternative"
+                                " alternative"
                             };
                             let mine = format!(" {p}: cast ");
                             let Some(line) = self
@@ -1686,7 +1759,7 @@ impl Conv<'_> {
                             else {
                                 return Self::fail("setChoice cast cost before its cast");
                             };
-                            *line = line.replacen(" any_cost", &format!(" {how}"), 1);
+                            *line = line.replacen(" any_cost", how, 1);
                             return Ok(());
                         } else {
                             // A card the choice names must be covered; any
@@ -2278,7 +2351,9 @@ impl Conv<'_> {
         if self.zones.iter().any(|(_, zone, name)| {
             *zone == "hand"
                 && self.corpus.oracle.get(name).is_some_and(|t| {
-                    t.contains("in your opening hand, you may begin the game with")
+                    // (Gemstone Caverns: "... and you're not the
+                    // starting player, you may ...".)
+                    t.contains("in your opening hand") && t.contains("you may begin the game with")
                 })
         }) {
             let _ = writeln!(out, "  opening hand");
@@ -2380,6 +2455,8 @@ fn convert_file(
             owners: HashMap::new(),
             zones: Vec::new(),
             aliases: HashMap::new(),
+            alias_owner: HashMap::new(),
+            alias_new: Vec::new(),
             placed: Vec::new(),
             unrun: Vec::new(),
             library_cleared: HashSet::new(),

@@ -45,7 +45,7 @@ scenario "LiveLongAndProsperTest.test_DoubleLifeTotal_CantGainLife" {
 }
 
 scenario "LiveLongAndProsperTest.test_DoubleNegativeLifeTotal_IsLifeLoss" {
-  skip "unadjudicated: life of B is 20, expected 25"
+  skip "adjudicated: the test counts XMage's setLife setup as life lost, which Exquisite Blood answers; a life total a game starts with is not life lost to an effect or to damage (CR 119.2, 119.3, 103.4) (ran: life of B is 20, expected 25)"
   # from cards/single/trk/LiveLongAndProsperTest.java
   hand A: "Live Long and Prosper"
   battlefield A: 5 "Plains"

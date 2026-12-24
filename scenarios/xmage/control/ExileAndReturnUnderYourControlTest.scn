@@ -54,7 +54,7 @@ scenario "ExileAndReturnUnderYourControlTest.testVillainousWealthAndQuicken" {
   turn 1 precombat_main A: cast "Villainous Wealth" any_cost targeting player B
   answer A: x 3
   answer A: "Mox Emerald"
-  # XMage asks: answer A: yes
+  answer A: yes
   answer A: "Mox Sapphire"
   # XMage asks: answer A: yes
   # XMage asks: answer A: yes

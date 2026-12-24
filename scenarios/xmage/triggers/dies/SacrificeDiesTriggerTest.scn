@@ -198,8 +198,8 @@ scenario "SacrificeDiesTriggerTest.test_DiesTriggerWhileMultiStepsEffect_ShortLK
 }
 
 scenario "SacrificeDiesTriggerTest.test_IndustrialAdvancement" {
-  skip "unadjudicated: copies of 'Lone Missionary' in A's Battlefield is 0, expected 1"
   # from cards/triggers/dies/SacrificeDiesTriggerTest.java
+  lenient targets
   battlefield A: "Industrial Advancement"
   battlefield A: "Guardian Automaton"
   library A: "Kraken Hatchling", "Maritime Guard", "Horned Turtle", "Lone Missionary", 30 "Mountain"

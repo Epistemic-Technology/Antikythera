@@ -39,7 +39,6 @@ scenario "ChandraPyromasterTest.testAbility2AncestralVision" {
 }
 
 scenario "ChandraPyromasterTest.testAbility2CastCardFromExileWithOverload" {
-  skip "unadjudicated: 'Mizzium Mortars' is not in A's hand (hand: nothing)"
   # from cards/single/m14/ChandraPyromasterTest.java
   battlefield A: "Chandra, Pyromaster"
   battlefield A: 6 "Mountain"

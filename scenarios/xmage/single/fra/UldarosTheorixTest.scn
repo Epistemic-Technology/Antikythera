@@ -47,7 +47,6 @@ scenario "UldarosTheorixTest.test_CanNotExileTwoCardsOfTheSameCardType" {
 }
 
 scenario "UldarosTheorixTest.test_FreeCastsAreLimitedToTotalManaValueOfSix" {
-  # Not asked here: each exiled card is offered once, by one question, where XMage asks for a card and then whether to cast it
   # from cards/single/fra/UldarosTheorixTest.java
   battlefield A: 3 "Island"
   battlefield A: 3 "Swamp"
@@ -64,7 +63,7 @@ scenario "UldarosTheorixTest.test_FreeCastsAreLimitedToTotalManaValueOfSix" {
   answer A: "Divination"
   answer A: yes
   answer A: "Gray Ogre"
-  # XMage asks: answer A: yes
+  answer A: yes
   run_through turn 1 end
   assert hand A count 2
   assert battlefield A contains 1 "Gray Ogre"
