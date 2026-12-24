@@ -3004,7 +3004,23 @@ impl GameState {
                 // damage as it last existed).
                 let ok = match what {
                     TriggerObj::This => *source == w.source,
-                    TriggerObj::Filter(_) => on_battlefield(what, *source).is_some(),
+                    TriggerObj::Filter(f) => {
+                        on_battlefield(what, *source).is_some()
+                            // A spell that has left the stack (Deflecting
+                            // Palm, its damage dealt later) as it last
+                            // existed there (CR 608.2h, 113.7a).
+                            || (!self.objects.contains_key(*source)
+                                && self.lki.get(source).is_some_and(|l| {
+                                    l.object.zone == Zone::Stack
+                                        && f.matches(
+                                            *source,
+                                            l.object.controller,
+                                            &l.characteristics,
+                                            Some(w.source),
+                                            Some(w.controller),
+                                        )
+                                }))
+                    }
                 };
                 if !ok {
                     return None;

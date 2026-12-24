@@ -1,0 +1,20 @@
+# CR 303.4f: an Aura entering other than by resolving as an Aura spell has
+# what it enchants chosen as it enters. "If the chosen enchantment is an Aura,
+# you choose what it enchants just before Estrid's Invocation enters the
+# battlefield." (Estrid's Invocation's ruling)
+
+scenario "Estrid's Invocation: returned as a copy of an Aura, it enchants a creature" {
+  battlefield A: "Balduvian Bears", "Grizzly Bears", "Bear Cub", 2 "Plains", 3 "Island"
+  hand A: "Feather of Flight", "Estrid's Invocation"
+  turn 1 A: cast "Feather of Flight" targeting "Balduvian Bears"
+  turn 3 A: cast "Estrid's Invocation"
+  answer A: "Feather of Flight"
+  answer A: "Bear Cub"
+  answer A: yes
+  answer A: "Feather of Flight"
+  answer A: "Grizzly Bears"
+  run_to turn 5 precombat_main
+  assert pt any A "Balduvian Bears" 3 2
+  assert pt any A "Grizzly Bears" 3 2
+  assert pt any A "Bear Cub" 2 2
+}

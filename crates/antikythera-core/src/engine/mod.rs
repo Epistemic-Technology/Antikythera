@@ -5286,6 +5286,36 @@ impl GameState {
         }
     }
 
+    /// CR 603.7c: "when that creature dies this turn" ends unfired.
+    /// "Until your next turn, whenever ..." outlasts it, and "until the
+    /// end of your next turn" outlasts all but that turn's (CR 611.2b).
+    fn end_delayed_triggers(&mut self, p: PlayerId, turn: u32) {
+        if !self.delayed_triggers.is_empty() {
+            self.return_ended_control();
+            let pool = std::sync::Arc::clone(&self.pool);
+            self.delayed_triggers.retain(|d| {
+                // "The end step on your next turn" (Kav Landseeker) that
+                // didn't happen (Time Stop) isn't the turn after's.
+                if p == d.controller
+                    && turn > d.turn
+                    && matches!(pool.ability(d.ability.ability),
+                        crate::card::AbilityDef::Triggered(t)
+                            if matches!(t.trigger, crate::card::TriggerSpec::OnNextTurn(_)))
+                {
+                    return false;
+                }
+                !d.this_turn
+                    || match d.until {
+                        crate::state::DelayedUntil::ThisTurn => false,
+                        crate::state::DelayedUntil::YourNextTurn => true,
+                        crate::state::DelayedUntil::EndOfYourNextTurn => {
+                            !(p == d.controller && turn > d.turn)
+                        }
+                    }
+            });
+        }
+    }
+
     fn finish_cleanup(&mut self) {
         self.combat_durations = 0;
         // Only permanents are dealt damage (CR 120.3), and a permanent
@@ -5359,22 +5389,7 @@ impl GameState {
         self.grave_turn_grants.clear();
         self.granted_harmonize.clear();
         self.granted_embalm.clear();
-        // CR 603.7c: "when that creature dies this turn" ends unfired.
-        // "Until your next turn, whenever ..." outlasts it, and "until the
-        // end of your next turn" outlasts all but that turn's (CR 611.2b).
-        if !self.delayed_triggers.is_empty() {
-            self.return_ended_control();
-            self.delayed_triggers.retain(|d| {
-                !d.this_turn
-                    || match d.until {
-                        crate::state::DelayedUntil::ThisTurn => false,
-                        crate::state::DelayedUntil::YourNextTurn => true,
-                        crate::state::DelayedUntil::EndOfYourNextTurn => {
-                            !(p == d.controller && turn > d.turn)
-                        }
-                    }
-            });
-        }
+        self.end_delayed_triggers(p, turn);
         // "Until end of turn, whenever a player taps an Island for mana"
         // (High Tide) ended with them.
         self.mana_trigger_sources -= std::mem::take(&mut self.eot_mana_triggers);

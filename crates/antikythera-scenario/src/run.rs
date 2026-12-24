@@ -614,6 +614,20 @@ impl Runner {
                 }
                 _ => false,
             })
+            // Lenient: a face-down one by the name of its card, as XMage's
+            // tests write it.
+            .or_else(|| {
+                self.lenient_targets
+                    .then(|| {
+                        d.options.iter().position(|c| {
+                            let st = self.state();
+                            matches!(c, Choice::Target(Target::Object(id))
+                                if st.name_of(*id) == "face-down creature"
+                                    && st.pool.get(st.objects[*id].card).name == r.name)
+                        })
+                    })
+                    .flatten()
+            })
             .map(idx_u32)
     }
 
@@ -701,12 +715,29 @@ impl Runner {
                         None => return Ok(None),
                     },
                 };
-                let found = match &tr {
+                let find = |this: &Self, tr: &TargetRef| match tr {
                     TargetRef::None => index_of(d, &Choice::Done),
                     TargetRef::Player(q) => index_of(d, &Choice::Target(Target::Player(*q))),
-                    TargetRef::Object(r) => self.object_target(d, r),
+                    TargetRef::Object(r) => this.object_target(d, r),
                     TargetRef::Auto => None,
                 };
+                let mut found = find(self, &tr);
+                // Lenient: targets named in the order the test chose the
+                // modes, asked for here in the order they are printed (CR
+                // 601.2c): the first queued that is legal.
+                if found.is_none() && from_queue && self.lenient_targets {
+                    let later = self.queued[p].iter().enumerate().find_map(|(k, (_, t))| {
+                        (!matches!(t, TargetRef::None))
+                            .then(|| find(self, t))
+                            .flatten()
+                            .map(|i| (k, i))
+                    });
+                    if let Some((k, i)) = later {
+                        // The front takes its place, and is dropped below.
+                        self.queued[p].swap(0, k);
+                        found = Some(i);
+                    }
+                }
                 let Some(i) = found else {
                     return fail(
                         line,
@@ -888,6 +919,11 @@ impl Runner {
                     return Ok(Some(refuse));
                 }
                 // XMage's "skip" at a pick that is a "you may" here.
+                // ("You may reveal a Dragon card": the second way to pay is
+                // not to.)
+                Queued::Done if matches!(d.kind, DecisionKind::ChooseAdditionalCost { .. }) => {
+                    index_of(d, &Choice::Mode(1))
+                }
                 Queued::Done => index_of(d, &Choice::Done).or(index_of(d, &Choice::Decline)),
                 // Read ahead's chapter is a number to XMage, an option here.
                 Queued::X(n) => index_of(d, &Choice::X(*n)).or_else(|| {
@@ -2559,9 +2595,15 @@ impl Runner {
                     disturbed,
                     harmonized,
                     tapping,
+                    any_cost,
                     ..
                 } => {
-                    let choice = if *face_down {
+                    let elsewhere = any_cost
+                        .then(|| self.offered_elsewhere(d, whose, name, *from_graveyard))
+                        .flatten();
+                    let choice = if let Some(c) = elsewhere {
+                        c
+                    } else if *face_down {
                         Choice::CastFaceDown(self.in_hand(a.line, whose, name)?)
                     } else if *evoked {
                         Choice::CastEvoke(self.in_hand(a.line, whose, name)?)
@@ -2615,7 +2657,22 @@ impl Runner {
                             },
                         }
                     } else if *disturbed {
-                        Choice::CastDisturb(self.in_graveyard(a.line, whose, name)?)
+                        // By either face's name.
+                        let st = self.state();
+                        let back = d.options.iter().find_map(|c| match c {
+                            Choice::CastDisturb(id)
+                                if st.def_of(*id).is_some_and(|def| {
+                                    def.faces.iter().any(|f| st.pool.get(*f).name == *name)
+                                }) =>
+                            {
+                                Some(*id)
+                            }
+                            _ => None,
+                        });
+                        Choice::CastDisturb(match back {
+                            Some(id) => id,
+                            None => self.in_graveyard(a.line, whose, name)?,
+                        })
                     } else if *alternative && *from_graveyard {
                         // "You may cast this card from your graveyard using
                         // its blitz ability." (`from graveyard blitzed`).
@@ -2734,6 +2791,20 @@ impl Runner {
                     })
                     .flatten()
                     .map(idx_u32)
+                    // Only by mutating (Brokkos, Apex of Forever, from the
+                    // graveyard).
+                    .or_else(|| {
+                        any_cost
+                            .then(|| index_of(d, &Choice::CastMutate(id)))
+                            .flatten()
+                    })
+                    // An evoke cost that isn't mana (Solitude) is offered
+                    // as the card's alternative cost.
+                    .or_else(|| {
+                        matches!(option, Choice::CastEvoke(_))
+                            .then(|| index_of(d, &Choice::CastAlt(id)))
+                            .flatten()
+                    })
             });
             // "illegal cast ... splicing X": the cast is made, and X must
             // not be offered for splicing onto it.
@@ -3482,6 +3553,40 @@ impl Runner {
             .unwrap_or(0)
     }
 
+    /// `any_cost`: a card no longer in the zone the line has it cast from
+    /// (a converted test names none), as it is offered from another.
+    fn offered_elsewhere(
+        &self,
+        d: &Decision,
+        whose: PlayerId,
+        name: &str,
+        from_graveyard: bool,
+    ) -> Option<Choice> {
+        let there = if from_graveyard {
+            self.in_graveyard(0, whose, name).is_ok()
+        } else {
+            self.in_hand(0, whose, name).is_ok() || self.face_in_hand(whose, name).is_some()
+        };
+        if there {
+            return None;
+        }
+        let st = self.state();
+        d.options
+            .iter()
+            .find(|c| match c {
+                Choice::Cast(id)
+                | Choice::CastPermitted(id)
+                | Choice::CastAlt(id)
+                | Choice::CastFree(id) => st.name_of(*id) == name,
+                Choice::CastFace { card, face } => st
+                    .def_of(*card)
+                    .and_then(|def| def.faces.get(usize::from(*face)))
+                    .is_some_and(|f| st.pool.get(*f).name == name),
+                _ => false,
+            })
+            .cloned()
+    }
+
     /// Lenient targets: a spell that can't be paid for yet has a mana
     /// ability the engine leaves to the player activated for it (one that
     /// costs life or a sacrifice, Boseiju, Who Shelters All), as `XMage`'s
@@ -3598,20 +3703,24 @@ impl Runner {
             if idx.is_none() && queue.is_empty() {
                 return Ok(0);
             }
-            // Lenient: the legal declaration with the most of them.
+            // Lenient: the legal declaration with the most of them, and the
+            // fewest others (those a requirement makes attack, CR 508.1d).
             if idx.is_none() && self.lenient_combat {
                 let best = d
                     .options
                     .iter()
                     .enumerate()
                     .filter_map(|(i, c)| match c {
-                        Choice::Attackers(set) if set.iter().all(|x| queue.contains(x)) => {
-                            Some((set.len(), i))
+                        Choice::Attackers(set) => {
+                            let named = set.iter().filter(|x| queue.contains(x)).count();
+                            Some((named, set.len() - named, i))
                         }
                         _ => None,
                     })
-                    .max_by_key(|(n, i)| (*n, std::cmp::Reverse(*i)));
-                return Ok(best.map_or(0, |(_, i)| idx_u32(i)));
+                    .max_by_key(|(n, more, i)| {
+                        (*n, std::cmp::Reverse(*more), std::cmp::Reverse(*i))
+                    });
+                return Ok(best.map_or(0, |(.., i)| idx_u32(i)));
             }
             return idx.map(idx_u32).ok_or_else(|| Failure {
                 line,
@@ -3711,13 +3820,16 @@ impl Runner {
                     .iter()
                     .enumerate()
                     .filter_map(|(i, c)| match c {
-                        Choice::Blocks(set) if set.iter().all(|x| queue.contains(x)) => {
-                            Some((set.len(), i))
+                        Choice::Blocks(set) => {
+                            let named = set.iter().filter(|x| queue.contains(x)).count();
+                            Some((named, set.len() - named, i))
                         }
                         _ => None,
                     })
-                    .max_by_key(|(n, i)| (*n, std::cmp::Reverse(*i)));
-                return Ok(best.map_or(0, |(_, i)| idx_u32(i)));
+                    .max_by_key(|(n, more, i)| {
+                        (*n, std::cmp::Reverse(*more), std::cmp::Reverse(*i))
+                    });
+                return Ok(best.map_or(0, |(.., i)| idx_u32(i)));
             }
             return idx.map(idx_u32).ok_or_else(|| Failure {
                 line,

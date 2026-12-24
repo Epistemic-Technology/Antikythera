@@ -207,7 +207,7 @@ scenario "AdventureCardsTest.testCastTreatsToShareAndCounter" {
 }
 
 scenario "AdventureCardsTest.testCastOpponentsHandTreatsToShare" {
-  skip "unadjudicated: 'Treats to Share' is not in A's hand (hand: nothing)"
+  skip "unadjudicated: cast 'Curious Pair' is not legal for A at turn 1 precombat_main; legal options: [activate 'Food'; pass]"
   # from cards/cost/adventure/AdventureCardsTest.java
   battlefield A: "Island"
   battlefield A: "Swamp"

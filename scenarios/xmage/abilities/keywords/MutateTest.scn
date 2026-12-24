@@ -907,7 +907,7 @@ scenario "MutateTest.testMutateCardOverCardMorph" {
 }
 
 scenario "MutateTest.testTripleMutateUnderUnderUnder" {
-  skip "unadjudicated: 'Vulpikeet' is not in A's graveyard (graveyard: 'Spelleater Wolverine', 'Short Sword')"
+  skip "unadjudicated: 'Vulpikeet' takes 0 target(s) but 1 were scripted"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -1157,7 +1157,7 @@ scenario "MutateTest.setupTestMutateDiesReturnToLibraryOver" {
 }
 
 scenario "MutateTest.testMutateBrokkosApexOfForeverUnderCard" {
-  skip "unadjudicated: cast 'Brokkos, Apex of Forever' is not legal for A at turn 1 precombat_main; legal options: [cast 'Brokkos, Apex of Forever' mutated; pass]"
+  skip "unadjudicated: 'Brokkos, Apex of Forever' takes 0 target(s) but 1 were scripted"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -1176,7 +1176,7 @@ scenario "MutateTest.testMutateBrokkosApexOfForeverUnderCard" {
 }
 
 scenario "MutateTest.testMutateBrokkosApexOfForeverOverCard" {
-  skip "unadjudicated: cast 'Brokkos, Apex of Forever' is not legal for A at turn 1 precombat_main; legal options: [cast 'Brokkos, Apex of Forever' mutated; pass]"
+  skip "unadjudicated: 'Brokkos, Apex of Forever' takes 0 target(s) but 1 were scripted"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
