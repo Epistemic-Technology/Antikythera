@@ -307,6 +307,27 @@ built-in files. The full `gate` stays the check of record.
   files, 0.15 s with `MTG_CARDS_DIR` (it looks at every file's time and
   size).
 
+## Template provenance
+
+`aky-cards author --write` records what each card it writes was written
+with in `data/provenance/` (committed): `template-authored.tsv` has a row
+a card (the ids of the author's sentence rules that wrote part of it, how
+many of its lines came from the corpus index, and the corpus cards those
+statements were taken from), `templates.tsv` each rule id's pattern. An
+id ending in `?` wrote something while the card was authored that the
+file doesn't hold word for word. Only the sentence rules and the corpus
+index are recorded: a line written by the author's other code (keyword
+lines, digs, trigger heads) names no rule.
+
+- `aky-cards provenance` lists the rules by cards written;
+  `aky-cards provenance "Name"...` shows cards' rows.
+- `aky-cards provenance --backfill` rebuilds the index from the corpus:
+  each card the author writes today exactly as its file reads gets a
+  `template-reproducible` row (the author sees the card itself in the
+  corpus, so a line of its own that no rule covers counts as a corpus
+  line, not as another card's). Rows recorded at writing (`template`)
+  are kept. Run it after a wave's merges (two minutes).
+
 ## Updating the availability figures
 
 After a wave is merged, run `aky-cards report --readme`: it runs every

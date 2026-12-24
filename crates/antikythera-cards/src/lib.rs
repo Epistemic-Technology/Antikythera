@@ -16,6 +16,7 @@ pub mod legality;
 pub mod llm;
 pub mod lock;
 pub mod oracle_index;
+pub mod provenance;
 pub mod report;
 pub mod scryfall;
 pub mod session;

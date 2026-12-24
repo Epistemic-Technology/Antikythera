@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use antikythera_cards::{
-    DataDir, author, cache, check, evidence, ingest, legality, llm, report, session, sets, similar,
-    sources, stats, xmage,
+    DataDir, author, cache, check, evidence, ingest, legality, llm, provenance, report, session,
+    sets, similar, sources, stats, xmage,
 };
 use anyhow::{Context as _, Result};
 use clap::{Parser, Subcommand};
@@ -74,6 +74,21 @@ enum Command {
         /// a file's cards are checked from that file whatever else
         /// defines them.
         targets: Vec<String>,
+    },
+    /// Show the template provenance index (`data/provenance/`): the rows
+    /// of the cards named, or how many cards each rule wrote.
+    Provenance {
+        /// Rebuild the index from the corpus: every card the author
+        /// writes today exactly as its file reads becomes a
+        /// `template-reproducible` row; `template` rows of cards still in
+        /// the corpus are kept.
+        #[arg(long)]
+        backfill: bool,
+        /// The index's directory.
+        #[arg(long)]
+        index: Option<PathBuf>,
+        /// Card names.
+        names: Vec<String>,
     },
     /// Author card files from the snapshot for every card in a format whose
     /// Oracle text the templates cover; each is verified against its Oracle
@@ -554,6 +569,12 @@ fn model_author(data: &DataDir, args: &ModelAuthorArgs) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// The repository this binary was built in: where `cards/` and the
+/// provenance index are.
+fn repo_root() -> PathBuf {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
 fn exit_code(ok: bool) -> ExitCode {
     if ok {
         ExitCode::SUCCESS
@@ -711,6 +732,10 @@ fn run() -> Result<ExitCode> {
             if write {
                 let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../cards");
                 let mut written = 0;
+                // What each card written was written with (`provenance`).
+                let index_dir = provenance::dir(&repo_root());
+                let mut index = provenance::Index::read(&index_dir)?;
+                index.patterns.extend(report.patterns.clone());
                 for a in &report.authored {
                     let shard = dir.join(antikythera_dsl::shard(&a.slug));
                     std::fs::create_dir_all(&shard)?;
@@ -721,6 +746,9 @@ fn run() -> Result<ExitCode> {
                     }
                     std::fs::write(&path, &a.text)?;
                     written += 1;
+                    if let Some(p) = report.provenance.get(&a.name) {
+                        index.cards.insert(a.name.clone(), p.clone());
+                    }
                     for (slug, block) in &a.tokens {
                         let path = dir.join("tokens").join(format!("{slug}.card"));
                         if !path.exists() {
@@ -729,6 +757,7 @@ fn run() -> Result<ExitCode> {
                         }
                     }
                 }
+                index.write(&index_dir)?;
                 println!("wrote {written} files to {}", dir.display());
             }
             Ok(ExitCode::SUCCESS)
@@ -1122,6 +1151,77 @@ fn run() -> Result<ExitCode> {
                 report.print(diff);
             }
             Ok(exit_code(report.ok()))
+        }
+        Command::Provenance {
+            backfill,
+            index,
+            names,
+        } => {
+            let dir = index.unwrap_or_else(|| provenance::dir(&repo_root()));
+            let mut index = provenance::Index::read(&dir)?;
+            if backfill {
+                let corpus = antikythera_dsl::builtin_cards()?;
+                let files = sources::Sources::read();
+                let (found, patterns) = provenance::backfill(&data, &corpus, &files)?;
+                let known: std::collections::HashSet<&str> =
+                    corpus.iter().map(|c| c.name.as_str()).collect();
+                index.cards.retain(|name, p| {
+                    p.method == "template"
+                        && known.contains(name.as_str())
+                        && !found.contains_key(name)
+                });
+                let kept = index.cards.len();
+                index.cards.extend(found);
+                index.patterns.extend(patterns);
+                index.write(&dir)?;
+                println!(
+                    "{}: {} cards ({kept} recorded when written, {} the author reproduces), {} rules",
+                    dir.display(),
+                    index.cards.len(),
+                    index.cards.len() - kept,
+                    index.patterns.len()
+                );
+                return Ok(ExitCode::SUCCESS);
+            }
+            if names.is_empty() {
+                let mut by_rule: std::collections::BTreeMap<&str, usize> =
+                    std::collections::BTreeMap::new();
+                for p in index.cards.values() {
+                    for t in &p.templates {
+                        *by_rule.entry(t.trim_end_matches('?')).or_insert(0) += 1;
+                    }
+                }
+                let mut rows: Vec<(&str, usize)> = by_rule.into_iter().collect();
+                rows.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+                println!("{} cards, {} rules", index.cards.len(), rows.len());
+                for (id, n) in rows {
+                    let pattern = index.patterns.get(id).map_or("", String::as_str);
+                    println!("{n:>6}  {id}  {pattern}");
+                }
+                return Ok(ExitCode::SUCCESS);
+            }
+            let mut missing = false;
+            for name in &names {
+                let Some(p) = index.cards.get(name) else {
+                    println!("{name}: not in the index (not template-authored, or not recorded)");
+                    missing = true;
+                    continue;
+                };
+                println!("{name}");
+                println!("  method: {}", p.method);
+                println!("  lines from the corpus: {}", p.corpus_lines);
+                for from in &p.derived_from {
+                    println!("  derived from: {from}");
+                }
+                for t in &p.templates {
+                    let pattern = index
+                        .patterns
+                        .get(t.trim_end_matches('?'))
+                        .map_or("", String::as_str);
+                    println!("  template {t}  {pattern}");
+                }
+            }
+            Ok(exit_code(!missing))
         }
         Command::Legality { check } => {
             let lock = ingest::verify(&data)?;
