@@ -14,9 +14,9 @@ use antikythera_core::mana::{Color, Mana};
 use antikythera_core::turn::Step;
 
 use crate::ast::{
-    Ability, Affects, AttachedRef, Card, ChoiceKind, Cost, CostItem, DamageWording, Effect, Filter,
-    Join, Kind, Mod, OfChosen, Recipient, Replacement, Replaces, Restrict, SacCost, SameRef,
-    Sentence, StaticCond, Target, Trigger, TriggerObj,
+    Ability, Affects, AttachedRef, Card, ChoiceKind, Cost, CostItem, CounterEffect, DamageWording,
+    Effect, Filter, Join, Kind, Mod, OfChosen, Recipient, Replacement, Replaces, Restrict, SacCost,
+    SameRef, Sentence, StaticCond, Target, Trigger, TriggerObj,
 };
 
 mod counters;
@@ -9863,14 +9863,16 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         | Effect::Mill { count, .. }
         | Effect::Discard { count, .. }
         | Effect::HandToLibrary { count, .. }
-        | Effect::AddCounters { count, .. }
-        // "Remove X counters from target permanent, where X is the number
-        // of Elves you control." (Thornmantle Striker).
-        | Effect::RemoveCounters { count, .. }
+        | Effect::Counters(
+            CounterEffect::AddCounters { count, .. }
+            // "Remove X counters from target permanent, where X is the
+            // number of Elves you control." (Thornmantle Striker).
+            | CounterEffect::RemoveCounters { count, .. }
+            | CounterEffect::DistributeCounters { count, .. }
+            | CounterEffect::DistributeCountersChosen { count, .. },
+        )
         | Effect::SpellEntersWith { count, .. }
         | Effect::EntersWith { count, .. }
-        | Effect::DistributeCounters { count, .. }
-        | Effect::DistributeCountersChosen { count, .. }
         | Effect::AddManaTimes { count, .. }
         | Effect::AddManaResolvedColor { count }
         | Effect::AddManaCombination { count, .. }
@@ -9910,10 +9912,10 @@ fn nums_of(e: &Effect) -> Vec<Num> {
         | Effect::Bolster(n)
         // "Proliferate X times, where X is the number of planeswalker
         // types among planeswalkers you control." (Tam, the Possibility).
-        | Effect::Proliferate { times: Some(n), .. } => vec![*n],
+        | Effect::Counters(CounterEffect::Proliferate { times: Some(n), .. }) => vec![*n],
         Effect::CreateToken { count, sized, .. } => std::iter::once(*count).chain(*sized).collect(),
         Effect::CopySpells { times, .. } | Effect::CastCopy { times, .. } => vec![*times],
-        Effect::AddCounterList { counters, .. } => counters.iter().map(|(_, n)| *n).collect(),
+        Effect::Counters(CounterEffect::AddCounterList { counters, .. }) => counters.iter().map(|(_, n)| *n).collect(),
         Effect::CounterUnlessPays { x, .. } => vec![*x],
         Effect::UnlessPays { x, .. } if *x != Num::X => vec![*x],
         Effect::PayEnergyCount(n) => vec![*n],
@@ -12092,11 +12094,11 @@ fn half_text(n: Num, ctx: &Ctx) -> Option<String> {
 fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
     let after_all = std::mem::take(&mut ctx.after_remove_all);
     let mut c = clause_of(e, ctx);
-    if let Effect::RemoveCounters {
+    if let Effect::Counters(CounterEffect::RemoveCounters {
         count: Num::N(antikythera_core::card::REMOVE_ALL),
         kind,
         to,
-    } = e
+    }) = e
     {
         ctx.after_remove_all = true;
         if ctx.cond_counters == Some(*kind) && *to == Recipient::Source {
@@ -12106,7 +12108,7 @@ fn clause(e: &Effect, ctx: &mut Ctx) -> Clause {
                 1,
             );
         }
-    } else if matches!(e, Effect::RemoveAllWorded { .. }) {
+    } else if matches!(e, Effect::Counters(CounterEffect::RemoveAllWorded { .. })) {
         ctx.after_remove_all = true;
     } else if after_all {
         c.text = c.text.replacen(" X ", " that many ", 1);
@@ -12143,11 +12145,11 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
     // "for each creature you control with power greater than that
     // creature's base power, put a number of +1/+1 counters on that
     // creature equal to the difference" (Sovereign Okinec Ahau).
-    if let Effect::AddCounters {
+    if let Effect::Counters(CounterEffect::AddCounters {
         kind,
         count: Num::Count(i),
         to,
-    } = e
+    }) = e
         && ctx
             .card
             .counts
@@ -12254,11 +12256,11 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
     }
     // "remove those counters" (Cursed Recording): the count is printed
     // as "those", not explained.
-    if let Effect::RemoveCounters {
+    if let Effect::Counters(CounterEffect::RemoveCounters {
         kind,
         count: Num::Count(i),
         to: Recipient::Source,
-    } = e
+    }) = e
         && matches!(
             ctx.card.counts.get(usize::from(*i)).map(|c| &c.expr),
             Some(crate::ast::CountExpr::SourceCounters { kind: k, .. }) if k == kind
@@ -12325,7 +12327,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
             // "Remove a number of loyalty counters equal to that card's
             // mana value from Jace." (Jace, Mirror Mage).
             CountStyle::Equal
-                if matches!(e, Effect::RemoveCounters { .. })
+                if matches!(e, Effect::Counters(CounterEffect::RemoveCounters { .. }))
                     && c.text.contains("remove X ")
                     && c.text.contains(" counters from ") =>
             {
@@ -12339,7 +12341,9 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                         1,
                     );
             }
-            CountStyle::EqualBefore if matches!(e, Effect::AddCounters { .. }) => {
+            CountStyle::EqualBefore
+                if matches!(e, Effect::Counters(CounterEffect::AddCounters { .. })) =>
+            {
                 let phrase = count_phrase_in(&count.expr, ctx, false);
                 c.text = c.text.replacen("put X ", "put a number of ", 1).replacen(
                     " counters on ",
@@ -12629,7 +12633,10 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                         crate::ast::CountExpr::GreatestPower(_)
                             | crate::ast::CountExpr::Permanents(_)
                     ))
-                    || matches!(e, Effect::DistributeCounters { .. })
+                    || matches!(
+                        e,
+                        Effect::Counters(CounterEffect::DistributeCounters { .. })
+                    )
                 {
                     match ctx.current {
                         Some(Ability::Spell { .. }) => where_x.push_str(" as you cast this spell"),
@@ -12804,8 +12811,10 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 c.text = if matches!(
                     e,
                     Effect::CreateToken { .. }
-                        | Effect::AddCounters { .. }
-                        | Effect::DistributeCountersChosen { .. }
+                        | Effect::Counters(
+                            CounterEffect::AddCounters { .. }
+                                | CounterEffect::DistributeCountersChosen { .. }
+                        )
                 ) || player_discards_sacrificed
                 {
                     c.text.replacen("X ", "a number of ", 1)
@@ -12914,8 +12923,10 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 // "distribute a number of +1/+1 counters equal to ... among
                 // any number of creatures you control" (Vastwood Hydra).
-                if matches!(e, Effect::DistributeCountersChosen { .. })
-                    && c.text.contains(" among any number of ")
+                if matches!(
+                    e,
+                    Effect::Counters(CounterEffect::DistributeCountersChosen { .. })
+                ) && c.text.contains(" among any number of ")
                 {
                     c.text = c.text.replacen(
                         " among any number of ",
@@ -13023,7 +13034,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                     }
                     // "For each nonland card revealed this way, put a +1/+1
                     // counter on this creature." (parley).
-                    if matches!(e, Effect::AddCounters { .. }) {
+                    if matches!(e, Effect::Counters(CounterEffect::AddCounters { .. })) {
                         c.text = c.text.replacen(" counters ", " counter ", 1);
                     }
                 }
@@ -13119,7 +13130,10 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 }
                 // "This creature enters with a +1/+1 counter on it for
                 // each card revealed this way." (Arsenal Thresher).
-                if matches!(e, Effect::AddCounters { .. } | Effect::EntersWith { .. }) {
+                if matches!(
+                    e,
+                    Effect::Counters(CounterEffect::AddCounters { .. }) | Effect::EntersWith { .. }
+                ) {
                     c.text =
                         c.text
                             .replacen("X ", &format!("{} ", count_words(Num::N(per), "a")), 1);
@@ -13130,7 +13144,7 @@ fn clause_of(e: &Effect, ctx: &mut Ctx) -> Clause {
                 // "then remove a +1/+1 counter from this creature for each
                 // card in target opponent's hand" (Descendant of Masumaro):
                 // the source named again after "put ... on this creature".
-                if let Effect::RemoveCounters { to, .. } = e {
+                if let Effect::Counters(CounterEffect::RemoveCounters { to, .. }) = e {
                     c.text =
                         c.text
                             .replacen("X ", &format!("{} ", count_words(Num::N(per), "a")), 1);
@@ -19046,27 +19060,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             }
         }
         // Counter effects: render/counters.rs.
-        Effect::AddCounters { .. }
-        | Effect::AddCountersChosen { .. }
-        | Effect::AddCountersOneOf { .. }
-        | Effect::AddCountersCapped { .. }
-        | Effect::AddCounterList { .. }
-        | Effect::AddCounterByType { .. }
-        | Effect::AddCounterChosen { .. }
-        | Effect::ChosenCounterKind { .. }
-        | Effect::RandomCounterKind { .. }
-        | Effect::CountersEachColor { .. }
-        | Effect::DistributeCounters { .. }
-        | Effect::DistributeCountersChosen { .. }
-        | Effect::RemoveCounters { .. }
-        | Effect::RemoveAllWorded { .. }
-        | Effect::RemoveCounterChosen { .. }
-        | Effect::RemoveAllCounters { .. }
-        | Effect::AddOrRemoveEachKind { .. }
-        | Effect::KeywordCountersFrom { .. }
-        | Effect::MoveCounters { .. }
-        | Effect::DoubleCounters { .. }
-        | Effect::Proliferate { .. } => counters::clause(e, ctx),
+        Effect::Counters(c) => counters::clause(c, ctx),
         // "Fireball deals X damage divided evenly, rounded down, among any
         // number of targets."
         Effect::DealDamageEvenly { amount, to } => {
@@ -32330,7 +32324,7 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
             of: Recipient::Source,
             ..
         },
-        Effect::AddCounters { .. },
+        Effect::Counters(CounterEffect::AddCounters { .. }),
     ] = s.effects.as_slice()
         && s.joins == [Join::And]
         && let Some(rest) = clauses[1].text.strip_prefix("put ")
@@ -32669,9 +32663,15 @@ fn sentence_text_inner(s: &Sentence, ctx: &mut Ctx) -> String {
                     && s.effects
                         .iter()
                         .take(i + 1)
-                        .all(|e| matches!(e, Effect::AddCounters { .. })))
-            && matches!(s.effects[i], Effect::AddCounters { .. })
-            && matches!(s.effects[i - 1], Effect::AddCounters { .. })
+                        .all(|e| matches!(e, Effect::Counters(CounterEffect::AddCounters { .. }))))
+            && matches!(
+                s.effects[i],
+                Effect::Counters(CounterEffect::AddCounters { .. })
+            )
+            && matches!(
+                s.effects[i - 1],
+                Effect::Counters(CounterEffect::AddCounters { .. })
+            )
             && c.text.starts_with("put ")
         {
             // "put a +1/+1 counter on target creature you control and a
@@ -50429,11 +50429,11 @@ fn one_counter_of_kinds(options: &[Effect]) -> Option<(Recipient, Vec<CounterKin
     let mut to = None;
     let mut kinds = Vec::new();
     for o in options {
-        let Effect::AddCounters {
+        let Effect::Counters(CounterEffect::AddCounters {
             kind,
             count: Num::N(1),
             to: t,
-        } = o
+        }) = o
         else {
             return None;
         };

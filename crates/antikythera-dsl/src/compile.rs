@@ -17,9 +17,9 @@ use antikythera_core::mana::{Color, ColorSet, Mana};
 use thiserror::Error;
 
 use crate::ast::{
-    Ability, Affects, Card, ChoiceKind, Cost, Effect, Filter, InsteadCond, Kind, Mechanic, Mod,
-    Recipient, Replacement, Replaces, SacCost, SameRef, Sentence, StaticCond, Target, Trigger,
-    TriggerObj,
+    Ability, Affects, Card, ChoiceKind, Cost, CounterEffect, Effect, Filter, InsteadCond, Kind,
+    Mechanic, Mod, Recipient, Replacement, Replaces, SacCost, SameRef, Sentence, StaticCond,
+    Target, Trigger, TriggerObj,
 };
 use crate::render::{self, Lookup};
 use crate::walk::{self, Value};
@@ -6423,10 +6423,10 @@ impl Compiler<'_> {
         // "When this Aura enters, tap enchanted creature and put X sleep
         // counters on it.": `it` is the creature just tapped, not the
         // Aura that triggered.
-        if let Effect::AddCounters {
+        if let Effect::Counters(CounterEffect::AddCounters {
             to: Recipient::TriggeringIt,
             ..
-        } = e
+        }) = e
             && matches!(
                 out[..start].last(),
                 Some(CoreEffect::Tap {
@@ -6506,10 +6506,10 @@ impl Compiler<'_> {
         // "Tap up to two target creatures. Put a stun counter on each of
         // them.": with no tokens created before it, "them" is what the
         // effect before acted on.
-        if let Effect::AddCounters {
+        if let Effect::Counters(CounterEffect::AddCounters {
             to: Recipient::CreatedThem,
             ..
-        } = e
+        }) = e
             && !self.created_tokens
             && !out[..start].iter().any(|c| {
                 matches!(
@@ -6828,27 +6828,7 @@ impl Compiler<'_> {
                 who: who.map_or(CoreRecipient::You, r),
             }),
             // Counter effects: compile/counters.rs.
-            Effect::AddCounters { .. }
-            | Effect::AddCountersChosen { .. }
-            | Effect::AddCountersOneOf { .. }
-            | Effect::AddCountersCapped { .. }
-            | Effect::AddCounterList { .. }
-            | Effect::AddCounterByType { .. }
-            | Effect::AddCounterChosen { .. }
-            | Effect::ChosenCounterKind { .. }
-            | Effect::RandomCounterKind { .. }
-            | Effect::CountersEachColor { .. }
-            | Effect::DistributeCounters { .. }
-            | Effect::DistributeCountersChosen { .. }
-            | Effect::RemoveCounters { .. }
-            | Effect::RemoveAllWorded { .. }
-            | Effect::RemoveCounterChosen { .. }
-            | Effect::RemoveAllCounters { .. }
-            | Effect::AddOrRemoveEachKind { .. }
-            | Effect::KeywordCountersFrom { .. }
-            | Effect::MoveCounters { .. }
-            | Effect::DoubleCounters { .. }
-            | Effect::Proliferate { .. } => self.counter_effect(e, out, r),
+            Effect::Counters(c) => self.counter_effect(c, out, r),
             Effect::DealDamageEvenly { amount, to } => {
                 out.push(CoreEffect::DealDamageEvenly {
                     amount: *amount,
@@ -16108,11 +16088,11 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 antikythera_core::card::Condition::Increments,
             )),
             targets: Vec::new(),
-            effects: one(E::AddCounters {
+            effects: one(E::Counters(CounterEffect::AddCounters {
                 kind: antikythera_core::card::CounterKind::PlusOnePlusOne,
                 count: Num::N(1),
                 to: Recipient::Source,
-            }),
+            })),
         },
         Mechanic::Evolve => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
@@ -16127,11 +16107,11 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 antikythera_core::card::Condition::Evolves,
             )),
             targets: Vec::new(),
-            effects: one(E::AddCounters {
+            effects: one(E::Counters(CounterEffect::AddCounters {
                 kind: antikythera_core::card::CounterKind::PlusOnePlusOne,
                 count: Num::N(1),
                 to: Recipient::Source,
-            }),
+            })),
         },
         // CR 702.124j: "When this permanent enters, target player may
         // search their library for a card named [name], reveal it, put it
@@ -16192,11 +16172,11 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 same: Some(crate::ast::SameRef::LesserPower),
                 ..Filter::default()
             })],
-            effects: one(E::AddCounters {
+            effects: one(E::Counters(CounterEffect::AddCounters {
                 kind: antikythera_core::card::CounterKind::PlusOnePlusOne,
                 count: Num::N(1),
                 to: Recipient::Target(0),
-            }),
+            })),
         },
         // CR 702.92a: "When this Equipment enters, create a 0/0 black
         // Phyrexian Germ creature token, then attach this Equipment to it."
@@ -16253,11 +16233,11 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 types: vec![antikythera_core::card::CardType::Creature],
                 ..Filter::default()
             })],
-            effects: one(E::AddCounters {
+            effects: one(E::Counters(CounterEffect::AddCounters {
                 kind: antikythera_core::card::CounterKind::PlusOnePlusOne,
                 count: n.map_or(Num::X, Num::N),
                 to: Recipient::Target(0),
-            }),
+            })),
             equip: false,
             cycling: false,
         },
@@ -16426,13 +16406,13 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 at_least: true,
             })),
             targets: Vec::new(),
-            effects: one(E::YouMay(one(E::MoveCounters {
+            effects: one(E::YouMay(one(E::Counters(CounterEffect::MoveCounters {
                 from: Recipient::Source,
                 to: Recipient::TriggeringIt,
                 kind: Some(antikythera_core::card::CounterKind::PlusOnePlusOne),
                 count: Some(1),
                 moved: false,
-            }))),
+            })))),
         },
         // CR 702.63a: "At the beginning of your upkeep, if this permanent
         // has a time counter on it, remove a time counter from it" and
@@ -16455,11 +16435,11 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             })),
             targets: Vec::new(),
             effects: vec![
-                Sentence::new(vec![E::RemoveCounters {
+                Sentence::new(vec![E::Counters(CounterEffect::RemoveCounters {
                     kind: antikythera_core::card::CounterKind::Time,
                     count: Num::N(1),
                     to: Recipient::Source,
-                }]),
+                })]),
                 Sentence::new(vec![E::IfCondition(
                     StaticCond::SourceCounters {
                         kind: antikythera_core::card::CounterKind::Time,
@@ -16500,11 +16480,11 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                     }),
                     crate::ast::IfWording::Lead,
                 )]),
-                Sentence::new(vec![E::RemoveCounters {
+                Sentence::new(vec![E::Counters(CounterEffect::RemoveCounters {
                     kind: antikythera_core::card::CounterKind::Fade,
                     count: Num::N(1),
                     to: Recipient::Source,
-                }]),
+                })]),
             ],
         },
         // CR 702.86a: "Whenever this creature attacks, defending player
@@ -16541,11 +16521,11 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 antikythera_core::card::Condition::Trains,
             )),
             targets: Vec::new(),
-            effects: one(E::AddCounters {
+            effects: one(E::Counters(CounterEffect::AddCounters {
                 kind: antikythera_core::card::CounterKind::PlusOnePlusOne,
                 count: Num::N(1),
                 to: Recipient::Source,
-            }),
+            })),
         },
         // CR 702.105a: "Whenever this creature attacks the player with the
         // most life or tied for most life, put a +1/+1 counter on this
@@ -16559,11 +16539,11 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 antikythera_core::card::Condition::Dethrones,
             )),
             targets: Vec::new(),
-            effects: one(E::AddCounters {
+            effects: one(E::Counters(CounterEffect::AddCounters {
                 kind: antikythera_core::card::CounterKind::PlusOnePlusOne,
                 count: Num::N(1),
                 to: Recipient::Source,
-            }),
+            })),
         },
         // CR 702.121a: "Whenever this creature attacks, it gets +1/+1
         // until end of turn for each opponent you attacked with a creature
@@ -16634,11 +16614,13 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
             },
             condition: Some(crate::ast::TrigCond::Static(StaticCond::Impending)),
             targets: Vec::new(),
-            effects: vec![Sentence::new(vec![E::RemoveCounters {
-                kind: antikythera_core::card::CounterKind::Time,
-                count: Num::N(1),
-                to: Recipient::Source,
-            }])],
+            effects: vec![Sentence::new(vec![E::Counters(
+                CounterEffect::RemoveCounters {
+                    kind: antikythera_core::card::CounterKind::Time,
+                    count: Num::N(1),
+                    to: Recipient::Source,
+                },
+            )])],
         },
         // CR 702.24a.
         Mechanic::CumulativeUpkeep(cost) => Ability::Triggered {
@@ -16992,11 +16974,11 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 ..Default::default()
             },
             targets: Vec::new(),
-            effects: one(E::AddCounters {
+            effects: one(E::Counters(CounterEffect::AddCounters {
                 kind: antikythera_core::card::CounterKind::Level,
                 count: Num::N(1),
                 to: Recipient::Source,
-            }),
+            })),
             equip: false,
             cycling: false,
         },
@@ -17008,11 +16990,11 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 ..Default::default()
             },
             targets: Vec::new(),
-            effects: one(E::AddCounters {
+            effects: one(E::Counters(CounterEffect::AddCounters {
                 kind: antikythera_core::card::CounterKind::PlusOnePlusOne,
                 count: Num::N(1),
                 to: Recipient::Source,
-            }),
+            })),
             equip: false,
             cycling: false,
         },

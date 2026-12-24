@@ -3,21 +3,21 @@
 
 use super::on_battlefield;
 use crate::card::{
-    AbilityDef, AbilityId, ChooseAct, Effect, EffectCond, Num, ObjFilter, PickAct, Recipient,
-    ThisWay, ThisWayCond,
+    AbilityDef, AbilityId, ChooseAct, CounterKind, Effect, EffectCond, Modification, Num,
+    ObjFilter, PickAct, Recipient, ThisWay, ThisWayCond,
 };
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
-use crate::state::{DelayedTrigger, GameState, StackAbility, Target, Zone};
+use crate::state::{DelayedTrigger, Duration, GameState, StackAbility, Target, Zone};
 use smallvec::SmallVec;
 
 impl GameState {
     /// `Effect::TriggerAgainWhileTapped`.
     pub(in crate::engine::casting) fn trigger_again_while_tapped_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         to: Recipient,
     ) {
         // Lwaxana Troi, Charming Guest (CR 603.2d).
@@ -550,7 +550,7 @@ impl GameState {
     /// `Effect::OnExiledReturn`.
     pub(in crate::engine::casting) fn on_exiled_return_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         ability: AbilityId,
     ) {
         // CR 603.12: the reflexive ability triggers now and goes on the
@@ -574,7 +574,7 @@ impl GameState {
     /// `Effect::Reflexive`.
     pub(in crate::engine::casting) fn reflexive_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         ability: AbilityId,
     ) {
         if ctx.did {
@@ -643,7 +643,7 @@ impl GameState {
     #[allow(clippy::too_many_lines)]
     pub(in crate::engine::casting) fn delayed_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         ability: AbilityId,
         about: Recipient,
         this_turn: bool,
@@ -832,5 +832,463 @@ impl GameState {
                 about: id,
             });
         }
+    }
+}
+
+/// What only this family calls.
+impl GameState {
+    /// The kind of counter the controller removes from `id` ("remove a
+    /// counter from ..."): asked when it has more than one kind.
+    fn choose_counter_kind(&mut self, ctx: &EffectCtx, id: ObjId) -> Option<CounterKind> {
+        let kinds: SmallVec<[CounterKind; 4]> = self.objects[id]
+            .counters
+            .iter()
+            .filter(|(_, n)| *n > 0)
+            .map(|(k, _)| *k)
+            .collect();
+        if kinds.len() <= 1 {
+            return kinds.first().copied();
+        }
+        let def = self
+            .objects
+            .get(ctx.source)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+            .map(|o| o.def)?;
+        let options: Vec<Choice> = (0..kinds.len()).map(Choice::Mode).collect();
+        let labels = kinds
+            .iter()
+            .map(|k| format!("remove a {}", crate::decision::counter_label(*k)))
+            .collect();
+        let i = self.choose_mid_labeled(
+            ctx.controller,
+            DecisionKind::ChooseOption { def },
+            options,
+            labels,
+        );
+        kinds.get(i).copied()
+    }
+
+    /// `Effect::ChooseAct`: the controller chooses `n` candidates (up to
+    /// `n` with `up_to`) and each is acted on; returns how many were.
+    /// Without `up_to`, nothing happens unless all `n` can be chosen.
+    #[allow(clippy::too_many_lines)] // one arm per act
+    fn choose_act(
+        &mut self,
+        ctx: &mut EffectCtx,
+        act: crate::card::ChooseAct,
+        filter: &crate::card::ObjFilter,
+        n: usize,
+        up_to: bool,
+    ) -> usize {
+        use crate::card::ChooseAct;
+        let mut cands = self.act_candidates(ctx, act, filter);
+        // "Return a creature card exiled with this land ...": with none,
+        // "it" is nothing, not an earlier object.
+        if matches!(
+            act,
+            ChooseAct::ExiledWith
+                | ChooseAct::ExiledWithRandom
+                | ChooseAct::FromBatch
+                | ChooseAct::FromGraveyard
+        ) {
+            ctx.created = None;
+        }
+        // "put all Elf cards from among them into your hand": every
+        // candidate, none chosen.
+        let n = if n == u32::MAX as usize && !up_to {
+            cands.len()
+        } else {
+            n
+        };
+        if n == 0 || (!up_to && cands.len() < n) {
+            // "Choose up to that many creatures ... Put a stun counter on
+            // each of them." with none to choose (Suppression Ray, no
+            // {E} paid): "them" is nothing, not an earlier group.
+            if act == ChooseAct::Choose
+                && let Some(log) = self.this_way.as_mut()
+            {
+                log.group.clear();
+                log.chosen.clear();
+            }
+            return 0;
+        }
+        // Tasigur: an opponent chooses from the controller's graveyard.
+        let p = if act == ChooseAct::ReturnFromGraveyardOpponentChooses {
+            self.opponent(ctx.controller)
+        } else {
+            ctx.controller
+        };
+        let mut done = 0;
+        let mut picked: Vec<(PlayerId, ObjId)> = Vec::new();
+        // "with total mana value 4 or less": what is left of the bound.
+        let mut budget = match act {
+            ChooseAct::GraveyardToBattlefield {
+                total_mv: Some(t), ..
+            } => Some(u32::from(t)),
+            _ => None,
+        };
+        while done < n && !cands.is_empty() {
+            if let Some(b) = budget {
+                cands.retain(|id| self.mana_value(&self.objects[*id]) <= b);
+                if cands.is_empty() {
+                    break;
+                }
+            }
+            let id = if matches!(
+                act,
+                ChooseAct::ReturnRandomFromGraveyard
+                    | ChooseAct::RandomGraveyardToBattlefield
+                    | ChooseAct::ExileRandomFromGraveyard
+                    | ChooseAct::ExiledWithRandom
+            ) {
+                // "at random": from the game's random number generator.
+                cands[rand::Rng::random_range(&mut self.rng, 0..cands.len())]
+            } else if act == ChooseAct::ExileTopOfGraveyard || (!up_to && cands.len() == n - done) {
+                cands[0]
+            } else {
+                let mut options: Vec<Choice> = cands
+                    .iter()
+                    .map(|id| match self.objects[*id].zone {
+                        Zone::Battlefield => Choice::Sacrifice(*id),
+                        _ => Choice::Discard {
+                            card: *id,
+                            def: self.objects[*id].def,
+                        },
+                    })
+                    .collect();
+                if up_to {
+                    options.push(Choice::Done);
+                }
+                let k = self.choose_mid(p, DecisionKind::ChooseCard, options.clone());
+                match options[k] {
+                    Choice::Sacrifice(id) | Choice::Discard { card: id, .. } => id,
+                    _ => break,
+                }
+            };
+            cands.retain(|c| *c != id);
+            if let Some(b) = budget.as_mut() {
+                *b = b.saturating_sub(self.mana_value(&self.objects[id]));
+            }
+            // "with different mana values": none sharing the one taken.
+            if filter.status.different_mana_values {
+                let mv = self.mana_value(&self.objects[id]);
+                cands.retain(|c| self.mana_value(&self.objects[*c]) != mv);
+            }
+            match act {
+                ChooseAct::FromBatch | ChooseAct::FromGraveyard => ctx.created = Some(id),
+                ChooseAct::Choose | ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom => {
+                    ctx.created = Some(id);
+                    picked.push((self.objects[id].controller, id));
+                    // "When the chosen creature leaves the battlefield"
+                    // (Zenos yae Galvus): the source remembers it.
+                    if act == ChooseAct::Choose
+                        && let Some(src) = self.objects.get(ctx.source)
+                        && src.zone == Zone::Battlefield
+                        && self.pool.get(src.def).abilities.iter().any(|a| {
+                            matches!(a, AbilityDef::Triggered(t)
+                                if t.trigger == crate::card::TriggerSpec::ChosenLeaves)
+                        })
+                    {
+                        self.chosen_links.push((ctx.source, id));
+                    }
+                }
+                ChooseAct::Tap => {
+                    self.tap_by(id, ctx.controller);
+                    // "for each creature tapped this way" (Orphans of the
+                    // Wheat, CR 608.2c).
+                    self.note_tapped_for_cost(id);
+                    // "If you do, put a +1/+1 counter on each of those
+                    // Vampires." (Urge to Feed): the permanents tapped.
+                    picked.push((self.objects[id].controller, id));
+                }
+                ChooseAct::Enlist => {
+                    self.tap(id);
+                    // "Whenever this creature enlists a creature" (CR
+                    // 702.154c).
+                    self.emit(Event::Acted {
+                        player: ctx.controller,
+                        obj: Some(ctx.source),
+                        action: crate::card::KeywordAction::Enlists,
+                        n: 1,
+                    });
+                    let power = self.characteristics(id).map_or(0, |c| i32::from(c.power));
+                    if self
+                        .objects
+                        .get(ctx.source)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        let pump = Modification::ModifyPt {
+                            power,
+                            toughness: 0,
+                        };
+                        self.effect_on(
+                            ctx,
+                            ctx.source,
+                            smallvec::smallvec![pump],
+                            Duration::UntilEndOfTurn,
+                        );
+                    }
+                }
+                ChooseAct::Untap => self.untap(id),
+                ChooseAct::RemoveCounter(k) => {
+                    let kind = if k == CounterKind::Any {
+                        self.choose_counter_kind(ctx, id)
+                    } else {
+                        Some(k)
+                    };
+                    if let Some(kind) = kind {
+                        self.remove_counters(id, kind, 1);
+                        // "for each lore counter removed this way".
+                        ctx.x += 1;
+                    }
+                }
+                ChooseAct::Transform => self.transform_by_effect(id),
+                ChooseAct::Sacrifice => self.sacrifice(id),
+                ChooseAct::Destroy => {
+                    self.destroy(id);
+                }
+                ChooseAct::UnattachFromYours => {
+                    if let Some(from) = self.objects[id].attached_to.take() {
+                        self.cbump();
+                        self.emit(Event::Unattached { obj: id, from });
+                        ctx.created = Some(from);
+                    }
+                }
+                // "attach one of them to a Samurai you control": the host
+                // chosen now, among the group (nothing with none).
+                ChooseAct::AttachThisWayTo(g) => {
+                    let mut hosts = SmallVec::<[Target; 2]>::new();
+                    self.group_into(ctx, g, &mut hosts);
+                    let options: Vec<Choice> = hosts
+                        .into_iter()
+                        .filter(|t| *t != Target::Object(id))
+                        .map(Choice::Target)
+                        .collect();
+                    if !options.is_empty() {
+                        let k = if options.len() == 1 {
+                            0
+                        } else {
+                            self.choose_mid(p, DecisionKind::ChooseCard, options.clone())
+                        };
+                        if let Choice::Target(Target::Object(host)) = options[k] {
+                            self.attach(id, host);
+                        }
+                    }
+                }
+                ChooseAct::AttachToCreated => {
+                    if let Some(host) = ctx.created
+                        && self
+                            .objects
+                            .get(host)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                        && host != id
+                    {
+                        self.attach(id, host);
+                    }
+                }
+                ChooseAct::Discard => self.discard_card(p, id),
+                // CR 701.20a: revealed where it is, for "cards revealed
+                // this way".
+                ChooseAct::RevealFromHand => {
+                    self.reveal_in_library(id);
+                    ctx.revealed.push(id);
+                }
+                ChooseAct::HandToBottom => {
+                    self.move_object(id, Zone::Library, false);
+                }
+                ChooseAct::GraveyardToTop | ChooseAct::MilledToTop | ChooseAct::PermanentToTop => {
+                    ctx.created = Some(self.move_object(id, Zone::Library, true));
+                }
+                ChooseAct::GraveyardToBottom | ChooseAct::GraveyardShuffle => {
+                    ctx.created = Some(self.move_object(id, Zone::Library, false));
+                }
+                ChooseAct::ExileToGraveyard | ChooseAct::ExileFaceUpToGraveyard => {
+                    ctx.created = Some(self.move_object(id, Zone::Graveyard, false));
+                }
+                ChooseAct::ExileFromGraveyard
+                | ChooseAct::ExileRandomFromGraveyard
+                | ChooseAct::ExileFromAnyGraveyard
+                | ChooseAct::ExileFromHand
+                | ChooseAct::ExileTopOfGraveyard
+                | ChooseAct::ExileWithThisSpell
+                | ChooseAct::DiscardedToExile => {
+                    ctx.created = Some(self.move_object(id, Zone::Exile, false));
+                }
+                ChooseAct::Exile => {
+                    ctx.created = Some(self.move_object(id, Zone::Exile, true));
+                }
+                ChooseAct::ExileUntil { .. } => {
+                    // CR 610.3a: the source has already left: nothing is
+                    // exiled.
+                    if self
+                        .objects
+                        .get(ctx.source)
+                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        let new = self.move_object(id, Zone::Exile, true);
+                        ctx.created = Some(new);
+                        if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                            self.link_exile(ctx.source, new, true);
+                        }
+                    }
+                }
+                ChooseAct::Bounce
+                | ChooseAct::ExileToHand
+                | ChooseAct::ReturnFromGraveyard
+                | ChooseAct::ReturnFromGraveyardOpponentChooses
+                | ChooseAct::ReturnRandomFromGraveyard
+                | ChooseAct::MilledToHand => {
+                    ctx.created = Some(self.move_object(id, Zone::Hand, false));
+                }
+                // CR 110.2a: "under your control".
+                ChooseAct::DiscardedToBattlefield => {
+                    ctx.created = Some(self.put_onto_battlefield_with(
+                        id,
+                        ctx.controller,
+                        crate::engine::replace::Enter {
+                            tapped: true,
+                            ..crate::engine::replace::Enter::default()
+                        },
+                    ));
+                }
+                ChooseAct::MilledToBattlefield
+                | ChooseAct::GraveyardToBattlefield { .. }
+                | ChooseAct::RandomGraveyardToBattlefield
+                | ChooseAct::AnyGraveyardToBattlefield
+                | ChooseAct::AnyGraveyardToBattlefieldTapped
+                | ChooseAct::HandToBattlefield { .. }
+                | ChooseAct::ThisWayHandToBattlefield
+                | ChooseAct::ThisWayToBattlefield { .. }
+                | ChooseAct::ExiledThisWayToBattlefield
+                | ChooseAct::OwnedExileToBattlefield => {
+                    let (tapped, counter, many) = match act {
+                        ChooseAct::GraveyardToBattlefield {
+                            tapped, counter, ..
+                        } => (tapped, counter, 1),
+                        ChooseAct::HandToBattlefield {
+                            tapped,
+                            counter,
+                            counters,
+                            ..
+                        } => (tapped, counter, u32::from(counters.max(1))),
+                        ChooseAct::AnyGraveyardToBattlefieldTapped => (true, None, 1),
+                        _ => (false, None, 1),
+                    };
+                    // "under your control": a card from another graveyard.
+                    // A milled card is put by the controller, so under their
+                    // control (CR 110.2a; Gyruda's from any player's mill).
+                    let controller = match act {
+                        ChooseAct::ThisWayToBattlefield { .. }
+                        | ChooseAct::MilledToBattlefield
+                        | ChooseAct::ExiledThisWayToBattlefield
+                        | ChooseAct::OwnedExileToBattlefield
+                        | ChooseAct::AnyGraveyardToBattlefield
+                        | ChooseAct::AnyGraveyardToBattlefieldTapped => p,
+                        _ => self.objects[id].owner,
+                    };
+                    let new = self.put_onto_battlefield_with(
+                        id,
+                        controller,
+                        crate::engine::replace::Enter {
+                            tapped,
+                            counters: counter.map(|k| (k, many)),
+                            ..crate::engine::replace::Enter::default()
+                        },
+                    );
+                    ctx.created = Some(new);
+                    // "Put any number of ... onto the battlefield. They gain
+                    // haste": the cards put, as a group (`ThoseObjects`).
+                    picked.push((controller, new));
+                }
+                // An illegal target by now: nothing to attach to (CR
+                // 608.2b).
+                ChooseAct::AttachToTarget(n) => {
+                    let n = usize::from(n);
+                    if let Some(Target::Object(host)) = ctx.targets.get(n).copied()
+                        && ctx.legal.get(n).copied().unwrap_or(true)
+                        && self
+                            .objects
+                            .get(host)
+                            .is_some_and(|o| o.zone == Zone::Battlefield)
+                    {
+                        self.attach(id, host);
+                        // "You may attach an Equipment you control to that
+                        // creature. If you do, unattach it at the beginning
+                        // of the next end step." (Unexpected Request).
+                        ctx.created = Some(id);
+                    }
+                }
+            }
+            done += 1;
+        }
+        if matches!(
+            act,
+            ChooseAct::HandToBattlefield { .. }
+                | ChooseAct::ThisWayToBattlefield { .. }
+                | ChooseAct::ExiledThisWayToBattlefield
+                | ChooseAct::ThisWayHandToBattlefield
+                | ChooseAct::MilledToBattlefield
+                | ChooseAct::Choose
+                | ChooseAct::Tap
+        ) && let Some(log) = self.this_way.as_mut()
+        {
+            log.group = picked.iter().map(|(_, id)| *id).collect();
+        }
+        // "Choose up to one creature. Destroy the rest." (Duneblast).
+        if matches!(
+            act,
+            ChooseAct::Choose | ChooseAct::ExiledWith | ChooseAct::ExiledWithRandom
+        ) && let Some(log) = self.this_way.as_mut()
+        {
+            log.chosen = picked;
+            log.unchosen = cands;
+        }
+        // "You shuffle up to four cards from your graveyard into your
+        // library." (CR 701.24a: shuffled even if none was chosen).
+        if act == ChooseAct::GraveyardShuffle {
+            self.shuffle_library(p);
+        }
+        // "exile this spell and four cards named ~ from your graveyard":
+        // the spell too, from the stack.
+        if act == ChooseAct::ExileWithThisSpell
+            && done == n
+            && self
+                .objects
+                .get(ctx.source)
+                .is_some_and(|o| o.zone == Zone::Stack)
+        {
+            self.move_object(ctx.source, Zone::Exile, true);
+        }
+        done
+    }
+
+    /// Whether a delayed triggered ability about several objects is one
+    /// ability about them all: it triggers at the beginning of a step, and
+    /// all it does is move them.
+    fn about_a_group(&self, ability: AbilityId) -> bool {
+        use crate::card::TriggerSpec;
+        let AbilityDef::Triggered(t) = self.pool.ability(ability) else {
+            return false;
+        };
+        let step = match &t.trigger {
+            TriggerSpec::BeginningOfStep { .. } => true,
+            TriggerSpec::OnNextTurn(inner) | TriggerSpec::Next(inner) => {
+                matches!(**inner, TriggerSpec::BeginningOfStep { .. })
+            }
+            _ => false,
+        };
+        step && t.condition.is_none()
+            && !t.effects.is_empty()
+            && t.effects.iter().all(|e| match e {
+                Effect::Exile { what }
+                | Effect::Sacrifice { what }
+                | Effect::ReturnToHand { what }
+                | Effect::ReturnToBattlefield {
+                    what,
+                    attached: None,
+                    ..
+                } => matches!(what, Recipient::TriggeringObject | Recipient::SameObject),
+                _ => false,
+            })
     }
 }

@@ -93,7 +93,7 @@ Keep DSL and runtime types distinct. Preserve exhaustive matches, public import 
 - [x] Preserve decision rationale in `docs/decisions/` and link from the original locations.
 - [x] Move dated reports, benchmark results, and coverage waves into `docs/history/`, retaining links from the original locations.
 - [x] Separate correctness defects in `KNOWN-ISSUES.md` from missing coverage in `docs/coverage-backlog.md`. Cross-link related entries and preserve identifiers used by skipped scenarios.
-- [ ] Ask a contributor to find the counter handler, explain its invariants, and run the checks using only the index and guides. Fix any gaps they identify.
+- [x] Ask a contributor to find the counter handler, explain its invariants, and run the checks using only the index and guides. Fix any gaps they identify.
 
 ## Phase 3: Reduce architectural change coupling
 
@@ -101,9 +101,9 @@ Update the walkthrough and architecture pages in the same change that moves a re
 
 - [ ] Define a shared resolution context based on what the extracted handlers need.
 - [x] Remove `decompile.rs`. Nothing used it (this replaces specifying and testing its supported subset).
-- [ ] Centralize nested-effect traversal and test that nested effects are visited.
+- [x] Centralize nested-effect traversal and test that nested effects are visited (`card/nested.rs`, `antikythera-dsl/tests/nested_effects.rs`).
 - [ ] Unify casting proposal validation so action enumeration and execution agree on legality.
-- [ ] Generate repetitive DSL transformations for the Phase 1 counter family from one definition.
+- [x] Generate repetitive DSL transformations for the Phase 1 counter family from one definition (`counter_effects!` in `ast/counters.rs`; the parser, formatter and Oracle wording stay by hand).
 - [ ] Consolidate static dependency and capability analysis.
 - [x] Strengthen replay version checks and report where replay diverges (`aky replay --check`). The engine marker is still the crate version; the decision trace is what catches a change in behaviour.
 - [ ] Compare the next similar mechanic with the Phase 1 baseline. Record whether independent definitions and manual edits across compiler stages decreased, regardless of file names.

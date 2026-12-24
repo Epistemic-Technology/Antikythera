@@ -1,0 +1,108 @@
+//! `EffectCtx`: what a resolving spell or ability knows, and what one of its
+//! instructions tells the next. Every effect handler that needs any of it
+//! takes the one context, so a new piece of resolution state is a field
+//! here and a default in `EffectCtx::new`: no signature and no other place
+//! that builds a context changes.
+//!
+//! What belongs here is what an instruction is given (the source, the
+//! controller, the targets, what set off the trigger, X) and what it leaves
+//! for the instructions after it (`did`, `created`, `chosen`, ...). The
+//! fields are ids and small values, never borrows of the state, since a
+//! handler holds the state mutably. What only one effect reads is an
+//! argument of its handler, and what outlasts the resolution is on the
+//! state (`this_way`, `lki`).
+
+use crate::ids::{ObjId, PlayerId};
+use crate::state::{Chosen, Target};
+use smallvec::SmallVec;
+
+/// What a resolving spell or ability knows while its effects apply.
+pub(in crate::engine) struct EffectCtx {
+    /// The spell, or the ability's source (by the id it had when it
+    /// triggered).
+    pub source: ObjId,
+    pub controller: PlayerId,
+    pub targets: Vec<Target>,
+    /// Per target of a variable group: the damage or counters the caster
+    /// divided onto it (CR 601.2d); empty if nothing is divided.
+    pub division: Vec<u32>,
+    /// Per target: still legal on resolution (CR 608.2b).
+    pub legal: Vec<bool>,
+    pub trigger_obj: Option<ObjId>,
+    pub trigger_player: Option<PlayerId>,
+    /// The triggering event's amount, for "that much".
+    pub trigger_amount: u32,
+    /// `StackAbility::trigger_other`: "that Aura" of an Aura-attached
+    /// trigger.
+    pub trigger_other: Option<ObjId>,
+    /// The object the most recent effect of this resolution created or
+    /// moved (a token, an exiled card), for "sacrifice it" clauses that
+    /// follow (`Recipient::CreatedObject`).
+    pub created: Option<ObjId>,
+    /// The tokens the most recent token-creating effect of this resolution
+    /// created ("those tokens", `Recipient::CreatedTokens`).
+    pub created_tokens: SmallVec<[ObjId; 2]>,
+    /// The cards revealed this way, in the order revealed, still in their
+    /// library ("Put all cards revealed this way into your hand",
+    /// `Effect::RevealUntil`).
+    pub revealed: Vec<ObjId>,
+    /// X of the resolving spell (CR 107.3); 0 for abilities.
+    pub x: u32,
+    /// Whether the last optional action ("you may pay {1}") happened, for
+    /// "If you do"; true until one is declined, so "if you do" after a
+    /// mandatory action ("Sacrifice this creature. If you do, ...")
+    /// follows it.
+    pub did: bool,
+    /// What the controller chose as this resolution went ("Choose a
+    /// creature type.", CR 608.2d), for the filters and effects that refer
+    /// to it later in the resolution.
+    pub chosen: Chosen,
+    /// Players who couldn't do what the last per-player effect asked
+    /// ("each opponent discards a card. For each opponent who can't, you
+    /// draw a card"): those with too few cards in hand to discard.
+    pub couldnt: u32,
+    /// The definition whose counts `Num::Count` indexes when not the
+    /// source's: an ability another card granted it (Galuf's Final Act's
+    /// "equal to its power"), or a spliced card.
+    pub counts: Option<crate::card::CardRef>,
+    /// An activated ability's source left its zone before the ability
+    /// began to resolve (in response, or by its own cost): "this" is a
+    /// new object the ability can't find (CR 400.7), so
+    /// `Recipient::Source` doesn't follow it (w28-rules-15).
+    pub source_left: bool,
+    /// "You may pay {0} rather than pay the echo cost for permanents you
+    /// control." (Thick-Skinned Goblin, CR 118.9): set as an echo
+    /// trigger resolves for a controller with such a permanent, and the
+    /// echo cost is then paid with nothing.
+    pub echo_free: bool,
+}
+
+impl EffectCtx {
+    /// The context of an effect of `source` that `controller` controls,
+    /// with no targets, nothing that set it off, X of 0, and nothing done
+    /// yet. Set what differs with struct update syntax:
+    /// `EffectCtx { x, ..EffectCtx::new(source, controller) }`.
+    pub fn new(source: ObjId, controller: PlayerId) -> Self {
+        Self {
+            source,
+            controller,
+            targets: Vec::new(),
+            division: Vec::new(),
+            legal: Vec::new(),
+            trigger_obj: None,
+            trigger_player: None,
+            trigger_amount: 0,
+            trigger_other: None,
+            created: None,
+            created_tokens: SmallVec::new(),
+            revealed: Vec::new(),
+            x: 0,
+            did: true,
+            chosen: Chosen::None,
+            couldnt: 0,
+            counts: None,
+            source_left: false,
+            echo_free: false,
+        }
+    }
+}

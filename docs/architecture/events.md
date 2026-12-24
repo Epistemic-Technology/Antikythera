@@ -9,7 +9,7 @@ propose ──► replacement and prevention ──► perform ──► emit �
 
 ## Proposing a change
 
-Changes that can be replaced are `Proposed` values passed to `propose` in [`replace.rs`](../../crates/antikythera-core/src/engine/replace.rs): damage, life gain and loss, draws, zone changes, counters, and destruction.
+Changes that can be replaced are `Proposed` values passed to `propose` in [`replace.rs`](../../crates/antikythera-core/src/engine/replace.rs): damage, life gain and loss, draws, zone changes, putting counters on a permanent, and destruction. Taking counters off isn't one of them: `remove_counters` in `objects.rs` does it and emits the event.
 
 1. `candidates` finds the replacement and prevention effects that apply. They come from permanents' current abilities, the entering permanent's own abilities, cards that work from a graveyard, and effects stored by resolved spells (`GameState::replacements`).
 2. If several apply, the affected player chooses which goes first (CR 616.1). Each applies at most once to an event (CR 614.5).

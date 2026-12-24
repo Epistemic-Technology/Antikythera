@@ -1,10 +1,11 @@
 //! Choices a player makes as an effect resolves (CR 608.2d), and votes.
 
-use crate::card::{ChoiceKind, ObjFilter, Recipient};
+use crate::card::{AbilityDef, ChoiceKind, ObjFilter, Recipient};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
-use crate::ids::ObjId;
+use crate::ids::{ObjId, PlayerId};
 use crate::state::{Chosen, GameState, Target, Zone};
+use smallvec::SmallVec;
 
 impl GameState {
     /// `Effect::PlayerChooses`.
@@ -146,5 +147,66 @@ impl GameState {
             // Its statics read the choice (CR 607.2a).
             self.cbump();
         }
+    }
+}
+
+/// What only this family calls.
+impl GameState {
+    /// A vote (CR 701.38a): starting with the controller and in turn
+    /// order, each player votes for one of `choices`, with the extra votes
+    /// their permanents give them at the same time (CR 701.38d). Returns
+    /// the votes for each choice.
+    fn vote(
+        &mut self,
+        ctx: &EffectCtx,
+        kind: DecisionKind,
+        choices: &[Choice],
+        labels: &[String],
+    ) -> Vec<u32> {
+        let mut tally = vec![0u32; choices.len()];
+        let players: SmallVec<[PlayerId; 4]> = self.players_in_game().collect();
+        let start = players
+            .iter()
+            .position(|p| *p == ctx.controller)
+            .unwrap_or(0);
+        for k in 0..players.len() {
+            let p = players[(start + k) % players.len()];
+            let (extra, optional) = self.extra_votes(p);
+            for _ in 0..=extra {
+                let i = self.choose_mid_labeled(p, kind, choices.to_vec(), labels.to_vec());
+                tally[i] += 1;
+            }
+            // "you may vote an additional time": or not.
+            for _ in 0..optional {
+                let mut options = choices.to_vec();
+                options.push(Choice::Decline);
+                let i = self.choose_mid_labeled(p, kind, options, labels.to_vec());
+                if let Some(n) = tally.get_mut(i) {
+                    *n += 1;
+                }
+            }
+        }
+        tally
+    }
+
+    /// The additional votes `p`'s permanents give them (CR 701.38d): those
+    /// they get, and those they may cast.
+    fn extra_votes(&self, p: PlayerId) -> (u32, u32) {
+        let (mut get, mut may) = (0, 0);
+        for id in self.permanents_of(p) {
+            let Some(c) = self.characteristics(id) else {
+                continue;
+            };
+            for a in &c.abilities {
+                if let AbilityDef::ExtraVote { optional } = self.pool.ability(*a) {
+                    if *optional {
+                        may += 1;
+                    } else {
+                        get += 1;
+                    }
+                }
+            }
+        }
+        (get, may)
     }
 }

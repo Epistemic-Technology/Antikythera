@@ -751,25 +751,9 @@ impl GameState {
             let (src, a) = (b.source, b.ability);
             let pool = std::sync::Arc::clone(&self.pool);
             let mut ctx = EffectCtx {
-                source: src,
-                controller: p,
-                targets: Vec::new(),
-                division: Vec::new(),
-                legal: Vec::new(),
                 trigger_obj: Some(tapped),
-                trigger_player: None,
-                trigger_other: None,
-                trigger_amount: 0,
-                created: None,
-                revealed: Vec::new(),
-                x: 0,
-                did: true,
-                chosen: Chosen::None,
-                couldnt: 0,
-                created_tokens: SmallVec::new(),
                 counts: pool.counts_owner(a),
-                echo_free: false,
-                source_left: false,
+                ..EffectCtx::new(src, p)
             };
             for e in pool.ability(a).effects() {
                 self.apply_effect(&mut ctx, e);
@@ -1079,27 +1063,7 @@ impl GameState {
         id: ObjId,
         effects: &[Effect],
     ) -> Option<(SmallVec<[Kinds; 4]>, Tie, bool)> {
-        let ctx = EffectCtx {
-            source: id,
-            controller: p,
-            targets: Vec::new(),
-            division: Vec::new(),
-            legal: Vec::new(),
-            trigger_obj: None,
-            trigger_player: None,
-            trigger_other: None,
-            trigger_amount: 0,
-            created: None,
-            revealed: Vec::new(),
-            x: 0,
-            did: true,
-            chosen: Chosen::None,
-            couldnt: 0,
-            created_tokens: SmallVec::new(),
-            counts: None,
-            echo_free: false,
-            source_left: false,
-        };
+        let ctx = EffectCtx::new(id, p);
         let mut made = Made {
             out: SmallVec::new(),
             tie: Tie::Free,

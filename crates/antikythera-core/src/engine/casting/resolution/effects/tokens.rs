@@ -5,6 +5,7 @@ use super::on_battlefield;
 use crate::card::{
     CardRef, CounterKind, Effect, Modification, Num, PtValue, Recipient, TargetSpec,
 };
+use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::ids::ObjId;
 use crate::state::{Chosen, Duration, GameState, ObjKind, Target, Zone};
@@ -14,7 +15,7 @@ impl GameState {
     /// `Effect::CreateEmblem` for the players of `who`.
     pub(in crate::engine::casting) fn create_emblem_for_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         emblem: CardRef,
         who: Recipient,
     ) {
@@ -28,7 +29,7 @@ impl GameState {
     /// `Effect::CreateEmblem` for the controller.
     pub(in crate::engine::casting) fn create_emblem_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         emblem: CardRef,
     ) {
         let id = self.create_emblem(emblem, ctx.controller);
@@ -214,7 +215,7 @@ impl GameState {
     /// `Effect::EmpowerJace`.
     pub(in crate::engine::casting) fn empower_jace_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         count: Num,
         token: CardRef,
     ) {
@@ -247,7 +248,7 @@ impl GameState {
     /// `Effect::CreatedPt`.
     pub(in crate::engine::casting) fn created_pt_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         power: Num,
         toughness: Num,
     ) {
@@ -499,6 +500,72 @@ impl GameState {
                         ctx.created_tokens.push(new);
                     }
                 }
+            }
+        }
+    }
+}
+
+/// What only this family calls.
+impl GameState {
+    /// CR 701.63a: `id` endures `n`: its controller chooses `n` +1/+1
+    /// counters on it (`choose "1"`) or an `n`/`n` white Spirit token
+    /// (`choose "2"`). One that has left the battlefield gets no
+    /// counters; its last controller creates the token. Endure 0 does
+    /// nothing (CR 701.63b).
+    #[cold]
+    #[inline(never)]
+    fn endure(&mut self, ctx: &mut EffectCtx, id: ObjId, n: u32, token: crate::card::CardRef) {
+        if n == 0 {
+            return;
+        }
+        let here = self
+            .objects
+            .get(id)
+            .filter(|o| o.zone == Zone::Battlefield)
+            .map(|o| o.controller);
+        let Some(p) = here.or_else(|| self.lki.get(&id).map(|l| l.object.controller)) else {
+            return;
+        };
+        let def = self
+            .objects
+            .get(ctx.source)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+            .map_or(token, |o| o.def);
+        let counters = here.is_some()
+            && self.choose_mid(
+                p,
+                DecisionKind::ChooseOption { def },
+                vec![Choice::Mode(0), Choice::Mode(1)],
+            ) == 0;
+        if counters {
+            self.add_counters(id, CounterKind::PlusOnePlusOne, n);
+            return;
+        }
+        // CR 614.1a: token-creation replacement effects apply.
+        for (d, k) in self.tokens_to_create(p, token, 1) {
+            for _ in 0..k {
+                let new = self.create_token_with(d, p, false);
+                // An X/X Spirit: the 0/0 made that size.
+                if d == token
+                    && self.objects.contains_key(new)
+                    && self
+                        .pool
+                        .get(token)
+                        .printed
+                        .is_some_and(|c| u32::try_from(c.power).ok() != Some(n))
+                {
+                    let size = i32::try_from(n).unwrap_or(i32::MAX);
+                    self.effect_on(
+                        ctx,
+                        new,
+                        smallvec::smallvec![Modification::SetPt {
+                            power: PtValue::Fixed(size),
+                            toughness: PtValue::Fixed(size),
+                        }],
+                        Duration::Permanent,
+                    );
+                }
+                ctx.created = Some(new);
             }
         }
     }

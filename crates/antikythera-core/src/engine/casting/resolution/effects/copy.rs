@@ -14,7 +14,7 @@ impl GameState {
     #[allow(clippy::too_many_lines)]
     pub(in crate::engine::casting) fn become_copy_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         of: Recipient,
         except: bool,
         who: Option<Recipient>,
@@ -149,7 +149,7 @@ impl GameState {
     }
 
     /// `Effect::CopySpell`.
-    pub(in crate::engine::casting) fn copy_spell_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn copy_spell_effect(&mut self, ctx: &EffectCtx) {
         // Storm's and replicate's one trigger makes every copy.
         for _ in 0..ctx.trigger_amount.max(1) {
             self.copy_spell(ctx);
@@ -157,7 +157,7 @@ impl GameState {
     }
 
     /// `Effect::CastParadigmCopy`.
-    pub(in crate::engine::casting) fn cast_paradigm_copy_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn cast_paradigm_copy_effect(&mut self, ctx: &EffectCtx) {
         // CR 702.192a, 707.12: the copy is made in exile and may be
         // cast free; not cast, it ceases to exist.
         let Some(&(_, card, _)) = self.paradigms.iter().find(|(_, _, s)| *s == ctx.source) else {
@@ -180,7 +180,7 @@ impl GameState {
     }
 
     /// `Effect::CastCipherCopy`.
-    pub(in crate::engine::casting) fn cast_cipher_copy_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn cast_cipher_copy_effect(&mut self, ctx: &EffectCtx) {
         // CR 707.12: the copy is made in exile and cast from there;
         // not cast, it ceases to exist.
         let Some(card) = self
@@ -196,5 +196,25 @@ impl GameState {
         if !self.offer_exile_cast_shown(copy, AltCast::Free, p, card) {
             self.remove_from_game(copy);
         }
+    }
+}
+
+/// What only this family calls.
+impl GameState {
+    /// CR 707.10: a copy of the source spell on the stack (as it last
+    /// existed there if it has left), controlled by the ability's
+    /// controller, its controller may choose new targets (CR 707.10c).
+    #[cold]
+    #[inline(never)]
+    fn copy_spell(&mut self, ctx: &EffectCtx) {
+        // "Casualty X. The copy isn't legendary and has starting loyalty
+        // X." (Ob Nixilis, the Adversary): the card's exceptions.
+        let except = self
+            .objects
+            .get(ctx.source)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| &l.object))
+            .map(|o| o.def)
+            .filter(|d| self.pool.get(*d).casualty == crate::card::CASUALTY_X);
+        self.copy_spell_object(ctx.source, ctx.controller, true, except);
     }
 }

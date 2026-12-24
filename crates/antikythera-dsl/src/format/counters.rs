@@ -1,27 +1,27 @@
 //! Counter effects in card-file text: what `parse/counters.rs` reads,
-//! written back. `Fmt::effect` (format.rs) matches the effect and sends
-//! this family here.
+//! written back. `Fmt::effect` (format.rs) sends `Effect::Counters` here.
+//! The match has no catch-all: an effect added to the family
+//! (`ast/counters.rs`) stops the build until it is written here.
 //! docs/development/adding-a-mechanic.md follows `RemoveCounters` through
 //! every stage.
 
 use antikythera_core::card::Num;
 
 use super::{Fmt, counter, equal_before, filter, num};
-use crate::ast::{Effect, Recipient, Target};
+use crate::ast::{CounterEffect, Recipient, Target};
 
 impl Fmt {
-    /// The card-file text of a counter effect. `effect` is one of the
-    /// family `Fmt::effect` lists.
+    /// The card-file text of a counter effect.
     #[allow(clippy::too_many_lines)] // one arm per form
-    pub(super) fn counter_effect(&mut self, effect: &Effect, t: &[Target]) -> String {
+    pub(super) fn counter_effect(&mut self, effect: &CounterEffect, t: &[Target]) -> String {
         match effect {
-            Effect::Proliferate { times, again } => match times {
+            CounterEffect::Proliferate { times, again } => match times {
                 Some(Num::N(2)) if *again => "proliferate twice again".to_string(),
                 Some(Num::N(2)) => "proliferate twice".to_string(),
                 Some(n) => format!("proliferate {} times", num(*n)),
                 None => "proliferate".to_string(),
             },
-            Effect::AddCounterByType {
+            CounterEffect::AddCounterByType {
                 creature,
                 other,
                 to,
@@ -31,7 +31,7 @@ impl Fmt {
                 other.name(),
                 self.recipient(*to, t)
             ),
-            Effect::MoveCounters {
+            CounterEffect::MoveCounters {
                 from,
                 to,
                 moved: true,
@@ -41,7 +41,7 @@ impl Fmt {
                 self.recipient(*from, t),
                 self.recipient(*to, t)
             ),
-            Effect::MoveCounters {
+            CounterEffect::MoveCounters {
                 from,
                 to,
                 kind,
@@ -92,19 +92,21 @@ impl Fmt {
                     self.recipient(*to, t)
                 ),
             },
-            Effect::AddCounters { kind, count, to } if equal_before(*count).is_some() => format!(
-                "put {} equal {} on {}",
-                counter(*kind, *count),
-                equal_before(*count).unwrap_or_default(),
-                self.recipient(*to, t)
-            ),
-            Effect::AddCounters { kind, count, to } => format!(
+            CounterEffect::AddCounters { kind, count, to } if equal_before(*count).is_some() => {
+                format!(
+                    "put {} equal {} on {}",
+                    counter(*kind, *count),
+                    equal_before(*count).unwrap_or_default(),
+                    self.recipient(*to, t)
+                )
+            }
+            CounterEffect::AddCounters { kind, count, to } => format!(
                 "put {} {} on {}",
                 num(*count),
                 counter(*kind, *count),
                 self.recipient(*to, t)
             ),
-            Effect::AddCountersChosen {
+            CounterEffect::AddCountersChosen {
                 kind,
                 count,
                 filter: f,
@@ -114,7 +116,7 @@ impl Fmt {
                 counter(*kind, *count),
                 filter(f)
             ),
-            Effect::CountersEachColor {
+            CounterEffect::CountersEachColor {
                 kind,
                 count,
                 filter: f,
@@ -132,7 +134,7 @@ impl Fmt {
                     filter(f)
                 )
             }
-            Effect::AddCountersOneOf {
+            CounterEffect::AddCountersOneOf {
                 kind,
                 count,
                 either,
@@ -143,7 +145,7 @@ impl Fmt {
                 counter(*kind, *count),
                 if *either { "either" } else { "one" }
             ),
-            Effect::AddCountersCapped {
+            CounterEffect::AddCountersCapped {
                 kind,
                 count,
                 to,
@@ -154,7 +156,7 @@ impl Fmt {
                 counter(*kind, Num::N(2)),
                 self.recipient(*to, t)
             ),
-            Effect::AddCountersCapped {
+            CounterEffect::AddCountersCapped {
                 kind,
                 count,
                 to,
@@ -165,7 +167,7 @@ impl Fmt {
                 counter(*kind, Num::N(2)),
                 self.recipient(*to, t)
             ),
-            Effect::AddCounterList { counters, to } => format!(
+            CounterEffect::AddCounterList { counters, to } => format!(
                 "put {} on {}",
                 counters
                     .iter()
@@ -174,7 +176,7 @@ impl Fmt {
                     .join(" and "),
                 self.recipient(*to, t)
             ),
-            Effect::DistributeCountersChosen {
+            CounterEffect::DistributeCountersChosen {
                 kind,
                 count,
                 filter: f,
@@ -184,13 +186,13 @@ impl Fmt {
                 counter(*kind, *count),
                 filter(f)
             ),
-            Effect::DistributeCounters { kind, count, to } => format!(
+            CounterEffect::DistributeCounters { kind, count, to } => format!(
                 "distribute {} {} among {}",
                 num(*count),
                 counter(*kind, *count),
                 self.recipient(*to, t)
             ),
-            Effect::RemoveAllWorded {
+            CounterEffect::RemoveAllWorded {
                 kind,
                 to,
                 all,
@@ -202,7 +204,7 @@ impl Fmt {
                 if *all { "all of " } else { "" },
                 if *them_all { " all" } else { "" }
             ),
-            Effect::RemoveCounters { kind, count, to } => format!(
+            CounterEffect::RemoveCounters { kind, count, to } => format!(
                 "remove {} {} from {}",
                 if *count == Num::N(antikythera_core::card::REMOVE_ALL) {
                     "all".to_string()
@@ -212,7 +214,7 @@ impl Fmt {
                 counter(*kind, *count),
                 self.recipient(*to, t)
             ),
-            Effect::ChosenCounterKind {
+            CounterEffect::ChosenCounterKind {
                 kinds, to, count, ..
             } if *count != Num::N(1) => format!(
                 "put either {} {} counters on {}",
@@ -224,7 +226,7 @@ impl Fmt {
                     .join(", "),
                 self.recipient(*to, t)
             ),
-            Effect::ChosenCounterKind {
+            CounterEffect::ChosenCounterKind {
                 kinds,
                 to,
                 plus_one,
@@ -239,7 +241,7 @@ impl Fmt {
                     .join(", "),
                 self.recipient(*to, t)
             ),
-            Effect::RandomCounterKind { kinds, to } => format!(
+            CounterEffect::RandomCounterKind { kinds, to } => format!(
                 "random counter kind on {} from {}",
                 self.recipient(*to, t),
                 kinds
@@ -248,27 +250,27 @@ impl Fmt {
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
-            Effect::AddOrRemoveEachKind { to } => {
+            CounterEffect::AddOrRemoveEachKind { to } => {
                 format!(
                     "add or remove counter of each kind on {}",
                     self.recipient(*to, t)
                 )
             }
-            Effect::AddCounterChosen { to, give: true, .. } => format!(
+            CounterEffect::AddCounterChosen { to, give: true, .. } => format!(
                 "give another counter of chosen kind to {}",
                 self.recipient(*to, t)
             ),
-            Effect::AddCounterChosen { to, additional, .. } => {
+            CounterEffect::AddCounterChosen { to, additional, .. } => {
                 format!(
                     "put {} counter of chosen kind on {}",
                     if *additional { "additional" } else { "another" },
                     self.recipient(*to, t)
                 )
             }
-            Effect::RemoveCounterChosen {
+            CounterEffect::RemoveCounterChosen {
                 to, up_to_x: true, ..
             } => format!("remove up to X counters from {}", self.recipient(*to, t)),
-            Effect::RemoveCounterChosen {
+            CounterEffect::RemoveCounterChosen {
                 to,
                 up_to,
                 kind: Some(k),
@@ -278,21 +280,21 @@ impl Fmt {
                 counter(*k, Num::N(2)),
                 self.recipient(*to, t)
             ),
-            Effect::RemoveCounterChosen { to, up_to: 0, .. } => {
+            CounterEffect::RemoveCounterChosen { to, up_to: 0, .. } => {
                 format!("remove 1 counter from {}", self.recipient(*to, t))
             }
-            Effect::RemoveCounterChosen {
+            CounterEffect::RemoveCounterChosen {
                 to, up_to: u8::MAX, ..
             } => {
                 format!("remove any number counters from {}", self.recipient(*to, t))
             }
-            Effect::RemoveCounterChosen { to, up_to, .. } => {
+            CounterEffect::RemoveCounterChosen { to, up_to, .. } => {
                 format!(
                     "remove up to {up_to} counters from {}",
                     self.recipient(*to, t)
                 )
             }
-            Effect::KeywordCountersFrom { from, kinds } => format!(
+            CounterEffect::KeywordCountersFrom { from, kinds } => format!(
                 "keyword counters {} from {}",
                 kinds
                     .iter()
@@ -301,17 +303,17 @@ impl Fmt {
                     .join(", "),
                 self.recipient(*from, t)
             ),
-            Effect::RemoveAllCounters { to } => {
+            CounterEffect::RemoveAllCounters { to } => {
                 format!("remove all counters from {}", self.recipient(*to, t))
             }
-            Effect::DoubleCounters {
+            CounterEffect::DoubleCounters {
                 kind: Some(antikythera_core::card::CounterKind::Any),
                 to,
             } => format!(
                 "give another counter of each kind to {}",
                 self.recipient(*to, t)
             ),
-            Effect::DoubleCounters { kind, to } => format!(
+            CounterEffect::DoubleCounters { kind, to } => format!(
                 "double the number of {} on {}",
                 kind.map_or("each kind of counter".to_string(), |k| counter(
                     k,
@@ -319,7 +321,6 @@ impl Fmt {
                 )),
                 self.recipient(*to, t)
             ),
-            _ => unreachable!("not a counter effect: {effect:?}"),
         }
     }
 }

@@ -8,6 +8,7 @@ New to the code? Read the [architecture overview](architecture/overview.md), the
 |---|---|
 | Add a card | [Adding a card](development/adding-a-card.md) |
 | Teach the engine a new effect | [Adding a mechanic](development/adding-a-mechanic.md) |
+| Find the code that carries out an effect | [Effect families](architecture/casting-and-resolution.md#effect-families) |
 | Run or write tests, or settle a skipped one | [Testing](development/testing.md) |
 | Check that a change didn't slow the engine | [Benchmarking](development/benchmarking.md) |
 | Write a card file | [Card language](../crates/antikythera-dsl/SYNTAX.md) |

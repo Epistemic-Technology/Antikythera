@@ -3519,27 +3519,7 @@ impl Fmt {
                 }
             },
             // Counter effects: format/counters.rs.
-            Effect::AddCounters { .. }
-            | Effect::AddCountersChosen { .. }
-            | Effect::AddCountersOneOf { .. }
-            | Effect::AddCountersCapped { .. }
-            | Effect::AddCounterList { .. }
-            | Effect::AddCounterByType { .. }
-            | Effect::AddCounterChosen { .. }
-            | Effect::ChosenCounterKind { .. }
-            | Effect::RandomCounterKind { .. }
-            | Effect::CountersEachColor { .. }
-            | Effect::DistributeCounters { .. }
-            | Effect::DistributeCountersChosen { .. }
-            | Effect::RemoveCounters { .. }
-            | Effect::RemoveAllWorded { .. }
-            | Effect::RemoveCounterChosen { .. }
-            | Effect::RemoveAllCounters { .. }
-            | Effect::AddOrRemoveEachKind { .. }
-            | Effect::KeywordCountersFrom { .. }
-            | Effect::MoveCounters { .. }
-            | Effect::DoubleCounters { .. }
-            | Effect::Proliferate { .. } => self.counter_effect(effect, t),
+            Effect::Counters(c) => self.counter_effect(c, t),
             Effect::DealDamageEvenly { amount, to } => format!(
                 "deal {} damage divided evenly among {}",
                 num(*amount),

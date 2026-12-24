@@ -2,18 +2,21 @@
 //! extra and skipped turns, phases and steps, rule-changing effects, and
 //! replacement effects created on resolution.
 
-use crate::card::{Num, PlayerRuleKind, Recipient, ReplacementAbility, RuleKind, SkipWhat};
+use crate::card::{
+    Affects, Num, PlayerRuleKind, Recipient, Replacement, ReplacementAbility, Replaces, RuleKind,
+    SkipWhat,
+};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
 use crate::ids::ObjId;
-use crate::state::{Duration, GameState, ObjKind, RuleEffect, Target, Zone};
+use crate::state::{Duration, GameState, ObjKind, ReplacementEffect, RuleEffect, Target, Zone};
 use smallvec::SmallVec;
 
 impl GameState {
     /// `Effect::CreateReplacementNext`.
     pub(in crate::engine::casting) fn create_replacement_next_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         r: &ReplacementAbility,
     ) {
         let before = self.replacements.len();
@@ -40,7 +43,7 @@ impl GameState {
     /// `Effect::PlayerRule`.
     pub(in crate::engine::casting) fn player_rule_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         kind: PlayerRuleKind,
     ) {
@@ -69,7 +72,7 @@ impl GameState {
     }
 
     /// `Effect::Rule`.
-    pub(in crate::engine::casting) fn rule_effect(&mut self, ctx: &mut EffectCtx, kind: RuleKind) {
+    pub(in crate::engine::casting) fn rule_effect(&mut self, ctx: &EffectCtx, kind: RuleKind) {
         let duration = self.lasting_or(Duration::UntilEndOfTurn, ctx, ctx.source);
         self.rules.push(RuleEffect { kind, duration });
         self.bump();
@@ -78,7 +81,7 @@ impl GameState {
     /// `Effect::SkipNext`.
     pub(in crate::engine::casting) fn skip_next_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         what: SkipWhat,
     ) {
@@ -114,7 +117,7 @@ impl GameState {
     /// `Effect::ExtraTurns`.
     pub(in crate::engine::casting) fn extra_turns_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
         n: Num,
         no_powerup: bool,
@@ -155,7 +158,7 @@ impl GameState {
     /// `Effect::ExtraSteps`.
     pub(in crate::engine::casting) fn extra_steps_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         step: crate::turn::Step,
         n: Num,
         after_phase: bool,
@@ -174,7 +177,7 @@ impl GameState {
     /// `Effect::ChooseSkipThisTurn`.
     pub(in crate::engine::casting) fn choose_skip_this_turn_effect(
         &mut self,
-        ctx: &mut EffectCtx,
+        ctx: &EffectCtx,
         who: Recipient,
     ) {
         // Fatespinner: the player's choice, as it resolves.
@@ -206,7 +209,7 @@ impl GameState {
     }
 
     /// `Effect::LoyaltyAgain`.
-    pub(in crate::engine::casting) fn loyalty_again_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn loyalty_again_effect(&mut self, ctx: &EffectCtx) {
         // The Chain Veil (CR 606.3): each planeswalker the controller
         // controls now.
         let walkers: SmallVec<[ObjId; 4]> = self
@@ -220,7 +223,7 @@ impl GameState {
     }
 
     /// `Effect::RestartGame`.
-    pub(in crate::engine::casting) fn restart_game_effect(&mut self, ctx: &mut EffectCtx) {
+    pub(in crate::engine::casting) fn restart_game_effect(&mut self, ctx: &EffectCtx) {
         // CR 727: done once this resolution has finished
         // (`restart_game`). What stays in exile is chosen now: every
         // card linked to the source (CR 607.2a, 727.5), whether or not
@@ -258,5 +261,394 @@ impl GameState {
             }
         }
         self.end_turn = true;
+    }
+}
+
+/// What only this family calls.
+impl GameState {
+    #[allow(clippy::too_many_lines)] // one case per way an effect is locked
+    pub(in crate::engine::casting) fn create_replacement(
+        &mut self,
+        ctx: &EffectCtx,
+        r: &crate::card::ReplacementAbility,
+    ) {
+        // A group of targets: one effect per still-legal target, locked to
+        // it, a divided shield holding that target's share (CR 601.2d).
+        if let Replaces::Damage {
+            to: Affects::Targets(first, count),
+            ..
+        }
+        | Replaces::Damage {
+            from: Some(Affects::Targets(first, count)),
+            ..
+        } = r.replaces
+        {
+            let first = usize::from(first);
+            let end = ctx
+                .targets
+                .len()
+                .min(first.saturating_add(usize::from(count)));
+            for i in first..end {
+                if !ctx.legal.get(i).copied().unwrap_or(false) {
+                    continue;
+                }
+                let share = if count == u8::MAX && !ctx.division.is_empty() {
+                    let n = ctx.division.get(i - first).copied().unwrap_or(0);
+                    if n == 0 {
+                        continue;
+                    }
+                    Some(n)
+                } else {
+                    None
+                };
+                self.store_replacement(ctx, r, Some(ctx.targets[i]), share);
+            }
+            return;
+        }
+        // "Prevent the next 1 damage that would be dealt to each creature
+        // you control this turn." (Samite Censer-Bearer): a shield for each
+        // permanent the group holds as it resolves, locked to it (CR
+        // 615.7, 611.2c), not one shared by all of them. ("... to you
+        // and/or permanents you control", Divine Deflection, is one.)
+        if let Replaces::Damage {
+            from: None,
+            to: Affects::Objects(f),
+            combat,
+        } = &r.replaces
+            && matches!(r.replacement, Replacement::PreventNext(_))
+            && !f.enchanted
+            && r.then.is_empty()
+        {
+            let locked: Vec<ObjId> = self
+                .battlefield
+                .iter()
+                .copied()
+                .filter(|id| self.filter_matches(f, *id, ctx.source, ctx.controller))
+                .collect();
+            let each = crate::card::ReplacementAbility {
+                replaces: Replaces::Damage {
+                    from: None,
+                    to: Affects::Target(0),
+                    combat: *combat,
+                },
+                ..r.clone()
+            };
+            for id in locked {
+                self.store_replacement(ctx, &each, Some(Target::Object(id)), None);
+            }
+            return;
+        }
+        // "Prevent the next 1 damage that would be dealt to target creature
+        // and each other creature that shares a color with it this turn."
+        // (Wojek Apothecary): a shield for the target and one for each
+        // object of the group as it resolves, each locked to it (CR 615.7,
+        // 611.2c).
+        if let Replaces::Damage {
+            to: Affects::TargetAndGroup(t, g),
+            ..
+        } = r.replaces
+        {
+            for x in self.recipients(ctx, crate::card::Recipient::TargetAndGroup(t, g)) {
+                self.store_replacement(ctx, r, Some(x), None);
+            }
+            return;
+        }
+        // "Prevent the next 1 damage that would be dealt to each creature
+        // and each player this turn." (Kitsune Palliator): a shield for
+        // each player, locked to them.
+        if let Replaces::Damage {
+            from: None,
+            to: Affects::Players(who),
+            combat,
+        } = &r.replaces
+            && matches!(r.replacement, Replacement::PreventNext(_))
+            && r.then.is_empty()
+        {
+            let each = crate::card::ReplacementAbility {
+                replaces: Replaces::Damage {
+                    from: None,
+                    to: Affects::Target(0),
+                    combat: *combat,
+                },
+                ..r.clone()
+            };
+            let players: Vec<_> = self
+                .players_in_game()
+                .filter(|p| match who {
+                    crate::card::Who::Any => true,
+                    crate::card::Who::You => *p == ctx.controller,
+                    crate::card::Who::Opponents => *p != ctx.controller,
+                })
+                .collect();
+            for p in players {
+                self.store_replacement(ctx, &each, Some(Target::Player(p)), None);
+            }
+            return;
+        }
+        // "If a creature dealt damage this way would die this turn" (CR
+        // 608.2c): one effect locked to each permanent dealt damage so far.
+        if let Replaces::Dies {
+            to: Affects::DamagedThisWay | Affects::PermanentsDamagedThisWay,
+        } = r.replaces
+        {
+            let damaged = self
+                .this_way
+                .as_ref()
+                .map_or_else(Vec::new, |log| log.damaged.clone());
+            for id in damaged {
+                self.store_replacement(ctx, r, Some(Target::Object(id)), None);
+            }
+            return;
+        }
+        // "until your next turn, if a source would deal damage to that
+        // player or a permanent that player controls" (Lightning, Army of
+        // One): locked to the triggering player.
+        if let Replaces::Damage {
+            to: Affects::TriggerPlayerAnd,
+            ..
+        } = r.replaces
+        {
+            if let Some(p) = ctx.trigger_player {
+                self.store_replacement(ctx, r, Some(Target::Player(p)), None);
+            }
+            return;
+        }
+        // The one target the effect is locked to (CR 608.2b: an illegal
+        // target means that part of the spell does nothing).
+        let target = match &r.replaces {
+            Replaces::Damage {
+                to: Affects::Target(i),
+                ..
+            }
+            | Replaces::Damage {
+                from: Some(Affects::Target(i) | Affects::OtherThanTarget(_, i)),
+                ..
+            }
+            | Replaces::DamageToAndBy {
+                what: Affects::Target(i),
+                ..
+            }
+            | Replaces::Dies {
+                to: Affects::Target(i),
+            } => {
+                if !ctx.legal.get(*i).copied().unwrap_or(false) {
+                    return;
+                }
+                ctx.targets.get(*i).copied()
+            }
+            // "Until end of turn, if target player would draw a card"
+            // (Plagiarize).
+            Replaces::Draw {
+                target: Some(i), ..
+            } => {
+                let i = usize::from(*i);
+                if !ctx.legal.get(i).copied().unwrap_or(false) {
+                    return;
+                }
+                ctx.targets.get(i).copied()
+            }
+            _ => None,
+        };
+        self.store_replacement(ctx, r, target, None);
+    }
+
+    /// Store `r` until end of turn, locked to `target`; `share` is a
+    /// divided shield's part (CR 601.2d).
+    fn store_replacement(
+        &mut self,
+        ctx: &EffectCtx,
+        r: &crate::card::ReplacementAbility,
+        target: Option<Target>,
+        share: Option<u32>,
+    ) {
+        // CR 614.9 and 608.2b: a redirection to a target that became
+        // illegal does nothing.
+        let redirect = match r.replacement {
+            Replacement::Redirect {
+                to: crate::card::RedirectTo::Target(i),
+                ..
+            } => {
+                if !ctx.legal.get(i).copied().unwrap_or(false) {
+                    return;
+                }
+                ctx.targets.get(i).copied()
+            }
+            // "Choose a creature or planeswalker you control." (Gideon's
+            // Sacrifice): with none, the effect does nothing.
+            Replacement::Redirect {
+                to: crate::card::RedirectTo::ChosenCreatureOrPlaneswalker,
+                ..
+            } => match self.choose_own_creature_or_planeswalker(ctx) {
+                Some(id) => Some(Target::Object(id)),
+                None => return,
+            },
+            _ => None,
+        };
+        // CR 609.7a: a source of the controller's choice is chosen as the
+        // effect is created.
+        let chosen = match &r.replaces {
+            Replaces::Damage {
+                from: Some(Affects::Chosen(f)),
+                ..
+            } => match self.choose_damage_source(ctx, f) {
+                Some(id) => Some(id),
+                None => return,
+            },
+            _ => None,
+        };
+        let remaining = match r.replacement {
+            Replacement::PreventNext(n) => self.eval_num(n, ctx),
+            Replacement::Redirect {
+                next: Some(crate::card::REDIRECT_NEXT_X),
+                ..
+            } => ctx.x,
+            Replacement::Redirect { next: Some(n), .. } => n,
+            Replacement::PreventNextTime | Replacement::DestroyNextTime => 1,
+            _ => 0,
+        };
+        let remaining = share.unwrap_or(remaining);
+        let def = self
+            .objects
+            .get(ctx.source)
+            .map(|o| o.def)
+            .or_else(|| self.lki.get(&ctx.source).map(|l| l.object.def))
+            .expect("a resolving spell or its last known information exists");
+        let timestamp = self.tick();
+        let duration = self.lasting_or(Duration::UntilEndOfTurn, ctx, ctx.source);
+        // "Prevent all damage that sources of the color of your choice
+        // would deal this turn" (Prismatic Strands): the color chosen as
+        // the spell resolved (CR 608.2d), locked into the effect.
+        let mut ability = r.clone();
+        // "{X}, {T}: If a source you control would deal noncombat damage
+        // ... this turn, it deals that much damage plus X instead." (Taii
+        // Wakeen): X as the ability resolved.
+        if ability.replacement == Replacement::PlusCount(crate::card::Num::X) {
+            ability.replacement = Replacement::PlusN {
+                n: ctx.x,
+                to_that: false,
+            };
+        }
+        if ctx.chosen != crate::state::Chosen::None {
+            ability.replaces.fill_chosen(ctx.chosen, &self.pool);
+        }
+        // "If damage is prevented this way, Divine Deflection deals that
+        // much damage to any target." (CR 615.5): the targets chosen as
+        // the spell was cast, for the effects that follow.
+        // "Prevent the next X damage that would be dealt to target creature
+        // this turn. If damage is prevented this way, Acolyte's Reward
+        // deals that much damage to any target.": a shield locked to its
+        // first target keeps the others too.
+        let single = matches!(
+            ability.replaces,
+            Replaces::Damage {
+                to: Affects::Target(_),
+                ..
+            }
+        );
+        let then_targets = if (target.is_none() || single) && !r.then.is_empty() {
+            ctx.targets
+                .iter()
+                .enumerate()
+                .map(|(i, t)| (*t, ctx.legal.get(i).copied().unwrap_or(false)))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        self.replacements.push(ReplacementEffect {
+            next_batch: false,
+            used_in: None,
+            source: Some(ctx.source),
+            def,
+            controller: ctx.controller,
+            timestamp,
+            duration,
+            ability,
+            target,
+            remaining,
+            chosen,
+            redirect,
+            then_targets,
+        });
+        self.bump();
+    }
+
+    /// The controller chooses a creature or planeswalker they control (not
+    /// a target): `None` if they control none.
+    fn choose_own_creature_or_planeswalker(&mut self, ctx: &EffectCtx) -> Option<ObjId> {
+        let cands: Vec<ObjId> = self
+            .battlefield
+            .iter()
+            .copied()
+            .filter(|id| {
+                self.objects[*id].controller == ctx.controller
+                    && self
+                        .characteristics(*id)
+                        .is_some_and(|c| c.is_creature() || c.is_planeswalker())
+            })
+            .collect();
+        match cands.len() {
+            0 => None,
+            1 => Some(cands[0]),
+            _ => {
+                let options: Vec<Choice> = cands.iter().map(|id| Choice::Sacrifice(*id)).collect();
+                let k = self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options);
+                cands.get(k).copied()
+            }
+        }
+    }
+
+    /// CR 609.7a: the controller chooses a source of damage matching `f`:
+    /// a permanent or a spell on the stack. `None` if there is none.
+    fn choose_damage_source(
+        &mut self,
+        ctx: &EffectCtx,
+        f: &crate::card::ObjFilter,
+    ) -> Option<ObjId> {
+        let f = self.chosen_filter(f, ctx);
+        let spells = self
+            .stack
+            .iter()
+            .copied()
+            .filter(|id| self.objects.get(*id).is_some_and(|o| o.ability.is_none()));
+        let cands: Vec<ObjId> = self
+            .battlefield
+            .iter()
+            .copied()
+            .chain(spells)
+            .filter(|id| {
+                let Some(o) = self.objects.get(*id) else {
+                    return false;
+                };
+                self.characteristics(*id).is_some_and(|c| {
+                    f.matches(
+                        *id,
+                        o.controller,
+                        &c,
+                        Some(ctx.source),
+                        Some(ctx.controller),
+                    )
+                })
+            })
+            .collect();
+        match cands.len() {
+            0 => None,
+            1 => Some(cands[0]),
+            _ => {
+                // Offered like other objects an effect acts on as it
+                // resolves: a permanent, or a card (a spell on the stack).
+                let options: Vec<Choice> = cands
+                    .iter()
+                    .map(|id| match self.objects[*id].zone {
+                        Zone::Battlefield => Choice::Sacrifice(*id),
+                        _ => Choice::Discard {
+                            card: *id,
+                            def: self.objects[*id].def,
+                        },
+                    })
+                    .collect();
+                let k = self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options);
+                cands.get(k).copied()
+            }
+        }
     }
 }
