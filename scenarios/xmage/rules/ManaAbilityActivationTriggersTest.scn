@@ -83,7 +83,7 @@ scenario "ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCre
 }
 
 scenario "ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureManaAbility_NoCopy" {
-  skip "unadjudicated: 0 of 1 'Llanowar Elves' on the battlefield are tapped"
+  skip "known issue: Which lands pay a cost is chosen for the player (ran: 0 of 1 'Llanowar Elves' on the battlefield are tapped)"
   # from cards/rules/ManaAbilityActivationTriggersTest.java
   battlefield A: "Illusionist's Bracers"
   battlefield A: "Llanowar Elves"

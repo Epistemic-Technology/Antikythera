@@ -76,7 +76,7 @@ scenario "DoublingSeasonTest.test_AddCardOrderDepends" {
 }
 
 scenario "DoublingSeasonTest.test_LoyaltyCounters_DoubleSeason" {
-  skip "unadjudicated: loyalty counters on 'Tibalt, the Fiend-Blooded' is 2, expected 4"
+  skip "adjudicated: Doubling Season doubles the counters a planeswalker enters with (CR 614.1c, 306.5b); Tibalt starts on the battlefield and never enters, so it has its printed 2, where XMage's set-up makes it enter with 4. The +1 cost isn't doubled in either (ran: loyalty counters on 'Tibalt, the Fiend-Blooded' is 2, expected 4)"
   # from cards/replacement/DoublingSeasonTest.java
   battlefield A: "Doubling Season"
   battlefield A: "Tibalt, the Fiend-Blooded"

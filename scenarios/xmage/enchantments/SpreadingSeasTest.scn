@@ -38,7 +38,6 @@ scenario "SpreadingSeasTest.testUtopiaSprawlWithSpreadingSeas" {
 }
 
 scenario "SpreadingSeasTest.testSpreadingSeasWithUrzaLand" {
-  skip "unadjudicated: unknown type, subtype, or color `urzas`"
   # from cards/enchantments/SpreadingSeasTest.java
   hand A: "Spreading Seas"
   battlefield A: "Urza's Tower"
@@ -47,7 +46,7 @@ scenario "SpreadingSeasTest.testSpreadingSeasWithUrzaLand" {
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Spreading Seas" any_cost targeting any "Urza's Tower"
   run_through turn 1 postcombat_main
-  assert is not any "Urza's Tower" urzas
+  assert is not any "Urza's Tower" "Urza's"
   assert is not any "Urza's Tower" tower
 }
 

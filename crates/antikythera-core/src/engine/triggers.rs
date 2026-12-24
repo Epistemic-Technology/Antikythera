@@ -1434,8 +1434,12 @@ impl GameState {
                 && t.trigger.casts_this()
             {
                 // "When you cast this spell while you control a creature":
-                // judged as it triggers (CR 603.2).
-                if let Some(crate::card::Condition::While(i)) = t.condition
+                // judged as it triggers (CR 603.2). So is an intervening
+                // "if" (CR 603.4: "if it was kicked with its {G} kicker",
+                // Wastescape Battlemage): false, the ability doesn't
+                // trigger, and asks for no target.
+                if let Some(crate::card::Condition::While(i) | crate::card::Condition::Static(i)) =
+                    t.condition
                     && !self.condition_for(self.pool.condition(i), player, spell, Some(spell))
                 {
                     continue;
@@ -5147,7 +5151,12 @@ impl GameState {
             Condition::HadNoCounters(k) => self.had_no_counters(trigger_obj.unwrap_or(source), k),
             Condition::HadCounters(k) => self.had_counters(trigger_obj.unwrap_or(source), k),
             Condition::TriggerHadCounters => trigger_obj.is_some_and(|o| self.had_any_counters(o)),
-            Condition::NoSpellsLastTurn => self.spells_last_turn.iter().all(|n| *n == 0),
+            // The ability looks at the entire previous turn (the
+            // Werewolves' ruling of 2016-04-08): in the first turn of the
+            // game there is none to look at, and nothing transforms.
+            Condition::NoSpellsLastTurn => {
+                self.turn_number > 1 && self.spells_last_turn.iter().all(|n| *n == 0)
+            }
             Condition::TwoSpellsLastTurn => self.spells_last_turn.iter().any(|n| *n >= 2),
             Condition::EchoDue => self
                 .objects
@@ -5257,7 +5266,12 @@ impl GameState {
             Condition::HadNoCounters(k) => self.had_no_counters(trigger_obj.unwrap_or(w.source), k),
             Condition::HadCounters(k) => self.had_counters(trigger_obj.unwrap_or(w.source), k),
             Condition::TriggerHadCounters => trigger_obj.is_some_and(|o| self.had_any_counters(o)),
-            Condition::NoSpellsLastTurn => self.spells_last_turn.iter().all(|n| *n == 0),
+            // The ability looks at the entire previous turn (the
+            // Werewolves' ruling of 2016-04-08): in the first turn of the
+            // game there is none to look at, and nothing transforms.
+            Condition::NoSpellsLastTurn => {
+                self.turn_number > 1 && self.spells_last_turn.iter().all(|n| *n == 0)
+            }
             Condition::TwoSpellsLastTurn => self.spells_last_turn.iter().any(|n| *n >= 2),
             Condition::EchoDue => self
                 .objects

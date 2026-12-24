@@ -89,7 +89,7 @@ scenario "AbilitiesCostReductionTest.test_EquipOfItselfNotLess_BladeholdWarWhip"
   battlefield A: "Balduvian Bears"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: check cannot_activate "Bladehold War-Whip" ability 1
+  turn 1 precombat_main A: check cannot_activate "Bladehold War-Whip"
   run_through turn 1 postcombat_main
 }
 

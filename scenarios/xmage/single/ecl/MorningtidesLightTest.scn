@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MorningtidesLightTest.test_ReturnsTappedUnderOwners" {
-  skip "unadjudicated: 0 of 1 'Hill Giant' on the battlefield are tapped"
+  skip "known issue: `run_through turn N cleanup` stops after the next turn's untap step (ran: 0 of 1 'Hill Giant' on the battlefield are tapped)"
   # from cards/single/ecl/MorningtidesLightTest.java
   hand A: "Morningtide's Light"
   battlefield A: 4 "Plains"

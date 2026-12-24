@@ -54,8 +54,8 @@ scenario "SweepTest.testSweep3x" {
 }
 
 scenario "SweepTest.testSweep0x" {
-  skip "unadjudicated: None is not a legal target; legal targets: ['Raging Goblin']"
   # from cards/dynamicvalue/SweepTest.java
+  lenient targets
   battlefield A: 5 "Plains"
   battlefield A: "Raging Goblin"
   hand A: "Plow Through Reito"

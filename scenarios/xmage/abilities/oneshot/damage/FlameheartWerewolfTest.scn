@@ -25,7 +25,6 @@ scenario "FlameheartWerewolfTest.testBlockedByTwo22s" {
 }
 
 scenario "FlameheartWerewolfTest.testKessigForgemaster" {
-  skip "unadjudicated: A controls no (further) 'Kessig Forgemaster' (battlefield: 'Flameheart Werewolf', 'Island', 'Explosive Apparatus')"
   # from cards/abilities/oneshot/damage/FlameheartWerewolfTest.java
   lenient combat
   battlefield A: "Kessig Forgemaster"

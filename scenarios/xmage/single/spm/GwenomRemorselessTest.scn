@@ -13,7 +13,7 @@ scenario "GwenomRemorselessTest.testGwenomRemorseless" {
   turn 1 postcombat_main A: wait
   turn 1 postcombat_main B: wait
   turn 1 postcombat_main A: cast "Bear Cub" any_cost targeting auto
-  turn 2 precombat_main A: check cannot_cast "Island"
+  turn 2 precombat_main A: check cannot_play "Island"
   run_through turn 2 precombat_main
   assert battlefield A contains 1 "Bear Cub"
   assert battlefield A contains 1 "Gwenom, Remorseless"

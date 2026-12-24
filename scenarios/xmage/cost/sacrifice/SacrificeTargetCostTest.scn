@@ -35,7 +35,6 @@ scenario "SacrificeTargetCostTest.testDoUnlessSacrificeTrigger" {
 }
 
 scenario "SacrificeTargetCostTest.testDoUnlessSacrificeActivated" {
-  skip "unadjudicated: activating 'Tergrid, God of Fright // Tergrid's Lantern' is not legal for A at turn 1 precombat_main; legal options: [activate 'Tergrid's Lantern'; pass]"
   # from cards/cost/sacrifice/SacrificeTargetCostTest.java
   battlefield A: 4 "Swamp"
   battlefield B: "Memnite"

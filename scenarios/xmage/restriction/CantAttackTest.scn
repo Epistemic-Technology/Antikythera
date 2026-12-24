@@ -35,7 +35,6 @@ scenario "CantAttackTest.sphereOfSafetyPaidCostAllowsAttack" {
 }
 
 scenario "CantAttackTest.sphereOfSafetyCostNotPaid_NoAttackAllowed" {
-  skip "unadjudicated: life of B is 19, expected 20"
   # from cards/restriction/CantAttackTest.java
   lenient combat
   battlefield A: "Memnite"
@@ -69,7 +68,6 @@ scenario "CantAttackTest.ghostlyPrison_PaidCost_AllowsAttack" {
 }
 
 scenario "CantAttackTest.ghostlyPrison_CostNotPaid_NoAttackAllowed" {
-  skip "unadjudicated: life of B is 19, expected 20"
   # from cards/restriction/CantAttackTest.java
   lenient combat
   battlefield A: "Memnite"

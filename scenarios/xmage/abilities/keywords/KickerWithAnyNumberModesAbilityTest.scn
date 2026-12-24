@@ -21,8 +21,8 @@ scenario "KickerWithAnyNumberModesAbilityTest.test_WithoutKicker" {
 }
 
 scenario "KickerWithAnyNumberModesAbilityTest.test_Kicker_Normal" {
-  skip "unadjudicated: Player(PlayerId(0)) is not a legal target; legal targets: ['Balduvian Bears']"
   # from cards/abilities/keywords/KickerWithAnyNumberModesAbilityTest.java
+  lenient targets
   hand A: "Inscription of Abundance"
   battlefield A: 5 "Forest"
   battlefield A: "Balduvian Bears"
@@ -41,8 +41,8 @@ scenario "KickerWithAnyNumberModesAbilityTest.test_Kicker_Normal" {
 }
 
 scenario "KickerWithAnyNumberModesAbilityTest.test_Kicker_FreeFromHand" {
-  skip "unadjudicated: Player(PlayerId(0)) is not a legal target; legal targets: ['Balduvian Bears']"
   # from cards/abilities/keywords/KickerWithAnyNumberModesAbilityTest.java
+  lenient targets
   battlefield A: "Omniscience"
   hand A: "Inscription of Abundance"
   battlefield A: 3 "Forest"

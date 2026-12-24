@@ -151,7 +151,7 @@ scenario "CopySpellTest.testSevinnesReclamation" {
 }
 
 scenario "CopySpellTest.copySpellWithKicker" {
-  skip "unadjudicated: cast 'Double Major' is not legal for A at turn 1 precombat_main; legal options: [pass]"
+  skip "known issue: Which lands pay a cost is chosen for the player (ran: cast 'Double Major' is not legal for A at turn 1 precombat_main; legal options: [pass])"
   # from cards/copy/CopySpellTest.java
   hand A: "Thieving Skydiver"
   hand A: "Double Major"

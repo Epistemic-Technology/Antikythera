@@ -16,12 +16,12 @@ fault, when it happens, the cards, and the rule or code it concerns.
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 98 |
-| 3. The engine chooses for the player | 15 |
+| 2. Wrong in a specific interaction | 102 |
+| 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
 | 5. Unconfirmed | 0 |
 | 6. Card-language traps | 133 |
-| 7. Tools and performance | 56 |
+| 7. Tools and performance | 55 |
 
 ## 1. Wrong in ordinary play
 
@@ -83,6 +83,13 @@ touch the most played cards come first.
   cast for mana only; the player isn't offered the life payment (CR 601.2b). A
   top card castable for life or for mana is always cast for mana.
   `MultipleAsThoughEffectsTest`.
+- **A graveyard cast permission with a spell filter judges a modal
+  double-faced card by its front face.** Danitha, New Benalia's Light ("you
+  may cast an Aura or Equipment spell from your graveyard") with Halvar, God
+  of Battle in the graveyard: its back face Sword of the Realms, an
+  Equipment, isn't offered. Only the face being cast is judged (CR 712.11c),
+  as a permission for exiled cards does (`PlayableExile::faces`).
+  `CastFromGraveyardOnceTest`.
 - **Bruenor Battlehammer's free equip waives only the mana.** "Pay {0} rather
   than pay the equip cost" leaves Demonmail Hauberk's sacrifice to be paid (CR
   118.9). `BruenorBattlehammerTest`. `FirstEquipFree` only zeroes the mana
@@ -203,6 +210,14 @@ touch the most played cards come first.
   `cards/l/lotus-ring.card`. Needs a typed "sacrifice this artifact" cost in
   the DSL and core; no current cost form checks the source's type.
 
+- **K'rrik's life can't pay a cost paid as a spell or ability resolves.**
+  "For each {B} in a cost, you may pay 2 life rather than pay that mana"
+  (K'rrik, Son of Yawgmoth) is applied to spells and activations
+  (`activation_pay_life`), not to a cost paid on resolution: extort's {W/B}
+  is paid with mana or not at all, though its ruling covers any cost. A fix
+  asks about the symbols where a resolving effect pays mana.
+  `PhyrexianManaTest.testKrrikTriggeredAbility`.
+
 ### Targets
 
 - **The Flagbearer rule is approximated.** It forces only the last eligible
@@ -221,6 +236,14 @@ touch the most played cards come first.
 - **`change target of <spell> to <recipient>` takes the recipient's first
   object and no player.** Captured by the Consulate's redirection can't pick
   among several objects and never retargets to a player.
+
+- **"Another target card" in a graveyard leaves out the source's own card
+  when it died with the creature that triggered it.** Jackdaw Savior and
+  an Air Elemental die together: the trigger for the Air Elemental can't
+  target the Jackdaw Savior card, though that card is a new object with no
+  relation to the ability's source (CR 400.7; only the trigger for Jackdaw
+  Savior's own death finds it, CR 400.7e).
+  `JackdawSaviorTest.test_Simultaneous`.
 
 ### Triggered abilities
 
@@ -502,6 +525,12 @@ touch the most played cards come first.
 - **Mutate leaves out face-down and flip components.** A merged permanent with
   a face-down or flip card among its components is not handled.
 
+- **A modal double-faced card's land face can't be played from exile.**
+  Valgavoth, Terror Eater's "you may play lands and cast spells from among
+  cards exiled with Valgavoth" offers Akoum Warrior // Akoum Teeth only as
+  the spell; the land face should be playable too (CR 712.12).
+  `ValgavothTerrorEaterTest.testCastMDFC`.
+
 ### Turn structure
 
 - **An optional loop ends the game in a draw instead of stopping after a
@@ -604,6 +633,11 @@ hand first.
   tap as the cost is paid (CR 601.2b, 601.2h). Go Nuts! with Agent Maria
   Hill, Silvercoat Lion and Grizzly Bears: she is tapped (and her "tapped
   for teamwork" ability triggers) where the two others would do.
+- **Which creatures convoke taps is chosen for the player.** Payment taps
+  creatures for a spell with convoke as it plans the mana; the player isn't
+  asked which creatures to tap, or whether to tap any (CR 702.51a, 601.2h).
+  With Hoarding Broodlord giving two spells convoke, the first is paid with
+  the creature the player meant to keep for the second.
 - **"Pay {0} for the first equip each turn" is always taken.** Kíli: the
   player may choose to pay the normal cost. `static_activation_cost` zeroes
   the cost before the activation is offered, so a fix offers both
@@ -617,6 +651,14 @@ hand first.
   (`counters_among` in state.rs); the player chooses (CR 602.2b). Nine
   cards have such a cost. A fix asks as the cost is paid, as "remove a +1/+1
   counter from a creature you control" does (`choose_cost_picks`).
+- **Which lands pay a cost is chosen for the player.** A plain mana ability
+  (`{T}: Add {W}`) isn't offered to activate by hand, and payment taps the
+  lands it picks: Restoration Angel is cast with a Plains and three Mountains
+  where four Plains could pay, and {2}{U} taps three Islands, leaving none
+  for a blue spell cast in response. The player chooses which mana abilities
+  to activate (CR 601.2g, 605.3a). Nor can a land be tapped for its own
+  sake: Pooling Venom's land can't be tapped to make its controller lose
+  life. Only an attack or block tax asks which lands.
 - **Life for colored mana is paid only when the mana falls short.** With
   Defiler of Vigor and two Forests, Grizzly Bears is cast for {1}{G}; the
   player isn't asked whether to pay 2 life for the {G} (CR 601.2b). A
@@ -658,6 +700,7 @@ hand first.
   abilities). No card has such a mana ability: none of the Oracle texts in
   `data/scryfall/oracle_cards.jsonl.gz` has a Phyrexian symbol before ":
   Add", so nothing can test or meet this.
+
 
 ### Replacement and prevention
 
@@ -1470,18 +1513,6 @@ wrong.
   so its first chapter triggers in its controller's first precombat main
   phase. The converted XMage tests that set a Saga up expect it one chapter
   further on, as XMage's setup does put the counter on.
-- **XMage converter: a test that depends on which lands pay for a spell
-  fails.** `activateManaAbility` with a plain "{T}: Add {R}" is dropped, and
-  payment picks the lands itself: a test that taps its Mountains for the
-  first spell to keep its Islands for the second finds the Islands tapped.
-  Unscripted, XMage's payment also keeps a dual land for a later spell
-  (Grizzly Bears, then Ash, Party Crasher, from two Plateaus and two
-  Forests), where the engine's taps a Plateau for the Bears' generic mana.
-- **Scenario runner: a werewolf set up on the battlefield transforms at the
-  first upkeep.** "If no spells were cast last turn" holds in the game's
-  first turn, which no game reaches with a permanent and no rule covers;
-  scenarios use it to set up a night side. XMage has it false there, and
-  the converted tests that set a werewolf up expect the day side.
 - **Scenario runner: queued targets are taken in the order the engine asks
   for them.** A spell with several groups of targets asks for them in the
   order of its card file, which is not always the printed order XMage asks
@@ -1619,6 +1650,12 @@ wrong.
   choices, `choose_offered` takes an illegal line naming an offered option as
   the answer instead of failing; Deadly Brew's scenario in
   `scenarios/m5/this-way-conds18.scn` relies on this.
+
+- **`run_through turn N cleanup` stops after the next turn's untap step.**
+  The runner stops only at a decision, and the cleanup step has none, so
+  what is asserted there is seen after the next player has untapped. A
+  converted test that stops at XMage's cleanup step and checks what is
+  tapped fails. `MorningtidesLightTest.test_ReturnsTappedUnderOwners`.
 
 ### Not confirmed or not measured
 

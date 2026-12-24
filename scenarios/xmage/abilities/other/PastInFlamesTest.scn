@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PastInFlamesTest.testSpellsGainFlashback" {
-  skip "unadjudicated: cast 'Past in Flames' is not legal for A at turn 1 postcombat_main; legal options: [cast 'Lightning Bolt'; pass]"
   # from cards/abilities/other/PastInFlamesTest.java
+  lenient targets
   battlefield A: 5 "Mountain"
   hand A: "Past in Flames"
   graveyard A: "Lightning Bolt"

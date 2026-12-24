@@ -22,7 +22,7 @@ Every later phase relies on CI to catch regressions. The `ci` workflow last pass
 - [x] Make named gates fail when a requested card is missing.
 - [x] Make fuzz scripts return a failing exit status on detected failures.
 - [x] Fail when a new skipped scenario does not reference a known issue, and validate the references that exist.
-- [ ] Adjudicate the 369 scenarios skipped as `unadjudicated` (of 390 skipped on 2026-12-23, after refreshing the converted XMage tests); 116 are left on 2026-12-24: fix each, or link it to a known issue.
+- [x] Adjudicate the 369 scenarios skipped as `unadjudicated` (of 390 skipped on 2026-12-23, after refreshing the converted XMage tests); none are left on 2026-12-24: fix each, or link it to a known issue.
 - [x] Generate a coverage report distinguishing implemented cards from cards exercised by scenarios (`aky-cards report`).
 - [x] Generate the changing statistics in `README.md` from the coverage report (`aky-cards report --readme`; the games-per-second figure is still by hand).
 - [x] Automatically verify flag and enum-table invariants (`crates/antikythera-core/tests/tables.rs`). Nested-effect traversal is in Phase 3.
@@ -67,9 +67,9 @@ Keep announcement order visible in one place. Build on the existing `ways` and `
 
 #### DSL pipeline
 
-- [ ] Extract counter-effect parsing from `parse.rs`, keeping grammar precedence centralized.
-- [ ] Extract counter-effect wording from `render.rs`, keeping shared English conventions centralized.
-- [ ] Align counter-family module names in `format.rs` and `compile.rs` where that makes the transformations easier to trace.
+- [x] Extract counter-effect parsing from `parse.rs`, keeping grammar precedence centralized.
+- [x] Extract counter-effect wording from `render.rs`, keeping shared English conventions centralized.
+- [x] Align counter-family module names in `format.rs` and `compile.rs` where that makes the transformations easier to trace.
 
 #### Core definitions and state
 

@@ -152,23 +152,22 @@ scenario "MorphTest.test_LandWithMorph_PlayLand" {
   hand A: "Zoetic Cavern"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: check can_cast "Zoetic Cavern"
+  turn 1 precombat_main A: check can_play "Zoetic Cavern"
   turn 1 precombat_main A: play "Zoetic Cavern"
   run_through turn 1 end
   assert battlefield A contains 1 "Zoetic Cavern"
 }
 
 scenario "MorphTest.test_LandWithMorph_MorphAfterLand" {
-  skip "unadjudicated: cast 'Zoetic Cavern' is legal for A; legal options: [cast 'Zoetic Cavern' face down; pass]"
   # from cards/abilities/keywords/MorphTest.java
   hand A: "Zoetic Cavern"
   battlefield A: 3 "Mountain"
   hand A: "Island"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: check can_cast "Zoetic Cavern"
+  turn 1 precombat_main A: check can_play "Zoetic Cavern"
   turn 1 precombat_main A: play "Island"
-  turn 1 precombat_main A: check cannot_cast "Zoetic Cavern"
+  turn 1 precombat_main A: check cannot_play "Zoetic Cavern"
   turn 1 precombat_main A: cast "Zoetic Cavern" face_down targeting auto
   run_through turn 1 end
   assert battlefield A contains 1 "Island"

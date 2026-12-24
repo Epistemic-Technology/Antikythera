@@ -45,7 +45,7 @@ scenario "CastSplitCardsFromOtherZonesTest.testCastWearFromOpponentsHand" {
 }
 
 scenario "CastSplitCardsFromOtherZonesTest.testCastFusedFromOpponentsHand" {
-  skip "unadjudicated: copies of 'Sanguine Bond' in B's Graveyard is 0, expected 1"
+  skip "adjudicated: CR 702.102a: fuse applies only to a card cast from its owner's own hand; Wear // Tear's ruling: cast from any zone other than your hand, a split card with fuse can't have both halves cast. The test fuses it from the opponent's hand with Mindclaw Shaman (ran: copies of 'Sanguine Bond' in B's Graveyard is 0, expected 1)"
   # from cards/cost/splitcards/CastSplitCardsFromOtherZonesTest.java
   battlefield A: 5 "Mountain"
   hand A: "Mindclaw Shaman"

@@ -47,7 +47,6 @@ scenario "CopyEnchantmentTest.copyAuraEnchantment" {
 }
 
 scenario "CopyEnchantmentTest.copySagaLandTest" {
-  skip "unadjudicated: unknown type, subtype, or color `urzas`"
   # from cards/copy/CopyEnchantmentTest.java
   graveyard A: "Urza's Saga"
   hand A: "Echoing Deeps"
@@ -60,7 +59,7 @@ scenario "CopyEnchantmentTest.copySagaLandTest" {
   assert is any "Urza's Saga" land
   assert is any "Urza's Saga" cave
   assert is any "Urza's Saga" land
-  assert is any "Urza's Saga" urzas
+  assert is any "Urza's Saga" "Urza's"
   assert is any "Urza's Saga" enchantment
   assert is any "Urza's Saga" saga
   assert tapped all "Urza's Saga"

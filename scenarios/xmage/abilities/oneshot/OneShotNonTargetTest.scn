@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "OneShotNonTargetTest.NonTargetAdjusterTest" {
-  skip "unadjudicated: A's Graveyard contains 'Python' but should not"
   # from cards/abilities/oneshot/OneShotNonTargetTest.java
   hand A: "Temporal Firestorm"
   battlefield A: 2 "Plains"
