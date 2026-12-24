@@ -106,7 +106,7 @@ Update the walkthrough and architecture pages in the same change that moves a re
 - [x] Generate repetitive DSL transformations for the Phase 1 counter family from one definition (`counter_effects!` in `ast/counters.rs`; the parser, formatter and Oracle wording stay by hand).
 - [x] Consolidate static dependency and capability analysis. Per-effect facts are one match with no catch-all, and `CardPool::audit` recomputes every stored fact (`card/analysis.rs`; [the inventory](architecture/static-analysis.md) lists what was left, with its defaults).
 - [x] Strengthen replay version checks and report where replay diverges (`aky replay --check`). The engine marker is still the crate version; the decision trace is what catches a change in behaviour.
-- [ ] Compare the next similar mechanic with the Phase 1 baseline. Record whether independent definitions and manual edits across compiler stages decreased, regardless of file names.
+- [x] Compare the next similar mechanic with the Phase 1 baseline. Record whether independent definitions and manual edits across compiler stages decreased, regardless of file names. `RemoveCountersAmong` took 9 edits where the baseline took 12, and the build forces 5 of them where it forced 4; the parser, formatter and Oracle wording are still written by hand ([the record](history/mechanic-cost-2026-12-24.md)).
 
 ## Phase 4: Improve complex-board performance
 

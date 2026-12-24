@@ -6,8 +6,8 @@ run agents through Python, or let language models play through the Model
 Context Protocol (MCP).
 
 <!-- generated: summary -->
-- **26,130 cards available** in the engine.
-- **34,503 rules-test scenarios** pass, including tests converted from
+- **26,133 cards available** in the engine.
+- **34,514 rules-test scenarios** pass, including tests converted from
   [XMage](https://github.com/magefree/mage).
 <!-- end generated -->
 - **About 3,800 games per second per core** with random agents on simple
@@ -40,12 +40,12 @@ Share of cards legal in each format that are available in the engine:
 |---|---:|---:|
 | Standard | 5,460 of 5,460 | 100% |
 | Pauper | 10,776 of 10,987 | 98.1% |
-| Pioneer | 15,171 of 15,378 | 98.7% |
-| Modern | 22,630 of 23,010 | 98.3% |
-| Historic | 14,890 of 16,359 | 91.0% |
-| Timeless | 14,951 of 16,443 | 90.9% |
-| Legacy | 26,099 of 32,425 | 80.5% |
-| Vintage | 26,129 of 32,495 | 80.4% |
+| Pioneer | 15,172 of 15,378 | 98.7% |
+| Modern | 22,631 of 23,010 | 98.4% |
+| Historic | 14,891 of 16,359 | 91.0% |
+| Timeless | 14,952 of 16,443 | 90.9% |
+| Legacy | 26,102 of 32,425 | 80.5% |
+| Vintage | 26,132 of 32,495 | 80.4% |
 <!-- end generated -->
 
 Alchemy's digital-only mechanics, Un-sets, and Conspiracy's draft
@@ -60,7 +60,7 @@ been there to test another card.
 <!-- generated: evidence -->
 | Best evidence in a passing scenario | Cards | |
 |---|---:|---:|
-| Resolved as an instant or sorcery, or an ability was used, triggered or applied | 13,010 | 52.5% |
+| Resolved as an instant or sorcery, or an ability was used, triggered or applied | 13,013 | 52.5% |
 | On the battlefield only | 2,295 | 9.3% |
 | Named only | 164 | 0.7% |
 | Not in any scenario | 9,326 | 37.6% |
@@ -112,7 +112,7 @@ been there to test another card.
 | Throne of Eldraine | ELD | 2019-10 | 280 of 285 | 98.2% |
 | Core Set 2020 | M20 | 2019-07 | 327 of 329 | 99.4% |
 | War of the Spark | WAR | 2019-05 | 257 of 265 | 97.0% |
-| Ravnica Allegiance | RNA | 2019-01 | 264 of 268 | 98.5% |
+| Ravnica Allegiance | RNA | 2019-01 | 265 of 268 | 98.9% |
 | Guilds of Ravnica | GRN | 2018-10 | 265 of 268 | 98.9% |
 | Core Set 2019 | M19 | 2018-07 | 294 of 299 | 98.3% |
 | Dominaria | DOM | 2018-04 | 264 of 265 | 99.6% |
