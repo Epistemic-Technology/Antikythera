@@ -2021,7 +2021,7 @@ impl GameState {
                 continue;
             };
             // CR 302.6 and 602.5, as for the other sources.
-            if self.summoning_sick(o, &c) || c.has(Keyword::CantActivate) {
+            if self.summoning_sick(o, &c) || self.mana_abilities_barred(p, id, &c) {
                 continue;
             }
             // "{T}: Add {C}{C}. Spend this mana only to ..." (Eldrazi
