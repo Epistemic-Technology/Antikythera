@@ -3,8 +3,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use antikythera_cards::{
-    DataDir, author, cache, check, evidence, ingest, legality, llm, provenance, report, revalidate,
-    session, sets, similar, sources, stats, xmage,
+    DataDir, author, cache, check, evidence, ingest, legality, llm, mechanics, provenance, report,
+    revalidate, session, sets, similar, sources, stats, xmage,
 };
 use anyhow::{Context as _, Result};
 use clap::{Parser, Subcommand};
@@ -16,9 +16,13 @@ struct Cli {
     #[arg(long, default_value = "data", global = true)]
     data_dir: PathBuf,
     /// Read the snapshot and the card files directly, with no cache
-    /// (`<data-dir>/cache`) read or written.
+    /// read or written.
     #[arg(long, global = true)]
     no_cache: bool,
+    /// Where the caches are kept between runs (default:
+    /// `<data-dir>/cache`, or `AKY_CARDS_CACHE_DIR`).
+    #[arg(long, global = true)]
+    cache_dir: Option<PathBuf>,
     #[command(subcommand)]
     command: Command,
 }
@@ -185,6 +189,10 @@ enum Command {
         /// Show every skipped test with its reason.
         #[arg(long)]
         verbose: bool,
+        /// Tests run at once (default: `AKY_JOBS`, else one per core up
+        /// to 8).
+        #[arg(long)]
+        jobs: Option<usize>,
     },
     /// How much of a format the corpus covers, and (with --scenarios) which
     /// corpus cards no scenario exercises (gate 2 of design.md §6.3).
@@ -210,6 +218,37 @@ enum Command {
     /// Fetch the cards printed in each set from Scryfall and rewrite
     /// `data/formats/sets.tsv` (for `report --readme`).
     Sets,
+    /// The cards that use a mechanic and the scenarios that name those
+    /// cards; or, with --card, a card's mechanics. A mechanic is an enum
+    /// variant of the card syntax tree: `Effect::Dig`, `Trigger::Dies`,
+    /// a bare variant (`Dig`), a DSL keyword (`first strike`), or a type
+    /// (`Keyword`: all of them). With neither, every mechanic with how
+    /// many cards use it.
+    Mechanics {
+        /// Mechanics to look up; cards using any of them are listed.
+        queries: Vec<String>,
+        /// List this card's mechanics and the scenarios that name it.
+        #[arg(long)]
+        card: Option<String>,
+        /// Print JSON.
+        #[arg(long)]
+        json: bool,
+        /// Print only the scenario files to run, one per line (for
+        /// `aky scenario`).
+        #[arg(long, conflicts_with = "json")]
+        files: bool,
+        /// The scenario directory (default: the repository's).
+        #[arg(long)]
+        scenarios: Option<PathBuf>,
+    },
+    /// Print a SHA-256 of the compiled card pool, for checking that a
+    /// change to the card compiler leaves every definition as it was.
+    PoolDigest {
+        /// Also write the text that is hashed (one definition or ability
+        /// per line) to this file, to diff two builds.
+        #[arg(long)]
+        dump: Option<PathBuf>,
+    },
     /// Report pool sizes from the local snapshot.
     Stats {
         /// Also query live Scryfall totals and fail if any format differs by
@@ -284,8 +323,22 @@ fn without_prompts(
     text: &str,
     note: &str,
 ) -> Option<String> {
-    let mut lines: Vec<String> = text.lines().map(str::to_string).collect();
-    let mut dropped = false;
+    let lines: Vec<String> = text.lines().map(str::to_string).collect();
+    drop_prompts(pool, lines, false, 2)
+        .map(|text| text.replacen('\n', &format!("\n  # Not asked here: {note}\n"), 1))
+}
+
+/// `lines` without the queued entries left over at the end. An entry the
+/// engine didn't ask for may instead have answered a later question and
+/// failed the test another way: up to `guesses` entries are then found by
+/// trying each queued line in turn.
+fn drop_prompts(
+    pool: &std::sync::Arc<antikythera_core::card::CardPool>,
+    mut lines: Vec<String>,
+    mut dropped: bool,
+    guesses: usize,
+) -> Option<String> {
+    let queued = |l: &str| l.trim().starts_with("answer ") || l.trim().starts_with("target ");
     // Each pass drops one line, so there are at most as many as lines.
     for _ in 0..=lines.len() {
         let text = lines.join("\n") + "\n";
@@ -297,17 +350,22 @@ fn without_prompts(
         }))
         .ok()?;
         let Some(f) = failure else {
-            return dropped
-                .then(|| text.replacen('\n', &format!("\n  # Not asked here: {note}\n"), 1));
+            return dropped.then_some(text);
         };
-        let line = lines.get_mut(f.line.checked_sub(1)?)?;
-        let entry = line.trim().to_string();
-        if !f.message.contains("was never used")
-            || !(entry.starts_with("answer ") || entry.starts_with("target "))
-        {
-            return None;
+        let at = f.line.checked_sub(1)?;
+        if !f.message.contains("was never used") || !queued(lines.get(at)?) {
+            if guesses == 0 {
+                return None;
+            }
+            return (0..lines.len())
+                .filter(|i| queued(&lines[*i]))
+                .find_map(|i| {
+                    let mut without = lines.clone();
+                    without[i] = format!("  # XMage asks: {}", lines[i].trim());
+                    drop_prompts(pool, without, true, guesses - 1)
+                });
         }
-        *line = format!("  # XMage asks: {entry}");
+        lines[at] = format!("  # XMage asks: {}", lines[at].trim());
         dropped = true;
     }
     None
@@ -324,31 +382,68 @@ enum Converted {
     Fails(String),
 }
 
-/// `text` with `lenient targets`, if it passes so.
+/// `text` with `lenient targets`, if it passes so; else with `lenient
+/// targets own`, if it passes so (a spell that helps its target, which
+/// `XMage`'s test player aims at itself).
 fn with_lenient_targets(
     pool: &std::sync::Arc<antikythera_core::card::CardPool>,
     text: &str,
 ) -> Option<String> {
-    let mut lines: Vec<&str> = text.lines().collect();
-    let at = lines
-        .iter()
-        .position(|l| l.trim_start().starts_with("# from "))?;
-    lines.insert(at + 1, "  lenient targets");
-    let text = lines.join("\n") + "\n";
-    let parsed = antikythera_scenario::parse(&text).ok()?;
-    let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        parsed
-            .iter()
-            .find_map(|sc| antikythera_scenario::run(pool, sc).failure)
-    }));
-    matches!(failure, Ok(None)).then_some(text)
+    ["  lenient targets", "  lenient targets own"]
+        .into_iter()
+        .find_map(|option| {
+            let mut lines: Vec<&str> = text.lines().collect();
+            let at = lines
+                .iter()
+                .position(|l| l.trim_start().starts_with("# from "))?;
+            lines.insert(at + 1, option);
+            let text = lines.join("\n") + "\n";
+            let parsed = antikythera_scenario::parse(&text).ok()?;
+            let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                parsed
+                    .iter()
+                    .find_map(|sc| antikythera_scenario::run(pool, sc).failure)
+            }));
+            matches!(failure, Ok(None)).then_some(text)
+        })
 }
 
-/// Run every converted test, on all cores; the results are in their order.
+/// `text` with the lands the test tapped by hand tapped so (the `# mana`
+/// comments the converter leaves), alone or with `lenient targets`, if it
+/// passes so. The engine's own payment is as legal, but a test may count on
+/// which mana paid.
+fn with_mana_taps(
+    pool: &std::sync::Arc<antikythera_core::card::CardPool>,
+    text: &str,
+) -> Option<String> {
+    if !text.contains("\n  # mana turn ") {
+        return None;
+    }
+    let text = text.replace("\n  # mana turn ", "\n  turn ");
+    let passes = |text: &str| {
+        let Ok(parsed) = antikythera_scenario::parse(text) else {
+            return false;
+        };
+        let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            parsed
+                .iter()
+                .find_map(|sc| antikythera_scenario::run(pool, sc).failure)
+        }));
+        matches!(failure, Ok(None))
+    };
+    if passes(&text) {
+        return Some(text);
+    }
+    with_lenient_targets(pool, &text)
+}
+
+/// Run every converted test, `jobs` at a time; the results are in their
+/// order.
 fn run_converted(
     pool: &std::sync::Arc<antikythera_core::card::CardPool>,
     tests: &[antikythera_cards::xmage::Converted],
     verdicts: &std::collections::BTreeMap<String, (String, String)>,
+    jobs: usize,
 ) -> Vec<Converted> {
     let one = |c: &antikythera_cards::xmage::Converted| {
         let parsed = match antikythera_scenario::parse(&c.text) {
@@ -372,33 +467,134 @@ fn run_converted(
             // XMage's test player aims what a test leaves open at the
             // opponent.
             None => with_lenient_targets(pool, &c.text)
+                .or_else(|| with_mana_taps(pool, &c.text))
                 .map_or(Converted::Fails(message), Converted::PassesLenient),
         }
     };
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let threads = std::thread::available_parallelism().map_or(1, usize::from);
-    let mut done: Vec<(usize, Converted)> = std::thread::scope(|s| {
-        let workers: Vec<_> = (0..threads)
-            .map(|_| {
-                s.spawn(|| {
-                    let mut mine = Vec::new();
-                    loop {
-                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        let Some(c) = tests.get(i) else {
-                            return mine;
-                        };
-                        mine.push((i, one(c)));
-                    }
-                })
-            })
-            .collect();
-        workers
-            .into_iter()
-            .flat_map(|w| w.join().expect("a worker catches its tests' panics"))
-            .collect()
-    });
-    done.sort_by_key(|(i, _)| *i);
-    done.into_iter().map(|(_, c)| c).collect()
+    let mut done = Vec::with_capacity(tests.len());
+    antikythera_scenario::in_order(tests, jobs, one, |_, c| done.push(c));
+    done
+}
+
+/// The mechanics index for the scenarios under `dir`, from the cache
+/// when there is one.
+fn mechanics_index(data: &DataDir, dir: &std::path::Path) -> Result<mechanics::Index> {
+    let cache = cache::enabled().then(|| cache::dir(data));
+    mechanics::Index::load(dir, cache.as_deref())
+}
+
+/// The mechanics the queries name, or which query names none.
+fn mechanic_ids(index: &mechanics::Index, queries: &[String]) -> Result<Vec<usize>> {
+    let mut wanted = Vec::new();
+    for q in queries {
+        let m = index.resolve(q);
+        if m.is_empty() {
+            let near = index.suggestions(q);
+            anyhow::bail!(
+                "no mechanic {q:?}{}",
+                if near.is_empty() {
+                    String::new()
+                } else {
+                    format!(" (near: {})", near.join(", "))
+                }
+            );
+        }
+        wanted.extend(m);
+    }
+    Ok(wanted)
+}
+
+/// `mechanics`: print what the index has for the queries or the card.
+fn mechanics_command(
+    index: &mechanics::Index,
+    dir: &std::path::Path,
+    queries: &[String],
+    card: Option<&str>,
+    json: bool,
+    files: bool,
+) -> Result<ExitCode> {
+    for (file, message) in &index.unparsed {
+        eprintln!("not indexed: {}: {message}", dir.join(file).display());
+    }
+    let mut out = String::new();
+    if card.is_none() && queries.is_empty() {
+        let counts = index.counts();
+        if json {
+            let rows: Vec<_> = counts
+                .iter()
+                .map(|(m, n)| serde_json::json!({ "mechanic": m, "cards": n }))
+                .collect();
+            writeln!(out, "{}", serde_json::to_string_pretty(&rows)?)?;
+        } else {
+            for (m, n) in counts {
+                writeln!(out, "{n}\t{m}")?;
+            }
+        }
+        return Ok(print_all(&out));
+    }
+    let found = if let Some(name) = card {
+        anyhow::ensure!(queries.is_empty(), "give mechanics or --card, not both");
+        let Some(found) = index.card(name) else {
+            anyhow::bail!("no card named {name:?} in the corpus");
+        };
+        found
+    } else {
+        index.using(&mechanic_ids(index, queries)?)
+    };
+    if files {
+        for f in found.files() {
+            writeln!(out, "{}", dir.join(f).display())?;
+        }
+    } else if json {
+        // Scenario files are relative to `scenario_dir`.
+        let mut value = serde_json::to_value(&found)?;
+        value["scenario_dir"] = serde_json::json!(dir.display().to_string());
+        writeln!(out, "{}", serde_json::to_string_pretty(&value)?)?;
+    } else {
+        // With --card the mechanics are the card's; else those asked for,
+        // and each card says which of them it uses.
+        for m in &found.mechanics {
+            writeln!(out, "mechanic\t{m}")?;
+        }
+        for c in &found.cards {
+            if card.is_some() {
+                writeln!(out, "{}\t{}", c.kind, c.name)?;
+            } else {
+                writeln!(out, "{}\t{}\t{}", c.kind, c.name, c.mechanics.join(" "))?;
+            }
+        }
+        for s in &found.scenarios {
+            writeln!(
+                out,
+                "{}\t{}:{}\t{}\t{}",
+                if s.skipped { "skipped" } else { "scenario" },
+                dir.join(s.file).display(),
+                s.line,
+                s.name,
+                s.cards.join("; ")
+            )?;
+        }
+        eprintln!(
+            "{} mechanics, {} cards, {} scenarios in {} files to run",
+            found.mechanics.len(),
+            found.cards.len(),
+            found.scenarios.len(),
+            found.files().len()
+        );
+    }
+    Ok(print_all(&out))
+}
+
+/// Print `text`; a reader that stops early (`| head`) is not an error.
+fn print_all(text: &str) -> ExitCode {
+    use std::io::Write as _;
+    match std::io::stdout().lock().write_all(text.as_bytes()) {
+        Err(e) if e.kind() != std::io::ErrorKind::BrokenPipe => {
+            eprintln!("error: writing the output: {e}");
+            ExitCode::FAILURE
+        }
+        _ => ExitCode::SUCCESS,
+    }
 }
 
 struct ModelAuthorArgs {
@@ -834,6 +1030,9 @@ fn run() -> Result<ExitCode> {
     if cli.no_cache {
         cache::disable();
     }
+    if let Some(dir) = cli.cache_dir {
+        cache::set_dir(dir);
+    }
     let data = DataDir::new(cli.data_dir);
     match cli.command {
         Command::Ingest { locked } => {
@@ -952,7 +1151,8 @@ fn run() -> Result<ExitCode> {
                 names,
             },
         ),
-        Command::ConvertXmage { out, verbose } => {
+        Command::ConvertXmage { out, verbose, jobs } => {
+            let jobs = jobs.unwrap_or_else(antikythera_scenario::default_jobs);
             let root = data
                 .root()
                 .join("xmage/Mage.Tests/src/test/java/org/mage/test");
@@ -1006,7 +1206,7 @@ fn run() -> Result<ExitCode> {
                 std::collections::HashMap::new();
             let mut by_file: std::collections::BTreeMap<String, Vec<String>> =
                 std::collections::BTreeMap::new();
-            let outcomes = run_converted(&pool, &report.converted, &verdicts);
+            let outcomes = run_converted(&pool, &report.converted, &verdicts, jobs);
             for (c, outcome) in report.converted.iter().zip(outcomes) {
                 let name = format!("{}.{}", c.class, c.method);
                 let text = match outcome {
@@ -1028,6 +1228,18 @@ fn run() -> Result<ExitCode> {
                         failing.push((name, message));
                         text
                     }
+                };
+                // The taps kept for `with_mana_taps`, unused.
+                let text = if text.contains("\n  # mana turn ") {
+                    text.lines()
+                        .filter(|l| !l.starts_with("  # mana turn "))
+                        .fold(String::new(), |mut out, l| {
+                            out.push_str(l);
+                            out.push('\n');
+                            out
+                        })
+                } else {
+                    text
                 };
                 by_file.entry(c.source.clone()).or_default().push(text);
             }
@@ -1229,6 +1441,34 @@ fn run() -> Result<ExitCode> {
                 let old = std::fs::read_to_string(&path)?;
                 std::fs::write(&path, report::readme(&old, &data, &cards, &corpus)?)?;
             }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Mechanics {
+            queries,
+            card,
+            json,
+            files,
+            scenarios,
+        } => {
+            let dir = scenarios.unwrap_or_else(antikythera_scenario::corpus_dir);
+            let index = mechanics_index(&data, &dir)?;
+            mechanics_command(&index, &dir, &queries, card.as_deref(), json, files)
+        }
+        Command::PoolDigest { dump } => {
+            use sha2::Digest as _;
+            let pool = antikythera_dsl::try_builtin_pool()?;
+            let mut text = String::new();
+            pool.write_canonical(&mut text)?;
+            if let Some(path) = dump {
+                std::fs::write(&path, &text)
+                    .with_context(|| format!("writing {}", path.display()))?;
+            }
+            println!(
+                "{}  {} definitions, {} abilities",
+                hex::encode(sha2::Sha256::digest(text.as_bytes())),
+                pool.len(),
+                pool.ability_count()
+            );
             Ok(ExitCode::SUCCESS)
         }
         Command::Sets => {

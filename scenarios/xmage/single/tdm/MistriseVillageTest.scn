@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "MistriseVillageTest.testCounter" {
-  skip "unadjudicated: scripted cast for B at turn 1 precombat_main was never offered a decision there (now at turn 1 begin_combat)"
   # from cards/single/tdm/MistriseVillageTest.java
   battlefield A: "Mistrise Village"
   battlefield A: "Island"
@@ -18,11 +17,9 @@ scenario "MistriseVillageTest.testCounter" {
   turn 1 precombat_main A: wait
   turn 1 precombat_main A: cast "Bear Cub" any_cost targeting auto
   turn 1 precombat_main A: wait
-  turn 1 precombat_main B: wait
   turn 1 precombat_main B: cast "Counterspell" any_cost targeting any "Bear Cub" in response to "Bear Cub"
   turn 1 postcombat_main A: cast "Balduvian Bears" any_cost targeting auto
   turn 1 postcombat_main A: wait
-  turn 1 postcombat_main B: wait
   turn 1 postcombat_main B: cast "Counterspell" any_cost targeting any "Balduvian Bears" in response to "Balduvian Bears"
   run_through turn 1 end
   assert battlefield A contains 1 "Bear Cub"
@@ -59,7 +56,6 @@ scenario "MistriseVillageTest.testCastCounterAfterCastingSpell" {
 }
 
 scenario "MistriseVillageTest.testMultipleMistriseNotConsecutive" {
-  skip "unadjudicated: scripted cast for B at turn 1 postcombat_main was never offered a decision there (now at turn 1 end)"
   # from cards/single/tdm/MistriseVillageTest.java
   battlefield A: 2 "Mistrise Village"
   battlefield A: 8 "Island"
@@ -72,7 +68,7 @@ scenario "MistriseVillageTest.testMultipleMistriseNotConsecutive" {
   turn 1 precombat_main A: wait one
   turn 1 precombat_main B: wait one
   turn 1 precombat_main A: cast "Narset, Parter of Veils" any_cost targeting auto
-  turn 1 precombat_main B: cast "Force of Negation" alternative targeting any "Narset, Parter of Veils"
+  turn 1 precombat_main B: cast "Force of Negation" targeting any "Narset, Parter of Veils"
   turn 1 precombat_main A: wait
   turn 1 precombat_main A: activate "Narset, Parter of Veils" targeting auto
   answer A: yes
@@ -89,7 +85,6 @@ scenario "MistriseVillageTest.testMultipleMistriseNotConsecutive" {
 }
 
 scenario "MistriseVillageTest.testCastingMultipleSpells" {
-  skip "unadjudicated: scripted cast for B at turn 1 postcombat_main was never offered a decision there (now at turn 1 end)"
   # from cards/single/tdm/MistriseVillageTest.java
   battlefield A: 2 "Mistrise Village"
   battlefield A: 13 "Island"
@@ -106,7 +101,7 @@ scenario "MistriseVillageTest.testCastingMultipleSpells" {
   turn 1 precombat_main B: wait one
   turn 1 precombat_main A: cast "Narset, Parter of Veils" any_cost targeting auto
   turn 1 precombat_main A: cast "Hieroglyphic Illumination" any_cost targeting auto
-  turn 1 precombat_main B: cast "Force of Negation" alternative targeting any "Narset, Parter of Veils"
+  turn 1 precombat_main B: cast "Force of Negation" targeting any "Narset, Parter of Veils"
   turn 1 precombat_main A: wait
   turn 1 postcombat_main A: cast "Aether Spellbomb" any_cost targeting auto
   turn 1 postcombat_main B: cast "Force of Negation" any_cost targeting any "Aether Spellbomb"

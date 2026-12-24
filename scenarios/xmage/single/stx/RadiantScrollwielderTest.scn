@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "RadiantScrollwielderTest.testExileCastExile" {
-  skip "unadjudicated: 'Lightning Bolt' is not in A's graveyard (graveyard: nothing)"
   # from cards/single/stx/RadiantScrollwielderTest.java
   battlefield A: "Mountain"
   battlefield A: "Radiant Scrollwielder"

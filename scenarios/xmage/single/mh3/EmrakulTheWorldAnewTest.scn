@@ -27,7 +27,7 @@ scenario "EmrakulTheWorldAnewTest.test_Madness_And_Triggers" {
 }
 
 scenario "EmrakulTheWorldAnewTest.test_Protection_Spells" {
-  skip "unadjudicated: cast 'Murder' is legal for A; legal options: [cast 'Murder'; cast 'Pyroclasm'; pass]"
+  skip "known issue: A card being offered for casting is judged as an ability's source by protection from spells and by hexproof from abilities (ran: cast 'Murder' is legal for A; legal options: [cast 'Murder'; cast 'Pyroclasm'; pass])"
   # from cards/single/mh3/EmrakulTheWorldAnewTest.java
   battlefield B: "Emrakul, the World Anew"
   battlefield A: 3 "Swamp"
@@ -45,7 +45,6 @@ scenario "EmrakulTheWorldAnewTest.test_Protection_Spells" {
 }
 
 scenario "EmrakulTheWorldAnewTest.test_Protection_CastThisTurn" {
-  skip "unadjudicated: activate 'Chandra, Torch of Defiance' is legal for A; legal options: [activate 'Chandra, Torch of Defiance'; activate 'Chandra, Torch of Defiance'; pass]"
   # from cards/single/mh3/EmrakulTheWorldAnewTest.java
   battlefield B: "Emrakul, the World Anew"
   battlefield A: 4 "Mountain"
@@ -55,8 +54,8 @@ scenario "EmrakulTheWorldAnewTest.test_Protection_CastThisTurn" {
   turn 1 precombat_main A: cast "Chandra, Torch of Defiance" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
-  turn 1 precombat_main A: check cannot_activate "Chandra, Torch of Defiance"
-  turn 3 precombat_main A: check can_activate "Chandra, Torch of Defiance"
+  turn 1 precombat_main A: check cannot_activate "Chandra, Torch of Defiance" ability 3
+  turn 3 precombat_main A: check can_activate "Chandra, Torch of Defiance" ability 3
   turn 3 precombat_main A: activate "Chandra, Torch of Defiance" ability 3 targeting any "Emrakul, the World Anew"
   run_through turn 3 begin_combat
   assert damage any B "Emrakul, the World Anew" 4

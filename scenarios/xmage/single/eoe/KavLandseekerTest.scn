@@ -15,7 +15,6 @@ scenario "KavLandseekerTest.test_Simple" {
 }
 
 scenario "KavLandseekerTest.test_TimeStop" {
-  skip "unadjudicated: copies of 'Lander' in A's Battlefield is 0, expected 1"
   # from cards/single/eoe/KavLandseekerTest.java
   hand A: "Kav Landseeker"
   hand A: "Time Stop"

@@ -141,7 +141,61 @@ fn shown(e: &Event, pool: &CardPool) -> Option<(antikythera_core::card::CardRef,
     })
 }
 
-/// Run every scenario under `dir` and collect the evidence.
+/// One file's counts and what its scenarios show of each card.
+struct Seen {
+    passed: usize,
+    failed: usize,
+    skipped: usize,
+    notes: Vec<(String, Evidence)>,
+}
+
+/// Run one file's scenarios. `tokens` are the names that aren't cards.
+fn one_file(path: &Path, pool: &Arc<CardPool>, tokens: &HashSet<&str>) -> Result<Seen> {
+    let mut seen = Seen {
+        passed: 0,
+        failed: 0,
+        skipped: 0,
+        notes: Vec::new(),
+    };
+    let text =
+        std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+    let parsed = antikythera_scenario::parse(&text)
+        .map_err(|e| anyhow::anyhow!("{}: {}", path.display(), e.message))?;
+    let lines: Vec<&str> = text.lines().collect();
+    for (i, sc) in parsed.iter().enumerate() {
+        let report = antikythera_scenario::run(pool, sc);
+        if report.skipped.is_some() {
+            seen.skipped += 1;
+            continue;
+        }
+        if report.failure.is_some() {
+            seen.failed += 1;
+            continue;
+        }
+        seen.passed += 1;
+        let end = parsed.get(i + 1).map_or(lines.len(), |n| n.line - 1);
+        for (name, setup) in quoted(&lines[sc.line - 1..end].join("\n")) {
+            let evidence = if setup {
+                Evidence::InPlay
+            } else {
+                Evidence::Named
+            };
+            seen.notes.push((name.to_string(), evidence));
+        }
+        for e in &report.log {
+            if let Some((def, evidence)) = shown(e, pool) {
+                let name = pool.get(def).name.as_str();
+                if !tokens.contains(name) {
+                    seen.notes.push((name.to_string(), evidence));
+                }
+            }
+        }
+    }
+    Ok(seen)
+}
+
+/// Run every scenario under `dir` and collect the evidence, a bounded
+/// number of files at a time (`AKY_JOBS`).
 pub fn collect(cards: &[Card], pool: &Arc<CardPool>, dir: &Path) -> Result<Corpus> {
     // Each name a scenario or the log can use, to the card it is part of.
     let mut owner: HashMap<&str, &str> = HashMap::new();
@@ -170,48 +224,32 @@ pub fn collect(cards: &[Card], pool: &Arc<CardPool>, dir: &Path) -> Result<Corpu
         .filter(|c| c.kind != Kind::Card)
         .map(|c| c.name.as_str())
         .collect();
-    for path in antikythera_scenario::find_files(dir) {
-        let text = std::fs::read_to_string(&path)
-            .with_context(|| format!("reading {}", path.display()))?;
-        let parsed = antikythera_scenario::parse(&text)
-            .map_err(|e| anyhow::anyhow!("{}: {}", path.display(), e.message))?;
-        let lines: Vec<&str> = text.lines().collect();
-        for (i, sc) in parsed.iter().enumerate() {
-            let report = antikythera_scenario::run(pool, sc);
-            if report.skipped.is_some() {
-                out.skipped += 1;
-                continue;
-            }
-            if report.failure.is_some() {
-                out.failed += 1;
-                continue;
-            }
-            out.passed += 1;
-            let mut note = |name: &str, e: Evidence| {
-                if let Some(slot) = owner.get(name).and_then(|n| out.cards.get_mut(*n)) {
-                    *slot = (*slot).max(e);
-                }
-            };
-            let end = parsed.get(i + 1).map_or(lines.len(), |n| n.line - 1);
-            for (name, setup) in quoted(&lines[sc.line - 1..end].join("\n")) {
-                note(
-                    name,
-                    if setup {
-                        Evidence::InPlay
-                    } else {
-                        Evidence::Named
-                    },
-                );
-            }
-            for e in &report.log {
-                if let Some((def, evidence)) = shown(e, pool) {
-                    let name = pool.get(def).name.as_str();
-                    if !tokens.contains(name) {
-                        note(name, evidence);
+    let files = antikythera_scenario::find_files(dir);
+    let mut error = None;
+    antikythera_scenario::in_order(
+        &files,
+        antikythera_scenario::default_jobs(),
+        |path| one_file(path, pool, &tokens),
+        |_, seen| match seen {
+            Ok(seen) => {
+                out.passed += seen.passed;
+                out.failed += seen.failed;
+                out.skipped += seen.skipped;
+                for (name, e) in seen.notes {
+                    if let Some(slot) = owner.get(name.as_str()).and_then(|n| out.cards.get_mut(*n))
+                    {
+                        *slot = (*slot).max(e);
                     }
                 }
             }
-        }
+            // The first file in order that can't be read or parsed.
+            Err(e) => {
+                error.get_or_insert(e);
+            }
+        },
+    );
+    if let Some(e) = error {
+        return Err(e);
     }
     Ok(out)
 }

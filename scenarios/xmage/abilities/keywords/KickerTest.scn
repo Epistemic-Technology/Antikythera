@@ -241,7 +241,6 @@ scenario "KickerTest.testSkizzikKicked" {
 }
 
 scenario "KickerTest.testWastescapeBattlemage" {
-  skip "unadjudicated: B's Battlefield contains 'Darksteel Relic' but should not"
   # from cards/abilities/keywords/KickerTest.java
   battlefield A: 5 "Wastes"
   battlefield A: 3 "Tropical Island"

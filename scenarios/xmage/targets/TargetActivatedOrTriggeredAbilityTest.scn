@@ -12,11 +12,11 @@ scenario "TargetActivatedOrTriggeredAbilityTest.test_CopyAbilityNotSpell_Lithofo
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
-  turn 1 precombat_main A: check cannot_activate "Lithoform Engine"
+  turn 1 precombat_main A: check cannot_activate "Lithoform Engine" ability 1
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
   turn 1 precombat_main A: activate "Prodigal Pyromancer" targeting player B
-  turn 1 precombat_main A: check can_activate "Lithoform Engine"
+  turn 1 precombat_main A: check can_activate "Lithoform Engine" ability 1
   run_through turn 1 postcombat_main
   assert life B 16
 }

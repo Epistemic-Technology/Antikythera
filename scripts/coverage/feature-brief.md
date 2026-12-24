@@ -26,7 +26,8 @@ in parallel. Keep your change focused on the feature you were given.
 - `cards/`: the card corpus (`cards/<x>/<slug>.card`), embedded at build
   time.
 
-Do not read `design.md` (it is 2,500 lines of history). To see how a
+Do not read `design.md` (it is the project's plans, not how the code
+works); `docs/README.md` lists the pages on the code. To see how a
 feature is threaded through every layer (core type, engine behavior, AST,
 parse, compile, format, render, SYNTAX.md, scenarios), read
 the diff of one recent feature commit close to yours (`git log --oneline

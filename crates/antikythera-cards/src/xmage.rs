@@ -309,6 +309,13 @@ impl Corpus {
             if let Some(d) = &c.display_name {
                 names.insert(d.clone());
             }
+            // A token's other face by its own name (an Incubator's
+            // "Phyrexian Token").
+            if matches!(c.kind, antikythera_dsl::ast::Kind::Token) {
+                for f in &c.faces {
+                    names.insert(f.name.clone());
+                }
+            }
         }
         Corpus {
             names,
@@ -773,11 +780,18 @@ struct Conv<'a> {
     run_to: Option<String>,
     mutating: Option<char>,
     executed: bool,
+    /// Action lines of checks written after the last `execute()`, which
+    /// XMage never runs unless the test executes again.
+    unrun: Vec<usize>,
     /// Where each named card was set up, to qualify ambiguous names.
     owners: HashMap<String, HashSet<char>>,
     /// Each card set up outside the library: player, zone, name.
     zones: Vec<(char, &'static str, String)>,
     aliases: HashMap<String, String>,
+    /// The player a battlefield card named with an alias was given to, and
+    /// the aliases the statement being read has named.
+    alias_owner: HashMap<String, char>,
+    alias_new: Vec<String>,
     /// The player each battlefield/hand card was given to, with its name.
     placed: Vec<(char, String)>,
     library_cleared: HashSet<char>,
@@ -817,6 +831,7 @@ impl Conv<'_> {
                     },
                     Some((name, alias)) => {
                         self.aliases.insert(alias.to_string(), name.to_string());
+                        self.alias_new.push(alias.to_string());
                         parts.push(name.to_string());
                     }
                     None => parts.push(part.to_string()),
@@ -1071,21 +1086,70 @@ impl Conv<'_> {
         }
     }
 
+    /// A response is made with its spell on the stack, so the responder's
+    /// own wait for an empty stack, when it is that player's last action
+    /// there and half of the pair a `castSpell(..., true)` writes (which
+    /// in `XMage` holds back only the caster), is not written.
+    fn drop_wait_before_response(&mut self, wait: &str) {
+        let Some(own) = wait.strip_suffix("wait") else {
+            return;
+        };
+        let Some(i) = self.actions.iter().rposition(|l| l.starts_with(own)) else {
+            return;
+        };
+        // The same turn and step, the other player.
+        let point = |l: &str| {
+            l.strip_suffix("A: wait")
+                .or_else(|| l.strip_suffix("B: wait"))
+                .map(str::to_string)
+        };
+        let paired = |l: Option<&String>| {
+            l.is_some_and(|l| l != wait && point(l).is_some() && point(l) == point(wait))
+        };
+        if self.actions[i] == wait
+            && (paired(self.actions.get(i + 1))
+                || paired(i.checked_sub(1).and_then(|k| self.actions.get(k))))
+        {
+            self.actions.remove(i);
+        }
+    }
+
     /// A target argument: a player or a `^`-separated list of card names.
     fn targets(&mut self, expr: &str) -> Result<Vec<String>, String> {
         if let Ok(p) = Self::player(expr) {
             return Ok(vec![format!("player {p}")]);
         }
+        // `@alias` alone names one player's permanent: whose, when both
+        // players were given one of that name on the battlefield.
+        let owners: Vec<Option<char>> = match expr.trim() {
+            e if e.starts_with('"') && e.ends_with('"') && e.len() >= 2 && !e.contains('+') => e
+                [1..e.len() - 1]
+                .split('^')
+                .map(|part| {
+                    let alias = part.strip_prefix('@')?;
+                    let owner = *self.alias_owner.get(alias)?;
+                    let name = self.aliases.get(alias)?;
+                    self.zones
+                        .iter()
+                        .any(|(q, z, n)| *q != owner && *z == "battlefield" && n == name)
+                        .then_some(owner)
+                })
+                .collect(),
+            _ => Vec::new(),
+        };
         let s = self.string(expr)?;
         let mut out = Vec::new();
-        for part in s.split('^') {
+        for (i, part) in s.split('^').enumerate() {
             if part == "playerA" || part == "playerB" {
                 out.push(format!("player {}", &part[6..]));
                 continue;
             }
             let part = &self.require_card(part)?;
             // XMage takes the first legal target of that name.
-            out.push(format!("any \"{part}\""));
+            match owners.get(i).copied().flatten() {
+                Some(owner) => out.push(format!("any {owner} \"{part}\"")),
+                None => out.push(format!("any \"{part}\"")),
+            }
         }
         Ok(out)
     }
@@ -1325,6 +1389,7 @@ impl Conv<'_> {
                 if self.executed
                     && let Some(run) = self.run_to.take()
                 {
+                    self.unrun.clear();
                     self.actions.push(run);
                     self.actions.append(&mut self.asserts);
                     self.executed = false;
@@ -1359,6 +1424,11 @@ impl Conv<'_> {
                 self.zones.push((p, zone_word, name.clone()));
                 if zone == "BATTLEFIELD" || zone == "HAND" {
                     self.placed.push((p, name.clone()));
+                }
+                for alias in std::mem::take(&mut self.alias_new) {
+                    if zone == "BATTLEFIELD" {
+                        self.alias_owner.insert(alias, p);
+                    }
                 }
                 let mut spec = if count == 1 {
                     format!("\"{name}\"")
@@ -1442,6 +1512,10 @@ impl Conv<'_> {
                 };
                 let from = if how == "disturbed" {
                     " disturbed".to_string()
+                } else if how == "mutated" && in_zone("graveyard") && !in_zone("hand") {
+                    // By a permission to cast it from there (Brokkos, Apex
+                    // of Forever).
+                    " from graveyard mutated".to_string()
                 } else if how == "from graveyard" || (in_zone("graveyard") && !in_zone("hand")) {
                     " from graveyard any_cost".to_string()
                 } else if how.is_empty() {
@@ -1455,6 +1529,9 @@ impl Conv<'_> {
                 } else {
                     "auto".to_string()
                 };
+                if !respond.is_empty() {
+                    self.drop_wait_before_response(&format!("turn {turn} {step} {p}: wait"));
+                }
                 self.actions.push(format!(
                     "turn {turn} {step} {p}: cast \"{name}\"{from} targeting {ts}{respond}"
                 ));
@@ -1655,19 +1732,23 @@ impl Conv<'_> {
                             // made, which the scenario writes on the cast.
                             let lower = text.to_lowercase();
                             let how = if lower.contains("without paying") {
-                                "free"
+                                " free"
+                            } else if lower.starts_with("cast with no") {
+                                // "Cast with no alternative cost": for its
+                                // mana cost, the plain cast.
+                                ""
                             } else if lower.starts_with("cast with dash") {
-                                "dashed"
+                                " dashed"
                             } else if lower.starts_with("cast with evoke") {
-                                "evoked"
+                                " evoked"
                             } else if lower.starts_with("cast with blitz") {
-                                "blitzed"
+                                " blitzed"
                             } else if lower.starts_with("cast with prowl") {
-                                "prowled"
+                                " prowled"
                             } else if lower.starts_with("cast with warp") {
-                                "warped"
+                                " warped"
                             } else {
-                                "alternative"
+                                " alternative"
                             };
                             let mine = format!(" {p}: cast ");
                             let Some(line) = self
@@ -1678,7 +1759,7 @@ impl Conv<'_> {
                             else {
                                 return Self::fail("setChoice cast cost before its cast");
                             };
-                            *line = line.replacen(" any_cost", &format!(" {how}"), 1);
+                            *line = line.replacen(" any_cost", how, 1);
                             return Ok(());
                         } else {
                             // A card the choice names must be covered; any
@@ -1727,6 +1808,32 @@ impl Conv<'_> {
                                 .all(|s| matches!(s, "{W}" | "{U}" | "{B}" | "{R}" | "{G}" | "{C}"))
                     });
                 if plain {
+                    // Kept as a comment naming the one permanent that
+                    // reads so: where the test fails without the taps, it
+                    // is run with them (which mana pays can matter).
+                    let turn = self.int(&a[0])?;
+                    let step = Self::step(&a[1])?;
+                    let p = Self::player(&a[2])?;
+                    let line = text.trim_end_matches('.');
+                    let mut sources: Vec<&String> = self
+                        .zones
+                        .iter()
+                        .filter(|(q, z, name)| {
+                            *q == p
+                                && *z == "battlefield"
+                                && self
+                                    .corpus
+                                    .oracle
+                                    .get(name)
+                                    .is_some_and(|t| t.contains(line))
+                        })
+                        .map(|(_, _, name)| name)
+                        .collect();
+                    sources.dedup();
+                    if let [source] = sources.as_slice() {
+                        let line = format!("# mana turn {turn} {step} {p}: activate \"{source}\"");
+                        self.actions.push(line);
+                    }
                     Ok(())
                 } else {
                     Self::fail("unsupported: activateManaAbility")
@@ -1778,7 +1885,12 @@ impl Conv<'_> {
                         .or_else(|| arg.strip_prefix("SubType."))
                         .filter(|w| w.chars().all(|c| c.is_ascii_alphabetic()))
                     {
-                        words.push(w.to_ascii_lowercase());
+                        // A subtype with punctuation is quoted.
+                        words.push(if w == "URZAS" {
+                            "\"Urza's\"".to_string()
+                        } else {
+                            w.to_ascii_lowercase()
+                        });
                     } else {
                         return Self::fail(format!("{call} form"));
                     }
@@ -1940,16 +2052,44 @@ impl Conv<'_> {
                                 .or_else(|| text.strip_prefix("Play "));
                             if let Some(card) = card {
                                 let card = self.require_card(card)?;
-                                vec![format!("{can}_cast \"{card}\"")]
+                                // "Play": the land play, not a cast of the
+                                // same card (face down, CR 702.37c).
+                                let verb = if text.starts_with("Play ") {
+                                    "play"
+                                } else {
+                                    "cast"
+                                };
+                                vec![format!("{can}_{verb} \"{card}\"")]
                             } else {
-                                let (source, _) = self.ability_source(p, &text)?;
-                                vec![format!("{can}_activate \"{source}\"")]
+                                // Which ability, where the permanent has
+                                // several: a test may ask about each.
+                                let (source, index) = self.ability_source(p, &text)?;
+                                let several = self
+                                    .corpus
+                                    .activated
+                                    .get(&source)
+                                    .map(Vec::len)
+                                    .or_else(|| {
+                                        self.corpus
+                                            .oracle
+                                            .get(&source)
+                                            .map(|t| activated_lines(t).len())
+                                    })
+                                    .is_some_and(|n| n > 1);
+                                if several && index >= 1 {
+                                    vec![format!("{can}_activate \"{source}\" ability {index}")]
+                                } else {
+                                    vec![format!("{can}_activate \"{source}\"")]
+                                }
                             }
                         }
                         _ => return Self::fail("checkPlayableAbility form"),
                     },
                 };
                 for c in checks {
+                    if self.executed {
+                        self.unrun.push(self.actions.len());
+                    }
                     self.actions
                         .push(format!("turn {turn} {step} {p}: check {c}"));
                 }
@@ -2179,6 +2319,9 @@ impl Conv<'_> {
         let Some(run_to) = self.run_to.clone() else {
             return Err("no setStopAt".to_string());
         };
+        for i in std::mem::take(&mut self.unrun).into_iter().rev() {
+            self.actions.remove(i);
+        }
         // Libraries: XMage's test deck is all Mountains; the named cards go
         // on top of them unless the test emptied the library.
         for p in ['A', 'B'] {
@@ -2202,6 +2345,18 @@ impl Conv<'_> {
             .any(|a| a.contains(": attack ") || a.contains(": block "))
         {
             let _ = writeln!(out, "  lenient combat");
+        }
+        // XMage asks about a card that may begin the game on the
+        // battlefield (CR 103.6a) whenever one is in a starting hand.
+        if self.zones.iter().any(|(_, zone, name)| {
+            *zone == "hand"
+                && self.corpus.oracle.get(name).is_some_and(|t| {
+                    // (Gemstone Caverns: "... and you're not the
+                    // starting player, you may ...".)
+                    t.contains("in your opening hand") && t.contains("you may begin the game with")
+                })
+        }) {
+            let _ = writeln!(out, "  opening hand");
         }
         for s in &self.setup {
             let _ = writeln!(out, "  {s}");
@@ -2240,7 +2395,7 @@ fn convert_file(
         consts.insert(c[1].to_string(), c[2].replace("\\\"", "\""));
     }
     let method_re = regex(
-        r"@Test(?:\s*\([^)]*\))?((?:\s*@\w+(?:\s*\([^)]*\))?)*)\s*public\s+void\s+(\w+)\s*\(\s*\)\s*(?:throws[^{]*)?\{",
+        r"@Test(\s*\([^)]*\))?((?:\s*@\w+(?:\s*\([^)]*\))?)*)\s*public\s+void\s+(\w+)\s*\(\s*\)\s*(?:throws[^{]*)?\{",
     )
     .unwrap();
     let helper_re = regex(
@@ -2249,7 +2404,7 @@ fn convert_file(
     .unwrap();
     let tests: HashSet<String> = method_re
         .captures_iter(src)
-        .map(|m| m[2].to_string())
+        .map(|m| m[3].to_string())
         .collect();
     let mut helpers: HashMap<String, (Vec<String>, String)> = HashMap::new();
     for m in helper_re.captures_iter(src) {
@@ -2267,7 +2422,7 @@ fn convert_file(
         helpers.insert(name, (params, body.to_string()));
     }
     for m in method_re.captures_iter(src) {
-        let method = m[2].to_string();
+        let method = m[3].to_string();
         let whole = m.get(0).unwrap();
         let start = whole.end();
         let Some(body) = brace_body(&src[start..]) else {
@@ -2279,7 +2434,7 @@ fn convert_file(
             from -= 1;
         }
         let before = &src[from..whole.start()];
-        let ignored = m[1].contains("@Ignore")
+        let ignored = m[2].contains("@Ignore")
             || before
                 .rsplit(['}', ';'])
                 .next()
@@ -2300,7 +2455,10 @@ fn convert_file(
             owners: HashMap::new(),
             zones: Vec::new(),
             aliases: HashMap::new(),
+            alias_owner: HashMap::new(),
+            alias_new: Vec::new(),
             placed: Vec::new(),
+            unrun: Vec::new(),
             library_cleared: HashSet::new(),
             library_added: HashMap::new(),
             names_used: Vec::new(),
@@ -2315,6 +2473,13 @@ fn convert_file(
         };
         if ignored {
             note("ignored in XMage".to_string());
+        }
+        // `@Test(expected = AssertionError.class)`: the test passes when
+        // XMage's own checks throw, so it asserts nothing about the game.
+        if m.get(1)
+            .is_some_and(|args| args.as_str().contains("expected"))
+        {
+            note("internals: expects XMage's test to fail".to_string());
         }
         if let Err(r) = &base {
             note(r.clone());

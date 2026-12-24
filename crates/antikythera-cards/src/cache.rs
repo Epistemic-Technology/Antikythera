@@ -1,9 +1,10 @@
 //! On-disk caches of what the authoring tools derive from their inputs
-//! (the Oracle index, the similar-card index). Each cache file is named by
-//! the SHA-256 of the inputs it was built from, so one built from other
-//! inputs is never read; a cache that can't be read or written is
-//! rebuilt or done without. The directory (`<data-dir>/cache`, or
-//! `AKY_CARDS_CACHE_DIR`) is git-ignored.
+//! (the Oracle index, the similar-card index, the mechanics index). Each
+//! cache file is named by the SHA-256 of the inputs it was built from, so
+//! one built from other inputs is never read; a cache that can't be read
+//! or written is rebuilt or done without. The directory
+//! (`<data-dir>/cache`, or `--cache-dir`, or `AKY_CARDS_CACHE_DIR`) is
+//! git-ignored.
 //!
 //! `--no-cache` (or `AKY_CARDS_NO_CACHE=1`) turns every cache off: the
 //! tools then read their inputs as they did before there was one, which
@@ -18,6 +19,13 @@ use sha2::{Digest, Sha256};
 use crate::DataDir;
 
 static DISABLED: AtomicBool = AtomicBool::new(false);
+static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+
+/// Keep the caches in `dir` for this process (`--cache-dir`). The first
+/// call decides.
+pub fn set_dir(dir: PathBuf) {
+    let _ = DIR.set(dir);
+}
 
 /// Turn the caches off for this process (`--no-cache`).
 pub fn disable() {
@@ -30,8 +38,12 @@ pub fn enabled() -> bool {
         && std::env::var_os("AKY_CARDS_NO_CACHE").is_none_or(|v| v.is_empty() || v == "0")
 }
 
-/// Where cache files live.
+/// Where cache files live: what `set_dir` was given, else
+/// `AKY_CARDS_CACHE_DIR`, else `<data-dir>/cache`.
 pub fn dir(data: &DataDir) -> PathBuf {
+    if let Some(dir) = DIR.get() {
+        return dir.clone();
+    }
     std::env::var_os("AKY_CARDS_CACHE_DIR").map_or_else(|| data.root().join("cache"), PathBuf::from)
 }
 

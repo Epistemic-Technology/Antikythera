@@ -15,6 +15,7 @@ pub mod ingest;
 pub mod legality;
 pub mod llm;
 pub mod lock;
+pub mod mechanics;
 pub mod oracle_index;
 pub mod provenance;
 pub mod report;

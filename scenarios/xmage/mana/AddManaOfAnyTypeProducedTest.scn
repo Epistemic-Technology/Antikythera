@@ -15,8 +15,9 @@ scenario "AddManaOfAnyTypeProducedTest.testRiverOfTears" {
 }
 
 scenario "AddManaOfAnyTypeProducedTest.testCastWithGemstoneCavern" {
-  skip "unadjudicated: cast 'Vorinclex, Voice of Hunger' is not legal for B at turn 2 precombat_main; legal options: [play 'Gemstone Caverns'; play 'Swamp'; play 'Mountain'; pass]"
+  # Not asked here: payment picks which mana the source makes
   # from cards/mana/AddManaOfAnyTypeProducedTest.java
+  opening hand
   hand B: "Vorinclex, Voice of Hunger"
   battlefield B: 7 "Forest"
   hand B: "Gemstone Caverns"
@@ -26,7 +27,7 @@ scenario "AddManaOfAnyTypeProducedTest.testCastWithGemstoneCavern" {
   library B: 30 "Mountain"
   answer B: yes
   answer B: "Swamp"
-  answer B: "White"
+  # XMage asks: answer B: "White"
   turn 2 precombat_main B: cast "Vorinclex, Voice of Hunger" any_cost targeting auto
   run_through turn 2 begin_combat
   assert battlefield B contains 1 "Gemstone Caverns"

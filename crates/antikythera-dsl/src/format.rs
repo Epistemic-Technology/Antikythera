@@ -16,6 +16,8 @@ use crate::ast::{
 };
 use crate::render::{basic_land_name, color_name, keyword_name, target_phrase};
 
+mod counters;
+
 pub fn format(card: &Card) -> String {
     let outer = COUNTS.with(|c| c.replace(card.counts.clone()));
     // `this spell` on an instant or sorcery (`Recipient::SourceNamed`).
@@ -108,7 +110,7 @@ fn format_inner(card: &Card) -> String {
     if let Some(c) = &card.optional_cost {
         let _ = writeln!(out, "  additional cost may {}", cost_text(c));
     }
-    if let Some((f, n)) = &card.hand_exile_less {
+    if let Some((f, n)) = card.hand_exile_less.as_deref() {
         let _ = writeln!(
             out,
             "  additional cost may exile any number {} cards from hand less {{{n}}} each",
@@ -161,7 +163,7 @@ fn format_inner(card: &Card) -> String {
             .map_or_else(String::new, |l| format!("label {l:?} "));
         let _ = writeln!(out, "  {label}flash {how} {}", static_cond(c));
     }
-    if let Some((ks, c)) = &card.keywords_if {
+    if let Some((ks, c)) = card.keywords_if.as_deref() {
         let label = card
             .keywords_if_label
             .as_ref()
@@ -217,7 +219,7 @@ fn format_inner(card: &Card) -> String {
         }
         None => {}
     }
-    if let Some(c) = &card.cast_only {
+    if let Some(c) = card.cast_only.as_deref() {
         let early = matches!(c, StaticCond::Not(a) if **a == StaticCond::EarlyTurn);
         let c = static_cond(c);
         let pre = card
@@ -1678,12 +1680,6 @@ impl Fmt {
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
-            Effect::Proliferate { times, again } => match times {
-                Some(Num::N(2)) if *again => "proliferate twice again".to_string(),
-                Some(Num::N(2)) => "proliferate twice".to_string(),
-                Some(n) => format!("proliferate {} times", num(*n)),
-                None => "proliferate".to_string(),
-            },
             Effect::RingTempts => "the ring tempts you".to_string(),
             Effect::BecomeMonarch => "become monarch".to_string(),
             Effect::TakeInitiative => "take initiative".to_string(),
@@ -1696,16 +1692,6 @@ impl Fmt {
                 times.map_or(String::new(), |n| format!(" {} times", num(n)))
             ),
             Effect::PhaseOut { what } => format!("{} phases out", self.recipient(*what, t)),
-            Effect::AddCounterByType {
-                creature,
-                other,
-                to,
-            } => format!(
-                "put 1 {} counter or {} counter on {}",
-                creature.name(),
-                other.name(),
-                self.recipient(*to, t)
-            ),
             Effect::NoPhaseIn { what } => format!("{} can't phase in", self.recipient(*what, t)),
             Effect::Endure { what, count } => {
                 format!("{} endures {}", self.recipient(*what, t), num(*count))
@@ -2090,67 +2076,6 @@ impl Fmt {
                 self.recipient(*who, t),
                 if *library { " library" } else { "" }
             ),
-            Effect::MoveCounters {
-                from,
-                to,
-                moved: true,
-                ..
-            } => format!(
-                "move all counters from {} onto {}",
-                self.recipient(*from, t),
-                self.recipient(*to, t)
-            ),
-            Effect::MoveCounters {
-                from,
-                to,
-                kind,
-                count,
-                ..
-            } => match (kind, count) {
-                (None, None) if *from == Recipient::SourceNamed => {
-                    format!("put this creature counters on {}", self.recipient(*to, t))
-                }
-                (None, None) if matches!(from, Recipient::Source | Recipient::TriggeringIt) => {
-                    format!("put its counters on {}", self.recipient(*to, t))
-                }
-                (None, None) if *from == Recipient::TriggeringObject => {
-                    format!("put those counters on {}", self.recipient(*to, t))
-                }
-                (Some(k), None) if *from == Recipient::Source => format!(
-                    "put its {} on {}",
-                    counter(*k, Num::N(2)),
-                    self.recipient(*to, t)
-                ),
-                (Some(k), Some(antikythera_core::card::MOVE_X)) => format!(
-                    "move X {} from {} onto {}",
-                    counter(*k, Num::N(2)),
-                    self.recipient(*from, t),
-                    self.recipient(*to, t)
-                ),
-                (Some(k), Some(antikythera_core::card::MOVE_ANY_NUMBER)) => format!(
-                    "move any number {} from {} onto {}",
-                    counter(*k, Num::N(2)),
-                    self.recipient(*from, t),
-                    self.recipient(*to, t)
-                ),
-                (Some(k), Some(n)) => format!(
-                    "move {n} {} from {} onto {}",
-                    counter(*k, Num::N(*n)),
-                    self.recipient(*from, t),
-                    self.recipient(*to, t)
-                ),
-                (None, Some(n)) => format!(
-                    "move {n} {} from {} onto {}",
-                    if *n == 1 { "counter" } else { "counters" },
-                    self.recipient(*from, t),
-                    self.recipient(*to, t)
-                ),
-                _ => format!(
-                    "move all counters from {} onto {}",
-                    self.recipient(*from, t),
-                    self.recipient(*to, t)
-                ),
-            },
             Effect::MayCastExiled {
                 play,
                 until,
@@ -3026,7 +2951,7 @@ impl Fmt {
                         s.push_str(" tapped");
                     }
                 }
-                if let Some((a, b)) = split {
+                if let Some((a, b)) = split.as_deref() {
                     let _ = write!(s, " split {} card {} card", filter(a), filter(b));
                 }
                 s.push_str(if *shuffle {
@@ -3593,88 +3518,28 @@ impl Fmt {
                     )
                 }
             },
-            Effect::AddCounters { kind, count, to } if equal_before(*count).is_some() => format!(
-                "put {} equal {} on {}",
-                counter(*kind, *count),
-                equal_before(*count).unwrap_or_default(),
-                self.recipient(*to, t)
-            ),
-            Effect::AddCounters { kind, count, to } => format!(
-                "put {} {} on {}",
-                num(*count),
-                counter(*kind, *count),
-                self.recipient(*to, t)
-            ),
-            Effect::AddCountersChosen {
-                kind,
-                count,
-                filter: f,
-            } => format!(
-                "put {} {} on 1 chosen {}",
-                num(*count),
-                counter(*kind, *count),
-                filter(f)
-            ),
-            Effect::CountersEachColor {
-                kind,
-                count,
-                filter: f,
-                win_at,
-            } => {
-                let win = if *win_at > 0 {
-                    format!(" win {win_at}")
-                } else {
-                    String::new()
-                };
-                format!(
-                    "for each color put {} {} on chosen {} of that color{win}",
-                    num(*count),
-                    counter(*kind, *count),
-                    filter(f)
-                )
-            }
-            Effect::AddCountersOneOf {
-                kind,
-                count,
-                either,
-                ..
-            } => format!(
-                "put {} {} on {} of them",
-                num(*count),
-                counter(*kind, *count),
-                if *either { "either" } else { "one" }
-            ),
-            Effect::AddCountersCapped {
-                kind,
-                count,
-                to,
-                cap: u32::MAX,
-            } => format!(
-                "put up to {} {} on {}",
-                num(*count),
-                counter(*kind, Num::N(2)),
-                self.recipient(*to, t)
-            ),
-            Effect::AddCountersCapped {
-                kind,
-                count,
-                to,
-                cap,
-            } => format!(
-                "put up to {} {} on {} capped {cap}",
-                num(*count),
-                counter(*kind, Num::N(2)),
-                self.recipient(*to, t)
-            ),
-            Effect::AddCounterList { counters, to } => format!(
-                "put {} on {}",
-                counters
-                    .iter()
-                    .map(|(k, n)| format!("{} {}", num(*n), counter(*k, *n)))
-                    .collect::<Vec<_>>()
-                    .join(" and "),
-                self.recipient(*to, t)
-            ),
+            // Counter effects: format/counters.rs.
+            Effect::AddCounters { .. }
+            | Effect::AddCountersChosen { .. }
+            | Effect::AddCountersOneOf { .. }
+            | Effect::AddCountersCapped { .. }
+            | Effect::AddCounterList { .. }
+            | Effect::AddCounterByType { .. }
+            | Effect::AddCounterChosen { .. }
+            | Effect::ChosenCounterKind { .. }
+            | Effect::RandomCounterKind { .. }
+            | Effect::CountersEachColor { .. }
+            | Effect::DistributeCounters { .. }
+            | Effect::DistributeCountersChosen { .. }
+            | Effect::RemoveCounters { .. }
+            | Effect::RemoveAllWorded { .. }
+            | Effect::RemoveCounterChosen { .. }
+            | Effect::RemoveAllCounters { .. }
+            | Effect::AddOrRemoveEachKind { .. }
+            | Effect::KeywordCountersFrom { .. }
+            | Effect::MoveCounters { .. }
+            | Effect::DoubleCounters { .. }
+            | Effect::Proliferate { .. } => self.counter_effect(effect, t),
             Effect::DealDamageEvenly { amount, to } => format!(
                 "deal {} damage divided evenly among {}",
                 num(*amount),
@@ -3685,138 +3550,8 @@ impl Fmt {
                 num(*amount),
                 self.recipient(*to, t)
             ),
-            Effect::DistributeCountersChosen {
-                kind,
-                count,
-                filter: f,
-            } => format!(
-                "distribute {} {} among any number of {}",
-                num(*count),
-                counter(*kind, *count),
-                filter(f)
-            ),
-            Effect::DistributeCounters { kind, count, to } => format!(
-                "distribute {} {} among {}",
-                num(*count),
-                counter(*kind, *count),
-                self.recipient(*to, t)
-            ),
-            Effect::RemoveAllWorded {
-                kind,
-                to,
-                all,
-                them_all,
-            } => format!(
-                "remove all {} from {} worded {}them{}",
-                counter(*kind, Num::N(2)),
-                self.recipient(*to, t),
-                if *all { "all of " } else { "" },
-                if *them_all { " all" } else { "" }
-            ),
-            Effect::RemoveCounters { kind, count, to } => format!(
-                "remove {} {} from {}",
-                if *count == Num::N(antikythera_core::card::REMOVE_ALL) {
-                    "all".to_string()
-                } else {
-                    num(*count)
-                },
-                counter(*kind, *count),
-                self.recipient(*to, t)
-            ),
             Effect::TriggerAgainWhileTapped { to } => {
                 format!("trigger again while tapped {}", self.recipient(*to, t))
-            }
-            Effect::ChosenCounterKind {
-                kinds, to, count, ..
-            } if *count != Num::N(1) => format!(
-                "put either {} {} counters on {}",
-                num(*count),
-                kinds
-                    .iter()
-                    .map(|k| k.name())
-                    .collect::<Vec<_>>()
-                    .join(", "),
-                self.recipient(*to, t)
-            ),
-            Effect::ChosenCounterKind {
-                kinds,
-                to,
-                plus_one,
-                ..
-            } => format!(
-                "put {}choice {} counter on {}",
-                if *plus_one { "plus " } else { "" },
-                kinds
-                    .iter()
-                    .map(|k| k.name())
-                    .collect::<Vec<_>>()
-                    .join(", "),
-                self.recipient(*to, t)
-            ),
-            Effect::RandomCounterKind { kinds, to } => format!(
-                "random counter kind on {} from {}",
-                self.recipient(*to, t),
-                kinds
-                    .iter()
-                    .map(|k| k.name())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            ),
-            Effect::AddOrRemoveEachKind { to } => {
-                format!(
-                    "add or remove counter of each kind on {}",
-                    self.recipient(*to, t)
-                )
-            }
-            Effect::AddCounterChosen { to, give: true, .. } => format!(
-                "give another counter of chosen kind to {}",
-                self.recipient(*to, t)
-            ),
-            Effect::AddCounterChosen { to, additional, .. } => {
-                format!(
-                    "put {} counter of chosen kind on {}",
-                    if *additional { "additional" } else { "another" },
-                    self.recipient(*to, t)
-                )
-            }
-            Effect::RemoveCounterChosen {
-                to, up_to_x: true, ..
-            } => format!("remove up to X counters from {}", self.recipient(*to, t)),
-            Effect::RemoveCounterChosen {
-                to,
-                up_to,
-                kind: Some(k),
-                ..
-            } => format!(
-                "remove up to {up_to} {} from {}",
-                counter(*k, Num::N(2)),
-                self.recipient(*to, t)
-            ),
-            Effect::RemoveCounterChosen { to, up_to: 0, .. } => {
-                format!("remove 1 counter from {}", self.recipient(*to, t))
-            }
-            Effect::RemoveCounterChosen {
-                to, up_to: u8::MAX, ..
-            } => {
-                format!("remove any number counters from {}", self.recipient(*to, t))
-            }
-            Effect::RemoveCounterChosen { to, up_to, .. } => {
-                format!(
-                    "remove up to {up_to} counters from {}",
-                    self.recipient(*to, t)
-                )
-            }
-            Effect::KeywordCountersFrom { from, kinds } => format!(
-                "keyword counters {} from {}",
-                kinds
-                    .iter()
-                    .map(|k| k.name())
-                    .collect::<Vec<_>>()
-                    .join(", "),
-                self.recipient(*from, t)
-            ),
-            Effect::RemoveAllCounters { to } => {
-                format!("remove all counters from {}", self.recipient(*to, t))
             }
             Effect::ReturnToHand {
                 what,
@@ -6254,21 +5989,6 @@ impl Fmt {
                     format!("{verb} {who} {pt}{times}")
                 }
             }
-            Effect::DoubleCounters {
-                kind: Some(antikythera_core::card::CounterKind::Any),
-                to,
-            } => format!(
-                "give another counter of each kind to {}",
-                self.recipient(*to, t)
-            ),
-            Effect::DoubleCounters { kind, to } => format!(
-                "double the number of {} on {}",
-                kind.map_or("each kind of counter".to_string(), |k| counter(
-                    k,
-                    Num::N(2)
-                )),
-                self.recipient(*to, t)
-            ),
             Effect::EnterTappedAttacking => "they enter tapped and attacking".to_string(),
             Effect::ChooseExiledPlay(f) => {
                 format!("choose per opponent {} card to play remains", filter(f))

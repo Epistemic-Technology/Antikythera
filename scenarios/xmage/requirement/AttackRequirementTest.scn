@@ -30,7 +30,6 @@ scenario "AttackRequirementTest.testAttackRequirementWithAttackRestriction" {
 }
 
 scenario "AttackRequirementTest.testAttackRequirementGoblinRabblemaster" {
-  skip "unadjudicated: life of A is 16, expected 12"
   # from cards/requirement/AttackRequirementTest.java
   lenient combat
   battlefield B: "Goblin Rabblemaster"

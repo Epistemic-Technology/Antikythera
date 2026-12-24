@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "DireBlunderbussTest.DireBlunderbussTest" {
-  skip "unadjudicated: copies of 'Balduvian Bears' in B's Graveyard is 0, expected 1"
   # from cards/single/lci/DireBlunderbussTest.java
   lenient combat
   battlefield A: "Forest"
@@ -17,7 +16,7 @@ scenario "DireBlunderbussTest.DireBlunderbussTest" {
   turn 1 A: attack "Balduvian Bears"
   answer A: yes
   answer A: "Tormod's Crypt"
-  target A: "Balduvian Bears"
+  target A: B "Balduvian Bears"
   run_through turn 1 end
   assert graveyard B contains 1 "Balduvian Bears"
   assert life B 15

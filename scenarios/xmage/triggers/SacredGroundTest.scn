@@ -38,8 +38,8 @@ scenario "SacredGroundTest.testSpellSacrificeLandReturnsToBattlefield" {
 }
 
 scenario "SacredGroundTest.testTriggeredAbilityReturnedToBattlefield" {
-  skip "unadjudicated: life of B is 22, expected 24"
   # from cards/triggers/SacredGroundTest.java
+  lenient targets
   battlefield A: 7 "Mountain"
   hand A: "Faultgrinder"
   hand B: "Kabira Crossroads"

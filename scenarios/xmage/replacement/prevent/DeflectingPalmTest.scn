@@ -50,7 +50,6 @@ scenario "DeflectingPalmTest.testPreventDamageWithDromokasCommand" {
 }
 
 scenario "DeflectingPalmTest.testDamageInPlayer" {
-  skip "unadjudicated: copies of 'Silvercoat Lion' in B's Graveyard is 0, expected 1"
   # from cards/replacement/prevent/DeflectingPalmTest.java
   battlefield A: "Mountain"
   battlefield A: "Plains"

@@ -1,0 +1,21 @@
+# "Kav Landseeker's last ability creates a delayed triggered ability that
+# triggers at the beginning of the end step on your next turn." (its ruling)
+# With that end step skipped, it never does.
+
+scenario "Kav Landseeker: the end step on your next turn, or none" {
+  battlefield A: 6 "Volcanic Island"
+  hand A: "Kav Landseeker", "Time Stop"
+  turn 1 A: cast "Kav Landseeker"
+  turn 3 postcombat_main A: cast "Time Stop"
+  run_to turn 6 upkeep
+  assert battlefield A contains 1 "Lander"
+}
+
+scenario "Kav Landseeker: sacrificed at the end step of your next turn" {
+  battlefield A: 6 "Volcanic Island"
+  hand A: "Kav Landseeker"
+  turn 1 A: cast "Kav Landseeker"
+  turn 3 postcombat_main A: check battlefield A contains 1 "Lander"
+  run_to turn 4 upkeep
+  assert battlefield A lacks "Lander"
+}

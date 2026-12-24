@@ -84,7 +84,6 @@ scenario "WaterbendTest.testSpellCost" {
 }
 
 scenario "WaterbendTest.testCostReduction" {
-  skip "unadjudicated: cards in A's Hand is 9, expected 14"
   # from cards/mana/WaterbendTest.java
   battlefield A: "Arcane Melee"
   battlefield A: "Balduvian Bears"

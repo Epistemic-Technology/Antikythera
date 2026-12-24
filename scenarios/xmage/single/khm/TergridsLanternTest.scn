@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TergridsLanternTest.testLoseLife" {
-  skip "unadjudicated: activating 'Tergrid, God of Fright // Tergrid's Lantern' is not legal for A at turn 1 precombat_main; legal options: [activate 'Tergrid's Lantern'; pass]"
   # from cards/single/khm/TergridsLanternTest.java
   battlefield A: 4 "Swamp"
   battlefield B: "Memnite"
@@ -25,7 +24,6 @@ scenario "TergridsLanternTest.testLoseLife" {
 
 scenario "TergridsLanternTest.testSacCreature" {
   # from cards/single/khm/TergridsLanternTest.java
-  lenient targets
   battlefield A: 4 "Swamp"
   battlefield B: "Memnite"
   hand A: "Tergrid, God of Fright // Tergrid's Lantern"
@@ -48,7 +46,6 @@ scenario "TergridsLanternTest.testSacCreature" {
 }
 
 scenario "TergridsLanternTest.testDiscard" {
-  skip "unadjudicated: activating 'Tergrid, God of Fright // Tergrid's Lantern' is not legal for A at turn 1 precombat_main; legal options: [activate 'Tergrid's Lantern'; pass]"
   # from cards/single/khm/TergridsLanternTest.java
   battlefield A: 4 "Swamp"
   battlefield B: "Memnite"

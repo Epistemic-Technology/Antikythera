@@ -128,7 +128,6 @@ scenario "TransformTest.testTransformCopy" {
 }
 
 scenario "TransformTest.testDisturbExile" {
-  skip "unadjudicated: 'Hook-Haunt Drifter' is not in A's graveyard (graveyard: 'Baithook Angler')"
   # from cards/abilities/keywords/TransformTest.java
   graveyard A: "Baithook Angler"
   battlefield A: 3 "Island"
@@ -185,7 +184,6 @@ scenario "TransformTest.testTransformArchangelAvacyn" {
 }
 
 scenario "TransformTest.testNoSpellsCastLastTurnTransformDoesNotTriggerTurn1" {
-  skip "unadjudicated: copies of 'Hinterland Logger' in A's Battlefield is 0, expected 1"
   # from cards/abilities/keywords/TransformTest.java
   battlefield A: "Hinterland Logger"
   library A: 30 "Mountain"
@@ -287,7 +285,6 @@ scenario "TransformTest.testMoonmistDelver" {
 }
 
 scenario "TransformTest.testMoonmistHuntmasterDressdown" {
-  skip "unadjudicated: copies of 'Ravager of the Fells' in A's Battlefield is 0, expected 1"
   # from cards/abilities/keywords/TransformTest.java
   battlefield A: 6 "Tropical Island"
   battlefield A: "Huntmaster of the Fells"

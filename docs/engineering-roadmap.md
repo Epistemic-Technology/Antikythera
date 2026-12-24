@@ -1,6 +1,6 @@
 # Engineering roadmap
 
-Track progress here. The [repository review, §10](repository-review-2026-12-23.md#10-recommended-engineering-roadmap) explains the priorities and effort estimates. The [1.0 and 1.1 requirements](v1-requirements.md) define release scope.
+Track progress here. The [repository review, §10](history/repository-review-2026-12-23.md#10-recommended-engineering-roadmap) explains the priorities and effort estimates. The [1.0 and 1.1 requirements](v1-requirements.md) define release scope.
 
 All phases come before further work toward 1.0 (decided 2026-12-23). Check off each item once verified, linking the change or results where useful.
 
@@ -22,11 +22,11 @@ Every later phase relies on CI to catch regressions. The `ci` workflow last pass
 - [x] Make named gates fail when a requested card is missing.
 - [x] Make fuzz scripts return a failing exit status on detected failures.
 - [x] Fail when a new skipped scenario does not reference a known issue, and validate the references that exist.
-- [ ] Adjudicate the 369 scenarios skipped as `unadjudicated` (of 390 skipped on 2026-12-23, after refreshing the converted XMage tests); 137 are left on 2026-12-24: fix each, or link it to a known issue.
+- [x] Adjudicate the 369 scenarios skipped as `unadjudicated` (of 390 skipped on 2026-12-23, after refreshing the converted XMage tests); none are left on 2026-12-24: fix each, or link it to a known issue.
 - [x] Generate a coverage report distinguishing implemented cards from cards exercised by scenarios (`aky-cards report`).
 - [x] Generate the changing statistics in `README.md` from the coverage report (`aky-cards report --readme`; the games-per-second figure is still by hand).
 - [x] Automatically verify flag and enum-table invariants (`crates/antikythera-core/tests/tables.rs`). Nested-effect traversal is in Phase 3.
-- [x] Add a fixed complex-board benchmark suite and record baseline results (`scripts/bench-suite.sh`, [baseline](benchmarks/2026-12-23-baseline.md)).
+- [x] Add a fixed complex-board benchmark suite and record baseline results (`scripts/bench-suite.sh`, [baseline](history/benchmarks/2026-12-23-baseline.md)).
 - [x] Avoid retaining simulation records when the caller does not need them.
 
 ### Trace and extract one counter effect
@@ -67,31 +67,31 @@ Keep announcement order visible in one place. Build on the existing `ways` and `
 
 #### DSL pipeline
 
-- [ ] Extract counter-effect parsing from `parse.rs`, keeping grammar precedence centralized.
-- [ ] Extract counter-effect wording from `render.rs`, keeping shared English conventions centralized.
-- [ ] Align counter-family module names in `format.rs` and `compile.rs` where that makes the transformations easier to trace.
+- [x] Extract counter-effect parsing from `parse.rs`, keeping grammar precedence centralized.
+- [x] Extract counter-effect wording from `render.rs`, keeping shared English conventions centralized.
+- [x] Align counter-family module names in `format.rs` and `compile.rs` where that makes the transformations easier to trace.
 
 #### Core definitions and state
 
 Keep DSL and runtime types distinct. Preserve exhaustive matches, public import paths, `GameState` cloning, storage, and serialization.
 
-- [ ] Group target specifications and their helpers in focused modules in core `card.rs` and DSL `ast.rs`.
-- [ ] Group costs and their helpers in each crate.
-- [ ] Group effect conditions and their helpers in each crate.
+- [x] Group target specifications and their helpers in focused modules in core `card.rs` and DSL `ast.rs`.
+- [x] Group costs and their helpers in each crate.
+- [x] Group effect conditions and their helpers in each crate.
 - [ ] Extract stack records from `state.rs`.
 - [ ] Extract pending decisions from `state.rs`.
 - [ ] Extract player state from `state.rs`.
 
 ### Documentation and project organization
 
-- [ ] Link a documentation index from `README.md` and include the overview and mechanic walkthrough.
-- [ ] Publish and index a guide to adding a card.
-- [ ] Publish and index a testing guide.
-- [ ] Publish and index a benchmarking guide.
-- [ ] Move current casting and resolution responsibilities and invariants from `design.md` into `docs/architecture/`.
-- [ ] Document the card compiler in `docs/architecture/`, then migrate the remaining current architecture topics incrementally.
-- [ ] Preserve decision rationale in `docs/decisions/` and link from the original locations.
-- [ ] Move dated reports, benchmark results, and coverage waves into `docs/history/`, retaining links from the original locations.
+- [x] Link a documentation index from `README.md` and include the overview and mechanic walkthrough.
+- [x] Publish and index a guide to adding a card.
+- [x] Publish and index a testing guide.
+- [x] Publish and index a benchmarking guide.
+- [x] Move current casting and resolution responsibilities and invariants from `design.md` into `docs/architecture/`.
+- [x] Document the card compiler in `docs/architecture/`, then migrate the remaining current architecture topics incrementally.
+- [x] Preserve decision rationale in `docs/decisions/` and link from the original locations.
+- [x] Move dated reports, benchmark results, and coverage waves into `docs/history/`, retaining links from the original locations.
 - [ ] Separate correctness defects in `KNOWN-ISSUES.md` from missing coverage in `docs/coverage-backlog.md`. Cross-link related entries and preserve identifiers used by skipped scenarios.
 - [ ] Ask a contributor to find the counter handler, explain its invariants, and run the checks using only the index and guides. Fix any gaps they identify.
 

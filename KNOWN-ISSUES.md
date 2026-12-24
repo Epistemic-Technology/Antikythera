@@ -1,27 +1,39 @@
 # Known issues
 
-The open-issue list for the engine and the card language, ordered by how
-much each issue matters to someone playing a game. One entry per issue: the
-fault, when it happens, the cards, and the rule or code it concerns.
+Defects: things that exist and do the wrong thing, in the engine, the card
+language, a card, a tool or the scenario runner. They are ordered by how much
+each matters to someone playing a game. One entry per issue: the fault, when
+it happens, the cards, and the rule or code it concerns.
 
+- What goes elsewhere: a card with no file, or a feature or wording that
+  can't be written yet, goes in the
+  [coverage backlog](docs/coverage-backlog.md). A form that passes the gate
+  with the wrong meaning goes here, in section 6, even if no card uses it.
+  What the scenario runner and tools can't do, and what is slow, go in
+  section 7.
 - Fixing an issue: delete its entry in the same commit, and un-skip or add
   its scenario.
 - Finding one: add an entry in the same commit as whatever exposed it, in
   the section its effect on play puts it in and under its rules area. Say
   what happens and what should; leave out how or when it was found.
-- Cards with no card file yet, and the features they wait for, are in
-  `docs/coverage-backlog.md`. Lessons about running coverage waves are in
+- An entry's bold title is its identifier. Skipped scenarios and
+  `scenarios/xmage/VERDICTS.tsv` cite it word for word, and
+  `crates/antikythera-scenario/tests/skips.rs` checks the skips. Change a
+  cited title only together with what cites it.
+- A related entry in the backlog is linked as "Backlog:", with its title and
+  section.
+- Lessons about running coverage waves are in
   `scripts/coverage/process-notes.md`.
 
 | Section | Entries |
 |---|---|
 | 1. Wrong in ordinary play | 0 |
-| 2. Wrong in a specific interaction | 97 |
-| 3. The engine chooses for the player | 14 |
+| 2. Wrong in a specific interaction | 102 |
+| 3. The engine chooses for the player | 17 |
 | 4. Multiplayer only | 15 |
-| 5. Unconfirmed | 0 |
-| 6. Card-language traps | 133 |
-| 7. Tools and performance | 52 |
+| 5. Unconfirmed | 3 |
+| 6. Card-language traps | 126 |
+| 7. Tools and performance | 62 |
 
 ## 1. Wrong in ordinary play
 
@@ -83,6 +95,13 @@ touch the most played cards come first.
   cast for mana only; the player isn't offered the life payment (CR 601.2b). A
   top card castable for life or for mana is always cast for mana.
   `MultipleAsThoughEffectsTest`.
+- **A graveyard cast permission with a spell filter judges a modal
+  double-faced card by its front face.** Danitha, New Benalia's Light ("you
+  may cast an Aura or Equipment spell from your graveyard") with Halvar, God
+  of Battle in the graveyard: its back face Sword of the Realms, an
+  Equipment, isn't offered. Only the face being cast is judged (CR 712.11c),
+  as a permission for exiled cards does (`PlayableExile::faces`).
+  `CastFromGraveyardOnceTest`.
 - **Bruenor Battlehammer's free equip waives only the mana.** "Pay {0} rather
   than pay the equip cost" leaves Demonmail Hauberk's sacrifice to be paid (CR
   118.9). `BruenorBattlehammerTest`. `FirstEquipFree` only zeroes the mana
@@ -203,14 +222,40 @@ touch the most played cards come first.
   `cards/l/lotus-ring.card`. Needs a typed "sacrifice this artifact" cost in
   the DSL and core; no current cost form checks the source's type.
 
+- **K'rrik's life can't pay a cost paid as a spell or ability resolves.**
+  "For each {B} in a cost, you may pay 2 life rather than pay that mana"
+  (K'rrik, Son of Yawgmoth) is applied to spells and activations
+  (`activation_pay_life`), not to a cost paid on resolution: extort's {W/B}
+  is paid with mana or not at all, though its ruling covers any cost. A fix
+  asks about the symbols where a resolving effect pays mana.
+  `PhyrexianManaTest.testKrrikTriggeredAbility`.
+
 ### Targets
 
 - **The Flagbearer rule is approximated.** It forces only the last eligible
   target, a group of "any number of" targets counts as one, and a forced "up
   to one" target can't be declined.
+- **A card being offered for casting is judged as an ability's source by
+  protection from spells and by hexproof from abilities.** Target legality
+  tells a spell from an ability by whether its source is on the stack
+  (`legal_target` in state.rs, for `Untargetable` and `protected_from`), and
+  as casts are listed the card is still in its owner's hand. Murder is
+  offered with only Emrakul, the World Anew (protection from spells) to
+  target, and the cast is reversed when the target is chosen (CR 702.16b,
+  601.2c); it is not offered with only Volatile Stormdrake ("hexproof from
+  activated and triggered abilities") to target, which it may target (CR
+  702.11d). A fix tells the listing of a cast from that of an activation.
 - **`change target of <spell> to <recipient>` takes the recipient's first
   object and no player.** Captured by the Consulate's redirection can't pick
   among several objects and never retargets to a player.
+
+- **"Another target card" in a graveyard leaves out the source's own card
+  when it died with the creature that triggered it.** Jackdaw Savior and
+  an Air Elemental die together: the trigger for the Air Elemental can't
+  target the Jackdaw Savior card, though that card is a new object with no
+  relation to the ability's source (CR 400.7; only the trigger for Jackdaw
+  Savior's own death finds it, CR 400.7e).
+  `JackdawSaviorTest.test_Simultaneous`.
 
 ### Triggered abilities
 
@@ -427,7 +472,8 @@ touch the most played cards come first.
   one at a time.** An Aura chosen later in the same effect could attach to a
   creature returned earlier in it, which CR 303.4f forbids (they enter
   together). No card with a file reaches this; Eerie Ultimatum waits on
-  it.
+  it. Backlog: "Graveyard returns of new shapes" in [Zones, digs and
+  searches](docs/coverage-backlog.md#zones-digs-and-searches).
 - **Dreams of Steel and Oil exiles the hand's card before the graveyard's is
   chosen.** Both cards should be chosen, then exiled together (CR 608.2c);
   the hand's card is already in exile when the graveyard choice is made, so
@@ -492,6 +538,12 @@ touch the most played cards come first.
 - **Mutate leaves out face-down and flip components.** A merged permanent with
   a face-down or flip card among its components is not handled.
 
+- **A modal double-faced card's land face can't be played from exile.**
+  Valgavoth, Terror Eater's "you may play lands and cast spells from among
+  cards exiled with Valgavoth" offers Akoum Warrior // Akoum Teeth only as
+  the spell; the land face should be playable too (CR 712.12).
+  `ValgavothTerrorEaterTest.testCastMDFC`.
+
 ### Turn structure
 
 - **An optional loop ends the game in a draw instead of stopping after a
@@ -525,7 +577,9 @@ touch the most played cards come first.
 - **Suspend's triggers watch counter removal narrowly.** The time-counter
   trigger of a suspended card sees removals through `remove_exiled_counters`
   only, and the last-counter trigger is judged when triggers are detected
-  rather than as the counter is removed.
+  rather than as the counter is removed. Backlog: "A trigger on a time counter
+  removed in exile" in [Triggered
+  abilities](docs/coverage-backlog.md#triggered-abilities).
 - **Waterbend from an activated ability is counted before its costs are
   paid.** It is counted as the ability is announced (`activate`, like the
   loyalty and exhaust tallies), not once the cost is paid
@@ -587,6 +641,18 @@ hand first.
   choice isn't kept on the spell (`granted_alt_rest`, `granted_emerge`
   look it up again), so a fix offers one `Choice::CastAlt` per grant and
   records the grant used on the spell.
+- **Teamwork's creatures are chosen for the player.** A spell cast using
+  teamwork taps the least powerful untapped creature that is enough alone,
+  else the most powerful first, creatures that make mana last
+  (`teamwork_tappers` in state.rs); the player chooses which creatures to
+  tap as the cost is paid (CR 601.2b, 601.2h). Go Nuts! with Agent Maria
+  Hill, Silvercoat Lion and Grizzly Bears: she is tapped (and her "tapped
+  for teamwork" ability triggers) where the two others would do.
+- **Which creatures convoke taps is chosen for the player.** Payment taps
+  creatures for a spell with convoke as it plans the mana; the player isn't
+  asked which creatures to tap, or whether to tap any (CR 702.51a, 601.2h).
+  With Hoarding Broodlord giving two spells convoke, the first is paid with
+  the creature the player meant to keep for the second.
 - **"Pay {0} for the first equip each turn" is always taken.** Kíli: the
   player may choose to pay the normal cost. `static_activation_cost` zeroes
   the cost before the activation is offered, so a fix offers both
@@ -600,6 +666,14 @@ hand first.
   (`counters_among` in state.rs); the player chooses (CR 602.2b). Nine
   cards have such a cost. A fix asks as the cost is paid, as "remove a +1/+1
   counter from a creature you control" does (`choose_cost_picks`).
+- **Which lands pay a cost is chosen for the player.** A plain mana ability
+  (`{T}: Add {W}`) isn't offered to activate by hand, and payment taps the
+  lands it picks: Restoration Angel is cast with a Plains and three Mountains
+  where four Plains could pay, and {2}{U} taps three Islands, leaving none
+  for a blue spell cast in response. The player chooses which mana abilities
+  to activate (CR 601.2g, 605.3a). Nor can a land be tapped for its own
+  sake: Pooling Venom's land can't be tapped to make its controller lose
+  life. Only an attack or block tax asks which lands.
 - **Life for colored mana is paid only when the mana falls short.** With
   Defiler of Vigor and two Forests, Grizzly Bears is cast for {1}{G}; the
   player isn't asked whether to pay 2 life for the {G} (CR 601.2b). A
@@ -641,6 +715,7 @@ hand first.
   abilities). No card has such a mana ability: none of the Oracle texts in
   `data/scryfall/oracle_cards.jsonl.gz` has a Phyrexian symbol before ":
   Add", so nothing can test or meet this.
+
 
 ### Replacement and prevention
 
@@ -723,6 +798,8 @@ Right with two players, wrong with three or more.
   controller should choose which opponent: Murmurs from Beyond ("an opponent
   chooses one of them"), Tasigur, the Golden Fang, and "an opponent chooses"
   among searched cards. One target per player likewise assumes two players.
+  Backlog: "Another player making the choice an effect needs" in [Choices and
+  randomness](docs/coverage-backlog.md#choices-and-randomness).
 - **"Each opponent may ... or ..." and "unless that player sacrifices" act on
   every opponent inside each payer's turn.** Right for two players only.
 - **`player lost 4 life this turn` and `player discarded this turn` are "you
@@ -738,7 +815,9 @@ Right with two players, wrong with three or more.
   control of ...") compiles to the opponent; with more than two players the
   effect's controller should choose. Discerning Financier.
 - **"Then choose an opponent" takes the one opponent.** Memories Returning and
-  Sauron's Ransom: no choice is offered, which assumes two players.
+  Sauron's Ransom: no choice is offered, which assumes two players. Backlog:
+  "A chosen or secretly chosen player" in [Choices and
+  randomness](docs/coverage-backlog.md#choices-and-randomness).
 
 ## 5. Unconfirmed
 
@@ -746,14 +825,37 @@ No accepted card is known to be affected, the case is untested, or the entry
 is too vague to act on as written. Confirm with a scenario before fixing;
 an entry that can't be reproduced should be deleted.
 
-None open.
+- **A cast from exile or the top of a library that is undone puts the card in
+  its owner's hand.** `undo_cast` (`engine/mod.rs`) returns a card cast with
+  flashback to the graveyard and any other card that isn't a copy to the hand,
+  without reading the zone it was cast from (`CastInfo::cast_from`). A cast is
+  undone when no legal target, value of X or additional cost is left, or the
+  cost can't be paid, once the card is on the stack; the card should then go
+  back to where it was (CR 733.1). Section 2 has the same fault for other
+  zones: "A rewound cast from outside the game or the graveyard goes to the
+  hand with its use spent".
+- **"This creature or equipped creature" as a leaves or dies trigger's
+  subject.** It still sees only the equipped creature, not the source (the
+  attack, block and damage forms see both). No card known.
+- **`aky-cards ingest` drops the XMage commit from `data/sources.lock`.**
+  Without `--locked`, `ingest_latest` writes a new `Lockfile` holding only the
+  Scryfall and MTGJSON files, so the `xmage` entry (`Lockfile::xmage`, which
+  is filled in by hand) is lost each time. The commit the converted tests came
+  from is then no longer pinned, and `aky-cards convert-xmage` writes "commit
+  unknown" at the top of each file, as every file in `scenarios/xmage/` now
+  says. The entry should be carried over from the file being replaced. The
+  last commit recorded was d9b802438a24661ed9a5761f37360096a866adc9.
 
 ## 6. Card-language traps
 
 A form that passes the gate (its rendered text matches Oracle) but compiles
 to a different meaning. The cards named were written another way or left
 out, so no game is affected; these matter to whoever writes a card with the
-same wording. The fix is usually for the compiler to refuse the form.
+same wording. The fix is usually for the compiler to refuse the form. Cards
+with no file because of one of these are listed under "Forms that gate with
+the wrong meaning" in the
+[backlog](docs/coverage-backlog.md#wording-families-and-the-rest), or under
+the feature they also need.
 
 ### Casting and costs
 
@@ -792,12 +894,15 @@ same wording. The fix is usually for the compiler to refuse the form.
   sacrifice creature` / `additional cost or discard 1 card` / `additional cost
   or pay 4 life` renders (and pays) only the first and last. Dusk Mangler
   ("sacrifice a creature, discard a card, or pay 4 life") is not written.
+  Backlog: "One-off cost parts, each needing a cost form of its own" in
+  [Casting and costs](docs/coverage-backlog.md#casting-and-costs).
 - **`cast free it` from the graveyard gates and does not work.** Thunderblade
   Charge's trigger casting itself from the graveyard without paying its mana
   cost; the card is not written.
 - **A creature type chosen for a spell is chosen on resolution rather than on
   cast.** Selective Snare's type should be chosen as the spell is cast; the
-  card is not in.
+  card is not in. Backlog: "The type chosen as the spell is cast" in [Choices
+  and randomness](docs/coverage-backlog.md#choices-and-randomness).
 
 ### Mana and payment
 
@@ -871,17 +976,22 @@ same wording. The fix is usually for the compiler to refuse the form.
 - **A bound in a reflexive or cost-X target is 0.** "Mana value of the
   discarded card" (Argentum Masticore), "power of amassed Army" (Grishnákh,
   Brash Instigator) and "less than X" from a sacrifice cost (Scrap Welder) all
-  read 0 when the target is chosen. None is written.
+  read 0 when the target is chosen. None is written. Backlog: "A bound in a
+  reflexive or cost-X target" in [Targets and
+  filters](docs/coverage-backlog.md#targets-and-filters).
 - **`up to that much target` in a reflexive trigger after "sacrifice one or
   more" offers no targets.** Swashbuckler Extraordinaire: `sacrifice one or
   more Treasure chosen; when you do, up to that much target creature gains
   double strike` passes the gate, but after sacrificing 2 Treasures the
   reflexive trigger resolves with no targets offered and no double strike
   (`that much` after a sacrifice count seems to be 0). Unchecked report; card
-  not written.
+  not written. Backlog: "'Up to X targets' in a reflexive trigger" in [Targets
+  and filters](docs/coverage-backlog.md#targets-and-filters).
 - **`its controller chooses target creature one of their opponents controls`
   gates as a target the Aura's controller chooses.** The dying creature's
-  controller should choose. Necrotic Plague, not written.
+  controller should choose. Necrotic Plague, not written. Backlog: "A target
+  or card 'of an opponent's choice'" in [Targets and
+  filters](docs/coverage-backlog.md#targets-and-filters).
 - **`enchanted by aura you control` matches nothing outside a static ability's
   affected set and an attack ban.** `StatusQuals::aura_yours` (Archon of the
   Wild Rose and Eriette of the Charmed Apple use it where it works). A target
@@ -958,6 +1068,13 @@ same wording. The fix is usually for the compiler to refuse the form.
   neither blocker nor attacker gets +0/+1. `that creature` renders differently
   and `triggering it` is rejected (no triggering object in a delayed trigger).
   Unchecked report; card not written.
+- **`and it doesn't untap` after a group tap in a delayed trigger names the
+  object the trigger is about, not each tapped creature.** Triton Tactics:
+  `delayed targets 1 to 2: at end of combat this turn, tap each single
+  creature that was blocked by one of those creatures this turn, and it
+  doesn't untap next untap step` gates, but the attacker untaps. The card is
+  not written. Backlog: "Targets chosen by combat history" in [Targets and
+  filters](docs/coverage-backlog.md#targets-and-filters).
 - **`return one of them` is not wired for a batched dies trigger.** Rinoa,
   Angel Wing: `triggered do once each turn whenever one or more attacking
   creature you control die: you may return one of them to battlefield tapped
@@ -1049,7 +1166,9 @@ same wording. The fix is usually for the compiler to refuse the form.
   nothing either). Not checked; card not in.
 - **"The exiled card" in the granted leaves trigger of a token copy's `except`
   block isn't linked to the card the creating ability exiled.** Hofri
-  Ghostforge: the copy dies and the card stays in exile. Card not in.
+  Ghostforge: the copy dies and the card stays in exile. Card not in. Backlog:
+  "The Hofri Ghostforge link" in [Zones, digs and
+  searches](docs/coverage-backlog.md#zones-digs-and-searches).
 - **`becomes a copy of that target 1` copies nothing once the target was
   returned to hand.** It should use last known information (CR 707.4); Absorb
   Identity, not in.
@@ -1228,7 +1347,9 @@ same wording. The fix is usually for the compiler to refuse the form.
   renders "for each land returned this way". Not checked; card not in.
 - **"That created token" in a reflexive ability after a return is the returned
   card.** `ctx.created` is overwritten by the return, so the back-reference
-  names the wrong object (Ratonhnhaké꞉ton, not in).
+  names the wrong object (Ratonhnhaké꞉ton, not in). Backlog: "One-off
+  wordings" in [Wording families and the
+  rest](docs/coverage-backlog.md#wording-families-and-the-rest).
 - **`put 1 +1/+1 counter on 1 chosen creature ...` inside a nested effect list
   may compile without its choice.** The compiler refuses it in `cumulative
   upkeep:` but not in other nested lists.
@@ -1256,7 +1377,9 @@ same wording. The fix is usually for the compiler to refuse the form.
 - **A Saga chapter's `exile 1 creature ... target opponent controls chosen` is
   removed for want of a target.** The chapter ability should target the
   opponent and have that choice made on resolution (Fall of the Impostor, not
-  in).
+  in). Backlog: "You choosing the greatest-power creature a target opponent
+  controls" in [Choices and
+  randomness](docs/coverage-backlog.md#choices-and-randomness).
 
 ### Players and life
 
@@ -1329,61 +1452,25 @@ same wording. The fix is usually for the compiler to refuse the form.
 
 ### Wording only
 
-The card behaves correctly; only the printed text differs from Oracle.
-
-- **Hum of the Radix's wording is made from the plural cost-change text.** The
-  card prints correctly, but other bodies using the same form may print oddly.
-
-
-- **A targeted player named a second time as a subject prints "it".**
-  render.rs `Ctx::subj` prints "they" only after an "If they lost life this
-  turn" condition (`Ctx::players_they`); elsewhere a card writing `target N`
-  for a player twice would still print "it". None in the corpus does.
-- **`you control greater mana value than that target N <filter>` always prints
-  "than that creature", whatever the target's noun.** `YouControlGreaterMv`.
-  Right for Evil's Thrall, the only card using it.
-
+No card behaves wrongly, but what a form prints and what it does can differ
+without the gate noticing. A wording the gate only rejects goes in the
+[backlog](docs/coverage-backlog.md#wording-families-and-the-rest).
 
 - **`put exiled card into your hand` puts the card into its owner's hand.**
   Ugin, the Ineffable prints "your hand"; the card goes to its owner's, which
   is where the rules send it anyway.
-
-
-- **`destroy each ... without fate counter, then ...` with a comma before
-  `then` prints "Destroy all ... on them".** Without the comma it prints ",
-  then". Render only.
 - **The render rule for the `instead` return sentence ("that creature enters
   with ...") checks only its own shape.** It does not check that the sentence
   before returned the same target, so another card with that shape would print
   the phrase wrongly. Right for Vigor Mortis and Necromantic Summons.
-
-
 - **Restriction keywords in a mixed keyword grant print nothing for some
   keywords.** They go through `restriction_phrase`, which returns "" for some;
   lure prints, the rest are not audited.
 
-
-- **An imperative verb after an "it deals ..." clause prints without "you".**
-  "and you scry 1" after a clause whose subject is "it" is a narrow render
-  rule (`render.rs` clause join: only `scry` after an "it" subject; Torch the
-  Tower); other imperative verbs after "it deals ..." still print without
-  "you".
-- **Three wordings are keyed on the shape of the text rather than the card, so
-  any card with the same shape prints them.** Kai Winn's "casts ... or
-  activates ..." joins any `Trigger::Either` of the two opponent triggers;
-  Brazen Bluff's "That player" is any `ThatControllerOf` a "spell an opponent
-  controls"; Vulcan Mind-Meld's passage is any pair of face-down
-  `ExilePlayable` sentences. Render only.
-- **`if player is damaged this way` prints "they" only by rewriting a leading
-  "It <verb>s".** Sonic Shrieker prints correctly; a body starting otherwise
-  keeps "it".
-- **Distant Memories' wording is made from two narrow `have you` rules.** The
-  card prints correctly, but other bodies using the same form may print oddly.
-
 ## 7. Tools and performance
 
 The scenario runner, the converter, scripts and speed. No game result is
-wrong.
+wrong. What the runner can't express is here too, not in the backlog.
 
 ### Confirmed
 
@@ -1442,12 +1529,25 @@ wrong.
 - **Scenario runner: an `illegal` line with `mode N` doesn't check the mode.**
   It reports "was legal" or "mode N is not available", so a mode that can't be
   chosen can't be tested as a refusal (Captain James T. Kirk, Set Phasers to .
-  . .).
+  . .). It judges the plain cast, so that mode's targets aren't tested either,
+  and `illegal ... trigger "X" mode M` fails the scenario ("mode M is not
+  available") instead of passing.
 - **Scenario runner: an `illegal trigger` line can't be checked when the
   trigger has no legal target.** The trigger is removed unasked before the
   line is checked.
 - **Scenario runner: `battlefield` setup doesn't apply "enters with
   counters".**
+- **Scenario runner: a Saga set up on the battlefield has no lore counter and
+  no first chapter.** `battlefield` setup doesn't make it enter (CR 714.3a),
+  so its first chapter triggers in its controller's first precombat main
+  phase. The converted XMage tests that set a Saga up expect it one chapter
+  further on, as XMage's setup does put the counter on.
+- **Scenario runner: queued targets are taken in the order the engine asks
+  for them.** A spell with several groups of targets asks for them in the
+  order of its card file, which is not always the printed order XMage asks
+  in (Graceful Takedown: the creature bitten, then the "up to one other",
+  then the enchanted creatures), and `lenient targets` doesn't reorder a
+  converted test's `target` lines.
 - **Scenario runner: a bare token with toughness 0 named in setup dies at the
   first state check.**
 - **Scenario runner: a back face set up directly is not a real double-faced
@@ -1580,6 +1680,14 @@ wrong.
   the answer instead of failing; Deadly Brew's scenario in
   `scenarios/m5/this-way-conds18.scn` relies on this.
 
+- **`run_through turn N cleanup` stops after the next turn's untap step.**
+  The runner stops only at a decision, and the cleanup step has none, so
+  what is asserted there is seen after the next player has untapped. A
+  converted test that stops at XMage's cleanup step and checks what is
+  tapped fails. `MorningtidesLightTest.test_ReturnsTappedUnderOwners`.
+- **Scenario runner: a fused spell's targets can't be scripted.** `cast_needs`
+  reads the split card's root definition.
+
 ### Not confirmed or not measured
 
 - **Three scenario-runner limits reported while writing scenarios.** `in
@@ -1587,6 +1695,26 @@ wrong.
   `on oldest` / `on newest` can't be used in setup lines; and an `illegal
   choose` line uses up the decision, so a legal `choose` written after it
   for the same decision never fires.
+- **Scenario runner: optional casts and takes can't be declined.** A "you may
+  cast the exiled card" (`decline` and `choose done` don't reach
+  `cast_among`'s offer), a "you may cast the copy", a "you may choose a card
+  from it" or an optional take can't be declined. Those cases are untested.
+- **Scenario runner: `illegal` passes on a declined or absent target.**
+  `illegal activate ... x N targeting` passes when X has no legal target;
+  `illegal cast ... targeting` with two "up to one" targets passes an illegal
+  first target as declined.
+- **Scenario runner: timing of `illegal` casts and `tapped` setup.** An
+  `illegal ... cast "X"` of a card exiled with a permanent is found only while
+  the card is in exile, and a line at the same step as the spell that exiles
+  it fires while that spell is still on the stack; a permanent set up `tapped`
+  untaps in the untap step unless the scenario starts later.
+- **Scenario runner: permanents of one name can't be told apart.** A bare
+  token name takes the first token of that name ("Spirit" is the 0/0);
+  `activate` can't tell two permanents of one name apart.
+- **Scenario runner: a mana ability can't be scripted as an action.** The
+  engine offers none at priority; it taps for mana while paying.
+- **Scenario runner: `x N` on a spell cast by a trigger isn't passed on.** No
+  corpus card pays X for such a cast.
 - **Cost reductions on a prepared spell copy have no scenario.** The path is
   untested.
 - **Base power is worked out by its own layer pass on every call.**

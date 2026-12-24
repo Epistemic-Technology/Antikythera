@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "EssenceOfOrthodoxyTest.test_ArgentEtchings_TransformedIncubatorsMustNotTrigger" {
-  skip "unadjudicated: copies of 'Phyrexian' in A's Battlefield is 0, expected 5"
   # from cards/single/mom/EssenceOfOrthodoxyTest.java
   battlefield A: "Essence of Orthodoxy"
   battlefield A: "Elesh Norn"
@@ -17,9 +16,9 @@ scenario "EssenceOfOrthodoxyTest.test_ArgentEtchings_TransformedIncubatorsMustNo
   answer A: "Silvercoat Lion"
   run_through turn 1 end
   assert battlefield A contains 1 "The Argent Etchings"
-  assert battlefield A contains 5 "Phyrexian"
+  assert battlefield A contains 5 "Phyrexian Token"
   assert battlefield A lacks "Incubator"
-  assert pt all A "Phyrexian" 2 2
+  assert pt all A "Phyrexian Token" 2 2
 }
 
 scenario "EssenceOfOrthodoxyTest.test_Incubate_FrontFaceMustNotTrigger" {
@@ -32,5 +31,5 @@ scenario "EssenceOfOrthodoxyTest.test_Incubate_FrontFaceMustNotTrigger" {
   turn 1 precombat_main A: cast "Eyes of Gitaxias" any_cost targeting auto
   run_through turn 1 end
   assert battlefield A contains 1 "Incubator"
-  assert battlefield A lacks "Phyrexian"
+  assert battlefield A lacks "Phyrexian Token"
 }

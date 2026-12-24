@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "PhyrexianNegatorTest.test_Trigger_Combat" {
-  skip "unadjudicated: damage on 'Phyrexian Negator' is 0, expected 3"
   # from cards/single/uds/PhyrexianNegatorTest.java
   lenient combat
   battlefield A: "Phyrexian Negator"

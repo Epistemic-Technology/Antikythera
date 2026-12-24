@@ -1233,7 +1233,7 @@ The existing card corpus and scenario suite are enormously valuable assets. Use 
 
 ## 10. Recommended engineering roadmap
 
-Track implementation in the [engineering roadmap checklist](engineering-roadmap.md).
+Track implementation in the [engineering roadmap checklist](../engineering-roadmap.md).
 
 Given the 1.0 and 1.1 objectives in `docs/v1-requirements.md`, I would distinguish between improvements that should happen before release and larger architectural work that can proceed incrementally.
 

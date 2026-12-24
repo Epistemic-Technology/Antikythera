@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TreasureCoveTest.test_CanDrawAfterSacrifice" {
-  skip "unadjudicated: copies of 'Treasure' in A's Battlefield is 1, expected 2"
+  skip "known issue: Scenario runner: a Saga set up on the battlefield has no lore counter and no first chapter (ran: copies of 'Treasure' in A's Battlefield is 1, expected 2)"
   # from cards/single/xln/TreasureCoveTest.java
   battlefield A: "Treasure Cove"
   battlefield A: "Forging the Tyrite Sword"

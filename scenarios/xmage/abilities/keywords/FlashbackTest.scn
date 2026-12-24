@@ -58,7 +58,6 @@ scenario "FlashbackTest.testConflagrate" {
 }
 
 scenario "FlashbackTest.testFlashbackReturnToHandAndCastAgain" {
-  skip "unadjudicated: 'Silent Departure' is not in A's graveyard (graveyard: 'Runic Repetition')"
   # from cards/abilities/keywords/FlashbackTest.java
   battlefield A: 2 "Silvercoat Lion"
   battlefield A: 9 "Island"

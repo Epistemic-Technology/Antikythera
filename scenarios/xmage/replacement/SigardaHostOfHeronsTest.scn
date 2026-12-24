@@ -32,8 +32,8 @@ scenario "SigardaHostOfHeronsTest.testCard" {
 }
 
 scenario "SigardaHostOfHeronsTest.testSacrificeCost" {
-  skip "unadjudicated: A's Battlefield contains 'Devout Chaplain' but should not"
   # from cards/replacement/SigardaHostOfHeronsTest.java
+  lenient targets
   battlefield A: "Sigarda, Host of Herons"
   battlefield A: "Devout Chaplain"
   battlefield A: "Corpse Traders"

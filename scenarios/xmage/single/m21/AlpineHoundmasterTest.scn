@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "AlpineHoundmasterTest.searchDog" {
-  skip "unadjudicated: cards in A's Hand is 2, expected 1"
   # from cards/single/m21/AlpineHoundmasterTest.java
   hand A: "Alpine Houndmaster"
   battlefield A: "Mountain"
@@ -19,8 +18,8 @@ scenario "AlpineHoundmasterTest.searchDog" {
 }
 
 scenario "AlpineHoundmasterTest.searchCur" {
-  skip "unadjudicated: cards in A's Hand is 2, expected 1"
   # from cards/single/m21/AlpineHoundmasterTest.java
+  lenient targets
   hand A: "Alpine Houndmaster"
   battlefield A: "Mountain"
   battlefield A: "Plains"

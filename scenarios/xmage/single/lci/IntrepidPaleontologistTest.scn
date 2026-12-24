@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "IntrepidPaleontologistTest.test_basic" {
-  skip "unadjudicated: 'Frenzied Raptor' is not in A's graveyard (graveyard: nothing)"
   # from cards/single/lci/IntrepidPaleontologistTest.java
   battlefield A: "Intrepid Paleontologist"
   battlefield A: 7 "Mountain"
@@ -27,7 +26,6 @@ scenario "IntrepidPaleontologistTest.test_basic" {
 }
 
 scenario "IntrepidPaleontologistTest.test_recast" {
-  skip "unadjudicated: 'Frenzied Raptor' is not in A's graveyard (graveyard: nothing)"
   # from cards/single/lci/IntrepidPaleontologistTest.java
   battlefield A: "Intrepid Paleontologist"
   battlefield A: 9 "Volcanic Island"
@@ -53,7 +51,6 @@ scenario "IntrepidPaleontologistTest.test_recast" {
 }
 
 scenario "IntrepidPaleontologistTest.test_double" {
-  skip "unadjudicated: 'Frenzied Raptor' is not in A's graveyard (graveyard: nothing)"
   # from cards/single/lci/IntrepidPaleontologistTest.java
   battlefield A: 2 "Intrepid Paleontologist"
   battlefield A: 10 "Mountain"

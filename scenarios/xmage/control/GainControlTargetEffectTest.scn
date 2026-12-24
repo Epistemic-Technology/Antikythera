@@ -17,7 +17,6 @@ scenario "GainControlTargetEffectTest.testPermanentControlEffect" {
 }
 
 scenario "GainControlTargetEffectTest.testKeepControlOfMutavault" {
-  skip "unadjudicated: B's Battlefield contains 'Mutavault' but should not"
   # from cards/control/GainControlTargetEffectTest.java
   battlefield A: "Vedalken Shackles"
   battlefield A: 3 "Island"

@@ -1,16 +1,25 @@
 # Coverage backlog
 
-Cards that have no card file yet, grouped by the feature each one waits
-for. This is a backlog for choosing what to build next, not a bug list:
-open faults are in `KNOWN-ISSUES.md`.
+What the engine and card language can't do yet, grouped by the feature that
+is missing, with the cards that have no file because of it. Use it to choose
+what to build next.
 
+- What goes here: a card with no file, and a feature or wording that can't
+  be written yet. Nothing here makes a game go wrong.
+- What goes in [`KNOWN-ISSUES.md`](../KNOWN-ISSUES.md): anything that
+  exists and does the wrong thing, in the engine, a card, a tool or the
+  scenario runner. That includes a form that passes the gate with the wrong
+  meaning: the form goes there, and a card left out because of it is also
+  listed here.
+- A related entry in the other file is linked as "Defect:", with its section
+  and the start of its title.
 - Each entry is one thing the engine or card language would have to learn.
   The number in brackets is how many of its cards still have no file; within
   a section the entries with the most cards come first.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
-  rejects it. *(fault)* marks a report of a wrong result.
-- A card that waits on two features is listed under each. About 1194
+  rejects it.
+- A card that waits on two features is listed under each. About 1216
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -23,7 +32,7 @@ open faults are in `KNOWN-ISSUES.md`.
 |---|---|---|
 | Casting and costs | 32 | 147 |
 | Mana and payment | 13 | 25 |
-| Targets and filters | 28 | 99 |
+| Targets and filters | 27 | 99 |
 | Triggered abilities | 50 | 162 |
 | Replacement and prevention | 16 | 61 |
 | Continuous effects and characteristics | 32 | 63 |
@@ -37,35 +46,36 @@ open faults are in `KNOWN-ISSUES.md`.
 | Keyword mechanics | 30 | 88 |
 | Choices and randomness | 20 | 74 |
 | Counts, conditions and one-off effects | 19 | 56 |
-| Wording families and the rest | 18 | 121 |
+| Wording families and the rest | 26 | 143 |
 
 ## The features with the most cards waiting
 
 1. Digs, searches and reveals over another player's library, or performed by another player (25; zones, digs and searches)
-2. One-off cost parts, each needing a cost form of its own (18; casting and costs)
-3. A trigger on a player attacking, or on a creature attacking one of your opponents (18; triggered abilities)
-4. Triggers on keyword actions and events that have no trigger (16; triggered abilities)
-5. Keywords granted to spells as they are cast or to the next spell (16; keyword mechanics)
-6. How a card refers to itself (16; wording families and the rest)
-7. Commanders and the command zone (15; players, life and multiplayer)
-8. Random choices (15; choices and randomness)
-9. Another player making the choice an effect needs (15; choices and randomness)
-10. Draws replaced by an effect (14; replacement and prevention)
-11. Counters of any kind moved, chosen, copied or counted by kind (14; counters and tokens)
-12. Cost changes by a count, a target or a property the cost modifier can't take (13; casting and costs)
-13. Casting or playing other players' cards (13; casting and costs)
-14. Damage triggers with a filter on the source, the recipient or the batch (13; triggered abilities)
-15. One-off trigger events and conditions (13; triggered abilities)
-16. A dig or search taking one card per kind, cards under several filters, or sending the found cards to several destinations (13; zones, digs and searches)
-17. Counts of this turn's tallies (13; counts, conditions and one-off effects)
-18. Back-references naming the wrong noun or pronoun (13; wording families and the rest)
-19. Commander wordings (13; wording families and the rest)
-20. Conditions on one creature's turn history (12; combat)
-21. The number of opponents you have (12; players, life and multiplayer)
-22. Free or {1} casts with filters (11; casting and costs)
-23. Zone-move triggers with zones or filters the trigger can't name (11; triggered abilities)
-24. Variable power and toughness forms (11; continuous effects and characteristics)
-25. Returns from every graveyard, from another player's graveyard, or by each player (11; zones, digs and searches)
+2. Forms that gate with the wrong meaning (23; wording families and the rest)
+3. One-off cost parts, each needing a cost form of its own (18; casting and costs)
+4. A trigger on a player attacking, or on a creature attacking one of your opponents (18; triggered abilities)
+5. Triggers on keyword actions and events that have no trigger (16; triggered abilities)
+6. Keywords granted to spells as they are cast or to the next spell (16; keyword mechanics)
+7. How a card refers to itself (16; wording families and the rest)
+8. Commanders and the command zone (15; players, life and multiplayer)
+9. Random choices (15; choices and randomness)
+10. Another player making the choice an effect needs (15; choices and randomness)
+11. Draws replaced by an effect (14; replacement and prevention)
+12. Counters of any kind moved, chosen, copied or counted by kind (14; counters and tokens)
+13. Cost changes by a count, a target or a property the cost modifier can't take (13; casting and costs)
+14. Casting or playing other players' cards (13; casting and costs)
+15. Damage triggers with a filter on the source, the recipient or the batch (13; triggered abilities)
+16. One-off trigger events and conditions (13; triggered abilities)
+17. A dig or search taking one card per kind, cards under several filters, or sending the found cards to several destinations (13; zones, digs and searches)
+18. Counts of this turn's tallies (13; counts, conditions and one-off effects)
+19. Back-references naming the wrong noun or pronoun (13; wording families and the rest)
+20. Commander wordings (13; wording families and the rest)
+21. Conditions on one creature's turn history (12; combat)
+22. The number of opponents you have (12; players, life and multiplayer)
+23. Free or {1} casts with filters (11; casting and costs)
+24. Zone-move triggers with zones or filters the trigger can't name (11; triggered abilities)
+25. Variable power and toughness forms (11; continuous effects and characteristics)
+26. Returns from every graveyard, from another player's graveyard, or by each player (11; zones, digs and searches)
 
 ## Casting and costs
 
@@ -75,25 +85,27 @@ open faults are in `KNOWN-ISSUES.md`.
   Cards: Minamo's Meddling.
 - **One-off cost parts, each needing a cost form of its own.** [18] Cost
   components the language lacks; the variant is given after the card where the
-  backlog names it. Cards: Nivmagus Elemental (exile a spell from the stack);
-  Void Maw (put a card exiled with this into a graveyard); Heart of Kiran
-  (crew paid with loyalty counters); Hipparion (a block tax by power);
-  Seasoned Tactician (exile the top N cards); Captain America, First Avenger
-  (unattach an Equipment); Hidden Retreat (a hand card put on top); Tidal
-  Control ("2 life or {2}"); Shelob, Dread Weaver (a card exiled with this);
-  Caller of the Hunt (choose a creature type); Dusk Mangler (a three-way
-  additional cost: `CardDef::additional_or` holds one alternative, and a third
-  `additional cost or` line overwrites the second); Scrap Welder (the
-  X-setting sacrifice works, as Sidisi, Regent of the Mire's; missing is "with
-  mana value less than X": `Cmp` has no strict "less than", and the six places
-  that fill X into a filter's mana value only add to it); Bloodthirsty
-  Adversary (a repeated payment); The Book of Vile Darkness; Rakdos Riteknife
-  (the granted "{T}, Sacrifice a creature: Put a blood counter on Rakdos
-  Riteknife." is refused: an ability naming its `granter` can't also have a
-  chosen cost); Weight of Conscience; Back from the Brink; Emrakul's Evangel
-  ("sacrifice this creature and any number of other" creatures: a cost
-  sacrifices permanents of one filter only, so the source and the others can't
-  be one cost).
+  backlog names it. Defect: "A third `additional cost or` line on one card
+  overwrites the second" in [section
+  6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Nivmagus Elemental
+  (exile a spell from the stack); Void Maw (put a card exiled with this into a
+  graveyard); Heart of Kiran (crew paid with loyalty counters); Hipparion (a
+  block tax by power); Seasoned Tactician (exile the top N cards); Captain
+  America, First Avenger (unattach an Equipment); Hidden Retreat (a hand card
+  put on top); Tidal Control ("2 life or {2}"); Shelob, Dread Weaver (a card
+  exiled with this); Caller of the Hunt (choose a creature type); Dusk Mangler
+  (a three-way additional cost: `CardDef::additional_or` holds one
+  alternative, and a third `additional cost or` line overwrites the second);
+  Scrap Welder (the X-setting sacrifice works, as Sidisi, Regent of the
+  Mire's; missing is "with mana value less than X": `Cmp` has no strict "less
+  than", and the six places that fill X into a filter's mana value only add to
+  it); Bloodthirsty Adversary (a repeated payment); The Book of Vile Darkness;
+  Rakdos Riteknife (the granted "{T}, Sacrifice a creature: Put a blood
+  counter on Rakdos Riteknife." is refused: an ability naming its `granter`
+  can't also have a chosen cost); Weight of Conscience; Back from the Brink;
+  Emrakul's Evangel ("sacrifice this creature and any number of other"
+  creatures: a cost sacrifices permanents of one filter only, so the source
+  and the others can't be one cost).
 - **Cost changes by a count, a target or a property the cost modifier can't
   take.** [13] A reduction or increase whose amount or whose filter has no
   form. Variants with no card named: a reduction by a power or other count on
@@ -371,8 +383,11 @@ open faults are in `KNOWN-ISSUES.md`.
   this card ... attached to that creature"), and a card a player chooses as
   the effect resolves, not targeted: from their graveyard (Scrounge) or from
   yours (The Kami War // O-Kagachi Made Manifest; Drana, the Last
-  Bloodchief). Cards: Necrotic Plague; Scrounge; The Kami War // O-Kagachi
-  Made Manifest; Drana, the Last Bloodchief.
+  Bloodchief). Defect: "`its controller chooses target creature one of their
+  opponents controls`" in [section
+  6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Necrotic Plague;
+  Scrounge; The Kami War // O-Kagachi Made Manifest; Drana, the Last
+  Bloodchief.
 - **Variable target counts.** [5] The number of targets is a computed amount.
   "One more per multikick" (`choose count where plus 1 times kicked target`)
   and "for each counter on it, ... up to one target" (`up to count foreach
@@ -395,7 +410,9 @@ open faults are in `KNOWN-ISSUES.md`.
   each tapped creature, so the attacker untaps; `those creatures` prints a
   sentence of its own and is the creatures tapped this way (an attacker
   already tapped is left out). Needs `it` after a group in the same sentence
-  to name each member. Cards: Triton Tactics.
+  to name each member. Defect: "`and it doesn't untap` after a group tap in a
+  delayed trigger" in [section 6](../KNOWN-ISSUES.md#6-card-language-traps).
+  Cards: Triton Tactics.
 - **Targeting bans on groups.** [5] A group of objects can't be targeted.
   Cards: Dense Foliage; Spellbane Centaur; Bartel Runeaxe; Lurker; Autumn
   Willow.
@@ -424,8 +441,10 @@ open faults are in `KNOWN-ISSUES.md`.
 - **One target per opponent or per player.** [2] "For each opponent, ...
   target ... that player controls"; exactly one target for each player. Cards:
   Diluvian Primordial; Vaevictis Asmadi, the Dire.
-- **A bound in a reflexive or cost-X target.** [3] *(fault)* The form is
-  accepted but carries the wrong meaning. Cards: Argentum Masticore;
+- **A bound in a reflexive or cost-X target.** [3] The form is
+  accepted but carries the wrong meaning. Defect: "A bound in a reflexive or
+  cost-X target is 0" in [section
+  6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Argentum Masticore;
   Grishnákh, Brash Instigator; Scrap Welder.
 - **Targets bounded by a total.** [1] Any number of targets with total power
   10 or less; a group bounded by its total mana value (no card named). Cards:
@@ -439,10 +458,10 @@ open faults are in `KNOWN-ISSUES.md`.
   controller or owner of the target. Cards: Nezumi Graverobber.
 - **A target bound like Skyfire Kirin's.** [1] The bound is reported fixed;
   the card only needs a retry. Cards: Krile Baldesion.
-- **"Up to X targets" in a reflexive trigger.** Cards: none named.
+- **"Up to X targets" in a reflexive trigger.** Defect: "`up to that much
+  target` in a reflexive trigger" in [section
+  6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: none named.
 - **"Two target creatures controlled by the same player".** Cards: none named.
-- **The Flagbearer targeting rule.** Opponents' spells and abilities must
-  target a Flagbearer if able. Cards: none named.
 - **"Choose target X and target Y" as one sentence.** Followed by "those
   creatures fight each other". Cards: none named.
 - **"Enchant player" Curses.** Cards: none named.
@@ -674,7 +693,9 @@ open faults are in `KNOWN-ISSUES.md`.
 - **A bare "if you cast it" on a permanent other than the source.** Cards:
   none named.
 - **A delayed ability that names its granter.** Cards: none named.
-- **A trigger on a time counter removed in exile.** Cards: none named.
+- **A trigger on a time counter removed in exile.** Defect: "Suspend's
+  triggers watch counter removal narrowly" in [section
+  2](../KNOWN-ISSUES.md#2-wrong-in-a-specific-interaction). Cards: none named.
 - **The amount of life gained in a "whenever you gain life" trigger.** Cards:
   none named.
 
@@ -998,15 +1019,16 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Graveyard returns of new shapes.** [8] Returns from a graveyard in shapes
   the language lacks: one of each kind, cast from the graveyard with
   conditions, and the variants named with their cards. Also "return all land
-  cards from your graveyard to the battlefield tapped" (no card named). Cards:
-  Gruesome Menagerie (three `return 1 creature card with mana value N from
-  your graveyard to battlefield chosen` would return them one at a time;
-  its rulings have all three chosen first and entering together);
-  Breach the Multiverse; Bruna, Light of Alabaster;
-  Bound // Determined;
-  Lich's Mastery; Dance of the Manse
-  (artifact and/or enchantment cards "each with" mana value X; "If X is 6 or
-  more, those permanents are 4/4 creatures"); Eerie Ultimatum
+  cards from your graveyard to the battlefield tapped" (no card named).
+  Defect: "A multi-card return from a graveyard to the battlefield moves the
+  cards one at a time" in [section
+  2](../KNOWN-ISSUES.md#2-wrong-in-a-specific-interaction). Cards: Gruesome
+  Menagerie (three `return 1 creature card with mana value N from your
+  graveyard to battlefield chosen` would return them one at a time; its
+  rulings have all three chosen first and entering together); Breach the
+  Multiverse; Bruna, Light of Alabaster; Bound // Determined; Lich's Mastery;
+  Dance of the Manse (artifact and/or enchantment cards "each with" mana value
+  X; "If X is 6 or more, those permanents are 4/4 creatures"); Eerie Ultimatum
   (untargeted, "different names"); Rescue from the Underworld (the creature
   sacrificed as a cost returned later along with the target).
 - **Dig take shapes.** [1] New shapes of what a dig takes from the cards
@@ -1144,7 +1166,9 @@ open faults are in `KNOWN-ISSUES.md`.
 - **Per-player "they own" control.** [1] An effect whose result is controlled
   per player by what "they own". Cards: Alicia Masters, Skilled Sculptor.
 - **The Hofri Ghostforge link.** [1] The link between the exiled card and the
-  token copy that the card needs. Cards: Hofri Ghostforge.
+  token copy that the card needs. Defect: "'The exiled card' in the granted
+  leaves trigger of a token copy's `except` block" in [section
+  6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Hofri Ghostforge.
 - **Revealed-hand destinations.** [1] A card chosen from a revealed hand put
   somewhere other than the graveyard or exile, such as the bottom of the
   library. Cards: Psychotic Episode.
@@ -1634,20 +1658,24 @@ open faults are in `KNOWN-ISSUES.md`.
   the affected player chooses a target, a sacrifice, a mode, among revealed
   cards, a card in a graveyard, a number, or the permanent to tap, untap,
   return or put a counter on ("target opponent chooses a creature they
-  control"); the choose-and-act form is always the controller's. Cards:
-  Diaochan, Artful Beauty; Nova Pentacle; Erithizon; Demonic Hordes; Library
-  of Lat-Nam; Fatal Lore; Deliver Unto Evil; Animal Magnetism; Covenant of
-  Minds; Infernal Denizen; Scrounge (a card from a graveyard); Drana, the
-  Last Bloodchief (a card from a graveyard); The Kami War (a card from a
-  graveyard); Devastating Mastery (a permanent). Shrouded Lore's
-  `Effect::OpponentChoosesGraveyardRepeat` is a one-off for its loop.
+  control"); the choose-and-act form is always the controller's. Defect: "'An
+  opponent chooses' is put to the next opponent in turn order" in [section
+  4](../KNOWN-ISSUES.md#4-multiplayer-only). Cards: Diaochan, Artful Beauty;
+  Nova Pentacle; Erithizon; Demonic Hordes; Library of Lat-Nam; Fatal Lore;
+  Deliver Unto Evil; Animal Magnetism; Covenant of Minds; Infernal Denizen;
+  Scrounge (a card from a graveyard); Drana, the Last Bloodchief (a card from
+  a graveyard); The Kami War (a card from a graveyard); Devastating Mastery (a
+  permanent). Shrouded Lore's `Effect::OpponentChoosesGraveyardRepeat` is a
+  one-off for its loop.
 - **A chosen or secretly chosen player.** [9] An untargeted "choose an
   opponent" or "choose a player", openly or in secret, that later text reads,
   including "choose an opponent. You and that player each create" and a chosen
-  opponent who then makes a decision. Cards: Stalking Leonin; Emissary of
-  Grudges; Guardian Archon; Sewer Nemesis; Lost Order of Jarkeld; Triarch
-  Stalker; Gluntch, the Bestower; Sylvan Offering (you and that player each
-  create); Benevolent Offering (you and that player each create).
+  opponent who then makes a decision. Defect: "'Then choose an opponent' takes
+  the one opponent" in [section 4](../KNOWN-ISSUES.md#4-multiplayer-only).
+  Cards: Stalking Leonin; Emissary of Grudges; Guardian Archon; Sewer Nemesis;
+  Lost Order of Jarkeld; Triarch Stalker; Gluntch, the Bestower; Sylvan
+  Offering (you and that player each create); Benevolent Offering (you and
+  that player each create).
 - **Each player choosing in secret or for themselves.** [10] A number; a card;
   a creature type; a color; war or peace; fame or fortune; friend or foe.
   Cards: Wheel of Misfortune; Menacing Ogre; Stronghold Gambit; Patriarch's
@@ -1707,11 +1735,15 @@ open faults are in `KNOWN-ISSUES.md`.
   Flame.
 - **You choosing the greatest-power creature a target opponent controls.** [1]
   The spell's controller, not the opponent, picks among the tied creatures.
-  Cards: Fall of the Impostor.
+  Defect: "A Saga chapter's `exile 1 creature ... target opponent controls
+  chosen` is removed for want of a target" in [section
+  6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Fall of the Impostor.
 - **Bidding.** [1] Players bid against each other and the effect reads the
   high bid. Cards: Pain's Reward.
 - **The type chosen as the spell is cast.** [1] The existing form passes the
-  gate but carries the wrong meaning. Cards: Selective Snare.
+  gate but carries the wrong meaning. Defect: "A creature type chosen for a
+  spell is chosen on resolution rather than on cast" in [section
+  6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Selective Snare.
 
 ## Counts, conditions and one-off effects
 
@@ -1810,18 +1842,20 @@ open faults are in `KNOWN-ISSUES.md`.
 ## Wording families and the rest
 
 - **One-off wordings.** [7] *(wording)* Each card needs its own renderer rule
-  or a form that prints the Oracle text. Cards: Banish into Fable (no "When
-  you cast this spell from your hand" trigger, and "copy it if ..., then copy
-  it if ... You may choose new targets for the copies." prints as separate
-  sentences); Curse of Leeches // Leeching Lurker; Endbringer's Revel ("Any
-  player may activate this ability but only as a sorcery"); Ratonhnhaké꞉ton
-  (its static prints with `static as long as this not dealt damage, this: has
-  hexproof, has can't be blocked` except that the leading condition says "it"
-  for the name; the reflexive "When you do, return target Equipment card ...,
-  then attach it to that token" has no way to name the token the trigger
-  created: after the return, `that token` and `it` are both the returned
-  card); Roar of Jukai (a splice cost paid by an opponent); The Aesir Escape
-  Valhalla.
+  or a form that prints the Oracle text. Defect: "'That created token' in a
+  reflexive ability after a return is the returned card" in [section
+  6](../KNOWN-ISSUES.md#6-card-language-traps). Cards: Banish into Fable (no
+  "When you cast this spell from your hand" trigger, and "copy it if ..., then
+  copy it if ... You may choose new targets for the copies." prints as
+  separate sentences); Curse of Leeches // Leeching Lurker; Endbringer's Revel
+  ("Any player may activate this ability but only as a sorcery");
+  Ratonhnhaké꞉ton (its static prints with `static as long as this not dealt
+  damage, this: has hexproof, has can't be blocked` except that the leading
+  condition says "it" for the name; the reflexive "When you do, return target
+  Equipment card ..., then attach it to that token" has no way to name the
+  token the trigger created: after the return, `that token` and `it` are both
+  the returned card); Roar of Jukai (a splice cost paid by an opponent); The
+  Aesir Escape Valhalla.
 - **Two statics, effects or durations in one sentence, or the reverse.** [10]
   *(wording)* Oracle joins two statics, effects or durations in one sentence
   where the renderer writes two, or splits what the renderer joins. Cards:
@@ -1902,13 +1936,21 @@ open faults are in `KNOWN-ISSUES.md`.
   printed for ", then").
 - **"An additional {B}" or "additional cards".** [4] *(wording)* Cards: Black
   Mana Battery; Red Mana Battery; Curse of Obsession; Malignant Growth.
-- **Forms that gate with the wrong meaning.** [1] The text round-trips but the
-  form means something else; what differs is not recorded. Cards: Hofri
-  Ghostforge.
+- **Forms that gate with the wrong meaning.** [23] The form that prints the
+  Oracle text does something else. What goes wrong for each card is an entry
+  naming it in [section 6](../KNOWN-ISSUES.md#6-card-language-traps) of the
+  known issues; the card can be written once the form is fixed or refused and
+  another prints the same text. Cards: Acidic Soil; Amphin Mutineer; Battle
+  Cry; Bison Whistle; Brudiclad, Telchor Engineer; Cauldron Dance; Goblin War
+  Cry; Hashaton, Scarab's Fist; Hofri Ghostforge; Hulk's Thunderclap; Incite
+  Rebellion; Klauth, Unrivaled Ancient; Kynaios and Tiro of Meletis;
+  Necropotence; Pyre Zombie; Rinoa, Angel Wing; Selfless Exorcist; Storm
+  King's Thunder; Surge to Victory; Swashbuckler Extraordinaire; The Promise
+  of Kahless; Vengeful Regrowth; Vronos, Masked Inquisitor.
 - **Cards listed without a description of what is missing.** [3] Cards:
   Chandra's Regulator (its discard clause is not expressible); Xathrid Gorgon;
   Apple of Eden, Isu Relic.
-- **Names not in the card data snapshot.** [2] *(fault)* The names are
+- **Names not in the card data snapshot.** [2] The names are
   ambiguous and no blocking feature is recorded. Cards: Summon; Sidequest.
 - **Noted values.** [1] A value noted as the permanent enters or by an effect,
   read back later (a life total is in: `choose noted life`, Sigarda's
@@ -1922,47 +1964,35 @@ open faults are in `KNOWN-ISSUES.md`.
   "When you cast your next", "their other creature types", "Return it to your
   hand" after a put, a card filter with two nouns in a cost. Cards: none
   named.
-
-## Faults reported with no card waiting
-
-Reported by card agents and not checked. Confirm each, then move it to
-`KNOWN-ISSUES.md` or delete it.
-
-- **"This creature or equipped creature" as a leaves or dies trigger's
-  subject.** *(fault)* It still sees only the equipped creature, not the
-  source (the attack, block and damage forms see both). No card known. Cards:
-  none named.
-- **Scenario runner: declining a library search.** *(fault)* `choose done`
-  doesn't decline a library search; `choose decline` does, and SYNTAX names
-  neither (`scenarios/m5/bugs18-search-decline.scn`). `illegal ... choose "X"`
-  never fires at a library search's decision. Cards: none named.
-- **Scenario runner: optional casts and takes can't be declined.** *(fault)* A
-  "you may cast the exiled card" (`decline` and `choose done` don't reach
-  `cast_among`'s offer), a "you may cast the copy", a "you may choose a card
-  from it" or an optional take can't be declined; a "cast from exile" offer is
-  always accepted. Those cases are untested. Cards: none named.
-- **Scenario runner: `illegal` with a `mode`.** *(fault)* `illegal ... cast
-  "X" mode N` doesn't test that mode's targets or that mode N is offered (it
-  judges the plain cast), and `illegal ... trigger "X" mode M` fails the
-  scenario ("mode M is not available") instead of passing. Cards: none named.
-- **Scenario runner: `illegal` passes on a declined or absent target.**
-  *(fault)* `illegal activate ... x N targeting` passes when X has no legal
-  target; `illegal cast ... targeting` with two "up to one" targets passes an
-  illegal first target as declined. Cards: none named.
-- **Scenario runner: timing of `illegal` casts and `tapped` setup.** *(fault)*
-  An `illegal ... cast "X"` of a card exiled with a permanent is found only
-  while the card is in exile, and a line at the same step as the spell that
-  exiles it fires while that spell is still on the stack; a permanent set up
-  `tapped` untaps in the untap step unless the scenario starts later. Cards:
-  none named.
-- **Scenario runner: permanents of one name can't be told apart.** *(fault)* A
-  bare token name takes the first token of that name ("Spirit" is the 0/0);
-  `activate` can't tell two permanents of one name apart. Cards: none named.
-- **Scenario runner: a mana ability can't be scripted as an action.**
-  *(fault)* The engine offers none at priority; it taps for mana while paying.
+- **Hum of the Radix's wording is made from the plural cost-change text.**
+  *(wording)* The card prints correctly, but other bodies using the same form
+  may print oddly. Cards: none named.
+- **A targeted player named a second time as a subject prints "it".**
+  *(wording)* render.rs `Ctx::subj` prints "they" only after an "If they lost
+  life this turn" condition (`Ctx::players_they`); elsewhere a card writing
+  `target N` for a player twice would still print "it". None in the corpus
+  does. Cards: none named.
+- **`you control greater mana value than that target N <filter>` always prints
+  "than that creature", whatever the target's noun.** *(wording)*
+  `YouControlGreaterMv`. Right for Evil's Thrall, the only card using it.
   Cards: none named.
-- **Scenario runner: `x N` on a spell cast by a trigger isn't passed on.**
-  *(fault)* No corpus card pays X for such a cast. Cards: none named.
-- **Scenario runner: a fused or aftermath spell's targets can't be scripted.**
-  *(fault)* `cast_needs` reads the split card's root definition. Cards: none
-  named.
+- **`destroy each ... without fate counter, then ...` with a comma before
+  `then` prints "Destroy all ... on them".** *(wording)* Without the comma it
+  prints ", then". Render only. Cards: none named.
+- **An imperative verb after an "it deals ..." clause prints without "you".**
+  *(wording)* "and you scry 1" after a clause whose subject is "it" is a
+  narrow render rule (`render.rs` clause join: only `scry` after an "it"
+  subject; Torch the Tower); other imperative verbs after "it deals ..." still
+  print without "you". Cards: none named.
+- **Three wordings are keyed on the shape of the text rather than the card, so
+  any card with the same shape prints them.** *(wording)* Kai Winn's "casts
+  ... or activates ..." joins any `Trigger::Either` of the two opponent
+  triggers; Brazen Bluff's "That player" is any `ThatControllerOf` a "spell an
+  opponent controls"; Vulcan Mind-Meld's passage is any pair of face-down
+  `ExilePlayable` sentences. Render only. Cards: none named.
+- **`if player is damaged this way` prints "they" only by rewriting a leading
+  "It <verb>s".** *(wording)* Sonic Shrieker prints correctly; a body starting
+  otherwise keeps "it". Cards: none named.
+- **Distant Memories' wording is made from two narrow `have you` rules.**
+  *(wording)* The card prints correctly, but other bodies using the same form
+  may print oddly. Cards: none named.

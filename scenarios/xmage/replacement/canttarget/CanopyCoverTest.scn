@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "CanopyCoverTest.testCantBeTargetedWithAbilities" {
-  skip "unadjudicated: activate 'Aether Spellbomb' is legal for B; legal options: [activate 'Aether Spellbomb'; pass]"
   # from cards/replacement/canttarget/CanopyCoverTest.java
   battlefield B: "Aether Spellbomb"
   battlefield B: "Island"
@@ -13,7 +12,7 @@ scenario "CanopyCoverTest.testCantBeTargetedWithAbilities" {
   library A: 30 "Mountain"
   library B: 30 "Mountain"
   turn 1 precombat_main A: cast "Canopy Cover" any_cost targeting any "Silvercoat Lion"
-  turn 1 postcombat_main B: check cannot_activate "Aether Spellbomb"
+  turn 1 postcombat_main B: check cannot_activate "Aether Spellbomb" ability 1
   run_through turn 1 end
   assert battlefield A contains 1 "Canopy Cover"
   assert battlefield A contains 1 "Silvercoat Lion"

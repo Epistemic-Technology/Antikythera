@@ -1,9 +1,10 @@
-//! Runs every scenario file under `scenarios/` against the M1 pool.
+//! Runs every scenario file under `scenarios/` against the M1 pool, a
+//! bounded number at a time (`AKY_JOBS`).
 
 use std::sync::Arc;
 
 use antikythera_dsl::builtin_pool;
-use antikythera_scenario::{corpus_dir, find_files, run_file};
+use antikythera_scenario::{corpus_dir, default_jobs, find_files, run_files};
 
 #[test]
 fn corpus_passes() {
@@ -17,12 +18,12 @@ fn corpus_passes() {
     let mut failures = Vec::new();
     let mut total = 0;
     let mut skipped = 0;
-    for path in &files {
-        let reports = match run_file(&pool, path) {
+    run_files(&pool, &files, default_jobs(), |path, reports| {
+        let reports = match reports {
             Ok(r) => r,
             Err(e) => {
                 failures.push(e.to_string());
-                continue;
+                return;
             }
         };
         for r in reports {
@@ -40,7 +41,7 @@ fn corpus_passes() {
                 ));
             }
         }
-    }
+    });
     eprintln!(
         "{total} scenarios in {} files, {skipped} skipped",
         files.len()

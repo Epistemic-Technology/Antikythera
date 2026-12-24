@@ -1,6 +1,6 @@
 # Architecture overview
 
-How the code works today, for finding your way around. [`design.md`](../../design.md) has the reasoning and plans; [`KNOWN-ISSUES.md`](../../KNOWN-ISSUES.md) has what is wrong. To follow one mechanic through every stage, read [Adding a mechanic](../development/adding-a-mechanic.md).
+How the code works today, for finding your way around. The [documentation index](../README.md) lists pages with more detail on each part. [`docs/decisions`](../README.md#decisions) has the reasoning, [`design.md`](../../design.md) the plans, and [`KNOWN-ISSUES.md`](../../KNOWN-ISSUES.md) what is wrong. To follow one mechanic through every stage, read [Adding a mechanic](../development/adding-a-mechanic.md).
 
 ## The two halves
 
@@ -15,16 +15,19 @@ cards/*.card ── parse ──► ast::Card ── compile ──► core Card
 
 ## Card compiler (`crates/antikythera-dsl`)
 
-The language is described in its [`SYNTAX.md`](../../crates/antikythera-dsl/SYNTAX.md).
+More: [The card compiler](card-compiler.md). The language is described in its [`SYNTAX.md`](../../crates/antikythera-dsl/SYNTAX.md).
 
 | File | Job | Entry point |
 |---|---|---|
 | [`lib.rs`](../../crates/antikythera-dsl/src/lib.rs) | Embeds `cards/` in the binary and loads it. `MTG_CARDS_DIR` reads files at run time instead | `builtin_pool` |
 | [`parse.rs`](../../crates/antikythera-dsl/src/parse.rs) | Card file to syntax tree | `parse` |
-| [`ast.rs`](../../crates/antikythera-dsl/src/ast.rs) | The syntax tree, including forms that differ only in wording | `Card`, `Effect` |
+| [`ast.rs`](../../crates/antikythera-dsl/src/ast.rs) | The syntax tree, including forms that differ only in wording. Targets are in [`ast/targets.rs`](../../crates/antikythera-dsl/src/ast/targets.rs), costs in [`ast/costs.rs`](../../crates/antikythera-dsl/src/ast/costs.rs) and conditions in [`ast/conditions.rs`](../../crates/antikythera-dsl/src/ast/conditions.rs); `ast` re-exports them | `Card`, `Effect` |
 | [`compile.rs`](../../crates/antikythera-dsl/src/compile.rs) | Syntax tree to engine definitions: resolves targets, tokens and references | `compile_all`, `add_card` |
 | [`format.rs`](../../crates/antikythera-dsl/src/format.rs) | Syntax tree back to card file text | `format` |
 | [`render.rs`](../../crates/antikythera-dsl/src/render.rs) | Syntax tree to Oracle text | `oracle_text` |
+| [`walk.rs`](../../crates/antikythera-dsl/src/walk.rs) | Visits every struct, variant and field of a syntax tree or an engine definition. The compiler's whole-tree checks and the mechanic index are visitors | `walk`, `hits`, `mentions` |
+
+`aky-cards pool-digest` prints a hash of the whole compiled pool. A compiler change that should leave every definition alone gives the same hash before and after; `--dump` writes the text to diff when it doesn't.
 
 There are two `Effect` types: `ast::Effect` (what the card says) and `antikythera_core::card::Effect` (what the engine does). Several of the first can compile to one of the second.
 
@@ -32,13 +35,13 @@ There are two `Effect` types: `ast::Effect` (what the card says) and `antikyther
 
 | File | Job |
 |---|---|
-| [`card.rs`](../../crates/antikythera-core/src/card.rs) | Definitions: `CardDef`, `AbilityDef`, `Effect`, filters, counts, and flags computed from them |
-| [`state.rs`](../../crates/antikythera-core/src/state.rs) | `GameState`, objects, `emit`, trigger detection |
+| [`card.rs`](../../crates/antikythera-core/src/card.rs) | Definitions: `CardDef`, `AbilityDef`, `Effect`, filters, counts, and flags computed from them. Target specifications are in [`card/targets.rs`](../../crates/antikythera-core/src/card/targets.rs), costs in [`card/costs.rs`](../../crates/antikythera-core/src/card/costs.rs) and conditions in [`card/conditions.rs`](../../crates/antikythera-core/src/card/conditions.rs); `card` re-exports them |
+| [`state.rs`](../../crates/antikythera-core/src/state.rs) | `GameState`, objects, `emit` ([more](game-state.md)) |
 | [`layers.rs`](../../crates/antikythera-core/src/layers.rs) | Current characteristics (CR 613) |
 | [`engine/mod.rs`](../../crates/antikythera-core/src/engine/mod.rs) | `Engine`, the main loop, turn structure |
-| [`engine/casting.rs`](../../crates/antikythera-core/src/engine/casting.rs) | Priority actions, casting, paying, resolving |
-| [`engine/replace.rs`](../../crates/antikythera-core/src/engine/replace.rs) | Replacement and prevention (CR 614–616) |
-| [`engine/triggers.rs`](../../crates/antikythera-core/src/engine/triggers.rs) | Putting triggered abilities on the stack |
+| [`engine/casting.rs`](../../crates/antikythera-core/src/engine/casting.rs) | Priority actions, casting, paying, resolving ([more](casting-and-resolution.md)) |
+| [`engine/replace.rs`](../../crates/antikythera-core/src/engine/replace.rs) | Replacement and prevention (CR 614–616; [more](events.md)) |
+| [`engine/triggers.rs`](../../crates/antikythera-core/src/engine/triggers.rs) | Detecting triggered abilities, putting them on the stack, resolving them |
 | [`engine/sba.rs`](../../crates/antikythera-core/src/engine/sba.rs) | State-based actions (CR 704) |
 | [`engine/objects.rs`](../../crates/antikythera-core/src/engine/objects.rs) | Performing changes: moving objects, counters |
 
@@ -46,7 +49,7 @@ There are two `Effect` types: `ast::Effect` (what the card says) and `antikyther
 
 `Engine::new` runs until the first decision. The caller picks one of the listed options with `Engine::step`, and the engine runs to the next decision or the end of the game. `GameState::run` is the loop inside; `Flow` records where in the turn it is.
 
-Every option in a `Decision` is legal and nothing else is, so agents never need to know the rules.
+Every option in a `Decision` is legal and nothing else is, so agents never need to know the rules ([more](decisions.md)).
 
 ### Decisions in the middle of an event
 
@@ -73,13 +76,13 @@ A `CardDef` carries flags computed when it's compiled, so common checks don't wa
 
 | Crate | Job |
 |---|---|
-| `antikythera-cards` | Scryfall data, the Oracle gate, authoring tools, reports (`aky-cards`) |
+| `antikythera-cards` | [Scryfall data](card-data.md), the Oracle gate, authoring tools, reports (`aky-cards`) |
 | `antikythera-scenario` | The scenario language and runner ([`SYNTAX.md`](../../crates/antikythera-scenario/SYNTAX.md)) |
 | `antikythera-agents` | Random, greedy and search agents |
 | `antikythera-sim` | Batches of games |
 | `antikythera-formats` | Deck lists and legality |
 | `antikythera-cli` | `aky` |
-| `antikythera-mcp`, `antikythera-py`, `antikythera-review`, `antikythera-bench` | Interfaces: MCP server, Python, game review, model benchmark |
+| `antikythera-mcp`, `antikythera-py`, `antikythera-review`, `antikythera-bench` | [Interfaces](interfaces.md): MCP server, Python, game review, model benchmark |
 
 ## What checks what
 
@@ -93,3 +96,11 @@ A `CardDef` carries flags computed when it's compiled, so common checks don't wa
 | `scripts/bench-suite.sh` | Speed against another binary | |
 
 `aky-cards report` lists which cards a scenario has exercised.
+
+`aky-cards mechanics Effect::RemoveCounters` lists the cards that use a mechanic (an enum variant of the syntax tree, a DSL keyword such as `first strike`, or a type such as `Trigger`) and the scenarios that name those cards. `--card NAME` lists a card's mechanics instead, `--json` prints either as JSON, and `--files` prints only the scenario files, to run just those:
+
+```
+target/iter/aky scenario $(target/iter/aky-cards mechanics Effect::RemoveCounters --files --scenarios scenarios)
+```
+
+The index is read off the parsed cards ([`mechanics.rs`](../../crates/antikythera-cards/src/mechanics.rs), `mechanics::Index`) and kept in `data/cache` (with the other [authoring caches](../../scripts/coverage/README.md#caches-for-the-authoring-tools)) until a card file, a scenario file or the binary changes.

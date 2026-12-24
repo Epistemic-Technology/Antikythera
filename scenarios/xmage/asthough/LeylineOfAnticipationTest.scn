@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "LeylineOfAnticipationTest.testCastAsThoughHasFlashDuringCombat" {
-  skip "unadjudicated: cast 'Silvercoat Lion' is not legal for A at turn 2 draw; legal options: [pass]"
   # from cards/asthough/LeylineOfAnticipationTest.java
+  opening hand
   battlefield A: 2 "Plains"
   hand A: "Leyline of Anticipation"
   hand A: "Silvercoat Lion"

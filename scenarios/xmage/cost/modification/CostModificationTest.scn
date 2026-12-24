@@ -79,7 +79,7 @@ scenario "CostModificationTest.test_ThatTargetSourceEffect_AccursedWitch_CantPla
 }
 
 scenario "CostModificationTest.test_ThatTargetSourceEffect_BorealElemental" {
-  skip "unadjudicated: cast 'Engulfing Flames' is not legal for A; legal options: [pass]"
+  skip "known issue: Which lands pay a cost is chosen for the player (ran: cast 'Engulfing Flames' is not legal for A; legal options: [pass])"
   # from cards/cost/modification/CostModificationTest.java
   battlefield B: "Boreal Elemental"
   hand A: "Engulfing Flames"
@@ -126,7 +126,6 @@ scenario "CostModificationTest.test_ThatTargetEnchantedPlayer_InfectiousCurse" {
 }
 
 scenario "CostModificationTest.test_PlaneswalkerLoyalty_CostModification_Multiple" {
-  skip "unadjudicated: activate 'Vivien Reid' is legal for A; legal options: [cast 'Spark Double'; cast 'Spark Double'; activate 'Vivien Reid'; pass]"
   # from cards/cost/modification/CostModificationTest.java
   battlefield A: "Carth the Lion"
   battlefield A: "Vivien Reid"
@@ -134,7 +133,7 @@ scenario "CostModificationTest.test_PlaneswalkerLoyalty_CostModification_Multipl
   battlefield A: 8 "Island"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: check cannot_activate "Vivien Reid"
+  turn 1 precombat_main A: check cannot_activate "Vivien Reid" ability 3
   turn 1 precombat_main A: cast "Spark Double" any_cost targeting auto
   turn 1 precombat_main A: wait
   turn 1 precombat_main B: wait
@@ -144,6 +143,6 @@ scenario "CostModificationTest.test_PlaneswalkerLoyalty_CostModification_Multipl
   answer A: yes
   answer A: "Carth the Lion"
   turn 1 precombat_main A: wait
-  turn 1 precombat_main A: check can_activate "Vivien Reid"
+  turn 1 precombat_main A: check can_activate "Vivien Reid" ability 3
   run_through turn 1 end
 }

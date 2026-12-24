@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "SurviveTheNightTest.testIndestructibilityGranted" {
-  skip "unadjudicated: A controls no (further) 'Hinterland Logger' (battlefield: 'Plains', 'Plains', 'Plains', 'Timber Shredder')"
   # from cards/single/soi/SurviveTheNightTest.java
   lenient combat
   hand A: "Survive the Night"

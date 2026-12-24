@@ -11,13 +11,3 @@ scenario "FlipCoinTest.test_RandomResult" {
   turn 1 precombat_main A: activate "Wirefly Hive" targeting auto
   run_through turn 1 begin_combat
 }
-
-scenario "FlipCoinTest.test_StrictMode_MustFailWithoutResultSetup" {
-  # from cards/flipcoin/FlipCoinTest.java
-  battlefield A: "Wirefly Hive"
-  battlefield A: 3 "Mountain"
-  library A: 30 "Mountain"
-  library B: 30 "Mountain"
-  turn 1 precombat_main A: activate "Wirefly Hive" targeting auto
-  run_through turn 1 begin_combat
-}

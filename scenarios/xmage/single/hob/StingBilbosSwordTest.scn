@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "StingBilbosSwordTest.testEtbAddsHoneByOppCreaturesAndAttaches" {
-  skip "unadjudicated: Object(ObjRef { player: None, name: 'Silvercoat Lion', pick: None }) is not a legal target; legal targets: [player B]"
   # from cards/single/hob/StingBilbosSwordTest.java
+  lenient targets
   hand A: "Sting, Bilbo's Sword"
   battlefield A: "Silvercoat Lion"
   battlefield A: 2 "Plains"

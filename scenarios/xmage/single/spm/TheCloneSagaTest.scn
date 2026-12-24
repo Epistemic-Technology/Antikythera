@@ -3,7 +3,7 @@
 # Do not edit: rerun the converter instead.
 
 scenario "TheCloneSagaTest.test_Normal" {
-  skip "unadjudicated: cast 'Ragavan, Nimble Pilferer' is not legal for A at turn 1 precombat_main; legal options: [cast 'Ragavan, Nimble Pilferer'; pass]"
+  skip "known issue: Scenario runner: a Saga set up on the battlefield has no lore counter and no first chapter (ran: life of B is 18, expected 16)"
   # from cards/single/spm/TheCloneSagaTest.java
   lenient combat
   battlefield A: "The Clone Saga"
@@ -15,7 +15,7 @@ scenario "TheCloneSagaTest.test_Normal" {
   answer A: "Mountain"
   answer A: "Mountain"
   turn 1 precombat_main A: wait
-  turn 1 precombat_main A: cast "Ragavan, Nimble Pilferer" alternative targeting auto
+  turn 1 precombat_main A: cast "Ragavan, Nimble Pilferer" targeting auto
   answer A: "Ragavan, Nimble Pilferer"
   turn 3 precombat_main A: wait
   turn 3 A: attack "Ragavan, Nimble Pilferer"

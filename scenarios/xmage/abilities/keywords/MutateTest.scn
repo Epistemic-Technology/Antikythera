@@ -907,8 +907,8 @@ scenario "MutateTest.testMutateCardOverCardMorph" {
 }
 
 scenario "MutateTest.testTripleMutateUnderUnderUnder" {
-  skip "unadjudicated: 'Vulpikeet' is not in A's graveyard (graveyard: 'Spelleater Wolverine', 'Short Sword')"
   # from cards/abilities/keywords/MutateTest.java
+  lenient targets
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
   battlefield A: 10 "Forest"
@@ -928,7 +928,7 @@ scenario "MutateTest.testTripleMutateUnderUnderUnder" {
   turn 1 begin_combat A: check counters A "Boneyard Lurker" +1/+1 0
   turn 1 begin_combat A: check hand A contains 1 "Vulpikeet"
   turn 1 begin_combat A: check life A 24
-  turn 1 postcombat_main A: cast "Vulpikeet" from graveyard any_cost targeting any "Boneyard Lurker"
+  turn 1 postcombat_main A: cast "Vulpikeet" from graveyard mutated targeting any "Boneyard Lurker"
   answer A: no
   answer A: "Whenever this creature mutates, return"
   answer A: "Whenever this creature mutates, put"
@@ -1157,7 +1157,6 @@ scenario "MutateTest.setupTestMutateDiesReturnToLibraryOver" {
 }
 
 scenario "MutateTest.testMutateBrokkosApexOfForeverUnderCard" {
-  skip "unadjudicated: cast 'Brokkos, Apex of Forever' is not legal for A at turn 1 precombat_main; legal options: [cast 'Brokkos, Apex of Forever' mutated; pass]"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -1168,7 +1167,7 @@ scenario "MutateTest.testMutateBrokkosApexOfForeverUnderCard" {
   graveyard A: "Brokkos, Apex of Forever"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: cast "Brokkos, Apex of Forever" from graveyard any_cost targeting any "Beastcaller Savant"
+  turn 1 precombat_main A: cast "Brokkos, Apex of Forever" from graveyard mutated targeting any "Beastcaller Savant"
   answer A: no
   run_through turn 1 begin_combat
   assert graveyard A lacks "Brokkos, Apex of Forever"
@@ -1176,7 +1175,6 @@ scenario "MutateTest.testMutateBrokkosApexOfForeverUnderCard" {
 }
 
 scenario "MutateTest.testMutateBrokkosApexOfForeverOverCard" {
-  skip "unadjudicated: cast 'Brokkos, Apex of Forever' is not legal for A at turn 1 precombat_main; legal options: [cast 'Brokkos, Apex of Forever' mutated; pass]"
   # from cards/abilities/keywords/MutateTest.java
   battlefield A: 10 "Island"
   battlefield A: 10 "Plains"
@@ -1187,7 +1185,7 @@ scenario "MutateTest.testMutateBrokkosApexOfForeverOverCard" {
   graveyard A: "Brokkos, Apex of Forever"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: cast "Brokkos, Apex of Forever" from graveyard any_cost targeting any "Beastcaller Savant"
+  turn 1 precombat_main A: cast "Brokkos, Apex of Forever" from graveyard mutated targeting any "Beastcaller Savant"
   answer A: yes
   run_through turn 1 begin_combat
   assert graveyard A lacks "Brokkos, Apex of Forever"
