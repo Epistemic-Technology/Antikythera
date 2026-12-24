@@ -84,14 +84,14 @@ Keep DSL and runtime types distinct. Preserve exhaustive matches, public import 
 
 ### Documentation and project organization
 
-- [ ] Link a documentation index from `README.md` and include the overview and mechanic walkthrough.
-- [ ] Publish and index a guide to adding a card.
-- [ ] Publish and index a testing guide.
-- [ ] Publish and index a benchmarking guide.
-- [ ] Move current casting and resolution responsibilities and invariants from `design.md` into `docs/architecture/`.
-- [ ] Document the card compiler in `docs/architecture/`, then migrate the remaining current architecture topics incrementally.
-- [ ] Preserve decision rationale in `docs/decisions/` and link from the original locations.
-- [ ] Move dated reports, benchmark results, and coverage waves into `docs/history/`, retaining links from the original locations.
+- [x] Link a documentation index from `README.md` and include the overview and mechanic walkthrough.
+- [x] Publish and index a guide to adding a card.
+- [x] Publish and index a testing guide.
+- [x] Publish and index a benchmarking guide.
+- [x] Move current casting and resolution responsibilities and invariants from `design.md` into `docs/architecture/`.
+- [x] Document the card compiler in `docs/architecture/`, then migrate the remaining current architecture topics incrementally.
+- [x] Preserve decision rationale in `docs/decisions/` and link from the original locations.
+- [x] Move dated reports, benchmark results, and coverage waves into `docs/history/`, retaining links from the original locations.
 - [ ] Separate correctness defects in `KNOWN-ISSUES.md` from missing coverage in `docs/coverage-backlog.md`. Cross-link related entries and preserve identifiers used by skipped scenarios.
 - [ ] Ask a contributor to find the counter handler, explain its invariants, and run the checks using only the index and guides. Fix any gaps they identify.
 
