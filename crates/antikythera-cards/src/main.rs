@@ -3,7 +3,8 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use antikythera_cards::{
-    DataDir, author, evidence, gate, ingest, legality, llm, report, sets, stats, xmage,
+    DataDir, author, cache, evidence, gate, ingest, legality, llm, report, sets, similar, sources,
+    stats, xmage,
 };
 use anyhow::{Context as _, Result};
 use clap::{Parser, Subcommand};
@@ -14,6 +15,10 @@ struct Cli {
     /// Data directory holding sources.lock and fetched files.
     #[arg(long, default_value = "data", global = true)]
     data_dir: PathBuf,
+    /// Read the snapshot and the card files directly, with no cache
+    /// (`<data-dir>/cache`) read or written.
+    #[arg(long, global = true)]
+    no_cache: bool,
     #[command(subcommand)]
     command: Command,
 }
@@ -342,19 +347,12 @@ fn model_author(data: &DataDir, args: &ModelAuthorArgs) -> Result<ExitCode> {
     use std::collections::{HashSet, VecDeque};
     use std::sync::{Arc, Mutex, mpsc};
 
+    if args.prompt_only && cache::enabled() {
+        return prompt_packs(data, args);
+    }
     let corpus = antikythera_dsl::builtin_cards()?;
     let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let mut names = args.names.clone();
-    if let Some(path) = &args.list {
-        let text =
-            std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
-        names.extend(
-            text.lines()
-                .map(str::trim)
-                .filter(|l| !l.is_empty() && !l.starts_with('#'))
-                .map(str::to_string),
-        );
-    }
+    let mut names = author_names(args)?;
     let existing: HashSet<&str> = corpus.iter().map(|c| c.name.as_str()).collect();
     let mut seen: HashSet<String> = HashSet::new();
     names.retain(|n| seen.insert(n.clone()) && !existing.contains(n.as_str()));
@@ -525,6 +523,60 @@ fn model_author(data: &DataDir, args: &ModelAuthorArgs) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
+/// The names `model-author` was given, on the command line and in its
+/// list file.
+fn author_names(args: &ModelAuthorArgs) -> Result<Vec<String>> {
+    let mut names = args.names.clone();
+    if let Some(path) = &args.list {
+        let text =
+            std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+        names.extend(
+            text.lines()
+                .map(str::trim)
+                .filter(|l| !l.is_empty() && !l.starts_with('#'))
+                .map(str::to_string),
+        );
+    }
+    Ok(names)
+}
+
+/// `model-author --prompt-only` from the indexes: the prompt packs the
+/// corpus gives, without parsing it (`similar::Index`).
+fn prompt_packs(data: &DataDir, args: &ModelAuthorArgs) -> Result<ExitCode> {
+    let files = sources::Sources::read();
+    let index = similar::Index::build(data, &files)?;
+    let mut names = author_names(args)?;
+    let mut seen = std::collections::HashSet::new();
+    names.retain(|n| seen.insert(n.clone()) && !index.names.contains(n));
+    if let Some(n) = args.limit {
+        names.truncate(n);
+    }
+    let records = llm::records(data, &names)?;
+    for n in &names {
+        if !records.contains_key(n) {
+            eprintln!("{n}: not in the Scryfall snapshot");
+        }
+    }
+    let ids = records
+        .values()
+        .filter_map(|r| r.oracle_id.clone())
+        .collect();
+    let rulings = llm::rulings_for(data, &ids)?;
+    for name in &names {
+        let Some(scry) = records.get(name) else {
+            continue;
+        };
+        let rulings = rulings
+            .get(scry.oracle_id.as_deref().unwrap_or(""))
+            .cloned()
+            .unwrap_or_default();
+        let examples = index.closest_cards(&files, &llm::oracle_text(scry), 6)?;
+        let examples: Vec<&antikythera_dsl::ast::Card> = examples.iter().collect();
+        println!("{}", llm::user_prompt(scry, &rulings, &examples));
+    }
+    Ok(ExitCode::SUCCESS)
+}
+
 fn main() -> ExitCode {
     match run() {
         Ok(code) => code,
@@ -538,6 +590,9 @@ fn main() -> ExitCode {
 #[allow(clippy::too_many_lines, clippy::cast_precision_loss)]
 fn run() -> Result<ExitCode> {
     let cli = Cli::parse();
+    if cli.no_cache {
+        cache::disable();
+    }
     let data = DataDir::new(cli.data_dir);
     match cli.command {
         Command::Ingest { locked } => {

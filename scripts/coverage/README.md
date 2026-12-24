@@ -242,6 +242,26 @@ skip reasons and report patterns to agents (edit the tables at its top
 per wave) and writes one card list per agent and the card batches.
 `wave-prompts.py <dir> <suffix>` writes the feature agents' prompts.
 
+## Caches for the authoring tools
+
+`aky-cards` keeps two indexes in `<data-dir>/cache` (git-ignored;
+`AKY_CARDS_CACHE_DIR` moves it), each named by the hash of what it was
+built from, so one built from other inputs is never read:
+
+- the Oracle index: the snapshot's records by `oracle_id` and by name,
+  and the rulings, named by the SHA-256 of the bulk file. The gate and
+  `model-author` read the records they want from it and no longer
+  inflate the snapshot. The first run after a new snapshot builds it
+  (about a second).
+- the similar-card index behind `model-author --prompt-only`: the words
+  of each card's rendered text. The file is named by the hash of the
+  binary and of the token and emblem files, and holds each card file's
+  words under the hash of its text, so a new card costs one file. A
+  prompt pack takes 0.6 s where it took 10.
+
+`--no-cache` (any command), or `AKY_CARDS_NO_CACHE=1`, reads everything
+as before; the outputs are the same either way.
+
 ## Updating the availability figures
 
 After a wave is merged, run `aky-cards report --readme`: it runs every
