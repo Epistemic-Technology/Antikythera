@@ -16533,6 +16533,7 @@ fn ability(out: &mut String, ability: &Ability, indent: &str, groups: &[Filter])
                 crate::ast::Mechanic::Champion(f) => format!("champion {}", filter(f)),
                 crate::ast::Mechanic::Offering(f) => format!("offering {}", filter(f)),
                 crate::ast::Mechanic::PartnerWith(name) => format!("partner with {name:?}"),
+                crate::ast::Mechanic::PartnerKind(kind) => format!("partner {kind:?}"),
                 crate::ast::Mechanic::Devour(None, n) => format!("devour {n}"),
                 crate::ast::Mechanic::Devour(Some(k), n) => {
                     format!("devour {} {n}", format!("{k:?}").to_lowercase())

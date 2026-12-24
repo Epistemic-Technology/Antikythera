@@ -1,0 +1,8 @@
+card "Incriminating Impetus" {
+  oracle_id 75a7cad2-782c-4a5b-9193-5ba789bf5326
+  cost {2}{B/R}
+  type Enchantment — Aura
+  enchant creature
+  triggered when this enters: suspect enchanted creature
+  static enchanted: +2/+2, goaded
+}

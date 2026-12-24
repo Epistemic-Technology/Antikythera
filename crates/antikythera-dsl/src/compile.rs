@@ -873,6 +873,17 @@ impl Compiler<'_> {
             .iter()
             .any(|a| matches!(a, Ability::Protection(_)))
             .then_some(antikythera_core::card::Keyword::ProtectionFromFilter);
+        // CR 702.124n: "partner" means these too.
+        let partner = card
+            .abilities
+            .iter()
+            .any(|a| {
+                matches!(
+                    a,
+                    Ability::Mechanic(Mechanic::PartnerWith(_) | Mechanic::PartnerKind(_))
+                )
+            })
+            .then_some(antikythera_core::card::Keyword::Partner);
         let evoke = card
             .abilities
             .iter()
@@ -905,6 +916,7 @@ impl Compiler<'_> {
             .then_some(antikythera_core::card::Keyword::LandwalkFilter);
         let keywords = keywords
             .chain(protection)
+            .chain(partner)
             .chain(evoke)
             .chain(hexproof_from)
             .chain(landwalk);
@@ -2649,6 +2661,7 @@ impl Compiler<'_> {
                             | Mechanic::StartYourEngines
                             | Mechanic::BecomesDay
                             | Mechanic::Daybound
+                            | Mechanic::PartnerKind(_)
                             | Mechanic::Nightbound
                             | Mechanic::Retrace
                             | Mechanic::JumpStart
@@ -15083,6 +15096,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 | Mechanic::StartYourEngines
                 | Mechanic::BecomesDay
                 | Mechanic::Daybound
+                | Mechanic::PartnerKind(_)
                 | Mechanic::Nightbound => {
                     return self.err("a cost of the card, not an ability");
                 }
@@ -17295,6 +17309,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         | Mechanic::BecomesDay
         | Mechanic::Daybound
         | Mechanic::Nightbound
+        | Mechanic::PartnerKind(_)
         | Mechanic::Fabricate(_)
         | Mechanic::Hideaway(_)
         | Mechanic::Renown(_)

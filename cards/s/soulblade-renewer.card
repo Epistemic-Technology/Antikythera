@@ -1,0 +1,8 @@
+card "Soulblade Renewer" {
+  oracle_id 7ccc2740-e659-452d-95e8-5dee958322fa
+  cost {4}{G}
+  type Creature — Elf Warrior
+  pt 2/2
+  partner with "Soulblade Corrupter"
+  triggered when this enters: support 2
+}

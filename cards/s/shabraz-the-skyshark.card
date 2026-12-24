@@ -1,0 +1,10 @@
+card "Shabraz, the Skyshark" {
+  oracle_id 7599fe9a-b6a5-491b-a308-aef3bf1e9daf
+  cost {3}{W}{U}
+  type Legendary Creature — Shark Bird
+  pt 3/3
+  partner with "Brallin, Skyshark Rider"
+  keyword flying
+  triggered whenever you draw a card: put 1 +1/+1 counters on this and you gains 1 life
+  activated {W/U}: target Human gains flying
+}

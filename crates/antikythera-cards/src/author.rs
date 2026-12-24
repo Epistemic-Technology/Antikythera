@@ -88,6 +88,12 @@ const KEYWORDS: &[&str] = &[
 
 /// Scryfall keyword tags that templates below handle as abilities.
 const TEMPLATED_TAGS: &[&str] = &[
+    "Partner",
+    "Partner with",
+    "Choose a background",
+    "Doctor's companion",
+    "Goad",
+    "Triple",
     "Read ahead",
     // CR 702.183: the "Tiered" line and its modes.
     "Tiered",
@@ -7743,6 +7749,29 @@ impl Builder<'_> {
             .captures(line)
         {
             self.statements.push(format!("champion {}", cap(&c, 1)));
+            return Ok(());
+        }
+        // CR 702.124: the partner abilities.
+        if line == "Partner" {
+            self.statements.push("keywords partner".to_string());
+            return Ok(());
+        }
+        if line == "Choose a Background" {
+            self.statements
+                .push("keywords choose a background".to_string());
+            return Ok(());
+        }
+        if line == "Doctor's companion" {
+            self.statements
+                .push("keywords doctor's companion".to_string());
+            return Ok(());
+        }
+        if let Some(c) = cached_regex(r"^Partner (with |\u{2014})([^.]+)$").unwrap().captures(line) {
+            self.statements.push(if cap(&c, 1) == "with " {
+                format!("partner with \"{}\"", cap(&c, 2))
+            } else {
+                format!("partner \"{}\"", cap(&c, 2))
+            });
             return Ok(());
         }
         // CR 702.155a.

@@ -5295,6 +5295,10 @@ pub enum Mechanic {
     /// Frye": when it enters, target player may search their library for
     /// a card with that name, reveal it, and put it into their hand.
     PartnerWith(String),
+    /// `partner "Friends forever"` (CR 702.124i): "Partner—Friends
+    /// forever", a partner ability that only changes deck construction in
+    /// Commander (`Keyword::Partner`).
+    PartnerKind(String),
     /// `offering Goblin` (CR 702.48): "Goblin offering": cast any time an
     /// instant could be by sacrificing a Goblin, the cost reduced by its
     /// mana cost.

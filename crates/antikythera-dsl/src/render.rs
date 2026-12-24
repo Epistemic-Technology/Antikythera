@@ -48666,6 +48666,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             crate::ast::Mechanic::Champion(f) => format!("Champion {}", filter_a(f, card)),
             // CR 702.124j: "Partner with Jacob Frye".
             crate::ast::Mechanic::PartnerWith(name) => format!("Partner with {name}"),
+            // CR 702.124i: "Partner—Friends forever".
+            crate::ast::Mechanic::PartnerKind(kind) => format!("Partner\u{2014}{kind}"),
             // CR 702.48a: "Goblin offering".
             crate::ast::Mechanic::Offering(quality) => {
                 let phrase = filter_a(quality, card);

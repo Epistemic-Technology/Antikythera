@@ -1,0 +1,8 @@
+card "Bloodboil Sorcerer" {
+  oracle_id acdcffa0-87e5-48a2-93d2-572febfc9d52
+  cost {3}{R}
+  type Creature — Human Shaman Sorcerer
+  pt 3/3
+  triggered when this enters: take initiative
+  label "Crown of Madness" activated {1}{R}, sacrifice artifact or creature: goad target creature
+}

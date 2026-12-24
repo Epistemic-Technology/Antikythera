@@ -1,0 +1,9 @@
+card "Wyll, Blade of Frontiers" {
+  oracle_id 4fb254cf-b60c-4a3e-b753-4213cb572837
+  cost {1}{R}
+  type Legendary Creature — Human Warlock
+  pt 1/1
+  dice advantage
+  triggered whenever you roll dice: put 1 +1/+1 counter on this
+  keywords choose a background
+}

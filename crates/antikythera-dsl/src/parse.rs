@@ -281,6 +281,9 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
     (&["can't", "be", "attacked"], Keyword::CantBeAttacked),
     (&["can't", "be", "beamed", "up"], Keyword::CantBeBeamedUp),
     (&["legend", "pair"], Keyword::LegendPair),
+    (&["partner"], Keyword::Partner),
+    (&["choose", "a", "background"], Keyword::ChooseBackground),
+    (&["doctor's", "companion"], Keyword::DoctorsCompanion),
     (
         &[
             "assigns",
@@ -6551,6 +6554,15 @@ impl P {
                 self.pos += 1;
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::PartnerWith(name)))
+            }
+            // CR 702.124i: `partner "Friends forever"`.
+            "partner" if matches!(self.peek_at(1), Some(Tok::Str(_))) => {
+                let Some(Tok::Str(kind)) = self.peek_at(1).cloned() else {
+                    unreachable!("checked")
+                };
+                self.pos += 2;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::PartnerKind(kind)))
             }
             // CR 702.48a: `offering Goblin`.
             "offering" if matches!(self.peek_at(1), Some(Tok::Word(_))) => {

@@ -1,0 +1,8 @@
+card "Numa, Joraga Chieftain" {
+  oracle_id 7f4aa98d-3572-4637-9b0d-3c12f63a96ec
+  cost {2}{G}
+  type Legendary Creature — Elf Warrior
+  pt 2/2
+  triggered at beginning of your combat: you may pay {X}{X}; when you do, distribute X +1/+1 counters among any number of target Elves
+  keywords partner
+}
