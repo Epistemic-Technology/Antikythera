@@ -2678,6 +2678,10 @@ pub struct GameState {
     /// A cast just undone (CR 726) and the state version then: it is not
     /// offered again until something changes, so an agent can't loop on it.
     pub undone_cast: Option<(ObjId, u64)>,
+    /// How many casts and activations have been undone (CR 726) this game.
+    /// Nothing in the game reads it: the legality check (`engine/legality.rs`)
+    /// compares it before and after an action.
+    pub undone_actions: u32,
     /// The card that became the top of a library as a spell was cast from
     /// it: not revealed, and not to be looked at, until the spell becomes
     /// cast (CR 401.5, 601.2i).

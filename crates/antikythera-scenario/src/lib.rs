@@ -17,7 +17,7 @@ use antikythera_core::card::CardPool;
 use thiserror::Error;
 
 pub use parse::{ParseError, parse};
-pub use run::{Failure, Report, run, start_engine};
+pub use run::{Failure, Report, check_legality, run, start_engine};
 
 /// The puzzle files of `scenarios/puzzles/`, embedded: (file name,
 /// contents). Each scenario in them is a position seat A can win this

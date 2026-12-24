@@ -1292,23 +1292,7 @@ impl GameState {
         // CR 702.61a: with a split second spell on the stack, no spells
         // are cast and no abilities other than mana abilities activated;
         // special actions remain (CR 702.61b).
-        if !self.stack.is_empty()
-            && self.stack.iter().any(|s| {
-                self.objects.get(*s).is_some_and(|o| {
-                    self.pool
-                        .get(o.def)
-                        .keywords
-                        .contains(crate::card::Keyword::SplitSecond)
-                        // "Instant and sorcery spells you control have
-                        // split second."
-                        || (((self.pool.stack_grants && self.cost_change_sources > 0)
-                            || !self.spell_gains.is_empty())
-                            && self
-                                .stack_spell_keywords(*s)
-                                .contains(crate::card::Keyword::SplitSecond))
-                })
-            })
-        {
+        if self.split_second_on_stack() {
             options.retain(|c| {
                 matches!(
                     c,

@@ -47,6 +47,23 @@ enum Command {
         #[arg(long)]
         record_dir: Option<PathBuf>,
     },
+    /// Play seeded games and check, at every priority decision, that what
+    /// is offered and what carrying an action out accepts agree. Fails if
+    /// they disagree anywhere.
+    Legality {
+        #[arg(long, default_value = "mono-red")]
+        deck1: String,
+        #[arg(long, default_value = "mono-green")]
+        deck2: String,
+        #[arg(long, default_value_t = 20)]
+        games: usize,
+        #[arg(long, default_value_t = 1)]
+        seed: u64,
+        #[arg(long, default_value = "random")]
+        agent1: String,
+        #[arg(long, default_value = "random")]
+        agent2: String,
+    },
     /// Play a game in the terminal against a baseline agent.
     Play {
         /// Your deck.
@@ -98,6 +115,10 @@ enum Command {
         /// core up to 8). The output is the same for any number.
         #[arg(long, short)]
         jobs: Option<usize>,
+        /// Check every priority decision for legality consistency (see
+        /// `aky legality`); a scenario with a disagreement fails.
+        #[arg(long)]
+        legality: bool,
     },
     /// Run the fixed benchmark workloads (see scripts/bench-suite.sh).
     BenchSuite,
@@ -240,11 +261,65 @@ fn main() -> Result<()> {
             paths,
             verbose,
             jobs,
-        } => run_scenarios(
-            paths,
-            verbose,
-            jobs.unwrap_or_else(antikythera_scenario::default_jobs),
-        ),
+            legality,
+        } => {
+            antikythera_scenario::check_legality(legality);
+            run_scenarios(
+                paths,
+                verbose,
+                jobs.unwrap_or_else(antikythera_scenario::default_jobs),
+            );
+        }
+        Command::Legality {
+            deck1,
+            deck2,
+            games,
+            seed,
+            agent1,
+            agent2,
+        } => {
+            let pool = Arc::new(builtin_pool());
+            let Some((d1, s1)) = antikythera_sim::decks::with_sideboard_seeded(&pool, &deck1, seed)
+            else {
+                bail!("unknown deck {deck1}");
+            };
+            let Some((d2, s2)) =
+                antikythera_sim::decks::with_sideboard_seeded(&pool, &deck2, seed + 1)
+            else {
+                bail!("unknown deck {deck2}");
+            };
+            for a in [&agent1, &agent2] {
+                if antikythera_agents::by_name(a, 0).is_none() {
+                    bail!("unknown agent {a} (random, greedy, first)");
+                }
+            }
+            let (checked, found) = antikythera_sim::legality_batch(
+                &pool,
+                &[d1, d2],
+                &[s1, s2],
+                games,
+                seed,
+                [&agent1, &agent2],
+            );
+            for f in &found {
+                println!(
+                    "seed {} decision {}: P{} {:?}: {}",
+                    f.seed,
+                    f.decision,
+                    f.disagreement.player.index() + 1,
+                    f.disagreement.kind,
+                    f.disagreement.text
+                );
+            }
+            println!(
+                "{deck1} ({agent1}) vs {deck2} ({agent2}): {games} games, seeds {seed}.., \
+                 {checked} priority decisions checked, {} disagreements",
+                found.len()
+            );
+            if !found.is_empty() {
+                std::process::exit(1);
+            }
+        }
         Command::BenchSuite => {
             suite::run(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."))?;
         }

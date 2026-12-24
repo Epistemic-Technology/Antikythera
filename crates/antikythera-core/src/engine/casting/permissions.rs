@@ -89,6 +89,63 @@ impl GameState {
         });
     }
 
+    /// CR 702.61a: whether a spell with split second is on the stack.
+    #[inline]
+    pub(in crate::engine) fn split_second_on_stack(&self) -> bool {
+        !self.stack.is_empty()
+            && self.stack.iter().any(|s| {
+                self.objects.get(*s).is_some_and(|o| {
+                    self.pool
+                        .get(o.def)
+                        .keywords
+                        .contains(crate::card::Keyword::SplitSecond)
+                        // "Instant and sorcery spells you control have
+                        // split second."
+                        || (((self.pool.stack_grants && self.cost_change_sources > 0)
+                            || !self.spell_gains.is_empty())
+                            && self
+                                .stack_spell_keywords(*s)
+                                .contains(crate::card::Keyword::SplitSecond))
+                })
+            })
+    }
+
+    /// For the legality check (`engine/legality.rs`): whether a timing
+    /// rule or a prohibition keeps `p` from playing the land `id`, or
+    /// casting the card `id` for its mana cost, from their hand now,
+    /// whatever they could pay and target.
+    pub(in crate::engine) fn hand_action_barred(&self, p: PlayerId, id: ObjId) -> bool {
+        let o = &self.objects[id];
+        let def = self.pool.get(o.def);
+        let sorcery_timing =
+            p == self.active_player && self.step.is_main() && self.stack.is_empty();
+        if self.play_from_bans(p).0
+            || (!self.rules.is_empty() && self.rule_in_force(crate::card::RuleKind::NoPlayFromHand))
+        {
+            return true;
+        }
+        if def.is_land() {
+            return !sorcery_timing
+                || !self.may_play_another_land(p)
+                || self.player_rule(p, crate::card::PlayerRuleKind::CantPlayLands)
+                || self.lands_banned(p)
+                || self.name_cant_be_played(o.def, p);
+        }
+        // A split card is cast as one of its halves (CR 709.3).
+        def.layout == crate::card::Layout::Split
+            || !(sorcery_timing || def.is_instant() || self.has_flash(p, def, id))
+            || def
+                .cast_only
+                .is_some_and(|c| !self.condition_now(self.pool.condition(c), p, id))
+            || self.undone_cast == Some((id, self.version))
+            || self.cast_forbidden(p)
+            || self.name_cant_be_cast(o.def, p)
+            || self.spell_cant_be_cast(o.def, p)
+            || (self.player_rule(p, crate::card::PlayerRuleKind::CantCastCreatureSpells)
+                && self.card_types(o).contains(crate::card::CardType::Creature))
+            || self.split_second_on_stack()
+    }
+
     /// CR 702.103a: whether `p` could cast the card `id` for its bestow
     /// cost, as the Aura `face` targeting a creature.
     #[cold]

@@ -135,6 +135,23 @@ cargo build -p antikythera-cli
 scripts/fuzz-random.sh target/debug/aky 150
 ```
 
+## The legality check
+
+What a priority decision offers and what carrying an action out accepts must agree. `Engine::legality_disagreements` ([`engine/legality.rs`](../../crates/antikythera-core/src/engine/legality.rs)) checks one priority decision on clones of the game:
+
+- Each action offered is begun and its questions answered, six ways. If every way ends with the cast or activation undone (CR 726), or it panics, the offer was wrong.
+- Each card in the hand that isn't offered, and that no timing rule or prohibition bars, is cast or played anyway. If that works, the offer left out a legal action.
+
+Nothing in a game calls it. Three things run it:
+
+```
+target/iter/aky legality --deck1 random:1 --deck2 random:2 --games 50   # seeded games
+target/iter/aky scenario --legality scenarios                           # every priority decision of every scenario
+cargo test -p antikythera-sim --test legality                           # a few seeded games, in the test suite
+```
+
+`aky legality` prints each disagreement and exits with an error if there is one. With `--legality` a scenario that has a disagreement fails and names it. Both are several times slower than a plain run. A disagreement is a defect: fix it, or give it an entry in [KNOWN-ISSUES.md](../../KNOWN-ISSUES.md).
+
 ## CI
 
 [`ci.yml`](../../.github/workflows/ci.yml) runs on pull requests and on pushes to `main`:
