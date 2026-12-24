@@ -27,9 +27,9 @@ Each of these files is one large module. A family of effects that has been split
 
 | Family | Parse | Compile | Format | Render |
 |---|---|---|---|---|
-| Counters | [`parse/counters.rs`](../../crates/antikythera-dsl/src/parse/counters.rs) | `compile.rs` | `format.rs` | `render.rs` |
+| Counters | [`parse/counters.rs`](../../crates/antikythera-dsl/src/parse/counters.rs) | `compile.rs` | `format.rs` | [`render/counters.rs`](../../crates/antikythera-dsl/src/render/counters.rs) |
 
-The parser's order of alternatives stays in `parse.rs` (`verb_first`, `clause`): an arm there checks the words and calls the family's production.
+The parser's order of alternatives stays in `parse.rs` (`verb_first`, `clause`): an arm there checks the words and calls the family's production. Wording shared by every effect, such as number words, plurals and the names of counters, stays in `render.rs`.
 
 Only compiling leads to the engine. Formatting and rendering work from the tree, so a mistake in the compiler shows up in neither. Scenarios have to catch that.
 
