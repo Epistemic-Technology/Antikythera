@@ -231,8 +231,30 @@ enum Converted {
     Passes,
     /// Passes as this text, without the prompts the engine doesn't show.
     PassesUnprompted(String),
+    /// Passes with `lenient targets`: that text.
+    PassesLenient(String),
     /// Fails with this message.
     Fails(String),
+}
+
+/// `text` with `lenient targets`, if it passes so.
+fn with_lenient_targets(
+    pool: &std::sync::Arc<antikythera_core::card::CardPool>,
+    text: &str,
+) -> Option<String> {
+    let mut lines: Vec<&str> = text.lines().collect();
+    let at = lines
+        .iter()
+        .position(|l| l.trim_start().starts_with("# from "))?;
+    lines.insert(at + 1, "  lenient targets");
+    let text = lines.join("\n") + "\n";
+    let parsed = antikythera_scenario::parse(&text).ok()?;
+    let failure = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        parsed
+            .iter()
+            .find_map(|sc| antikythera_scenario::run(pool, sc).failure)
+    }));
+    matches!(failure, Ok(None)).then_some(text)
 }
 
 /// Run every converted test, on all cores; the results are in their order.
@@ -259,7 +281,11 @@ fn run_converted(
         match verdicts.get(&format!("{}.{}", c.class, c.method)) {
             Some((v, note)) if v == "prompt" => without_prompts(pool, &c.text, note)
                 .map_or(Converted::Fails(message), Converted::PassesUnprompted),
-            _ => Converted::Fails(message),
+            Some(_) => Converted::Fails(message),
+            // XMage's test player aims what a test leaves open at the
+            // opponent.
+            None => with_lenient_targets(pool, &c.text)
+                .map_or(Converted::Fails(message), Converted::PassesLenient),
         }
     };
     let next = std::sync::atomic::AtomicUsize::new(0);
@@ -687,6 +713,10 @@ fn run() -> Result<ExitCode> {
                     Converted::PassesUnprompted(text) => {
                         passing += 1;
                         unprompted.insert(name);
+                        text
+                    }
+                    Converted::PassesLenient(text) => {
+                        passing += 1;
                         text
                     }
                     Converted::Fails(message) => {

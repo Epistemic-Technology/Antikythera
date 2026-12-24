@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "SweepTest.testSweep1x" {
-  skip "unadjudicated: copies of 'Plains' in A's Battlefield is 0, expected 4"
   # from cards/dynamicvalue/SweepTest.java
   battlefield A: 5 "Plains"
   battlefield A: "Raging Goblin"
@@ -20,7 +19,6 @@ scenario "SweepTest.testSweep1x" {
 }
 
 scenario "SweepTest.testSweep2x" {
-  skip "unadjudicated: copies of 'Plains' in A's Battlefield is 0, expected 3"
   # from cards/dynamicvalue/SweepTest.java
   battlefield A: 5 "Plains"
   battlefield A: "Raging Goblin"
@@ -38,7 +36,6 @@ scenario "SweepTest.testSweep2x" {
 }
 
 scenario "SweepTest.testSweep3x" {
-  skip "unadjudicated: copies of 'Plains' in A's Battlefield is 0, expected 2"
   # from cards/dynamicvalue/SweepTest.java
   battlefield A: 5 "Plains"
   battlefield A: "Raging Goblin"

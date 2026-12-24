@@ -3,7 +3,6 @@
 # Do not edit: rerun the converter instead.
 
 scenario "EquipRestrictedTest.testEquipQualityRestrictionDoesNotBlockDirectAttach" {
-  skip "unadjudicated: 'Auriok Windwalker''s ability takes 2 target(s) but 1 were scripted"
   # from cards/abilities/equipped/EquipRestrictedTest.java
   battlefield B: "Auriok Windwalker"
   battlefield B: "Silvercoat Lion"

@@ -84,6 +84,9 @@ pub struct SetupSpec {
     /// declared is left out rather than failing the scenario (as `XMage`'s
     /// tests declare them).
     pub lenient_combat: bool,
+    /// `lenient targets`: an unscripted target that may be the opponent is
+    /// (as `XMage`'s test player chooses), rather than the first legal one.
+    pub lenient_targets: bool,
 }
 
 #[derive(Clone, Debug)]

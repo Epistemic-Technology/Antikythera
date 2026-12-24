@@ -42,8 +42,8 @@ scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler" {
 }
 
 scenario "PreventDamageRemoveCountersTest.test_MagmaPummeler_DoubleBlocked" {
-  skip "unadjudicated: copies of 'Magma Pummeler' in A's Battlefield is 0, expected 1"
   # from cards/prevention/PreventDamageRemoveCountersTest.java
+  lenient targets
   lenient combat
   battlefield A: 8 "Mountain"
   hand A: "Magma Pummeler"

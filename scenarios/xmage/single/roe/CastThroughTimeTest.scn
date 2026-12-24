@@ -3,8 +3,8 @@
 # Do not edit: rerun the converter instead.
 
 scenario "CastThroughTimeTest.testCastWithRebound" {
-  skip "unadjudicated: the engine asked for a target but no scripted cast is in progress"
   # from cards/single/roe/CastThroughTimeTest.java
+  lenient targets
   battlefield A: "Mountain"
   battlefield A: "Cast Through Time"
   hand A: "Lightning Bolt"
@@ -18,8 +18,8 @@ scenario "CastThroughTimeTest.testCastWithRebound" {
 }
 
 scenario "CastThroughTimeTest.testCastWithDoubleRebound" {
-  skip "unadjudicated: the engine asked for a target but no scripted cast is in progress"
   # from cards/single/roe/CastThroughTimeTest.java
+  lenient targets
   battlefield A: "Mountain"
   battlefield A: 2 "Cast Through Time"
   hand A: "Lightning Bolt"

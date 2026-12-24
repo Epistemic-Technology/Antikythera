@@ -40,8 +40,8 @@ scenario "FlashbackTest.testUnburialRites" {
 }
 
 scenario "FlashbackTest.testConflagrate" {
-  skip "unadjudicated: life of A is 14, expected 20"
   # from cards/abilities/keywords/FlashbackTest.java
+  lenient targets
   battlefield A: 7 "Mountain"
   hand A: "Conflagrate"
   hand A: 4 "Forest"

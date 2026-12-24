@@ -23,6 +23,7 @@ scenario "name" {
 |---|---|
 | `life A 15` | Starting life (default 20). |
 | `lenient combat` | A scripted attacker or blocker that may not be declared is left out instead of failing the scenario, as XMage's tests declare them; converted tests use it. An unscripted division of an attacker's combat damage is then XMage's default too: lethal damage to each blocker in order, the rest to the player (trample) or the last blocker. |
+| `lenient targets` | An unscripted target that may be the opponent is, rather than the first legal one, and an optional one that may not is declined, as XMage's test player chooses; converted tests that depend on it use it. |
 | `poison B: 2`, `energy A: 3` | Starting poison or energy counters (`assert poison B 2`, `assert energy A 2` check them). |
 | `battlefield A: "Grizzly Bears", 2 "Forest", "Hill Giant" tapped, "Flight" on "Grizzly Bears", "Phantom Tiger" with 2 +1/+1` | Permanents A controls. `N "name"` repeats; `tapped` taps; `on "name"` attaches an Aura to that permanent (either player's); `with N +1/+1` (or any counter kind: `-1/-1`, `+1/+0`, `-0/-1`, `oil`, `arrowhead`, ...; a two-word kind with an underscore, `double_strike`, here and in `assert counters`) puts counters on it (`with 2 -1/-1 and 1 +1/+1`: several kinds). Permanents count as controlled since the turn began, so they may attack. A token's name ("Soldier", "Food") sets up a token (CR 111.1): it ceases to exist once it leaves the battlefield. Where several token definitions share a name ("Wolf"), the definition's own key names one (`"2/2 green Wolf creature"`); the permanent is still named "Wolf" in assertions. Timestamps follow listing order, player A first. |
 | `sideboard A: "Lightning Bolt", 2 "Serra Angel"` | Cards A owns outside the game (CR 400.11a: the sideboard), for "a card you own from outside the game" (North Wind Avatar, Extrapolate the Impossible, Turtles Forever). They are not objects until an effect brings one in; such a choice is `choose "Serra Angel"` like any other card choice. |
@@ -129,7 +130,8 @@ player meets looks at the front of them:
 - Some answers read as XMage writes them. The cards a scry or surveil puts
   down come from the front of the target queue, and the order of its piles
   is a name at a time (the last put on top is the topmost). `yes` to "unless
-  that player ..." does it and `no` doesn't. `"Grizzly Bears[only copy]"` is
+  that player ..." does it and `no` doesn't; `yes` to an entwine cost takes
+  every mode. Cards named one after another for "any number" are all of them. `"Grizzly Bears[only copy]"` is
   the one that is a copy. Under `lenient combat`, `done` takes the default
   division of combat damage.
 

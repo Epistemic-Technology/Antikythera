@@ -19,7 +19,6 @@ scenario "SynodCenturionTest.testAlone" {
 }
 
 scenario "SynodCenturionTest.testWithFlicker" {
-  skip "unadjudicated: copies of 'Synod Centurion' in A's Graveyard is 0, expected 1"
   # from cards/triggers/state/SynodCenturionTest.java
   battlefield A: 6 "Plains"
   battlefield A: "Bottle Gnomes"

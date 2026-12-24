@@ -101,7 +101,6 @@ scenario "CastFromHandWithoutPayingManaCostTest.testCastingWithFutureSight" {
 }
 
 scenario "CastFromHandWithoutPayingManaCostTest.testCastingWithCyclonicRiftWithOverload" {
-  skip "unadjudicated: life of B is 20, expected 17"
   # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
   battlefield A: "Omniscience"
   battlefield A: 2 "Plains"
@@ -157,7 +156,6 @@ scenario "CastFromHandWithoutPayingManaCostTest.test_OmniscienceAndJodah" {
 }
 
 scenario "CastFromHandWithoutPayingManaCostTest.testJelevaCastingSavageBeatingFromExile" {
-  # Not asked here: entwine is offered as a third mode, not by a question of its own
   # from cards/cost/alternate/CastFromHandWithoutPayingManaCostTest.java
   lenient combat
   hand A: "Jeleva, Nephalia's Scourge"
@@ -169,8 +167,8 @@ scenario "CastFromHandWithoutPayingManaCostTest.testJelevaCastingSavageBeatingFr
   turn 1 precombat_main A: cast "Jeleva, Nephalia's Scourge" any_cost targeting auto
   turn 3 A: attack "Jeleva, Nephalia's Scourge"
   answer A: "Savage Beating"
-  # XMage asks: answer A: yes
-  # XMage asks: answer A: no
+  answer A: yes
+  answer A: no
   answer A: "1"
   run_through turn 3 end_combat
   assert graveyard A contains 1 "Savage Beating"

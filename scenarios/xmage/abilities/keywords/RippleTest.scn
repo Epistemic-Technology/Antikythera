@@ -36,8 +36,8 @@ scenario "RippleTest.testRippleWhenSameCardFoundOnce" {
 }
 
 scenario "RippleTest.testRippleWhenSameCardFoundMoreThanOnce" {
-  skip "unadjudicated: the engine asked for a target but no scripted cast is in progress"
   # from cards/abilities/keywords/RippleTest.java
+  lenient targets
   battlefield A: 4 "Swamp"
   hand A: 2 "Surging Dementia"
   hand B: 3 "Island"
