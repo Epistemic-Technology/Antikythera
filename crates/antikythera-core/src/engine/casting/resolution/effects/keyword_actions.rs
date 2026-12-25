@@ -665,8 +665,11 @@ impl GameState {
     }
 
     /// The permanents `what` names that are to connive or explore, each
-    /// with its controller. The ability's own source does so even if it has
-    /// left the battlefield, as it last existed there (CR 701.44c, 701.50b).
+    /// with its controller. The ability's own source, or the permanent that
+    /// triggered it ("Whenever a creature you control enters, it
+    /// explores."), does so even if it has left the battlefield, as it last
+    /// existed there (CR 701.44c, 701.50b); an illegal target doesn't (CR
+    /// 608.2b).
     fn acting_permanents(
         &mut self,
         ctx: &EffectCtx,
@@ -680,11 +683,19 @@ impl GameState {
                 Target::Player(_) => None,
             })
             .collect();
-        if what == Recipient::Source
-            && found.is_empty()
-            && let Some(l) = self.lki.get(&ctx.source)
+        let gone = match what {
+            Recipient::Source => Some(ctx.source),
+            Recipient::TriggeringObject => ctx.trigger_obj,
+            _ => None,
+        };
+        // The card it became elsewhere isn't it (CR 400.7).
+        if let Some(id) = gone
+            && !found
+                .iter()
+                .any(|(o, _)| self.objects[*o].zone == Zone::Battlefield)
+            && let Some(l) = self.lki.get(&id)
         {
-            return smallvec::smallvec![(ctx.source, l.object.controller)];
+            return smallvec::smallvec![(id, l.object.controller)];
         }
         found
     }

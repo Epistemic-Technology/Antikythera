@@ -3,5 +3,5 @@ card "Psychic Pickpocket" {
   cost {4}{U}
   type Creature — Octopus Rogue
   pt 3/2
-  triggered when this enters: it connives; when you do, return up to 1 target nonland permanent to hand
+  triggered when this enters: this connives; when you do, return up to 1 target nonland permanent to hand
 }
