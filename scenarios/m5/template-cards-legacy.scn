@@ -1,0 +1,77 @@
+# Cards the template author writes, checked where the form is unusual.
+
+scenario "Pyre Zombie: paid for in the upkeep, it returns to hand from the graveyard" {
+  battlefield A: 3 "Swamp"
+  graveyard A: "Pyre Zombie"
+  library A: 5 "Swamp"
+  library B: 5 "Island"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert hand A contains "Pyre Zombie"
+  assert graveyard A count 0
+}
+
+scenario "Karn, Silver Golem: an artifact becomes a creature of its mana value until end of turn" {
+  battlefield A: "Karn, Silver Golem", "Swamp", "Gilded Lotus"
+  library A: 5 "Swamp"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Karn, Silver Golem" targeting "Gilded Lotus"
+  run_to turn 1 postcombat_main
+  assert power "Gilded Lotus" 5
+}
+
+scenario "Glacial Chasm: a land is sacrificed, and damage to its controller is prevented" {
+  battlefield A: "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Glacial Chasm"
+  hand B: "Lightning Bolt"
+  library A: 5 "Swamp"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Glacial Chasm"
+  turn 1 A: choose "Swamp"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Glacial Chasm"
+  assert graveyard A contains "Swamp"
+  assert life A 20
+}
+
+scenario "Flockchaser Phantom: the next spell has convoke" {
+  battlefield A: "Flockchaser Phantom", "Hill Giant", "Grizzly Bears"
+  hand A: "Ornithopter", "Raging Goblin"
+  library A: 5 "Swamp"
+  library B: 5 "Island"
+  battlefield A: "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Flockchaser Phantom"
+  turn 1 postcombat_main A: cast "Raging Goblin"
+  run_to turn 1 end
+  assert hand A count 1
+}
+
+scenario "Burning Wish: a sorcery from the sideboard, and the Wish is exiled" {
+  battlefield A: 2 "Mountain"
+  sideboard A: "Divination", "Shock"
+  hand A: "Burning Wish"
+  library A: 5 "Swamp"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Burning Wish"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Divination"
+  assert exile A contains "Burning Wish"
+}
+
+scenario "Dazzling Sphinx: the instant is cast, the cards passed over go to the bottom" {
+  battlefield A: "Dazzling Sphinx"
+  library A: 5 "Swamp"
+  library B: "Hill Giant", "Divination", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Dazzling Sphinx"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert exile B count 0
+  assert library B count 4
+}

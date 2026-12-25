@@ -22,8 +22,8 @@
 //! and compares them with what was stored.
 
 use super::{
-    AbilityDef, CardDef, CardDest, CardPool, ChooseAct, Condition, CountExpr, CounterKind,
-    CounteredTo, DefFlags, Effect, EffectCond, GrantedWay, Keyword, KeywordSet, Layer,
+    AbilityDef, CardDef, CardDest, CardPool, CastFreeFrom, ChooseAct, Condition, CountExpr,
+    CounterKind, CounteredTo, DefFlags, Effect, EffectCond, GrantedWay, Keyword, KeywordSet, Layer,
     LibraryPlace, MOVE_ANY_NUMBER, Modification, NameSearch, PlayerStaticKind, PlayerTest,
     Recipient, Replacement, ReplacementAbility, Replaces, SacCost, SpellFrom, SpendAs, SpentKind,
     SpentUse, StaticCondition, Supertype, TargetSpec, TriggerSpec, TriggeredAbility,
@@ -588,6 +588,7 @@ impl Effect {
             | Effect::LifeBecomes { .. }
             | Effect::WinGame { .. }
             | Effect::NoMaxHandSize { .. }
+            | Effect::NoMaxHandSizeWhileControlled
             | Effect::ReduceMaxHandSize { .. }
             | Effect::Firebend(..)
             | Effect::KeepRedManaThisTurn
@@ -1768,7 +1769,7 @@ impl CardPool {
                     // as a spell is paid for.
                     || matches!(a, AbilityDef::CardGrant(g)
                         if matches!(&g.grant, GrantedWay::Escape(_))
-                            || matches!(&g.grant, GrantedWay::Cast(r) if r.forage))
+                            || matches!(&g.grant, GrantedWay::Cast(r) if r.forage || r.exile_others > 0))
                     // "you may cast creature spells from your graveyard by
                     // foraging" (Osteomancer Adept): the forage is asked
                     // as such a spell is paid for.
@@ -2082,7 +2083,13 @@ impl CardPool {
         // effect, whose ability may be registered apart from any card.
         let mut outside = false;
         for a in &self.abilities {
-            a.visit(&mut |e| outside |= matches!(e, Effect::OutsidePlayThisTurn));
+            a.visit(&mut |e| {
+                outside |= match e {
+                    Effect::OutsidePlayThisTurn => true,
+                    Effect::CastFree { more, .. } => more.from == CastFreeFrom::Outside,
+                    _ => false,
+                };
+            });
         }
         caps.outside_play |= outside;
         for ((name, stored), (_, now)) in self.caps().named().into_iter().zip(caps.named()) {

@@ -3423,7 +3423,7 @@ impl GameState {
                     .collect()
             }
             // CR 404.2: the most recent matching cards first.
-            ChooseAct::ExileTopOfGraveyard => self
+            ChooseAct::ExileTopOfGraveyard | ChooseAct::TopGraveyardToBattlefield => self
                 .player(p)
                 .graveyard
                 .iter()
@@ -7056,6 +7056,7 @@ impl GameState {
                 | AltCast::FreeExile
                 | AltCast::PayLife
                 | AltCast::PayEnergy
+                | AltCast::PayOne
                 | AltCast::DiscardCost
                 | AltCast::Granted
         ) {
@@ -13965,7 +13966,7 @@ impl GameState {
     /// the stack, for `new`, the permanent it became.
     #[cold]
     #[inline(never)]
-    fn apply_spell_grants(&mut self, spell: ObjId, new: ObjId) {
+    pub(super) fn apply_spell_grants(&mut self, spell: ObjId, new: ObjId) {
         let mut i = 0;
         while i < self.spell_grants.len() {
             let (s, keywords, source, controller, forever, ability) = self.spell_grants[i];
@@ -15089,6 +15090,17 @@ impl GameState {
                 who,
                 until_next_turn,
             } => self.no_max_hand_size_effect(ctx, *who, *until_next_turn),
+            Effect::NoMaxHandSizeWhileControlled => {
+                // CR 611.2b: nothing if the source has already left.
+                let (src, p) = (ctx.source, ctx.controller);
+                if self
+                    .objects
+                    .get(src)
+                    .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p)
+                {
+                    self.player_mut(p).no_max_hand_while.push(src);
+                }
+            }
             Effect::ReduceMaxHandSize { by } => self.reduce_max_hand_size_effect(ctx, *by),
             Effect::LifeBecomesHalfStarting { who } => {
                 self.life_becomes_half_starting_effect(ctx, *who);

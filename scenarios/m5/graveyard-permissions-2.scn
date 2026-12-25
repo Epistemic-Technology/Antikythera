@@ -1,0 +1,172 @@
+# Permissions to play cards from a graveyard that name how the card got
+# there, add a cost or give what is played an ability (CR 400.7, 601.2f-h,
+# 601.3, 305.1).
+
+scenario "Raul: only a card milled this turn, once" {
+  battlefield A: "Raul, Trouble Shooter", 4 "Forest"
+  graveyard A: "Llanowar Elves"
+  library A: "Grizzly Bears", "Forest", "Forest"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Llanowar Elves" from graveyard
+  turn 1 A: activate "Raul, Trouble Shooter"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  illegal turn 1 A: cast "Llanowar Elves" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "Raul: a card discarded this turn wasn't milled" {
+  battlefield A: "Raul, Trouble Shooter", 4 "Forest", "Wild Mongrel"
+  hand A: "Llanowar Elves"
+  library A: 5 "Forest"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wild Mongrel" discarding "Llanowar Elves"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Llanowar Elves" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "Kagha: a land or a permanent spell milled this turn, one in all" {
+  battlefield A: "Kagha, Shadow Archdruid", 4 "Forest"
+  graveyard A: "Llanowar Elves"
+  library A: "Mountain", "Grizzly Bears", 3 "Forest"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Llanowar Elves" from graveyard
+  turn 1 A: attack "Kagha, Shadow Archdruid"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mountain"
+  turn 1 postcombat_main A: play "Mountain"
+  illegal turn 1 postcombat_main A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 end
+  assert battlefield A contains "Mountain"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Banon: a creature card discarded this turn, not one that died" {
+  battlefield A: "Banon, the Returners' Leader", 4 "Forest", "Wild Mongrel", "Llanowar Elves"
+  battlefield B: "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Shock"
+  library A: 5 "Forest"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Wild Mongrel" discarding "Grizzly Bears"
+  turn 1 B: cast "Shock" targeting "Llanowar Elves"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Llanowar Elves" from graveyard
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Llanowar Elves"
+}
+
+scenario "Kotis: three other cards exiled as a cost, and two counters" {
+  battlefield A: "Kotis, Sibsig Champion", 2 "Forest"
+  graveyard A: "Grizzly Bears", "Shock", "Opt", "Divination"
+  library A: 5 "Forest"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert exile A count 3
+  assert graveyard A count 0
+  assert counters "Kotis, Sibsig Champion" +1/+1 2
+}
+
+scenario "Kotis: two other cards aren't enough" {
+  battlefield A: "Kotis, Sibsig Champion", 2 "Forest"
+  graveyard A: "Grizzly Bears", "Shock", "Opt"
+  library A: 5 "Forest"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Grizzly Bears" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A count 3
+}
+
+scenario "Serra Paragon: the spell cast gets the ability, exiled as it dies" {
+  battlefield A: "Serra Paragon", 3 "Forest"
+  battlefield B: "Mountain"
+  graveyard A: "Grizzly Bears", "Forest", "Hill Giant"
+  hand B: "Shock"
+  library A: 5 "Forest"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Hill Giant" from graveyard
+  turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 A: wait
+  illegal turn 1 A: play "Forest"
+  turn 1 begin_combat B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert life A 22
+}
+
+scenario "Serra Paragon: the land played gets it too" {
+  battlefield A: "Serra Paragon", 2 "Swamp"
+  battlefield B: 3 "Mountain"
+  graveyard A: "Forest"
+  hand B: "Stone Rain"
+  library A: 5 "Swamp"
+  library B: 5 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 2 B: cast "Stone Rain" targeting "Forest"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Forest"
+  assert life A 22
+}
+
+scenario "Rivaz: a Dragon cast from the graveyard is exiled as it dies" {
+  battlefield A: "Rivaz of the Claw", 6 "Mountain"
+  battlefield B: 2 "Swamp"
+  graveyard A: "Shivan Dragon", "Grizzly Bears"
+  hand B: "Terminate"
+  library A: 5 "Forest"
+  library B: 5 "Island"
+  battlefield B: "Mountain"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Grizzly Bears" from graveyard
+  turn 1 A: cast "Shivan Dragon" from graveyard
+  turn 1 A: wait
+  turn 1 A: wait
+  turn 1 begin_combat B: cast "Terminate" targeting "Shivan Dragon"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Shivan Dragon"
+}
+
+scenario "Yawgmoth's Agenda: a land and one spell from the graveyard, which is exiled" {
+  battlefield A: "Yawgmoth's Agenda", 3 "Mountain"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Forest", "Shock", "Raging Goblin"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Forest"
+  turn 1 A: cast "Shock" from graveyard targeting "Grizzly Bears"
+  turn 1 A: wait
+  illegal turn 1 A: cast "Raging Goblin" from graveyard
+  run_to turn 1 postcombat_main
+  assert exile A contains "Shock"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Titania: a Forest from the graveyard, no other land" {
+  battlefield A: "Titania, Nature's Force"
+  graveyard A: "Forest", "Mountain"
+  library A: 5 "Island"
+  library B: 5 "Island"
+  start turn 1 A precombat_main
+  illegal turn 1 A: play "Mountain"
+  turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert battlefield A contains "Elemental"
+}

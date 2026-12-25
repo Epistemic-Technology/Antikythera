@@ -1,0 +1,8 @@
+card "Gríma, Saruman's Footman" {
+  oracle_id 9df60bb7-2dd4-4d22-b814-f52145356424
+  cost {2}{U}{B}
+  type Legendary Creature — Human Advisor
+  pt 1/4
+  keywords can't be blocked
+  triggered whenever this deals combat damage to a player: that player exiles until instant or sorcery card; cast free that card; then that player puts exiled cards not cast this way on bottom of library random
+}

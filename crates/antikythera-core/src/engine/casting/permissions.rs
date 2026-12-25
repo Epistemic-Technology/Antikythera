@@ -1860,6 +1860,12 @@ impl GameState {
             // "by paying an amount of {E} equal to its mana value" (CR
             // 107.14: no more energy than the player has).
             AltCast::PayEnergy => self.player(p).energy >= def.mana_cost.mana_value(),
+            // "by paying life equal to the spell's mana value" (Bismuth
+            // Mindrender; CR 119.4: no more life than the player has).
+            AltCast::PayLife => {
+                self.payable_cost_life(p)
+                    >= i32::try_from(def.mana_cost.mana_value()).unwrap_or(i32::MAX)
+            }
             _ => true,
         };
         // CR 601.2f-h: what payment charges, without paying its mana cost

@@ -1051,6 +1051,11 @@ impl GameState {
                 let mut c = CastInfo::default();
                 c.set_entered_from(Zone::Battlefield);
                 c
+            } else if to == Zone::Graveyard && old.zone == Zone::Library {
+                // "that were put there from your library this turn".
+                let mut c = CastInfo::default();
+                c.set_from_library(false);
+                c
             } else {
                 CastInfo::default()
             },
@@ -1877,6 +1882,20 @@ impl GameState {
             types = types.union(self.base_characteristics(&self.objects[id]).types);
         }
         types.len()
+    }
+
+    /// How many different mana values the cards exiled with `source` have
+    /// (a card exiled face down has none, CR 406.3a).
+    pub(crate) fn mana_values_exiled_with(&self, source: ObjId) -> u32 {
+        let mut seen: Vec<u32> = self
+            .exiled_with(source)
+            .map(|id| &self.objects[id])
+            .filter(|o| !o.exiled_face_down())
+            .map(|o| self.mana_value(o))
+            .collect();
+        seen.sort_unstable();
+        seen.dedup();
+        u32::try_from(seen.len()).unwrap_or(u32::MAX)
     }
 
     /// Cards `you` own in exile, and with `graveyard` in their graveyard
@@ -3876,7 +3895,13 @@ impl GameState {
             let Some(top) = self.player(p).library.last().copied() else {
                 return;
             };
-            self.move_object(top, Zone::Graveyard, true);
+            let new = self.move_object(top, Zone::Graveyard, true);
+            // "that were milled this turn" (Raul, Trouble Shooter).
+            if let Some(o) = self.objects.get_mut(new)
+                && o.zone == Zone::Graveyard
+            {
+                o.cast.set_from_library(true);
+            }
         }
     }
 

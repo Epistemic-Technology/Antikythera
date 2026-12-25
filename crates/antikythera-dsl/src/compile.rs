@@ -4984,6 +4984,7 @@ impl Compiler<'_> {
             StaticCond::EverExiledWith(n) => StaticCondition::EverExiledWith(*n),
             StaticCond::ExiledWithAny => StaticCondition::ExiledWith(1),
             StaticCond::TypesExiledWith(n) => StaticCondition::TypesExiledWith(*n),
+            StaticCond::ManaValuesExiledWith(n) => StaticCondition::ManaValuesExiledWith(*n),
             // `ExiledWithSameKeyword` is compiled by the card loop
             // (`Modification::ExiledKeywords`).
             StaticCond::ExiledWithShareType
@@ -8227,6 +8228,10 @@ impl Compiler<'_> {
                 among: _,
             } => {
                 let filter = filter.as_ref().map(|f| self.filter(f));
+                // The sideboard's cards become objects as the game begins.
+                if more.from == antikythera_core::card::CastFreeFrom::Outside {
+                    self.pool.outside_play = true;
+                }
                 out.push(CoreEffect::CastFree {
                     what: what.map(r),
                     filter,
@@ -8421,6 +8426,7 @@ impl Compiler<'_> {
             // the reflexive ability goes in the flip's branch (CR 603.12),
             // the flip being the last effect so far or the last of an "if
             // you do" just before.
+            Effect::EachPlayerReturns(e) => self.effect(e, out)?,
             Effect::WhenExiledReturns(reflexive) => {
                 let mut tmp = Vec::new();
                 self.effect(reflexive, &mut tmp)?;
@@ -8766,6 +8772,7 @@ impl Compiler<'_> {
                         | antikythera_core::card::SearchTo::Graveyard
                         | antikythera_core::card::SearchTo::Exile
                         | antikythera_core::card::SearchTo::ExileFaceDown
+                        | antikythera_core::card::SearchTo::Library
                 ) || who.is_some()
                     || *may
                     || *reveal
@@ -8976,6 +8983,9 @@ impl Compiler<'_> {
             Effect::ChooseExiledPlay(f) => out.push(CoreEffect::ChooseExiledPlay {
                 filter: self.filter(f),
             }),
+            Effect::NoMaxHandSizeWhileControlled => {
+                out.push(CoreEffect::NoMaxHandSizeWhileControlled);
+            }
             Effect::NoMaxHandSize {
                 who,
                 until_next_turn,
@@ -16066,6 +16076,12 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     crate::ast::Granted::JumpStart if !hand => GrantedWay::JumpStart,
                     crate::ast::Granted::BeamMeUp if !hand => GrantedWay::BeamMeUp,
                     crate::ast::Granted::Cast(r) if !hand => GrantedWay::Cast(r.clone()),
+                    crate::ast::Granted::CastGains(r, a) if !hand => {
+                        let def = self.granted_ability(a)?;
+                        let mut r = r.clone();
+                        r.gains = Some(self.pool.register_ability(def));
+                        GrantedWay::Cast(r)
+                    }
                     crate::ast::Granted::Ability(a) => {
                         let def = self.ability(a)?;
                         match &def {
