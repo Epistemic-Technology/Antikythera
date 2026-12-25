@@ -430,13 +430,6 @@ touch the most played cards come first.
 - **Nighthawk Scavenger's power outside the battlefield is 1, not 1 plus the
   count.** The printed "1+*" is read as 1 by the gate, and its `cda power plus
   1 ...` counts the 1 too (CR 604.3). No card or scenario depends on it.
-- **An effect that sets an artifact subtype keeps the old artifact subtypes.**
-  CR 205.1a: a subtype an effect sets replaces the subtypes of its set.
-  Vraska, the Silencer's returned card is "a Treasure artifact" and should
-  have no other subtypes (its ruling), but `AddSubtype` keeps an Equipment's
-  type. Subtypes of a card type the object loses are dropped
-  (`Characteristics::retain_typed_subtypes`). The fix needs a
-  set-the-subtypes-of-one-set modification for `Animate` with `set_types`.
 - **Teferi, Mage of Zhalfir's flash grant follows the controller, not the
   owner.** "Creature cards you own ... have flash" is the cost changer's spell
   grant: it covers spells its controller casts and owns, not a card its owner

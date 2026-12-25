@@ -3821,7 +3821,8 @@ pub enum Modification {
     /// "is an Assembly-Worker" (layer 4): gains a creature type.
     AddSubtype(Subtype),
     /// "becomes a Merfolk" (layer 4): the creature type replaces its
-    /// others (CR 205.1b), changeling's included.
+    /// others (CR 205.1b), changeling's included. An artifact type ("is a
+    /// Treasure artifact") replaces the other artifact types too.
     SetCreatureType(Subtype),
     /// "Enchanted land is the chosen type" (layer 4): `SetLandType` of the
     /// basic land type the source chose as it entered (CR 607.2a).

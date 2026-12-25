@@ -9220,8 +9220,12 @@ impl Compiler<'_> {
                     size: None,
                     // `and loses other card types`: "it loses all other
                     // card types" (Vraska, the Silencer), a land's
-                    // too (CR 205.1a).
-                    set_types: *is_word && !*in_addition && !*bare,
+                    // too (CR 205.1a). So does becoming what isn't a
+                    // creature ("become Treasure artifacts", Kitesail
+                    // Larcenist's ruling).
+                    set_types: !*in_addition
+                        && (*is_word && !*bare
+                            || !types.contains(&antikythera_core::card::CardType::Creature)),
                 });
                 // `in addition types` (Bloodbat Summoner): the colors set,
                 // for the same duration (CR 205.1b adds only the types).
