@@ -428,7 +428,7 @@ impl GameState {
 
     /// Whether the Aura or Equipment `a` could be attached to `host` (CR
     /// 701.3b).
-    fn could_attach(&self, a: ObjId, host: ObjId) -> bool {
+    pub(super) fn could_attach(&self, a: ObjId, host: ObjId) -> bool {
         let aura = self
             .characteristics(a)
             .is_some_and(|c| c.has_subtype(Subtype::AURA));

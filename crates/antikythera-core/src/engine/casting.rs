@@ -3175,7 +3175,12 @@ impl GameState {
             act,
             ChooseAct::Bounce | ChooseAct::Untap | ChooseAct::RemoveCounter(_)
         ) && filter.who.is_none())
-            || act == ChooseAct::Choose;
+            || act == ChooseAct::Choose
+            // "attach an Equipment that was attached to Zack Fair":
+            // whoever controls it.
+            || (matches!(act, ChooseAct::AttachToTarget(_))
+                && filter.who.is_none()
+                && filter.attached_to == Some(crate::card::AttachedTo::Source));
         match act {
             // CR 702.154a: not attacking, and able to pay {T} (CR 302.6).
             ChooseAct::Enlist => self

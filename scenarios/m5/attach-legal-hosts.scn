@@ -1,0 +1,40 @@
+# What an effect's attachment may choose: only hosts the Equipment can
+# legally be attached to (CR 608.2d, 701.3a), and an Equipment whoever
+# controls it when the effect names no controller.
+
+scenario "Gilgamesh: Konda's Banner to another legendary Samurai" {
+  # The same ruling; Konda's Banner "can be attached only to a legendary creature."
+  battlefield A: 6 "Mountain", "Devoted Retainer", "Nagao, Bound by Honor"
+  hand A: "Gilgamesh, Master-at-Arms"
+  library A: "Konda's Banner", 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gilgamesh, Master-at-Arms"
+  turn 1 A: choose "Konda's Banner"
+  turn 1 A: choose "Konda's Banner"
+  turn 1 A: choose "Nagao, Bound by Honor"
+  run_to turn 1 postcombat_main
+  assert attached "Konda's Banner" to "Nagao, Bound by Honor"
+}
+
+scenario "Gilgamesh: with one legal Samurai, the Banner goes to him" {
+  # Unscripted, the first host offered: the Retainer, if he were.
+  battlefield A: 6 "Mountain", "Devoted Retainer"
+  hand A: "Gilgamesh, Master-at-Arms"
+  library A: "Konda's Banner", 6 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Gilgamesh, Master-at-Arms"
+  turn 1 A: choose "Konda's Banner"
+  turn 1 A: choose "Konda's Banner"
+  run_to turn 1 postcombat_main
+  assert attached "Konda's Banner" to "Gilgamesh, Master-at-Arms"
+}
+
+scenario "Zack Fair: an opponent's Equipment that was attached to him moves too" {
+  battlefield A: "Zack Fair" with 1 +1/+1, "Grizzly Bears", "Plains"
+  battlefield B: "Bonesplitter" on "Zack Fair"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Zack Fair" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Grizzly Bears"
+  assert pt "Grizzly Bears" 5 3
+}
