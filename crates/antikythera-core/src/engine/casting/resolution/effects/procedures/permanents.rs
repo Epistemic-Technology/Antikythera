@@ -855,7 +855,8 @@ impl GameState {
             found.retain(|x| *x != c);
             self.put_in_hand(c);
         }
-        others.extend(found);
+        // The one neither cast nor put into the hand stays in exile (its
+        // ruling); the bottom is for the cards exiled before the two.
         let mut rest = self.still_in(&others, Zone::Exile);
         rand::seq::SliceRandom::shuffle(rest.as_mut_slice(), &mut self.rng);
         for c in rest {

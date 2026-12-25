@@ -1,5 +1,20 @@
 # Single cards whose steps differed from their rulings (audits E04, E07, E09).
 
+scenario "Invasion of Alara: neither cast, one to hand and the other stays exiled" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest"
+  library A: "Forest", "Hill Giant", "Shivan Dragon", "Grizzly Bears", "Swamp"
+  hand A: "Invasion of Alara // Awaken the Maelstrom"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invasion of Alara"
+  turn 1 A: choose "decline"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert exile A contains "Grizzly Bears"
+  assert exile A count 1
+  assert library A count 3
+}
+
 scenario "Kaito: The Chain Veil's activation is on top of the two" {
   # Kaito's effect allows two activations in place of one; the Veil's "you may
   # activate one of its loyalty abilities once this turn as though none of its
