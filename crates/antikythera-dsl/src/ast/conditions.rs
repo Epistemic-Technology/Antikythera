@@ -676,6 +676,11 @@ pub enum StaticCond {
         n: u32,
         single: bool,
     },
+    /// `creature card directly above this` (0), `3 creature cards above
+    /// this`: "this card is in your graveyard with a creature card
+    /// directly above it", "... with three or more creature cards above
+    /// it" (Death Spark, Nether Shadow).
+    CreatureCardsAbove(u32),
     /// `each player life 10 or less`: "each player has 10 or less life".
     EachPlayerLifeAtMost(i32),
     /// `opponent owns card in exile`: "an opponent owns a card in exile".

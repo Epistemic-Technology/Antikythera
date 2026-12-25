@@ -1,0 +1,8 @@
+card "Brimaz, Blight of Oreskos" {
+  oracle_id a6e7cbfc-6d5a-4a67-9dad-d512d3c97bda
+  cost {2}{W}{B}
+  type Legendary Creature — Phyrexian Cat
+  pt 3/4
+  triggered whenever you cast Phyrexian creature or artifact creature spell: incubate count where mana value of that spell
+  triggered at beginning of every end step if count 1 Phyrexian you control died this turn: proliferate
+}

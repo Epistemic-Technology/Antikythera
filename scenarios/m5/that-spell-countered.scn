@@ -1,0 +1,28 @@
+# "If that spell was kicked", "a spell using teamwork": the spell as it last
+# existed once it has been countered (CR 603.4, 608.2h; Bloodstone Goblin's
+# ruling).
+
+scenario "Virtual Assistant: the spell countered in response, the Robot still comes" {
+  battlefield A: 4 "Island", "Virtual Assistant"
+  battlefield B: 2 "Island"
+  hand A: "Timeline Inquiry"
+  hand B: "Counterspell"
+  turn 1 A: cast "Timeline Inquiry" teamwork
+  turn 1 B: cast "Counterspell" targeting "Timeline Inquiry" in response to trigger "Virtual Assistant"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Timeline Inquiry"
+  assert hand A count 0
+  assert battlefield A contains 1 "Robot Hero"
+}
+
+scenario "Bloodstone Goblin: the kicked spell countered in response, still +1/+1" {
+  battlefield A: 5 "Mountain", "Bloodstone Goblin"
+  battlefield B: 2 "Island"
+  hand A: "Burst Lightning"
+  hand B: "Counterspell"
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  turn 1 B: cast "Counterspell" targeting "Burst Lightning" in response to trigger "Bloodstone Goblin"
+  run_to turn 1 begin_combat
+  assert life B 20
+  assert pt "Bloodstone Goblin" 3 3
+}

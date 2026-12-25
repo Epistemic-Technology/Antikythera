@@ -314,6 +314,23 @@ scenario "ModalDoubleFacedCardsTest.test_Copy_AsCloneFromPermanent" {
   run_through turn 1 end
 }
 
+scenario "ModalDoubleFacedCardsTest.test_FindMovedPermanentByCard" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  battlefield A: "Sneak Attack"
+  battlefield A: "Mountain"
+  hand A: "Akoum Warrior"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Sneak Attack" targeting auto
+  answer A: "Akoum Warrior"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Akoum Warrior"
+  turn 1 precombat_main A: check has A "Akoum Warrior" haste
+  turn 2 precombat_main A: check battlefield A lacks "Akoum Warrior"
+  run_through turn 2 end
+}
+
 scenario "ModalDoubleFacedCardsTest.test_Battlefield_MustHaveAbilitiesFromOneSideOnly" {
   # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
   battlefield B: "Reidane, God of the Worthy"

@@ -1,0 +1,53 @@
+# Converted from XMage's cards/control/VengefulPharaohTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "VengefulPharaohTest.controlledByOtherBeforeGraveyardTriggerTest" {
+  # from cards/control/VengefulPharaohTest.java
+  lenient combat
+  battlefield A: 3 "Swamp"
+  battlefield A: 2 "Plains"
+  hand A: "Vengeful Pharaoh"
+  hand A: "Vindicate"
+  hand B: "Control Magic"
+  battlefield B: 4 "Island"
+  battlefield B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Vengeful Pharaoh" any_cost targeting auto
+  turn 2 precombat_main B: cast "Control Magic" any_cost targeting any "Vengeful Pharaoh"
+  turn 3 precombat_main A: cast "Vindicate" any_cost targeting any "Vengeful Pharaoh"
+  turn 4 B: attack "Silvercoat Lion"
+  run_through turn 4 postcombat_main
+  assert graveyard A contains 1 "Vindicate"
+  assert graveyard B contains 1 "Control Magic"
+  assert graveyard B contains 1 "Silvercoat Lion"
+  assert graveyard A lacks "Vengeful Pharaoh"
+  assert library A contains 1 "Vengeful Pharaoh"
+  assert life A 18
+}
+
+scenario "VengefulPharaohTest.doubleTriggerTest" {
+  # from cards/control/VengefulPharaohTest.java
+  lenient combat
+  battlefield A: 3 "Swamp"
+  battlefield A: 2 "Plains"
+  battlefield A: "Vengeful Pharaoh"
+  battlefield A: "Tibalt, the Fiend-Blooded"
+  hand A: "Vindicate"
+  battlefield B: "Expedition Envoy"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Vindicate" any_cost targeting any "Vengeful Pharaoh"
+  turn 2 B: attack "Expedition Envoy" at player A
+  turn 2 B: attack "Grizzly Bears" at "Tibalt, the Fiend-Blooded"
+  answer A: "Whenever combat damage"
+  target A: "Expedition Envoy"
+  target A: "Grizzly Bears"
+  run_through turn 2 end
+  assert life A 18
+  assert library A contains 1 "Vengeful Pharaoh"
+  assert graveyard B contains 1 "Grizzly Bears"
+  assert battlefield B contains 1 "Expedition Envoy"
+}

@@ -1,0 +1,119 @@
+# Converted from XMage's cards/single/ncc/AnheloTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AnheloTest.testWorksForFirstOnly" {
+  # from cards/single/ncc/AnheloTest.java
+  battlefield A: "Anhelo, the Painter"
+  battlefield A: 2 "Mountain"
+  battlefield A: 2 "Aetherwind Basker"
+  hand A: 2 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  answer A: yes
+  answer A: "Aetherwind Basker"
+  answer A: no
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_through turn 1 end
+  assert life B 11
+  assert battlefield A contains 1 "Aetherwind Basker"
+}
+
+scenario "AnheloTest.testNonSorceryOrInstant" {
+  # from cards/single/ncc/AnheloTest.java
+  battlefield A: "Anhelo, the Painter"
+  battlefield A: "Mountain"
+  battlefield A: "Aetherwind Basker"
+  hand A: "Sol Ring"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Sol Ring" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Sol Ring"
+  assert battlefield A contains 1 "Aetherwind Basker"
+}
+
+scenario "AnheloTest.testInstantSideMDFC" {
+  # from cards/single/ncc/AnheloTest.java
+  battlefield A: "Anhelo, the Painter"
+  battlefield A: 2 "Plains"
+  battlefield A: "Aetherwind Basker"
+  hand A: "Flamescroll Celebrant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Revel in Silence" any_cost targeting auto
+  answer A: yes
+  answer A: "Aetherwind Basker"
+  run_through turn 1 end
+  assert battlefield A lacks "Aetherwind Basker"
+}
+
+scenario "AnheloTest.testNonInstantSideMDFC" {
+  # from cards/single/ncc/AnheloTest.java
+  battlefield A: "Anhelo, the Painter"
+  battlefield A: 2 "Mountain"
+  battlefield A: "Aetherwind Basker"
+  hand A: "Flamescroll Celebrant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Flamescroll Celebrant" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Aetherwind Basker"
+  assert battlefield A contains 1 "Flamescroll Celebrant"
+}
+
+scenario "AnheloTest.testOnNotOwnTurn" {
+  # from cards/single/ncc/AnheloTest.java
+  battlefield A: "Anhelo, the Painter"
+  battlefield A: 2 "Mountain"
+  battlefield A: 2 "Aetherwind Basker"
+  hand A: 2 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  answer A: yes
+  answer A: "Aetherwind Basker"
+  answer A: no
+  turn 2 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_through turn 2 end
+  assert life B 11
+  assert battlefield A contains 1 "Aetherwind Basker"
+}
+
+scenario "AnheloTest.testGainsSecondCasualty" {
+  # from cards/single/ncc/AnheloTest.java
+  battlefield A: "Anhelo, the Painter"
+  battlefield A: 2 "Island"
+  battlefield A: 2 "Aetherwind Basker"
+  hand A: "A Little Chat"
+  library A: "Desert", "Desert", "Desert", "Desert", "Desert", "Desert", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "A Little Chat" any_cost targeting auto
+  answer A: yes
+  answer A: yes
+  answer A: "Aetherwind Basker"
+  answer A: "Aetherwind Basker"
+  answer A: "When you do"
+  target A: "Desert"
+  target A: "Desert"
+  target A: "Desert"
+  run_through turn 2 end
+  assert hand A count 3
+  assert battlefield A lacks "Aetherwind Basker"
+}
+
+scenario "AnheloTest.testOpponentCasts" {
+  # from cards/single/ncc/AnheloTest.java
+  battlefield A: "Anhelo, the Painter"
+  battlefield B: 2 "Mountain"
+  battlefield B: 2 "Aetherwind Basker"
+  hand B: 2 "Lightning Bolt"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  turn 2 precombat_main B: cast "Lightning Bolt" any_cost targeting player A
+  run_through turn 2 end
+  assert life A 14
+  assert battlefield B contains 2 "Aetherwind Basker"
+}

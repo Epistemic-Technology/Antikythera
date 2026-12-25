@@ -23,3 +23,17 @@ scenario "RadagastTheBrownTest.libraryTest" {
   assert hand A count 2
   assert hand A contains 1 "Goblin Guide"
 }
+
+scenario "RadagastTheBrownTest.whenItsAToken" {
+  # from cards/single/ltr/RadagastTheBrownTest.java
+  battlefield A: 10 "Mountain"
+  graveyard A: "Radagast the Brown"
+  battlefield A: "Feldon of the Third Path"
+  library A: "Stampeding Elk Herd", "Boggart Shenanigans", "Overbeing of Myth", "Heliod's Emissary", "Amoeboid Changeling", "Goblin Guide"
+  library B: 30 "Mountain"
+  turn 3 precombat_main A: activate "Feldon of the Third Path" targeting any "Radagast the Brown"
+  answer A: yes
+  target A: "Heliod's Emissary"
+  run_through turn 3 postcombat_main
+  assert battlefield A count 12
+}

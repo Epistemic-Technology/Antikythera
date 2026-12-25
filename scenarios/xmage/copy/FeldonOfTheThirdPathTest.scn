@@ -1,0 +1,21 @@
+# Converted from XMage's cards/copy/FeldonOfTheThirdPathTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FeldonOfTheThirdPathTest.testETB2Effect" {
+  # from cards/copy/FeldonOfTheThirdPathTest.java
+  graveyard A: "Sepulchral Primordial"
+  battlefield A: "Feldon of the Third Path"
+  battlefield A: 3 "Mountain"
+  graveyard B: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 precombat_main A: activate "Feldon of the Third Path" targeting any "Sepulchral Primordial"
+  target A: "Silvercoat Lion"
+  run_through turn 2 postcombat_main
+  assert battlefield A contains 1 "Feldon of the Third Path"
+  assert battlefield A contains 1 "Sepulchral Primordial"
+  assert battlefield A contains 1 "Silvercoat Lion"
+  assert life A 20
+  assert life B 20
+}

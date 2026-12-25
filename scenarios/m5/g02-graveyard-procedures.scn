@@ -1,0 +1,437 @@
+# Procedures of `procedures/graveyards.rs`: cards taken from graveyards,
+# libraries and exile, or cast from there as the effect resolves.
+
+scenario "Gruesome Menagerie: one creature card of each of mana values 1, 2 and 3" {
+  battlefield A: 5 "Swamp"
+  graveyard A: "Raging Goblin", "Savannah Lions", "Grizzly Bears", "Hill Giant", "Shock"
+  hand A: "Gruesome Menagerie"
+  turn 1 A: cast "Gruesome Menagerie"
+  turn 1 A: choose "Savannah Lions"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Savannah Lions"
+  assert battlefield A contains "Grizzly Bears"
+  # No creature card with mana value 3: nothing for it (Hill Giant is 4).
+  assert battlefield A lacks "Hill Giant"
+  assert battlefield A lacks "Raging Goblin"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Moratorium Stone: every namesake in graveyards and on the battlefield, no hand or library" {
+  battlefield A: "Moratorium Stone", 2 "Plains", 2 "Swamp", "Grizzly Bears"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  graveyard B: 2 "Grizzly Bears", "Shock"
+  graveyard A: "Grizzly Bears"
+  hand B: "Grizzly Bears"
+  turn 1 A: activate "Moratorium Stone" ability 2 targeting auto
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert graveyard B count 1
+  assert exile B contains 3 "Grizzly Bears"
+  assert exile A contains 2 "Grizzly Bears"
+  assert hand B contains "Grizzly Bears"
+}
+
+scenario "Moratorium Stone: a land card is no target for the second ability" {
+  battlefield A: "Moratorium Stone", 2 "Plains", 2 "Swamp"
+  graveyard B: "Forest"
+  illegal turn 1 A: activate "Moratorium Stone" ability 2
+  run_to turn 1 postcombat_main
+}
+
+scenario "Realmbreaker: the land enters tapped under your control and is exiled if it would leave" {
+  battlefield A: "Realmbreaker, the Invasion Tree", 3 "Mountain"
+  library B: "Shock", "Forest", "Island", "Opt"
+  hand A: "Stone Rain"
+  battlefield A: 3 "Mountain"
+  turn 1 A: activate "Realmbreaker, the Invasion Tree" ability 1 targeting player B
+  turn 1 A: choose "Forest"
+  turn 1 A: cast "Stone Rain" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Forest"
+  assert graveyard B contains "Island"
+  assert graveyard B lacks "Forest"
+}
+
+scenario "Realmbreaker: tapped, under your control" {
+  battlefield A: "Realmbreaker, the Invasion Tree", 2 "Mountain"
+  library B: "Shock", "Forest", "Hill Giant", "Opt"
+  turn 1 A: activate "Realmbreaker, the Invasion Tree" ability 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert tapped "Forest"
+}
+
+scenario "Sphere of Annihilation: itself, small creatures and creature cards" {
+  battlefield A: "Sphere of Annihilation" with 2 void, "Hill Giant", "Mind Stone"
+  battlefield B: "Grizzly Bears"
+  graveyard B: "Raging Goblin", "Shock", "Serra Angel"
+  run_to turn 1 draw
+  assert exile A contains "Sphere of Annihilation"
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Raging Goblin"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Mind Stone"
+  assert graveyard B contains "Shock"
+  assert graveyard B contains "Serra Angel"
+}
+
+scenario "Evolving Door: a creature card of exactly one more color, cast for its cost" {
+  battlefield A: "Evolving Door", "Grizzly Bears", 2 "Forest", 2 "Plains"
+  library A: "Savannah Lions", "Watchwolf", "Opt", "Opt"
+  turn 1 A: activate "Evolving Door" sacrificing "Grizzly Bears"
+  turn 1 A: choose "Watchwolf"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Watchwolf"
+  assert library A count 3
+  assert untapped_count "Forest" 0
+  assert untapped_count "Plains" 1
+}
+
+scenario "Evolving Door: declined, the card stays exiled" {
+  battlefield A: "Evolving Door", "Grizzly Bears", 2 "Forest", 2 "Plains"
+  library A: "Savannah Lions", "Watchwolf", "Opt", "Opt"
+  turn 1 A: activate "Evolving Door" sacrificing "Grizzly Bears"
+  turn 1 A: choose "Watchwolf"
+  turn 1 A: decline "Watchwolf"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Watchwolf"
+}
+
+scenario "Grim Reminder: only an opponent who cast that card this turn" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Grim Reminder"
+  hand B: "Shock"
+  library A: "Opt", "Shock", "Forest", "Opt"
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 postcombat_main A: cast "Grim Reminder"
+  turn 1 postcombat_main A: choose "Shock"
+  run_to turn 1 end
+  assert life A 18
+  assert life B 14
+  # Only revealed: it stays in the library.
+  assert library A count 4
+}
+
+scenario "Grim Reminder: a card nobody cast" {
+  battlefield A: 3 "Swamp"
+  battlefield B: "Mountain"
+  hand A: "Grim Reminder"
+  hand B: "Shock"
+  library A: "Opt", "Shock", "Forest", "Opt"
+  turn 1 B: cast "Shock" targeting player A
+  turn 1 postcombat_main A: cast "Grim Reminder"
+  turn 1 postcombat_main A: choose "Opt"
+  run_to turn 1 end
+  assert life B 20
+}
+
+scenario "Thieves' Auction: chosen in turn, tapped, under the chooser's control; tokens stay" {
+  battlefield A: 7 "Mountain", "Hill Giant"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  hand A: "Thieves' Auction"
+  turn 1 A: cast "Thieves' Auction"
+  turn 1 A: choose "Serra Angel"
+  turn 1 B: choose "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert tapped "Serra Angel"
+  assert tapped "Hill Giant"
+  # Ten cards, five each.
+  assert battlefield A count 5
+  assert battlefield B count 5
+  assert exile A count 0
+}
+
+scenario "Invasion of Arcavios: from outside the game" {
+  battlefield A: 5 "Island"
+  hand A: "Invasion of Arcavios"
+  sideboard A: "Divination", "Hill Giant"
+  graveyard A: "Shock"
+  turn 1 A: cast "Invasion of Arcavios"
+  turn 1 A: choose "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Divination"
+  assert known B "Divination"
+  assert graveyard A contains "Shock"
+}
+
+scenario "Invasion of Arcavios: from the graveyard" {
+  battlefield A: 5 "Island"
+  hand A: "Invasion of Arcavios"
+  graveyard A: "Shock"
+  turn 1 A: cast "Invasion of Arcavios"
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Shock"
+}
+
+scenario "Enslaved Horror: the opponent may, you don't" {
+  battlefield A: 4 "Swamp"
+  hand A: "Enslaved Horror"
+  graveyard A: "Hill Giant"
+  graveyard B: "Serra Angel", "Shock"
+  turn 1 A: cast "Enslaved Horror"
+  turn 1 B: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Serra Angel"
+  assert graveyard A contains "Hill Giant"
+}
+
+scenario "Mist of Stagnation: one permanent for each card in the graveyard" {
+  battlefield A: "Mist of Stagnation", "Hill Giant" tapped, "Grizzly Bears" tapped, "Serra Angel" tapped
+  graveyard A: "Shock", "Opt"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 draw
+  assert untapped "Hill Giant"
+  assert untapped "Serra Angel"
+  assert tapped "Grizzly Bears"
+}
+
+scenario "Reincarnation: a creature card of the dead creature's owner, for them" {
+  battlefield A: 3 "Forest", "Mountain"
+  battlefield B: "Grizzly Bears"
+  graveyard B: "Serra Angel"
+  hand A: "Reincarnation", "Shock"
+  turn 1 A: cast "Reincarnation" targeting "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 end
+  assert battlefield B contains "Serra Angel"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Gandalf: a shared card type copies the spell and the opponent draws" {
+  battlefield A: "Gandalf, Westward Voyager", 6 "Mountain"
+  hand A: "Lava Axe"
+  library B: "Divination", "Opt"
+  library A: "Opt", "Opt"
+  turn 1 A: cast "Lava Axe" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert hand B contains "Divination"
+  assert hand A count 0
+}
+
+scenario "Gandalf: otherwise you draw" {
+  battlefield A: "Gandalf, Westward Voyager", 6 "Mountain"
+  hand A: "Lava Axe"
+  library B: "Forest", "Opt"
+  library A: "Opt", "Opt"
+  turn 1 A: cast "Lava Axe" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert hand B count 0
+  assert hand A contains "Opt"
+}
+
+scenario "Bone Dancer: the top creature card, and no combat damage" {
+  battlefield A: "Bone Dancer"
+  graveyard B: "Grizzly Bears", "Serra Angel", "Shock"
+  turn 1 A: attack "Bone Dancer"
+  turn 1 A: accept "Bone Dancer"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "Bone Dancer: with no creature card there, it deals its damage" {
+  battlefield A: "Bone Dancer"
+  graveyard B: "Shock"
+  turn 1 A: attack "Bone Dancer"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Spellshift: the countered spell's controller casts the card found" {
+  battlefield A: 4 "Island"
+  battlefield B: "Mountain"
+  hand A: "Spellshift"
+  hand B: "Shock"
+  library B: "Forest", "Lava Axe", "Opt", "Opt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Spellshift" targeting "Shock"
+  target B: player A
+  run_to turn 2 postcombat_main
+  assert life A 15
+  assert graveyard B contains "Shock"
+  assert graveyard B contains "Lava Axe"
+  assert library B count 3
+}
+
+scenario "Talent of the Telepath: one spell, the rest to the graveyard" {
+  battlefield A: 4 "Island"
+  hand A: "Talent of the Telepath"
+  library B: "Lava Axe", "Shock", "Forest", "Hill Giant", "Opt", "Island", "Swamp", "Mountain"
+  turn 1 A: cast "Talent of the Telepath" targeting player B
+  turn 1 A: choose "Lava Axe"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert library B count 1
+  assert graveyard B count 7
+}
+
+scenario "Talent of the Telepath: with spell mastery, up to two" {
+  battlefield A: 4 "Island"
+  hand A: "Talent of the Telepath"
+  graveyard A: "Opt", "Divination"
+  library B: "Lava Axe", "Shock", "Forest", "Hill Giant", "Opt", "Island", "Swamp", "Mountain"
+  turn 1 A: cast "Talent of the Telepath" targeting player B
+  turn 1 A: choose "Lava Axe"
+  turn 1 A: choose "Shock"
+  target A: player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert graveyard B count 7
+}
+
+scenario "Knowledge Pool: a spell cast from hand is swapped for one in the pool" {
+  battlefield A: 7 "Mountain"
+  hand A: "Knowledge Pool", "Shock"
+  library A: "Hill Giant", "Opt", "Forest", "Opt"
+  library B: "Lava Axe", "Island", "Swamp", "Opt"
+  turn 1 A: cast "Knowledge Pool"
+  turn 1 postcombat_main A: cast "Shock" targeting player B
+  turn 1 postcombat_main A: choose "Lava Axe"
+  target A: player B
+  run_to turn 1 end
+  # Lava Axe, cast from exile, isn't exchanged in its turn.
+  assert life B 15
+  assert exile A contains "Shock"
+  assert graveyard B contains "Lava Axe"
+}
+
+scenario "Possibility Storm: the next card that shares a type, the rest to the bottom" {
+  battlefield A: "Possibility Storm"
+  battlefield A: "Mountain"
+  hand A: "Shock"
+  library A: "Forest", "Hill Giant", "Lightning Bolt", "Opt"
+  turn 1 A: cast "Shock" targeting player B
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert exile A count 0
+  # Opt, Forest, Hill Giant and Shock.
+  assert library A count 4
+  assert library A contains "Shock"
+}
+
+scenario "Possibility Storm: declined, that card goes to the bottom too" {
+  battlefield A: "Possibility Storm"
+  battlefield A: "Mountain"
+  hand A: "Shock"
+  library A: "Forest", "Hill Giant", "Lightning Bolt", "Opt"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: decline "Lightning Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert library A count 5
+}
+
+scenario "King Narfi's Betrayal: exiled from each graveyard, cast with any mana next chapter" {
+  battlefield A: "Island", "Swamp", "Swamp", "Swamp"
+  hand A: "King Narfi's Betrayal"
+  library A: "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest", "Forest"
+  library B: "Hill Giant", "Forest", "Shock", "Forest", "Opt"
+  turn 1 A: cast "King Narfi's Betrayal"
+  turn 1 A: choose "Hill Giant"
+  turn 3 A: cast "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard B contains "Shock"
+}
+
+scenario "Locke, Treasure Hunter: a spell from the opponent's graveyard, and only one" {
+  battlefield A: "Locke, Treasure Hunter", 2 "Mountain"
+  library A: "Shock", "Opt"
+  library B: "Lightning Bolt", "Opt"
+  graveyard B: "Lava Axe"
+  turn 1 A: attack "Locke, Treasure Hunter"
+  turn 1 postcombat_main A: cast "Lightning Bolt" from graveyard targeting player B
+  illegal turn 1 postcombat_main A: cast "Shock" from graveyard
+  run_to turn 1 end
+  assert graveyard A contains "Shock"
+  assert graveyard B contains "Lightning Bolt"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Locke, Treasure Hunter: a land card milled makes one Treasure" {
+  battlefield A: "Locke, Treasure Hunter"
+  library A: "Forest", "Opt"
+  library B: "Forest", "Opt"
+  turn 1 A: attack "Locke, Treasure Hunter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "Candlekeep Inspiration: instants, sorceries and Adventures you own in exile and the graveyard" {
+  battlefield A: 5 "Island", "Serra Angel"
+  battlefield B: "Hill Giant"
+  hand A: "Candlekeep Inspiration"
+  graveyard A: "Shock", "Forest", "Grizzly Bears"
+  exile A: "Bonecrusher Giant", "Divination"
+  turn 1 A: cast "Candlekeep Inspiration"
+  run_to turn 1 postcombat_main
+  assert pt "Serra Angel" 3 3
+  assert pt "Hill Giant" 3 3
+}
+
+scenario "Extract from Darkness: your choice from any graveyard, just milled included" {
+  battlefield A: 5 "Swamp", "Island"
+  hand A: "Extract from Darkness"
+  graveyard A: "Grizzly Bears"
+  library B: "Serra Angel", "Opt", "Opt"
+  turn 1 A: cast "Extract from Darkness"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+}
+
+scenario "The Promise of Kahless: the Warrior sacrificed to it doesn't come back" {
+  battlefield A: 5 "Swamp", "Bramblewood Paragon"
+  hand A: "The Promise of Kahless"
+  graveyard A: "Mardu Hordechief", "Grizzly Bears"
+  turn 1 A: cast "The Promise of Kahless"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Bramblewood Paragon"
+  assert battlefield A contains "Mardu Hordechief"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Realmbreaker: any number of Praetor cards, and nothing else" {
+  battlefield A: "Realmbreaker, the Invasion Tree", 10 "Mountain"
+  library A: "Opt", "Elesh Norn, Grand Cenobite", "Vorinclex, Voice of Hunger", "Hill Giant", "Opt"
+  turn 1 A: activate "Realmbreaker, the Invasion Tree" ability 2
+  turn 1 A: choose "Elesh Norn, Grand Cenobite"
+  turn 1 A: choose "Vorinclex, Voice of Hunger"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Elesh Norn, Grand Cenobite"
+  assert battlefield A contains "Vorinclex, Voice of Hunger"
+  assert library A count 3
+  assert graveyard A contains "Realmbreaker, the Invasion Tree"
+}
+
+scenario "Spellshift: declined, the card is shuffled in with the rest" {
+  battlefield A: 4 "Island"
+  battlefield B: "Mountain"
+  hand A: "Spellshift"
+  hand B: "Shock"
+  library B: "Forest", "Lava Axe", "Opt", "Opt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Spellshift" targeting "Shock"
+  turn 2 B: decline "Lava Axe"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert library B count 4
+}

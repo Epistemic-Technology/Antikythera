@@ -1,0 +1,62 @@
+# Converted from XMage's cards/cost/alternate/CastFromLibraryWithoutPayingManaCostTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CastFromLibraryWithoutPayingManaCostTest.testCastCardFromLibraryTwice" {
+  # from cards/cost/alternate/CastFromLibraryWithoutPayingManaCostTest.java
+  battlefield A: "Storm Crow"
+  battlefield A: "Sunforger"
+  battlefield A: "Elixir of Immortality"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Mountain"
+  battlefield B: "Gray Ogre"
+  battlefield B: "Hill Giant"
+  library A: "Utter End", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Sunforger" ability 2 targeting any "Storm Crow"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Sunforger" targeting auto
+  target A: "Utter End"
+  target A: "Gray Ogre"
+  turn 1 begin_combat A: activate "Elixir of Immortality" targeting auto
+  turn 1 postcombat_main A: activate "Sunforger" ability 2 targeting any "Storm Crow"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: activate "Sunforger" targeting auto
+  target A: "Utter End"
+  target A: "Hill Giant"
+  run_through turn 1 end
+  assert battlefield A lacks "Elixir of Immortality"
+  assert battlefield B lacks "Gray Ogre"
+  assert battlefield B lacks "Hill Giant"
+  assert graveyard A contains 1 "Utter End"
+}
+
+scenario "CastFromLibraryWithoutPayingManaCostTest.testCastCardFromHandAndThenFromLibrary" {
+  # from cards/cost/alternate/CastFromLibraryWithoutPayingManaCostTest.java
+  battlefield A: "Storm Crow"
+  battlefield A: "Sunforger"
+  battlefield A: "Elixir of Immortality"
+  battlefield A: 10 "Plains"
+  battlefield A: 10 "Mountain"
+  battlefield A: 10 "Swamp"
+  hand A: "Utter End"
+  battlefield B: "Gray Ogre"
+  battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Utter End" any_cost targeting any "Gray Ogre"
+  turn 1 begin_combat A: activate "Elixir of Immortality" targeting auto
+  turn 1 postcombat_main A: activate "Sunforger" ability 2 targeting any "Storm Crow"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: activate "Sunforger" targeting auto
+  target A: "Utter End"
+  target A: "Hill Giant"
+  run_through turn 1 end
+  assert battlefield A lacks "Elixir of Immortality"
+  assert battlefield B lacks "Gray Ogre"
+  assert battlefield B lacks "Hill Giant"
+  assert graveyard A contains 1 "Utter End"
+}

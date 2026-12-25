@@ -5652,6 +5652,10 @@ pub enum DamageWording {
     /// "source", not "spell" ("If an instant or sorcery source you control
     /// would deal damage ...", Pyromancer's Swath).
     FromSource,
+    /// `damage from permanent artifact to A`: "by artifacts" (Martyrs of
+    /// Korlis), "If an artifact would deal damage" (Sphere of Purity):
+    /// permanents only (CR 109.2), not "artifact sources".
+    ByPermanents,
 }
 
 #[derive(Clone, Eq, PartialEq, Debug, Serialize)]
@@ -6350,8 +6354,10 @@ pub enum Trigger {
         whose: Who,
         from: antikythera_core::card::SpellFrom,
         or_cast: bool,
-        /// `whenever you play a card`: the older wording of "play a land
-        /// or cast a spell" (Null Profusion; `or_cast` set, wording only).
+        /// `whenever you play a card` (Null Profusion), `... from exile`
+        /// (Prosper, Tome-Bound); `or_cast` set. "Play a land or cast a
+        /// spell", but not a copy of a card, which is no card (its
+        /// ruling).
         play_card: bool,
     },
     /// `whenever you play Island` (Jokulmorder), `whenever an opponent
@@ -6768,6 +6774,10 @@ pub enum Mod {
     /// `set type creature`: "is a creature" (its other card types go,
     /// layer 4).
     SetTypes(Vec<CardType>),
+    /// `set type only artifact creature`: "is an artifact creature ... and
+    /// loses all other ... card types" (Darksteel Mutation), where `set
+    /// type artifact creature` alone keeps them (CR 205.1b).
+    SetTypesOnly(Vec<CardType>),
     AddLandType(Color),
     SetLandType(Color),
     /// `set land Mountain Forest Plains`: "is a Mountain, Forest, and

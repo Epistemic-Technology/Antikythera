@@ -1,0 +1,34 @@
+# Converted from XMage's cards/abilities/other/AuratouchedMageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AuratouchedMageTest.testGainsLegalAura" {
+  # from cards/abilities/other/AuratouchedMageTest.java
+  battlefield A: 7 "Plains"
+  hand A: "Auratouched Mage"
+  library A: "Brainwash", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Auratouched Mage" any_cost targeting auto
+  target A: "Brainwash"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Auratouched Mage"
+  assert battlefield A contains 1 "Brainwash"
+}
+
+scenario "AuratouchedMageTest.testAuratouchedMageNotOnBattlefield" {
+  # from cards/abilities/other/AuratouchedMageTest.java
+  battlefield A: 7 "Plains"
+  hand A: "Auratouched Mage"
+  hand A: "Swords to Plowshares"
+  library A: "Brainwash", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Auratouched Mage" any_cost targeting auto
+  turn 1 precombat_main A: wait one
+  turn 1 precombat_main B: wait one
+  turn 1 precombat_main A: cast "Swords to Plowshares" any_cost targeting any "Auratouched Mage"
+  target A: "Brainwash"
+  run_through turn 1 begin_combat
+  assert battlefield A lacks "Auratouched Mage"
+  assert battlefield A lacks "Brainwash"
+  assert hand A contains 1 "Brainwash"
+}

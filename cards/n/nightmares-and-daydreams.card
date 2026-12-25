@@ -1,0 +1,7 @@
+card "Nightmares and Daydreams" {
+  oracle_id 0403bfb0-2174-4360-994d-68d8ca96fc55
+  cost {2}{U}
+  type Enchantment — Saga
+  triggered chapter 1, 2, 3: until your next turn, delayed this: whenever you cast instant or sorcery spell, target player mills count equal mana value of that spell cards
+  triggered chapter 4: draw 1 card; if graveyard has 20 cards, draw 3 cards instead
+}

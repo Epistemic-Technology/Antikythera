@@ -1,0 +1,39 @@
+# Converted from XMage's cards/continuous/TappedForManaFromMultipleEffects.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "TappedForManaFromMultipleEffects.test_NyxbloomAncient_One" {
+  # from cards/continuous/TappedForManaFromMultipleEffects.java
+  hand A: "Nyxbloom Ancient"
+  battlefield A: 7 "Forest"
+  hand A: "Chlorophant"
+  battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Nyxbloom Ancient" any_cost targeting auto
+  turn 1 postcombat_main A: cast "Chlorophant" any_cost targeting auto
+  run_through turn 2 begin_combat
+  assert battlefield A contains 1 "Nyxbloom Ancient"
+  assert battlefield A contains 1 "Chlorophant"
+}
+
+scenario "TappedForManaFromMultipleEffects.test_NyxbloomAncient_Two" {
+  # from cards/continuous/TappedForManaFromMultipleEffects.java
+  hand A: "Nyxbloom Ancient"
+  battlefield A: 7 "Forest"
+  hand A: "Nyxbloom Ancient"
+  battlefield A: 3 "Forest"
+  hand A: "Chlorophant"
+  battlefield A: "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Nyxbloom Ancient" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Nyxbloom Ancient" any_cost targeting auto
+  answer A: "Nyxbloom Ancient"
+  turn 1 postcombat_main A: cast "Chlorophant" any_cost targeting auto
+  run_through turn 2 begin_combat
+  assert battlefield A contains 2 "Nyxbloom Ancient"
+  assert battlefield A contains 1 "Chlorophant"
+}

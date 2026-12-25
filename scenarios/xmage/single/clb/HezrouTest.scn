@@ -1,0 +1,61 @@
+# Converted from XMage's cards/single/clb/HezrouTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "HezrouTest.testTrigger" {
+  # from cards/single/clb/HezrouTest.java
+  lenient combat
+  battlefield A: "Kraken Hatchling"
+  battlefield A: "Maritime Guard"
+  battlefield A: "Fortress Crab"
+  battlefield B: "Aegis Turtle"
+  battlefield B: "Gloom Pangolin"
+  battlefield B: "Wishcoin Crab"
+  battlefield A: "Hezrou"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Kraken Hatchling" at player B
+  turn 1 A: attack "Maritime Guard" at player B
+  turn 1 A: attack "Fortress Crab" at player B
+  turn 1 B: block "Kraken Hatchling" with "Aegis Turtle"
+  turn 1 B: block "Maritime Guard" with "Gloom Pangolin"
+  run_through turn 1 postcombat_main
+  assert life A 20
+  assert life B 19
+  assert pt any A "Kraken Hatchling" 0 4
+  assert pt any A "Maritime Guard" 1 3
+  assert pt any A "Fortress Crab" 1 6
+  assert pt any B "Aegis Turtle" -1 4
+  assert pt any B "Gloom Pangolin" 0 4
+  assert pt any B "Wishcoin Crab" 2 5
+}
+
+scenario "HezrouTest.testAdventure" {
+  # from cards/single/clb/HezrouTest.java
+  lenient combat
+  battlefield A: "Kraken Hatchling"
+  battlefield A: "Maritime Guard"
+  battlefield A: "Fortress Crab"
+  battlefield B: "Aegis Turtle"
+  battlefield B: "Gloom Pangolin"
+  battlefield B: "Wishcoin Crab"
+  hand A: "Hezrou"
+  battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Kraken Hatchling" at player B
+  turn 1 A: attack "Maritime Guard" at player B
+  turn 1 A: attack "Fortress Crab" at player B
+  turn 1 B: block "Kraken Hatchling" with "Aegis Turtle"
+  turn 1 B: block "Maritime Guard" with "Gloom Pangolin"
+  turn 1 end_combat A: cast "Demonic Stench" any_cost targeting auto
+  run_through turn 1 postcombat_main
+  assert life A 20
+  assert life B 19
+  assert pt any A "Kraken Hatchling" 0 4
+  assert pt any A "Maritime Guard" 1 3
+  assert pt any A "Fortress Crab" 1 6
+  assert pt any B "Aegis Turtle" -1 4
+  assert pt any B "Gloom Pangolin" 0 4
+  assert pt any B "Wishcoin Crab" 2 5
+}

@@ -1196,10 +1196,10 @@ impl Fmt {
                     }
                     _ => {
                         if let Some(f) = from {
-                            let source = if *wording == DamageWording::FromSource {
-                                " source"
-                            } else {
-                                ""
+                            let source = match wording {
+                                DamageWording::FromSource => " source",
+                                DamageWording::ByPermanents => " permanent",
+                                _ => "",
                             };
                             let _ = write!(s, " from{source} {}", self.affects(f, targets));
                         }
@@ -12586,7 +12586,8 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
                 next
             ),
             match from {
-                antikythera_core::card::SpellFrom::Hand => " from your hand",
+                antikythera_core::card::SpellFrom::Hand if *whose == Who::You => " from your hand",
+                antikythera_core::card::SpellFrom::Hand => " from their hand",
                 antikythera_core::card::SpellFrom::ManaFromThis => " using mana from this",
                 antikythera_core::card::SpellFrom::Graveyard => " from your graveyard",
                 antikythera_core::card::SpellFrom::Library => " from your library",
@@ -12785,6 +12786,11 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::Forages => "whenever you forage".to_string(),
         Trigger::FacesDilemma => "whenever you face a dilemma".to_string(),
         Trigger::Searches { whose } => searches_words(*whose).to_string(),
+        Trigger::PlaysLand {
+            play_card: true,
+            from: antikythera_core::card::SpellFrom::Exile,
+            ..
+        } => "whenever you play a card from exile".to_string(),
         Trigger::PlaysLand {
             play_card: true, ..
         } => "whenever you play a card".to_string(),
@@ -13627,6 +13633,13 @@ fn modification(m: &Mod) -> String {
                 .collect::<Vec<_>>()
                 .join(" ")
         ),
+        Mod::SetTypesOnly(ts) => format!(
+            "set type only {}",
+            ts.iter()
+                .map(|t| format!("{t:?}").to_lowercase())
+                .collect::<Vec<_>>()
+                .join(" ")
+        ),
         Mod::SetTypes(ts) => format!(
             "set type {}",
             ts.iter()
@@ -14273,6 +14286,8 @@ fn static_cond(c: &StaticCond) -> String {
         }
         .to_string(),
         StaticCond::YourLibraryAtLeast(n) => format!("you have {n} cards in your library"),
+        StaticCond::CreatureCardsAbove(0) => "creature card directly above this".to_string(),
+        StaticCond::CreatureCardsAbove(n) => format!("{n} creature cards above this"),
         StaticCond::AnyGraveyardAtLeast { n, single: false } => format!("graveyard has {n} cards"),
         StaticCond::AnyGraveyardAtLeast { n, single: true } => {
             format!("{n} cards in single graveyard")

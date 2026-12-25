@@ -19,7 +19,7 @@ what to build next.
 - *(wording)* marks an entry where the card can be expressed and would
   behave correctly, but the renderer's text differs from Oracle, so the gate
   rejects it.
-- A card that waits on two features is listed under each. About 840
+- A card that waits on two features is listed under each. About 809
   distinct cards are named.
 - Some entries are families of one-card variants ("one-off cost parts"), with
   the variant in parentheses after each card. Their counts overstate what any
@@ -30,23 +30,23 @@ what to build next.
 
 | Section | Entries | Cards |
 |---|---|---|
-| Casting and costs | 29 | 85 |
+| Casting and costs | 29 | 82 |
 | Mana and payment | 12 | 17 |
-| Targets and filters | 26 | 60 |
-| Triggered abilities | 43 | 114 |
+| Targets and filters | 26 | 59 |
+| Triggered abilities | 43 | 112 |
 | Replacement and prevention | 15 | 39 |
 | Continuous effects and characteristics | 28 | 41 |
 | Copying | 14 | 23 |
-| Zones, digs and searches | 40 | 77 |
+| Zones, digs and searches | 35 | 59 |
 | Combat | 26 | 63 |
 | Counters and tokens | 15 | 37 |
 | Card faces, face-down and merged permanents | 9 | 10 |
 | Turn structure | 7 | 8 |
-| Players, life and multiplayer | 22 | 72 |
+| Players, life and multiplayer | 22 | 71 |
 | Keyword mechanics | 29 | 70 |
-| Choices and randomness | 13 | 45 |
-| Counts, conditions and one-off effects | 13 | 34 |
-| Wording families and the rest | 26 | 133 |
+| Choices and randomness | 13 | 44 |
+| Counts, conditions and one-off effects | 13 | 33 |
+| Wording families and the rest | 26 | 132 |
 
 ## The features with the most cards waiting
 
@@ -57,7 +57,7 @@ what to build next.
 5. Commander wordings (13; wording families and the rest)
 6. Conditions on one creature's turn history (12; combat)
 7. The number of opponents you have (12; players, life and multiplayer)
-8. Counts of this turn's tallies (12; counts, conditions and one-off effects)
+8. Counts of this turn's tallies (11; counts, conditions and one-off effects)
 9. One-off trigger events and conditions (11; triggered abilities)
 10. Keywords granted to spells as they are cast or to the next spell (11; keyword mechanics)
 11. Back-references naming the wrong noun or pronoun (10; wording families and the rest)
@@ -106,15 +106,15 @@ what to build next.
   of {E}" with the amount used by the effect. Cards: Pia Nalaar, Chief
   Mechanic; Satya, Aetherflux Genius; Aurora Shifter; Vault 112: Sadistic
   Simulation; Blaster Hulk.
-- **Casting or playing other players' cards.** [9] Permissions over cards
+- **Casting or playing other players' cards.** [7] Permissions over cards
   owned by other players, from their library, hand, graveyard or exile. A free
   cast from a revealed hand is `cast free ... spell from hand of that player`
   (Mindclaw Shaman), a copy of one cast free `cast free copy of ... spell from
   hand of that player` (Reversal of Fortune). Cards: Ian Malcolm, Chaotician;
-  Share the Spoils; Whispersteel Dagger; Locke, Treasure Hunter; Cmdr. Troi,
-  Outgoing Empath; Xanathar, Guild Kingpin; Diluvian Primordial (one instant
-  or sorcery card from each opponent's graveyard, without paying); Spellshift;
-  Urabrask // The Great Work (casting from any graveyard).
+  Share the Spoils; Whispersteel Dagger; Cmdr. Troi, Outgoing Empath;
+  Xanathar, Guild Kingpin; Diluvian Primordial (one instant or sorcery card
+  from each opponent's graveyard, without paying); Urabrask // The Great Work
+  (casting from any graveyard).
 - **Keyword costs that are not mana.** [3] Evoke, cumulative upkeep, replicate
   and buyback with a non-mana cost, and Heart of Bogardan's unpaid trigger. A
   kicker cost that isn't mana is also missing, with no card named.
@@ -184,8 +184,7 @@ what to build next.
   Librarian.
 - **Permission to play every card in your graveyard.** [1] A standing
   permission over the whole graveyard. Cards: Bösium Strip.
-- **Casting from outside the game.** [2] Cards: Research // Development;
-  Invasion of Arcavios // Invocation of the Founders.
+- **Casting from outside the game.** [1] Cards: Research // Development.
 - **Flash granted for a duration.** [1] Cards: Cherished Hatchling
   (Dinosaurs this turn, with a granted fight; "until your next turn, you gain
   ability { spells ... have flash }" works for a lasting grant, Arlinn).
@@ -281,14 +280,13 @@ what to build next.
   <filter> or <filter> card in your graveyard` (Guardian Project) are in.
   Cards: Aven Shrine (count); Ozox, the Clattering King (return); Callidus
   Assassin (filter); The Curse of Fenric (filter).
-- **Stat bounds in filters.** [7] Variants: base power; even or odd mana value;
-  a bound computed from a count; below 0; power only; another target's power;
-  greater power than the source. Cards: Primo, the Unbounded (base power);
-  Sword of the Squeak (base power); Desecrate Reality (even or odd mana value);
-  Evolving Door (the sacrificed creature's mana value plus one, in a search);
-  Ensign Harry Kim, Operations (power only); Earthshape (another target's
-  power; `with power at most power of target 1` is in, Spawnbroker); Éowyn,
-  Fearless Knight ("with greater power").
+- **Stat bounds in filters.** [6] Variants: base power; even or odd mana
+  value; a bound computed from a count; below 0; power only; another target's
+  power; greater power than the source. Cards: Primo, the Unbounded (base
+  power); Sword of the Squeak (base power); Desecrate Reality (even or odd
+  mana value); Ensign Harry Kim, Operations (power only); Earthshape (another
+  target's power; `with power at most power of target 1` is in, Spawnbroker);
+  Éowyn, Fearless Knight ("with greater power").
 - **Filters by an ability or keyword the object has.** [5] Variants: "with cycling"; "with flashback"; "if it has madness"; "with
   enchant creature"; double-faced; goaded; an activated
   ability with {T} in its cost; several negated keywords. Cards: Herald of the
@@ -396,16 +394,16 @@ what to build next.
   Deep Operative (clash); Rohirrim Chargers (exerting a creature); Aegis of the
   Legion (mentor); Kalamax, the Stormsire (copying an instant); Shah of Naar
   Isle ("this creature's echo cost is paid").
-- **Zone-move triggers with zones or filters the trigger can't name.** [7] "Put
+- **Zone-move triggers with zones or filters the trigger can't name.** [6] "Put
   into an opponent's graveyard from the battlefield" or "from anywhere"; "from
   anywhere other than the battlefield"; into any graveyard; "into a graveyard
   from a library"; "exiled from the battlefield" or from a graveyard or
   library, also batched; "put into a library from anywhere"; a filter on the
   permanent's owner. Cards: Ultron's Auxiliary; Ultron the Annihilator; Disa
-  the Restless; Planar Void; Captain Marvel, Shooting Star; The War Doctor;
-  Lazav, Dimir Mastermind ("into an opponent's graveyard from anywhere"; the
-  trigger exists now, `whenever creature card is put into an opponent's
-  graveyard from anywhere`, the copy with its exceptions does not).
+  the Restless; Planar Void; The War Doctor; Lazav, Dimir Mastermind ("into an
+  opponent's graveyard from anywhere"; the trigger exists now, `whenever
+  creature card is put into an opponent's graveyard from anywhere`, the copy
+  with its exceptions does not).
 - **A trigger on a player attacking, or on a creature attacking one of your
   opponents.** [6] "Whenever a player attacks you", "attacks one of your
   opponents", "attacks enchanted player", "attacks a player who has more life
@@ -426,12 +424,12 @@ what to build next.
   damage to a player or battle"); Vengeful Pharaoh ("combat damage is
   dealt to you or a planeswalker you control", from the graveyard); Flame Channeler // Embodiment
   of Flame (a spell as the source).
-- **One-off trigger events and conditions.** [10] Each card needs its own
+- **One-off trigger events and conditions.** [9] Each card needs its own
   trigger event or condition; the entry does not say which. Cards: Shuriken;
   Orvar, the All-Form ("if it targets one or more other permanents you
   control", then a token copy of one of those targets, chosen as it resolves);
-  Heliod's Punishment; Dog Umbra; Helm of Kaldra; Dancing Sword; Knowledge
-  Pool; Inferno of the Star Mounts; Quicksilver Fountain; Multiple Choice.
+  Heliod's Punishment; Dog Umbra; Helm of Kaldra; Dancing Sword; Inferno of
+  the Star Mounts; Quicksilver Fountain; Multiple Choice.
 - **Filtered cast triggers.** [5] The first {X} spell each turn; a spell
   sharing a creature type; a spell "with one or more targets". Cards: Zimone,
   Infinite Analyst; Owlin Spiralmancer; Sevinne, the Chronoclasm; Folk Hero;
@@ -782,20 +780,15 @@ what to build next.
 
 ## Zones, digs and searches
 
-- **Players who cast a spell with the name of the card found.** [1] "Search
-  your library for a nonland card and reveal it. Each opponent who cast a
-  spell this turn with the same name as that card loses 6 life." (`with same
-  name as cast this turn` judges a card against every spell cast this turn,
-  not against one player's). Cards: Grim Reminder.
 - **Digs, searches and reveals over another player's library, or performed by
-  another player.** [6] A dig, library search, reveal sequence or cast from a
+  another player.** [5] A dig, library search, reveal sequence or cast from a
   library that isn't the controller's, or one where an opponent or a chosen
   player looks, reveals, searches or chooses. Variants are named with their
-  cards. Cards: Guild Feud; Talent of the Telepath; Rakdos Augermage;
-  Pandemonium (the creature's controller chooses the target as the trigger is
-  put on the stack: "any target of their choice" has no chooser); Sphinx
-  Ambassador (a name the opponent chooses); Nashi, Moon Sage's Scion (digging
-  and using another player's library).
+  cards. Cards: Guild Feud; Rakdos Augermage; Pandemonium (the creature's
+  controller chooses the target as the trigger is put on the stack: "any
+  target of their choice" has no chooser); Sphinx Ambassador (a name the
+  opponent chooses); Nashi, Moon Sage's Scion (digging and using another
+  player's library).
 - **Digs, reveals and impulses.** [2] *(wording)* Cards whose dig, reveal or
   impulse text renders differently from Oracle. Cards: Mirror-Mad Phantasm
   (its owner, not the controller, shuffles and reveals: `shuffle this into
@@ -803,41 +796,25 @@ what to build next.
   "This creature's owner shuffles it into their library. If that player does,
   they reveal ... until a card named ~ is revealed. The player puts ..." with
   the owner as the actor); Nashi, Moon Sage's Scion.
-- **Graveyard returns of new shapes.** [2] Returns from a graveyard in shapes
+- **Graveyard returns of new shapes.** [1] Returns from a graveyard in shapes
   the language lacks: one of each kind, cast from the graveyard with
   conditions, and the variants named with their cards. Also "return all land
   cards from your graveyard to the battlefield tapped" (no card named). Cards:
-  Gruesome Menagerie (three `return 1 creature card with mana value N from
-  your graveyard to battlefield chosen` would return them one at a time; its
-  rulings have all three chosen first and entering together); Rescue from the
-  Underworld (the creature sacrificed as a cost returned later along with the
-  target).
+  Rescue from the Underworld (the creature sacrificed as a cost returned later
+  along with the target).
 - **Returns from every graveyard, from another player's graveyard, or by each
-  player.** [5] Each player returns cards from their graveyard, or cards
+  player.** [1] Each player returns cards from their graveyard, or cards
   return from all graveyards or from a graveyard that isn't yours. Cards:
-  Extract from Darkness; Sudden Salvation; Enslaved Horror ("each opponent may
-  return"); Reincarnation ("each opponent may return"); Realmbreaker, the
-  Invasion Tree (from another player's graveyard: `put 1 land card from a
-  graveyard onto battlefield tapped under your control chosen` exists (Soul of
-  Windgrace) but not limited to the milled target's graveyard, as Hama's `from
-  that player's graveyard` exile is; also needs `leaving exiles` on the land
-  put this way, and "Praetor" as a search filter).
-- **Acting on every card with the same name, across hand, graveyard and
-  library.** [1] All cards with the same name as a revealed, chosen or exiled
-  card or a chosen permanent, and a search of a player's graveyard, hand and
-  library for them. Cards: Moratorium Stone (every card and permanent with the
-  same name exiled).
+  Sudden Salvation.
 - **Reveal-until per affected player or by another player, and riders on the
-  found card or the rest.** [3] Who reveals, and what happens to the found
+  found card or the rest.** [1] Who reveals, and what happens to the found
   card and the other revealed cards, in forms not yet expressible. Cards:
-  Possibility Storm (in place of a cast); Spellshift (by another player);
   Illuna, Apex of Wishes (until a nonland permanent card, onto the battlefield
   or into hand).
-- **Properties of the cards exiled with this.** [6] A filter, condition or
+- **Properties of the cards exiled with this.** [5] A filter, condition or
   value relative to the cards the source exiled or imprinted: same name, a
-  shared card type or color, totals over them. Cards: Azor's Gateway //
-  Sanctum of the Sun (five different mana values among them); Godsend (a name
-  match); Cemetery Illuminator (a play-from-top filter sharing a card type);
+  shared card type or color, totals over them. Cards: Godsend (a name match);
+  Cemetery Illuminator (a play-from-top filter sharing a card type);
   Resplendent Marshal; Thought Prison; Search the City (a name match in a play
   trigger).
 - **Per-player digs and shuffles.** [1] Each player digs, reveals or shuffles
@@ -848,10 +825,6 @@ what to build next.
   cards exiled and linked to their source for later casting, and "all other
   cards exiled with this". Cards: Uba Mask; Eye of the Storm; Wizard's
   Spellbook.
-- **Graveyard order and the top card of a graveyard.** [4] Conditions and
-  effects that read a card's position in the graveyard. Cards: Krovikan
-  Horror; Nether Shadow; Bone Dancer; Death Spark (position relative to a
-  creature card).
 - **Counts over all players' or another player's zones.** [1] Cards in all
   hands; a count taken per player. Cards: Collapsing Borders.
 - **"Reveal them, put them" and the order of reveal, shuffle and discard in a
@@ -859,10 +832,9 @@ what to build next.
 - **Reveal or exile from the library until N matching cards.** [1] A
   reveal-until that stops after a number of cards of a kind rather than at the
   first. Cards: Auspicious Starrix (exile until N permanent cards).
-- **Conditions on things that left or entered a zone this turn, by type.** [4]
+- **Conditions on things that left or entered a zone this turn, by type.** [3]
   Also "cards put into exile this turn" as a count (no card named). Cards:
-  That's Rough Buddy; Tale of Momo; Brimaz, Blight of Oreskos; The Lady of
-  Otaria.
+  That's Rough Buddy; Tale of Momo; The Lady of Otaria.
 - **Cards from outside the game.** [1] Bringing in a card you own from outside
   the game, sometimes with a filter. Cards: Research // Development.
 - **Each player using their own cards among those exiled with a permanent.**
@@ -889,13 +861,9 @@ what to build next.
 - **Returning to the battlefield as an Aura with a granted ability.** [1] The
   card comes back as an Aura enchantment with enchant and an ability it grants
   the enchanted permanent. Cards: Old-Growth Troll.
-- **One exile over the battlefield, graveyards and hands with one filter.**
-  [1] A single effect exiles permanents and cards in graveyards and hands that
-  match the same filter. Cards: Sphere of Annihilation.
 - **Returning "an exiled card named X" from a token's ability.** [1] The
   token's ability returns the exiled card with a given name. Cards: Sengir
   Nosferatu.
-- **One exile per graveyard.** [1] Cards: King Narfi's Betrayal.
 - **"Exile it instead" into "their graveyard".** [1] *(wording)* Cards: Arcane
   Heist.
 - **Return and search filters by an ability the card has.** "Card with
@@ -1115,11 +1083,10 @@ what to build next.
   color identity, "if you control a commander". Cards: The Swarmlord; The
   Ur-Sphinx; Inalla, Archmage Ritualist; Commander's Plate; War Room; Will of
   the Abzan; Szat's Will; Netherborn Altar; Jeweled Lotus; Visions of Ruin.
-- **Each player acting or choosing in turn.** [4] Per-player sacrifices,
+- **Each player acting or choosing in turn.** [3] Per-player sacrifices,
   exiles and choices, and another player making the choice an effect needs.
-  Cards: Vaevictis Asmadi, the Dire; Thieves' Auction; Pandemonium (the
-  creature's controller chooses the damage); Plague of Vermin (each player
-  paying life in turn).
+  Cards: Vaevictis Asmadi, the Dire; Pandemonium (the creature's controller
+  chooses the damage); Plague of Vermin (each player paying life in turn).
 - **Comparisons with every other player.** [7] The player with the most or the
   least of something, opponents controlling none, and the active player's life
   or permanents (`player with most cards in hand` and `player with lowest life`
@@ -1294,9 +1261,9 @@ what to build next.
   a creature type; a color; war or peace; fame or fortune; friend or foe.
   Cards: Archangel of Strife; Seize the Spotlight; Zndrsplt's Judgment; Master
   of Ceremonies.
-- **Choice and name one-offs.** [3] Each needs a choice or naming rule of its
+- **Choice and name one-offs.** [2] Each needs a choice or naming rule of its
   own; the backlog names the cards without describing it. Cards: Deification;
-  Realmbreaker, the Invasion Tree; Teferi, Who Slows the Sunset.
+  Teferi, Who Slows the Sunset.
 - **Modal heads beyond "choose one" and "choose two".** [2] "Choose one and",
   and heads over the current limit on modes. Cards: Glorfindel, Dauntless
   Rescuer ("choose one and"); Planewide Celebration ("Choose four. You may
@@ -1340,16 +1307,16 @@ what to build next.
   the effect or as a cost. Cards: Thought Prison; Cemetery Illuminator;
   Resplendent Marshal (a creature type shared with a card exiled this way, not
   linked); Spirit-Sister's Call.
-- **Counts of this turn's tallies.** [12] An amount counted over what has
-  happened this turn that the engine does not track: damage dealt to opponents;
-  opponents dealt damage; spells your opponents cast; tokens you created; cards
-  put into graveyards; players who lost life; total mana value of spells you
-  cast; cards an opponent drew; energy paid or lost; creatures that dealt
-  combat damage; landfall-style counts. Cards: Gnoll War Band; Estinien
-  Varlineau; Delightful Discovery; Asmira, Holy Avenger; Reaper's Scythe; Call
-  Forth the Tempest; Rootha, Mastering the Moment; Thought Sponge; Blaster
-  Hulk; Moraug, Fury of Akoum; You've Been Caught Stealing ("for each opponent
-  who was dealt damage"; also needs "each creature blocks this turn if able").
+- **Counts of this turn's tallies.** [11] An amount counted over what has
+  happened this turn that the engine does not track: damage dealt to
+  opponents; opponents dealt damage; spells your opponents cast; tokens you
+  created; cards put into graveyards; players who lost life; total mana value
+  of spells you cast; cards an opponent drew; energy paid or lost; creatures
+  that dealt combat damage; landfall-style counts. Cards: Gnoll War Band;
+  Estinien Varlineau; Delightful Discovery; Reaper's Scythe; Call Forth the
+  Tempest; Rootha, Mastering the Moment; Thought Sponge; Blaster Hulk; Moraug,
+  Fury of Akoum; You've Been Caught Stealing ("for each opponent who was dealt
+  damage"; also needs "each creature blocks this turn if able").
 - **Reflexive and "this way" references.** [1] *(wording)* The card is
   expressible but the reference to what the effect just did is not printed as
   Oracle prints it. Cards: Shilgengar, Sire of Famine ("If you sacrificed an Angel this
@@ -1469,7 +1436,7 @@ what to build next.
   printed for ", then").
 - **"An additional {B}" or "additional cards".** [1] *(wording)* Cards:
   Malignant Growth.
-- **Forms that gate with the wrong meaning.** [35] The form that prints the
+- **Forms that gate with the wrong meaning.** [34] The form that prints the
   Oracle text does something else. What goes wrong for each card is an entry
   naming it in [section 6](../KNOWN-ISSUES.md#6-card-language-traps) of the
   known issues; the card can be written once the form is fixed or refused and
@@ -1481,9 +1448,8 @@ what to build next.
   Necropotence; Nexos; Panther Habit; Rinoa, Angel Wing; Rohgahh of Kher Keep;
   Runadi, Behemoth Caller; Savage Order; Selfless Exorcist; Species Specialist;
   Storm King's Thunder; Surge to Victory; Swashbuckler Extraordinaire; The
-  Indomitable; The Lord of Pain; The Promise of Kahless; Twice Upon a Time //
-  Unlikely Meeting; Unnatural Hunger; Vampiric Embrace; Vronos, Masked
-  Inquisitor.
+  Indomitable; The Lord of Pain; Twice Upon a Time // Unlikely Meeting;
+  Unnatural Hunger; Vampiric Embrace; Vronos, Masked Inquisitor.
 - **Cards listed without a description of what is missing.** [2] Cards:
   Chandra's Regulator (its discard clause is not expressible); Apple of Eden,
   Isu Relic.

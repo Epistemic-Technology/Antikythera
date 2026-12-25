@@ -81,19 +81,9 @@ const PRINTED: &[(&str, &str, &str)] = &[
         "you've sacrificed a permanent this turn",
     ),
     (
-        "Custody Battle",
-        "target opponent gains control of this creature unless you sacrifices a land of their choice.",
-        "target opponent gains control of this creature unless you sacrifice a land.",
-    ),
-    (
         "Dance of the Manse",
         "enchantment cards with mana value X or less from your graveyard to the battlefield. If X is 6 or more, those",
         "enchantment cards each with mana value X or less from your graveyard to the battlefield. If X is 6 or more, those",
-    ),
-    (
-        "Darksteel Mutation",
-        "is an Insect artifact creature with base power and toughness 0/1. It has indestructible and loses all other abilities.",
-        "is an Insect artifact creature with base power and toughness 0/1 and has indestructible, and it loses all other abilities, card types, and creature types.",
     ),
     (
         "Disciple of Perdition",
@@ -102,7 +92,7 @@ const PRINTED: &[(&str, &str, &str)] = &[
     ),
     (
         "Doorman",
-        "Until end of turn, target creature gains \"This creature can't be blocked by creatures with power 2 or less or Walls.\"",
+        "Target creature can't be blocked by creatures with power 2 or less or Walls this turn.",
         "Until end of turn, target creature can't be blocked by creatures with power 2 or less and/or Walls.",
     ),
     (
@@ -191,11 +181,6 @@ const PRINTED: &[(&str, &str, &str)] = &[
         "Morbid — When you cast this spell, if a creature died this turn, you may copy Malicious Affliction and",
     ),
     (
-        "Martyrs of Korlis",
-        "dealt to you by artifact sources is dealt to this creature instead.",
-        "dealt to you by artifacts is dealt to this creature instead.",
-    ),
-    (
         "Molten Lavamancer",
         "noncombat damage to an opponent, if it's your turn, you create a 1/1 red Elemental",
         "noncombat damage to one or more of your opponents during your turn, you create a 1/1 red Elemental",
@@ -239,11 +224,6 @@ const PRINTED: &[(&str, &str, &str)] = &[
         "Power Artifact",
         "Activated abilities of enchanted artifact cost {2} less",
         "Enchanted artifact's activated abilities cost {2} less",
-    ),
-    (
-        "Prosper, Tome-Bound",
-        "Pact Boon — Whenever you play a land from exile or cast a spell from exile,",
-        "Pact Boon — Whenever you play a card from exile,",
     ),
     (
         "Psychic Allergy",

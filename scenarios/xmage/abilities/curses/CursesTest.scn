@@ -76,6 +76,35 @@ scenario "CursesTest.testCurseOfThirst2" {
   assert life B 16
 }
 
+scenario "CursesTest.testCurseOfMisfortune1" {
+  # from cards/abilities/curses/CursesTest.java
+  hand A: "Curse of Misfortunes"
+  battlefield A: 5 "Swamp"
+  library A: "Curse of Misfortunes", "Curse of Misfortunes"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Curse of Misfortunes" any_cost targeting player B
+  run_through turn 3 draw
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Curse of Misfortunes"
+}
+
+scenario "CursesTest.testCurseOfMisfortune2" {
+  # from cards/abilities/curses/CursesTest.java
+  hand A: "Curse of Misfortunes"
+  battlefield A: 5 "Swamp"
+  library A: "Curse of Bloodletting", "Curse of Bloodletting"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Curse of Misfortunes" any_cost targeting player B
+  answer A: yes
+  target A: "Curse of Bloodletting"
+  run_through turn 3 draw
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Curse of Misfortunes"
+  assert battlefield A contains 1 "Curse of Bloodletting"
+}
+
 scenario "CursesTest.testCurseOfDeathsHold" {
   # from cards/abilities/curses/CursesTest.java
   hand A: "Curse of Death's Hold"

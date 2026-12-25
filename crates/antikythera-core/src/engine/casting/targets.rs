@@ -108,8 +108,9 @@ impl GameState {
     }
 
     /// How many targets `spell` may choose for its variable group `i`
-    /// (CR 601.2c): X is the spell's; a divided amount needs a target for
-    /// each part and at least one target to divide among (CR 601.2d).
+    /// (CR 601.2c): X is the spell's; of a divided amount, each target
+    /// gets at least one (CR 601.2d). None is a legal choice where the
+    /// group allows it (CR 115.6; Vivien, Arkbow Ranger's ruling).
     pub(in crate::engine) fn many_bounds(&self, spell: ObjId, i: u16) -> (usize, usize) {
         let m = self.pool.many(i);
         let x = self.x_of(spell);
@@ -129,13 +130,10 @@ impl GameState {
             }),
             n => n.eval(x),
         };
-        let mut min = eval(m.min) as usize;
+        let min = eval(m.min) as usize;
         let mut max = m.max.map_or(usize::MAX, |n| eval(n) as usize);
         if let Some(total) = self.divided_total(spell) {
             max = max.min(total as usize);
-            if total > 0 {
-                min = min.max(1);
-            }
         }
         (min.min(max), max)
     }
