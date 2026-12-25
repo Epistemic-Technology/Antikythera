@@ -4545,7 +4545,7 @@ impl GameState {
                 .iter()
                 .map(|c| match c.key {
                     Key::Own(w) => w.label().to_owned(),
-                    _ => self.pool.get(c.def).name.to_string(),
+                    _ => self.pool.get(c.def).name.clone(),
                 })
                 .collect()
         } else {
