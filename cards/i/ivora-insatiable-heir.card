@@ -1,0 +1,10 @@
+card "Ivora, Insatiable Heir" {
+  oracle_id d847542b-7522-43ec-91b0-f0aba5d7dddd
+  cost {1}{R}
+  type Legendary Creature — Vampire Warrior
+  pt 1/1
+  wording whenever it deals
+  keywords trample
+  triggered when this enters and whenever this deals combat damage to a player: create 1 "Blood"
+  triggered whenever you discard a card: put 1 +1/+1 counter on this
+}

@@ -1,0 +1,8 @@
+card "Ignoble Soldier" {
+  oracle_id 52a61983-53e2-440f-af03-cebe57b102f2
+  cost {2}{W}
+  type Creature — Human Soldier
+  pt 3/1
+  wording would be dealt by it
+  triggered whenever this becomes blocked: prevent all combat damage this would deal this turn
+}

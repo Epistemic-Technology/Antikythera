@@ -1,0 +1,10 @@
+card "Aerith, Last Ancient" {
+  oracle_id d6cba688-faff-4d9f-8148-37d389fa5fb3
+  cost {2}{G}{W}
+  type Legendary Creature — Human Cleric Druid
+  pt 3/5
+  wording you gained
+  wording to the battlefield instead
+  keywords lifelink
+  label "Raise" triggered at beginning of your end step if gained life this turn: return target creature card from your graveyard to hand; if gained 7 life this turn, instead return that card target 1 to battlefield
+}

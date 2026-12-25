@@ -1,0 +1,9 @@
+card "Catacomb Dragon" {
+  oracle_id a5e9f72b-7628-4265-8b43-592a0bf678b3
+  cost {4}{B}{B}
+  type Creature — Dragon
+  pt 4/4
+  wording the creature's power
+  keywords flying
+  triggered whenever this becomes blocked by a nonartifact non-Dragon creature: that creature gets -1/-0 count where half down power of that creature until end of turn
+}

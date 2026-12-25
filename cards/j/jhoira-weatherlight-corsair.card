@@ -1,0 +1,8 @@
+card "Jhoira, Weatherlight Corsair" {
+  oracle_id cf9b0bb5-d545-4efd-9255-39b10c2be0ee
+  cost {4}{B}{B}
+  type Legendary Creature — Human Pirate
+  pt 4/5
+  wording lose life for that permanent
+  triggered whenever this enters or attacks: target opponent reveals until historic permanent card; put that card onto battlefield under your control and the rest on bottom of library random; you lose count equal mana value of that card life
+}

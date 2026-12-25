@@ -1,0 +1,7 @@
+token "5/4 red and green Dragon Spirit creature sacrificed when it deals damage" {
+  name "Dragon Spirit"
+  type Creature — Dragon Spirit
+  pt 5/4
+  color red green
+  triggered when this deals damage: sacrifice it
+}

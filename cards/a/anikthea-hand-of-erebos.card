@@ -1,0 +1,15 @@
+card "Anikthea, Hand of Erebos" {
+  oracle_id 991fd651-0cba-41ee-855a-d01a1a7c8f60
+  cost {2}{W}{B}{G}
+  type Legendary Enchantment Creature — Demigod
+  pt 4/4
+  keywords menace
+  static other enchantment creature you control: has menace
+  triggered whenever this enters or attacks: exile up to 1 target non-Aura enchantment card from your graveyard; create token copy of that card target 1 with exceptions
+  except {
+    pt 3/3
+    colors only black
+    subtypes Zombie
+    types Creature
+  }
+}

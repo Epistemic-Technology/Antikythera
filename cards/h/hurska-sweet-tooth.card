@@ -1,0 +1,10 @@
+card "Hurska Sweet-Tooth" {
+  oracle_id 8d49b6a1-4ae2-4443-a6b3-9ef806cb6fc4
+  cost {2}{G}
+  type Legendary Creature — Bear
+  pt 3/3
+  short_name "Hurska"
+  wording amount of life you gained
+  triggered whenever this attacks: create 1 "Food"
+  triggered whenever you gain life: you may pay {G/W}; when you do, target creature gets +1/+1 count where life you gained until end of turn
+}

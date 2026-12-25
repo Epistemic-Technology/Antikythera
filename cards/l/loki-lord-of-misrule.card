@@ -1,0 +1,11 @@
+card "Loki, Lord of Misrule" {
+  oracle_id 20ec130f-05b4-4fbf-a54f-5874ae7ef90f
+  cost {3}{U}
+  type Legendary Creature — God Sorcerer Villain
+  pt 3/4
+  wording other than the chosen creature
+  activated {U}, {T}, sorcery: choose target creature you control; each single creature you control except target 1 becomes a copy of target 1 with exceptions until end of turn
+  except {
+    not legendary
+  }
+}

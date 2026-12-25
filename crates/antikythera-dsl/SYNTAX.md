@@ -10284,3 +10284,9 @@ One-card instructions (see "One-off instructions: `procedure`"):
 | `this was blocked this turn`, `this blocked or was blocked by blue creature this turn` | Conditions on what the source blocked or was blocked by this turn (Fyndhorn Druid, Sea Troll). |
 | `before combat damage`, `after combat`, `during opponent turn before attackers`, `during opponent turn before combat` | Timing (CR 602.5b), as in `cast only before combat damage`. The first and the last two are about the turn's first combat. |
 | `count each creatures you controlled dealt combat damage to player this turn` | "for each creature you controlled that dealt combat damage to a player this turn" (Excess) |
+
+### Phrases printed in other words: `wording` (g13)
+
+| DSL | Meaning |
+|---|---|
+| `wording <words>` | A header line: one phrase of this card's text is printed in other words of the same meaning, a row of the table `ROWS` in `wording.rs` (`wording the token`, `wording sacrifices one`, `wording that player pays`). Rows apply in the order written, each to the whole text of its block. One whose phrase isn't in the text prints `[unused wording: ...]`, so the card fails the gate. Wording only: write the effects first in forms that mean what the card says, and add a row only for the noun or order that is left. A difference in meaning (another player, "target", "may", when a number is counted) needs a form, not a row. |

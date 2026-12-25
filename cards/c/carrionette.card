@@ -1,0 +1,9 @@
+card "Carrionette" {
+  oracle_id 24315f60-731a-40bb-85ba-eedba1b011ff
+  cost {1}{B}
+  type Creature — Skeleton
+  pt 1/1
+  wording that creature's controller pays
+  wording exile this card from your graveyard
+  activated {2}{B}{B}, from graveyard: exile this and target creature unless its controller pays {2}
+}

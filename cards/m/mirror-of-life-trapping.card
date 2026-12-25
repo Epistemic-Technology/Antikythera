@@ -1,0 +1,7 @@
+card "Mirror of Life Trapping" {
+  oracle_id 3ec7ae18-b203-49bd-95f9-ad5482459a23
+  cost {4}
+  type Artifact
+  wording returned under their owners'
+  triggered whenever creature enters if it was cast: exile it, then return all other permanent card exiled with this to battlefield
+}

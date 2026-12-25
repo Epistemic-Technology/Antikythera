@@ -2017,6 +2017,7 @@ impl P {
             except: None,
             except_alt: None,
             mismatch: None,
+            wordings: Vec::new(),
             line,
         };
         self.groups.clear();
@@ -2608,6 +2609,21 @@ impl P {
             "flashback" => {
                 self.pos += 1;
                 card.flashback = Some(Box::new(self.cost()?));
+                self.end_stmt()
+            }
+            "wording" => {
+                self.pos += 1;
+                let row = crate::wording::ROWS
+                    .iter()
+                    .enumerate()
+                    .map(|(i, r)| (i, r.words.split(' ').collect::<Vec<_>>()))
+                    .filter(|(_, w)| self.at_words(w))
+                    .max_by_key(|(_, w)| w.len());
+                let Some((i, w)) = row else {
+                    return self.fail("`wording` and a phrase of `wording::ROWS`");
+                };
+                self.pos += w.len();
+                card.wordings.push(u16::try_from(i).unwrap_or(0));
                 self.end_stmt()
             }
             "oracle_mismatch" => {
@@ -29887,9 +29903,15 @@ impl P {
         // `their nonbasic land`: "the number of nonbasic lands that player
         // controls" (the acting player's).
         if self.at_word("their")
-            && self
+            && (self
                 .word_at(1)
                 .is_some_and(|w| card_type(&w).is_some() || w.starts_with("non"))
+                // `their Island land`, as the formatter writes it.
+                || (self.word_at(2).as_deref() == Some("land")
+                    && self.word_at(1).is_some_and(|w| {
+                        ["plains", "island", "swamp", "mountain", "forest"]
+                            .contains(&w.to_lowercase().as_str())
+                    })))
         {
             self.pos += 1;
             return Ok(CountExpr::TheirPermanents(self.filter()?));

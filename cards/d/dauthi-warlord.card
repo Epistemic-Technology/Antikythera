@@ -1,0 +1,9 @@
+card "Dauthi Warlord" {
+  oracle_id 42bb6537-fa54-43b7-84f2-dea41adc35fd
+  cost {1}{B}
+  type Creature — Dauthi Soldier
+  pt */1
+  wording on the battlefield with shadow
+  keywords shadow
+  static this: cda power count creature with shadow
+}
