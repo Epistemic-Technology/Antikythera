@@ -14468,16 +14468,16 @@ pub enum TriggerSpec {
     /// "Whenever this creature is dealt damage" (enrage); the damaged
     /// object is the triggering object.
     DealtDamage(TriggerObj),
-    /// "Whenever this creature is dealt 3 or more damage": one damage event
-    /// of at least that much (damage dealt at different times doesn't add
-    /// up).
+    /// "Whenever this creature is dealt 3 or more damage": at least that
+    /// much at once, whatever dealt it (CR 510.2; damage dealt at
+    /// different times doesn't add up).
     DealtDamageAtLeast(TriggerObj, u32),
     /// "Whenever this creature is dealt combat damage" (CR 510.2).
     DealtCombatDamage(TriggerObj),
-    /// "Whenever Spinneret and Spiderling deals 4 or more damage": one
-    /// damage event of at least that much from a matching source, to any
-    /// one recipient (damage to different recipients doesn't add up). The
-    /// recipient, a permanent or a player, is the triggering object or
+    /// "Whenever Spinneret and Spiderling deals 4 or more damage": at
+    /// least that much at once from a matching source, to however many
+    /// recipients (CR 510.2, 603.2c). The recipient whose damage makes it
+    /// that much, a permanent or a player, is the triggering object or
     /// player.
     DealsDamageAtLeast(TriggerObj, u32),
     /// "Whenever this creature deals 6 or more damage to an opponent"

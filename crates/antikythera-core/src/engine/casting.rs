@@ -14964,7 +14964,7 @@ impl GameState {
         }
         self.batch_kind = kind;
         if !self.damage_run {
-            self.damage_from = self.next_timestamp;
+            self.new_damage();
         }
         self.shield_batch.clear();
         let outer = self.effect_controller.replace(ctx.controller);
@@ -17036,7 +17036,7 @@ impl GameState {
                 && effects.get(i + 1).is_some_and(deals_damage)
             {
                 run = Some(self.begin_simultaneous_damage());
-                self.damage_from = self.next_timestamp;
+                self.new_damage();
                 self.damage_run = true;
             }
             // A spree mode's third part sees the targets from its own

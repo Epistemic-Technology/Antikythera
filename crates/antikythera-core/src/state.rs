@@ -3141,6 +3141,11 @@ pub struct GameState {
     /// dealt damage" or "deals damage" trigger waiting with a later one is
     /// about the same damage (`Engine::join_damage`).
     pub damage_from: Timestamp,
+    /// The damage dealt so far in the damage being dealt at once to an
+    /// object (`true`) or by it, where a "is dealt 3 or more damage" or
+    /// "deals 4 or more damage" ability watches it
+    /// (`Engine::damage_at_once`). Cleared as `damage_from` moves.
+    pub damage_totals: Vec<(ObjId, bool, u32)>,
     /// Damage instructions in a row are being applied
     /// (`Engine::apply_effects`): the next one doesn't move `damage_from`.
     pub damage_run: bool,

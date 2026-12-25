@@ -2086,7 +2086,7 @@ impl GameState {
         // One event for what joins by event (CR 603.2c).
         self.batch_from = self.next_timestamp;
         self.batch_kind = 0;
-        self.damage_from = self.next_timestamp;
+        self.new_damage();
         // One life gain a lifelink source (CR 120.3f, 510.2).
         let damage = self.begin_simultaneous_damage();
         for DamageAssignment {
