@@ -6489,6 +6489,9 @@ fn filter_phrase_one(f: &Filter, card: &Card, plural_form: bool) -> String {
         }
         Some(antikythera_core::card::OnHost::Creature) => s.push_str(" attached to a creature"),
         Some(antikythera_core::card::OnHost::Land) => s.push_str(" attached to a land"),
+        Some(antikythera_core::card::OnHost::CreatureOrLand) => {
+            s.push_str(" attached to a creature or land");
+        }
         Some(antikythera_core::card::OnHost::Permanent) => s.push_str(" attached to a permanent"),
         Some(antikythera_core::card::OnHost::CreatureYouControl) if plural_form => {
             s.push_str(" attached to creatures you control");
@@ -9105,6 +9108,19 @@ fn merge_protections(items: Vec<String>) -> Vec<String> {
     out
 }
 
+/// The creature of "Whenever another equipped creature you control
+/// attacks" (Rhuk, Hexgold Nabber).
+const EQUIPPED: &str = "another equipped creature you control";
+
+/// "Protection from each color" (Iridescent Angel): the five protections
+/// of a creature's own keyword lines.
+fn merge_five_protections(lines: &mut Vec<String>) {
+    let five = ["white", "blue", "black", "red", "green"].map(|c| format!("Protection from {c}"));
+    if let Some(at) = lines.windows(5).position(|w| *w == five) {
+        lines.splice(at..at + 5, ["Protection from each color".to_string()]);
+    }
+}
+
 /// A token's quoted restrictions that Oracle prints as one: "This token
 /// can't attack or block alone." (Toby, Beastie Befriender), "This token
 /// can't block or be blocked by non-Spirit creatures." (Foggy Swamp
@@ -9763,6 +9779,9 @@ fn except_text(card: &Card, current: Option<&Ability>) -> String {
         } else if let Ability::Mechanic(crate::ast::Mechanic::Toxic(n)) = a {
             // "except it's 1/1 and has toxic 1" (Kinzu of the Bleak Coven).
             has.push(format!("toxic {n}"));
+        } else if matches!(a, Ability::Mechanic(crate::ast::Mechanic::Dethrone)) {
+            // Dack's Duplicate.
+            has.push("dethrone".to_string());
         } else {
             let mut text = ability_text(about, a, &());
             // "except it has \"{U}{B}, {T}: Destroy target creature with
@@ -14253,6 +14272,13 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             "{} becomes an Aura with enchant creature",
             ctx.source()
         )),
+        Effect::BecomeLicid { to, pay } => {
+            let o = ctx.obj(*to);
+            Clause::imperative(format!(
+                "{} loses this ability and becomes an Aura enchantment with enchant creature. Attach it to {o}. You may pay {pay} to end this effect",
+                this_ref(ctx.card)
+            ))
+        }
         Effect::ManifestAttach => Clause::imperative(format!(
             "manifest the top card of your library and attach {} to it",
             this_ref(ctx.card)
@@ -22753,9 +22779,12 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             };
             Clause::imperative(format!(
                 "the next {spell} you cast this turn has {}",
-                keyword.name()
+                keyword.map_or("storm", Keyword::name)
             ))
         }
+        Effect::HandSpellsCascade => Clause::imperative(
+            "as you cast spells from your hand this turn, they gain cascade".to_string(),
+        ),
         Effect::BecomeDayNight { night } => Clause::imperative(match night {
             Some(true) => "it becomes night".to_string(),
             Some(false) => "it becomes day".to_string(),
@@ -23369,6 +23398,7 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     "from among cards you own outside the game"
                 }
                 antikythera_core::card::CastFreeFrom::Hand => "from your hand",
+                antikythera_core::card::CastFreeFrom::Library => "from your library",
                 antikythera_core::card::CastFreeFrom::Graveyard => "from your graveyard",
                 antikythera_core::card::CastFreeFrom::HandOrGraveyard => {
                     "from your graveyard and/or hand"
@@ -40277,6 +40307,9 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
             // "Creatures attacking you get -1/-0." (Boarded Window).
             && !filter.status.attacking_you_player
             && !filter.status.attacking_enchanted_player
+            // "Creatures can't be the targets of spells." (Dense Foliage).
+            && !matches!(mods, [Mod::AddAbility(a)]
+                if matches!(a.as_ref(), Ability::Untargetable { .. }))
             && filter.relation == Relation::Any;
         let p = filter_phrase(filter, card, true);
         // `static plural creature: loses all abilities`: "Creatures lose
@@ -40702,6 +40735,21 @@ fn static_text(filter: &Filter, mods: &[Mod], card: &Card, lookup: &dyn Lookup) 
                 // granted blocking restriction prints unquoted.
                 if let Ability::BlockRule(r) = a.as_ref() {
                     return block_rule_phrase(r, card, false);
+                }
+                // "Creatures can't be the targets of spells." (Dense
+                // Foliage, CR 115.4): unquoted.
+                if let Ability::Untargetable {
+                    from,
+                    spells,
+                    abilities,
+                    opponents,
+                } = a.as_ref()
+                {
+                    return format!(
+                        "can't be the target{} of {}",
+                        if plural_form { "s" } else { "" },
+                        crate::format::untargetable_words(from, *spells, *abilities, *opponents)
+                    );
                 }
                 // "Enchanted creature gets +3/+0 and can only attack
                 // alone." (Errantry)
@@ -48080,6 +48128,8 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             if *first {
                 let subject = lowercase_first(&cost_spells_subject(filter, card));
                 let one = subject.strip_suffix('s').unwrap_or(&subject);
+                // "the first instant or sorcery spell" (Anhelo).
+                let one = one.sub(" and ", " or ");
                 return format!(
                     "The first {one} {whose}{from} each turn has {}.{replicate_cost}",
                     list(&items)
@@ -48128,9 +48178,19 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     list(&items)
                 );
             }
+            // "Spells you cast with mana value 6 or greater have cascade."
+            // (Imoti, Celebrant of Bounty): after the caster.
+            let mut f = filter.clone();
+            let mut tail = String::new();
+            if f.or.is_none()
+                && !f.status.mana_value_x
+                && let Some((cmp, n)) = f.mana_value.take()
+            {
+                tail = format!(" with mana value {n}{}", cmp_words(cmp));
+            }
             format!(
-                "{} {whose}{from} have {}.{replicate_cost}",
-                cost_spells_subject(filter, card),
+                "{} {whose}{from}{tail} have {}.{replicate_cost}",
+                cost_spells_subject(&f, card),
                 list(&items)
             )
         }
@@ -52422,7 +52482,31 @@ fn oracle_text_fresh(card: &Card, lookup: &dyn Lookup) -> String {
     }
     for l in &mut lines {
         aim_counters(l);
+        // The Auras a procedure returned, as "those tokens" of what follows
+        // (Storm Herald).
+        if l.has("return any number of Aura cards from your graveyard") {
+            *l = l.sub("hose tokens", "hose Auras");
+        }
+        // "Whenever an equipped creature you control other than Rhuk attacks
+        // or dies": one creature, two events.
+        if l.has(&format!("{EQUIPPED} attacks and whenever {EQUIPPED} dies")) {
+            *l = l.sub(
+                &format!("{EQUIPPED} attacks and whenever {EQUIPPED} dies"),
+                &format!(
+                    "an equipped creature you control other than {} attacks or dies",
+                    this_ref(card)
+                ),
+            );
+        }
+        // "Whenever Calix or an enchanted creature you control deals ..., you
+        // may create a token that's a copy of a nonlegendary enchantment you
+        // control."
+        *l = l.sub(" or another enchanted creature", " or an enchanted creature").sub(
+            "you may choose a nonlegendary enchantment you control. Create a token that's a copy of it.",
+            "you may create a token that's a copy of a nonlegendary enchantment you control.",
+        );
     }
+    merge_five_protections(&mut lines);
     lines
         .iter()
         .map(|l| nest_quotes(l))

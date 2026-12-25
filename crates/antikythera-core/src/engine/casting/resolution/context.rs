@@ -42,6 +42,10 @@ pub(in crate::engine) struct EffectCtx {
     /// The tokens the most recent token-creating effect of this resolution
     /// created ("those tokens", `Recipient::CreatedTokens`).
     pub created_tokens: SmallVec<[ObjId; 2]>,
+    /// The tokens this resolution's earlier token-creating effects created:
+    /// "create a Cat, a Bird, and an Ox. For each of those tokens, ..."
+    /// (Liberated Livestock).
+    pub earlier_tokens: SmallVec<[ObjId; 2]>,
     /// The cards the last "mill a card" milled, when a replacement effect
     /// made it more than one ("You may play that card this turn": any of
     /// them, Tablet of Discovery's ruling); `created` is the last of them.
@@ -115,6 +119,7 @@ impl EffectCtx {
             trigger_other: None,
             created: None,
             created_tokens: SmallVec::new(),
+            earlier_tokens: SmallVec::new(),
             milled: SmallVec::new(),
             revealed: Vec::new(),
             x: 0,

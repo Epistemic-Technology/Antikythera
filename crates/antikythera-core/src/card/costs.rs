@@ -62,7 +62,8 @@ pub enum ChosenCost {
     Sacrifice,
     Return,
     Tap,
-    /// "Unattach Leonin Bola" (with `SacCost::Granter` only): the granting
+    /// "Unattach this Equipment" (Sunforger): only one that is attached.
+    /// "Unattach Leonin Bola" (with `SacCost::Granter`): the granting
     /// Equipment moves off the creature and stays on the battlefield; it
     /// doesn't matter who controls it (its rulings).
     Unattach,

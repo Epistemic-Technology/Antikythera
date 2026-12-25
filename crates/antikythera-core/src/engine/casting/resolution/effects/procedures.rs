@@ -50,6 +50,22 @@ impl GameState {
             Target::Player(_) => None,
         });
         match what {
+            // Auras and Equipment (`attachments.rs`).
+            P::SearchAuraOntoIt
+            | P::GatherAuras
+            | P::SearchOtherCurse
+            | P::ReturnAurasToCreatures
+            | P::TokensEquipped
+            | P::TokensEnchanted
+            | P::EachAttachmentMoves
+            | P::TakeWhatWasAttached
+            | P::AttachToSameType
+            | P::EquipThis
+            | P::AttachToCreatureOrLand
+            | P::ExileWithAuras
+            | P::ReturnWithAuras
+            | P::TakeItsEquipment
+            | P::RemoveEnchantments => self.attachment_procedure(ctx, what, it),
             P::CreaturesOutOfTime
             | P::PhaseOutUntilLeaves
             | P::CantPhaseOut
@@ -247,6 +263,38 @@ impl GameState {
                 }
                 self.enter_all(found.into_iter().map(|c| (c, me)).collect(), false);
                 self.shuffle_library(me);
+            }
+            P::SearchInstantCast => {
+                self.note_search(me, me);
+                let cands: Vec<ObjId> = self
+                    .searchable(me, me)
+                    .into_iter()
+                    .filter(|c| {
+                        let k = self.card_chars(*c);
+                        k.types.contains(CardType::Instant)
+                            && k.colors
+                                .intersects(ColorSet::of([Color::Red, Color::White]))
+                            && self.mana_value(&self.objects[*c]) <= 4
+                    })
+                    .collect();
+                let found = self.pick_or_stop(me, &cands, Choice::Done);
+                self.shuffle_library(me);
+                // Cast as the resolution finishes (CR 608.2g), from the
+                // library; one that can't be cast stays there.
+                if let Some(c) = found {
+                    ctx.created = Some(c);
+                    self.cast_free(
+                        ctx,
+                        Some(Recipient::CreatedObject),
+                        None,
+                        None,
+                        false,
+                        crate::card::CastFreeMore {
+                            from: crate::card::CastFreeFrom::Library,
+                            ..crate::card::CastFreeMore::default()
+                        },
+                    );
+                }
             }
             P::ExileSevenFromLibrary => {
                 if let Some(p) = them {
@@ -1809,7 +1857,7 @@ impl GameState {
         self.objects.get(id).is_some_and(|o| o.zone == zone)
     }
 
-    fn still_in(&self, ids: &[ObjId], zone: Zone) -> Vec<ObjId> {
+    pub(super) fn still_in(&self, ids: &[ObjId], zone: Zone) -> Vec<ObjId> {
         ids.iter()
             .copied()
             .filter(|c| self.is_in(*c, zone))
@@ -2157,7 +2205,7 @@ impl GameState {
     }
 
     /// Move every object to `to` at once.
-    fn move_all(&mut self, ids: Vec<ObjId>, to: Zone) {
+    pub(super) fn move_all(&mut self, ids: Vec<ObjId>, to: Zone) {
         let together = self.begin_together(ids.len());
         for id in ids {
             if self.objects.contains_key(id) {
@@ -2180,7 +2228,7 @@ impl GameState {
         new
     }
 
-    fn reveal_into_hand(&mut self, cards: Vec<ObjId>) {
+    pub(super) fn reveal_into_hand(&mut self, cards: Vec<ObjId>) {
         for c in cards {
             let def = self.objects[c].def;
             self.emit(Event::Revealed { obj: c, def });
@@ -2195,7 +2243,7 @@ impl GameState {
 
     /// `searcher` searches `lib`'s library (CR 701.23): the turn's record,
     /// and the event when it is their own.
-    fn note_search(&mut self, searcher: PlayerId, lib: PlayerId) {
+    pub(super) fn note_search(&mut self, searcher: PlayerId, lib: PlayerId) {
         self.log_event(crate::card::TurnEvent::Searched, searcher, 1);
         if searcher == lib {
             self.emit(Event::Searched { player: searcher });
@@ -2208,12 +2256,12 @@ impl GameState {
 
     /// The cards of `lib`'s library that `searcher` may find, one of each
     /// definition first come (copies are alike).
-    fn searchable(&self, searcher: PlayerId, lib: PlayerId) -> Vec<ObjId> {
+    pub(super) fn searchable(&self, searcher: PlayerId, lib: PlayerId) -> Vec<ObjId> {
         self.top_of(lib, self.search_limit(searcher))
     }
 
     /// Up to `most` cards that are `ok` found in `lib`'s library.
-    fn search_some(
+    pub(super) fn search_some(
         &mut self,
         searcher: PlayerId,
         lib: PlayerId,

@@ -1,0 +1,6 @@
+card "Remove Enchantments" {
+  oracle_id fa879d99-3d2b-4a9a-a17f-d5ac109f8f44
+  cost {W}
+  type Instant
+  spell: procedure remove enchantments
+}

@@ -1,0 +1,12 @@
+card "Cayth, Famed Mechanist" {
+  oracle_id d18a014e-16a0-4641-9546-ff3729437eed
+  cost {1}{U}{R}{W}
+  type Legendary Creature — Dwarf Artificer
+  pt 3/3
+  fabricate 1
+  static other nontoken creature you control: has fabricate 1
+  activated {2}, {T}: choose one {
+    mode: populate
+    mode: proliferate
+  }
+}

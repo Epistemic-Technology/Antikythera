@@ -339,7 +339,8 @@ pub enum Choice {
     },
     /// Pay a "Players can't search libraries." source's cost to ignore it
     /// until end of turn (Leonin Arbiter: "Any player may pay {2} for that
-    /// player to ignore this effect until end of turn."), a special action.
+    /// player to ignore this effect until end of turn."), or a Licid's to
+    /// end the effect that made it an Aura; special actions.
     IgnoreSearchBan(ObjId),
     /// A spell's division of damage or counters (CR 601.2d): the amount
     /// for each target of its variable group, in the order chosen; each at

@@ -1,0 +1,8 @@
+card "Storm, Force of Nature" {
+  oracle_id 7c47876d-143f-4e4c-b151-90c099e452a1
+  cost {1}{G}{U}{R}
+  type Legendary Creature — Mutant Hero
+  pt 3/4
+  keywords flying, vigilance
+  label "Ceaseless Tempest" triggered whenever this deals combat damage to a player: next instant or sorcery spell has storm
+}

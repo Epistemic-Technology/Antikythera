@@ -1,0 +1,8 @@
+card "Gliding Licid" {
+  oracle_id a07b8619-224d-46d0-a17a-38d04aba574e
+  cost {2}{U}
+  type Creature — Licid
+  pt 2/2
+  activated {U}, {T}: become licid attached to target creature paying {U}
+  static enchanted: has flying
+}

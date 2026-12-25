@@ -1,0 +1,8 @@
+card "Bruna, Light of Alabaster" {
+  oracle_id e8f213eb-58db-4fab-bd0b-2acfd0a86ac3
+  cost {3}{W}{W}{U}
+  type Legendary Creature — Angel
+  pt 5/5
+  keywords flying, vigilance
+  triggered whenever this attacks or blocks: procedure gather Auras
+}

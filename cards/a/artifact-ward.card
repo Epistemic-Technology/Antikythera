@@ -1,0 +1,9 @@
+card "Artifact Ward" {
+  oracle_id 9bd3a4bb-cc12-4e5f-a33f-77ab0c7788db
+  cost {W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has ability { can't be blocked by artifact creature }
+  replace damage from source artifact to enchanted: prevent
+  static enchanted: has ability { untargetable by abilities from artifact sources }
+}

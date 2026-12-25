@@ -431,6 +431,7 @@ impl Work<'_> {
             let ok = host.is_some_and(|h| match on {
                 crate::card::OnHost::Creature => h.is_creature(),
                 crate::card::OnHost::Land => h.is_land(),
+                crate::card::OnHost::CreatureOrLand => h.is_creature() || h.is_land(),
                 // The effect's controller is judged by `matching`.
                 crate::card::OnHost::Permanent | crate::card::OnHost::PermanentYouControl => true,
                 crate::card::OnHost::CreatureYouControl => {
@@ -1326,6 +1327,7 @@ fn condition_attach_ok(
             && match on {
                 crate::card::OnHost::Creature => hc.is_creature(),
                 crate::card::OnHost::Land => hc.is_land(),
+                crate::card::OnHost::CreatureOrLand => hc.is_creature() || hc.is_land(),
                 crate::card::OnHost::Permanent => true,
                 crate::card::OnHost::CreatureYouControl => {
                     hc.is_creature() && work.controller_of(h) == you

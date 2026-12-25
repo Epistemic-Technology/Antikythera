@@ -1,0 +1,8 @@
+card "Nurturing Licid" {
+  oracle_id 537a7af1-2b7e-4828-b645-7e34e86058d5
+  cost {1}{G}
+  type Creature — Licid
+  pt 1/1
+  activated {G}, {T}: become licid attached to target creature paying {G}
+  activated {G}: regenerate enchanted creature
+}

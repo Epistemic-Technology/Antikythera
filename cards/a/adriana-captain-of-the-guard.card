@@ -1,0 +1,8 @@
+card "Adriana, Captain of the Guard" {
+  oracle_id de23275e-e9c1-4151-aed8-f79ead03d5d4
+  cost {3}{R}{W}
+  type Legendary Creature — Human Knight
+  pt 4/4
+  melee
+  static other creature you control: has melee
+}

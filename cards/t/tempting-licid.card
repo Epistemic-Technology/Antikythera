@@ -1,0 +1,8 @@
+card "Tempting Licid" {
+  oracle_id 3b2206ed-55e9-4735-b969-59d9e089bb10
+  cost {2}{G}
+  type Creature — Licid
+  pt 2/2
+  activated {G}, {T}: become licid attached to target creature paying {G}
+  static enchanted: has lure
+}

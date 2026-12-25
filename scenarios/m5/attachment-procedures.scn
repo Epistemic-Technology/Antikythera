@@ -1,0 +1,295 @@
+# Instructions that move or fetch Auras and Equipment as a whole
+# (`procedure ...`).
+
+# CR 303.4f, 701.23: the Aura searched for enters attached to the Mage. Only
+# one that could enchant it can be found: Wild Growth (enchant land) can't.
+scenario "Auratouched Mage: finds an Aura that could enchant it" {
+  battlefield A: 6 "Plains"
+  hand A: "Auratouched Mage"
+  library A: "Wild Growth", "Holy Strength", 5 "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Auratouched Mage"
+  run_to turn 2 end
+  assert attached "Holy Strength" to "Auratouched Mage"
+  assert library A contains "Wild Growth"
+}
+
+# "Otherwise, reveal the Aura card and put it into your hand": the Mage died
+# in response to its trigger.
+scenario "Auratouched Mage: gone, the Aura goes to hand" {
+  battlefield A: 6 "Plains"
+  battlefield B: "Swamp", 2 "Swamp"
+  hand A: "Auratouched Mage"
+  hand B: "Murder"
+  library A: "Holy Strength", 5 "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Auratouched Mage"
+  turn 2 B: wait one
+  turn 2 B: cast "Murder" targeting "Auratouched Mage"
+  run_to turn 2 end
+  assert graveyard A contains "Auratouched Mage"
+  assert hand A contains "Holy Strength"
+}
+
+# Bruna gathers an Aura from another creature, the hand and the graveyard
+# (CR 701.3a, 303.4f); Wild Growth can't enchant a creature.
+scenario "Bruna, Light of Alabaster: Auras from everywhere" {
+  battlefield A: "Bruna, Light of Alabaster", "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  hand A: "Unholy Strength", "Wild Growth"
+  graveyard A: "Flight"
+  start turn 2 A
+  turn 2 A: attack "Bruna, Light of Alabaster"
+  turn 2 declare_attackers A: choose "Holy Strength"
+  turn 2 declare_attackers A: choose "Unholy Strength"
+  turn 2 declare_attackers A: choose "Flight"
+  run_to turn 2 postcombat_main
+  assert attached "Holy Strength" to "Bruna, Light of Alabaster"
+  assert attached "Unholy Strength" to "Bruna, Light of Alabaster"
+  assert attached "Flight" to "Bruna, Light of Alabaster"
+  assert hand A contains "Wild Growth"
+  assert pt "Grizzly Bears" 2 2
+  assert life B 12
+}
+
+# A second Curse of Misfortunes has the name of a Curse already attached, so
+# only the other Curse is found.
+scenario "Curse of Misfortunes: a Curse of another name" {
+  battlefield A: 5 "Swamp"
+  hand A: "Curse of Misfortunes"
+  library A: 3 "Swamp", "Curse of Misfortunes", "Curse of Death's Hold", 5 "Swamp"
+  battlefield B: "Prodigal Sorcerer"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Curse of Misfortunes" targeting player B
+  run_to turn 4 draw
+  assert battlefield A contains 1 "Curse of Misfortunes"
+  assert battlefield A contains "Curse of Death's Hold"
+  assert graveyard B contains "Prodigal Sorcerer"
+}
+
+# The Auras are exiled at the beginning of the controller's next end step.
+scenario "Storm Herald: Auras back until the next end step" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  hand A: "Storm Herald"
+  graveyard A: "Holy Strength", "Wild Growth"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Storm Herald"
+  turn 2 A: choose "Holy Strength"
+  turn 2 A: choose "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert attached "Holy Strength" to "Grizzly Bears"
+  assert graveyard A contains "Wild Growth"
+  run_to turn 2 cleanup
+  assert exile A contains "Holy Strength"
+  assert pt "Grizzly Bears" 2 2
+}
+
+# "If those Auras would leave the battlefield, exile them instead" (CR
+# 614.1a).
+scenario "Storm Herald: an Aura whose creature leaves is exiled" {
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  battlefield B: "Island"
+  hand A: "Storm Herald"
+  hand B: "Unsummon"
+  graveyard A: "Holy Strength"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Storm Herald"
+  turn 2 A: choose "Holy Strength"
+  turn 2 A: choose "Grizzly Bears"
+  turn 2 begin_combat B: cast "Unsummon" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert exile A contains "Holy Strength"
+  assert graveyard A lacks "Holy Strength"
+}
+
+# X counts Vehicles and Equipment; the Equipment goes to a token without its
+# equip cost (CR 701.3).
+scenario "Reckless Crew: a token for each, and equipped" {
+  battlefield A: 4 "Mountain", "Smuggler's Copter", "Bonesplitter"
+  hand A: "Reckless Crew"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Reckless Crew"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Dwarf Berserker"
+  assert pt any A "Dwarf Berserker" 4 1
+}
+
+# One Aura card for each token, from the hand and the graveyard.
+scenario "Liberated Livestock: each token gets an Aura" {
+  battlefield A: "Liberated Livestock"
+  battlefield B: 3 "Swamp"
+  hand A: "Holy Strength"
+  hand B: "Murder"
+  graveyard A: "Unholy Strength"
+  start turn 2 A precombat_main
+  turn 2 B: cast "Murder" targeting "Liberated Livestock"
+  turn 2 A: choose "Holy Strength"
+  turn 2 A: choose "Unholy Strength"
+  run_to turn 2 end
+  assert attached "Holy Strength" to "Cat"
+  assert attached "Unholy Strength" to "Bird"
+  assert pt "Cat" 2 3
+  assert pt "Bird" 3 2
+  assert pt "Ox" 2 4
+}
+
+# At instant speed and without equip costs, to a creature you control.
+scenario "Inventory Management: Equipment and Aura move" {
+  battlefield A: "Plateau", "Plateau", "Grizzly Bears", "Bonesplitter", "Hill Giant", "Holy Strength" on "Hill Giant"
+  hand A: "Inventory Management"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Inventory Management"
+  answer A: "Grizzly Bears"
+  answer A: "Grizzly Bears"
+  run_to turn 2 end
+  assert attached "Bonesplitter" to "Grizzly Bears"
+  assert attached "Holy Strength" to "Grizzly Bears"
+  assert pt "Hill Giant" 3 3
+}
+
+# The Aura and the Equipment that were on the bounced creature change
+# controller for good, and go to another creature.
+scenario "Fumble: takes what the creature held" {
+  battlefield A: 2 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant", "Bonesplitter" on "Hill Giant", "Holy Strength" on "Hill Giant"
+  hand A: "Fumble"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Fumble" targeting "Hill Giant"
+  run_to turn 4 end
+  assert hand B contains "Hill Giant"
+  assert battlefield A contains "Bonesplitter"
+  assert battlefield A contains "Holy Strength"
+  assert pt "Grizzly Bears" 5 4
+}
+
+# "another permanent of that type": the land Aura goes to a land, not a
+# creature.
+scenario "Enchantment Alteration: to another land" {
+  battlefield A: "Island", "Forest"
+  battlefield B: "Mountain", "Grizzly Bears", "Wild Growth" on "Mountain"
+  hand A: "Enchantment Alteration"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Enchantment Alteration" targeting "Wild Growth"
+  turn 2 A: choose "Forest"
+  run_to turn 2 end
+  assert attached "Wild Growth" to "Forest"
+  assert battlefield B contains "Wild Growth"
+}
+
+# The Equipment taken is one she controls as the rest happens.
+scenario "Yuffie, Materia Hunter: takes an Equipment and holds it" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Bonesplitter"
+  hand A: "Yuffie, Materia Hunter"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Yuffie, Materia Hunter"
+  turn 2 A: trigger "Yuffie, Materia Hunter" targeting "Bonesplitter"
+  run_to turn 2 end
+  assert battlefield A contains "Bonesplitter"
+  assert attached "Bonesplitter" to "Yuffie, Materia Hunter"
+}
+
+# The enchanted permanent's controller has the ability (CR 113.8): B
+# sacrifices the creature in B's end step and B chooses the next host.
+scenario "Nettlevine Blight: moves on after the sacrifice" {
+  battlefield A: "Nettlevine Blight" on "Grizzly Bears"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Mountain"
+  start turn 2 B
+  turn 2 end B: choose "Hill Giant"
+  run_to turn 3 upkeep
+  assert graveyard B contains "Grizzly Bears"
+  assert attached "Nettlevine Blight" to "Hill Giant"
+  run_to turn 5 upkeep
+  assert graveyard B contains "Hill Giant"
+  assert attached "Nettlevine Blight" to "Mountain"
+}
+
+# The creature and its Auras, Flickerform among them, leave together and come
+# back in the next end step, the Auras attached to it (CR 603.7c).
+scenario "Flickerform: creature and Auras return" {
+  battlefield A: 4 "Plains", "Hill Giant", "Flickerform" on "Hill Giant", "Holy Strength" on "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Flickerform"
+  run_to turn 2 begin_combat
+  assert exile A contains "Hill Giant"
+  assert exile A contains "Holy Strength"
+  assert exile A contains "Flickerform"
+  run_to turn 2 cleanup
+  assert attached "Holy Strength" to "Hill Giant"
+  assert attached "Flickerform" to "Hill Giant"
+}
+
+# Your own come back to hand; an opponent's Aura on your creature is
+# destroyed; an opponent's enchantment elsewhere stays.
+scenario "Remove Enchantments: returned and destroyed" {
+  battlefield A: "Plains", "Grizzly Bears", "Glorious Anthem"
+  battlefield B: "Pacifism" on "Grizzly Bears", "Spidersilk Armor"
+  hand A: "Remove Enchantments"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Remove Enchantments"
+  run_to turn 2 end
+  assert hand A contains "Glorious Anthem"
+  assert graveyard B contains "Pacifism"
+  assert battlefield B contains "Spidersilk Armor"
+}
+
+# "exile that card. If you do": the Bears dealt damage by the equipped
+# creature dies this turn.
+scenario "Unscythe, Killer of Kings: a Zombie for the dead" {
+  battlefield A: "Hill Giant", "Unscythe, Killer of Kings" on "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  start turn 2 A
+  turn 2 A: attack "Hill Giant"
+  turn 2 B: block "Hill Giant" with "Grizzly Bears"
+  run_to turn 2 end
+  assert exile B contains "Grizzly Bears"
+  assert battlefield A contains "Zombie"
+  assert damage "Hill Giant" 0
+}
+
+# The card is cast from the library (CR 608.2g); Boomerang isn't red or
+# white. Sunforger stays on the battlefield, unattached.
+scenario "Sunforger: unattached to cast an instant from the library" {
+  battlefield A: 2 "Plateau", "Hill Giant", "Sunforger" on "Hill Giant"
+  library A: "Boomerang", "Lightning Bolt", 5 "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Sunforger"
+  target A: player B
+  run_to turn 2 end
+  assert life B 17
+  assert graveyard A contains "Lightning Bolt"
+  assert library A contains "Boomerang"
+  assert battlefield A contains "Sunforger"
+  assert pt "Hill Giant" 3 3
+}
+
+# CR 118.3: an Equipment that isn't attached can't be unattached.
+scenario "Sunforger: not while unattached" {
+  battlefield A: 2 "Plateau", "Hill Giant", "Sunforger"
+  library A: "Lightning Bolt", 5 "Plains"
+  start turn 2 A precombat_main
+  illegal turn 2 A: activate "Sunforger" ability 1
+  run_to turn 2 end
+  assert life B 20
+}
+
+# "you may attach all Equipment attached to that creature": as it attacks,
+# and as it dies, from what was attached to it (CR 603.10a).
+scenario "Rhuk, Hexgold Nabber: takes the attacker's Equipment" {
+  battlefield A: "Rhuk, Hexgold Nabber", "Hill Giant", "Bonesplitter" on "Hill Giant"
+  start turn 2 A
+  turn 2 A: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert attached "Bonesplitter" to "Rhuk, Hexgold Nabber"
+  assert life B 17
+}
+
+scenario "Rhuk, Hexgold Nabber: takes the Equipment of the dead" {
+  battlefield A: "Rhuk, Hexgold Nabber", "Hill Giant", "Bonesplitter" on "Hill Giant", "Grizzly Bears"
+  battlefield B: 6 "Swamp"
+  hand B: 2 "Murder"
+  start turn 2 A precombat_main
+  turn 2 B: cast "Murder" targeting "Grizzly Bears"
+  turn 2 end B: cast "Murder" targeting "Hill Giant"
+  run_to turn 2 cleanup
+  assert attached "Bonesplitter" to "Rhuk, Hexgold Nabber"
+}

@@ -1,0 +1,8 @@
+card "Storm Herald" {
+  oracle_id 1692602a-0c44-485c-aadc-c9c70ed70ea8
+  cost {2}{R}
+  type Creature — Human Shaman
+  pt 3/2
+  keywords haste
+  triggered when this enters: procedure return Auras to your creatures; delayed those tokens: exile those tokens at beginning of your next end step; leaving exiles those tokens
+}

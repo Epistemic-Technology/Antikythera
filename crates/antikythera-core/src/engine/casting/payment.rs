@@ -3271,8 +3271,13 @@ impl GameState {
                                 self.tap(s);
                                 self.note_tapped_for_cost(s);
                             }
-                            // Only with `SacCost::Granter` (the compiler's).
-                            crate::card::ChosenCost::Unattach => {}
+                            // "Unattach this Equipment" (Sunforger).
+                            crate::card::ChosenCost::Unattach => {
+                                if let Some(from) = self.objects[s].attached_to.take() {
+                                    self.cbump();
+                                    self.emit(Event::Unattached { obj: s, from });
+                                }
+                            }
                             // "Untap two tapped creatures you control"
                             // (Halo Fountain).
                             crate::card::ChosenCost::Untap => self.untap(s),

@@ -1,0 +1,7 @@
+card "Nettlevine Blight" {
+  oracle_id 11132bbe-985d-44fa-a5b4-4b4e0dc3a7cf
+  cost {4}{B}{B}
+  type Enchantment — Aura
+  enchant creature or land
+  static enchanted: has ability { triggered at beginning of your end step: sacrifice this and granter procedure attached to creature or land you control }
+}

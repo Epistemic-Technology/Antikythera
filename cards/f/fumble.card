@@ -1,0 +1,6 @@
+card "Fumble" {
+  oracle_id cbf68ddd-596f-4b2d-b93c-3b7976ba4d37
+  cost {1}{U}
+  type Instant
+  spell: return target creature to hand; procedure take what was attached
+}

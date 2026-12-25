@@ -499,6 +499,10 @@ touch the most played cards come first.
   copy as it is cast, where CR 722.3c keeps a copy in exile while the
   permanent is prepared. Play is the same and scenario assertions show the
   copy in exile; the game state a player is shown doesn't list it there.
+- **A copy of a Licid that is an Aura is an Aura.** The Licid's effect changes
+  which definition the permanent has, and a copy effect copies that. By CR
+  707.2 the effect isn't copiable: the copy should be the creature. Cards: every
+  Licid (Calming Licid).
 
 ### Zones and hidden information
 
@@ -1241,6 +1245,12 @@ the feature they also need.
 - **`creature you control with mana value 4 or greater dies` ignores the mana
   value.** Caldaia Guardian gates Match but triggers on a Grizzly Bears. The
   card is not in.
+- **`whenever another equipped creature you control attacks` is read as the
+  attached creature's trigger.** `another` and `you control` are dropped, with
+  `enchanted` for `equipped` and `dies` for `attacks` too, and with or without
+  `another`. The gate refuses it (it prints "Whenever equipped creature
+  attacks"), but the parser should. Write `another creature you control with
+  equipment` (Rhuk, Hexgold Nabber) or `creature you control with aura`.
 
 ### Replacement and prevention
 

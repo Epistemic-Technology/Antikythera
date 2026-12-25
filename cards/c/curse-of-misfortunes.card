@@ -1,0 +1,7 @@
+card "Curse of Misfortunes" {
+  oracle_id b03c7c8d-8206-45cd-8ead-8f7b35c03a7a
+  cost {4}{B}
+  type Enchantment — Aura Curse
+  enchant player
+  triggered at beginning of your upkeep: you may procedure search differently named Curse
+}

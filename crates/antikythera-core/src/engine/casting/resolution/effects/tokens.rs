@@ -90,7 +90,7 @@ impl GameState {
         } else {
             smallvec::smallvec![None]
         };
-        ctx.created_tokens.clear();
+        ctx.earlier_tokens.append(&mut ctx.created_tokens);
         let sized = self.token_pt.take();
         // "Each player discards all the cards in their hand, then
         // creates that many 2/2 black Zombie creature tokens"

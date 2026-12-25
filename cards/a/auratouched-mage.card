@@ -1,0 +1,7 @@
+card "Auratouched Mage" {
+  oracle_id 3c7ffc6c-88be-4127-a673-fba8c1aa5fa1
+  cost {5}{W}
+  type Creature — Human Wizard
+  pt 3/3
+  triggered when this enters: procedure search Aura onto this
+}

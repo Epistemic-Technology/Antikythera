@@ -1769,6 +1769,10 @@ impl Fmt {
             Effect::CollectEvidence(n) => format!("collect evidence {n}"),
             Effect::Forage => "forage".to_string(),
             Effect::BecomeAura => "become aura".to_string(),
+            Effect::BecomeLicid { to, pay } => format!(
+                "become licid attached to {} paying {pay}",
+                self.recipient(*to, t)
+            ),
             Effect::ManifestAttach => "manifest and attach this".to_string(),
             Effect::Adapt(n) => format!("adapt {n}"),
             Effect::Bolster(n) => format!("bolster {}", num(*n)),
@@ -4738,7 +4742,13 @@ impl Fmt {
                 } else {
                     format!(" {}", filter(f))
                 };
-                format!("next{subject} spell has {}", keyword_name(*keyword))
+                format!(
+                    "next{subject} spell has {}",
+                    keyword.map_or("storm", keyword_name)
+                )
+            }
+            Effect::HandSpellsCascade => {
+                "spells you cast from hand this turn gain cascade".to_string()
             }
             Effect::BecomeDayNight { night } => match night {
                 Some(true) => "it becomes night".to_string(),
@@ -4979,6 +4989,8 @@ impl Fmt {
                             "spell from outside the game"
                         }
                         antikythera_core::card::CastFreeFrom::Hand => "spell from hand",
+                        // Not written: a procedure's.
+                        antikythera_core::card::CastFreeFrom::Library => "spell from library",
                         antikythera_core::card::CastFreeFrom::Graveyard => "spell from graveyard",
                         antikythera_core::card::CastFreeFrom::HandOrGraveyard => {
                             "spell from graveyard or hand"
@@ -10204,6 +10216,9 @@ fn filter_one(f: &Filter) -> String {
             words.push("attached to creature".to_string());
         }
         Some(antikythera_core::card::OnHost::Land) => words.push("attached to land".to_string()),
+        Some(antikythera_core::card::OnHost::CreatureOrLand) => {
+            words.push("attached to creature or land".to_string());
+        }
         Some(antikythera_core::card::OnHost::Permanent) => {
             words.push("attached to permanent".to_string());
         }
@@ -11241,6 +11256,13 @@ pub(crate) fn untargetable_words(
             colors.push(' ');
         }
         colors.push_str("artifact");
+    }
+    // "Aura spells" (Bartel Runeaxe).
+    for t in &from.subtypes {
+        if !colors.is_empty() {
+            colors.push(' ');
+        }
+        colors.push_str(t);
     }
     let opp = if opponents {
         " your opponents control"
@@ -13078,6 +13100,12 @@ fn cost_text(c: &Cost) -> String {
                     }
                     .to_string(),
                 ),
+                Some(SacCost::Filter(f))
+                    if c.chosen == antikythera_core::card::ChosenCost::Unattach
+                        && *f == Filter::this() =>
+                {
+                    parts.push("unattach this".to_string());
+                }
                 Some(SacCost::Filter(f)) => parts.push(format!(
                     "{} {}{}",
                     match c.chosen {
@@ -18042,6 +18070,10 @@ pub(crate) fn granted_mechanic(a: &Ability) -> Option<String> {
         Ability::Mechanic(crate::ast::Mechanic::Extort) => Some("extort".to_string()),
         Ability::Mechanic(crate::ast::Mechanic::Afterlife(n)) => Some(format!("afterlife {n}")),
         Ability::Mechanic(crate::ast::Mechanic::Bushido(n)) => Some(format!("bushido {n}")),
+        Ability::Mechanic(crate::ast::Mechanic::Renown(n)) => Some(format!("renown {n}")),
+        Ability::Mechanic(crate::ast::Mechanic::Fabricate(n)) => Some(format!("fabricate {n}")),
+        Ability::Mechanic(crate::ast::Mechanic::Melee) => Some("melee".to_string()),
+        Ability::Mechanic(crate::ast::Mechanic::Dethrone) => Some("dethrone".to_string()),
         Ability::Mechanic(crate::ast::Mechanic::Outlast(c)) => Some(format!("outlast {c}")),
         Ability::Protection(f) if *f == Filter::default() => {
             Some("protection from everything".to_string())

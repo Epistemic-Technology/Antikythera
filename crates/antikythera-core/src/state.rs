@@ -1000,6 +1000,17 @@ pub struct PlayerRuleEffect {
     pub source: Option<ObjId>,
 }
 
+/// "This creature loses this ability and becomes an Aura enchantment with
+/// enchant creature. ... You may pay {W} to end this effect."
+#[derive(Clone, Debug)]
+pub struct LicidEffect {
+    pub obj: ObjId,
+    pub player: PlayerId,
+    pub pay: crate::mana::ManaCost,
+    /// The definition it goes back to.
+    pub was: crate::card::CardRef,
+}
+
 /// A resolved epic spell (CR 702.50a), as each upkeep's copy copies it:
 /// the spell's definition, card, X, and targets, its controller, and the
 /// source the delayed trigger is keyed by (the spell's id on the stack).
@@ -2596,6 +2607,10 @@ pub struct GameState {
     /// end of turn." (Leonin Arbiter, `PlayerStaticKind::NoSearch`): the
     /// (player, source) pairs paid for this turn.
     pub search_ban_ignored: Vec<(PlayerId, ObjId)>,
+    /// The Licids that are Auras (`Effect::BecomeLicid`), each effect with
+    /// who may pay to end it. One whose object is gone, or is no longer
+    /// that Aura, means nothing (CR 400.7).
+    pub licids: Vec<LicidEffect>,
     /// "Target creature can't be the target of spells or abilities your
     /// opponents control this turn" (`Effect::CantBeTargeted`): the
     /// permanent, the effect's controller, and what can't target it;
@@ -8327,6 +8342,7 @@ impl GameState {
                 self.characteristics(h).is_some_and(|c| match on {
                     crate::card::OnHost::Creature => c.is_creature(),
                     crate::card::OnHost::Land => c.is_land(),
+                    crate::card::OnHost::CreatureOrLand => c.is_creature() || c.is_land(),
                     crate::card::OnHost::Permanent => true,
                     crate::card::OnHost::CreatureYouControl => {
                         c.is_creature()
@@ -8573,6 +8589,20 @@ impl GameState {
         let Some(c) = self.characteristics(target) else {
             return false;
         };
+        self.attachment_fits(spec, target, &c, (obj.controller, obj.tapped), controller)
+    }
+
+    /// Whether `spec` may enchant or be attached to `target`, whose
+    /// characteristics, controller and tapped status are given: as it is,
+    /// or as it last existed on the battlefield (CR 608.2h).
+    fn attachment_fits(
+        &self,
+        spec: TargetSpec,
+        target: ObjId,
+        c: &Characteristics,
+        (its_controller, tapped): (PlayerId, bool),
+        controller: Option<PlayerId>,
+    ) -> bool {
         match spec {
             TargetSpec::Any
             | TargetSpec::AnyOther
@@ -8589,7 +8619,7 @@ impl GameState {
             | TargetSpec::AttackingOrBlockingCreature
             | TargetSpec::AttackingCreature
             | TargetSpec::BlockingCreature => c.is_creature(),
-            TargetSpec::TappedCreature => c.is_creature() && obj.tapped,
+            TargetSpec::TappedCreature => c.is_creature() && tapped,
             TargetSpec::CreatureWithSubtype(s) => c.is_creature() && c.has_subtype(s),
             TargetSpec::ArtifactCreatureOrLand => {
                 c.is_creature() || c.is_land() || c.types.contains(CardType::Artifact)
@@ -8609,7 +8639,7 @@ impl GameState {
                 // "enchant modified creature" (Lion Umbra), "with mana
                 // value 2 or less": its state too.
                 let f = self.pool.filter(f);
-                f.matches(target, obj.controller, &c, None, controller) && self.status_ok(f, target)
+                f.matches(target, its_controller, c, None, controller) && self.status_ok(f, target)
             }
             TargetSpec::Player
             | TargetSpec::OtherPlayer
@@ -8641,6 +8671,57 @@ impl GameState {
             | TargetSpec::Many(_)
             | TargetSpec::CreatureCardInYourGraveyard => false,
         }
+    }
+
+    /// Whether the Aura card `card` (in any zone) could enchant the
+    /// permanent `host` under `p`'s control: its enchant ability, and
+    /// nothing keeping it off (CR 303.4a, 303.4f, 702.16c). A host that
+    /// has left the battlefield is judged as it last existed there (CR
+    /// 608.2h; Auratouched Mage's rulings).
+    pub fn aura_could_enchant(&self, card: ObjId, host: ObjId, p: PlayerId) -> bool {
+        let Some(o) = self.objects.get(card) else {
+            return false;
+        };
+        let a = if o.zone == Zone::Battlefield {
+            match self.characteristics(card) {
+                Some(a) => a,
+                None => return false,
+            }
+        } else {
+            self.zone_characteristics(card, o)
+        };
+        let Some(spec) = self.pool.get(o.def).enchant() else {
+            return false;
+        };
+        if card == host || !a.has_subtype(crate::card::Subtype::AURA) {
+            return false;
+        }
+        if self
+            .objects
+            .get(host)
+            .is_some_and(|h| h.zone == Zone::Battlefield)
+        {
+            return self.could_enchant(card, spec, host, p);
+        }
+        let Some(last) = self
+            .lki
+            .get(&host)
+            .filter(|l| l.object.zone == Zone::Battlefield)
+        else {
+            return false;
+        };
+        let was = &last.characteristics;
+        self.attachment_fits(
+            spec,
+            host,
+            was,
+            (last.object.controller, last.object.tapped),
+            Some(p),
+        ) && (!matches!(
+            spec,
+            TargetSpec::CreatureYouControl | TargetSpec::NonlegendaryCreatureYouControl
+        ) || last.object.controller == p)
+            && !was.protected_from(&a, last.object.controller != p, &self.pool, false, 0)
     }
 
     /// Whether `o` is a suspended card (CR 702.62b): in exile, with

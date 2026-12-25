@@ -1,0 +1,8 @@
+card "Unscythe, Killer of Kings" {
+  oracle_id d16976b8-4eda-4415-bc16-c20d958b6f59
+  cost {U}{B}{B}{R}
+  type Legendary Artifact — Equipment
+  static equipped: +3/+3, has first strike
+  triggered whenever creature dealt damage by enchanted this turn dies: you may exile triggering card; if you do, create 1 "2/2 black Zombie creature"
+  equip {2}
+}

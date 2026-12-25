@@ -1,0 +1,8 @@
+card "Crackling Spellslinger" {
+  oracle_id ed7ba558-5341-4c7b-a9c5-b382dee88a13
+  cost {3}{R}{R}
+  type Creature — Human Wizard
+  pt 2/2
+  keywords flash
+  triggered when this enters if you cast it: next instant or sorcery spell has storm
+}

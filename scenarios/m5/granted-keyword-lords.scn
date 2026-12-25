@@ -1,0 +1,263 @@
+# Keyword abilities given by a static ability or an effect, and permanents
+# that can't be the target of some spells or abilities.
+
+# Adriana's own melee and the one she gives: +1/+1 for the one opponent
+# attacked (CR 702.121a).
+scenario "Adriana, Captain of the Guard: melee for all" {
+  battlefield A: "Adriana, Captain of the Guard", "Grizzly Bears"
+  start turn 2 A
+  turn 2 A: attack "Adriana, Captain of the Guard", "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert pt "Adriana, Captain of the Guard" 5 5
+  assert pt "Grizzly Bears" 3 3
+  assert life B 12
+}
+
+# Dethrone (CR 702.105a) puts a counter on the Bears; dying with it, they
+# come back at the next end step.
+scenario "Marchesa, the Black Rose: dethrone and return" {
+  battlefield A: "Marchesa, the Black Rose", "Grizzly Bears"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 A
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 postcombat_main B: cast "Murder" targeting "Grizzly Bears"
+  run_to turn 2 end
+  assert life B 17
+  run_to turn 2 cleanup
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+# Dense Foliage stops spells, not abilities (CR 115.4).
+scenario "Dense Foliage: spells can't target creatures, abilities can" {
+  battlefield A: "Dense Foliage", "Prodigal Sorcerer", "Mountain"
+  battlefield B: "Black Knight", "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 2 A precombat_main
+  illegal turn 2 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 end A: activate "Prodigal Sorcerer" targeting "Grizzly Bears"
+  run_to turn 2 cleanup
+  assert battlefield B contains "Grizzly Bears"
+  assert hand A contains "Lightning Bolt"
+}
+
+# An Aura spell can't target it; another spell can.
+scenario "Bartel Runeaxe: no Aura spells" {
+  battlefield A: "Plains", "Mountain"
+  battlefield B: "Bartel Runeaxe"
+  hand A: "Holy Strength", "Lightning Bolt"
+  start turn 2 A precombat_main
+  illegal turn 2 A: cast "Holy Strength" targeting "Bartel Runeaxe"
+  turn 2 end A: cast "Lightning Bolt" targeting "Bartel Runeaxe"
+  run_to turn 2 cleanup
+  assert graveyard A contains "Lightning Bolt"
+  assert hand A contains "Holy Strength"
+}
+
+scenario "Spellbane Centaur: no blue spells or abilities from blue sources" {
+  battlefield A: "Island", "Mountain", "Prodigal Sorcerer"
+  battlefield B: "Spellbane Centaur", "Grizzly Bears"
+  hand A: "Unsummon", "Lightning Bolt"
+  start turn 2 A precombat_main
+  illegal turn 2 A: cast "Unsummon" targeting "Grizzly Bears"
+  illegal turn 2 upkeep A: activate "Prodigal Sorcerer" targeting "Grizzly Bears"
+  turn 2 end A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 cleanup
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# Abilities from artifact sources can't target, damage from them is
+# prevented; a spell that isn't one still can.
+scenario "Artifact Ward: Rod of Ruin can't, a red spell can" {
+  battlefield A: 4 "Mountain", "Rod of Ruin"
+  battlefield B: "Grizzly Bears", "Artifact Ward" on "Grizzly Bears"
+  hand A: "Lightning Bolt"
+  start turn 2 A precombat_main
+  illegal turn 2 A: activate "Rod of Ruin" targeting "Grizzly Bears"
+  turn 2 end A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 cleanup
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# "can't be the target of spells and can't be enchanted by other Auras": an
+# Aura there already goes to the graveyard (CR 704.5m).
+scenario "Anti-Magic Aura: the other Aura falls off" {
+  battlefield A: 3 "Island", "Mountain"
+  battlefield B: "Grizzly Bears", "Holy Strength" on "Grizzly Bears"
+  hand A: "Anti-Magic Aura", "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Anti-Magic Aura" targeting "Grizzly Bears"
+  illegal turn 2 end A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 cleanup
+  assert graveyard B contains "Holy Strength"
+  assert attached "Anti-Magic Aura" to "Grizzly Bears"
+}
+
+# The mana value 6 spell cascades (CR 702.85a), the mana value 2 one
+# doesn't.
+scenario "Imoti, Celebrant of Bounty: big spells cascade" {
+  battlefield A: "Imoti, Celebrant of Bounty", 8 "Forest"
+  hand A: "Craw Wurm", "Grizzly Bears"
+  library A: "Forest", "Hill Giant", "Runeclaw Bear", 5 "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Craw Wurm"
+  turn 2 A: wait
+  turn 2 A: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Craw Wurm"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A lacks "Runeclaw Bear"
+}
+
+# Fabricate given to another nontoken creature (CR 702.123a).
+scenario "Cayth, Famed Mechanist: fabricate for the others" {
+  battlefield A: "Cayth, Famed Mechanist", 2 "Forest"
+  hand A: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Grizzly Bears"
+  answer A: no
+  run_to turn 2 end
+  assert battlefield A contains 1 "Servo"
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+# Afterlife 1 (CR 702.135a) from the spell: a flying Spirit for the dead.
+scenario "Afterlife Insurance: the creature that dies leaves a Spirit" {
+  battlefield A: 2 "Plains", "Grizzly Bears"
+  battlefield B: "Mountain"
+  hand A: "Afterlife Insurance"
+  hand B: "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Afterlife Insurance"
+  turn 2 end B: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 2 cleanup
+  assert battlefield A contains "Spirit"
+  assert hand A count 1
+}
+
+# Casualty 2 (CR 702.153a) for the first instant or sorcery each turn only.
+scenario "Anhelo, the Painter: the first spell has casualty" {
+  battlefield A: "Anhelo, the Painter", "Hill Giant", "Grizzly Bears", 2 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lightning Bolt" sacrificing "Hill Giant" targeting player B
+  turn 2 A: wait
+  turn 2 A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 end
+  assert life B 11
+}
+
+# "The next creature spell you cast this turn has cascade."
+scenario "Sloppity Bilepiper: the next creature spell cascades" {
+  battlefield A: "Sloppity Bilepiper", "Goblin Piker", 4 "Forest"
+  hand A: "Grizzly Bears"
+  library A: "Forest", "Llanowar Elves", 5 "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Sloppity Bilepiper" sacrificing "Goblin Piker"
+  turn 2 A: wait
+  turn 2 A: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield A contains "Llanowar Elves"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+# Storm (CR 702.40a) counts the spells cast before it this turn: one copy.
+scenario "Storm, Force of Nature: the next instant has storm" {
+  battlefield A: "Storm, Force of Nature", 2 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  start turn 2 A
+  turn 2 upkeep A: cast "Lightning Bolt" targeting player B
+  turn 2 A: attack "Storm, Force of Nature"
+  turn 2 postcombat_main A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 end
+  assert life B 8
+}
+
+# "Each spell you cast from your hand this turn gains cascade" only once the
+# trigger has resolved.
+scenario "Yidris, Maelstrom Wielder: cascade after combat damage" {
+  battlefield A: "Yidris, Maelstrom Wielder", 4 "Forest"
+  hand A: 2 "Grizzly Bears"
+  library A: "Forest", "Llanowar Elves", 8 "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Grizzly Bears"
+  turn 2 A: attack "Yidris, Maelstrom Wielder"
+  turn 2 postcombat_main A: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert life B 15
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert battlefield A contains 1 "Llanowar Elves"
+}
+
+# Constellation counts Calix itself; an enchanted creature's combat damage
+# copies the nonlegendary enchantment, only once each turn.
+scenario "Calix, Guided by Fate: a copy of an enchantment" {
+  battlefield A: 3 "Savannah", "Grizzly Bears", "Holy Strength" on "Grizzly Bears", "Glorious Anthem"
+  hand A: "Calix, Guided by Fate"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Calix, Guided by Fate"
+  turn 2 A: trigger "Calix, Guided by Fate" targeting "Hill Giant"
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 combat_damage A: choose "Glorious Anthem"
+  turn 2 combat_damage A: trigger "Calix, Guided by Fate" targeting "Hill Giant"
+  battlefield B: "Hill Giant"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Glorious Anthem"
+  assert counters "Hill Giant" +1/+1 2
+  assert life B 16
+}
+
+# Protection from each color (CR 702.16) isn't protection from a colorless
+# source.
+scenario "Iridescent Angel: no colored spell, but Rod of Ruin" {
+  battlefield A: 4 "Mountain", "Rod of Ruin"
+  battlefield B: "Iridescent Angel"
+  hand A: "Lightning Bolt"
+  start turn 2 A precombat_main
+  illegal turn 2 A: cast "Lightning Bolt" targeting "Iridescent Angel"
+  turn 2 end A: activate "Rod of Ruin" targeting "Iridescent Angel"
+  run_to turn 2 cleanup
+  assert has "Iridescent Angel" flying
+  assert damage "Iridescent Angel" 0
+}
+
+# The copy has haste and dethrone (CR 707.9a): it attacks at once.
+scenario "Dack's Duplicate: a hasty dethroning copy" {
+  battlefield A: 4 "Volcanic Island"
+  battlefield B: "Hill Giant"
+  hand A: "Dack's Duplicate"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Dack's Duplicate"
+  turn 2 A: copy "Hill Giant"
+  turn 2 A: attack "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert counters A "Hill Giant" +1/+1 1
+  assert life B 16
+}
+
+scenario "Titania, Proud Pummeler: melee for all" {
+  battlefield A: "Titania, Proud Pummeler", "Grizzly Bears"
+  start turn 2 A
+  turn 2 A: attack "Titania, Proud Pummeler", "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert pt "Titania, Proud Pummeler" 4 4
+  assert pt "Grizzly Bears" 3 3
+  assert life B 13
+}
+
+# The Spellslinger is the one spell cast before the Bolt: one copy (CR
+# 702.40a). The second Bolt has no storm.
+scenario "Crackling Spellslinger: storm for the next instant only" {
+  battlefield A: 7 "Mountain"
+  hand A: "Crackling Spellslinger", 2 "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Crackling Spellslinger"
+  turn 2 A: wait
+  turn 2 A: cast "Lightning Bolt" targeting player B
+  turn 2 A: wait
+  turn 2 A: cast "Lightning Bolt" targeting player B
+  run_to turn 2 end
+  assert life B 11
+}

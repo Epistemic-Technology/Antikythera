@@ -220,6 +220,15 @@ impl GameState {
         if self.pool.search_bans && self.player_static_sources > 0 {
             self.search_ban_options(p, &sources, &mut options);
         }
+        // "You may pay {W} to end this effect." (the Licids, CR 116.2c).
+        if !self.licids.is_empty() {
+            for (id, cost) in self.licids_payable(p) {
+                let ways = crate::card::SpendWays::of_cost(&cost);
+                if self.payable_for(p, &sources, &cost.requirements(0), Spend::Special(ways)) {
+                    options.push(Choice::IgnoreSearchBan(id));
+                }
+            }
+        }
         // "You may cast this card from exile." (Khan, Vengeful Heart; CR
         // 601.3): a face-up card its owner may cast, for its costs.
         if ps.exile_cast_cards > 0 {
@@ -5370,6 +5379,7 @@ impl GameState {
             for tc in &self.turn_spell_changes {
                 if let Some(g) = &tc.grant
                     && Self::turn_change_applies(tc, p, def, id, self.x_of(id))
+                    && self.grant_from_ok(g, id)
                 {
                     kw = kw.union(g.keywords);
                     storm |= g.storm;
@@ -5473,6 +5483,7 @@ impl GameState {
         for tc in &self.turn_spell_changes {
             if let Some(g) = &tc.grant
                 && Self::turn_change_applies(tc, p, def, id, self.x_of(id))
+                && self.grant_from_ok(g, id)
             {
                 n += has(g.keywords);
             }
@@ -5481,6 +5492,16 @@ impl GameState {
             self.for_spell_grants(p, def, id, |g| n += has(g.keywords));
         }
         n
+    }
+
+    /// `SpellGrant::from_hand`: the spell `id` was cast from a hand, or is
+    /// a card in one.
+    fn grant_from_ok(&self, g: &crate::card::SpellGrant, id: ObjId) -> bool {
+        !g.from_hand
+            || self.objects.get(id).is_some_and(|o| match o.zone {
+                Zone::Stack => o.cast.cast_from() == Some(Zone::Hand),
+                z => z == Zone::Hand,
+            })
     }
 
     /// Calls `f` with each grant of a static ability that applies to the
@@ -6823,6 +6844,11 @@ impl GameState {
                         // {Q}, isn't one of them.
                         if ab.cost.untap && ab.cost.chosen == crate::card::ChosenCost::Untap {
                             c.retain(|cand| *cand != id);
+                        }
+                        // "Unattach this Equipment": only while attached
+                        // (CR 118.3).
+                        if ab.cost.chosen == crate::card::ChosenCost::Unattach {
+                            c.retain(|cand| self.objects[*cand].attached_to.is_some());
                         }
                         if c.len() < ab.cost.chosen_count() {
                             continue;
@@ -9600,9 +9626,21 @@ impl GameState {
         // "The next noncreature spell you cast this turn has affinity for
         // artifacts": used up by this spell, if it matches; keywords it
         // gave stay with the spell (`spell_gains`).
+        // "The next instant or sorcery spell you cast this turn has storm."
+        // (Storm, Force of Nature): each an instance (CR 702.40b).
+        let mut next_storms = 0;
         if self.turn_spell_changes.iter().any(|t| t.next) {
             let def = self.pool.get(self.objects[spell].def);
             let mut kept = Vec::new();
+            next_storms = self
+                .turn_spell_changes
+                .iter()
+                .filter(|tc| {
+                    tc.next
+                        && tc.grant.as_ref().is_some_and(|g| g.storm)
+                        && Self::turn_change_applies(tc, caster, def, spell, self.x_of(spell))
+                })
+                .count();
             for tc in std::mem::take(&mut self.turn_spell_changes) {
                 if tc.next && Self::turn_change_applies(&tc, caster, def, spell, self.x_of(spell)) {
                     if let Some(g) = &tc.grant
@@ -9741,7 +9779,14 @@ impl GameState {
                 self.spell_gains.push((spell, kw));
             }
         }
-        if keywords.contains(Keyword::Cascade) {
+        // "The next creature spell you cast this turn has cascade"
+        // (Sloppity Bilepiper), used up above.
+        let gained = |k: Keyword| {
+            self.spell_gains
+                .iter()
+                .any(|(s, kw)| *s == spell && kw.contains(k))
+        };
+        if keywords.contains(Keyword::Cascade) || gained(Keyword::Cascade) {
             let ability = self.pool.builtin(crate::card::Builtin::Cascade);
             for _ in 0..self.cascades(caster, def, spell) {
                 self.queue_builtin(caster, ability, spell, def_ref);
@@ -9770,7 +9815,7 @@ impl GameState {
         if replicated > 0 {
             several.push(replicated);
         }
-        if storm {
+        for _ in 0..usize::from(storm) + next_storms {
             several.push(u32::try_from(self.cast_this_turn.len().saturating_sub(1)).unwrap_or(0));
         }
         // "When you do, copy this spell for each creature sacrificed this
@@ -15642,6 +15687,7 @@ impl GameState {
                 ctx.did = self.collect_evidence(ctx.controller, *n, ctx.source);
             }
             Effect::BecomeAura => self.become_aura_effect(ctx),
+            Effect::BecomeLicid { to, pay } => self.become_licid_effect(ctx, *to, pay),
             Effect::Forage => self.forage_effect(ctx),
             Effect::ReturnTransformed => self.return_transformed_effect(ctx),
             Effect::ManifestDread => {

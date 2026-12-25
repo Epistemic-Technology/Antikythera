@@ -1,0 +1,6 @@
+card "Reckless Crew" {
+  oracle_id ced584a8-7548-4b4e-8ccf-04b66d255539
+  cost {3}{R}
+  type Sorcery
+  spell: create count where Vehicle you control plus Equipment you control "2/1 red Dwarf Berserker creature"; procedure equip each of those tokens
+}

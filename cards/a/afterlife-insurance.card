@@ -1,0 +1,6 @@
+card "Afterlife Insurance" {
+  oracle_id 05501e88-d4c3-4474-92a9-c02ab15b107b
+  cost {1}{W/B}
+  type Instant
+  spell: each creature you control gains afterlife 1 until end of turn; draw 1 card
+}
