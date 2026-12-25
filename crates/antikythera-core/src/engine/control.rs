@@ -15,6 +15,72 @@ use crate::event::Event;
 use crate::ids::{ObjId, PlayerId, Timestamp};
 use crate::state::{Affected, GameState, Zone};
 
+/// One control-changing effect, as `sync_control` applies it.
+struct ControlEffect {
+    timestamp: Timestamp,
+    /// What it applies to.
+    targets: SmallVec<[ObjId; 2]>,
+    who: Gains,
+}
+
+/// Who gains control.
+#[derive(Clone, Copy)]
+enum Gains {
+    /// A resolved spell or ability's: settled as it was created.
+    Player(PlayerId),
+    /// A static ability's "you": the controller of the permanent it is on,
+    /// which another control effect may decide.
+    ControllerOf(ObjId),
+}
+
+impl Gains {
+    /// The player, with permanents controlled as in `now`.
+    fn player(self, now: &[(ObjId, PlayerId)]) -> Option<PlayerId> {
+        match self {
+            Gains::Player(p) => Some(p),
+            Gains::ControllerOf(id) => now.iter().find(|(d, _)| *d == id).map(|(_, p)| *p),
+        }
+    }
+}
+
+/// The effect of `left` to apply next (CR 613.8b): the earliest that waits
+/// for no other, those of a dependency loop not waiting for each other. An
+/// effect whose "you" is the controller of a permanent depends on one that
+/// would change that controller (CR 613.8a): Control Magic's on that of the
+/// Confiscate enchanting it. `left` is in timestamp order and not empty.
+fn next_control_effect(left: &[ControlEffect], now: &[(ObjId, PlayerId)]) -> usize {
+    let depends = |a: usize, b: usize| {
+        a != b
+            && matches!(left[a].who, Gains::ControllerOf(src)
+                if left[b].targets.contains(&src)
+                    && left[b].who.player(now).is_some()
+                    && left[b].who.player(now) != Gains::ControllerOf(src).player(now))
+    };
+    // What each waits for, directly or through others.
+    let waits: Vec<Vec<usize>> = (0..left.len())
+        .map(|a| {
+            let mut found: Vec<usize> = Vec::new();
+            let mut from = a;
+            let mut next = 0;
+            loop {
+                for b in 0..left.len() {
+                    if depends(from, b) && !found.contains(&b) {
+                        found.push(b);
+                    }
+                }
+                let Some(n) = found.get(next) else {
+                    break found;
+                };
+                from = *n;
+                next += 1;
+            }
+        })
+        .collect();
+    (0..left.len())
+        .find(|a| waits[*a].iter().all(|b| waits[*b].contains(a)))
+        .unwrap_or(0)
+}
+
 impl GameState {
     /// Bring every permanent's controller in line with the control-changing
     /// effects in force. Does nothing on boards without any.
@@ -37,9 +103,7 @@ impl GameState {
                 .count(),
             "control source count out of sync with the battlefield"
         );
-        // Every control effect: when it started, what it applies to, who
-        // gets control.
-        let mut effects: Vec<(Timestamp, SmallVec<[ObjId; 2]>, PlayerId)> = Vec::new();
+        let mut effects: Vec<ControlEffect> = Vec::new();
         for e in &self.effects {
             if !e.parts.contains(&Modification::Control) {
                 continue;
@@ -47,7 +111,11 @@ impl GameState {
             // Spell effects lock their affected set when created (CR
             // 611.2c); a filter here would be a static ability's job.
             if let Affected::Objects(set) = &e.affected {
-                effects.push((e.timestamp, set.clone(), e.controller));
+                effects.push(ControlEffect {
+                    timestamp: e.timestamp,
+                    targets: set.clone(),
+                    who: Gains::Player(e.controller),
+                });
             }
         }
         for id in &self.battlefield {
@@ -94,10 +162,15 @@ impl GameState {
                         })
                         .collect()
                 };
-                effects.push((o.timestamp, targets, o.controller));
+                effects.push(ControlEffect {
+                    // CR 613.7e: an Aura's is from when it was last attached.
+                    timestamp: self.effect_timestamp(*id),
+                    targets,
+                    who: Gains::ControllerOf(*id),
+                });
             }
         }
-        effects.sort_by_key(|(t, _, _)| *t);
+        effects.sort_by_key(|e| e.timestamp);
         // CR 110.2a: a permanent's controller is the player it entered
         // under, before control effects; through phasing too (CR 702.26d).
         if !self.entered_under.is_empty() {
@@ -120,10 +193,26 @@ impl GameState {
                 (*id, base)
             })
             .collect();
-        for (_, ids, controller) in &effects {
-            for id in ids {
+        // Only an effect on the source of another can come before an earlier
+        // one: without any (nearly always), timestamp order.
+        let nested = effects.iter().any(|e| {
+            matches!(e.who, Gains::ControllerOf(src)
+                if effects.iter().any(|f| f.targets.contains(&src)))
+        });
+        // Each is applied once, so this ends whatever enchants what.
+        while !effects.is_empty() {
+            let i = if nested {
+                next_control_effect(&effects, &desired)
+            } else {
+                0
+            };
+            let e = effects.remove(i);
+            let Some(controller) = e.who.player(&desired) else {
+                continue;
+            };
+            for id in &e.targets {
                 if let Some(slot) = desired.iter_mut().find(|(d, _)| d == id) {
-                    slot.1 = *controller;
+                    slot.1 = controller;
                 }
             }
         }

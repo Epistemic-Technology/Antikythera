@@ -1,0 +1,97 @@
+# CR 613.8a-b: "You control enchanted creature" depends on an effect that
+# changes who controls the Aura ("you"), so it is applied after that one
+# whatever their timestamps, and what the Aura enchants changes hands at once.
+
+scenario "Confiscate: stealing a control Aura takes what it controls" {
+  battlefield A: 6 "Island", "Hill Giant"
+  battlefield B: "Control Magic" on "Hill Giant"
+  hand A: "Confiscate"
+  start turn 1 A precombat_main
+  turn 1 A: check battlefield B contains "Hill Giant"
+  turn 1 A: cast "Confiscate" targeting "Control Magic"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Control Magic"
+  assert battlefield A contains "Hill Giant"
+  assert attached "Control Magic" to "Hill Giant"
+}
+
+scenario "Confiscate leaving gives back the Aura and what it controls" {
+  battlefield A: 6 "Island", "Hill Giant"
+  battlefield B: "Control Magic" on "Hill Giant", 2 "Plains"
+  hand A: "Confiscate"
+  hand B: "Disenchant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Confiscate" targeting "Control Magic"
+  turn 1 begin_combat B: check battlefield A contains "Hill Giant"
+  turn 1 begin_combat B: cast "Disenchant" targeting "Confiscate"
+  turn 1 begin_combat B: wait
+  turn 1 begin_combat B: check battlefield B contains "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Control Magic"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Steal Enchantment: likewise" {
+  battlefield A: 2 "Island"
+  battlefield B: "Grizzly Bears", "Hill Giant", "Persuasion" on "Hill Giant"
+  hand A: "Steal Enchantment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steal Enchantment" targeting "Persuasion"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Persuasion"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Donate: a control Aura given away takes its creature along" {
+  battlefield A: 3 "Island", "Control Magic" on "Hill Giant"
+  battlefield B: "Hill Giant"
+  hand A: "Donate"
+  start turn 1 A precombat_main
+  turn 1 A: check battlefield A contains "Hill Giant"
+  turn 1 A: cast "Donate" targeting player B, "Control Magic"
+  turn 1 A: wait
+  turn 1 A: check battlefield B contains "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Control Magic"
+}
+
+scenario "three deep: Confiscate on a Steal Enchantment on a Control Magic" {
+  battlefield A: 6 "Island"
+  battlefield B: "Hill Giant"
+  battlefield A: "Control Magic" on "Hill Giant"
+  battlefield B: "Steal Enchantment" on "Control Magic"
+  hand A: "Confiscate"
+  start turn 1 A precombat_main
+  turn 1 A: check battlefield B contains "Hill Giant"
+  turn 1 A: cast "Confiscate" targeting "Steal Enchantment"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Steal Enchantment"
+  assert battlefield A contains "Control Magic"
+  assert battlefield A contains "Hill Giant"
+}
+
+# CR 613.8b: "If several dependent effects form a dependency loop, then this
+# rule is ignored and the effects in the dependency loop are applied in
+# timestamp order."
+scenario "two control Auras on each other: timestamp order" {
+  battlefield A: 6 "Island"
+  battlefield B: "Memnite", "Confiscate" on "Memnite", "Simic Guildmage", 2 "Island"
+  hand A: "Steal Enchantment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Steal Enchantment" targeting "Confiscate"
+  # Both are A's, and so is Memnite; Confiscate moves onto Steal Enchantment.
+  turn 1 begin_combat B: check battlefield A contains "Memnite"
+  turn 1 begin_combat B: activate "Simic Guildmage" ability 2 targeting "Confiscate"
+  turn 1 begin_combat B: choose "Steal Enchantment"
+  run_to turn 2 precombat_main
+  # Steal Enchantment's effect is the older: Confiscate is A's, and then
+  # Steal Enchantment is its controller's.
+  assert attached "Confiscate" to "Steal Enchantment"
+  assert attached "Steal Enchantment" to "Confiscate"
+  assert battlefield A contains "Confiscate"
+  assert battlefield A contains "Steal Enchantment"
+  assert battlefield B contains "Memnite"
+}
