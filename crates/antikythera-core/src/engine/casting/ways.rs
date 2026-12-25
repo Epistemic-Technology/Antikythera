@@ -661,6 +661,11 @@ impl GameState {
             (Some(fb), true) if !matches!(alt, AltCast::Flashback | AltCast::Free) => {
                 reqs(&fb.mana)
             }
+            // "by paying {1} rather than paying its mana cost" (Jadzi).
+            _ if alt == AltCast::PayOne => ManaRequirement {
+                generic: 1,
+                ..ManaRequirement::default()
+            },
             // Cast without paying its mana cost: X is 0 (CR 107.3b).
             _ if matches!(
                 alt,

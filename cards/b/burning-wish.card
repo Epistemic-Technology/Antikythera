@@ -1,0 +1,6 @@
+card "Burning Wish" {
+  oracle_id 13a884b5-8970-4d71-9082-a8b6c8db9a01
+  cost {1}{R}
+  type Sorcery
+  spell: you may wish reveal sorcery card; exile this
+}

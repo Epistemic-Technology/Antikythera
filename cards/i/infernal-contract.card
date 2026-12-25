@@ -1,0 +1,6 @@
+card "Infernal Contract" {
+  oracle_id 4372205f-45e6-49c7-b1fd-13a41e20d4de
+  cost {B}{B}{B}
+  type Sorcery
+  spell: draw 4 cards; you lose half life
+}

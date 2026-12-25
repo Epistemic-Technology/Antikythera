@@ -1248,6 +1248,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         StaticCondition::ExiledWith(n) => state.count_exiled_with(source, None, you) >= *n as usize,
         StaticCondition::EverExiledWith(n) => state.count_ever_exiled_with(source) >= *n as usize,
         StaticCondition::TypesExiledWith(n) => state.types_exiled_with(source) >= *n,
+        StaticCondition::ManaValuesExiledWith(n) => state.mana_values_exiled_with(source) >= *n,
         StaticCondition::ExiledWithShareType => state.exiled_with_share_type(source),
         // Permanents still on the battlefield are judged with the
         // characteristics worked out so far, the rest as they last existed.

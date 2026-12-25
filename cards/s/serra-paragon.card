@@ -1,0 +1,8 @@
+card "Serra Paragon" {
+  oracle_id ecd8d7f4-7b11-4097-afc0-ef3c81edd90c
+  cost {2}{W}{W}
+  type Creature — Angel
+  pt 3/4
+  keywords flying
+  static permanent with mana value 3 or less card in your graveyard: has play once gains ability { triggered when this is put into a graveyard from the battlefield: exile it and you gain 2 life }
+}

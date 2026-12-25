@@ -1,0 +1,8 @@
+card "Morinfen" {
+  oracle_id d69f3aaf-8462-432d-afaf-4176ac04962b
+  cost {3}{B}{B}
+  type Legendary Creature — Phyrexian Horror
+  pt 5/4
+  keywords flying
+  cumulative upkeep pay 1 life
+}

@@ -1,0 +1,8 @@
+card "Banon, the Returners' Leader" {
+  oracle_id 1b62e88f-d544-4c01-a5a2-1c185a3c9c1e
+  cost {R}{W}
+  type Legendary Creature — Human Cleric Rebel
+  pt 1/3
+  label "Pray" static creature card in your graveyard: has cast once not from battlefield this turn
+  triggered whenever you attack: you may pay {1} and discard 1 card; if you do, draw 1 card
+}

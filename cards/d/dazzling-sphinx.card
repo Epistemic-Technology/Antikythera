@@ -1,0 +1,8 @@
+card "Dazzling Sphinx" {
+  oracle_id 00e8b4c9-3a79-4864-a730-c0081d397c5b
+  cost {3}{U}{U}
+  type Creature — Sphinx
+  pt 4/5
+  keywords flying
+  triggered whenever this deals combat damage to a player: that player exiles until instant or sorcery card; cast free that card; then that player puts exiled cards not cast this way on bottom of library random
+}

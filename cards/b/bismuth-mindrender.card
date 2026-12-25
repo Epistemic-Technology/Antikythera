@@ -1,0 +1,8 @@
+card "Bismuth Mindrender" {
+  oracle_id 12b859f8-36f3-43cd-b537-6e07857b247e
+  cost {3}{B}
+  type Creature — Eldrazi
+  pt 4/3
+  keywords devoid, menace
+  triggered whenever this deals combat damage to a player: that player exiles until nonland card; cast now that card by paying life
+}

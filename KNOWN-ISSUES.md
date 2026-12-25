@@ -507,12 +507,6 @@ touch the most played cards come first.
 
 ### Zones and hidden information
 
-- **A multi-card return from a graveyard to the battlefield moves the cards
-  one at a time.** An Aura chosen later in the same effect could attach to a
-  creature returned earlier in it, which CR 303.4f forbids (they enter
-  together). No card with a file reaches this; Eerie Ultimatum waits on
-  it. Backlog: "Graveyard returns of new shapes" in [Zones, digs and
-  searches](docs/coverage-backlog.md#zones-digs-and-searches).
 - **Dreams of Steel and Oil exiles the hand's card before the graveyard's is
   chosen.** Both cards should be chosen, then exiled together (CR 608.2c);
   the hand's card is already in exile when the graveyard choice is made, so
@@ -1357,8 +1351,8 @@ the feature they also need.
 - **`return that card to your hand` has no referent in a trigger that works
   from the graveyard.** Pyre Zombie: `if you do, return that card to your
   hand` gates Match, but the mana is paid and the card stays in the graveyard.
-  The form that works prints "return this card to your hand", not "return it".
-  Unchecked report.
+  The card is written with `return this to hand`, which works. Unchecked
+  report.
 - **A second independent `if it is creature card` re-checks a card the first
   branch already moved.** Bison Whistle: the form gates Match, but the second
   check sees the card already put onto the battlefield and moves it again
