@@ -1,0 +1,27 @@
+# Ruling: damage that can't be prevented still puts that many counters on it
+# (CR 615.12).
+scenario "Gatta and Luzzu's counters come for unpreventable damage" {
+  battlefield A: 3 "Plains", "Obsianus Golem", "Leyline of Punishment"
+  battlefield B: 1 "Mountain"
+  hand A: "Gatta and Luzzu"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Gatta and Luzzu"
+  turn 1 A: trigger "Gatta and Luzzu" targeting "Obsianus Golem"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Obsianus Golem"
+  run_to turn 1 postcombat_main
+  assert damage "Obsianus Golem" 3
+  assert counters "Obsianus Golem" +1/+1 3
+}
+
+scenario "Gatta and Luzzu prevents damage and puts that many counters" {
+  battlefield A: 3 "Plains", "Obsianus Golem"
+  battlefield B: 1 "Mountain"
+  hand A: "Gatta and Luzzu"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Gatta and Luzzu"
+  turn 1 A: trigger "Gatta and Luzzu" targeting "Obsianus Golem"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Obsianus Golem"
+  run_to turn 1 postcombat_main
+  assert damage "Obsianus Golem" 0
+  assert counters "Obsianus Golem" +1/+1 3
+}

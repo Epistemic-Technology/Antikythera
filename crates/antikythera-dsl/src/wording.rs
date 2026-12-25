@@ -130,11 +130,6 @@ pub const ROWS: &[Row] = &[
         "and has vigilance for as long as",
     ),
     row(
-        "if damage would be dealt",
-        "Prevent all damage that would be dealt to it this turn. For each 1 damage prevented this way, put a +1/+1 counter on that creature.",
-        "If damage would be dealt to that creature this turn, prevent that damage and put that many +1/+1 counters on it.",
-    ),
-    row(
         "amount of life you gained",
         "the number of 1 life you gained",
         "the amount of life you gained",
