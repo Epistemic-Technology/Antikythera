@@ -82,6 +82,7 @@ impl GameState {
                     }
                 }
                 if hosts.is_empty() {
+                    ctx.created_tokens.clear();
                     return;
                 }
                 hosts

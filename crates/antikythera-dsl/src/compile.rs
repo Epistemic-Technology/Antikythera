@@ -9927,6 +9927,12 @@ impl Compiler<'_> {
                         },
                         then: vec![CoreEffect::Reflexive(id)],
                     });
+                } else if let Some((token, each)) = creates_token(out.last()) {
+                    out.push(CoreEffect::ReflexiveTokens {
+                        ability: id,
+                        token,
+                        each,
+                    });
                 } else {
                     out.push(CoreEffect::Reflexive(id));
                 }
@@ -16455,6 +16461,22 @@ fn soulbond_trigger(triggering: bool) -> Ability {
         condition: None,
         targets: Vec::new(),
         effects: vec![Sentence::new(vec![Effect::Soulbond { triggering }])],
+    }
+}
+
+/// The token "create a token" makes, itself or as what "you may" ends with,
+/// and whether it is one token: what a "When you do" after it watches
+/// (CR 603.12).
+fn creates_token(e: Option<&CoreEffect>) -> Option<(CardRef, bool)> {
+    match e? {
+        CoreEffect::CreateToken {
+            token,
+            count,
+            who: CoreRecipient::You,
+            ..
+        } => Some((*token, *count == antikythera_core::card::Num::N(1))),
+        CoreEffect::YouMay(may) => creates_token(may.last()),
+        _ => None,
     }
 }
 

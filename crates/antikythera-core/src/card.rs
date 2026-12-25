@@ -8943,6 +8943,16 @@ pub enum Effect {
     /// `TriggerSpec::Reflexive`), that triggers if the optional action
     /// before happened; its targets are chosen as it is put on the stack.
     Reflexive(AbilityId),
+    /// "Create a Food token. When you do, [this]": the same after creating
+    /// tokens. It triggers only if one of the tokens is `token` (not what a
+    /// replacement effect made instead); with `each` ("create a token"),
+    /// once for each of them (Doubling Season; Ajani, Nacatl Avenger's
+    /// rulings).
+    ReflexiveTokens {
+        ability: AbilityId,
+        token: CardRef,
+        each: bool,
+    },
     /// "When an exiled card enters under your control this way, put two
     /// +1/+1 counters on it." (Lagrella, the Magpie; CR 603.7): after an
     /// exile "until this leaves the battlefield", a delayed ability

@@ -15086,7 +15086,12 @@ impl GameState {
             Effect::IfYouDo(inner) => self.if_you_do_effect(ctx, inner),
             Effect::IfYouDoOr(cond, inner) => self.if_you_do_or_effect(ctx, *cond, inner),
             Effect::OnExiledReturn(ability) => self.on_exiled_return_effect(ctx, *ability),
-            Effect::Reflexive(ability) => self.reflexive_effect(ctx, *ability),
+            Effect::Reflexive(ability) => self.reflexive_effect(ctx, *ability, None),
+            Effect::ReflexiveTokens {
+                ability,
+                token,
+                each,
+            } => self.reflexive_tokens_effect(ctx, *ability, *token, *each),
             Effect::OpponentChoosesGraveyardRepeat { who, mana } => {
                 self.opponent_chooses_graveyard_repeat_effect(ctx, *who, mana);
             }

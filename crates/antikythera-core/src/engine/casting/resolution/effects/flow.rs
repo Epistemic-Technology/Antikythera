@@ -574,11 +574,32 @@ impl GameState {
         }
     }
 
-    /// `Effect::Reflexive`.
+    /// `Effect::ReflexiveTokens`.
+    pub(in crate::engine::casting) fn reflexive_tokens_effect(
+        &mut self,
+        ctx: &EffectCtx,
+        ability: AbilityId,
+        token: CardRef,
+        each: bool,
+    ) {
+        let made: SmallVec<[ObjId; 2]> = ctx
+            .created_tokens
+            .iter()
+            .copied()
+            .filter(|id| self.objects.get(*id).is_some_and(|o| o.def == token))
+            .collect();
+        for id in made.into_iter().take(if each { usize::MAX } else { 1 }) {
+            self.reflexive_effect(ctx, ability, each.then_some(id));
+        }
+    }
+
+    /// `Effect::Reflexive`; `about` is the token it is about, for one of
+    /// several (`Effect::ReflexiveTokens`).
     pub(in crate::engine::casting) fn reflexive_effect(
         &mut self,
         ctx: &EffectCtx,
         ability: AbilityId,
+        about: Option<ObjId>,
     ) {
         if ctx.did {
             let def = self
@@ -633,7 +654,7 @@ impl GameState {
                     // to target creature you control": the
                     // reflexive ability carries what the ability
                     // just created as its object ("that token").
-                    trigger_obj: ctx.created.or(host).or(ctx.trigger_obj),
+                    trigger_obj: about.or(ctx.created).or(host).or(ctx.trigger_obj),
                     trigger_player: ctx.trigger_player,
                     trigger_amount: ctx.trigger_amount,
                 },

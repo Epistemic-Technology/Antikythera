@@ -1,0 +1,64 @@
+# CR 603.12: "Create a token. When you do, ..." triggers once for each such
+# token created, if a replacement effect made more of them (Ajani, Nacatl
+# Avenger's ruling), and not for tokens made instead.
+
+scenario "Ajani, Nacatl Avenger 0: Doubling Season makes two Cats and two triggers" {
+  battlefield A: "Ajani, Nacatl Avenger", "Doubling Season", "Raging Goblin"
+  battlefield B: "Serra Angel"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ajani, Nacatl Avenger" ability 2
+  turn 1 A: trigger "Ajani, Nacatl Avenger" targeting player B
+  turn 1 A: trigger "Ajani, Nacatl Avenger" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Cat Warrior"
+  assert life B 17
+  assert damage "Serra Angel" 3
+}
+
+scenario "Ajani, Nacatl Avenger 0: Divine Visitation's Angel isn't a Cat Warrior" {
+  # The same ruling: "the creation of those tokens won't cause the reflexive
+  # ability to trigger."
+  battlefield A: "Ajani, Nacatl Avenger", "Divine Visitation", "Raging Goblin"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ajani, Nacatl Avenger" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Angel"
+  assert life B 20
+}
+
+scenario "Eastfarthing Farmer: two Foods pump twice" {
+  battlefield A: "Doubling Season", 3 "Plains"
+  hand A: "Eastfarthing Farmer"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Eastfarthing Farmer"
+  turn 1 A: trigger "Eastfarthing Farmer" targeting "Eastfarthing Farmer"
+  turn 1 A: trigger "Eastfarthing Farmer" targeting "Eastfarthing Farmer"
+  turn 1 A: wait
+  turn 1 A: check pt "Eastfarthing Farmer" 6 7
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Food"
+}
+
+scenario "Dáin Ironfoot: each of two Axes is attached" {
+  battlefield A: "Doubling Season", 3 "Mountain", "Hill Giant"
+  hand A: "Dáin Ironfoot"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Dáin Ironfoot"
+  turn 1 A: trigger "Dáin Ironfoot" targeting "Hill Giant"
+  turn 1 A: trigger "Dáin Ironfoot" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 5 3
+}
+
+scenario "Faebloom Trick: two Faeries, or four, trigger once" {
+  battlefield A: "Doubling Season", 3 "Island"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  hand A: "Faebloom Trick"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Faebloom Trick"
+  turn 1 A: trigger "Faebloom Trick" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Faerie"
+  assert tapped "Hill Giant"
+  assert untapped "Grizzly Bears"
+}
