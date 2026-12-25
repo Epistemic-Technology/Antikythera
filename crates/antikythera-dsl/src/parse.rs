@@ -2665,16 +2665,12 @@ impl P {
             _ => {
                 let a = self.ability()?;
                 if matches!(a, Ability::Spell { .. }) {
-                    card.unkicked_targets = self.kicked_targets.take().filter(|_| {
-                        // Only the costs the engine asks for before the
-                        // targets: not an optional sacrifice's.
-                        card.kicker.is_some()
-                            || card.additional.is_none()
-                            || card
-                                .additional
-                                .as_ref()
-                                .is_some_and(|c| c.behold.as_ref().is_some_and(|b| b.optional))
-                    });
+                    // The engine asks for an optional additional cost ("you
+                    // may collect evidence 6") without counting targets.
+                    card.unkicked_targets = self
+                        .kicked_targets
+                        .take()
+                        .filter(|_| card.optional_cost.is_none());
                     card.kicked_drops = self.kicked_instead.take();
                     if card.kicked_drops.is_some() {
                         card.unkicked_targets = card.kicked_drops;

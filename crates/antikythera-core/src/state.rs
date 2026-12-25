@@ -1075,7 +1075,7 @@ pub fn targets_in<'p>(pool: &'p CardPool, o: &GameObject) -> &'p [TargetSpec] {
         None if o.cast.kicked()
             || o.cast.teamwork()
             || (def.bargain && o.cast.bargained())
-            || (def.behold_optional() && o.cast.optional_paid()) =>
+            || (def.behold_optional() && !o.cast.other_cost()) =>
         {
             def.kicked_cast_targets()
         }

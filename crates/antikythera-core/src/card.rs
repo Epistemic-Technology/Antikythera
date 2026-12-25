@@ -18119,9 +18119,11 @@ impl CardDef {
     /// Whether the spell's additional cost is an optional behold ("you may
     /// behold a Gamma creature"): one that decides its targets (CR 601.2c).
     pub fn behold_optional(&self) -> bool {
-        self.optional_cost
-            .as_deref()
-            .is_some_and(|c| c.behold.is_some())
+        self.additional.behold.is_some()
+            && self
+                .additional_or
+                .as_deref()
+                .is_some_and(|c| *c == Cost::default())
     }
 
     /// Whether the card has flashback (CR 702.34a): not retrace, nor a

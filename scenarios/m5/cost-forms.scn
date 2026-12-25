@@ -208,3 +208,12 @@ scenario "Outbreak: discarding a Swamp card, -1/-1 for the chosen type" {
   assert graveyard B count 2
   assert battlefield A contains "Memnite"
 }
+
+scenario "Hulk's Thunderclap: castable with nothing for its last target" {
+  battlefield A: "Forest", "Forest", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Hulk's Thunderclap", "She-Hulk, Jennifer Walters"
+  turn 1 A: cast "Hulk's Thunderclap" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}
