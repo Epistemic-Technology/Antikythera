@@ -7937,6 +7937,9 @@ impl Fmt {
                     let to = match to {
                         antikythera_core::card::RedirectTo::This => "this".to_string(),
                         antikythera_core::card::RedirectTo::You => "you".to_string(),
+                        antikythera_core::card::RedirectTo::SourceController => {
+                            "controller of that source".to_string()
+                        }
                         antikythera_core::card::RedirectTo::ChosenCreatureOrPlaneswalker => {
                             "chosen creature or planeswalker you control".to_string()
                         }
@@ -8230,6 +8233,10 @@ fn countered_to(d: crate::ast::CounteredTo) -> String {
     match d {
         CounteredTo::Graveyard => String::new(),
         CounteredTo::Exile => " to exile".to_string(),
+        // Only `procedure counter and take`'s (Desertion).
+        CounteredTo::BattlefieldIfArtifactOrCreature => {
+            unreachable!("a procedure's, never in the syntax tree")
+        }
         CounteredTo::ExilePermanent => " to exile if permanent".to_string(),
         CounteredTo::LibraryTop => " to library top".to_string(),
         CounteredTo::LibraryBottom => " to library bottom".to_string(),
@@ -8779,6 +8786,15 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::ExiledCreatureCardStat(s) => {
             format!("{} of exiled creature card", stat_word(*s))
         }
+        CountExpr::NotedEntering { forests, it } => format!(
+            "{} as {} entered",
+            if *forests {
+                "Forests sacrificed"
+            } else {
+                "life paid"
+            },
+            if *it { "it" } else { "this" }
+        ),
         CountExpr::CardYouExiledStat(s) => format!("{} of the card you exiled", stat_word(*s)),
         CountExpr::ExiledCardsStat { stat, total: false } => {
             format!("exiled card's {}", stat_word(*stat))
@@ -9128,6 +9144,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::OpponentsControlling(f) => format!("opponents controlling {}", filter(f)),
         CountExpr::TheirPermanents(f) => format!("their {}", filter(f)),
         CountExpr::TheirPermanentsOpponent(f) => format!("theirs opponent {}", filter(f)),
+        CountExpr::TheirPermanentsThey(f) => format!("theirs they {}", filter(f)),
         CountExpr::UnlockedDoors => "unlocked doors".to_string(),
         CountExpr::ItsCreatureTypes(n) => format!("its creature types max {n}"),
         CountExpr::Prime(c) => format!("prime {}", count_expr_text(c)),
@@ -9415,6 +9432,9 @@ fn outcome(o: &Outcome) -> String {
             match to {
                 antikythera_core::card::RedirectTo::This => format!("redirect {next}to this"),
                 antikythera_core::card::RedirectTo::You => format!("redirect {next}to you"),
+                antikythera_core::card::RedirectTo::SourceController => {
+                    format!("redirect {next}to controller of that source")
+                }
                 antikythera_core::card::RedirectTo::ChosenCreatureOrPlaneswalker => {
                     format!("redirect {next}to chosen creature or planeswalker you control")
                 }
@@ -14806,6 +14826,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::AttachedInCombatWith(f) => {
             format!("attached blocking or blocked by {}", filter(f))
         }
+        StaticCond::SourceDamagedOtherCreature => {
+            "this dealt damage to another creature this turn".to_string()
+        }
         StaticCond::SourceDamagedThisTurn(n) => {
             format!("this dealt {n} or more damage this turn")
         }
@@ -18261,6 +18284,9 @@ pub fn player_rule_words(kind: antikythera_core::card::PlayerRuleKind) -> &'stat
         antikythera_core::card::PlayerRuleKind::LifeFloorOne => "have life floor",
         antikythera_core::card::PlayerRuleKind::CantLose => "lose the game",
         antikythera_core::card::PlayerRuleKind::LifeCantChange => "change life",
+        antikythera_core::card::PlayerRuleKind::LifeCantChangeUntilYourTurn => {
+            "change life until your next turn"
+        }
         antikythera_core::card::PlayerRuleKind::CantCastSpells => "cast spells",
         antikythera_core::card::PlayerRuleKind::CantCastOrLoyalty => {
             "cast spells or activate loyalty"

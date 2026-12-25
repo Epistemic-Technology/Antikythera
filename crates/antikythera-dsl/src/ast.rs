@@ -912,6 +912,13 @@ pub enum CountExpr {
     /// `total power of exiled cards used to craft`: "the total power of
     /// the exiled cards used to craft it" (the core `ExiledStat`).
     CraftTotal(antikythera_core::card::Stat),
+    /// `life paid as it entered`, `life paid as this entered` (`it` false),
+    /// `Forests sacrificed as it entered`: the number noted by the `as this
+    /// enters: procedure ...` beside it (the core `NotedNumber`).
+    NotedEntering {
+        forests: bool,
+        it: bool,
+    },
     /// `exiled card's mana value`: "the exiled card's mana value" (Living
     /// Lore); `total power of exiled cards`: "the total power of the
     /// exiled cards" (Sutured Ghoul; `total`). The core `ExiledStat`.
@@ -1418,6 +1425,9 @@ pub enum CountExpr {
     /// creatures that opponent controls" (Mjölnir, Storm Hammer, after
     /// "each opponent"); wording only.
     TheirPermanentsOpponent(Filter),
+    /// `theirs they land`: the same, printed "lands they control" (Acidic
+    /// Soil).
+    TheirPermanentsThey(Filter),
     /// `unlocked doors`: "the number of unlocked doors among Rooms you
     /// control".
     UnlockedDoors,

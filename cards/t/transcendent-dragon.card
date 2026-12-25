@@ -1,0 +1,8 @@
+card "Transcendent Dragon" {
+  oracle_id e83a629e-2d74-48e2-ad4d-f390067cc51a
+  cost {4}{U}{U}
+  type Creature — Dragon
+  pt 4/3
+  keywords flash, flying
+  triggered when this enters if you cast it: target spell procedure counter to exile then cast
+}

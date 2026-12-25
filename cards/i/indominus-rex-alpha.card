@@ -1,0 +1,9 @@
+card "Indominus Rex, Alpha" {
+  oracle_id 723a66c3-2c2c-411c-bba5-922e8601981b
+  cost {1}{U/B}{U/B}{G}{G}
+  type Legendary Creature — Dinosaur Mutant
+  pt 6/6
+  short_name "Indominus Rex"
+  as this enters: procedure discard creatures for keyword counters
+  triggered when this enters: draw count each counters on it cards
+}

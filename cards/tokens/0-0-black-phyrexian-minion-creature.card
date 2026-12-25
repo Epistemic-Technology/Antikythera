@@ -1,0 +1,6 @@
+token "0/0 black Phyrexian Minion creature" {
+  name "Phyrexian Minion"
+  type Creature — Phyrexian Minion
+  pt 0/0
+  color black
+}

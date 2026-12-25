@@ -2,6 +2,8 @@
 //! whole. The table with their Oracle texts is `card/procedures.rs`.
 
 mod combat;
+mod damage;
+mod entering;
 mod payments;
 mod permanents;
 mod phrases;
@@ -57,6 +59,32 @@ impl GameState {
             Target::Player(_) => None,
         });
         match what {
+            // As a permanent enters (`entering.rs`).
+            P::EnterForTwoLands
+            | P::EnterForPlains
+            | P::EnterForIsland
+            | P::EnterForSwamp
+            | P::EnterForMountain
+            | P::EnterForForest
+            | P::EnterForDiscardedLand
+            | P::PayAnyLife
+            | P::PayLifeForWhite
+            | P::SacrificeForests
+            | P::DiscardForKeywords => self.entering_procedure(ctx, what),
+            // Damage and countered spells (`damage.rs`).
+            P::DamagePerOwnArtifact
+            | P::DamagePerOwnCreature
+            | P::DamageForMoreLands
+            | P::DamageForWhiteInHand
+            | P::TwiceArtifactDamage
+            | P::DiscardUnlessTopped
+            | P::TopCardForced
+            | P::DamagersZeroTwo
+            | P::DestroyDamagersUnlessLife
+            | P::OneToPlayerOrPlaneswalker
+            | P::SacrificeSharedReturn
+            | P::CounterThenCast
+            | P::CounterAndTake => self.damage_procedure(ctx, what, it, them),
             // Seats, life totals and the command zone (`seats.rs`).
             P::ThatMuchToOthers
             | P::FourToOthers

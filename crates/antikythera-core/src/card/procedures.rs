@@ -562,4 +562,108 @@ procedures! {
     LosersSacrificeGreatest: "opponents who lost life sacrifice greatest" => "each opponent who lost life this turn sacrifices a creature with the greatest power among creatures they control";
     /// Mutational Advantage.
     ShieldCountered: "shield permanents with counters" => "permanents you control with counters on them gain hexproof and indestructible until end of turn. Prevent all damage that would be dealt to those permanents this turn";
+    /// Lotus Vale, Scorched Ruins. This and the next six stand in `as this
+    /// enters:` and print as sentences of their own (`Procedure::instead`).
+    EnterForTwoLands: "enters for two untapped lands" => "If {this} would enter, sacrifice two untapped lands instead. If you do, put {this} onto the battlefield. If you don't, put it into its owner's graveyard";
+    /// Kjeldoran Outpost.
+    EnterForPlains: "enters for a Plains" => "If {this} would enter, sacrifice a Plains instead. If you do, put {this} onto the battlefield. If you don't, put it into its owner's graveyard";
+    /// Soldevi Excavations.
+    EnterForIsland: "enters for an untapped Island" => "If {this} would enter, sacrifice an untapped Island instead. If you do, put {this} onto the battlefield. If you don't, put it into its owner's graveyard";
+    /// Lake of the Dead.
+    EnterForSwamp: "enters for a Swamp" => "If {this} would enter, sacrifice a Swamp instead. If you do, put {this} onto the battlefield. If you don't, put it into its owner's graveyard";
+    /// Balduvian Trading Post.
+    EnterForMountain: "enters for an untapped Mountain" => "If {this} would enter, sacrifice an untapped Mountain instead. If you do, put {this} onto the battlefield. If you don't, put it into its owner's graveyard";
+    /// Heart of Yavimaya.
+    EnterForForest: "enters for a Forest" => "If {this} would enter, sacrifice a Forest instead. If you do, put {this} onto the battlefield. If you don't, put it into its owner's graveyard";
+    /// Mox Diamond.
+    EnterForDiscardedLand: "enters for a discarded land" => "If {this} would enter, you may discard a land card instead. If you do, put {this} onto the battlefield. If you don't, put it into its owner's graveyard";
+    /// Phyrexian Processor, as it enters: the amount is
+    /// `CountExpr::NotedNumber`.
+    PayAnyLife: "pay any life" => "pay any amount of life";
+    /// Nameless Race, as it enters.
+    PayLifeForWhite: "pay life up to their white" => "pay any amount of life. The amount you pay can't be more than the total number of white nontoken permanents your opponents control plus the total number of white cards in their graveyards";
+    /// Wood Elemental, as it enters.
+    SacrificeForests: "sacrifice untapped Forests" => "sacrifice any number of untapped Forests";
+    /// Indominus Rex, Alpha, as it enters.
+    DiscardForKeywords: "discard creatures for keyword counters" => "discard any number of creature cards. It enters with a flying counter on it if a card discarded this way has flying. The same is true for first strike, double strike, deathtouch, hexproof, haste, indestructible, lifelink, menace, reach, trample, and vigilance";
+    /// Builder's Bane, once the artifacts are destroyed.
+    DamagePerOwnArtifact: "damage for own destroyed artifacts" => "{this} deals damage to each player equal to the number of artifacts they controlled that were put into a graveyard this way";
+    /// Incite Rebellion.
+    DamagePerOwnCreature: "damage for own creatures" => "for each player, {this} deals damage to that player and each creature that player controls equal to the number of creatures they control";
+    /// Spiteful Repossession.
+    DamageForMoreLands: "damage for more lands" => "{this} deals damage to each opponent who controls more lands than you equal to the difference";
+    /// Inquisition.
+    DamageForWhiteInHand: "damage for white in hand" => "{who} reveals their hand. {this} deals damage to that player equal to the number of white cards in their hand";
+    /// Reverse Polarity.
+    TwiceArtifactDamage: "twice artifact damage as life" => "you gain X life, where X is twice the damage dealt to you so far this turn by artifacts";
+    /// Tainted Specter.
+    DiscardUnlessTopped: "discards unless a card on top" => "{who} discards a card unless they put a card from their hand on top of their library. If that player discards a card this way, {this} deals 1 damage to each creature and each player";
+    /// Omen Machine.
+    TopCardForced: "exiles top and plays it" => "{who} exiles the top card of their library. If it's a land card, the player puts it onto the battlefield. Otherwise, the player casts it without paying its mana cost if able";
+    /// Brine Hag. The creatures that dealt it damage this turn.
+    DamagersZeroTwo: "shrink damaging creatures" => "the base power and toughness of each creature that dealt damage to it this turn become 0/2";
+    /// Giant Albatross.
+    DestroyDamagersUnlessLife: "destroy damaging creatures unless life" => "for each creature that dealt damage to {this} this turn, destroy that creature unless its controller pays 2 life. A creature destroyed this way can't be regenerated";
+    /// Curse of the Pierced Heart.
+    OneToPlayerOrPlaneswalker: "one damage to player or planeswalker" => "{this} deals 1 damage to {who} or a planeswalker that player controls";
+    /// Spirit-Sister's Call.
+    SacrificeSharedReturn: "sacrifice sharing a type to return" => "you may sacrifice a permanent that shares a card type with the chosen card. If you do, return the chosen card from your graveyard to the battlefield and it gains \"If this permanent would leave the battlefield, exile it instead of putting it anywhere else.\"";
+    /// Transcendent Dragon.
+    CounterThenCast: "counter to exile then cast" => "counter {who}. If that spell is countered this way, exile it instead of putting it into its owner's graveyard, then you may cast it without paying its mana cost";
+    /// Desertion.
+    CounterAndTake: "counter and take" => "counter {who}. If an artifact or creature spell is countered this way, put that card onto the battlefield under your control instead of into its owner's graveyard";
+}
+
+impl Procedure {
+    /// What an `as this enters:` procedure that replaces the entering asks
+    /// for (`EnterPrice`): it doesn't enter unless that is given.
+    pub const fn instead(self) -> Option<EnterPrice> {
+        match self {
+            Procedure::EnterForTwoLands => Some(EnterPrice::Sacrifice {
+                n: 2,
+                untapped: true,
+                kind: None,
+            }),
+            Procedure::EnterForPlains => Some(EnterPrice::Sacrifice {
+                n: 1,
+                untapped: false,
+                kind: Some("Plains"),
+            }),
+            Procedure::EnterForIsland => Some(EnterPrice::Sacrifice {
+                n: 1,
+                untapped: true,
+                kind: Some("Island"),
+            }),
+            Procedure::EnterForSwamp => Some(EnterPrice::Sacrifice {
+                n: 1,
+                untapped: false,
+                kind: Some("Swamp"),
+            }),
+            Procedure::EnterForMountain => Some(EnterPrice::Sacrifice {
+                n: 1,
+                untapped: true,
+                kind: Some("Mountain"),
+            }),
+            Procedure::EnterForForest => Some(EnterPrice::Sacrifice {
+                n: 1,
+                untapped: false,
+                kind: Some("Forest"),
+            }),
+            Procedure::EnterForDiscardedLand => Some(EnterPrice::DiscardLand),
+            _ => None,
+        }
+    }
+}
+
+/// `Procedure::instead`.
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum EnterPrice {
+    /// `n` lands, of the basic land type `kind` if there is one.
+    Sacrifice {
+        n: usize,
+        untapped: bool,
+        kind: Option<&'static str>,
+    },
+    /// A land card, if the player wants to.
+    DiscardLand,
 }

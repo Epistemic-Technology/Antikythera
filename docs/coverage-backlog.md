@@ -193,9 +193,6 @@ what to build next.
   cost, you may exile any number of [color] cards from your hand. This spell
   costs {2} less for each card exiled this way": a second announced number
   beside the spell's X. Cards: March of Burgeoning Life.
-- **An exiled card cast by its owner.** [1] Another player, the card's owner,
-  casts the exiled card without paying its mana cost. Cards: Omen Machine (a
-  random or exiled card).
 - **A graveyard cast paid for with a sacrifice.** [1] "By sacrificing a
   creature in addition to paying its other costs" on a once-each-turn
   graveyard permission: `GraveRider` has life and forage only. Cards: Maestros
@@ -260,12 +257,10 @@ what to build next.
 ## Targets and filters
 
 - **Sharing a creature type, color, card type or permanent type with a
-  non-target object.** [5] The relation is in (`that shares <what> with
+  non-target object.** [4] The relation is in (`that shares <what> with
   <object>`, SYNTAX.md: equipped or enchanted creature, the sacrificed
   creature, this, the triggering object, a creature you control, the top
-  card). Left: Spirit-Sister's Call (gates but for wording: the target named
-  "the chosen card", "return the chosen card from your graveyard", and the
-  granted "If this permanent would leave ..." prints "this creature"); Faces
+  card). Left: Faces
   of the Past (the dying creature; tap or untap a group); Haunted One; Folk
   Hero; Mistform Warchief. (A cast from hand sharing a card type with a target
   is in: `that shares card type with target 1`, Counterlash.)
@@ -295,9 +290,8 @@ what to build next.
   Forgotten; Rootwater Shaman; Tetzin, Gnome Champion; Serene Sleuth; Path of
   Mettle // Metzali, Tower of Triumph ("doesn't have" each of several
   keywords).
-- **One-off targets, subjects and choices.** [3] Each card needs its own
-  target, subject or choice shape. Cards: Curse of the Pierced Heart; Sengir
-  Nosferatu; Deification.
+- **One-off targets, subjects and choices.** [2] Each card needs its own
+  target, subject or choice shape. Cards: Sengir Nosferatu; Deification.
 - **A target or card "of an opponent's choice".** [1] The opponent, not the
   controller, picks the object. Targets an opponent or the triggering player
   chooses are in (`of opponent choice`, `of their choice`); left: a target the
@@ -569,13 +563,12 @@ what to build next.
   draw-step exception (Reed Richards); a cost of cards with different names
   (Ormos). Cards: Ormos, Archive Keeper; Alms Collector; Reed Richards,
   Smartest Man; River Song; Unpredictable Cyclone; Uba Mask; Shared Fate.
-- **Prevention with a variable amount or a branch on the source.** [8] An
+- **Prevention with a variable amount or a branch on the source.** [6] An
   amount of damage prevented that comes from a count (age counters), "prevent
-  half" or "all but 1" of the damage, a branch on what the source is, and
-  damage redirected to the source's controller. Cards: Comeuppance;
+  half" or "all but 1" of the damage, and a branch on what the source is.
+  Cards: Comeuppance;
   Shadowbane; Silhouette; Scars of the Veteran;
-  Captain's Maneuver; Harsh Judgment (redirected to the source's controller);
-  Reverberation (redirected to the source's controller); Cover of Winter (age
+  Captain's Maneuver; Cover of Winter (age
   counters).
 - **Replacements on events the engine does not replace yet.** [4] Each card
   replaces one event of its own. About 30 further replacement cards, not
@@ -598,10 +591,9 @@ what to build next.
   your creatures at once, one prevention over a combined event (Cover of
   Winter, CR 615.7 with "and/or"). Cards: Ria Ivor, Bane of Bladehold; Cover
   of Winter.
-- **Damage sources named as Oracle names them.** [2] *(wording)* "A white
-  source" is printed "a white permanent"; spell sources and "creature sources"
-  of damage do not print as Oracle has them. Cards: Energy Storm (spell
-  sources); Absorbing Man and Titania ("creature sources").
+- **Damage sources named as Oracle names them.** [1] *(wording)* "A white
+  source" is printed "a white permanent"; "creature sources" of damage do
+  not print as Oracle has them. Cards: Absorbing Man and Titania ("creature sources").
 - **Token-creation replacements.** [2] By subtype, for any player's tokens and
   with an optional choice of two are in. Left: changing who controls the token.
   Cards: Fisher's Talent (its replacements are expressible; level 1 needs "you
@@ -610,11 +602,11 @@ what to build next.
   creation, which must come before the other token replacements the new
   controller's effects then apply, CR 616.1; today's fixed order would get that
   wrong).
-- **A count of what was paid or sacrificed as the permanent entered.** [5] "As
+- **A count of what was paid or sacrificed as the permanent entered.** [2] "As
   this enters, sacrifice any number of" creatures or lands, or pay life as it
-  enters, with the count used by the card. Cards: Wood Elemental; Dracoplasm;
-  Gluttonous Hellkite; Phyrexian Processor (life paid); Nameless Race (life
-  paid).
+  enters, with the count used by the card. Life paid and Forests sacrificed
+  are in (`life paid as it entered`). Cards: Dracoplasm (a power and a
+  toughness); Gluttonous Hellkite.
 - **Prevention shields on groups and new targets.** [3] "Player,
   planeswalker, or Sliver creature" (Cautery Sliver), one-shot shields for
   players (Ria Ivor, Bane of Bladehold). Cards: Cautery Sliver; Cover of
@@ -940,7 +932,7 @@ what to build next.
   an opponent"; blocked or was blocked; alone; during combat; fought; "isn't
   attacking or blocking"; and "attacked or blocked since your last upkeep", a
   record that lasts from one upkeep to the next. Cards: Taigam, Ojutai Master;
-  Aggression; Wolverine, Best There Is; Thijarian Witness; Boxing Ring; Shape
+  Aggression; Thijarian Witness; Boxing Ring; Shape
   of the Wiitigo (since your last upkeep); Intrepid Ace.
 - **Forced attacks aimed at a player or planeswalker, or for a set time.** [4]
   Requirements a resolving ability leaves are in (`demand ... attack
@@ -1150,9 +1142,9 @@ what to build next.
 - **Controlling another player or the turn order.** [3] "You control target
   player during that player's next turn." Cards: Opposition Agent; Word of
   Command; Cruel Entertainment.
-- **Life-total rules.** [2] Life total "can't change"; a floor of 1; highest
-  life wins. Cards: Teferi's Protection ("can't change"); Perch Protection
-  ("can't change"); Celestial Convergence (highest life wins).
+- **Life-total rules.** [2] Highest life wins; a gift of an extra turn. Cards:
+  Perch Protection (`gift an extra turn`; the rest is Teferi's Protection's);
+  Celestial Convergence (highest life wins).
 - **"Each other opponent" relative to a damaged one.** [4] Cards: Human Torch;
   Grenzo's Ruffians; Super State; Parapet Thrasher.
 - **Bans keyed to what a player did this turn or to a count.** [2] A static
@@ -1359,7 +1351,7 @@ what to build next.
   or that "share a card type with" it or with a permanent sacrificed earlier in
   the effect or as a cost. Cards: Thought Prison; Cemetery Illuminator;
   Resplendent Marshal (a creature type shared with a card exiled this way, not
-  linked); Spirit-Sister's Call.
+  linked).
 - **Counts of this turn's tallies.** [12] An amount counted over what has
   happened this turn that the engine does not track: damage dealt to opponents;
   opponents dealt damage; spells your opponents cast; tokens you created; cards
@@ -1385,11 +1377,10 @@ what to build next.
   ("nine or more lands with different names"); Happily Ever After (six card
   types among permanents and graveyard); Equinox (an "if it ..." check on the
   spell to be countered).
-- **A total or count over the things an effect just handled.** [3] An amount
+- **A total or count over the things an effect just handled.** [2] An amount
   read from the objects the effect exiled, tapped, sacrificed, discarded,
   destroyed or targeted, or from the counters it removed. Cards: Stitcher
-  Geralf; Catti-brie of Mithral Hall; Builder's Bane (each player's own
-  artifacts destroyed this way).
+  Geralf; Catti-brie of Mithral Hall.
 - **Conditions on this turn's or this game's history.** [1] Facts about
   earlier events that the engine does not record. Cards: Yidaro, Wandering Monster ("cycled a
   card named X N or more times this game").
@@ -1494,12 +1485,12 @@ what to build next.
   naming it in [section 6](../KNOWN-ISSUES.md#6-card-language-traps) of the
   known issues; the card can be written once the form is fixed or refused and
   another prints the same text. Cards: Chaos Mutation; Rhystic Lightning; Wheel
-  and Deal; Acidic Soil; Adaptive Training Post; Amphin Mutineer; Battle Cry;
+  and Deal; Adaptive Training Post; Amphin Mutineer; Battle Cry;
   Blightwing Bandit; Brass Infiniscope; Caldaia Guardian; Cauldron Dance;
-  Cryptek; Cryptic Pursuit; Electryte; Firecat Blitz; Incite Rebellion; Klauth,
+  Cryptek; Cryptic Pursuit; Electryte; Firecat Blitz; Klauth,
   Unrivaled Ancient; Misfortune Teller; Mordor on the March; Myrkul's Edict;
   Necropotence; Nexos; Panther Habit; Rinoa, Angel Wing; Rohgahh of Kher Keep;
-  Runadi, Behemoth Caller; Savage Order; Selfless Exorcist; Species Specialist;
+  Runadi, Behemoth Caller; Savage Order; Species Specialist;
   Storm King's Thunder; Surge to Victory; Swashbuckler Extraordinaire; The
   Indomitable; The Lord of Pain; The Promise of Kahless; Twice Upon a Time //
   Unlikely Meeting; Unnatural Hunger; Vampiric Embrace; Vronos, Masked

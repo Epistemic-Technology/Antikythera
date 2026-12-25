@@ -462,6 +462,20 @@ impl GameState {
             {
                 self.move_object(id, Zone::Exile, true);
             }
+            // It enters as a card, not as the spell: what was paid and
+            // chosen for the spell is gone.
+            CounteredTo::BattlefieldIfArtifactOrCreature
+                if !flashback
+                    && self.characteristics(id).is_some_and(|c| {
+                        c.is_creature() || c.types.contains(crate::card::CardType::Artifact)
+                    }) =>
+            {
+                let o = &mut self.objects[id];
+                o.cast = crate::state::CastInfo::default();
+                o.chosen = crate::state::Chosen::None;
+                self.x_values.retain(|(spell, _)| *spell != id);
+                self.put_onto_battlefield(id, chooser);
+            }
             CounteredTo::LibraryBottom if !flashback => {
                 self.move_object(id, Zone::Library, false);
             }

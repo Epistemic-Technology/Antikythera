@@ -2722,6 +2722,11 @@ impl GameState {
                 let dest = match (to, c.key) {
                     (RedirectTo::This, _) => Some(Target::Object(c.source)),
                     (RedirectTo::You, _) => Some(Target::Player(c.controller)),
+                    (RedirectTo::SourceController, _) => self
+                        .objects
+                        .get(source)
+                        .or_else(|| self.lki.get(&source).map(|l| &l.object))
+                        .map(|o| Target::Player(o.controller)),
                     (
                         RedirectTo::Target(_) | RedirectTo::ChosenCreatureOrPlaneswalker,
                         Key::Stored(i),
@@ -4102,6 +4107,20 @@ impl GameState {
                     self.apply_effect(&mut ctx, effect);
                 }
                 self.this_way = outer;
+                // "If you don't, put it into its owner's graveyard."
+                // (Lotus Vale): it never enters.
+                if let [crate::card::Effect::Procedure { what, .. }] = c.ability.then[..]
+                    && what.instead().is_some()
+                    && !ctx.did
+                {
+                    return Outcome::Event(Proposed::ZoneChange {
+                        obj,
+                        to: Zone::Graveyard,
+                        to_top,
+                        controller: self.objects[obj].owner,
+                        enter: Enter::default(),
+                    });
+                }
                 if !self.copy_counters.is_empty() {
                     for (_, k, n) in self.copy_counters.iter().filter(|e| e.0 == obj) {
                         enter = enter.add_counters(*k, *n);

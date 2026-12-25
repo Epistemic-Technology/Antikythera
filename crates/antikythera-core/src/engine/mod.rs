@@ -6606,6 +6606,13 @@ impl GameState {
             self.player_mut(self.active_player).turns_begun += 1;
             // CR 611.2b: "until your next turn" ends as that turn begins.
             let ends = Duration::UntilYourNextTurn(self.active_player);
+            if !self.player_rules.is_empty() {
+                let p = self.active_player;
+                self.player_rules.retain(|r| {
+                    r.player != p
+                        || r.kind != crate::card::PlayerRuleKind::LifeCantChangeUntilYourTurn
+                });
+            }
             if !self.turn_spell_changes.is_empty() {
                 let p = self.active_player;
                 self.turn_spell_changes
