@@ -1,0 +1,6 @@
+card "Exotic Pets" {
+  oracle_id 497cb281-e057-42fc-937d-512855b74159
+  cost {1}{W}{U}
+  type Instant
+  spell: create 2 "1/1 blue Fish creature that can't be blocked"; then procedure each kind onto either token
+}

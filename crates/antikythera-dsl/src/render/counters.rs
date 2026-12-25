@@ -351,8 +351,14 @@ pub(super) fn clause(e: &CounterEffect, ctx: &mut Ctx) -> Clause {
             ctx.removed_from_source = *to == Recipient::Source && *count == Num::ThatMuch;
             // "remove all fate counters from all permanents" (Oblivion
             // Stone): as written, like `remove all counters from`.
+            // "... from permanents that player controls" (Temporal Distortion).
             let o = if *count == Num::N(antikythera_core::card::REMOVE_ALL) {
-                ctx.obj_written(*to)
+                let o = ctx.obj_written(*to);
+                if o == "each permanent that player controls" {
+                    "permanents that player controls".to_string()
+                } else {
+                    o
+                }
             } else {
                 ctx.obj(*to)
             };
@@ -616,6 +622,13 @@ pub(super) fn clause(e: &CounterEffect, ctx: &mut Ctx) -> Clause {
                 && matches!(ctx.targets[*i].base(),
                     Target::Spec(TargetSpec::Player | TargetSpec::Opponent))) =>
         {
+            let s = ctx.subj(*to);
+            Clause::with_subject(*to, s, "loses all counters".to_string())
+        }
+        // "Each opponent loses all counters." (Final Act).
+        CounterEffect::RemoveAllCounters {
+            to: to @ (Recipient::EachOpponent | Recipient::EachPlayer),
+        } => {
             let s = ctx.subj(*to);
             Clause::with_subject(*to, s, "loses all counters".to_string())
         }

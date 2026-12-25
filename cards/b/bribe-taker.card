@@ -1,0 +1,8 @@
+card "Bribe Taker" {
+  oracle_id 482889f4-6cf5-457f-9f52-a3f841e038b5
+  cost {5}{G}
+  type Creature — Rhino Warrior
+  pt 6/6
+  keywords trample
+  triggered when this enters: procedure each kind may choose onto this
+}

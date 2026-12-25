@@ -1,0 +1,8 @@
+card "Bounty Board" {
+  oracle_id e40c66cf-0a4a-4833-98bf-c685d35b9309
+  cost {3}
+  type Artifact
+  activated {T}: add any
+  activated {1}, {T}, sorcery: put 1 bounty counter on target creature
+  triggered whenever creature with bounty counter dies: each opponent of that player draws 1 card and gains 2 life
+}

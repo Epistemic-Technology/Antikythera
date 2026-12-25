@@ -1884,7 +1884,7 @@ pub struct Designations {
     /// The command-zone objects standing for the monarch's, the
     /// initiative's, and speed's sourceless triggered abilities (CR 725.2,
     /// 726.2, 702.179d), each made the first time one is needed.
-    pub inherent: [Option<ObjId>; 3],
+    pub inherent: [Option<ObjId>; 4],
 }
 
 impl Designations {
@@ -8111,6 +8111,7 @@ impl GameState {
             && (o.zone != Zone::Graveyard
                 || o.timestamp < self.turn_started_at
                 || (q.from_battlefield && !o.cast.from_battlefield())
+                || (q.milled && !o.cast.milled())
                 || (q.discarded && !self.discarded_this_turn.contains(&id)))
         {
             return false;
@@ -9549,6 +9550,15 @@ impl GameState {
                 .is_some_and(|o| o.cast.as_cast()),
             // Judged on the whole declaration (`GameState::set_rules_allow`).
             C::OthersInCombat { .. } => true,
+            // "as long as defending player has a rad counter".
+            C::DefenderRad => {
+                if self.in_combat_phase() {
+                    self.player(self.defending_player(None, Some(source))).rad > 0
+                } else {
+                    self.players_in_game()
+                        .any(|p| p != you && self.player(p).rad > 0)
+                }
+            }
             C::DefenderPoisoned => self
                 .players_in_game()
                 .any(|p| p != you && self.player(p).poison > 0),

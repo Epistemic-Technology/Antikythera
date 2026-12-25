@@ -6,6 +6,7 @@ use super::on_battlefield;
 use crate::card::{CounterKind, Num, ObjFilter, REMOVE_ALL, Recipient};
 use crate::decision::{Choice, DecisionKind};
 use crate::engine::casting::EffectCtx;
+use crate::engine::objects::PlayerCounter;
 use crate::event::Event;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{GameState, Target, Zone};
@@ -454,28 +455,22 @@ impl GameState {
             // kind." (Animation Module): a player's poison or
             // energy (CR 122.1).
             if let Target::Player(p) = t {
-                let (poison, energy) = (self.player(p).poison, self.player(p).energy);
-                let energy_chosen = match def {
-                    _ if poison == 0 && energy == 0 => continue,
-                    Some(def) if poison > 0 && energy > 0 => {
-                        self.choose_mid_labeled(
-                            ctx.controller,
-                            DecisionKind::ChooseOption { def },
-                            vec![Choice::Mode(0), Choice::Mode(1)],
-                            vec![
-                                "add a poison counter".to_string(),
-                                "add an energy counter".to_string(),
-                            ],
-                        ) == 1
-                    }
-                    _ => poison == 0,
+                let kinds = self.player_counters(p);
+                let i = match def {
+                    _ if kinds.is_empty() => continue,
+                    Some(def) if kinds.len() > 1 => self.choose_mid_labeled(
+                        ctx.controller,
+                        DecisionKind::ChooseOption { def },
+                        (0..kinds.len()).map(Choice::Mode).collect(),
+                        kinds
+                            .iter()
+                            .map(|(k, _)| format!("add a {}", k.label()))
+                            .collect(),
+                    ),
+                    _ => 0,
                 };
-                if !energy_chosen {
-                    self.add_poison_by(p, 1, Some(ctx.controller));
-                } else if !self.player_cant_get_counters(p) {
-                    let n = self.counters_to_player(Some(ctx.controller), p, 1, true);
-                    self.player_mut(p).energy += n;
-                    self.bump();
+                if let Some((k, _)) = kinds.get(i) {
+                    self.add_player_counters(p, *k, 1, Some(ctx.controller));
                 }
                 continue;
             }
@@ -673,16 +668,11 @@ impl GameState {
     ) {
         for t in self.recipients(ctx, to) {
             // "Target opponent loses all counters." (Suncleanser;
-            // CR 122.1): poison and energy.
+            // CR 122.1): every kind.
             if let Target::Player(p) = t {
-                let pl = self.player_mut(p);
-                let poison = std::mem::take(&mut pl.poison);
-                let energy = pl.energy;
-                if poison > 0 {
-                    self.cbump();
+                for (k, n) in self.player_counters(p) {
+                    self.remove_player_counters(p, k, n);
                 }
-                self.spend_energy(p, energy);
-                self.bump();
                 continue;
             }
             if let Some(id) = on_battlefield(self, t) {
@@ -706,22 +696,7 @@ impl GameState {
                 // permanent or player, put twice that many ..."
                 // (Innkeeper's Talent) and the rest, in the
                 // player's order.
-                let n = if self.player_cant_get_counters(p) {
-                    0
-                } else {
-                    self.counters_to_player(Some(ctx.controller), p, n, true)
-                };
-                self.player_mut(p).energy += n;
-                self.bump();
-                // "Whenever you get one or more {E}".
-                if n > 0 {
-                    self.emit(Event::Acted {
-                        player: p,
-                        obj: None,
-                        action: crate::card::KeywordAction::GetEnergy,
-                        n,
-                    });
-                }
+                self.add_player_counters(p, PlayerCounter::Energy, n, Some(ctx.controller));
             }
         }
     }
@@ -774,13 +749,19 @@ impl GameState {
         ctx: &EffectCtx,
         count: Num,
         who: Recipient,
+        rad: bool,
     ) {
         let n = self.eval_num(count, ctx);
+        let kind = if rad {
+            PlayerCounter::Rad
+        } else {
+            PlayerCounter::Poison
+        };
         for t in self.recipients(ctx, who) {
             if let Target::Player(p) = t
                 && n > 0
             {
-                self.add_poison_by(p, n, Some(ctx.controller));
+                self.add_player_counters(p, kind, n, Some(ctx.controller));
             }
         }
     }
@@ -901,13 +882,8 @@ impl GameState {
         // that permanent or player another counter of that kind."
         for t in self.recipients(ctx, to) {
             if let Target::Player(p) = t {
-                if self.player(p).poison > 0 {
-                    self.add_poison_by(p, 1, Some(ctx.controller));
-                }
-                if self.player(p).energy > 0 && !self.player_cant_get_counters(p) {
-                    let n = self.counters_to_player(Some(ctx.controller), p, 1, true);
-                    self.player_mut(p).energy += n;
-                    self.bump();
+                for (k, _) in self.player_counters(p) {
+                    self.add_player_counters(p, k, 1, Some(ctx.controller));
                 }
                 continue;
             }
@@ -1077,9 +1053,12 @@ impl GameState {
             }
         }
         for q in self.players_in_game() {
-            let ps = self.player(q);
-            if ps.poison > 0 || ps.energy > 0 {
-                let pick = if q == p { ps.energy > 0 } else { ps.poison > 0 };
+            let has = self.player_counters(q);
+            if !has.is_empty() {
+                // Energy helps its player; the other kinds hurt.
+                let pick = has
+                    .iter()
+                    .any(|(k, _)| (*k == PlayerCounter::Energy) == (q == p));
                 cands.push((Target::Player(q), pick));
             }
         }
@@ -1112,21 +1091,8 @@ impl GameState {
                     }
                 }
                 Target::Player(q) => {
-                    if self.player(q).poison > 0 {
-                        self.add_poison_by(q, 1, Some(p));
-                    }
-                    if self.player(q).energy > 0 && !self.player_cant_get_counters(q) {
-                        let n = self.counters_to_player(Some(p), q, 1, true);
-                        if n > 0 {
-                            self.player_mut(q).energy += n;
-                            self.bump();
-                            self.emit(Event::Acted {
-                                player: q,
-                                obj: None,
-                                action: crate::card::KeywordAction::GetEnergy,
-                                n,
-                            });
-                        }
+                    for (k, _) in self.player_counters(q) {
+                        self.add_player_counters(q, k, 1, Some(p));
                     }
                 }
             }

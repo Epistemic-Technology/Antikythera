@@ -478,6 +478,12 @@ fn parse_statement(line: &mut Line, sc: &mut Scenario) -> Result<(), ParseError>
             sc.setup.poison[p.index()] =
                 u32::try_from(line.number()?).or_else(|_| line.fail("poison out of range"))?;
         }
+        "rad" => {
+            let p = line.player()?;
+            line.colon()?;
+            sc.setup.rad[p.index()] =
+                u32::try_from(line.number()?).or_else(|_| line.fail("rad out of range"))?;
+        }
         "speed" => {
             let p = line.player()?;
             line.colon()?;
@@ -1250,6 +1256,13 @@ fn parse_assertion(line: &mut Line) -> Result<Assertion, ParseError> {
             Assertion::Poison(
                 p,
                 u32::try_from(line.number()?).or_else(|_| line.fail("poison out of range"))?,
+            )
+        }
+        "rad" => {
+            let p = line.player()?;
+            Assertion::Rad(
+                p,
+                u32::try_from(line.number()?).or_else(|_| line.fail("rad out of range"))?,
             )
         }
         "life" => {

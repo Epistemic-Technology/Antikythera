@@ -10019,3 +10019,41 @@ can lose, or be counted by) with no effect on a game.
 | `double the toughness of each creature you control` | "double the toughness of each creature you control until end of turn": +0/+X, X the toughness as it resolves |
 | `count where greatest power tapped creature your opponents control` | "where X is the greatest power among tapped creatures your opponents control" |
 | `spells your opponents cast that target plural commander you control cost {3} more` | `plural`: "that target one or more commanders you control". Wording only. |
+
+### Player counters, counter kinds and moving counters (g01)
+
+Rad counters (CR 122.1i, 728) are kept on the player like poison and energy.
+The trigger that mills for them is inherent: no card carries it. Proliferate,
+"for each kind of counter on target permanent or player" and "remove all
+counters from" a player take in all three.
+
+| Form | Text |
+| --- | --- |
+| `target player gets 4 rad counters`, `each opponent gets count equal power rad counters`, `gets that much rad counters` | "Target player gets four rad counters." |
+| `count each rad counters you have` | "for each rad counter you have" |
+| `count where rad counters among players` | "where X is the total number of rad counters among players" |
+| `as long as defending player has rad counter` | "as long as defending player has a rad counter" |
+| `count each lore counters among Saga you control`, `count equal counters among <filter>` | "for each lore counter among Sagas you control"; without `among`, the older "on" wording |
+| `target land card in a graveyard milled this turn` | "target land card in a graveyard that was milled this turn" |
+| `activated ..., during any upkeep step: ...` | "Activate only during any upkeep step." (CR 503) |
+| `if no creatures attacked this turn` | "if no creatures attacked this turn", whoever controlled them |
+| `whenever you create one or more creature token` | "Whenever you create one or more creature tokens": once for tokens created together (CR 603.2c) |
+
+One-card instructions (see "One-off instructions: `procedure`"):
+
+| Form | Text | Card |
+| --- | --- | --- |
+| `procedure each kind may choose onto this` | "for each kind of counter on permanents you control, you may put your choice of a +1/+1 counter or a counter of that kind on this creature" | Bribe Taker. |
+| `procedure each kind onto either token` | "for each kind of counter among creatures you control, put a counter of that kind on either of those tokens" | Exotic Pets, after its tokens. |
+| `procedure move each kind not on this from` | "move a counter of each kind not on {this} from {who} onto {this}" | Goldberry, River-Daughter. |
+| `procedure move one or more counters from this onto` | "move one or more counters from {this} onto {who}" | Goldberry, River-Daughter. |
+| `procedure chosen kind onto each other` | "choose a kind of counter on a creature you control. Put a counter of that kind on each other creature you control" | Contractual Safeguard. |
+| `procedure remove or add chosen counter` | "choose a counter on {who}. Remove that counter from that permanent or card or put another of those counters on it" | Clockspinning. |
+| `procedure another counter on each non-Saga` | "for each non-Saga permanent, choose a counter on it. You may put an additional counter of that kind on that permanent" | The Caves of Androzani. |
+| `procedure move all plus counters here` | "move all +1/+1 counters from all creatures onto it" | Spike Cannibal. |
+| `procedure move any plus counters onto others` | "move any number of +1/+1 counters from this creature onto other creatures" | Forgotten Ancient, after `you may`. |
+| `target creature that player controls procedure exile with hit counter and shuffle away` | "exile target creature that player controls and put a hit counter on that card. That player loses the game if they own three or more exiled cards with hit counters on them. Etrata's owner shuffles Etrata into their library" | Etrata, the Silencer. |
+| `procedure each exiles per despair counter` | "each player exiles X permanents they control and/or cards from their hand, where X is the number of despair counters on this enchantment" | Descent into Madness. |
+| `procedure each may exile hand and draw energy paid` | "each player may exile their hand and draw a number of cards equal to the amount of {E} paid this way. If seven or more {E} was paid this way, you may play cards you own exiled this way until the end of your next turn" | Wheel of Potential, after `you may pay any energy`. |
+| `procedure exile until nonland suspended` | "exile cards from the top of your library until you exile a nonland card. Put two time counters on that card. If it doesn't have suspend, it gains suspend" | Kang Prime. |
+| `procedure reveal until three suspended` | "reveal cards from the top of your library until you reveal a nonland card with mana value 3 or greater. Exile that card with three time counters on it. If it doesn't have suspend, it gains suspend. Put the rest of the revealed cards on the bottom of your library in a random order" | Sibylline Soothsayer. |

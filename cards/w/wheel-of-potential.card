@@ -1,0 +1,9 @@
+card "Wheel of Potential" {
+  oracle_id 95a7db5d-26f6-4192-9dc7-4342f7e0e9c5
+  cost {2}{R}
+  type Sorcery
+  spell {
+    you get 3 energy, then you may pay any energy
+    procedure each may exile hand and draw energy paid
+  }
+}

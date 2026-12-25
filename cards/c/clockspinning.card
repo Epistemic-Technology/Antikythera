@@ -1,0 +1,7 @@
+card "Clockspinning" {
+  oracle_id 3e1b32a9-27a4-4550-a644-ebe254e1f512
+  cost {U}
+  type Instant
+  buyback {3}
+  spell: target suspended card or permanent procedure remove or add chosen counter
+}

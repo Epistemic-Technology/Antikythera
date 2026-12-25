@@ -66,6 +66,8 @@ pub struct SetupSpec {
     pub life: [Option<i32>; 2],
     /// `poison B: 9`: starting poison counters.
     pub poison: [u32; 2],
+    /// `rad B: 3`: starting rad counters.
+    pub rad: [u32; 2],
     /// `energy A: 3`: starting energy counters.
     pub energy: [u32; 2],
     /// `speed A: 3`: starting speed (CR 702.179).
@@ -440,6 +442,8 @@ pub enum Assertion {
     Life(PlayerId, i32),
     /// `assert poison B 1`.
     Poison(PlayerId, u32),
+    /// `assert rad B 1`.
+    Rad(PlayerId, u32),
     /// `assert energy A 2`.
     Energy(PlayerId, u32),
     /// A designation (CR 309, 701.54, 702.131, 702.179, 725, 726, 731):

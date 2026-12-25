@@ -1,0 +1,8 @@
+card "Vault 12: The Necropolis" {
+  oracle_id bc9d75e7-1f64-4376-8e19-f6622ffbeb28
+  cost {4}{B}{B}
+  type Enchantment — Saga
+  triggered chapter 1: each player gets 3 rad counters
+  triggered chapter 2: create count where rad counters among players "2/2 black Zombie Mutant creature"
+  triggered chapter 3: put 2 +1/+1 counters on each thatare orlist Zombie or Mutant creature you control
+}

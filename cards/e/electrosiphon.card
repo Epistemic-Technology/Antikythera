@@ -1,0 +1,6 @@
+card "Electrosiphon" {
+  oracle_id bff9105f-d8d4-4412-88d9-c9697581ebe9
+  cost {U}{U}{R}
+  type Instant
+  spell: counter target spell; you get count equal mana value of target 1 energy
+}

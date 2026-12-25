@@ -88,6 +88,8 @@ pub struct PlayerSetup {
     pub life: i32,
     /// Starting poison counters (scenarios).
     pub poison: u32,
+    /// Starting rad counters (scenarios).
+    pub rad: u32,
     /// Starting energy counters (scenarios).
     pub energy: u32,
     /// Starting speed (scenarios; CR 702.179).
@@ -227,6 +229,8 @@ impl Engine {
         let mut state = GameState::blank(pool, setup.active_player, &lives, rng, setup.logging);
         for (i, p) in setup.players.iter().enumerate() {
             state.players[i].poison = p.poison;
+            state.players[i].rad = p.rad;
+            state.desig.live |= p.rad > 0;
             state.players[i].energy = p.energy;
             if p.speed > 0 {
                 state.desig.speed[i.min(3)] = p.speed.min(4);
@@ -815,6 +819,7 @@ impl GameState {
                     exile: Vec::new(),
                     mana_pool: crate::mana::ManaPool::default(),
                     poison: 0,
+                    rad: 0,
                     energy: 0,
                     adventures_in_exile: 0,
                     exile_cast_cards: 0,

@@ -1,0 +1,8 @@
+card "Mathas, Fiend Seeker" {
+  oracle_id 1e8d9d0c-185b-4149-9ec9-74a2f2fe8764
+  cost {R}{W}{B}
+  type Legendary Creature — Vampire
+  pt 3/3
+  keywords menace
+  triggered at beginning of your end step: put 1 bounty counter on target creature an opponent controls; for as long as it has bounty counter, that target 1 gains ability { triggered when this dies: each opponent draws 1 card and gains 2 life }
+}

@@ -1,0 +1,12 @@
+card "Final Act" {
+  oracle_id 335a6c6a-030f-45d4-806c-467a22962eed
+  cost {4}{B}{B}
+  type Sorcery
+  spell: choose one or more {
+    mode: destroy all creature
+    mode: destroy all planeswalker
+    mode: destroy all battle
+    mode: exile all graveyards
+    mode: remove all counters from each opponent
+  }
+}

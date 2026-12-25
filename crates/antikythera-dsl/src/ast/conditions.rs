@@ -423,6 +423,9 @@ pub enum StaticCond {
     },
     /// `defending player poisoned`: "defending player is poisoned".
     DefenderPoisoned,
+    /// `defending player has rad counter`: "defending player has a rad
+    /// counter" (Nightkin Ambusher).
+    DefenderRad,
     /// `your life more than opponent`: "you have more life than an
     /// opponent".
     MoreLifeThanOpponent,

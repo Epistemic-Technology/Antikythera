@@ -3483,16 +3483,17 @@ impl Fmt {
             Effect::PayEnergy(n) => format!("pay {n} energy"),
             Effect::PayEnergyCount(n) => format!("pay energy {}", num(*n)),
             Effect::PayAnyLife => "pay any life".to_string(),
-            Effect::AddPoison { count, who } => {
+            Effect::AddPoison { count, who, rad } => {
                 let v = if *who == Recipient::You {
                     "get"
                 } else {
                     "gets"
                 };
                 format!(
-                    "{} {v} {} poison counters",
+                    "{} {v} {} {} counters",
                     self.recipient(*who, t),
-                    num(*count)
+                    num(*count),
+                    if *rad { "rad" } else { "poison" }
                 )
             }
             Effect::LoseLife { amount, who } => {
@@ -8848,6 +8849,8 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::Players { opponents: true } => "opponents you have".to_string(),
         CountExpr::Players { opponents: false } => "players".to_string(),
         CountExpr::CardsInLibrary => "your library".to_string(),
+        CountExpr::RadCounters { all: false } => "rad counters you have".to_string(),
+        CountExpr::RadCounters { all: true } => "rad counters among players".to_string(),
         CountExpr::OpponentsPoison => "poison counters opponents have".to_string(),
         CountExpr::ItsColors => "its colors".to_string(),
         CountExpr::ItsManaValue => "its mana value".to_string(),
@@ -9076,8 +9079,19 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         ),
         CountExpr::PermanentTypesInGraveyard => "permanent types in your graveyard".to_string(),
         CountExpr::GraveyardsWithAtLeast(n) => format!("graveyards with {n} cards"),
-        CountExpr::CountersAmong(CounterKind::Any, f) => format!("counters on {}", filter(f)),
-        CountExpr::CountersAmong(kind, f) => format!("{} counters on {}", kind.name(), filter(f)),
+        CountExpr::CountersAmong(CounterKind::Any, f, among) => {
+            format!(
+                "counters {} {}",
+                if *among { "among" } else { "on" },
+                filter(f)
+            )
+        }
+        CountExpr::CountersAmong(kind, f, among) => format!(
+            "{} counters {} {}",
+            kind.name(),
+            if *among { "among" } else { "on" },
+            filter(f)
+        ),
         CountExpr::CounterKindsAmong(f) => format!("counter kinds among {}", filter(f)),
         CountExpr::KeywordsAmong(ks, f) => format!("keywords {} among {}", keywords(ks), filter(f)),
         CountExpr::DifferentPowers(f) => format!("different powers among {}", filter(f)),
@@ -10490,7 +10504,9 @@ fn filter_one(f: &Filter) -> String {
         words.push("not put there this combat".to_string());
     }
     if f.status.put_there_this_turn {
-        words.push(if f.put_there_anywhere {
+        words.push(if f.status.milled {
+            "milled this turn".to_string()
+        } else if f.put_there_anywhere {
             "put there from anywhere this turn".to_string()
         } else if f.status.from_battlefield {
             "put there from battlefield this turn".to_string()
@@ -12851,6 +12867,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::PhasesIn(o) => format!("whenever {} phases in", trigger_obj(o)),
         Trigger::CyclesFirst => "whenever you cycle another card first time each turn".to_string(),
         Trigger::CreatesToken(f) => format!("whenever you create a {}", filter(f)),
+        Trigger::CreatesTokens(f) => format!("whenever you create one or more {}", filter(f)),
         Trigger::CreatureExploits { exploiter, victim } => format!(
             "whenever {} exploits a {}",
             filter(exploiter),
@@ -13933,6 +13950,7 @@ fn static_cond(c: &StaticCond) -> String {
             filter: fl,
             at_least,
         } => format!("on battlefield {at_least} {}", filter(fl)),
+        StaticCond::DefenderRad => "defending player has rad counter".to_string(),
         StaticCond::DefenderPoisoned => "defending player poisoned".to_string(),
         StaticCond::OthersInCombat {
             filter: fl,
@@ -14697,6 +14715,7 @@ fn static_cond(c: &StaticCond) -> String {
             use antikythera_core::card::TurnTime as T;
             match t {
                 T::YourUpkeep => "during your upkeep",
+                T::AnyUpkeep => "during any upkeep step",
                 T::OpponentUpkeep => "during opponent upkeep",
                 T::Combat => "during combat",
                 T::BeforeAttackers => "before attackers",

@@ -1625,6 +1625,12 @@ impl GameState {
                 .players_in_game()
                 .filter(|p| !*opponents || *p != you)
                 .count(),
+            CountExpr::RadCounters { all } => {
+                return self
+                    .players_in_game()
+                    .filter(|p| *all || *p == you)
+                    .fold(0u32, |a, p| a.saturating_add(self.player(p).rad));
+            }
             CountExpr::OpponentsPoison => {
                 return self
                     .players_in_game()
@@ -15016,7 +15022,9 @@ impl GameState {
             Effect::PayAnyLife => self.pay_any_life_effect(ctx),
             Effect::PayEnergyCount(count) => self.pay_energy_count_effect(ctx, *count),
             Effect::PayEnergy(n) => self.pay_energy_effect(ctx, *n),
-            Effect::AddPoison { count, who } => self.add_poison_effect(ctx, *count, *who),
+            Effect::AddPoison { count, who, rad } => {
+                self.add_poison_effect(ctx, *count, *who, *rad);
+            }
             Effect::Proliferate { times } => self.proliferate_effect(ctx, *times),
             Effect::BecomeStage(stage) => self.become_stage(ctx.source, *stage),
             Effect::BecomeMonarch { who } => self.become_monarch_effect(ctx, *who),

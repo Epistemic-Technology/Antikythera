@@ -1,0 +1,9 @@
+card "Feral Ghoul" {
+  oracle_id 284db94d-e583-4355-89fd-6c0906f9d17e
+  cost {2}{B}
+  type Creature — Zombie Mutant
+  pt 2/2
+  keywords menace
+  triggered whenever another creature you control dies: put 1 +1/+1 counter on this
+  triggered when this dies: each opponent gets count equal power rad counters
+}

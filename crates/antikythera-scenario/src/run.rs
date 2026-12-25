@@ -274,6 +274,7 @@ impl Runner {
         for (i, p) in players.iter_mut().enumerate() {
             p.life = sc.setup.life[i].unwrap_or(20);
             p.poison = sc.setup.poison[i];
+            p.rad = sc.setup.rad[i];
             p.energy = sc.setup.energy[i];
             p.speed = sc.setup.speed[i];
         }
@@ -5462,6 +5463,10 @@ impl Runner {
             Assertion::Poison(p, want) => {
                 let have = st.player(*p).poison;
                 expect(line, format!("poison of {}", player_name(*p)), have, *want)
+            }
+            Assertion::Rad(p, want) => {
+                let have = st.player(*p).rad;
+                expect(line, format!("rad of {}", player_name(*p)), have, *want)
             }
             Assertion::Energy(p, want) => {
                 let have = st.player(*p).energy;

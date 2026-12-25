@@ -1,0 +1,9 @@
+card "Nightkin Ambusher" {
+  oracle_id 2808d652-907d-4071-b386-814507a1549e
+  cost {2}{U}{B}
+  type Creature — Mutant Warrior
+  pt 4/4
+  ward {2}
+  triggered when this enters: target player gets 4 rad counters
+  static this: has can't be blocked as long as defending player has rad counter
+}

@@ -1,0 +1,53 @@
+# Amounts of energy got and paid (CR 107.14).
+
+scenario "energy: Electrosiphon gets the countered spell's mana value" {
+  battlefield A: 2 "Island", "Mountain"
+  battlefield B: 4 "Mountain"
+  hand A: "Electrosiphon"
+  hand B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: cast "Hill Giant"
+  turn 2 A: cast "Electrosiphon" targeting "Hill Giant" in response to "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert energy A 4
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "energy: Sphinx of the Revelation gets the life gained, and draws what it pays" {
+  battlefield A: "Sphinx of the Revelation", "Plains", 2 "Island"
+  hand A: "Healing Salve"
+  energy A: 3
+  turn 1 A: activate "Sphinx of the Revelation" x 2
+  run_to turn 1 postcombat_main
+  assert energy A 1
+  assert hand A count 3
+}
+
+scenario "energy: Sphinx of the Revelation gets energy for its own lifelink" {
+  battlefield A: "Sphinx of the Revelation"
+  turn 1 A: attack "Sphinx of the Revelation"
+  run_to turn 1 postcombat_main
+  assert energy A 4
+  assert life A 24
+}
+
+scenario "energy: HELIOS One destroys a permanent of the value paid" {
+  battlefield A: "HELIOS One", 3 "Forest"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  energy A: 5
+  turn 1 A: activate "HELIOS One" ability 3 x 4 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert energy A 1
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "HELIOS One"
+}
+
+# X is the target's mana value exactly.
+scenario "energy: HELIOS One can't aim at another value" {
+  battlefield A: "HELIOS One", 3 "Forest"
+  battlefield B: "Grizzly Bears"
+  energy A: 5
+  illegal turn 1 A: activate "HELIOS One" ability 3 x 4 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert energy A 5
+}

@@ -1,0 +1,8 @@
+card "Temporal Distortion" {
+  oracle_id b0a16783-31c2-4b2a-835d-774dc385f99a
+  cost {3}{U}{U}
+  type Enchantment
+  triggered whenever creature or land becomes tapped: put 1 hourglass counter on it
+  static each permanent with hourglass counter: has doesn't untap
+  triggered at beginning of each player's upkeep: remove all hourglass counters from each permanent that player controls
+}

@@ -1,0 +1,9 @@
+card "Nazar, the Velvet Fang" {
+  oracle_id beeed1c5-2f51-4e40-87b9-9a6f810ee4cb
+  cost {3}{B}
+  type Legendary Creature — Vampire Warlock
+  pt 3/3
+  keywords menace
+  triggered whenever you gain life: put 1 feeding counter on this
+  triggered whenever this attacks: you may remove 3 feeding counters from this; if you do, you draw 3 cards, and you lose 3 life
+}

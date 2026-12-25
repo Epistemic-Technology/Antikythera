@@ -1,0 +1,8 @@
+card "Armageddon Clock" {
+  oracle_id 70d90ef4-0cda-405f-abf1-734fa909efa6
+  cost {6}
+  type Artifact
+  triggered at beginning of your upkeep: put 1 doom counter on this
+  triggered at beginning of your draw step: this artifact deals damage equal doom counters on it to each player
+  activated {4}, any player, during any upkeep step: remove 1 doom counter from this
+}

@@ -1,0 +1,246 @@
+# Moving, copying and choosing kinds of counters (CR 122.5, 122.1).
+
+scenario "counter moves: Forgotten Ancient spreads as many as you like" {
+  battlefield A: "Forgotten Ancient" with 3 +1/+1, "Grizzly Bears", "Hill Giant"
+  turn 1 A: accept "Forgotten Ancient"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Hill Giant"
+  turn 1 A: choose done
+  run_to turn 1 precombat_main
+  assert counters "Forgotten Ancient" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 1
+  assert counters "Hill Giant" +1/+1 1
+}
+
+# Not only +1/+1 counters: any kind.
+scenario "counter moves: Tidus moves a counter of any kind to another creature" {
+  battlefield A: "Tidus, Yuna's Guardian", "Grizzly Bears" with 1 flying, "Hill Giant"
+  turn 1 begin_combat A: trigger "Tidus, Yuna's Guardian" targeting "Grizzly Bears", "Hill Giant"
+  turn 1 begin_combat A: accept "Tidus, Yuna's Guardian"
+  run_to turn 1 declare_attackers
+  assert counters "Grizzly Bears" flying 0
+  assert has "Hill Giant" flying
+}
+
+scenario "counter moves: Spike Cannibal takes the +1/+1 counters of all creatures" {
+  battlefield A: 3 "Swamp", "Grizzly Bears" with 2 +1/+1 and 1 flying
+  battlefield B: "Hill Giant" with 1 +1/+1
+  hand A: "Spike Cannibal"
+  turn 1 A: cast "Spike Cannibal"
+  run_to turn 1 postcombat_main
+  assert counters "Spike Cannibal" +1/+1 4
+  assert counters "Grizzly Bears" +1/+1 0
+  assert counters "Grizzly Bears" flying 1
+  assert counters "Hill Giant" +1/+1 0
+}
+
+scenario "counter moves: Bribe Taker gets one of each kind among your permanents" {
+  battlefield A: 6 "Forest", "Grizzly Bears" with 2 +1/+1 and 1 flying
+  battlefield B: "Hill Giant" with 1 lifelink
+  hand A: "Bribe Taker"
+  turn 1 A: cast "Bribe Taker"
+  turn 1 A: choose "1"
+  turn 1 A: choose "2"
+  run_to turn 1 postcombat_main
+  assert counters "Bribe Taker" +1/+1 1
+  assert counters "Bribe Taker" flying 1
+  assert counters "Bribe Taker" lifelink 0
+  assert counters "Grizzly Bears" +1/+1 2
+}
+
+scenario "counter moves: Exotic Pets puts each kind on one Fish" {
+  battlefield A: "Plains", 2 "Island", "Grizzly Bears" with 2 lifelink
+  hand A: "Exotic Pets"
+  turn 1 A: cast "Exotic Pets"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Fish"
+  assert has any A "Fish" lifelink
+  assert counters "Grizzly Bears" lifelink 2
+}
+
+# "each kind of counter not on Goldberry": the +1/+1 stays behind.
+scenario "counter moves: Goldberry takes only kinds she doesn't have" {
+  battlefield A: "Goldberry, River-Daughter" with 1 +1/+1, "Grizzly Bears" with 1 +1/+1 and 2 flying
+  turn 1 A: activate "Goldberry, River-Daughter" ability 1 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Goldberry, River-Daughter" +1/+1 1
+  assert counters "Goldberry, River-Daughter" flying 1
+  assert counters "Grizzly Bears" flying 1
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "counter moves: Goldberry gives a counter and draws" {
+  battlefield A: "Island", "Goldberry, River-Daughter" with 1 flying, "Grizzly Bears"
+  turn 1 A: activate "Goldberry, River-Daughter" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" flying 1
+  assert hand A count 1
+}
+
+scenario "counter moves: Goldberry with no counters draws nothing" {
+  battlefield A: "Island", "Goldberry, River-Daughter", "Grizzly Bears"
+  turn 1 A: activate "Goldberry, River-Daughter" ability 2 targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+}
+
+scenario "counter moves: Contractual Safeguard copies a kind to each other creature" {
+  battlefield A: 3 "Plains", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Contractual Safeguard"
+  turn 1 A: cast "Contractual Safeguard"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" shield 1
+  assert counters "Hill Giant" shield 1
+  assert counters "Serra Angel" shield 0
+}
+
+# Cast outside its controller's main phase: no addendum, so no counter to copy.
+scenario "counter moves: Contractual Safeguard in combat has nothing to copy" {
+  battlefield A: 3 "Plains", "Grizzly Bears", "Hill Giant"
+  hand A: "Contractual Safeguard"
+  turn 1 begin_combat A: cast "Contractual Safeguard"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" shield 0
+  assert counters "Hill Giant" shield 0
+}
+
+# A suspended card's last time counter removed: it is cast (CR 702.62a).
+scenario "counter moves: Clockspinning takes the last time counter off a suspended card" {
+  battlefield A: "Island", "Mountain", "Mountain"
+  hand A: "Rift Bolt", "Clockspinning"
+  turn 1 A: suspend "Rift Bolt"
+  turn 1 A: cast "Clockspinning" targeting "Rift Bolt"
+  turn 1 A: cast "Rift Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "counter moves: the Caves of Androzani add another of a kind to a non-Saga" {
+  battlefield A: 4 "Plains", "Grizzly Bears" with 1 +1/+1
+  battlefield B: "Hill Giant" tapped
+  hand A: "The Caves of Androzani"
+  turn 1 A: cast "The Caves of Androzani"
+  turn 1 A: trigger "The Caves of Androzani" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "The Caves of Androzani" lore 2
+}
+
+scenario "counter moves: Descent into Madness takes a permanent or card for each counter" {
+  battlefield A: "Descent into Madness" with 1 despair, 3 "Swamp"
+  battlefield B: 3 "Forest"
+  turn 1 upkeep A: choose "Swamp"
+  turn 1 upkeep A: choose "Swamp"
+  run_to turn 1 precombat_main
+  assert counters "Descent into Madness" despair 2
+  assert exile A count 2
+  assert exile B count 2
+}
+
+scenario "counter moves: Wheel of Potential draws the energy paid" {
+  battlefield A: 3 "Mountain"
+  hand A: "Wheel of Potential", "Grizzly Bears"
+  hand B: "Hill Giant"
+  turn 1 A: cast "Wheel of Potential"
+  turn 1 A: choose "3"
+  turn 1 A: accept "Wheel of Potential"
+  turn 1 B: accept "Wheel of Potential"
+  run_to turn 1 postcombat_main
+  assert energy A 0
+  assert hand A count 3
+  assert hand B count 3
+}
+
+# CR 702.62b: with time counters and suspend, it is a suspended card.
+scenario "counter moves: Kang Prime exiles until a nonland card and suspends it" {
+  battlefield A: "Kang Prime"
+  library A: "Forest", "Hill Giant", "Serra Angel"
+  turn 1 A: attack "Kang Prime"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert library A contains "Serra Angel"
+}
+
+# "for each +1/+1 counter among other creatures you control" (CR 614.12: as it
+# enters, so it doesn't count itself), then doubled each upkeep.
+scenario "counter moves: Ascendant Acolyte counts the counters, not the creatures" {
+  battlefield A: 5 "Forest", "Grizzly Bears" with 3 +1/+1, "Hill Giant"
+  battlefield B: "Serra Angel" with 2 +1/+1
+  hand A: "Ascendant Acolyte"
+  turn 1 A: cast "Ascendant Acolyte"
+  run_to turn 1 postcombat_main
+  assert counters "Ascendant Acolyte" +1/+1 3
+  run_to turn 3 precombat_main
+  assert counters "Ascendant Acolyte" +1/+1 6
+}
+
+# The Saga has its second lore counter from the precombat main phase (CR
+# 714.3b): 3 + 2 power, +2 each. The opponent's Saga isn't counted.
+scenario "counter moves: Chong and Lily count the lore counters among Sagas" {
+  battlefield A: "Chong and Lily, Nomads", "Grizzly Bears", "History of Benalia" with 1 lore
+  battlefield B: "History of Benalia" with 1 lore
+  start turn 1 A precombat_main
+  turn 1 A: attack "Chong and Lily, Nomads", "Grizzly Bears"
+  turn 1 A: trigger "Chong and Lily, Nomads" mode 2
+  run_to turn 1 postcombat_main
+  assert life B 11
+}
+
+scenario "counter moves: Ferrafor makes a Saproling for each counter, of any kind" {
+  battlefield A: 7 "Forest", "Grizzly Bears" with 2 +1/+1 and 1 flying, "Hill Giant" with 1 -1/-1
+  hand A: "Ferrafor, Young Yew"
+  turn 1 A: cast "Ferrafor, Young Yew"
+  turn 1 A: trigger "Ferrafor, Young Yew" targeting player A
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Saproling"
+}
+
+# Suspend 3 on the spell's own card (CR 702.62b): cast again on its owner's
+# third upkeep from then.
+scenario "counter moves: Suspended Sentence exiles itself with three time counters" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Suspended Sentence"
+  turn 1 A: cast "Suspended Sentence" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert life B 17
+  assert exile A contains "Suspended Sentence"
+  assert counters "Suspended Sentence" time 3
+}
+
+scenario "counter moves: Sibylline Soothsayer passes over cards of value less than 3" {
+  battlefield A: 3 "Mountain"
+  hand A: "Sibylline Soothsayer"
+  library A: "Forest", "Grizzly Bears", "Hill Giant", "Serra Angel"
+  turn 1 A: cast "Sibylline Soothsayer"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Hill Giant"
+  assert counters "Hill Giant" time 3
+  assert library A contains "Grizzly Bears"
+  assert library A contains "Serra Angel"
+}
+
+scenario "counter moves: Etrata's third hit card loses its owner the game" {
+  battlefield A: "Etrata, the Silencer"
+  battlefield B: "Grizzly Bears"
+  exile B: "Hill Giant" with 1 hit, "Serra Angel" with 1 hit
+  turn 1 A: attack "Etrata, the Silencer"
+  turn 1 A: trigger "Etrata, the Silencer" targeting "Grizzly Bears"
+  run_to end
+  assert winner A
+}
+
+scenario "counter moves: Etrata's first hit exiles, and shuffles her away" {
+  battlefield A: "Etrata, the Silencer"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Etrata, the Silencer"
+  turn 1 A: trigger "Etrata, the Silencer" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert counters "Grizzly Bears" hit 1
+  assert not game_over
+  assert library A contains "Etrata, the Silencer"
+}

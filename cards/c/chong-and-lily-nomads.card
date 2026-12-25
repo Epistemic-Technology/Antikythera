@@ -1,0 +1,10 @@
+card "Chong and Lily, Nomads" {
+  oracle_id faffc9fb-32b3-4015-8c3f-e6b45002c050
+  cost {3}{R}
+  type Legendary Creature — Human Bard Ally
+  pt 3/3
+  triggered whenever one or more Bard you control attack: choose one {
+    mode: put 1 lore counter on any number of target Saga you control
+    mode: each creature you control gets +1/+0 count each lore counters among Saga you control
+  }
+}

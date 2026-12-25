@@ -1,0 +1,8 @@
+card "Ferrafor, Young Yew" {
+  oracle_id a46f9136-b904-403e-b263-e99c9a2fe2ec
+  cost {6}{G}
+  type Legendary Creature — Treefolk Druid
+  pt 4/7
+  triggered when this enters: create count equal counters among creature target player controls "1/1 green Saproling creature"
+  activated {T}: double the number of each kind of counter on target creature
+}

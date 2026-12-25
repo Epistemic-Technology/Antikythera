@@ -1,0 +1,8 @@
+card "Staff of the Storyteller" {
+  oracle_id 0c4e2c90-c17b-42cc-b4d7-cf75970fbe90
+  cost {1}{W}
+  type Artifact
+  triggered when this enters: create 1 "1/1 white Spirit creature with flying"
+  triggered whenever you create one or more creature tokens: put 1 story counter on this
+  activated {W}, {T}, remove 1 story counter from this: draw 1 card
+}

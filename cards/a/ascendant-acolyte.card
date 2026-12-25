@@ -1,0 +1,8 @@
+card "Ascendant Acolyte" {
+  oracle_id 8b9918c3-1135-4c63-991f-f0a38340a33b
+  cost {4}{G}
+  type Creature — Human Monk
+  pt 1/1
+  enters with count each +1/+1 counters among other creature you control +1/+1 counters
+  triggered at beginning of your upkeep: double the number of +1/+1 counters on this
+}

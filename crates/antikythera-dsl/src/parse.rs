@@ -11306,6 +11306,13 @@ impl P {
         if self.eat_words(&["attacked", "this", "turn"]) {
             return Ok(StaticCond::AttackedThisTurn);
         }
+        // "if no creatures attacked this turn" (Charging Cinderhorn).
+        if self.eat_words(&["no", "creatures", "attacked", "this", "turn"]) {
+            return Ok(StaticCond::Not(Box::new(StaticCond::Tally {
+                what: crate::ast::Tally::CreaturesAttacked,
+                n: 1,
+            })));
+        }
         // "if you didn't attack with a creature this turn" (Curious
         // Obsession).
         if self.eat_words(&["didn't", "attack", "this", "turn"]) {
@@ -11822,6 +11829,9 @@ impl P {
         if self.eat_words(&["defending", "player", "poisoned"]) {
             return Ok(StaticCond::DefenderPoisoned);
         }
+        if self.eat_words(&["defending", "player", "has", "rad", "counter"]) {
+            return Ok(StaticCond::DefenderRad);
+        }
         if self.eat_words(&["you", "control", "more", "creatures", "than"]) {
             let attacking = self.eat_word("attacking");
             if !attacking {
@@ -12251,7 +12261,9 @@ impl P {
         }
         let save = self.pos;
         self.pos += 1;
-        let t = if self.eat_words(&["your", "upkeep"]) {
+        let t = if self.eat_words(&["any", "upkeep", "step"]) {
+            StaticCond::During(T::AnyUpkeep)
+        } else if self.eat_words(&["your", "upkeep"]) {
             StaticCond::During(T::YourUpkeep)
         } else if self.eat_words(&["opponent", "upkeep"]) {
             StaticCond::During(T::OpponentUpkeep)
@@ -13692,7 +13704,14 @@ impl P {
         let payer = if self.eat_words(&["you", "pay"]) {
             Recipient::You
         } else if self.eat_words(&["they", "pay"]) {
-            match self.subject {
+            // "This enchantment deals 2 damage to that player unless they
+            // pay {2}" (Soul Barrier): "they" is the player dealt damage,
+            // not the source that is the sentence's subject.
+            let damaged = match &e {
+                Effect::DealDamage { to, .. } if to.len() == 1 => Some(to[0]),
+                _ => None,
+            };
+            match damaged.or(self.subject) {
                 Some(s) => s,
                 None => return self.fail("`unless they pay` needs a clause with a subject"),
             }
@@ -20178,28 +20197,36 @@ impl P {
             // ..." (Vraska, Betrayal's Sting).
             "get" | "gets"
                 if (self.at_words(&["that", "much", "poison"])
+                    || self.at_words(&["that", "much", "rad"])
                     || (self.at_word("count") && self.poison_ahead())) =>
             {
                 let count = self.num()?;
-                self.expect_word("poison")?;
+                let rad = self.eat_word("rad");
+                if !rad {
+                    self.expect_word("poison")?;
+                }
                 if !(self.eat_word("counters") || self.eat_word("counter")) {
                     return self.unexpected("`counters`");
                 }
                 Ok(Effect::AddPoison {
+                    rad,
                     count,
                     who: subject,
                 })
             }
             "get" | "gets"
-                if matches!(self.peek(), Some(Tok::Num(_)))
-                    && matches!(self.word_at(1).as_deref(), Some("poison")) =>
+                if (matches!(self.peek(), Some(Tok::Num(_)))
+                    || matches!(self.word_at(0).as_deref(), Some("X" | "x")))
+                    && matches!(self.word_at(1).as_deref(), Some("poison" | "rad")) =>
             {
                 let count = self.num()?;
+                let rad = self.at_word("rad");
                 self.pos += 1;
                 if !(self.eat_word("counters") || self.eat_word("counter")) {
                     return self.unexpected("`counters`");
                 }
                 Ok(Effect::AddPoison {
+                    rad,
                     count,
                     who: subject,
                 })
@@ -28313,7 +28340,7 @@ impl P {
         (0..40)
             .map_while(|k| self.peek_at(k))
             .take_while(|t| !matches!(t, Tok::Semi | Tok::Colon | Tok::Comma | Tok::Newline))
-            .any(|t| matches!(t, Tok::Word(w) if w == "poison"))
+            .any(|t| matches!(t, Tok::Word(w) if w == "poison" || w == "rad"))
     }
 
     fn energy_ahead(&self) -> bool {
@@ -29459,6 +29486,21 @@ impl P {
         if self.eat_words(&["counters", "on", "affected"]) {
             return Ok(CountExpr::ItsAllCounters);
         }
+        // `counters among creature you control`: as `on`, worded "among".
+        if self.eat_words(&["counters", "among"]) {
+            return Ok(CountExpr::CountersAmong(
+                CounterKind::Any,
+                self.filter()?,
+                true,
+            ));
+        }
+        let back = self.pos;
+        if let Ok(kind) = self.counter_kind()
+            && self.eat_word("among")
+        {
+            return Ok(CountExpr::CountersAmong(kind, self.filter()?, true));
+        }
+        self.pos = back;
         // `counters on this`, `counters on it`: every kind.
         if self.eat_words(&["counters", "on"]) {
             if self.eat_word("this") {
@@ -29466,7 +29508,11 @@ impl P {
             }
             // `counters on creature you control`: every kind, on a group.
             if !self.at_word("it") {
-                return Ok(CountExpr::CountersAmong(CounterKind::Any, self.filter()?));
+                return Ok(CountExpr::CountersAmong(
+                    CounterKind::Any,
+                    self.filter()?,
+                    false,
+                ));
             }
             self.expect_word("it")?;
             // In a triggered ability `it` is the triggering object: its
@@ -29591,7 +29637,7 @@ impl P {
                 && !self.at_word("that")
                 && let Ok(f) = self.filter()
             {
-                return Ok(CountExpr::CountersAmong(kind, f));
+                return Ok(CountExpr::CountersAmong(kind, f, false));
             }
             self.pos = back;
         }
@@ -30160,6 +30206,12 @@ impl P {
         }
         if self.eat_words(&["poison", "counters", "opponents", "have"]) {
             return Ok(CountExpr::OpponentsPoison);
+        }
+        if self.eat_words(&["rad", "counters", "you", "have"]) {
+            return Ok(CountExpr::RadCounters { all: false });
+        }
+        if self.eat_words(&["rad", "counters", "among", "players"]) {
+            return Ok(CountExpr::RadCounters { all: true });
         }
         if self.eat_words(&["its", "colors"]) {
             return Ok(CountExpr::ItsColors);
@@ -33298,6 +33350,11 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 f.put_there_anywhere = self.eat_words(&["from", "anywhere"]);
                 f.status.from_battlefield = self.eat_words(&["from", "battlefield"]);
                 self.expect_words(&["this", "turn"])?;
+            }
+            // `... from a graveyard milled this turn` (Tato Farmer).
+            if self.eat_words(&["milled", "this", "turn"]) {
+                f.status.put_there_this_turn = true;
+                f.status.milled = true;
             }
             // `... from your graveyard or exiled card with flashback you
             // own`: one target in either zone.
@@ -36851,6 +36908,13 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         }
         if self.eat_words(&["you", "scry", "or", "surveil"]) {
             return Ok(Trigger::ScriesOrSurveils);
+        }
+        if self.eat_words(&["you", "create", "one", "or", "more"]) {
+            let f = self.filter()?;
+            if f.status.token != Some(true) {
+                return self.fail("`you create one or more` needs a token");
+            }
+            return Ok(Trigger::CreatesTokens(f));
         }
         // "Whenever you create a Blood token" (Voldaren Bloodcaster; CR
         // 111.2).

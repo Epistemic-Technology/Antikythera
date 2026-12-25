@@ -1525,6 +1525,10 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         // controls an untapped land" (Hazy Homunculus): the player the
         // source attacks (CR 506.2); while it isn't attacking, there is
         // none and the condition doesn't hold.
+        // Nightkin Ambusher: while it attacks, that player.
+        StaticCondition::DefenderRad => state
+            .defending_player_of(source)
+            .is_some_and(|d| state.player(d).rad > 0),
         StaticCondition::DefenderControls { filter, at_least } => {
             // "Each creature you control has 'can't be blocked as long as
             // defending player controls an artifact land'" (Tanglewalker):
@@ -2835,6 +2839,10 @@ fn per_count(
             .sum(),
         // "for each differently named dungeon you've completed".
         CountExpr::DungeonsCompletedNames => state.desig.completed_names(you).count_ones() as usize,
+        CountExpr::RadCounters { all } => state
+            .players_in_game()
+            .filter(|p| *all || *p == you)
+            .fold(0usize, |a, p| a.saturating_add(state.player(p).rad as usize)),
         CountExpr::OpponentsPoison => state
             .players_in_game()
             .filter(|p| *p != you)

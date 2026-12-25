@@ -1,0 +1,134 @@
+# Rad counters (CR 122.1i, 728).
+
+# CR 728.1: at the beginning of the precombat main phase of a player with rad
+# counters, that player mills that many, and for each nonland card milled
+# loses 1 life and removes a rad counter.
+scenario "rad: mill that many; nonland cards cost life and take counters off" {
+  rad B: 3
+  library B: "Forest", "Grizzly Bears", "Hill Giant", "Island", "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert rad B 1
+  assert life B 18
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}
+
+# Only lands milled: no life lost and every counter stays.
+scenario "rad: only lands milled leaves the counters" {
+  rad B: 2
+  library B: "Forest", "Island", "Swamp", "Serra Angel"
+  run_to turn 2 postcombat_main
+  assert rad B 2
+  assert life B 20
+}
+
+# "At the beginning of each player's precombat main phase, if that player has
+# ...": B's counters do nothing in A's main phase.
+scenario "rad: not in another player's main phase" {
+  rad B: 2
+  run_to turn 1 end
+  assert rad B 2
+  assert life B 20
+}
+
+scenario "rad: Nightkin Ambusher gives four, and can't be blocked while they have one" {
+  battlefield A: 2 "Swamp", 2 "Island"
+  battlefield B: "Grizzly Bears"
+  library B: 8 "Forest"
+  hand A: "Nightkin Ambusher"
+  turn 1 A: cast "Nightkin Ambusher"
+  turn 1 A: trigger "Nightkin Ambusher" targeting player B
+  turn 3 A: attack "Nightkin Ambusher"
+  illegal turn 3 B: block "Nightkin Ambusher" with "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert rad B 4
+  assert life B 16
+}
+
+scenario "rad: Nightkin Ambusher can be blocked by a player without one" {
+  battlefield A: "Nightkin Ambusher"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Nightkin Ambusher"
+  turn 1 B: block "Nightkin Ambusher" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "rad: Feral Ghoul's death gives each opponent its power in counters" {
+  battlefield A: "Feral Ghoul" with 1 +1/+1, "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Feral Ghoul"
+  run_to turn 1 postcombat_main
+  assert rad B 3
+  assert rad A 0
+}
+
+scenario "rad: Vault 12 counts the counters of every player" {
+  battlefield A: 6 "Swamp"
+  hand A: "Vault 12: The Necropolis"
+  library A: 6 "Forest"
+  library B: 6 "Forest"
+  turn 1 A: cast "Vault 12: The Necropolis"
+  run_to turn 3 postcombat_main
+  assert rad A 3
+  assert rad B 3
+  assert battlefield A contains 6 "Zombie Mutant"
+}
+
+# CR 122.1: energy, poison and rad are all counters a player has.
+scenario "rad: Final Act's opponents lose every counter; its caster keeps theirs" {
+  battlefield A: 6 "Swamp"
+  rad A: 1
+  rad B: 2
+  poison B: 3
+  energy B: 4
+  library A: 6 "Forest"
+  hand A: "Final Act"
+  turn 1 A: cast "Final Act" mode 16
+  run_to turn 1 postcombat_main
+  assert rad B 0
+  assert poison B 0
+  assert energy B 0
+  assert rad A 1
+}
+
+# Proliferate reaches players with any counter (CR 701.34a).
+scenario "rad: proliferate gives another rad counter" {
+  battlefield A: 3 "Island"
+  rad B: 2
+  hand A: "Tezzeret's Gambit"
+  turn 1 A: cast "Tezzeret's Gambit"
+  turn 1 A: choose "player B"
+  run_to turn 1 postcombat_main
+  assert rad B 3
+}
+
+# Milled this turn, by either player's rad counters; not a land that was
+# already there.
+scenario "rad: Tato Farmer plants a land milled this turn" {
+  battlefield A: "Tato Farmer"
+  graveyard A: "Swamp"
+  rad A: 1
+  library A: "Forest"
+  turn 1 A: activate "Tato Farmer" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Forest"
+  assert tapped "Forest"
+}
+
+scenario "rad: Tato Farmer can't take a land that was there before" {
+  battlefield A: "Tato Farmer"
+  graveyard A: "Swamp"
+  illegal turn 1 A: activate "Tato Farmer" targeting "Swamp"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Swamp"
+}
+
+scenario "rad: Tato Farmer's landfall may give two" {
+  battlefield A: "Tato Farmer"
+  hand A: "Forest"
+  turn 1 A: play "Forest"
+  turn 1 A: accept "Tato Farmer"
+  run_to turn 1 postcombat_main
+  assert rad A 2
+}

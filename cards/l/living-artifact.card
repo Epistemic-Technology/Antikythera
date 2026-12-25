@@ -1,0 +1,8 @@
+card "Living Artifact" {
+  oracle_id 4ff9af56-ac18-4966-9e48-183e1ca1c2d0
+  cost {G}
+  type Enchantment — Aura
+  enchant artifact
+  triggered whenever you're dealt damage: put that much vitality counters on this
+  triggered at beginning of your upkeep: you may remove 1 vitality counter from this; if you do, you gain 1 life
+}

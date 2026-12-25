@@ -1,0 +1,7 @@
+card "Sibylline Soothsayer" {
+  oracle_id 70718e4a-c3c2-4fcd-96f8-98cd7fee257c
+  cost {2}{R}
+  type Creature — Human Warlock
+  pt 3/2
+  label "Temporal Foresight" triggered when this enters: procedure reveal until three suspended
+}

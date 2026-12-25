@@ -1,0 +1,7 @@
+card "Lotus Blossom" {
+  oracle_id 32e66ea0-5f35-4df8-8d00-580403c51bb5
+  cost {2}
+  type Artifact
+  triggered at beginning of your upkeep: you may put 1 petal counter on this
+  activated {T}, sacrifice this: add any count where petal counters on this
+}

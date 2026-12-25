@@ -251,6 +251,8 @@ pub enum StaticCondition {
     /// "defending player is poisoned" (an opponent, judged as attackers
     /// are declared).
     DefenderPoisoned,
+    /// "defending player has a rad counter" (Nightkin Ambusher).
+    DefenderRad,
     /// "at least two other creatures attack" (`at_least` 2), "a black or
     /// green creature also attacks" (`also`), "... block" (`block`): of
     /// "can't attack unless" / "can't block unless", judged on the whole
@@ -1071,6 +1073,8 @@ pub enum TurnTime {
     YourUpkeep,
     /// "during an opponent's upkeep".
     OpponentUpkeep,
+    /// "during any upkeep step" (Armageddon Clock).
+    AnyUpkeep,
     /// "during combat" (CR 506.1: the combat phase's steps).
     Combat,
     /// "before attackers are declared": before the declare attackers step
@@ -1112,6 +1116,7 @@ impl TurnTime {
         );
         match self {
             TurnTime::YourUpkeep => step == Step::Upkeep && active == you,
+            TurnTime::AnyUpkeep => step == Step::Upkeep,
             TurnTime::YourMain => step.is_main() && active == you,
             TurnTime::YourEnd => step == Step::End && active == you,
             TurnTime::OpponentUpkeep => step == Step::Upkeep && active != you,
