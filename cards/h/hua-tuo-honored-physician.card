@@ -1,0 +1,7 @@
+card "Hua Tuo, Honored Physician" {
+  oracle_id 00284955-0a1b-4939-9567-a7d34cbcee51
+  cost {1}{G}{G}
+  type Legendary Creature — Human
+  pt 1/2
+  activated {T}, during your turn before attackers: put target creature card from your graveyard on top of library
+}

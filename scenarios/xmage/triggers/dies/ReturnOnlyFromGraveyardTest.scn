@@ -1,0 +1,45 @@
+# Converted from XMage's cards/triggers/dies/ReturnOnlyFromGraveyardTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ReturnOnlyFromGraveyardTest.testFoolsDemise" {
+  # from cards/triggers/dies/ReturnOnlyFromGraveyardTest.java
+  battlefield A: "Academy Rector"
+  battlefield A: 5 "Island"
+  hand A: "Fool's Demise"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: "Primal Rage", "Primal Rage", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Fool's Demise" any_cost targeting any "Academy Rector"
+  turn 1 postcombat_main B: cast "Lightning Bolt" any_cost targeting any "Academy Rector"
+  answer A: "When enchanted creature dies"
+  answer A: yes
+  target A: "Primal Rage"
+  run_through turn 1 end
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert hand A contains 1 "Fool's Demise"
+  assert battlefield A contains 1 "Primal Rage"
+  assert exile A contains 1 "Academy Rector"
+}
+
+scenario "ReturnOnlyFromGraveyardTest.testGiftOfImmortality" {
+  # from cards/triggers/dies/ReturnOnlyFromGraveyardTest.java
+  battlefield A: "Academy Rector"
+  battlefield A: 3 "Plains"
+  hand A: "Gift of Immortality"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  library A: "Primal Rage", "Primal Rage", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Gift of Immortality" any_cost targeting any "Academy Rector"
+  turn 1 begin_combat B: cast "Lightning Bolt" any_cost targeting any "Academy Rector"
+  answer A: "When enchanted creature dies"
+  answer A: yes
+  target A: "Primal Rage"
+  run_through turn 1 end_combat
+  assert graveyard B contains 1 "Lightning Bolt"
+  assert graveyard A contains 1 "Gift of Immortality"
+  assert battlefield A contains 1 "Primal Rage"
+  assert exile A contains 1 "Academy Rector"
+}

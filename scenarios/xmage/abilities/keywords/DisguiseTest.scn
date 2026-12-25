@@ -1,0 +1,16 @@
+# Converted from XMage's cards/abilities/keywords/DisguiseTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "DisguiseTest.testCostReduction" {
+  # from cards/abilities/keywords/DisguiseTest.java
+  battlefield A: "Dream Chisel"
+  hand A: "Nightdrinker Moroii"
+  battlefield A: 2 "Wastes"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Nightdrinker Moroii" face_down targeting auto
+  run_through turn 1 end
+  assert pt any A "face-down creature" 2 2
+  assert life A 20
+}

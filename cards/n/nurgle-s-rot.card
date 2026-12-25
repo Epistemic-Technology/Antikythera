@@ -1,0 +1,7 @@
+card "Nurgle's Rot" {
+  oracle_id 1b01dcff-0639-4ed0-bd9e-f28429cb803d
+  cost {B}
+  type Enchantment — Aura
+  enchant creature an opponent controls
+  triggered when enchanted creature dies: return this card to hand and you create 1 "1/3 black Demon creature named Plaguebearer of Nurgle"
+}

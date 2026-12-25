@@ -1,0 +1,8 @@
+card "Rathi Assassin" {
+  oracle_id 1ea0c775-fde0-4a21-b4c2-8bcec0e4f4f8
+  cost {2}{B}{B}
+  type Creature — Phyrexian Zombie Mercenary Assassin
+  pt 2/2
+  activated {1}{B}{B}, {T}: destroy target tapped nonblack creature
+  activated {3}, {T}: search Mercenary permanent card with mana value 3 or less to battlefield
+}

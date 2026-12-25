@@ -1,0 +1,9 @@
+card "Bargain" {
+  oracle_id a0dd88f6-6e36-40ce-bac2-a0db2b0117b6
+  cost {2}{W}
+  type Sorcery
+  spell {
+    target opponent draws 1 cards
+    you gains 7 life
+  }
+}

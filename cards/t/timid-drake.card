@@ -1,0 +1,8 @@
+card "Timid Drake" {
+  oracle_id aa8c5467-190a-4c6a-872c-56b8f8d01a2b
+  cost {2}{U}
+  type Creature — Drake
+  pt 3/3
+  keywords flying
+  triggered when other creature enters: return this to hand
+}

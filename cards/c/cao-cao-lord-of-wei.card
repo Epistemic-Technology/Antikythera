@@ -1,0 +1,7 @@
+card "Cao Cao, Lord of Wei" {
+  oracle_id 81a98b14-e827-4241-a401-64890def51af
+  cost {3}{B}{B}
+  type Legendary Creature — Human Soldier
+  pt 3/3
+  activated {T}, during your turn before attackers: target opponent discards 2 cards
+}

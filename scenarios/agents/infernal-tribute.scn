@@ -1,0 +1,8 @@
+scenario "infernal-tribute 1" {
+  battlefield A: "Infernal Tribute", "Grizzly Bears", 2 "Forest"
+  turn 1 A: activate "Infernal Tribute"
+  answer A: "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert hand A count 1
+}

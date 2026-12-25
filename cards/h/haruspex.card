@@ -1,0 +1,8 @@
+card "Haruspex" {
+  oracle_id 2309436e-3442-46d7-8ffc-9dc4a2314ae9
+  cost {3}{G}
+  type Creature — Tyranid
+  pt 2/2
+  label "Rapacious Hunger" triggered whenever other creature dies: put 1 +1/+1 counters on this
+  label "Devouring Monster" activated {T}, remove X +1/+1 counters from this: add any X
+}

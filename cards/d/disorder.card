@@ -1,0 +1,6 @@
+card "Disorder" {
+  oracle_id 586da84b-1384-4da2-983d-340c22b73eb8
+  cost {1}{R}
+  type Sorcery
+  spell: deal 2 damage to each white creature and each player who controls a white creature
+}

@@ -1,0 +1,14 @@
+scenario "sacrifice two creatures for a Carnivore" {
+  battlefield A: "Tooth and Claw", 2 "Grizzly Bears"
+  turn 1 A: activate "Tooth and Claw"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains 2 "Grizzly Bears"
+  assert battlefield A contains "Carnivore"
+  assert pt "Carnivore" 3 1
+}
+scenario "one creature is not enough" {
+  battlefield A: "Tooth and Claw", "Grizzly Bears"
+  illegal turn 1 A: activate "Tooth and Claw"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}

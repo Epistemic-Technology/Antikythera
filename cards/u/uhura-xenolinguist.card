@@ -1,0 +1,7 @@
+card "Uhura, Xenolinguist" {
+  oracle_id 5d5c4a17-fa04-4889-819e-408fc2ff112e
+  cost {4}{U}
+  type Legendary Creature — Human Officer
+  pt 3/4
+  triggered whenever non-Human creature enters: you may pay {1}; if you do, draw 1 card
+}

@@ -1,0 +1,8 @@
+card "Loyal Fire Sage" {
+  oracle_id 0c052420-2d8b-4bbf-8197-b8a36e7208c9
+  cost {2}{R}
+  type Creature — Human Cleric Ally
+  pt 3/3
+  firebending 1
+  activated {5}: create 1 "1/1 white Ally creature"
+}

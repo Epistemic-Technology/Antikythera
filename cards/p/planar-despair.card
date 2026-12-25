@@ -1,0 +1,6 @@
+card "Planar Despair" {
+  oracle_id 1ba36042-8902-4abb-a4ae-a8d26d81a0de
+  cost {3}{B}{B}
+  type Sorcery
+  label "Domain" spell: all creatures gets -1/-1 count each Domain
+}

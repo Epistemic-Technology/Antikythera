@@ -1,0 +1,9 @@
+card "Karlov of the Ghost Council" {
+  oracle_id 647d7988-9a5d-4700-9238-938d0d5fae12
+  cost {W}{B}
+  type Legendary Creature — Spirit Advisor
+  pt 2/2
+  short_name "Karlov"
+  triggered whenever you gain life: put 2 +1/+1 counters on this
+  activated {W}{B}, remove 6 +1/+1 counters from this: exile target creature
+}

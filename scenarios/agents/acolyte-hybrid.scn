@@ -1,0 +1,10 @@
+scenario "Acolyte Hybrid destroys an artifact and its controller draws" {
+  battlefield A: "Acolyte Hybrid"
+  battlefield B: "Mind Stone"
+  turn 1 A: attack "Acolyte Hybrid"
+  turn 1 declare_attackers A: trigger "Acolyte Hybrid" targeting "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Mind Stone"
+  assert hand B count 1
+  assert life B 18
+}

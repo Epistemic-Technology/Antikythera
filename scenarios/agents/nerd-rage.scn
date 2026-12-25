@@ -1,0 +1,16 @@
+scenario "draws two and pumps with ten cards" {
+  hand A: "Nerd Rage", 8 "Plains"
+  battlefield A: "Island", "Island", "Island", "Grizzly Bears"
+  turn 1 A: cast "Nerd Rage" targeting "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert hand A count 10
+  assert life B 8
+}
+scenario "nine cards is not enough" {
+  hand A: 9 "Plains"
+  battlefield A: "Grizzly Bears", "Nerd Rage" on "Grizzly Bears"
+  turn 1 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}

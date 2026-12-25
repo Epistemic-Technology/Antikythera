@@ -1,0 +1,9 @@
+scenario "an Aura spell targeting it draws a card; a non-Aura does not" {
+  battlefield A: "Fugitive Druid", 2 "Plains", "Forest"
+  hand A: "Pacifism", "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Fugitive Druid"
+  turn 1 A: cast "Pacifism" targeting "Fugitive Druid"
+  run_to turn 1 end
+  assert hand A contains "Plains"
+  assert graveyard A contains "Giant Growth"
+}

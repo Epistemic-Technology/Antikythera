@@ -1,0 +1,8 @@
+scenario "Gylwain gets a Monster Role on entering" {
+  battlefield A: 3 "Forest", "Plains"
+  hand A: "Gylwain, Casting Director"
+  turn 1 A: cast "Gylwain, Casting Director"
+  answer A: "3"
+  run_to turn 1 begin_combat
+  assert power "Gylwain, Casting Director" 3
+}

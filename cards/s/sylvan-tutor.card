@@ -1,0 +1,6 @@
+card "Sylvan Tutor" {
+  oracle_id 935e0cac-51ee-4cb7-a209-f085e0f099ed
+  cost {G}
+  type Sorcery
+  spell: search creature card reveal to top that card
+}

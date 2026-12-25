@@ -1,0 +1,7 @@
+card "One, Borg Evolved" {
+  oracle_id eecdf18b-7a85-4b29-9a8a-26ee40da9e7a
+  cost {4}{W}{U}{B}
+  type Legendary Artifact Creature — Borg Artificer
+  pt 3/3
+  static artifact creature you control: has flying, has double strike, has vigilance, has menace, has lifelink, has ward {2}
+}

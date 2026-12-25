@@ -1,0 +1,9 @@
+card "Formation" {
+  oracle_id ad5d27ea-cead-4c95-8561-283855ce952e
+  cost {1}{W}
+  type Instant
+  spell {
+    target creature gains banding
+    delayed this: draw 1 cards at beginning of the next turn's upkeep
+  }
+}

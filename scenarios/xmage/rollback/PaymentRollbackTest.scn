@@ -1,0 +1,25 @@
+# Converted from XMage's rollback/PaymentRollbackTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PaymentRollbackTest.test_ConvokeAfterRollback_ManaAbilitiesUsableOnceCast" {
+  # from rollback/PaymentRollbackTest.java
+  hand A: "Searing Spear"
+  battlefield A: "Wand of the Worldsoul" tapped
+  battlefield A: "Runeclaw Bear"
+  battlefield A: "Rakdos Signet"
+  battlefield A: "Mountain"
+  hand B: "Lightning Bolt"
+  battlefield B: "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Wand of the Worldsoul" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: cast "Searing Spear" any_cost targeting player B
+  target A: "Runeclaw Bear"
+  turn 1 precombat_main B: cast "Lightning Bolt" any_cost targeting any "Runeclaw Bear" in response to "Searing Spear"
+  run_through turn 1 end
+  assert untapped all "Rakdos Signet"
+  assert graveyard A contains 1 "Runeclaw Bear"
+  assert life B 17
+}

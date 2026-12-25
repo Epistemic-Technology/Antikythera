@@ -1,0 +1,7 @@
+card "Great Whale" {
+  oracle_id c43ce30a-0346-479d-8dbc-56c3872ff82a
+  cost {5}{U}{U}
+  type Creature — Whale
+  pt 5/5
+  triggered when this enters: untap up to 7 land chosen
+}

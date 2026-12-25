@@ -1,0 +1,7 @@
+card "Audacious Reshapers" {
+  oracle_id 525c0e33-f073-4bed-be8a-14e436a0bcf1
+  cost {2}{R}
+  type Creature — Human Artificer
+  pt 3/3
+  activated {T}, sacrifice an artifact: reveal until artifact card; put that card onto battlefield and the rest on bottom of library random; this deals count equal revealed this way damage to you
+}

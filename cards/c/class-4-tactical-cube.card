@@ -1,0 +1,10 @@
+card "Class-4 Tactical Cube" {
+  oracle_id 9c14e21b-a733-4882-8e09-6dbfc85ac3aa
+  cost {4}
+  type Artifact — Spacecraft
+  pt 4/4
+  triggered when this enters: create 2 "1/1 colorless Borg artifact creature"
+  station
+  station 7: flying
+  station 7: static artifact creature you control: +1/+1
+}

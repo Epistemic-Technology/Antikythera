@@ -1,0 +1,7 @@
+token "0/1 green Egg creature with defender" {
+  name "Egg"
+  type Creature — Egg
+  pt 0/1
+  color green
+  keywords defender
+}

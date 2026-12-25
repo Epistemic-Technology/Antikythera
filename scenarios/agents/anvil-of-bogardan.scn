@@ -1,0 +1,10 @@
+scenario "each player draws an extra card then discards in the draw step" {
+  battlefield A: "Anvil of Bogardan"
+  hand B: "Shock"
+  library B: "Grizzly Bears", "Hill Giant", "Forest"
+  start turn 2 B
+  turn 2 draw B: discard "Shock"
+  run_to turn 2 precombat_main
+  assert hand B count 2
+  assert graveyard B contains "Shock"
+}

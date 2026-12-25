@@ -1,0 +1,8 @@
+card "Great Oak Guardian" {
+  oracle_id 5dba7746-c087-4ec1-92ca-ab9882dea24d
+  cost {5}{G}
+  type Creature — Treefolk
+  pt 4/5
+  keywords flash, reach
+  triggered when this enters: each creature target player controls gets +2/+2; untap them
+}

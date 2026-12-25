@@ -1,0 +1,9 @@
+card "Yuna's Decision" {
+  oracle_id 77dd6ce0-91fc-4e71-99ff-47cdf3359067
+  cost {3}{G}
+  type Sorcery
+  choose one {
+    mode "Continue the Pilgrimage": sacrifice 1 creature chosen; if you do, draw 1 cards then you may put creature card and land card from hand onto battlefield
+    mode "Find Another Way": return 1 to 2 target permanent card from your graveyard to hand
+  }
+}

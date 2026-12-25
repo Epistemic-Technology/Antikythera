@@ -1,0 +1,9 @@
+card "Synth Eradicator" {
+  oracle_id c68f09d8-a1eb-449b-8bf5-4251d7a14337
+  cost {2}{R}
+  type Artifact Creature — Synth Soldier
+  pt 3/3
+  keywords haste
+  triggered whenever this attacks: exile top 1 card; you may you get 2 energy; if you dont, may play that card this turn
+  activated {T}, pay 3 energy: this deals 3 damage to any target
+}

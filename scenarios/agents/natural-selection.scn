@@ -1,0 +1,11 @@
+scenario "reorders the top cards and may shuffle" {
+  battlefield A: "Forest"
+  hand A: "Natural Selection"
+  library B: "Shock", "Hill Giant", "Grizzly Bears", "Plains"
+  turn 1 A: cast "Natural Selection" targeting player B
+  turn 1 A: decline "Natural Selection"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Natural Selection"
+  assert known A "Shock"
+  assert known A "Grizzly Bears"
+}

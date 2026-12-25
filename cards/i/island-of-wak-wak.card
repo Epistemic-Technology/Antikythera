@@ -1,0 +1,5 @@
+card "Island of Wak-Wak" {
+  oracle_id d427e61d-5b30-4d2a-bad2-2e7f016036ca
+  type Land
+  activated {T}: target creature with flying has base power 0 until end of turn
+}

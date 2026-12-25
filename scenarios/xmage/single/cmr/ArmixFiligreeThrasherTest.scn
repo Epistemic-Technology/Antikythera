@@ -1,0 +1,21 @@
+# Converted from XMage's cards/single/cmr/ArmixFiligreeThrasherTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ArmixFiligreeThrasherTest.test_Playable" {
+  # from cards/single/cmr/ArmixFiligreeThrasherTest.java
+  lenient combat
+  battlefield A: "Armix, Filigree Thrasher"
+  hand A: "Alpha Myr"
+  battlefield A: "Alpha Myr"
+  battlefield A: "Kitesail Corsair"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Armix, Filigree Thrasher" at player B
+  answer A: yes
+  answer A: "Alpha Myr"
+  target A: "Grizzly Bears"
+  run_through turn 1 end
+  assert battlefield B lacks "Grizzly Bears"
+}

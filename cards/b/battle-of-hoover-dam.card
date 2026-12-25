@@ -1,0 +1,8 @@
+card "Battle of Hoover Dam" {
+  oracle_id 91596da5-5b1a-430c-a878-7757ae366b6b
+  cost {3}{W}
+  type Enchantment
+  as this enters choose "NCR" or "Legion"
+  label "NCR" triggered at beginning of your end step: return target creature card with mana value 3 or less from your graveyard to battlefield with 1 finality counter
+  label "Legion" triggered whenever creature you control dies: put 2 +1/+1 counter on target creature you control
+}

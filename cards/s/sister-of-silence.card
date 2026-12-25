@@ -1,0 +1,8 @@
+card "Sister of Silence" {
+  oracle_id fcc38b0b-d54a-4ecf-96f7-e09709227735
+  cost {4}{U}
+  type Creature — Human Knight
+  pt 3/3
+  keywords flash
+  label "Psychic Abomination" triggered when this enters: counter target instant spell, sorcery spell, activated ability, or triggered ability
+}

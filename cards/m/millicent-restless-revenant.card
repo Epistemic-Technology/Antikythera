@@ -1,0 +1,9 @@
+card "Millicent, Restless Revenant" {
+  oracle_id 71766a05-62a5-4839-b9bf-f5dcde710251
+  cost {5}{W}{U}
+  type Legendary Creature — Spirit Soldier
+  pt 4/4
+  affinity for Spirit
+  keywords flying
+  triggered whenever this or nontoken Spirit you control dies or whenever this or nontoken Spirit you control deals combat damage to a player: create 1 "1/1 white Spirit creature with flying"
+}

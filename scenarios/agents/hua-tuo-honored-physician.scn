@@ -1,0 +1,13 @@
+scenario "puts a creature card on top" {
+  battlefield A: "Hua Tuo, Honored Physician"
+  graveyard A: "Hill Giant"
+  turn 1 A: activate "Hua Tuo, Honored Physician" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 0
+}
+scenario "not after attackers" {
+  battlefield A: "Hua Tuo, Honored Physician"
+  graveyard A: "Hill Giant"
+  illegal turn 1 postcombat_main A: activate "Hua Tuo, Honored Physician" targeting "Hill Giant"
+  run_to turn 1 end
+}

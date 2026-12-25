@@ -1,0 +1,16 @@
+scenario "defiling daemogoth gains life on combat damage and drains that much at end step" {
+  battlefield A: "Defiling Daemogoth", "Grizzly Bears"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Defiling Daemogoth", "Grizzly Bears"
+  run_to turn 4 upkeep
+  assert life A 22
+  assert life B 11
+}
+
+scenario "defiling daemogoth drains nothing without life gain" {
+  battlefield A: "Defiling Daemogoth"
+  start turn 3 A precombat_main
+  run_to turn 4 upkeep
+  assert life A 20
+  assert life B 20
+}

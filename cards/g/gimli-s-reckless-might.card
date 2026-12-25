@@ -1,0 +1,7 @@
+card "Gimli's Reckless Might" {
+  oracle_id 824abca7-b5e2-4ddb-ac7d-b7d04758a3c9
+  cost {3}{R}
+  type Enchantment
+  static creature you control: has haste
+  label "Formidable" triggered whenever you attack if total power 8 or more: target attacking creature you control fights up to 1 target creature you don't control
+}

@@ -1,0 +1,14 @@
+scenario "won flip pumps the Orc" {
+  seed 1
+  battlefield A: "Orcish Captain", "Mountain"
+  turn 1 A: activate "Orcish Captain" targeting "Orcish Captain"
+  run_to turn 1 postcombat_main
+  assert pt "Orcish Captain" 3 1
+}
+scenario "lost flip kills it" {
+  seed 2
+  battlefield A: "Orcish Captain", "Mountain"
+  turn 1 A: activate "Orcish Captain" targeting "Orcish Captain"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Orcish Captain"
+}

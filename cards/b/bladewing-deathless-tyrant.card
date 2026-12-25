@@ -1,0 +1,8 @@
+card "Bladewing, Deathless Tyrant" {
+  oracle_id cc4bc5d7-ed37-4a80-a5e7-eb68c255cbef
+  cost {5}{B}{R}
+  type Legendary Creature — Dragon Skeleton
+  pt 6/6
+  keywords flying, haste
+  triggered whenever this deals combat damage to a player or planeswalker: create count foreach graveyard creature "2/2 black Zombie Knight creature with menace"
+}

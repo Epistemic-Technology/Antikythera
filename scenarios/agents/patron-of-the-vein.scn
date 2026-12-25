@@ -1,0 +1,10 @@
+scenario "Patron of the Vein: destroys, exiles the dead creature and grows Vampires" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Patron of the Vein"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Patron of the Vein"
+  run_to turn 1 end
+  assert exile B contains "Grizzly Bears"
+  assert counters "Patron of the Vein" +1/+1 1
+}

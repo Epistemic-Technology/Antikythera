@@ -1,0 +1,10 @@
+scenario "cast from hand taps nonblue creatures and keeps them tapped" {
+  battlefield A: 9 "Island"
+  battlefield B: "Grizzly Bears", "Wind Drake"
+  hand A: "Breaching Leviathan"
+  turn 1 A: cast "Breaching Leviathan"
+  run_to turn 2 precombat_main
+  assert tapped "Grizzly Bears"
+  assert untapped "Wind Drake"
+  assert untapped "Breaching Leviathan"
+}

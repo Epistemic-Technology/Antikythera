@@ -1,0 +1,9 @@
+card "Vebulid" {
+  oracle_id a887def5-c9e1-4cbb-8b08-79b7bd808deb
+  cost {B}
+  type Creature — Phyrexian Horror
+  pt 0/0
+  enters with 1 +1/+1 counters
+  triggered at beginning of your upkeep: you may put 1 +1/+1 counters on this
+  triggered when this attacks or blocks: delayed this: destroy it at end of combat
+}

@@ -1,0 +1,7 @@
+card "Marhault Elsdragon" {
+  oracle_id c202f124-4283-48f6-aef1-470ad9ded22b
+  cost {3}{R}{R}{G}
+  type Legendary Creature — Elf Warrior
+  pt 4/6
+  rampage 1
+}

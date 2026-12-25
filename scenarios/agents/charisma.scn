@@ -1,0 +1,8 @@
+scenario "enchanted creature's damage takes control of the damaged creature until Charisma leaves" {
+  battlefield A: "Prodigal Sorcerer", "Charisma" on "Prodigal Sorcerer"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Prodigal Sorcerer" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B lacks "Hill Giant"
+}

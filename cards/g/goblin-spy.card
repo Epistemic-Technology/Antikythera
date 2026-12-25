@@ -1,0 +1,7 @@
+card "Goblin Spy" {
+  oracle_id 5f1e8aa2-6b85-4e2e-92e4-876470447d6f
+  cost {R}
+  type Creature — Goblin Rogue
+  pt 1/1
+  top revealed
+}

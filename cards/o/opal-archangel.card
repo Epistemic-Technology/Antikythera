@@ -1,0 +1,6 @@
+card "Opal Archangel" {
+  oracle_id 888d12d4-aaa5-406f-9dc8-8c4e856eb2fe
+  cost {4}{W}
+  type Enchantment
+  triggered when an opponent casts creature spell if this is enchantment: this becomes 5/5 Angel creature with flying, vigilance indefinitely
+}

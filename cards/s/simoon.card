@@ -1,0 +1,6 @@
+card "Simoon" {
+  oracle_id 128e201a-f520-4917-a1a4-2f3836f1f92d
+  cost {R}{G}
+  type Instant
+  spell: deal 1 damage to each creature target opponent controls
+}

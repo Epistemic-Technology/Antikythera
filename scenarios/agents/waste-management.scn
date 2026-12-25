@@ -1,0 +1,21 @@
+scenario "unkicked exiles two cards, a Rogue per creature card" {
+  battlefield A: 3 "Swamp"
+  hand A: "Waste Management"
+  graveyard B: "Grizzly Bears", "Plains", "Hill Giant"
+  turn 1 A: cast "Waste Management" targeting "Grizzly Bears", "Plains"
+  run_to turn 1 begin_combat
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Plains"
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains 1 "Rogue"
+}
+scenario "kicked exiles the whole graveyard" {
+  battlefield A: 7 "Swamp"
+  hand A: "Waste Management"
+  graveyard B: "Grizzly Bears", "Plains", "Hill Giant"
+  turn 1 A: cast "Waste Management" kicked targeting player B
+  run_to turn 1 begin_combat
+  assert exile B contains "Hill Giant"
+  assert exile B contains "Plains"
+  assert battlefield A contains 2 "Rogue"
+}

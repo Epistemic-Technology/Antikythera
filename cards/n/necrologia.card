@@ -1,0 +1,8 @@
+card "Necrologia" {
+  oracle_id 925f11c3-fd32-4aa7-a130-6554b81ad3eb
+  cost {3}{B}{B}
+  type Instant
+  cast only during your end step
+  additional cost pay x life
+  spell: draw X cards
+}

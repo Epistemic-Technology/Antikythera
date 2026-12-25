@@ -1,0 +1,6 @@
+card "Forked Lightning" {
+  oracle_id 66107cfd-4bdb-4266-a650-940743555ea4
+  cost {3}{R}
+  type Sorcery
+  spell: deal 4 damage divided among 1 to 3 target creatures
+}

@@ -1,0 +1,7 @@
+card "Sylvan Hierophant" {
+  oracle_id e98361d9-1e3a-464e-bac6-75314fc49f32
+  cost {1}{G}
+  type Creature — Human Cleric
+  pt 1/2
+  triggered when this dies: exile this then return another target creature card from your graveyard to hand
+}

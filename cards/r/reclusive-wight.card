@@ -1,0 +1,7 @@
+card "Reclusive Wight" {
+  oracle_id dbde53c1-c6b7-4775-87d3-e95166392e60
+  cost {3}{B}
+  type Creature — Zombie Minion
+  pt 4/4
+  triggered at beginning of your upkeep if you control other nonland permanent: sacrifice this
+}

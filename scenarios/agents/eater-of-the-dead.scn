@@ -1,0 +1,16 @@
+scenario "tapped Eater exiles a creature card and untaps" {
+  battlefield A: "Eater of the Dead" tapped
+  graveyard B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Eater of the Dead" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert exile B contains "Grizzly Bears"
+  assert untapped "Eater of the Dead"
+}
+scenario "untapped Eater does nothing" {
+  battlefield A: "Eater of the Dead"
+  graveyard B: "Grizzly Bears"
+  turn 1 A: activate "Eater of the Dead" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+}

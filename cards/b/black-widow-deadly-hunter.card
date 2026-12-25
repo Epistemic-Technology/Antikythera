@@ -1,0 +1,8 @@
+card "Black Widow, Deadly Hunter" {
+  oracle_id 12a7bf3c-5194-48ad-be0b-553b8ad67671
+  cost {2}{B}
+  type Legendary Creature — Human Assassin Hero
+  pt 3/3
+  keywords deathtouch
+  triggered whenever creature with deathtouch you control deals combat damage to a player: you draw 1 card and you lose 1 life
+}

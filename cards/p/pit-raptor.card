@@ -1,0 +1,8 @@
+card "Pit Raptor" {
+  oracle_id 92cdcafc-ffeb-436d-b2bd-d6ad895d0e08
+  cost {2}{B}{B}
+  type Creature — Bird Mercenary
+  pt 4/3
+  keywords flying, first strike
+  triggered at beginning of your upkeep: sacrifice this unless you pay {2}{B}{B}
+}

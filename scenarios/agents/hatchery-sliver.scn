@@ -1,0 +1,16 @@
+scenario "replicated Hatchery Sliver makes token copies" {
+  battlefield A: 4 "Forest"
+  hand A: "Hatchery Sliver"
+  turn 1 A: cast "Hatchery Sliver" replicated 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hatchery Sliver"
+  assert tapped_count "Forest" 4
+}
+scenario "other Sliver spells have replicate for their mana cost" {
+  battlefield A: "Hatchery Sliver", 4 "Forest"
+  hand A: "Muscle Sliver"
+  turn 1 A: cast "Muscle Sliver" replicated 1
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Muscle Sliver"
+  assert tapped_count "Forest" 4
+}

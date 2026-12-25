@@ -1,0 +1,10 @@
+scenario "tapping X artifacts copies a spell with mana value X" {
+  battlefield A: "Resonance Technician", "Ornithopter", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: activate "Resonance Technician" x 1 targeting "Lightning Bolt"
+  run_to turn 1 begin_combat
+  assert life B 14
+  assert tapped "Ornithopter"
+  assert tapped "Resonance Technician"
+}

@@ -1,0 +1,8 @@
+card "Mercenary Informer" {
+  oracle_id 245e26ec-39eb-4af8-99af-8cc22edbc261
+  cost {2}{W}
+  type Creature — Human Rebel Mercenary
+  pt 2/1
+  untargetable by black spells or abilities from black sources
+  activated {2}{W}: put target nontoken Mercenary on bottom of library
+}

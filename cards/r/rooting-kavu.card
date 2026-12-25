@@ -1,0 +1,7 @@
+card "Rooting Kavu" {
+  oracle_id e7438616-cc42-4a6d-a7e3-5856cb0782fa
+  cost {2}{G}{G}
+  type Creature — Kavu
+  pt 4/3
+  triggered when this dies: you may exile it; if you do, shuffle all creature card from graveyard into library
+}

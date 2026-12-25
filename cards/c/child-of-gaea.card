@@ -1,0 +1,9 @@
+card "Child of Gaea" {
+  oracle_id d4e8aa93-c0d1-49b7-bbf4-35a155048774
+  cost {3}{G}{G}{G}
+  type Creature — Elemental
+  pt 7/7
+  keywords trample
+  triggered at beginning of your upkeep: sacrifice this unless you pay {G}{G}
+  activated {1}{G}: regenerate this
+}

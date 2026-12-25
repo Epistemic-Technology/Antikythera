@@ -1,0 +1,7 @@
+card "Citanul Hierophants" {
+  oracle_id f67df84f-667e-41cf-80f9-911abafe70ac
+  cost {3}{G}
+  type Creature — Human Druid
+  pt 3/2
+  static creature you control: has ability { mana {G} }
+}

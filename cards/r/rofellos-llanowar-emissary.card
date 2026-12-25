@@ -1,0 +1,7 @@
+card "Rofellos, Llanowar Emissary" {
+  oracle_id 3015882b-4897-4d2c-8e33-6731c85a0d03
+  cost {G}{G}
+  type Legendary Creature — Elf Druid
+  pt 2/1
+  activated {T}: add {G} count each Forest you control
+}

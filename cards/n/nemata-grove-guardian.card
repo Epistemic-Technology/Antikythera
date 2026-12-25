@@ -1,0 +1,8 @@
+card "Nemata, Grove Guardian" {
+  oracle_id 5ce58279-7f1e-4ef7-a352-ecbaee31b6ff
+  cost {4}{G}{G}
+  type Legendary Creature — Treefolk
+  pt 4/5
+  activated {2}{G}: create 1 "1/1 green Saproling creature"
+  activated sacrifice Saproling: each Saproling creature gets +1/+1
+}

@@ -1,0 +1,15 @@
+scenario "pitching a red card of mana value X pumps by X" {
+  battlefield A: "Grizzly Bears"
+  hand A: "Blazing Shoal", "Lightning Bolt"
+  turn 1 A: cast "Blazing Shoal" alternative x 1 targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 3 2
+  assert exile A contains "Lightning Bolt"
+}
+scenario "hard cast with X paid" {
+  battlefield A: "Grizzly Bears", 5 "Mountain"
+  hand A: "Blazing Shoal"
+  turn 1 A: cast "Blazing Shoal" x 3 targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert pt "Grizzly Bears" 5 2
+}

@@ -1,0 +1,6 @@
+card "Joven's Tools" {
+  oracle_id b1935140-b038-4a81-98f7-28d2c137124a
+  cost {6}
+  type Artifact
+  activated {4}, {T}: target creature gains ability { can't be blocked except by Wall } until end of turn
+}

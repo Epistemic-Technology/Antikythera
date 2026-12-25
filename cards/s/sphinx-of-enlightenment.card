@@ -1,0 +1,8 @@
+card "Sphinx of Enlightenment" {
+  oracle_id e6284fb3-7cf8-4730-b156-10085b70b0e8
+  cost {4}{U}{U}
+  type Creature — Sphinx
+  pt 5/5
+  keywords flying
+  triggered when this enters: target opponent draws a card and you draws 3 cards
+}

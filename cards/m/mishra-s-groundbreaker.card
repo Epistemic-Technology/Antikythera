@@ -1,0 +1,6 @@
+card "Mishra's Groundbreaker" {
+  oracle_id 84fecd54-c08a-4f5a-b2fa-b254069ccadb
+  cost {4}
+  type Artifact
+  activated {T}, sacrifice this: target land becomes 3/3 artifact creature indefinitely
+}

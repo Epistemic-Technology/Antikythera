@@ -1,0 +1,8 @@
+card "Zuri, Warrior of Wakanda" {
+  oracle_id aa792980-0811-4c08-8343-00fba0c5cf5e
+  cost {1}{G}
+  type Legendary Creature — Human Warrior Hero
+  pt 2/2
+  keywords trample
+  triggered whenever you cast artifact with mana value 4 or greater spell: put 1 +1/+1 counter on each creature you control
+}

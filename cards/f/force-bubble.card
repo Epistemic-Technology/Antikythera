@@ -1,0 +1,10 @@
+card "Force Bubble" {
+  oracle_id 655ae8e7-372b-4d8d-b33f-4aca46831abb
+  cost {2}{W}{W}
+  type Enchantment
+  replace damage to you: instead of damage {
+    put that much depletion counters on this
+  }
+  triggered when there are 4 or more depletion counters on this: sacrifice it
+  triggered at beginning of every end step: remove all depletion counters from this
+}

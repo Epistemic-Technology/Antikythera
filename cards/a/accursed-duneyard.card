@@ -1,0 +1,6 @@
+card "Accursed Duneyard" {
+  oracle_id 48edc348-93f6-4dce-9cc4-7244d76b6f4a
+  type Land
+  mana {C}
+  activated {2}, {T}: regenerate target Shade, Skeleton, Specter, Spirit, Vampire, Wraith, or Zombie
+}

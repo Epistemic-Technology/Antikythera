@@ -1,0 +1,7 @@
+card "Skeletal Scrying" {
+  oracle_id 561c68d8-b727-48d8-a832-2e42d1345fac
+  cost {X}{B}
+  type Instant
+  additional cost exile X cards from graveyard
+  spell: you draws X cards, and you loses X life
+}

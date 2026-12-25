@@ -1,0 +1,8 @@
+card "Lion Vulture" {
+  oracle_id 169d24f3-a308-4a2e-ae25-85dae448994e
+  cost {3}{B}
+  type Creature — Cat Bird
+  pt 2/2
+  keywords flying
+  triggered at beginning of your end step if opponent lost life this turn: put 1 +1/+1 counter on this and draw 1 card
+}

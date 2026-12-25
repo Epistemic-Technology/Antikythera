@@ -1,0 +1,9 @@
+card "Marneus Calgar" {
+  oracle_id f6479f7e-01f4-49f1-a444-04bf38934f6b
+  cost {2}{W}{U}{B}
+  type Legendary Creature — Astartes Warrior
+  pt 3/5
+  keywords double strike
+  label "Master Tactician" triggered whenever one or more token you control enter: draw 1 card
+  label "Chapter Master" activated {6}: create 2 "2/2 white Astartes Warrior creature with vigilance"
+}

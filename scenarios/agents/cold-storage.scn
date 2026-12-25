@@ -1,0 +1,13 @@
+scenario "Cold Storage exiles your creatures and returns them when sacrificed" {
+  battlefield A: "Cold Storage", "Grizzly Bears", "Hill Giant", 6 "Plains"
+  turn 1 A: activate "Cold Storage" ability 1 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Cold Storage" ability 1 targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Hill Giant"
+  turn 1 A: activate "Cold Storage" ability 2
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Cold Storage"
+}

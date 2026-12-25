@@ -1,0 +1,7 @@
+card "Chocobo Knights" {
+  oracle_id 6cbefcba-0c1c-48fd-9b78-905ed61aae1e
+  cost {3}{W}
+  type Creature — Human Knight
+  pt 3/3
+  triggered whenever you attack: each creature you control with counter gains double strike until end of turn
+}

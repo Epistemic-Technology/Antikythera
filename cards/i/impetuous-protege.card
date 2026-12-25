@@ -1,0 +1,8 @@
+card "Impetuous Protege" {
+  oracle_id a03059dd-f499-407a-9346-6710b0468202
+  cost {2}{R}
+  type Creature — Human Warrior
+  pt 0/4
+  partner with "Proud Mentor"
+  triggered whenever this attacks: this gets +1/+0 count where greatest power tapped creature your opponents control until end of turn
+}

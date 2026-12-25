@@ -1,0 +1,22 @@
+scenario "enters exiles, upkeep exile gives it away" {
+  battlefield A: 3 "Plains"
+  battlefield B: "Sol Ring", "Howling Mine"
+  hand A: "Act of Authority"
+  turn 1 A: cast "Act of Authority"
+  turn 1 A: trigger "Act of Authority" targeting "Sol Ring"
+  turn 3 upkeep A: trigger "Act of Authority" targeting "Howling Mine"
+  run_to turn 3 precombat_main
+  assert exile B contains "Sol Ring"
+  assert exile B contains "Howling Mine"
+  assert battlefield B contains "Act of Authority"
+}
+scenario "declining the upkeep exile keeps it" {
+  battlefield A: "Act of Authority"
+  battlefield B: "Sol Ring"
+  start turn 3 A
+  turn 3 upkeep A: trigger "Act of Authority" targeting "Sol Ring"
+  turn 3 upkeep A: decline "Act of Authority"
+  run_to turn 3 precombat_main
+  assert battlefield B contains "Sol Ring"
+  assert battlefield A contains "Act of Authority"
+}

@@ -1,0 +1,8 @@
+card "Flailing Ogre" {
+  oracle_id e81fe764-8b26-40b3-8e17-741ab5e231b4
+  cost {2}{R}
+  type Creature — Ogre
+  pt 3/3
+  activated {1}, any player: this gets +1/+1
+  activated {1}, any player: this gets -1/-1
+}

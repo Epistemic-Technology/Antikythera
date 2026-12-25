@@ -1,0 +1,6 @@
+card "Search for Dagger" {
+  oracle_id 9bdd6ece-b78c-4814-ac40-b48f91b405b5
+  cost {1}{W}
+  type Enchantment
+  triggered whenever commander you own enters or whenever commander you own attacks: dig 6 take legendary creature card may revealing rest bottom random
+}

@@ -1,0 +1,8 @@
+scenario "instant grows it, then it deals its power to the opponent" {
+  battlefield A: "Caldera Pyremaw", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 begin_combat
+  assert counters "Caldera Pyremaw" +1/+1 1
+  assert life B 13
+}

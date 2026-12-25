@@ -1,0 +1,6 @@
+card "Renewing Touch" {
+  oracle_id 1bd5fd97-f898-4e17-9e8f-5fa93b9eef71
+  cost {G}
+  type Sorcery
+  spell: shuffle any number of target creature card from your graveyard into library
+}

@@ -2,6 +2,19 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "DoIfCostPaidTest.test_NonOptional" {
+  # from cards/conditional/DoIfCostPaidTest.java
+  battlefield A: "Mountain"
+  hand A: "Shock"
+  battlefield B: "Awaken the Sky Tyrant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Shock" any_cost targeting player B
+  run_through turn 1 begin_combat
+  assert battlefield B lacks "Awaken the Sky Tyrant"
+  assert battlefield B contains 1 "Dragon"
+}
+
 scenario "DoIfCostPaidTest.testCannotPay" {
   # from cards/conditional/DoIfCostPaidTest.java
   hand A: "Thirst for Meaning"

@@ -1,0 +1,13 @@
+scenario "becomes a 5/5 Demon when it enters, until end of turn" {
+  battlefield A: 4 "Swamp"
+  hand A: "Daxos's Torment"
+  turn 1 A: cast "Daxos's Torment"
+  run_to turn 1 begin_combat
+  assert power "Daxos's Torment" 5
+  assert toughness "Daxos's Torment" 5
+  assert has "Daxos's Torment" flying
+  assert has "Daxos's Torment" haste
+  turn 1 A: attack "Daxos's Torment"
+  run_to turn 2 upkeep
+  assert life B 15
+}

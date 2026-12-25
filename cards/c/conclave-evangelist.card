@@ -1,0 +1,8 @@
+card "Conclave Evangelist" {
+  oracle_id 13c81fc5-dd35-481d-8e32-4d404fb0e4ac
+  cost {3}{G/W}{G/W}
+  type Creature — Elephant Cleric
+  pt 4/4
+  myriad
+  triggered whenever this deals combat damage to a player: create token copy of this creature
+}

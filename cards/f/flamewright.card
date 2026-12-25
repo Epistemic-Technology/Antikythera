@@ -1,0 +1,8 @@
+card "Flamewright" {
+  oracle_id 0c73f566-3b8a-4d57-b7a9-7437b6f1f66d
+  cost {R}{W}
+  type Creature — Human Artificer
+  pt 1/1
+  activated {1}, {T}: create 1 "1/1 colorless Construct artifact creature with defender"
+  activated {T}, sacrifice creature with defender: this deals 1 damage to any target
+}

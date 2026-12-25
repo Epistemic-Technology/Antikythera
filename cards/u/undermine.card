@@ -1,0 +1,6 @@
+card "Undermine" {
+  oracle_id 6bcfe240-c165-49f2-a90a-be05c05498a1
+  cost {U}{U}{B}
+  type Instant
+  spell: counter target spell; its controller loses 3 life
+}

@@ -1,0 +1,7 @@
+card "Calamity of Cinders" {
+  oracle_id fbcf0c1c-29a7-4e83-8b06-869f83be49cd
+  cost {5}{R}{R}
+  type Sorcery
+  keywords convoke
+  spell: deal 6 damage to each untapped creature
+}

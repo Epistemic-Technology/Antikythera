@@ -1,0 +1,12 @@
+scenario "creature spells can't be cast until someone pays 4 life" {
+  battlefield B: "Aether Storm", 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  illegal turn 2 upkeep B: cast "Grizzly Bears"
+  turn 2 B: activate "Aether Storm"
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert life B 16
+  assert graveyard B contains "Aether Storm"
+  assert battlefield B contains "Grizzly Bears"
+}

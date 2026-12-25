@@ -1,0 +1,9 @@
+scenario "other Scientists get +2/+2, not others nor itself" {
+  battlefield A: "Kirk, Man of Action", "Bold Biochemist", "Grizzly Bears"
+  battlefield B: "Bold Biochemist"
+  run_to turn 1 precombat_main
+  assert pt A "Bold Biochemist" 3 5
+  assert pt B "Bold Biochemist" 1 3
+  assert pt "Grizzly Bears" 2 2
+  assert pt "Kirk, Man of Action" 3 3
+}

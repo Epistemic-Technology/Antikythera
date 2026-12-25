@@ -1,0 +1,8 @@
+card "Flow of Maggots" {
+  oracle_id 2d6a387f-7ad4-419e-951a-9dcd4c9ac823
+  cost {2}{B}
+  type Creature — Insect
+  pt 2/2
+  cumulative upkeep {1}
+  can't be blocked by non-Wall creature
+}

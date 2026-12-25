@@ -1,0 +1,8 @@
+card "Kavu Titan" {
+  oracle_id df166d0e-f944-404d-83b9-8cf53e220774
+  cost {1}{G}
+  type Creature — Kavu
+  pt 2/2
+  kicker {2}{G}
+  kicked with 3 +1/+1 counters and trample
+}

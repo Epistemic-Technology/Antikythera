@@ -1,0 +1,8 @@
+card "Bilbo, Unexpected Adventurer" {
+  oracle_id 1f4e4750-93e9-4aa2-b105-9482f7b287ec
+  cost {3}{W}
+  type Legendary Creature — Halfling Rogue
+  pt 2/2
+  can't be blocked by creature with power 3 or greater
+  triggered whenever this deals combat damage to a player or battle: put up to 1 target nonland permanent card with mana value 3 or less from a graveyard onto battlefield under its owner's control
+}

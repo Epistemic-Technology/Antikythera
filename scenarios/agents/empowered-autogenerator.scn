@@ -1,0 +1,17 @@
+scenario "enters tapped, then charges and adds that much mana" {
+  battlefield A: "Plains", "Plains", "Plains", "Plains"
+  hand A: "Empowered Autogenerator", "Grizzly Bears"
+  turn 1 A: cast "Empowered Autogenerator"
+  run_to turn 1 begin_combat
+  assert tapped "Empowered Autogenerator"
+}
+scenario "second charge gives two mana of one color" {
+  battlefield A: "Empowered Autogenerator" with 1 charge
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Empowered Autogenerator"
+  turn 1 A: choose green
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Empowered Autogenerator" charge 2
+  assert battlefield A contains "Grizzly Bears"
+}

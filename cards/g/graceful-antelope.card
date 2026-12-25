@@ -1,0 +1,8 @@
+card "Graceful Antelope" {
+  oracle_id 8dac693b-c5c5-4d80-9739-a3b95949a213
+  cost {2}{W}{W}
+  type Creature — Antelope
+  pt 1/4
+  keywords plainswalk
+  triggered whenever this deals combat damage to a player: you may target land becomes Plains until this leaves
+}

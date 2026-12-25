@@ -1,0 +1,7 @@
+card "Loyal Retainers" {
+  oracle_id 55b88d43-ec45-4435-a316-1c8aee249ff0
+  cost {2}{W}
+  type Creature — Human Advisor
+  pt 1/1
+  activated sacrifice this, during your turn before attackers: return target legendary creature card from your graveyard to battlefield
+}

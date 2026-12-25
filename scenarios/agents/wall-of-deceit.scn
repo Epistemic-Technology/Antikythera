@@ -1,0 +1,8 @@
+scenario "Wall of Deceit turns face down and can be unmorphed again" {
+  battlefield A: "Wall of Deceit", 4 "Island"
+  turn 1 A: activate "Wall of Deceit"
+  turn 1 postcombat_main A: unmorph "Wall of Deceit"
+  run_to turn 1 end
+  assert pt "Wall of Deceit" 0 5
+  assert tapped_count "Island" 4
+}

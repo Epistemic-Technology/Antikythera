@@ -1,0 +1,6 @@
+card "Umbilicus" {
+  oracle_id c9132e72-d016-4cb7-8662-a16b7d932bef
+  cost {4}
+  type Artifact
+  triggered at beginning of each upkeep step: that player may pay 2 life; if they don't, they returns 1 permanent they control
+}

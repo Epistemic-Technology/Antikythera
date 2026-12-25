@@ -1,0 +1,9 @@
+card "Kellogg, Dangerous Mind" {
+  oracle_id 904b2603-00c3-44d2-a43c-c25439dd8038
+  cost {1}{B}{R}
+  type Legendary Creature — Human Mercenary
+  pt 3/2
+  keywords first strike, haste
+  triggered whenever this attacks: create 1 "Treasure"
+  activated sacrifice 5 Treasure, sorcery: gain control of target creature for as long as you control this
+}

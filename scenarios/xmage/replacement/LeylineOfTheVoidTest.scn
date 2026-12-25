@@ -1,0 +1,19 @@
+# Converted from XMage's cards/replacement/LeylineOfTheVoidTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LeylineOfTheVoidTest.testMorbidAbility" {
+  # from cards/replacement/LeylineOfTheVoidTest.java
+  battlefield A: 3 "Swamp"
+  battlefield A: "Leyline of the Void"
+  hand A: "Murder"
+  battlefield B: "Deathreap Ritual"
+  battlefield B: "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 postcombat_main A: cast "Murder" any_cost targeting auto
+  target A: "Memnite"
+  run_through turn 2 end
+  assert hand B count 1
+  assert exile B count 1
+}

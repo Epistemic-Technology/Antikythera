@@ -1,0 +1,6 @@
+card "Pact of the Serpent" {
+  oracle_id f275039e-3dba-49b0-92aa-92721b1c7f95
+  cost {1}{B}{B}
+  type Sorcery
+  spell: choose creature type; target player draws count where creature they control of chosen type cards and loses count where creature they control of chosen type life
+}

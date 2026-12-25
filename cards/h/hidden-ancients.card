@@ -1,0 +1,6 @@
+card "Hidden Ancients" {
+  oracle_id dc430e1b-d57f-4035-b518-9bc2e26a6c04
+  cost {1}{G}
+  type Enchantment
+  triggered when an opponent casts enchantment spell if this is enchantment: this becomes 5/5 Treefolk creature indefinitely
+}

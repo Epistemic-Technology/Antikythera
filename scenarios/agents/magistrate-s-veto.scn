@@ -1,0 +1,10 @@
+scenario "white and blue creatures can't block, others can" {
+  battlefield A: "Magistrate's Veto", "Grizzly Bears"
+  battlefield B: "Savannah Lions", "Wind Drake", "Hill Giant"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 B: block "Grizzly Bears" with "Savannah Lions"
+  illegal turn 1 B: block "Grizzly Bears" with "Wind Drake"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}

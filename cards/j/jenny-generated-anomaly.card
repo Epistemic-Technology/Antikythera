@@ -1,0 +1,8 @@
+card "Jenny, Generated Anomaly" {
+  oracle_id fbddb6a4-f817-4f3d-bf75-63a98e71954b
+  cost {2}{R}{W}
+  type Legendary Creature — Time Lord Soldier
+  pt 2/3
+  keywords double strike
+  triggered whenever this deals combat damage to a player: this explores
+}

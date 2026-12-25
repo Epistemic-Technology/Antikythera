@@ -1,0 +1,22 @@
+scenario "either player's creature spell makes a Mutagen for Mona Lisa's controller" {
+  battlefield A: "Mona Lisa, Ever Adaptable", 2 "Forest"
+  battlefield B: 2 "Forest", 1 "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Grizzly Bears", "Shock"
+  start turn 3 A
+  turn 3 A: cast "Grizzly Bears"
+  turn 4 B: cast "Grizzly Bears"
+  run_to turn 4 postcombat_main
+  assert battlefield A contains 2 "Mutagen"
+  assert battlefield B contains 0 "Mutagen"
+}
+
+scenario "a noncreature spell makes nothing" {
+  battlefield A: "Mona Lisa, Ever Adaptable", "Mountain"
+  hand A: "Shock"
+  start turn 3 A
+  turn 3 A: cast "Shock" targeting player B
+  run_to turn 3 postcombat_main
+  assert life B 18
+  assert battlefield A contains 0 "Mutagen"
+}

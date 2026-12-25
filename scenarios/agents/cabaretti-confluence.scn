@@ -1,0 +1,9 @@
+scenario "Cabaretti Confluence copies a creature three times" {
+  battlefield A: "Grizzly Bears", 2 "Forest", 2 "Mountain", 2 "Plains"
+  hand A: "Cabaretti Confluence"
+  turn 1 A: cast "Cabaretti Confluence" targeting auto
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Grizzly Bears"
+}

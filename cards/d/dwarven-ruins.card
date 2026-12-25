@@ -1,0 +1,7 @@
+card "Dwarven Ruins" {
+  oracle_id cbef6ad5-717f-4b02-9c62-e5deba407ad1
+  type Land
+  enters tapped
+  mana {R}
+  activated {T}, sacrifice this: add {R}{R}
+}

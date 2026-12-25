@@ -1,0 +1,6 @@
+card "Street Urchin" {
+  oracle_id f52759f9-7aa5-4493-8fe3-7be9ec340dde
+  cost {1}{R}
+  type Legendary Enchantment — Background
+  static commander creature you own: has ability { activated {1}, sacrifice another creature or an artifact: this deals 1 damage to any target }
+}

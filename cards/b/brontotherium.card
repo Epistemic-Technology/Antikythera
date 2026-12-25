@@ -1,0 +1,8 @@
+card "Brontotherium" {
+  oracle_id 6e3301a5-a99b-4b17-aa40-34ccc5904977
+  cost {4}{G}{G}
+  type Creature — Beast
+  pt 5/3
+  keywords trample
+  provoke
+}

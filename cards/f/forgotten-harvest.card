@@ -1,0 +1,6 @@
+card "Forgotten Harvest" {
+  oracle_id 9e5de2ed-e8a1-4d52-832f-c4a1bfdf2ae5
+  cost {1}{G}
+  type Enchantment
+  triggered at beginning of your upkeep: you may exile 1 land card from your graveyard chosen; if you do, put 1 +1/+1 counters on target creature
+}

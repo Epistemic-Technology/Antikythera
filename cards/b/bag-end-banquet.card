@@ -1,0 +1,7 @@
+card "Bag End Banquet" {
+  oracle_id 2522a9dd-bcf3-4b84-abff-52b9e6dbde34
+  cost {6}
+  type Artifact
+  triggered when this enters: create 3 "Food"
+  activated {T}: add {C} count each Food you control
+}

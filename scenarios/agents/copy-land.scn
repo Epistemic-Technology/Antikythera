@@ -1,0 +1,11 @@
+scenario "copy land enters as an enchantment copy of a land" {
+  battlefield A: "Island", "Island", "Island"
+  battlefield B: "Mountain"
+  hand A: "Copy Land"
+  turn 1 A: cast "Copy Land"
+  turn 1 A: copy B "Mountain"
+  run_to turn 1 postcombat_main
+  assert is A "Mountain" enchantment
+  assert is A "Mountain" land
+  assert battlefield A contains "Mountain"
+}

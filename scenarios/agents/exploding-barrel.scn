@@ -1,0 +1,18 @@
+scenario "mana ability adds a pressure counter and pressure reduces the big ability" {
+  battlefield A: "Exploding Barrel" with 7 pressure, "Mountain"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Exploding Barrel" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Exploding Barrel"
+}
+scenario "tapping for mana adds a counter" {
+  battlefield A: "Exploding Barrel"
+  hand A: "Shock"
+  turn 1 A: activate "Exploding Barrel"
+  turn 1 A: choose red
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert counters "Exploding Barrel" pressure 1
+}

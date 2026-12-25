@@ -1,0 +1,10 @@
+card "Primaris Eliminator" {
+  oracle_id 7d679591-f8ea-4c4c-ab98-7b9e3438cf57
+  cost {4}{B}
+  type Creature — Astartes Warrior
+  pt 3/2
+  triggered when this enters: choose one {
+    mode "Executioner Round": destroy target creature
+    mode "Hyperfrag Round": each creature target player controls gets -2/-2
+  }
+}

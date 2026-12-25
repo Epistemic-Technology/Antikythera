@@ -1,0 +1,8 @@
+card "Arctic Wolves" {
+  oracle_id c9e7218f-07f2-46f3-bc63-eb5c0d32538b
+  cost {3}{G}{G}
+  type Creature — Wolf
+  pt 4/5
+  cumulative upkeep {2}
+  triggered when this enters: draw 1 cards
+}

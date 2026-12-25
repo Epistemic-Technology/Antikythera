@@ -1,0 +1,6 @@
+card "Field of Dreams" {
+  oracle_id 6dcc62f8-2fd9-473b-9e6a-2dd7e610f855
+  cost {U}
+  type World Enchantment
+  top revealed players
+}

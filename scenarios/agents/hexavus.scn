@@ -1,0 +1,14 @@
+scenario "gives a flying counter, then takes it back as a +1/+1 counter" {
+  battlefield A: 8 "Island", "Grizzly Bears"
+  hand A: "Hexavus"
+  turn 1 A: cast "Hexavus"
+  turn 1 A: wait
+  turn 1 A: activate "Hexavus" ability 1 targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check life A 20
+  turn 1 A: activate "Hexavus" ability 2
+  run_to turn 1 begin_combat
+  assert counters "Hexavus" +1/+1 6
+  assert counters "Grizzly Bears" flying 0
+  assert has not "Grizzly Bears" flying
+}

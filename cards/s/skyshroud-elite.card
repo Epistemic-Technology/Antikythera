@@ -1,0 +1,7 @@
+card "Skyshroud Elite" {
+  oracle_id bd9f2c84-0589-4ffe-9bff-ea74be4f77a4
+  cost {G}
+  type Creature — Elf
+  pt 1/1
+  static this: +1/+2 as long as opponent controls nonbasic land
+}

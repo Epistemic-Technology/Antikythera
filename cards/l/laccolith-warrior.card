@@ -1,0 +1,7 @@
+card "Laccolith Warrior" {
+  oracle_id bf957e0b-3070-4a85-a63d-3dadd7364d53
+  cost {2}{R}{R}
+  type Creature — Beast Warrior
+  pt 3/3
+  triggered whenever this becomes blocked: you may this bites target creature; if you do, this creature assigns no combat damage this turn
+}

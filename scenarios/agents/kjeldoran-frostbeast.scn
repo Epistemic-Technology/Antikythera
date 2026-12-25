@@ -1,0 +1,21 @@
+scenario "destroys its blocker at end of combat" {
+  battlefield A: "Kjeldoran Frostbeast"
+  battlefield B: "Hill Giant"
+  start turn 3 A
+  turn 3 A: attack "Kjeldoran Frostbeast"
+  turn 3 B: block "Kjeldoran Frostbeast" with "Hill Giant"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Kjeldoran Frostbeast"
+}
+scenario "destroys the creature it blocks" {
+  battlefield B: "Kjeldoran Frostbeast"
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  start turn 3 A
+  turn 3 A: attack "Grizzly Bears", "Hill Giant"
+  turn 3 B: block "Grizzly Bears" with "Kjeldoran Frostbeast"
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert life B 17
+}

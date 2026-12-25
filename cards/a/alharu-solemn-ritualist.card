@@ -1,0 +1,9 @@
+card "Alharu, Solemn Ritualist" {
+  oracle_id c8deef08-fcf2-41e1-8aeb-aa4e0af147ca
+  cost {4}{W}
+  type Legendary Creature — Human Monk
+  pt 3/3
+  triggered whenever this enters: put 1 +1/+1 counter on up to 2 another target creature
+  triggered whenever nontoken creature with +1/+1 counter you control dies: create 1 "1/1 white Spirit creature with flying"
+  keywords partner
+}

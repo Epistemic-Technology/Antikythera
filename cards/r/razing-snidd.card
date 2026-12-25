@@ -1,0 +1,8 @@
+card "Razing Snidd" {
+  oracle_id bbcd2045-cf51-4346-a561-ebae8ffdc181
+  cost {4}{B}{R}
+  type Creature — Beast
+  pt 3/3
+  triggered when this enters: return 1 black or red creature you control chosen
+  triggered when this enters: each player sacrifices 1 land
+}

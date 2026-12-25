@@ -1,0 +1,8 @@
+card "MacCready, Lamplight Mayor" {
+  oracle_id f40a1a41-d340-4256-8f97-77499cd511a8
+  cost {W}{B}
+  type Legendary Creature — Human Advisor
+  pt 1/3
+  triggered whenever creature you control with power 2 or less attacks: it gains skulk until end of turn
+  triggered whenever creature with power 4 or greater attacks you: its controller loses 2 life and you gain 2 life
+}

@@ -1,0 +1,6 @@
+token "1/3 black Demon creature named Plaguebearer of Nurgle" {
+  name "Plaguebearer of Nurgle"
+  type Creature — Demon
+  pt 1/3
+  color black
+}

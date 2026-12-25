@@ -4,5 +4,5 @@ card "Duergar Hedge-Mage" {
   type Creature — Dwarf Shaman
   pt 2/2
   triggered when this enters if you control 2 Mountain: you may destroy target artifact
-  triggered when this enters if you control 2 Plain: you may destroy target enchantment
+  triggered when this enters if you control 2 Plains: you may destroy target enchantment
 }

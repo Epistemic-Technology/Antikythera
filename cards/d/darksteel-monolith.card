@@ -1,0 +1,7 @@
+card "Darksteel Monolith" {
+  oracle_id fdd3482d-7bce-411b-80c4-956a12fc143d
+  cost {8}
+  type Artifact
+  keywords indestructible
+  spells colorless you cast from hand have once alternative cost {0}
+}

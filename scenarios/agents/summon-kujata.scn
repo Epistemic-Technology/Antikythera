@@ -1,0 +1,15 @@
+scenario "Summon: Kujata runs its three chapters" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Grizzly Bears", "Elite Vanguard", "Hill Giant"
+  hand A: "Summon: Kujata", "Serra Angel"
+  turn 1 A: cast "Summon: Kujata"
+  turn 1 A: trigger "Summon: Kujata" targeting "Grizzly Bears", "Elite Vanguard"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Elite Vanguard"
+  turn 3 A: trigger "Summon: Kujata" targeting "Hill Giant"
+  run_to turn 3 postcombat_main
+  turn 5 precombat_main A: discard "Serra Angel"
+  run_to turn 5 postcombat_main
+  assert life B 15
+}

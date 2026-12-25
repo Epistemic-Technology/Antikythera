@@ -1,0 +1,10 @@
+scenario "the same mode three times" {
+  battlefield A: 5 "Swamp"
+  battlefield B: "Grizzly Bears"
+  graveyard A: "Hill Giant"
+  hand A: "Wretched Confluence"
+  turn 1 A: cast "Wretched Confluence" mode 1 targeting player B, player B, player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+  assert hand B count 3
+}

@@ -1,0 +1,7 @@
+card "Fanning the Flames" {
+  oracle_id 1d5f0a1c-88e0-4603-97af-8ed47766812e
+  cost {X}{R}{R}
+  type Sorcery
+  buyback {3}
+  spell: deal X damage to any target
+}

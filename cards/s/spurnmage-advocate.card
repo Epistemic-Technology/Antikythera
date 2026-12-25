@@ -1,0 +1,7 @@
+card "Spurnmage Advocate" {
+  oracle_id 0477b923-9f32-4e7f-ac08-c715cca819a4
+  cost {W}
+  type Creature — Human Nomad
+  pt 1/1
+  activated {T}: return 2 target card from an opponent's graveyard to hand; destroy target attacking creature
+}

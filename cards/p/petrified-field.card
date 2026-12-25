@@ -1,0 +1,6 @@
+card "Petrified Field" {
+  oracle_id c4bc5bc4-e589-42c5-91fa-2ebc96448e85
+  type Land
+  mana {C}
+  activated {T}, sacrifice this: return target land card from your graveyard to hand
+}

@@ -1,0 +1,8 @@
+card "Hargilde, Kindly Runechanter" {
+  oracle_id 747009e7-da07-48c7-b838-687f19b884ea
+  cost {2}{W}{U}
+  type Legendary Creature — Human
+  pt 2/3
+  activated {T}: add {C}{C} only to cast artifact spells or activate of artifact bare
+  partner "Friends forever"
+}

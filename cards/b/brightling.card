@@ -1,0 +1,10 @@
+card "Brightling" {
+  oracle_id 909ff4a8-8bdd-4478-bd43-ce5175a02d68
+  cost {1}{W}{W}
+  type Creature — Shapeshifter
+  pt 3/3
+  activated {W}: this gains vigilance
+  activated {W}: this gains lifelink
+  activated {W}: return this to hand
+  activated {1}: this gets +1/-1 or this gets -1/+1
+}

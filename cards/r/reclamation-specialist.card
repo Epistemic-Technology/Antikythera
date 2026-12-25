@@ -1,0 +1,7 @@
+card "Reclamation Specialist" {
+  oracle_id 7c348d24-af26-4171-bfa7-44ce9bd36f06
+  cost {2}{B}
+  type Artifact Creature — Borg
+  pt 2/2
+  activated {1}, sacrifice artifact creature: draw 1 card
+}

@@ -1,0 +1,8 @@
+card "Gimbal, Gremlin Prodigy" {
+  oracle_id e7441404-71ff-449e-812b-18cd52eabb98
+  cost {2}{G}{U}{R}
+  type Legendary Creature — Gremlin Artificer
+  pt 4/4
+  static artifact creature you control: has trample
+  triggered at beginning of your end step: create 1 "0/0 red Gremlin artifact creature"; put count where differently named artifact token you control +1/+1 counters on that token
+}

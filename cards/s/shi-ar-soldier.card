@@ -1,0 +1,8 @@
+card "Shi'ar Soldier" {
+  oracle_id f20ec8e2-d6e4-4707-9b86-107dbc09ac63
+  cost {1}{U}
+  type Creature — Shi'ar Soldier
+  pt 1/3
+  keywords flying
+  activated {U}, {T}, during your turn: return another target permanent you control to hand
+}

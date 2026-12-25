@@ -1,0 +1,6 @@
+card "Jokulhaups" {
+  oracle_id 7bdfe368-353c-4f8d-851f-05b7ea9f905d
+  cost {4}{R}{R}
+  type Sorcery
+  spell: destroy all andlist artifact or creature or land without regeneration
+}

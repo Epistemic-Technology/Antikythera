@@ -1,0 +1,6 @@
+card "Devastation" {
+  oracle_id 052838cb-dcf0-46f5-82b1-c3ed863b42b7
+  cost {5}{R}{R}
+  type Sorcery
+  spell: destroy all andlist creature or land
+}

@@ -1,0 +1,8 @@
+card "Wildsear, Scouring Maw" {
+  oracle_id 9ceac4c6-e62e-4445-852c-b2c621e4a83b
+  cost {3}{R}{G}
+  type Legendary Creature — Elemental Wolf
+  pt 6/6
+  keywords trample
+  spells enchantment you cast from hand have cascade
+}

@@ -15,6 +15,28 @@ scenario "BlitzTest.testBlitzSacrificed" {
   assert hand A count 1
 }
 
+scenario "BlitzTest.test_Rollback_MustNotLostBlitz_ManaAbilityFailedWhilePaying" {
+  # from cards/abilities/keywords/BlitzTest.java
+  hand A: "Riveteers Decoy"
+  battlefield A: "Wand of the Worldsoul" tapped
+  battlefield A: "Runeclaw Bear"
+  battlefield A: "Golgari Signet"
+  battlefield A: 3 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Wand of the Worldsoul" targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Riveteers Decoy" blitzed targeting auto
+  target A: "Runeclaw Bear"
+  run_through turn 1 end
+  assert tapped all "Runeclaw Bear"
+  assert untapped all "Golgari Signet"
+  assert battlefield A lacks "Riveteers Decoy"
+  assert graveyard A contains 1 "Riveteers Decoy"
+  assert hand A count 1
+}
+
 scenario "BlitzTest.testBlitzCopy" {
   # from cards/abilities/keywords/BlitzTest.java
   battlefield A: 6 "Tropical Island"

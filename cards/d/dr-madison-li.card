@@ -1,0 +1,10 @@
+card "Dr. Madison Li" {
+  oracle_id 9c4ff8fe-7d69-42b9-bad1-9e2c8a3e29f1
+  cost {U}{R}{W}
+  type Legendary Creature — Human Scientist
+  pt 2/3
+  triggered whenever you cast artifact spell: you get 1 energy
+  activated {T}, pay 1 energy: target creature gets +1/+0 and gains trample, haste
+  activated {T}, pay 3 energy: draw 1 cards
+  activated {T}, pay 5 energy: return target artifact card from your graveyard to battlefield tapped
+}

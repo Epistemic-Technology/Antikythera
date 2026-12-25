@@ -1,0 +1,7 @@
+card "Aphetto Runecaster" {
+  oracle_id 949eb86a-94b2-4c9f-8040-f4ad8e1a7e33
+  cost {3}{U}
+  type Creature — Human Wizard
+  pt 2/3
+  triggered whenever permanent is turned face up: you may draw 1 cards
+}

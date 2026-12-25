@@ -1,0 +1,8 @@
+card "Gut, True Soul Zealot" {
+  oracle_id 60e7130a-d321-4e50-93a4-999013c76054
+  cost {2}{R}
+  type Legendary Creature — Goblin Shaman
+  pt 2/2
+  triggered whenever you attack: you may sacrifice 1 another creature or an artifact chosen; if you do, create 1 tapped and attacking "4/1 black Skeleton creature with menace"
+  keywords choose a background
+}

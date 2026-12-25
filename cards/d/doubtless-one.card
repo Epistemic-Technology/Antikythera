@@ -1,0 +1,7 @@
+card "Doubtless One" {
+  oracle_id 23425b11-e40d-4f68-8903-3084ad45319f
+  cost {3}{W}
+  type Creature — Cleric Avatar
+  static this: cda pt count Cleric on battlefield
+  triggered whenever this deals damage: you gain that much life
+}

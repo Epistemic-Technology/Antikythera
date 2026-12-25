@@ -1,0 +1,7 @@
+card "Smoldering Tar" {
+  oracle_id f268699f-c0a2-43f7-b933-7665599ab5ff
+  cost {2}{B}{R}
+  type Enchantment
+  triggered at beginning of your upkeep: target player loses 1 life
+  activated sacrifice this, sorcery: deal 4 damage to target creature
+}

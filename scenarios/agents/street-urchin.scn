@@ -1,0 +1,6 @@
+scenario "Street Urchin grants nothing to noncommanders" {
+  battlefield A: "Street Urchin", "Grizzly Bears", "Mountain"
+  illegal turn 1 A: activate "Grizzly Bears" targeting player B
+  run_to turn 1 end
+  assert life B 20
+}

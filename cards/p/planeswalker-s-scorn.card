@@ -1,0 +1,6 @@
+card "Planeswalker's Scorn" {
+  oracle_id 52cebfb0-0302-40d9-9a3f-f875dbf43659
+  cost {2}{B}
+  type Enchantment
+  activated {3}{B}, sorcery: target opponent reveals 1 card at random from hand; target creature gets -1/-1 count equal mana value of the revealed card until end of turn
+}

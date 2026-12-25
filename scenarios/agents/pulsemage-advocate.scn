@@ -1,0 +1,10 @@
+scenario "opponent gets three back, you reanimate one" {
+  battlefield A: "Pulsemage Advocate"
+  graveyard A: "Hill Giant"
+  graveyard B: "Shock", "Lightning Bolt", "Grizzly Bears"
+  turn 1 A: activate "Pulsemage Advocate" targeting "Shock", "Lightning Bolt", "Grizzly Bears", "Hill Giant"
+  run_to turn 1 end
+  assert hand B count 3
+  assert battlefield A contains "Hill Giant"
+  assert tapped "Pulsemage Advocate"
+}

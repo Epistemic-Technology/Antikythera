@@ -1,0 +1,9 @@
+card "The Third Doctor" {
+  oracle_id 2a73db99-5e31-49a8-91e7-b28b3434585d
+  cost {2}{G}{U}
+  type Legendary Creature — Time Lord Doctor
+  pt 2/2
+  keywords trample
+  static this: +1/+1 count each noncreature token you control
+  triggered when this enters: create 1 "Clue" or create 1 "Food" or create 1 "Treasure"
+}

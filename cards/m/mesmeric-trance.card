@@ -1,0 +1,7 @@
+card "Mesmeric Trance" {
+  oracle_id d1cc6979-d786-4035-963b-768ac8cef116
+  cost {1}{U}{U}
+  type Enchantment
+  cumulative upkeep {1}
+  activated {U}, discard 1 card: draw 1 cards
+}

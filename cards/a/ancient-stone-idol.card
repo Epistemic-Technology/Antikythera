@@ -1,0 +1,10 @@
+card "Ancient Stone Idol" {
+  oracle_id 5f981cca-5cd9-49e4-ab1a-bbbf6fc7e737
+  cost {10}
+  type Artifact Creature — Golem
+  pt 12/12
+  keywords flash
+  this spell costs {1} less count each attacking creature on battlefield
+  keyword trample
+  triggered when this dies: create 1 "6/12 colorless Construct artifact creature with trample"
+}

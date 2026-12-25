@@ -1,0 +1,8 @@
+card "Skorpekh Destroyer" {
+  oracle_id f96fcb37-5f17-4231-b1a2-64f5fe45730b
+  cost {2}{B}{B}
+  type Artifact Creature — Necron
+  pt 4/2
+  keywords deathtouch
+  label "Hyperphase Threshers" triggered whenever artifact you control enters: this gains first strike
+}

@@ -1,0 +1,10 @@
+card "Methods of the Mighty" {
+  oracle_id 45f91d6a-eaab-4179-ac1f-5dc9e647a3da
+  cost {3}{W}
+  type Instant
+  choose one or more {
+    mode: destroy target artifact
+    mode: destroy target tapped creature
+    mode: put 1 +1/+1 counters on each creature you control
+  }
+}

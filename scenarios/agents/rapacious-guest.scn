@@ -1,0 +1,12 @@
+scenario "Food on combat damage, grows when sacrificed, drains on leaving" {
+  battlefield A: "Rapacious Guest", "Grizzly Bears", 3 "Forest", "Mountain"
+  hand A: "Lightning Bolt"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Food"
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: cast "Lightning Bolt" targeting "Rapacious Guest"
+  run_to turn 1 end
+  assert life A 23
+  assert life B 15
+  assert graveyard A contains "Rapacious Guest"
+}

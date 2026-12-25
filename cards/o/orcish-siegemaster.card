@@ -1,0 +1,9 @@
+card "Orcish Siegemaster" {
+  oracle_id d852099f-46c6-4676-860c-20a582f733d1
+  cost {2}{R}
+  type Creature — Orc Soldier
+  pt 0/5
+  keywords trample
+  static other Orc or Goblin you control: has trample
+  triggered whenever this attacks: this gets +1/+0 count where greatest power
+}

@@ -1,0 +1,15 @@
+scenario "Impending Disaster destroys all lands at seven" {
+  battlefield A: "Impending Disaster", 3 "Mountain"
+  battlefield B: 4 "Forest"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Impending Disaster"
+  assert graveyard A contains 3 "Mountain"
+  assert graveyard B contains 4 "Forest"
+}
+scenario "Impending Disaster waits below seven lands" {
+  battlefield A: "Impending Disaster", 3 "Mountain"
+  battlefield B: 3 "Forest"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Impending Disaster"
+  assert battlefield B contains 3 "Forest"
+}

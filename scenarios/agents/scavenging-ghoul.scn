@@ -1,0 +1,28 @@
+scenario "scavenging-ghoul 1" {
+  battlefield A: "Scavenging Ghoul", "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: 2 "Lightning Bolt"
+  battlefield A: "Mountain"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 2 A: cast "Lightning Bolt" targeting "Scavenging Ghoul"
+  run_to turn 3 upkeep
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard A contains "Scavenging Ghoul"
+}
+
+scenario "scavenging-ghoul 2" {
+  battlefield A: "Scavenging Ghoul", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: 2 "Lightning Bolt"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert counters "Scavenging Ghoul" corpse 1
+  turn 3 upkeep A: activate "Scavenging Ghoul"
+  turn 3 precombat_main A: cast "Lightning Bolt" targeting "Scavenging Ghoul"
+  run_to turn 3 end
+  assert battlefield A contains "Scavenging Ghoul"
+  assert counters "Scavenging Ghoul" corpse 0
+}
+

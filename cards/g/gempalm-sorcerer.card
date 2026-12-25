@@ -1,0 +1,8 @@
+card "Gempalm Sorcerer" {
+  oracle_id c3162232-b713-44be-b2af-29d801279ab2
+  cost {2}{U}
+  type Creature — Human Wizard Sorcerer
+  pt 2/2
+  cycling {2}{U}
+  triggered when you cycle this: each Wizard creature gains flying
+}

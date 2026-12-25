@@ -1,0 +1,7 @@
+card "Beloved Chaplain" {
+  oracle_id a07406b7-faa1-4ed3-ab84-314c40f3f7f1
+  cost {1}{W}
+  type Creature — Human Cleric
+  pt 1/1
+  protection from creature
+}

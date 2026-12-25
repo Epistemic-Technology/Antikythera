@@ -1,0 +1,7 @@
+card "Command of Unsummoning" {
+  oracle_id fd57dfa5-f29d-4b79-8748-c34a73efb7f0
+  cost {2}{U}
+  type Instant
+  cast only during declare attackers if attacked
+  spell: return 1 to 2 target attacking creature to owner's hand
+}

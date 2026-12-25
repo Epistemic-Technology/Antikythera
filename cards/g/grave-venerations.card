@@ -1,0 +1,8 @@
+card "Grave Venerations" {
+  oracle_id 1cb71772-592d-4dd1-91af-816933af760c
+  cost {3}{B}
+  type Enchantment
+  triggered when this enters: become monarch
+  triggered at beginning of your end step if you are monarch: return up to 1 target creature card from your graveyard to hand
+  triggered whenever a creature you control dies: each opponent loses 1 life and you gains 1 life
+}

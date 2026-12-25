@@ -1,0 +1,6 @@
+card "Chaoslace" {
+  oracle_id 08842aa3-f923-46e9-a106-f542331e9cc1
+  cost {R}
+  type Instant
+  spell: target spell or permanent becomes red indefinitely
+}

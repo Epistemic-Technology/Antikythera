@@ -1,0 +1,6 @@
+card "Centaur Garden" {
+  oracle_id 5cf92fd4-7c0b-4d8e-92f1-53dc2e0476fc
+  type Land
+  activated {T}: add {G}; deal 1 damage to you
+  label "Threshold" activated {G}, {T}, sacrifice this, if 7 cards in your graveyard: target creature gets +3/+3
+}

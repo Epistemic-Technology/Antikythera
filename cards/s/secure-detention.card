@@ -1,0 +1,8 @@
+card "Secure Detention" {
+  oracle_id ce95e51d-4ef3-44a8-ae47-cf1bf71ebd3f
+  cost {3}{W}
+  type Enchantment — Aura
+  enchant artifact or creature
+  triggered when this enters: create 1 "1/1 white Soldier creature"
+  static enchanted: has can't attack, can't block, can't activate
+}

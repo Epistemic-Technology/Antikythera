@@ -1,0 +1,10 @@
+card "Dodgy Jalopy" {
+  oracle_id 469d820d-b7a6-414a-af18-71c1b1e42da5
+  cost {2}{G}
+  type Artifact — Vehicle
+  pt */5
+  keywords trample
+  static this: cda power greatest mana value among creature you control
+  crew 3
+  scavenge {2}{G}
+}

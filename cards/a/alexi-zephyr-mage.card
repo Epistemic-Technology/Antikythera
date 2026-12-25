@@ -1,0 +1,7 @@
+card "Alexi, Zephyr Mage" {
+  oracle_id 3f60de36-ed63-4d08-a012-fc16e91da46d
+  cost {3}{U}{U}
+  type Legendary Creature — Human Spellshaper
+  pt 3/3
+  activated {X}{U}, {T}, discard 2 cards: return X target creatures to hand
+}

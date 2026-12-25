@@ -1,0 +1,8 @@
+card "Colossus, Steel Stalwart" {
+  oracle_id fb47ceb6-b3b3-4e81-9c15-b9990c85e892
+  cost {4}{G}
+  type Legendary Creature — Mutant Hero
+  pt 4/5
+  static during your turn, this: has indestructible
+  static other Mutant you control: +1/+1
+}

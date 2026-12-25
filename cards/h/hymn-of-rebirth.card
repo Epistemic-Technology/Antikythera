@@ -1,0 +1,6 @@
+card "Hymn of Rebirth" {
+  oracle_id f06fca68-593b-4fbd-a5a9-618060311172
+  cost {3}{G}{W}
+  type Sorcery
+  spell: put target creature card from a graveyard onto battlefield under your control
+}

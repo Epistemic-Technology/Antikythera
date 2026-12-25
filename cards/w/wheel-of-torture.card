@@ -1,0 +1,6 @@
+card "Wheel of Torture" {
+  oracle_id 7a3e6e84-a8c2-472d-99fb-7cd14850b5ce
+  cost {3}
+  type Artifact
+  triggered at beginning of each opponent's upkeep: this deals count where 3 minus their hand damage to that player
+}

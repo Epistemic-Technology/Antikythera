@@ -1,0 +1,8 @@
+card "HYDRA Disintegrator" {
+  oracle_id cf16702d-9a0e-4e4c-82cb-d9b0b1e23f15
+  cost {4}{B}
+  type Artifact — Equipment
+  triggered when this enters: create 1 "2/1 black Villain creature with menace" then attach to that token
+  static enchanted: +3/+3
+  equip {4}
+}

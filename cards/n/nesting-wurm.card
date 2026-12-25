@@ -1,0 +1,8 @@
+card "Nesting Wurm" {
+  oracle_id 3160dada-d59f-4f23-8420-ba14f9df7514
+  cost {4}{G}{G}
+  type Creature — Wurm
+  pt 4/3
+  keywords trample
+  triggered whenever this enters: you may search up to 3 card named this reveal to hand
+}

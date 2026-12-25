@@ -1,0 +1,7 @@
+card "Totem Speaker" {
+  oracle_id 61aa0e56-e8d9-4223-895f-e54cdc5a3f0f
+  cost {4}{G}
+  type Creature — Elf Druid
+  pt 3/3
+  triggered whenever Beast enters: you may you gain 3 life
+}

@@ -1,0 +1,10 @@
+scenario "Tri-Sentinel enters and deals 3 damage to an opposing creature" {
+  hand A: "Tri-Sentinel, Act of Vengeance"
+  battlefield A: 7 "Mountain"
+  battlefield B: "Hill Giant"
+  turn 1 A: cast "Tri-Sentinel, Act of Vengeance"
+  turn 1 A: trigger "Tri-Sentinel, Act of Vengeance" targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+  assert battlefield A contains "Tri-Sentinel, Act of Vengeance"
+}

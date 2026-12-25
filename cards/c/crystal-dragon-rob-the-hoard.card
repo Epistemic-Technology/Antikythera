@@ -1,0 +1,13 @@
+card "Crystal Dragon // Rob the Hoard" {
+  oracle_id 56b0cb64-b886-413e-bb20-392bf12d3926
+  layout adventure
+  cost {4}{W}{W}
+  type Creature — Dragon
+  pt 4/4
+  keywords flying, vigilance
+  face "Rob the Hoard" {
+    cost {1}{W}
+    type Sorcery — Adventure
+    spell: return target artifact, enchantment, or legendary card from your graveyard to hand
+  }
+}

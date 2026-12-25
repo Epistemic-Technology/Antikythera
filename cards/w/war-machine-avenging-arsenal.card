@@ -1,0 +1,8 @@
+card "War Machine, Avenging Arsenal" {
+  oracle_id b4f35cdd-3857-4a7d-8ef6-df5424dd40e7
+  cost {4}{R}
+  type Legendary Artifact Creature — Human Hero
+  pt 3/5
+  keywords flying
+  triggered whenever this attacks: each attacking modified creature you control gains double strike
+}

@@ -1,0 +1,7 @@
+card "Dakmor Sorceress" {
+  oracle_id be5d9522-40b4-4f45-978b-d78bd00f9491
+  cost {5}{B}
+  type Creature — Human Wizard Sorcerer
+  pt */4
+  static this: cda power count Swamp you control
+}

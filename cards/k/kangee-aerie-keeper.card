@@ -1,0 +1,10 @@
+card "Kangee, Aerie Keeper" {
+  oracle_id 555f9e75-8892-4c8e-9c5e-8ab14a589118
+  cost {2}{W}{U}
+  type Legendary Creature — Bird Wizard
+  pt 2/2
+  kicker {X}{2}
+  keywords flying
+  triggered when this enters if kicked: put X feather counters on this
+  static other Bird creature: +1/+1 count each feather counters on this
+}

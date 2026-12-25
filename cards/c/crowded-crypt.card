@@ -1,0 +1,8 @@
+card "Crowded Crypt" {
+  oracle_id 25712827-626a-484d-bc52-f3bd6087857f
+  cost {2}{B}
+  type Artifact
+  activated {T}: add {B}
+  triggered whenever creature you control dies: put 1 corpse counters on this
+  activated {4}{B}{B}, {T}, sacrifice this: create count each corpse counters on this "2/2 black Zombie creature with decayed"
+}

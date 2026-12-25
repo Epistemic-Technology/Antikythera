@@ -1,0 +1,7 @@
+card "Indelicate Healer" {
+  oracle_id 9d18253d-a38e-48a4-80bf-aa8fe5283584
+  cost {2}{W}
+  type Creature — Klingon Warrior Doctor
+  pt 3/3
+  triggered whenever this or Klingon or Warrior you control enters: each creature you control gains lifelink
+}

@@ -1,0 +1,9 @@
+scenario "Sacred Guide digs for a white card and exiles the rest" {
+  battlefield A: "Sacred Guide", "Plains", "Plains"
+  library A: "Grizzly Bears", "Savannah Lions", "Forest"
+  turn 1 A: activate "Sacred Guide"
+  run_to turn 1 begin_combat
+  assert hand A contains "Savannah Lions"
+  assert exile A contains "Grizzly Bears"
+  assert graveyard A contains "Sacred Guide"
+}

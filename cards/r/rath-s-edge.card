@@ -1,0 +1,6 @@
+card "Rath's Edge" {
+  oracle_id e10e84a7-d564-487a-ac64-5a001a45ee90
+  type Legendary Land
+  mana {C}
+  activated {4}, {T}, sacrifice land: deal 1 damage to any target
+}

@@ -1,0 +1,6 @@
+card "Cunning Wish" {
+  oracle_id bdf80a55-b524-4d17-9be8-a0005403a0e7
+  cost {2}{U}
+  type Instant
+  spell: you may wish reveal instant card; exile this
+}

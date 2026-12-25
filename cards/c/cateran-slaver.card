@@ -1,0 +1,8 @@
+card "Cateran Slaver" {
+  oracle_id e7989ef3-d2a5-41c6-944c-f969d850f557
+  cost {4}{B}{B}
+  type Creature — Horror Mercenary
+  pt 5/5
+  keywords swampwalk
+  activated {5}, {T}: search Mercenary permanent card with mana value 5 or less to battlefield
+}

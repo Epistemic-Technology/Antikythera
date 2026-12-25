@@ -1,0 +1,9 @@
+card "Enigma Thief" {
+  oracle_id d39a1e12-bb6b-4e7a-96a4-5dab98084716
+  cost {5}{U}{U}
+  type Creature — Sphinx Rogue
+  pt 5/5
+  prowl {3}{U}
+  keywords flying
+  triggered when this enters: for each opponent, return up to 1 target nonland permanent that opponent controls to hand
+}

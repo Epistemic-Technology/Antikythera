@@ -1,0 +1,9 @@
+card "Maximus, Knight Apparent" {
+  oracle_id 23f0d43c-f84d-48cf-8ee7-bfda6e0f7e29
+  cost {3}{R}
+  type Legendary Creature — Human Knight
+  pt 4/4
+  keywords trample
+  triggered when this enters: you may search Equipment card with mana value 2 reveal to hand
+  activated {1}, sacrifice artifact: you get 2 energy
+}

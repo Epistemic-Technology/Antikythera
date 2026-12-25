@@ -1,0 +1,9 @@
+card "Rohgahh, Kher Keep Overlord" {
+  oracle_id a14c692e-dce6-4121-84ec-7fa28ffe4d6b
+  cost {3}{B}{R}
+  type Legendary Creature — Kobold Warrior
+  pt 4/4
+  static other Kobold you control: +2/+2
+  triggered whenever you cast Kobold spell: you may pay {2}; if you do, create 1 "4/4 red Dragon creature with flying"
+  triggered whenever you cast Dragon spell: create 1 "0/1 red Kobold creature named Kobolds of Kher Keep"
+}

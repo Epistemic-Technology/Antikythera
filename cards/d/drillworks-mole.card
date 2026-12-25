@@ -1,0 +1,7 @@
+card "Drillworks Mole" {
+  oracle_id 9fa3286b-ee10-4f68-bfc3-974cdc39d986
+  cost {1}
+  type Artifact Creature — Mole
+  pt 1/1
+  activated {2}, {T}: put 1 +1/+1 counters on this and put 1 +1/+1 counters on up to 1 target commander creature you control
+}

@@ -1,0 +1,12 @@
+scenario "devastation counts the powerstones" {
+  battlefield A: 6 "Swamp"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Terisiare's Devastation"
+  turn 1 A: cast "Terisiare's Devastation" x 2
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert battlefield A contains 2 "Powerstone"
+  assert tapped all "Powerstone"
+  assert graveyard B contains "Grizzly Bears"
+  assert pt "Hill Giant" 1 1
+}

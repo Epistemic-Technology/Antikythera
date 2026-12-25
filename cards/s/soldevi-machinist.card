@@ -1,0 +1,7 @@
+card "Soldevi Machinist" {
+  oracle_id 06600efe-1718-4cc1-b1c0-59c82e2efd73
+  cost {1}{U}
+  type Creature — Human Wizard Artificer
+  pt 1/1
+  activated {T}: add {C}{C} only to activate abilities of artifact bare
+}

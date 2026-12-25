@@ -1,0 +1,11 @@
+scenario "wish fetches an artifact and exiles itself" {
+  battlefield A: 5 "Plains"
+  hand A: "Golden Wish"
+  sideboard A: "Rod of Ruin", "Glorious Anthem", "Grizzly Bears"
+  turn 1 A: cast "Golden Wish"
+  turn 1 A: choose "Rod of Ruin"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Rod of Ruin"
+  assert exile A contains "Golden Wish"
+  assert graveyard A lacks "Golden Wish"
+}

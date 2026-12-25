@@ -1,0 +1,8 @@
+card "Thalakos Dreamsower" {
+  oracle_id 5f71c09a-47fb-4bb2-9329-78f5bb195e5d
+  cost {2}{U}
+  type Creature — Thalakos Wizard
+  pt 1/1
+  keywords shadow, may choose not to untap
+  triggered whenever this deals damage to an opponent: tap target creature; that target 1 gains doesn't untap during its controller's untap step for as long as this remains tapped
+}

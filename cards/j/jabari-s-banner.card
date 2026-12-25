@@ -1,0 +1,6 @@
+card "Jabari's Banner" {
+  oracle_id 79560d80-1745-4773-a5c4-4c8e98475135
+  cost {2}
+  type Artifact
+  activated {1}, {T}: target creature gains flanking
+}

@@ -1,0 +1,11 @@
+scenario "islandwalk and destroyed when the creature dies" {
+  battlefield A: "Sandals of Abdallah", "Grizzly Bears", 2 "Mountain", "Mountain"
+  hand A: "Shock"
+  turn 1 A: activate "Sandals of Abdallah" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check has "Grizzly Bears" islandwalk
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Sandals of Abdallah"
+}

@@ -1,0 +1,8 @@
+card "Luminous Guardian" {
+  oracle_id 0d9a31f5-20d0-4266-95ec-38b4fa96b8aa
+  cost {3}{W}
+  type Creature — Human Nomad
+  pt 1/4
+  activated {W}: this gets +0/+1
+  activated {2}: this gains can block an additional creature each combat
+}

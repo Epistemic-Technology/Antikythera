@@ -1,0 +1,5 @@
+card "Gaea's Cradle" {
+  oracle_id 7c427c3d-ecd8-45ef-bebd-8f10f4a311db
+  type Legendary Land
+  activated {T}: add {G} count each creature you control
+}

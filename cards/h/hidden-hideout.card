@@ -1,0 +1,7 @@
+card "Hidden Hideout" {
+  oracle_id b639e1fe-d099-4cab-a0d0-a1b33c7f31dd
+  type Land
+  enters tapped
+  activated {T}: add commander
+  activated {2}, {T}: target creature you control with counter gains lifelink
+}

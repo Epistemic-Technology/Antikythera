@@ -1,0 +1,8 @@
+card "Floral Evoker" {
+  oracle_id 4da17e9e-df3e-4c46-a0cf-baafbe67186f
+  cost {2}{G}
+  type Creature — Snake Druid
+  pt 2/3
+  label "Landfall" triggered whenever land you control enters: put 1 +1/+1 counters on this
+  activated {G}, discard creature card: return target land card from your graveyard to battlefield tapped
+}

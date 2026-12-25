@@ -1,0 +1,8 @@
+card "Kilo, Apogee Mind" {
+  oracle_id 7a884166-de5a-43ba-8855-4999f39f2059
+  cost {U}{R}{W}
+  type Legendary Artifact Creature — Robot Artificer
+  pt 3/3
+  keywords haste
+  triggered whenever this becomes tapped: proliferate
+}

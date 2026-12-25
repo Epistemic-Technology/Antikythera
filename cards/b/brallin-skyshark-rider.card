@@ -1,0 +1,10 @@
+card "Brallin, Skyshark Rider" {
+  oracle_id 464df46a-079b-47c1-95e7-930160abef2f
+  cost {3}{R}
+  type Legendary Creature — Human Shaman
+  pt 3/3
+  short_name "Brallin"
+  partner with "Shabraz, the Skyshark"
+  triggered whenever you discard a card: put 1 +1/+1 counter on this and it deals 1 damage to each opponent
+  activated {R}: target Shark gains trample
+}

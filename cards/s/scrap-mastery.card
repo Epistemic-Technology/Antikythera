@@ -1,0 +1,6 @@
+card "Scrap Mastery" {
+  oracle_id 62dac700-49f7-4745-af67-37d2a81dcebc
+  cost {3}{R}{R}
+  type Sorcery
+  spell: each player does exile all artifact card from graveyard of you then sacrifice all artifact they control then put all exiled this way onto battlefield
+}

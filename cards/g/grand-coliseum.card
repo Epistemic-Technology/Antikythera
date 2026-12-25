@@ -1,0 +1,7 @@
+card "Grand Coliseum" {
+  oracle_id 1cea9b82-d2e9-4758-8ec8-729fcf4bb7d7
+  type Land
+  enters tapped
+  mana {C}
+  activated {T}: add any; deal 1 damage to you
+}

@@ -1,0 +1,6 @@
+card "Elven Palisade" {
+  oracle_id 0fb94fa4-2aff-4636-ac1b-ed39dc9451a6
+  cost {G}
+  type Enchantment
+  activated sacrifice Forest: target attacking creature gets -3/-0
+}

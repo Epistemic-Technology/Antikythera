@@ -1,0 +1,6 @@
+card "Too Greedily, Too Deep" {
+  oracle_id af65bbf9-e328-4b8b-8caa-c6dff743867b
+  cost {5}{B}{R}
+  type Sorcery
+  spell: put target creature card from a graveyard onto battlefield under your control; that creature bites each other creature
+}

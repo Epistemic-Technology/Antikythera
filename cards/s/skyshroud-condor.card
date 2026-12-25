@@ -1,0 +1,8 @@
+card "Skyshroud Condor" {
+  oracle_id c7c4c67e-c4db-416b-b2e8-f0e59aa80bba
+  cost {1}{U}
+  type Creature — Bird
+  pt 2/2
+  cast only if cast another spell this turn
+  keywords flying
+}

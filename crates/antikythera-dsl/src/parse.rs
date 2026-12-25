@@ -283,6 +283,9 @@ const KEYWORDS: &[(&[&str], Keyword)] = &[
     (&["can't", "be", "attacked"], Keyword::CantBeAttacked),
     (&["can't", "be", "beamed", "up"], Keyword::CantBeBeamedUp),
     (&["legend", "pair"], Keyword::LegendPair),
+    (&["partner"], Keyword::Partner),
+    (&["choose", "a", "background"], Keyword::ChooseBackground),
+    (&["doctor's", "companion"], Keyword::DoctorsCompanion),
     (
         &[
             "assigns",
@@ -5734,18 +5737,7 @@ impl P {
                     && self.word_at(2).as_deref().and_then(color).is_none() =>
             {
                 self.pos += 2;
-                let filter = if self.eat_word("everything") {
-                    Filter::default()
-                } else if self.eat_word("opponents") {
-                    // "protection from each of your opponents" (CR
-                    // 702.16j).
-                    Filter {
-                        who: Some(Who::Opponents),
-                        ..Filter::default()
-                    }
-                } else {
-                    self.filter()?
-                };
+                let filter = self.protection_source()?;
                 self.end_stmt()?;
                 Ok(Ability::Protection(filter))
             }
@@ -6006,6 +5998,16 @@ impl P {
                 self.pos += 5;
                 self.end_stmt()?;
                 Ok(Ability::KeepsDamage)
+            }
+            "can" if self.at_words(&["can", "be", "your", "commander"]) => {
+                self.pos += 4;
+                self.end_stmt()?;
+                Ok(Ability::CommanderLine { color: false })
+            }
+            "commander" if self.at_words(&["commander", "color"]) => {
+                self.pos += 2;
+                self.end_stmt()?;
+                Ok(Ability::CommanderLine { color: true })
             }
             "deck" if self.at_words(&["deck", "up", "to"]) => {
                 self.pos += 3;
@@ -6557,6 +6559,15 @@ impl P {
                 self.pos += 1;
                 self.end_stmt()?;
                 Ok(Ability::Mechanic(Mechanic::PartnerWith(name)))
+            }
+            // CR 702.124i: `partner "Friends forever"`.
+            "partner" if matches!(self.peek_at(1), Some(Tok::Str(_))) => {
+                let Some(Tok::Str(kind)) = self.peek_at(1).cloned() else {
+                    unreachable!("checked")
+                };
+                self.pos += 2;
+                self.end_stmt()?;
+                Ok(Ability::Mechanic(Mechanic::PartnerKind(kind)))
             }
             // CR 702.48a: `offering Goblin`.
             "offering" if matches!(self.peek_at(1), Some(Tok::Word(_))) => {
@@ -8851,7 +8862,12 @@ impl P {
                 if self.eat_words(&["you", "or"]) {
                     t.you = true;
                 }
-                t.filter = Some(self.filter()?);
+                // `that target plural commander you control`: "that target
+                // one or more commanders you control". Wording only.
+                let plural = self.eat_word("plural");
+                let mut f = self.filter()?;
+                f.plural = plural;
+                t.filter = Some(f);
             }
             Some(t)
         } else {
@@ -9168,12 +9184,7 @@ impl P {
         }
         if self.granted_protection_ahead() {
             self.pos += 2;
-            let filter = if self.eat_word("everything") {
-                Filter::default()
-            } else {
-                self.filter()?
-            };
-            return Ok(Some(Ability::Protection(filter)));
+            return Ok(Some(Ability::Protection(self.protection_source()?)));
         }
         Ok(None)
     }
@@ -9281,6 +9292,21 @@ impl P {
             && !self.at_words(&["protection", "from", "card", "type", "of", "choice"])
             // "each of the exiled card's card types" (Mirror Golem).
             && !self.at_words(&["protection", "from", "exiled", "card", "types"])
+    }
+
+    /// What `protection from` is from: `everything`, `opponents` ("each of
+    /// your opponents", CR 702.16j) or a filter.
+    fn protection_source(&mut self) -> R<Filter> {
+        if self.eat_word("everything") {
+            Ok(Filter::default())
+        } else if self.eat_word("opponents") {
+            Ok(Filter {
+                who: Some(Who::Opponents),
+                ..Filter::default()
+            })
+        } else {
+            self.filter()
+        }
     }
 
     fn nested_ability(&mut self) -> R<Ability> {
@@ -9749,6 +9775,9 @@ impl P {
 
     #[allow(clippy::too_many_lines)] // one branch per condition
     fn static_cond_one(&mut self) -> R<StaticCond> {
+        if self.eat_words(&["no", "permanents", "left", "this", "turn"]) {
+            return Ok(StaticCond::NoPermanentsLeftThisTurn);
+        }
         // "if that creature's power is greater than Yorvo's power".
         if self.in_trigger
             && self.eat_words(&["that", "creature", "power", "greater", "than", "this"])
@@ -11113,6 +11142,21 @@ impl P {
             };
             let filter = self.filter()?;
             return Ok(StaticCond::OpponentControls { filter, at_least });
+        }
+        if self.eat_words(&["you", "have", "initiative"]) {
+            return Ok(StaticCond::Initiative);
+        }
+        if self.eat_words(&["your", "team", "gained", "life", "this", "turn"]) {
+            return Ok(StaticCond::TeamGainedLife);
+        }
+        if self.eat_words(&[
+            "player", "other", "than", "you", "lost", "life", "this", "turn",
+        ]) {
+            return Ok(StaticCond::OpponentDid {
+                what: crate::ast::OppDid::LostLife,
+                filter: None,
+                n: 1,
+            });
         }
         if self.eat_words(&["you", "are", "monarch"]) {
             return Ok(StaticCond::Monarch);
@@ -23554,7 +23598,7 @@ impl P {
             // otherwise).
             "put"
                 if (0..10)
-                    .chain((10..18).take_while(|k| {
+                    .chain((10..20).take_while(|k| {
                         // A long target filter ("target creature card with
                         // mana value 4 or less from a graveyard"), within the
                         // sentence; `1 creature card with mana value X
@@ -26940,6 +26984,7 @@ impl P {
                     to,
                     toughness,
                     of: false,
+                    toughness_only: false,
                     triple: true,
                     times: None,
                 })
@@ -26959,6 +27004,20 @@ impl P {
                 if self.eat_words(&["your", "life", "total"]) {
                     return Ok(Effect::DoubleLife {
                         who: Recipient::You,
+                    });
+                }
+                // `double the toughness of each creature you control`
+                // (Rasaad yn Bashir).
+                if self.eat_words(&["the", "toughness", "of"]) {
+                    let to = self.recipient()?;
+                    self.until_end_of_turn();
+                    return Ok(Effect::DoublePt {
+                        to,
+                        toughness: true,
+                        of: true,
+                        toughness_only: true,
+                        triple: false,
+                        times: None,
                     });
                 }
                 let of = self.eat_words(&["the", "power"]);
@@ -26988,6 +27047,7 @@ impl P {
                     to,
                     toughness,
                     of,
+                    toughness_only: false,
                     triple: false,
                     times,
                 })
@@ -29695,6 +29755,7 @@ impl P {
                         card_type(&w).is_some()
                             || w == "other"
                             || w == "attacking"
+                            || w == "tapped"
                             || w.starts_with("non-")
                     }) {
                 self.filter()?
@@ -33639,6 +33700,11 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                     // qualities in a group (Lavinia of the Tenth).
                     f.control_early |= !f.control_late && self.eat_word("early");
                 }
+                "your" if self.at_words(&["your", "team", "controls"]) => {
+                    f.who = Some(Who::You);
+                    f.team_controls = true;
+                    self.pos += 3;
+                }
                 "you" if self.at_words(&["you", "don't", "control"]) => {
                     f.who = Some(Who::Opponents);
                     f.dont_control = true;
@@ -36917,6 +36983,9 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         if self.eat_words(&["a", "player", "loses", "the", "game"]) {
             return Ok(Trigger::LosesGame { whose: Who::Any });
         }
+        if self.eat_words(&["a", "player", "wins", "a", "coin", "flip"]) {
+            return Ok(Trigger::WinsFlip { whose: Who::Any });
+        }
         if self.at_words(&["you", "win", "a", "coin", "flip"]) {
             self.pos += 5;
             return Ok(Trigger::WinsFlip { whose: Who::You });
@@ -38955,6 +39024,9 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 }
                 if self.eat_words(&["a", "battle"]) {
                     return Ok(Trigger::AttacksBattle(obj));
+                }
+                if self.eat_words(&["one", "of", "your", "opponents"]) {
+                    return Ok(Trigger::AttacksOneOfYourOpponents(obj));
                 }
                 if self.eat_words(&["an", "opponent"]) {
                     return Ok(Trigger::AttacksOpponent(obj));

@@ -1,0 +1,8 @@
+card "Gallowbraid" {
+  oracle_id 4a4418fa-7574-4027-aa09-4ca789be15ba
+  cost {3}{B}{B}
+  type Legendary Creature — Phyrexian Horror
+  pt 5/5
+  keywords trample
+  cumulative upkeep pay 1 life
+}

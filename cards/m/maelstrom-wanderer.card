@@ -1,0 +1,8 @@
+card "Maelstrom Wanderer" {
+  oracle_id ad9b7fbc-61c8-43ee-a65c-99206fd1e4df
+  cost {5}{G}{U}{R}
+  type Legendary Creature — Elemental
+  pt 7/5
+  static creature you control: has haste
+  keyword cascade, cascade
+}

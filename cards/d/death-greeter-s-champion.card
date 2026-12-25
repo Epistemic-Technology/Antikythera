@@ -1,0 +1,9 @@
+card "Death-Greeter's Champion" {
+  oracle_id 81abb451-5ee0-4f90-bacc-a8ff69726a27
+  cost {2}{R}
+  type Creature — Human Warrior
+  pt 2/1
+  dash {3}{R}
+  backup 1
+  keyword double strike
+}

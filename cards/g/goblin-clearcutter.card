@@ -1,0 +1,7 @@
+card "Goblin Clearcutter" {
+  oracle_id 08a01139-1b1e-4a32-bb00-3a9660cce1ef
+  cost {3}{R}
+  type Creature — Goblin
+  pt 3/3
+  activated {T}, sacrifice Forest: add 3 mana any combination of {R}{G}
+}

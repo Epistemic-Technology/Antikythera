@@ -1,0 +1,9 @@
+scenario "Enigma Thief bounces one of the opponent's nonland permanents" {
+  battlefield A: 7 "Island"
+  hand A: "Enigma Thief"
+  battlefield B: "Serra Angel"
+  turn 1 A: cast "Enigma Thief"
+  turn 1 A: trigger "Enigma Thief" targeting "Serra Angel"
+  run_to turn 2 upkeep
+  assert hand B contains "Serra Angel"
+}

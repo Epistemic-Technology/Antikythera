@@ -2,6 +2,24 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "LifelinkInCombatTest.testOneBlockerTrample" {
+  # from combat/LifelinkInCombatTest.java
+  lenient combat
+  battlefield A: "Elderwood Scion"
+  battlefield A: "Heliod, Sun-Crowned"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Elderwood Scion"
+  turn 1 B: block "Elderwood Scion" with "Grizzly Bears"
+  answer A: x 2
+  target A: "Elderwood Scion"
+  run_through turn 1 postcombat_main
+  assert pt any A "Elderwood Scion" 5 5
+  assert life A 24
+  assert life B 18
+}
+
 scenario "LifelinkInCombatTest.testTwoBlockers" {
   # from combat/LifelinkInCombatTest.java
   lenient combat
@@ -19,5 +37,81 @@ scenario "LifelinkInCombatTest.testTwoBlockers" {
   run_through turn 1 postcombat_main
   assert pt any A "Brion Stoutarm" 5 5
   assert life A 24
+  assert life B 20
+}
+
+scenario "LifelinkInCombatTest.testTwoBlockersTrample" {
+  # from combat/LifelinkInCombatTest.java
+  lenient combat
+  battlefield A: "Elderwood Scion"
+  battlefield A: "Heliod, Sun-Crowned"
+  battlefield B: "Boros Recruit"
+  battlefield B: "Suntail Hawk"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Elderwood Scion"
+  turn 1 B: block "Elderwood Scion" with "Boros Recruit"
+  turn 1 B: block "Elderwood Scion" with "Suntail Hawk"
+  answer A: x 1
+  answer A: x 1
+  target A: "Elderwood Scion"
+  run_through turn 1 postcombat_main
+  assert pt any A "Elderwood Scion" 5 5
+  assert life A 24
+  assert life B 18
+}
+
+scenario "LifelinkInCombatTest.testDamagePrevented" {
+  # from combat/LifelinkInCombatTest.java
+  lenient combat
+  battlefield A: "Ajani's Sunstriker"
+  battlefield A: "Heliod, Sun-Crowned"
+  battlefield B: "Beloved Chaplain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Ajani's Sunstriker"
+  turn 1 B: block "Ajani's Sunstriker" with "Beloved Chaplain"
+  run_through turn 1 postcombat_main
+  assert pt any A "Ajani's Sunstriker" 2 2
+  assert life A 20
+  assert life B 20
+}
+
+scenario "LifelinkInCombatTest.testSomeDamagePreventedTrample" {
+  # from combat/LifelinkInCombatTest.java
+  lenient combat
+  battlefield A: "Elderwood Scion"
+  battlefield A: "Heliod, Sun-Crowned"
+  battlefield B: "Beloved Chaplain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Elderwood Scion"
+  turn 1 B: block "Elderwood Scion" with "Beloved Chaplain"
+  answer A: x 1
+  target A: "Elderwood Scion"
+  run_through turn 1 postcombat_main
+  assert pt any A "Elderwood Scion" 5 5
+  assert life A 23
+  assert life B 17
+}
+
+scenario "LifelinkInCombatTest.testPlayerDamagePrevented" {
+  # from combat/LifelinkInCombatTest.java
+  lenient combat
+  battlefield A: "Elderwood Scion"
+  battlefield A: "Heliod, Sun-Crowned"
+  hand B: "Seht's Tiger"
+  battlefield B: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep B: cast "Seht's Tiger" any_cost targeting auto
+  answer B: "Green"
+  turn 1 A: attack "Elderwood Scion"
+  turn 1 B: block "Elderwood Scion" with "Seht's Tiger"
+  answer A: x 3
+  target A: "Elderwood Scion"
+  run_through turn 1 postcombat_main
+  assert pt any A "Elderwood Scion" 5 5
+  assert life A 23
   assert life B 20
 }

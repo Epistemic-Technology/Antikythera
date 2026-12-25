@@ -1,0 +1,9 @@
+card "Rishadan Brigand" {
+  oracle_id ae2db472-c699-4c39-aa35-c359ac42df4e
+  cost {4}{U}
+  type Creature — Human Pirate
+  pt 3/2
+  keywords flying
+  triggered when this enters: each opponent sacrifices 1 permanent unless they pay {3}
+  can block only creature with flying
+}

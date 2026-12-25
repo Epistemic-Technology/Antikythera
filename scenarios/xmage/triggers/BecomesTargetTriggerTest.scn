@@ -265,3 +265,69 @@ scenario "BecomesTargetTriggerTest.testCounterAbilitySacrificedSource" {
   assert graveyard B contains 1 "Felidar Cub"
   assert pt any A "Unsettled Mariner" 3 3
 }
+
+scenario "BecomesTargetTriggerTest.testFirstMode" {
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: "Angelic Protector"
+  battlefield A: "Goldspan Dragon"
+  battlefield A: 4 "Mountain"
+  hand A: "Borrowed Hostility"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Borrowed Hostility" any_cost targeting auto
+  answer A: "1"
+  target A: "Angelic Protector"
+  run_through turn 1 begin_combat
+  assert pt any A "Angelic Protector" 5 5
+  assert has not any A "Angelic Protector" first_strike
+  assert pt any A "Goldspan Dragon" 4 4
+  assert has not any A "Goldspan Dragon" first_strike
+  assert battlefield A lacks "Treasure"
+  assert tapped_count "Mountain" 1
+  assert untapped_count "Mountain" 3
+}
+
+scenario "BecomesTargetTriggerTest.testSecondMode" {
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: "Angelic Protector"
+  battlefield A: "Goldspan Dragon"
+  battlefield A: 4 "Mountain"
+  hand A: "Borrowed Hostility"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Borrowed Hostility" any_cost targeting auto
+  answer A: "2"
+  target A: "Goldspan Dragon"
+  run_through turn 1 begin_combat
+  assert pt any A "Angelic Protector" 2 2
+  assert has not any A "Angelic Protector" first_strike
+  assert pt any A "Goldspan Dragon" 4 4
+  assert has any A "Goldspan Dragon" first_strike
+  assert battlefield A contains 1 "Treasure"
+  assert tapped_count "Mountain" 1
+  assert untapped_count "Mountain" 3
+}
+
+scenario "BecomesTargetTriggerTest.testBothModes" {
+  # from cards/triggers/BecomesTargetTriggerTest.java
+  battlefield A: "Angelic Protector"
+  battlefield A: "Goldspan Dragon"
+  battlefield A: 4 "Mountain"
+  hand A: "Borrowed Hostility"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Borrowed Hostility" any_cost targeting auto
+  answer A: "1"
+  answer A: "2"
+  target A: "Angelic Protector"
+  target A: "Goldspan Dragon"
+  answer A: "Whenever {this} attacks"
+  run_through turn 1 begin_combat
+  assert pt any A "Angelic Protector" 5 5
+  assert has not any A "Angelic Protector" first_strike
+  assert pt any A "Goldspan Dragon" 4 4
+  assert has any A "Goldspan Dragon" first_strike
+  assert battlefield A contains 1 "Treasure"
+  assert tapped_count "Mountain" 4
+  assert untapped_count "Mountain" 0
+}

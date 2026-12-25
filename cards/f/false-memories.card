@@ -1,0 +1,6 @@
+card "False Memories" {
+  oracle_id d95dd8cc-ce7d-4d43-afbd-efaa2d3c7a35
+  cost {1}{U}
+  type Instant
+  spell: mill 7 cards; delayed you: at beginning of the next end step, exile 7 card from your graveyard chosen
+}

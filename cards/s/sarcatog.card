@@ -1,0 +1,8 @@
+card "Sarcatog" {
+  oracle_id e5afc145-1fc3-4d87-b175-0dcd9a81ae7c
+  cost {1}{B}{R}
+  type Creature — Atog
+  pt 1/2
+  activated exile 2 cards from graveyard: this gets +1/+1
+  activated sacrifice artifact: this gets +1/+1
+}

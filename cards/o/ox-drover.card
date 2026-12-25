@@ -1,0 +1,9 @@
+card "Ox Drover" {
+  oracle_id 70f26726-0373-4e50-a1de-37392ca94890
+  cost {3}{W}
+  type Creature — Human Peasant
+  pt 4/4
+  keywords vigilance
+  can't be blocked by Ox
+  triggered whenever this enters or attacks: target opponent creates 1 "2/4 white Ox creature" and you draw 1 card
+}

@@ -1,0 +1,8 @@
+card "Arbor Adherent" {
+  oracle_id 9640225a-8f31-495f-b9de-53ed348ff24b
+  cost {3}{G}
+  type Creature — Dog Druid
+  pt 2/4
+  mana any
+  activated {T}: add any count where greatest toughness other creature you control
+}

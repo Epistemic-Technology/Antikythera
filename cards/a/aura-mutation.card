@@ -1,0 +1,6 @@
+card "Aura Mutation" {
+  oracle_id 19bb51dd-2b93-45f0-927d-bbafddadd0a3
+  cost {G}{W}
+  type Instant
+  spell: destroy target enchantment; create count where mana value of that destroyed enchantment "1/1 green Saproling creature"
+}

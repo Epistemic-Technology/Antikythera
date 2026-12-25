@@ -1,0 +1,13 @@
+scenario "draws on entering and grants protection from creatures" {
+  battlefield A: "Grizzly Bears", 3 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Unquestioned Authority"
+  library A: "Island", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Unquestioned Authority" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  illegal turn 1 declare_blockers B: block "Grizzly Bears" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Island"
+  assert life B 18
+}

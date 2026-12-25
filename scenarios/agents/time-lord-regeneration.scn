@@ -1,0 +1,11 @@
+scenario "dying Time Lord brings another from the library" {
+  battlefield A: "The Third Doctor", "Island", "Mountain"
+  hand A: "Time Lord Regeneration", "Lightning Bolt"
+  library A: "Plains", "The Thirteenth Doctor", "Plains"
+  turn 1 A: cast "Time Lord Regeneration" targeting "The Third Doctor"
+  turn 1 A: wait
+  turn 1 A: cast "Lightning Bolt" targeting "The Third Doctor"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "The Third Doctor"
+  assert battlefield A contains "The Thirteenth Doctor"
+}

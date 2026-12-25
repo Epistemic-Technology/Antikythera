@@ -1,0 +1,16 @@
+scenario "monstrosity targeted with no land is sacrificed" {
+  battlefield A: "Cursed Monstrosity", 2 "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting "Cursed Monstrosity"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Cursed Monstrosity"
+  assert graveyard A contains "Shock"
+}
+scenario "monstrosity stays when a land is discarded" {
+  battlefield A: "Cursed Monstrosity", 2 "Mountain"
+  hand A: "Shock", "Forest"
+  turn 1 A: cast "Shock" targeting "Cursed Monstrosity"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert damage "Cursed Monstrosity" 2
+}

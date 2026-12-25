@@ -1,0 +1,7 @@
+card "Orc General" {
+  oracle_id 1f696446-30ba-42ab-b4fc-ee9c956b0a62
+  cost {2}{R}
+  type Creature — Orc Warrior
+  pt 2/2
+  activated {T}, sacrifice another Orc or Goblin: each other Orc creature gets +1/+1
+}

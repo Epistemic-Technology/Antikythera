@@ -1,0 +1,9 @@
+card "Sharpshooter Elf" {
+  oracle_id a25308ae-d757-4868-883d-62bbb00d6cbe
+  cost {2}{G}
+  type Creature — Elf Ranger
+  pt */2
+  keywords reach
+  static this: cda power count creature you control
+  triggered when this enters: this deals damage equal power of it to target creature with flying an opponent controls late
+}

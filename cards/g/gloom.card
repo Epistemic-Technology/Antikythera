@@ -1,0 +1,7 @@
+card "Gloom" {
+  oracle_id 4d022f53-b1fb-4071-afcc-0af3214fe604
+  cost {2}{B}
+  type Enchantment
+  spells White cost {3} more
+  activated abilities of white enchantment cost {3} more
+}

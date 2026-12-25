@@ -1,0 +1,14 @@
+scenario "defending player may draw" {
+  battlefield A: "Sibilant Spirit"
+  turn 1 A: attack "Sibilant Spirit"
+  run_to turn 1 postcombat_main
+  assert hand B count 1
+  assert life B 15
+}
+scenario "defending player may decline" {
+  battlefield A: "Sibilant Spirit"
+  turn 1 A: attack "Sibilant Spirit"
+  turn 1 declare_attackers B: decline "Sibilant Spirit"
+  run_to turn 1 postcombat_main
+  assert hand B count 0
+}

@@ -1,0 +1,6 @@
+card "Planar Gate" {
+  oracle_id 632f1034-d2ad-432a-a79a-4bd1307be24a
+  cost {6}
+  type Artifact
+  spells creature you cast cost {2} less
+}

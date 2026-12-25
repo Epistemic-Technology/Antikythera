@@ -1,0 +1,7 @@
+card "Complex Automaton" {
+  oracle_id e4951b4e-ba68-495c-8062-e89250d02cf3
+  cost {4}
+  type Artifact Creature — Golem
+  pt 4/4
+  triggered at beginning of your upkeep if you control 7 permanent: return this to owner's hand
+}

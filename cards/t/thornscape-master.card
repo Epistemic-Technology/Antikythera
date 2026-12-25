@@ -1,0 +1,8 @@
+card "Thornscape Master" {
+  oracle_id ea802eda-fc8d-45c7-b5a3-238a2cdc4dcb
+  cost {2}{G}{G}
+  type Creature — Human Wizard
+  pt 2/2
+  activated {R}{R}, {T}: deal 2 damage to target creature
+  activated {W}{W}, {T}: target creature gains protection from color of choice
+}

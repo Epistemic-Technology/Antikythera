@@ -1,0 +1,7 @@
+card "Radstorm" {
+  oracle_id d4cde3d5-eb13-4ad5-8178-08780dc85d39
+  cost {3}{U}
+  type Instant
+  storm
+  spell: proliferate
+}

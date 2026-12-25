@@ -1,0 +1,6 @@
+card "Strands of Night" {
+  oracle_id 0e8ae1f7-8926-414a-8434-db0b0f877505
+  cost {2}{B}{B}
+  type Enchantment
+  activated {B}{B}, pay 2 life, sacrifice Swamp: return target creature card from your graveyard to battlefield
+}

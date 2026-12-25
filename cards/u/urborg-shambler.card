@@ -1,0 +1,7 @@
+card "Urborg Shambler" {
+  oracle_id 7947a210-32d0-4c99-82b4-4b5969447832
+  cost {2}{B}{B}
+  type Creature — Horror
+  pt 4/3
+  static other black creature: -1/-1
+}

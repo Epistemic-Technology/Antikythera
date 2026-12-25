@@ -1,0 +1,9 @@
+scenario "Kyler grows and pumps other Humans by his counters" {
+  battlefield A: "Kyler, Sigardian Emissary", "Plains"
+  hand A: "Elite Vanguard"
+  turn 1 A: cast "Elite Vanguard"
+  run_to turn 1 postcombat_main
+  assert counters "Kyler, Sigardian Emissary" +1/+1 1
+  assert pt "Elite Vanguard" 3 2
+  assert pt "Kyler, Sigardian Emissary" 3 3
+}

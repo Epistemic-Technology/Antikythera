@@ -1,0 +1,10 @@
+card "Titanium Man" {
+  oracle_id 84544d35-7acf-4643-965d-66af90fae51b
+  cost {2}{B}{B}
+  type Legendary Artifact Creature — Human Villain
+  pt 3/4
+  triggered whenever this attacks: choose one {
+    mode: this gains flying
+    mode: deal 1 damage to any target
+  }
+}

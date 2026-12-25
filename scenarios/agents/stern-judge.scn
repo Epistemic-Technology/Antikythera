@@ -1,0 +1,8 @@
+scenario "Stern Judge drains each player by their Swamps" {
+  battlefield A: "Stern Judge", "Swamp"
+  battlefield B: 3 "Swamp"
+  turn 1 A: activate "Stern Judge"
+  run_to turn 1 end
+  assert life A 19
+  assert life B 17
+}

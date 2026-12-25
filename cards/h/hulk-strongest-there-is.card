@@ -1,0 +1,10 @@
+card "Hulk, Strongest There Is" {
+  oracle_id 35daea08-655d-4588-8430-b078769d22b6
+  cost {2}{G}{G}
+  type Legendary Creature — Gamma Berserker Hero
+  pt 3/3
+  pronoun he
+  keywords trample
+  enters with 1 +1/+1 counters
+  triggered at beginning of your upkeep: double the number of +1/+1 counters on each Gamma creature you control
+}

@@ -1,0 +1,7 @@
+card "Lu Bu, Master-at-Arms" {
+  oracle_id ff959f1f-0982-4761-a6b0-3044dff1d617
+  cost {5}{R}
+  type Legendary Creature — Human Soldier Warrior
+  pt 4/3
+  keywords haste, horsemanship
+}

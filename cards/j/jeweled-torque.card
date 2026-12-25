@@ -1,0 +1,7 @@
+card "Jeweled Torque" {
+  oracle_id 91f36a03-6031-4834-98ee-20b36cdf5569
+  cost {2}
+  type Artifact
+  as this enters choose color
+  triggered whenever a player casts permanent of chosen color spell: you may pay {2}; if you do, you gain 2 life
+}

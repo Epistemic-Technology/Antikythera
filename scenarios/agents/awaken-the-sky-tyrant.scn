@@ -1,0 +1,21 @@
+scenario "damage from an opponent's source turns it into a Dragon" {
+  battlefield A: "Awaken the Sky Tyrant"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert graveyard A contains "Awaken the Sky Tyrant"
+  assert battlefield A contains "Dragon"
+  assert pt "Dragon" 5 5
+  assert has "Dragon" flying
+}
+scenario "your own source does not" {
+  battlefield A: "Awaken the Sky Tyrant", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert battlefield A contains "Awaken the Sky Tyrant"
+  assert battlefield A lacks "Dragon"
+}

@@ -1,0 +1,17 @@
+scenario "Wand of the Worldsoul gives the next spell convoke" {
+  battlefield A: "Wand of the Worldsoul", "Grizzly Bears", "Hill Giant"
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Wand of the Worldsoul" ability 2
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert tapped "Hill Giant"
+}
+scenario "Wand of the Worldsoul enters tapped" {
+  battlefield A: 3 "Plains"
+  hand A: "Wand of the Worldsoul"
+  turn 1 A: cast "Wand of the Worldsoul"
+  run_to turn 1 postcombat_main
+  assert tapped "Wand of the Worldsoul"
+}

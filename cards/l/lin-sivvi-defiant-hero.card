@@ -1,0 +1,8 @@
+card "Lin Sivvi, Defiant Hero" {
+  oracle_id 6c3847b6-9bfb-49b5-8f1a-bdb40e6900f1
+  cost {1}{W}{W}
+  type Legendary Creature — Human Rebel
+  pt 1/3
+  activated {X}, {T}: search Rebel permanent card with mana value X or less to battlefield
+  activated {3}: put target Rebel card from your graveyard on bottom of library
+}

@@ -1,0 +1,6 @@
+card "Puppet Strings" {
+  oracle_id eb810d5c-903e-4ab4-874c-e49a686ca367
+  cost {3}
+  type Artifact
+  activated {2}, {T}: you may tap or untap target creature
+}

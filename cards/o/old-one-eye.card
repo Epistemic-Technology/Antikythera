@@ -1,0 +1,10 @@
+card "Old One Eye" {
+  oracle_id 86ef2ceb-b7e6-4451-92ec-8528ea191d3a
+  cost {5}{G}
+  type Legendary Creature — Tyranid
+  pt 6/6
+  keywords trample
+  static other creature you control: has trample
+  triggered when this enters: create 1 "5/5 green Tyranid creature"
+  label "Fast Healing" triggered from graveyard at beginning of your first main: you may discard 2 cards chosen; if you do, return this to hand
+}

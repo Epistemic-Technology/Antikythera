@@ -1,0 +1,6 @@
+card "Circle of Despair" {
+  oracle_id 4ad57fbf-69f3-4367-b061-ed8e0b83b9af
+  cost {1}{W}{B}
+  type Enchantment
+  activated {1}, sacrifice a creature: this turn, replace damage from chosen source to any target: prevent next time
+}

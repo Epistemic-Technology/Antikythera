@@ -1,0 +1,6 @@
+card "Security Detail" {
+  oracle_id 2a26dee4-b4b6-489d-99e5-6dbd8d19419d
+  cost {3}{W}
+  type Enchantment
+  activated {W}{W}, if you control no creatures, once each turn: create 1 "1/1 white Soldier creature"
+}

@@ -1,0 +1,6 @@
+card "Death Mutation" {
+  oracle_id 6f705338-b00b-4a6d-924f-443e7c5670b7
+  cost {6}{B}{G}
+  type Sorcery
+  spell: destroy target nonblack creature without regeneration; create count where mana value of that target 1 "1/1 green Saproling creature"
+}

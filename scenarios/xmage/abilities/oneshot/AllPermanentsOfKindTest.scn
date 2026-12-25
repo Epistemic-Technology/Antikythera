@@ -33,6 +33,23 @@ scenario "AllPermanentsOfKindTest.test_AttackingCreaturesBecomeBlocked_FogPatch"
   assert life B 20
 }
 
+scenario "AllPermanentsOfKindTest.test_DestroyAllOfChosenType_Extinction" {
+  # from cards/abilities/oneshot/AllPermanentsOfKindTest.java
+  hand A: "Extinction"
+  battlefield A: 5 "Swamp"
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Grizzly Bears"
+  battlefield B: "Centaur Courser"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Extinction" any_cost targeting auto
+  answer A: "Bear"
+  run_through turn 1 end
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B lacks "Grizzly Bears"
+  assert battlefield B contains 1 "Centaur Courser"
+}
+
 scenario "AllPermanentsOfKindTest.test_DamageByNonbasicLandsOfEachPlayer_SunspineLynx" {
   # from cards/abilities/oneshot/AllPermanentsOfKindTest.java
   hand A: "Sunspine Lynx"
@@ -45,4 +62,19 @@ scenario "AllPermanentsOfKindTest.test_DamageByNonbasicLandsOfEachPlayer_Sunspin
   run_through turn 1 end
   assert life A 19
   assert life B 18
+}
+
+scenario "AllPermanentsOfKindTest.test_UntapAllOfChosenType_RiptideChronologist" {
+  # from cards/abilities/oneshot/AllPermanentsOfKindTest.java
+  battlefield A: "Riptide Chronologist"
+  battlefield A: "Island"
+  battlefield B: "Grizzly Bears" tapped
+  battlefield B: "Centaur Courser" tapped
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Riptide Chronologist" targeting auto
+  answer A: "Bear"
+  run_through turn 1 end
+  assert untapped all "Grizzly Bears"
+  assert tapped all "Centaur Courser"
 }

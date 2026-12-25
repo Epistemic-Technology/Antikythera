@@ -1,0 +1,7 @@
+card "Leyline Dowser" {
+  oracle_id 2ea2ac09-690d-4cd2-8e3a-fc01ecd7c132
+  cost {2}
+  type Artifact
+  activated {1}, {T}: mill 1 card; you may put 1 instant or sorcery card from among short milled this way cards into hand chosen
+  activated tap untapped legendary creature you control: untap this
+}

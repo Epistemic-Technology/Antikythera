@@ -1,0 +1,10 @@
+scenario "becomes a 4/3 Centaur creature and stays an enchantment" {
+  battlefield A: "Still Life", 2 "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Still Life"
+  turn 2 A: attack "Still Life"
+  run_to turn 2 postcombat_main
+  assert life B 16
+  assert is "Still Life" enchantment
+  assert is "Still Life" creature
+}

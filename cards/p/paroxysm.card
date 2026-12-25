@@ -1,0 +1,7 @@
+card "Paroxysm" {
+  oracle_id f00dd41d-4b11-491a-9e7b-12245092ab77
+  cost {1}{R}
+  type Enchantment — Aura
+  enchant creature
+  triggered at beginning of enchanted controller's upkeep: that player reveals top card; if that card is land card, destroy that creature; otherwise, it gets +3/+3 until end of turn
+}

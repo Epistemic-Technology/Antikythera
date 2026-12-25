@@ -1,0 +1,8 @@
+card "Pir, Imaginative Rascal" {
+  oracle_id 7683c2b2-a06f-4691-9cc5-1968dc032885
+  cost {2}{G}
+  type Legendary Creature — Human
+  pt 1/1
+  partner with "Toothy, Imaginary Friend"
+  replace counters put on permanent your team controls: plus one
+}

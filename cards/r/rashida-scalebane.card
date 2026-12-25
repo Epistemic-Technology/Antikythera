@@ -1,0 +1,7 @@
+card "Rashida Scalebane" {
+  oracle_id 4aff0f09-0607-41b7-8f60-4ef35ff6183e
+  cost {3}{W}{W}
+  type Legendary Creature — Human Soldier
+  pt 3/4
+  activated {T}: destroy target attacking or blocking Dragon without regeneration; you gain count equal power of target 1 life
+}

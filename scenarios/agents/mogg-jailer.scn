@@ -1,0 +1,17 @@
+scenario "mogg jailer can't attack into an untapped small creature" {
+  battlefield A: "Mogg Jailer"
+  battlefield B: "Grizzly Bears"
+  start turn 3 A precombat_main
+  illegal turn 3 A: attack "Mogg Jailer"
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+
+scenario "mogg jailer attacks past a tapped small creature and a big one" {
+  battlefield A: "Mogg Jailer"
+  battlefield B: "Grizzly Bears" tapped, "Hill Giant"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Mogg Jailer"
+  run_to turn 3 postcombat_main
+  assert life B 18
+}

@@ -1,0 +1,7 @@
+card "Demonic Lore" {
+  oracle_id 47a9df32-7588-4430-a40e-56a9041e0360
+  cost {2}{B}
+  type Enchantment
+  triggered whenever this enters: draw 3 cards
+  triggered at beginning of your end step: you lose count each 2 hand life
+}

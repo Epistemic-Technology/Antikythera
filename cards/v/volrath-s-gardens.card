@@ -1,0 +1,6 @@
+card "Volrath's Gardens" {
+  oracle_id ff99337e-410c-43af-9475-7995d690bcef
+  cost {1}{G}
+  type Enchantment
+  activated {2}, tap untapped creature you control, sorcery: you gains 2 life
+}

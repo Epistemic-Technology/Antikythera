@@ -1,0 +1,8 @@
+card "Andúril, Narsil Reforged" {
+  oracle_id b7d7c131-b628-4b35-b40b-1087589ebdd0
+  cost {2}
+  type Legendary Artifact — Equipment
+  ascend
+  triggered whenever equipped creature attacks: put 1 +1/+1 counters on each creature you control; if city's blessing, put 2 +1/+1 counters on each single creature you control instead
+  equip {3}
+}

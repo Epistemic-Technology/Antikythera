@@ -1,0 +1,6 @@
+card "Boompile" {
+  oracle_id 85b8902f-2515-4ded-b28a-a83334f089f1
+  cost {4}
+  type Artifact
+  activated {T}: flip coin; if you win the flip, destroy each nonland permanent
+}

@@ -1,0 +1,9 @@
+card "Kjeldoran Knight" {
+  oracle_id 5d7747b4-061d-4459-ba80-51361526cbfa
+  cost {W}{W}
+  type Creature — Human Knight
+  pt 1/1
+  keywords banding
+  activated {1}{W}: this gets +1/+0
+  activated {W}{W}: this gets +0/+2
+}

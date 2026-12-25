@@ -1,0 +1,11 @@
+scenario "turning a permanent face up draws a card" {
+  battlefield A: 6 "Plains"
+  hand A: "True Identity"
+  library A: "Shock", "Plains"
+  turn 1 A: cast "True Identity" face_down
+  turn 1 A: wait
+  turn 1 A: unmorph "True Identity"
+  run_to turn 1 end
+  assert battlefield A contains "True Identity"
+  assert hand A count 1
+}

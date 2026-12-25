@@ -1,0 +1,7 @@
+card "Jubilant Mascot" {
+  oracle_id d160887f-f78e-4a66-9766-0b7dd852a784
+  cost {2}{W}
+  type Creature — Homunculus
+  pt 1/1
+  triggered at beginning of your combat: you may pay {3}{W}; if you do, support 2
+}

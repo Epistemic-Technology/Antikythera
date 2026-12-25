@@ -1,0 +1,8 @@
+card "Appa, Aang's Companion" {
+  oracle_id 215215b8-6ddc-4e94-8640-6d324ff65f9c
+  cost {3}{W}
+  type Legendary Creature — Bison Ally
+  pt 2/4
+  keywords flying
+  triggered whenever this attacks: another target attacking creature without flying gains flying
+}

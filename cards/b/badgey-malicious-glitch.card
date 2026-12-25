@@ -1,0 +1,7 @@
+card "Badgey, Malicious Glitch" {
+  oracle_id 227fb13b-0a07-4937-9048-7cf02efbc8e3
+  cost {3}{B}
+  type Legendary Artifact Creature — Illusion Horror
+  pt 4/3
+  triggered whenever this becomes tapped: each opponent loses 1 life and you gains 1 life
+}

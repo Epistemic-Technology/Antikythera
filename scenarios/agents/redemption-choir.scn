@@ -1,0 +1,17 @@
+scenario "coven returns a permanent card when attacking" {
+  battlefield A: "Redemption Choir", "Grizzly Bears", "Raging Goblin"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: attack "Redemption Choir"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Grizzly Bears"
+  assert graveyard A lacks "Grizzly Bears"
+  assert life B 17
+  assert life A 23
+}
+scenario "without three different powers nothing returns" {
+  battlefield A: "Redemption Choir", "Grizzly Bears"
+  graveyard A: "Raging Goblin"
+  turn 1 A: attack "Redemption Choir"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Raging Goblin"
+}

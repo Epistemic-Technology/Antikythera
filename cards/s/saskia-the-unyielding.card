@@ -1,0 +1,10 @@
+card "Saskia the Unyielding" {
+  oracle_id e54d207c-51b8-458e-86a1-2633ac064c8e
+  cost {B}{R}{G}{W}
+  type Legendary Creature — Human Soldier
+  pt 3/4
+  short_name "Saskia"
+  keywords vigilance, haste
+  as this enters choose player
+  triggered whenever creature you control deals combat damage to player: it deals that much damage to chosen player
+}

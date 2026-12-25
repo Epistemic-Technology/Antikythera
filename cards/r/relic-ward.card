@@ -1,0 +1,8 @@
+card "Relic Ward" {
+  oracle_id c6321de2-80b0-4679-93cf-97df75344e97
+  cost {1}{W}
+  type Enchantment — Aura
+  flash with cleanup sacrifice
+  enchant artifact
+  static enchanted artifact: has shroud
+}

@@ -1,0 +1,8 @@
+card "Ancient Hydra" {
+  oracle_id 8e1d3722-9bd1-4ab7-b4a5-9265fca3aba9
+  cost {4}{R}
+  type Creature — Hydra
+  pt 5/1
+  fading 5
+  activated {1}, remove 1 fade counters from this: deal 1 damage to any target
+}

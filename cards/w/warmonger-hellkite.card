@@ -1,0 +1,9 @@
+card "Warmonger Hellkite" {
+  oracle_id 746d4445-f28d-41af-827a-2b613b9b84ee
+  cost {4}{R}{R}
+  type Creature — Dragon
+  pt 5/5
+  keywords flying
+  static all creature: has attacks each combat if able
+  activated {1}{R}: all attacking creature get +1/+0
+}

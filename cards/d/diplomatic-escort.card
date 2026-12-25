@@ -1,0 +1,7 @@
+card "Diplomatic Escort" {
+  oracle_id 55cc14d0-11ed-444d-884a-cfb692ba632b
+  cost {1}{U}
+  type Creature — Human Spellshaper
+  pt 1/1
+  activated {U}, {T}, discard 1 card: counter target spell or ability that targets a creature
+}

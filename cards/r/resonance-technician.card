@@ -1,0 +1,9 @@
+card "Resonance Technician" {
+  oracle_id ec8a4b26-633a-4e88-aa8a-82e9704b3439
+  cost {3}{U/R}{U/R}
+  type Creature — Weird Detective
+  pt 4/4
+  keywords flying
+  triggered when this enters: you may discard 1 cards; if you do, investigate twice
+  activated {T}, tap X untapped artifact you control: copy target instant or sorcery with mana value X spell you control new targets
+}

@@ -1,0 +1,6 @@
+card "Evaporate" {
+  oracle_id 3f9e3b79-6ecb-4741-a9f4-fd7d3545d5cf
+  cost {2}{R}
+  type Sorcery
+  spell: deal 1 damage to each andor white or blue creature
+}

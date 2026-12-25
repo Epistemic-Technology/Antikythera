@@ -1,0 +1,8 @@
+card "Thrashing Mudspawn" {
+  oracle_id 7f67b8e0-fbbd-48ef-989d-690d44b70304
+  cost {3}{B}{B}
+  type Creature — Beast
+  pt 4/4
+  triggered whenever this is dealt damage: you lose that much life
+  morph {1}{B}{B}
+}

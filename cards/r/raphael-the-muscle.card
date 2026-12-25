@@ -1,0 +1,10 @@
+card "Raphael, the Muscle" {
+  oracle_id 22008c3b-6e15-41cc-a15c-7871495191aa
+  cost {4}{R}
+  type Legendary Creature — Mutant Ninja Turtle
+  pt 4/4
+  short_name "Raphael"
+  replace damage creature you control with counter would deal: double
+  triggered when this enters: create 1 "Mutagen"
+  partner "Character select"
+}

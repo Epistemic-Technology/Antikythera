@@ -1,0 +1,7 @@
+card "Skullslither Worm" {
+  oracle_id a36dda2e-4cb8-4821-9c93-bd637ae7b333
+  cost {3}{B}
+  type Creature — Worm
+  pt 3/3
+  triggered when this enters: each opponent discards 1 card; for each opponent who can't, put 2 +1/+1 counters on this creature
+}

@@ -1,0 +1,7 @@
+card "Farrelite Priest" {
+  oracle_id 3ee18e5f-3d12-489e-b337-29208caaed7a
+  cost {1}{W}{W}
+  type Creature — Human Cleric
+  pt 1/3
+  activated {1}: add {W}; if activated 4 times this turn, delayed this: sacrifice this at beginning of the next end step
+}

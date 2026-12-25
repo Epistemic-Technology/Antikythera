@@ -1,0 +1,7 @@
+card "Fire Ants" {
+  oracle_id c23543b7-f637-4a7c-9b72-ec411cd5488e
+  cost {2}{R}
+  type Creature — Insect
+  pt 2/1
+  activated {T}: deal 1 damage to each other creature without flying
+}

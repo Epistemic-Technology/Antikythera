@@ -1,0 +1,7 @@
+card "Wave of Terror" {
+  oracle_id 2346be19-7344-4f11-be2c-a22750cb7e1d
+  cost {2}{B}
+  type Enchantment
+  cumulative upkeep {1}
+  triggered at beginning of your draw step: destroy each single creature with mana value equal to count equal age counters on this without regeneration
+}

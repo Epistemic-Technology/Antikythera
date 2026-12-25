@@ -1,0 +1,9 @@
+card "Silvar, Devourer of the Free" {
+  oracle_id 09199ebd-2c09-455f-ac10-3dbff8e6d428
+  cost {3}{B}{R}
+  type Legendary Creature — Cat Nightmare
+  pt 4/2
+  partner with "Trynn, Champion of Freedom"
+  keyword menace
+  activated sacrifice Human: put 1 +1/+1 counters on this; this gains indestructible
+}

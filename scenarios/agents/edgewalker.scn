@@ -1,0 +1,8 @@
+scenario "Edgewalker takes W and B off Cleric spells" {
+  battlefield A: "Edgewalker", "Plains"
+  hand A: "Samite Healer", "Grizzly Bears"
+  illegal turn 1 A: cast "Grizzly Bears"
+  turn 1 A: cast "Samite Healer"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Samite Healer"
+}

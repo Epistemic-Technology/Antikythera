@@ -1,0 +1,7 @@
+card "Ali from Cairo" {
+  oracle_id 6517edb3-30e2-40ba-b6e4-4554b4bbb342
+  cost {2}{R}{R}
+  type Creature — Human
+  pt 0/1
+  life floor 1
+}

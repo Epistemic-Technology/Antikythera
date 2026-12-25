@@ -1,0 +1,10 @@
+card "Shang-Chi and the Ten Rings" {
+  oracle_id 5063703b-ddb3-4680-8b16-4cd342dc7d0c
+  cost {1}{W}{U}
+  type Legendary Creature — Human Warrior Hero
+  pt 2/2
+  short_name "Shang-Chi"
+  keywords first strike
+  triggered whenever you draw a card: put 1 +1/+1 counter on this
+  triggered when nth 10 +1/+1 counter put on this: you draw 5 cards and gain 5 life
+}

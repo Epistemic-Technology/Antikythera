@@ -3,6 +3,6 @@ card "Razor Golem" {
   cost {6}
   type Artifact Creature — Golem
   pt 3/4
-  affinity for Plain
+  affinity for Plains
   keyword vigilance
 }

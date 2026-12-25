@@ -1,0 +1,10 @@
+scenario "lifegain grows the Hierophant and its death makes that many Vampires" {
+  battlefield A: "Elenda's Hierophant", 4 "Plains", "Mountain"
+  hand A: "Healing Salve", "Lightning Bolt"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 begin_combat A: cast "Lightning Bolt" targeting "Elenda's Hierophant"
+  run_to turn 1 postcombat_main
+  assert life A 23
+  assert graveyard A contains "Elenda's Hierophant"
+  assert battlefield A contains 2 "Vampire"
+}

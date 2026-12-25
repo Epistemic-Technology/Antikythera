@@ -1,0 +1,6 @@
+card "Mass Mutiny" {
+  oracle_id d96763a0-6a6e-4520-899a-468b4bb307c8
+  cost {3}{R}{R}
+  type Sorcery
+  spell: for each opponent, gain control of up to 1 target creature that opponent controls until end of turn; untap those targets; they gain haste until end of turn
+}

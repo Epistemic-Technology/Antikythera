@@ -1,0 +1,12 @@
+scenario "lost flip turns it face down" {
+  seed 2
+  battlefield A: "Skittish Valesk"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "face-down creature"
+}
+scenario "won flip stays face up" {
+  seed 1
+  battlefield A: "Skittish Valesk"
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Skittish Valesk"
+}

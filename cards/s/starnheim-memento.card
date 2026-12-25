@@ -1,0 +1,7 @@
+card "Starnheim Memento" {
+  oracle_id 887de1fc-8fbd-472a-bcf2-4f36ea9376d1
+  cost {3}
+  type Artifact
+  mana {W}
+  activated {1}{W}, {T}, sorcery: target creature gets +1/+1 and gains flying
+}

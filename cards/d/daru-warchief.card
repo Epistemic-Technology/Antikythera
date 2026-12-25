@@ -1,0 +1,8 @@
+card "Daru Warchief" {
+  oracle_id 3fce53fb-6914-4f43-b46b-18ca32ab21b2
+  cost {2}{W}{W}
+  type Creature — Human Soldier
+  pt 1/1
+  spells Soldier you cast cost {1} less
+  static Soldier creature you control: +1/+2
+}

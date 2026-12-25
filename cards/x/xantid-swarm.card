@@ -1,0 +1,8 @@
+card "Xantid Swarm" {
+  oracle_id 13ba9ef8-2010-4d3f-8c62-85b7c5620031
+  cost {G}
+  type Creature — Insect
+  pt 0/1
+  keywords flying
+  triggered whenever this attacks: defending player can't cast spells this turn
+}

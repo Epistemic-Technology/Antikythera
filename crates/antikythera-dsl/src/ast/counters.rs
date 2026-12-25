@@ -312,6 +312,10 @@ counter_effects! {
             /// flying, first strike, lifelink, or vigilance on it." (Elspeth
             /// Resplendent).
             plus_one: bool,
+            /// `put choice short reach, menace, trample, haste counter on
+            /// target Dinosaur`: "put your choice of a reach, menace,
+            /// trample, or haste counter on ..." (Owen Grady). Wording only.
+            short: bool,
         }
         /// `distribute 3 stun counters among any number of tapped creature
         /// your opponents control`: "distribute three stun counters among any

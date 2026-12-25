@@ -1,0 +1,6 @@
+card "Kyren Negotiations" {
+  oracle_id 50090188-651d-4402-968f-3f6bf9276029
+  cost {2}{R}{R}
+  type Enchantment
+  activated tap untapped creature you control: deal 1 damage to target player or planeswalker
+}

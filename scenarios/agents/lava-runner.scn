@@ -1,0 +1,11 @@
+scenario "targeting Lava Runner makes the spell's controller sacrifice a land" {
+  battlefield A: "Lava Runner"
+  battlefield B: 2 "Mountain"
+  hand B: "Shock"
+  start turn 3 A
+  turn 3 B: cast "Shock" targeting "Lava Runner"
+  run_to turn 3 postcombat_main
+  assert graveyard B contains "Mountain"
+  assert battlefield B contains 1 "Mountain"
+  assert graveyard A contains "Lava Runner"
+}

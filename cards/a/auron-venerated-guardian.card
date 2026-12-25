@@ -1,0 +1,8 @@
+card "Auron, Venerated Guardian" {
+  oracle_id 5e166b42-252e-4f34-9610-dcddc04a62ff
+  cost {3}{W}
+  type Legendary Creature — Human Spirit Samurai
+  pt 2/5
+  keywords vigilance
+  label "Shooting Star" triggered whenever this attacks: put 1 +1/+1 counters on this; when you do, exile target creature defending player controls with power less than count equal power until this leaves
+}

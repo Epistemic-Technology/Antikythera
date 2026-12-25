@@ -1,0 +1,8 @@
+card "Myojin of Towering Might" {
+  oracle_id 1cb42cf5-ae69-46c5-b2ff-d2c1cd60099b
+  cost {5}{G}{G}{G}
+  type Legendary Creature — Spirit
+  pt 8/8
+  enters with 1 indestructible counter if cast from hand
+  activated remove 1 indestructible counters from this: distribute 8 +1/+1 counters among any number of target creature you control; they gain trample
+}

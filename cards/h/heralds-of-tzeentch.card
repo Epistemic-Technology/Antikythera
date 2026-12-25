@@ -1,0 +1,7 @@
+card "Heralds of Tzeentch" {
+  oracle_id c4ecfc13-a335-42bb-92db-133998b2af5d
+  cost {4}{U}
+  type Creature — Demon
+  pt 3/3
+  keywords flying, cascade
+}

@@ -1,0 +1,9 @@
+scenario "other sources get plus 1, its own damage does not" {
+  battlefield A: "Tor Wauki the Younger", "Mountain"
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: trigger "Tor Wauki the Younger" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 15
+}

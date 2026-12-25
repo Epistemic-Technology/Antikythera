@@ -1,0 +1,10 @@
+scenario "prevent combat damage from X creatures" {
+  battlefield A: 2 "Forest"
+  hand A: "Serene Sunset"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  turn 2 declare_blockers A: cast "Serene Sunset" x 1 targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 18
+}

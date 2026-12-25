@@ -1,0 +1,6 @@
+card "Nomad Stadium" {
+  oracle_id 4034bec6-e3c7-4d3f-81df-7c903977a606
+  type Land
+  activated {T}: add {W}; deal 1 damage to you
+  label "Threshold" activated {W}, {T}, sacrifice this, if 7 cards in your graveyard: you gains 4 life
+}

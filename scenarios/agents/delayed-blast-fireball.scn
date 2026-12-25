@@ -1,0 +1,20 @@
+scenario "Delayed Blast Fireball from hand deals 2" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Grizzly Bears", "Serra Angel"
+  hand A: "Delayed Blast Fireball"
+  turn 1 A: cast "Delayed Blast Fireball"
+  run_to turn 1 declare_attackers
+  assert life B 18
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Serra Angel"
+}
+scenario "Delayed Blast Fireball foretold deals 5" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Delayed Blast Fireball"
+  turn 1 A: foretell "Delayed Blast Fireball"
+  turn 3 A: cast "Delayed Blast Fireball"
+  run_to turn 3 declare_attackers
+  assert life B 15
+  assert graveyard B contains "Serra Angel"
+}

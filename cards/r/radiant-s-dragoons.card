@@ -1,0 +1,8 @@
+card "Radiant's Dragoons" {
+  oracle_id a0fe91a8-633c-4902-bc75-da0a5aa76992
+  cost {3}{W}
+  type Creature — Human Soldier
+  pt 2/5
+  echo {3}{W}
+  triggered when this enters: you gains 5 life
+}

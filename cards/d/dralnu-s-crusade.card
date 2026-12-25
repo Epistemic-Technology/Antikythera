@@ -1,0 +1,7 @@
+card "Dralnu's Crusade" {
+  oracle_id ff48cf80-4950-4ae4-9f7c-8d826b2f26f7
+  cost {1}{B}{R}
+  type Enchantment
+  static all Goblin: +1/+1
+  static plural all Goblin: set color black, add creature subtype Zombie
+}

@@ -1,0 +1,6 @@
+card "Phyrexian Tyranny" {
+  oracle_id 55082cd0-a33c-4f1d-9f46-9578f63e6bb6
+  cost {U}{B}{R}
+  type Enchantment
+  triggered whenever a player draws a card: that player loses 2 life unless they pay {2}
+}

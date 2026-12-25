@@ -1,0 +1,7 @@
+card "Veteran Bodyguard" {
+  oracle_id d29078c0-1fb8-437a-81d1-bb319f646941
+  cost {3}{W}{W}
+  type Creature — Human
+  pt 2/5
+  replace damage from unblocked creature to you while this is untapped: redirect to this
+}

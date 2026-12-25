@@ -1,0 +1,8 @@
+card "Martial Impetus" {
+  oracle_id c8decfdf-1421-4649-acde-5215e7f08bb9
+  cost {2}{W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +1/+1, goaded
+  triggered whenever enchanted creature attacks: each single other creature that's attacking one of your opponents gets +1/+1
+}

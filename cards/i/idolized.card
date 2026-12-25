@@ -1,0 +1,7 @@
+card "Idolized" {
+  oracle_id 8cbf0173-2349-4205-b720-378643c347a4
+  cost {1}{W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has ability { triggered whenever this attacks alone: this gets +1/+1 count where nonland permanent you control }
+}

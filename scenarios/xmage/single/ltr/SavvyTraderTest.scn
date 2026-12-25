@@ -1,0 +1,34 @@
+# Converted from XMage's cards/single/ltr/SavvyTraderTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SavvyTraderTest.test_Play_Baneslayer" {
+  # from cards/single/ltr/SavvyTraderTest.java
+  hand A: "Savvy Trader"
+  graveyard A: "Baneslayer Angel"
+  battlefield A: 4 "Savannah"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Savvy Trader" any_cost targeting auto
+  target A: "Baneslayer Angel"
+  turn 1 postcombat_main A: check exile A contains 1 "Baneslayer Angel"
+  turn 3 precombat_main A: cast "Baneslayer Angel" from graveyard any_cost targeting auto
+  run_through turn 3 begin_combat
+  assert tapped_count "Savannah" 4
+  assert battlefield A contains 1 "Baneslayer Angel"
+}
+
+scenario "SavvyTraderTest.test_Play_Swamp" {
+  # from cards/single/ltr/SavvyTraderTest.java
+  hand A: "Savvy Trader"
+  graveyard A: "Swamp"
+  battlefield A: 4 "Forest"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Savvy Trader" any_cost targeting auto
+  target A: "Swamp"
+  turn 1 postcombat_main A: check exile A contains 1 "Swamp"
+  turn 3 precombat_main A: play "Swamp"
+  run_through turn 3 begin_combat
+  assert battlefield A contains 1 "Swamp"
+}

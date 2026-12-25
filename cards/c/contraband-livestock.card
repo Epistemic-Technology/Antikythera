@@ -1,0 +1,11 @@
+card "Contraband Livestock" {
+  oracle_id fbafe993-8118-40cc-9cb7-ee3f62a2c888
+  cost {1}{W}
+  type Instant
+  spell {
+    exile target creature then roll d20
+    result 1 to 9: its controller creates 1 "4/4 green Ox creature"
+    result 10 to 19: its controller creates 1 "2/2 green Boar creature"
+    result 20: its controller creates 1 "0/1 white Goat creature"
+  }
+}

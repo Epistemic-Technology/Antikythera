@@ -1,0 +1,9 @@
+card "Exalted Angel" {
+  oracle_id 2f6e9ab8-6951-4c5f-bcde-0e96e0fe87f2
+  cost {4}{W}{W}
+  type Creature — Angel
+  pt 4/5
+  keywords flying
+  triggered whenever this deals damage: you gain that much life
+  morph {2}{W}{W}
+}

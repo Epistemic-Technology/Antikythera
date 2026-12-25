@@ -1,0 +1,7 @@
+card "Stronghold Taskmaster" {
+  oracle_id 7a2b134d-9d7e-4d43-98fc-c776fc4bad45
+  cost {2}{B}{B}
+  type Creature — Giant Minion
+  pt 4/3
+  static other black creature: -1/-1
+}

@@ -1,0 +1,8 @@
+card "Mirozel" {
+  oracle_id c35111ce-4325-4547-b954-08275a268060
+  cost {3}{U}
+  type Creature — Illusion
+  pt 2/3
+  keywords flying
+  triggered when this becomes targeted: return this creature to hand
+}

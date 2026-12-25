@@ -1,0 +1,16 @@
+# Converted from XMage's cards/single/tor/SternJudgeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SternJudgeTest.testCounts" {
+  # from cards/single/tor/SternJudgeTest.java
+  battlefield A: 3 "Swamp"
+  battlefield B: 2 "Swamp"
+  battlefield A: "Stern Judge"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Stern Judge" targeting auto
+  run_through turn 1 end
+  assert life A 17
+  assert life B 18
+}

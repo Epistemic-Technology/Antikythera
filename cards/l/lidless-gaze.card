@@ -1,0 +1,7 @@
+card "Lidless Gaze" {
+  oracle_id 287aae84-b098-456e-b9cb-8eac51c36360
+  cost {2}{B}{R}
+  type Sorcery
+  spell: exile top 1 card of each player; may play those cards next turn any type those spells
+  flashback {2}{B}{R}
+}

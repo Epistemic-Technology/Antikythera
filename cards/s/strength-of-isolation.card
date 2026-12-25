@@ -1,0 +1,8 @@
+card "Strength of Isolation" {
+  oracle_id 87aad9fb-e234-4171-a4ae-c686f613d37e
+  cost {1}{W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +1/+2, has protection from black
+  madness {W}
+}

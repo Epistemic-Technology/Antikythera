@@ -1,0 +1,7 @@
+card "Nameless One" {
+  oracle_id bd8d0498-53f9-484c-a59a-78daca468859
+  cost {3}{U}
+  type Creature — Wizard Avatar
+  static this: cda pt count Wizard on battlefield
+  morph {2}{U}
+}

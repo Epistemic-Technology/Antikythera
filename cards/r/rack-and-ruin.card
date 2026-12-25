@@ -1,0 +1,6 @@
+card "Rack and Ruin" {
+  oracle_id e04552f4-41c1-40f3-996e-de796c9967e4
+  cost {2}{R}
+  type Instant
+  spell: destroy 2 target artifact
+}

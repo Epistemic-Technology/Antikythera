@@ -1,0 +1,8 @@
+card "Serpentine Basilisk" {
+  oracle_id bf0f3d2a-6b6a-4822-888d-1d897a8b5aea
+  cost {2}{G}{G}
+  type Creature — Basilisk
+  pt 2/3
+  triggered whenever this deals combat damage to creature: delayed that creature: destroy that creature at end of combat
+  morph {1}{G}{G}
+}

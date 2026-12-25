@@ -1,0 +1,9 @@
+card "The Squadron Sinister" {
+  oracle_id 3b7352e6-6508-491c-9935-426a6eebb429
+  cost {5}{U}{R}
+  type Legendary Creature — Human Villain
+  pt 5/5
+  keywords flying, haste
+  static other Villain you control: gets +2/+2, has flying, haste
+  mayhem {3}{U}{R}
+}

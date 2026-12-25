@@ -1,0 +1,7 @@
+card "Delusions of Mediocrity" {
+  oracle_id a1fb6dfc-1dab-4337-8311-b4ab2ef336c0
+  cost {3}{U}
+  type Enchantment
+  triggered when this enters: you gains 10 life
+  triggered when this leaves the battlefield: you loses 10 life
+}

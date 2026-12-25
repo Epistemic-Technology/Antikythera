@@ -1,0 +1,10 @@
+card "Nautiloid Ship" {
+  oracle_id 613a8774-165e-4cf6-ad43-124f9ffc9980
+  cost {4}
+  type Artifact — Vehicle
+  pt 5/5
+  keywords flying
+  triggered when this enters: exile graveyard of target player
+  triggered whenever this deals combat damage to a player: you may put 1 creature card exiled with this onto battlefield under your control
+  crew 3
+}

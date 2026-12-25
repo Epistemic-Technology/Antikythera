@@ -14980,8 +14980,9 @@ impl GameState {
             Effect::DoublePt {
                 to,
                 toughness,
+                toughness_only,
                 triple,
-            } => self.double_pt_effect(ctx, *to, *toughness, *triple),
+            } => self.double_pt_effect(ctx, *to, *toughness, *toughness_only, *triple),
             Effect::DoubleCounters {
                 kind: Some(CounterKind::Any),
                 to,

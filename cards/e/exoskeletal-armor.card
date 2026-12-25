@@ -1,0 +1,7 @@
+card "Exoskeletal Armor" {
+  oracle_id 29358dcd-b26a-4720-9daa-7baa648e3540
+  cost {1}{G}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted creature: +1/+1 count where all graveyards creature
+}

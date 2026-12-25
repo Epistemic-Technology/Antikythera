@@ -1,0 +1,7 @@
+card "Righteous War" {
+  oracle_id acaab3fe-8b12-4f11-9714-7ca278674975
+  cost {1}{W}{B}
+  type Enchantment
+  static white creature you control: has protection from black
+  static black creature you control: has protection from white
+}

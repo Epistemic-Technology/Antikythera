@@ -1,0 +1,10 @@
+scenario "creatures without counters are destroyed" {
+  battlefield A: 5 "Plains", "Grizzly Bears" with 1 +1/+1, "Hill Giant"
+  battlefield B: "Serra Angel"
+  hand A: "Damning Verdict"
+  turn 1 A: cast "Damning Verdict"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Grizzly Bears"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Serra Angel"
+}

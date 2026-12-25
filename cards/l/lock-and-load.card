@@ -1,0 +1,7 @@
+card "Lock and Load" {
+  oracle_id 9355db6e-d8eb-43be-9c1d-04f1806dc366
+  cost {2}{U}
+  type Sorcery
+  spell: draw 1 card then draw count each other instant and sorcery spells cast this turn cards
+  plot {3}{U}
+}

@@ -1,0 +1,8 @@
+card "Whipcorder" {
+  oracle_id 4a4c187e-e10b-4fd2-b70b-6401bb0595c5
+  cost {W}{W}
+  type Creature — Human Soldier Rebel
+  pt 2/2
+  activated {W}, {T}: tap target creature
+  morph {W}
+}

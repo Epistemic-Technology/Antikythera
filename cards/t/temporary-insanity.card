@@ -1,0 +1,6 @@
+card "Temporary Insanity" {
+  oracle_id 4f9c66f9-f5d4-499d-9325-e779e6612bca
+  cost {3}{R}
+  type Instant
+  spell: untap target creature with power less than count equal graveyard and gain control of it until end of turn; that creature gains haste
+}

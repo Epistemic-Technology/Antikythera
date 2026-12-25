@@ -1,0 +1,8 @@
+card "Savvy Trader" {
+  oracle_id c1aba8c7-d940-4d5d-a176-68cc226906de
+  cost {3}{G}
+  type Creature — Human Citizen
+  pt 3/3
+  triggered when this enters: exile target permanent card from your graveyard; may play that card remains
+  spells you cast from other than hand cost {1} less
+}

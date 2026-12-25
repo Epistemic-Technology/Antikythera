@@ -1,0 +1,8 @@
+card "Cresting Mosasaurus" {
+  oracle_id bf245433-8e3b-47d7-b628-3cdae93c384d
+  cost {6}{U}{U}
+  type Creature — Dinosaur
+  pt 4/8
+  emerge {6}{U}
+  triggered when this enters if you cast it: return each non-Dinosaur creature to hand
+}

@@ -1,0 +1,14 @@
+scenario "attacked player puts counter on Thantis" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Thantis, the Warweaver"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 end_combat
+  assert counters "Thantis, the Warweaver" +1/+1 1
+  assert life B 18
+}
+scenario "all creatures must attack" {
+  battlefield A: "Thantis, the Warweaver", "Grizzly Bears"
+  run_to turn 1 end_combat
+  assert life B 13
+  assert counters "Thantis, the Warweaver" +1/+1 0
+}

@@ -1,0 +1,17 @@
+scenario "exiling threes repeats the process" {
+  battlefield A: 4 "Swamp"
+  hand A: "Insatiable Frugivore"
+  graveyard A: 6 "Plains"
+  turn 1 A: cast "Insatiable Frugivore"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 3 "Food"
+  assert graveyard A lacks "Plains"
+}
+scenario "sacrificing Foods pumps and grants menace" {
+  battlefield A: "Insatiable Frugivore", 2 "Food", 4 "Swamp"
+  turn 1 A: activate "Insatiable Frugivore" x 2
+  run_to turn 1 begin_combat
+  assert power "Insatiable Frugivore" 4
+  assert has "Insatiable Frugivore" menace
+  assert battlefield A lacks "Food"
+}

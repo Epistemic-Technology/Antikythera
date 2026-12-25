@@ -1,0 +1,23 @@
+# Converted from XMage's cards/single/dft/LifecraftEngineTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "LifecraftEngineTest.testChosenTypeAfterVehicleBecomesCreature" {
+  # from cards/single/dft/LifecraftEngineTest.java
+  hand A: "Lifecraft Engine"
+  hand A: "Aerial Modification"
+  battlefield A: 8 "Plains"
+  battlefield A: "Shorikai, Genesis Engine"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lifecraft Engine" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  answer A: "Dinosaur"
+  turn 1 precombat_main A: cast "Aerial Modification" any_cost targeting any "Shorikai, Genesis Engine"
+  run_through turn 1 begin_combat
+  assert is any "Shorikai, Genesis Engine" creature
+  assert is any "Shorikai, Genesis Engine" vehicle
+  assert is any "Shorikai, Genesis Engine" dinosaur
+  assert pt any A "Shorikai, Genesis Engine" 11 11
+}

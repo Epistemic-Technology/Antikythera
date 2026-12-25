@@ -1,0 +1,9 @@
+card "Coastline Marauders" {
+  oracle_id c93bef6e-b676-43df-9f0f-026aaff25604
+  cost {2}{R}
+  type Creature — Human Pirate
+  pt 0/3
+  keywords trample
+  triggered whenever this attacks: this gets +1/+0 count each land defending player controls
+  encore {4}{R}{R}
+}

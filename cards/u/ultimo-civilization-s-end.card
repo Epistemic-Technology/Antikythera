@@ -1,0 +1,9 @@
+card "Ultimo, Civilization's End" {
+  oracle_id 43d79ee6-8ba1-4ec9-9bb2-907ed8401a2f
+  cost {4}{B}{B}
+  type Legendary Artifact Creature — Robot Villain
+  pt 6/5
+  keywords menace
+  triggered when this enters: each opponent sacrifices 1 creature
+  activated {2}{B}, discard this: each opponent sacrifices 1 creature
+}

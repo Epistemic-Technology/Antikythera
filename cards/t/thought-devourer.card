@@ -1,0 +1,8 @@
+card "Thought Devourer" {
+  oracle_id e5106a2d-caca-4519-a1a1-eabaec4005df
+  cost {2}{U}{U}
+  type Creature — Beast
+  pt 4/4
+  keywords flying
+  hand size -4
+}

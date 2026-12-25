@@ -1,0 +1,17 @@
+scenario "Relic Ward: enchanted artifact has shroud; at sorcery speed it stays" {
+  battlefield A: "Ornithopter", 2 "Plains"
+  hand A: "Relic Ward"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Relic Ward" targeting "Ornithopter"
+  run_to turn 2 upkeep
+  assert has "Ornithopter" shroud
+  assert battlefield A contains "Relic Ward"
+}
+scenario "Relic Ward: cast with flash it is sacrificed at the next cleanup" {
+  battlefield A: "Ornithopter", 2 "Plains"
+  hand A: "Relic Ward"
+  start turn 2 B precombat_main
+  turn 2 A: cast "Relic Ward" targeting "Ornithopter"
+  run_to turn 3 upkeep
+  assert graveyard A contains "Relic Ward"
+}

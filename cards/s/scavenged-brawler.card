@@ -1,0 +1,8 @@
+card "Scavenged Brawler" {
+  oracle_id d895863e-a3c5-4e1f-bd28-e47a8717bbd0
+  cost {6}
+  type Artifact Creature — Construct
+  pt 4/4
+  keywords flying, vigilance, trample, lifelink
+  activated {5}, exile this from graveyard, sorcery: choose target creature; put 4 +1/+1 counters and 1 flying counter and 1 vigilance counter and 1 trample counter and 1 lifelink counter on that target 1
+}

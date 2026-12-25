@@ -1,0 +1,6 @@
+card "Stolen Grain" {
+  oracle_id dc17836d-8edf-44bd-a9ee-346d6af25dbf
+  cost {4}{B}{B}
+  type Sorcery
+  spell: deal 5 damage to target opponent or planeswalker; you gains 5 life
+}

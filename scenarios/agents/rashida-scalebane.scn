@@ -1,0 +1,18 @@
+scenario "Rashida Scalebane: destroys an attacking Dragon and gains its power" {
+  battlefield A: "Shivan Dragon"
+  battlefield B: "Rashida Scalebane"
+  start turn 3 A precombat_main
+  turn 3 A: attack "Shivan Dragon"
+  turn 3 declare_attackers B: activate "Rashida Scalebane" targeting "Shivan Dragon"
+  run_to turn 3 end
+  assert graveyard A contains "Shivan Dragon"
+  assert life B 25
+}
+scenario "Rashida Scalebane: a Dragon that is not in combat is no target" {
+  battlefield A: "Shivan Dragon"
+  battlefield B: "Rashida Scalebane"
+  start turn 3 A precombat_main
+  illegal turn 3 A: activate "Rashida Scalebane" targeting "Shivan Dragon"
+  run_to turn 3 end
+  assert battlefield A contains "Shivan Dragon"
+}

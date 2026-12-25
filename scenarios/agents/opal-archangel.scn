@@ -1,0 +1,19 @@
+scenario "becomes an Angel when an opponent casts a creature" {
+  battlefield A: "Opal Archangel"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert pt "Opal Archangel" 5 5
+}
+
+scenario "own creature does not wake it" {
+  battlefield A: "Opal Archangel", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 3 declare_attackers A: attack "Opal Archangel"
+  turn 3 declare_attackers A: attack "Grizzly Bears"
+  run_to turn 3 end
+  assert life B 18
+}

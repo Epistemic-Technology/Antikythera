@@ -1,0 +1,8 @@
+card "Black Panther, Claws of Bast" {
+  oracle_id 0a41221a-0cce-4aae-989a-24b70acca8db
+  cost {2}{W}
+  type Legendary Creature — Human Warrior Hero
+  pt 3/3
+  keywords lifelink
+  triggered whenever creature you control attacks alone: put 1 +1/+1 counters on it
+}

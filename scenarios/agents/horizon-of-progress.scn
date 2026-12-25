@@ -1,0 +1,25 @@
+scenario "copies a land's color at the cost of 1 life" {
+  battlefield A: "Horizon of Progress", "Forest"
+  hand A: "Kalonian Tusker"
+  turn 1 A: cast "Kalonian Tusker"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Kalonian Tusker"
+  assert life A 19
+}
+scenario "puts a land from hand onto the battlefield tapped" {
+  battlefield A: "Horizon of Progress", "Plains", "Plains", "Plains"
+  hand A: "Forest"
+  turn 1 A: activate "Horizon of Progress"
+  turn 1 A: choose "Forest"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Forest"
+  assert tapped "Forest"
+}
+scenario "sacrifice to draw" {
+  battlefield A: "Horizon of Progress", "Plains"
+  library A: "Grizzly Bears"
+  turn 1 A: activate "Horizon of Progress"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Horizon of Progress"
+  assert hand A contains "Grizzly Bears"
+}

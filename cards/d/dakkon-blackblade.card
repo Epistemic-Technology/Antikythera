@@ -1,0 +1,6 @@
+card "Dakkon Blackblade" {
+  oracle_id 1aa78e3b-bf7e-4645-9521-4b3537c93f46
+  cost {2}{W}{U}{U}{B}
+  type Legendary Creature — Human Warrior
+  static this: cda pt count land you control
+}

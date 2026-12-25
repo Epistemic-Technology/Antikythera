@@ -1,0 +1,7 @@
+card "Force of Will" {
+  oracle_id 956381ba-6d37-4a8a-846c-bad79222dbee
+  cost {3}{U}{U}
+  type Instant
+  alternative cost pay 1 life, exile blue card from hand
+  spell: counter target spell
+}

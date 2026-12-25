@@ -1,0 +1,9 @@
+card "Black Bolt, Inhuman King" {
+  oracle_id a30f30e3-dbbf-4cb2-b3d0-76f57dffb2dd
+  cost {2}{W}{U}
+  type Legendary Creature — Inhuman Noble Hero
+  pt 3/3
+  keywords flying
+  triggered whenever you cast a noncreature spell: this gets +2/+2
+  label "Lethal Voice" triggered whenever this becomes targeted by opponent: destroy target nonland permanent that player controls
+}

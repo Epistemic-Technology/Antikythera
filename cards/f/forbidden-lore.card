@@ -1,0 +1,7 @@
+card "Forbidden Lore" {
+  oracle_id d2853bad-a751-45ee-8269-24b0cdbc5c6b
+  cost {2}{G}
+  type Enchantment — Aura
+  enchant land
+  static enchanted: has ability { activated {T}: target creature gets +2/+1 }
+}

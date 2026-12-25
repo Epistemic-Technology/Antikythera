@@ -75,9 +75,17 @@ fn every_card_has_an_oracle_id_and_a_slug_file_name() {
 fn format_parse_compile_round_trips() {
     let cards = builtin_cards().unwrap();
     let mut reparsed = Vec::new();
+    // Every card that fails is reported, not only the first.
+    let mut failures = Vec::new();
     for card in &cards {
         let text = format::format(card);
-        let mut again = parse(&text).unwrap_or_else(|e| panic!("{}: {e}\n{text}", card.name));
+        let mut again = match parse(&text) {
+            Ok(again) => again,
+            Err(e) => {
+                failures.push(format!("{}: {e}\n{text}", card.name));
+                continue;
+            }
+        };
         assert_eq!(again.len(), 1);
         let mut again = again.remove(0);
         again.line = card.line;
@@ -87,9 +95,12 @@ fn format_parse_compile_round_trips() {
             f.line = g.line;
         }
         compile::split_mana(&mut again);
-        assert_eq!(&again, card, "{}:\n{text}", card.name);
+        if &again != card {
+            failures.push(format!("{}: parses differently\n{text}", card.name));
+        }
         reparsed.push(again);
     }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
     let a = compile::compile_all(&cards).unwrap();
     let b = compile::compile_all(&reparsed).unwrap();
     for ((_, x), (_, y)) in a.iter().zip(b.iter()) {

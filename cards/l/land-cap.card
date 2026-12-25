@@ -1,0 +1,7 @@
+card "Land Cap" {
+  oracle_id bfec4d0a-3792-4bc3-bae1-e639da5bb9a6
+  type Land
+  static this: has doesn't untap during its controller's untap step if this has 1 or more depletion counters
+  triggered at beginning of your upkeep: remove 1 depletion counters from this
+  activated {T}: add {W} or {U}; put 1 depletion counters on this
+}

@@ -1,0 +1,11 @@
+scenario "Blood from a death, then sacrificing it grows the Eulogist" {
+  battlefield A: "Moonstone Eulogist", "Mountain", "Swamp"
+  battlefield B: "Grizzly Bears"
+  hand A: "Lightning Bolt", "Forest"
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Blood"
+  run_to turn 1 begin_combat
+  assert counters "Moonstone Eulogist" +1/+1 1
+  assert life A 21
+}

@@ -1,0 +1,8 @@
+card "Conversion Apparatus" {
+  oracle_id 931d3dcb-4bbb-4f1a-95e2-7e315faf4158
+  cost {3}
+  type Artifact
+  mana {C}
+  activated {3}, {T}: you get 3 energy
+  activated {T}, pay 3 energy: add 3 mana any combination
+}

@@ -1,0 +1,7 @@
+card "Amazing Alliance" {
+  oracle_id 5a824aff-52fe-4402-b074-884afb5286d4
+  cost {1}{W}{W}
+  type Enchantment
+  static creature you control: +1/+1
+  triggered whenever you attack with one or more legendary creature: you gain that much life
+}

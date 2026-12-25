@@ -1,0 +1,8 @@
+card "Director Nick Fury" {
+  oracle_id 04b907bf-c80c-4e92-9fea-26dc3d1aaf2a
+  cost {U}{R}{W}
+  type Legendary Creature — Human Spy Hero
+  pt 2/4
+  spells Hero you cast cost {1} less
+  triggered whenever you attack: dig 4 take Hero card may revealing that card rest bottom random
+}

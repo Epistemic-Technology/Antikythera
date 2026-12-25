@@ -1,0 +1,14 @@
+card "Hildibrand Manderville // Gentleman's Rise" {
+  oracle_id 6df03db9-e4b3-4931-94e3-c582d2b04110
+  layout adventure
+  cost {1}{W}
+  type Legendary Creature — Human Detective
+  pt 2/2
+  static creature token you control: +1/+1
+  triggered whenever this dies: may cast this card from graveyard as adventure next turn
+  face "Gentleman's Rise" {
+    cost {2}{B}
+    type Instant — Adventure
+    spell: create 1 "2/2 black Zombie creature"
+  }
+}

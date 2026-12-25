@@ -1,0 +1,8 @@
+card "Earthbending Student" {
+  oracle_id 8f8fd2ba-df0e-49bd-a916-cc4f50b9fa24
+  cost {2}{G}
+  type Creature — Human Warrior Ally
+  pt 1/3
+  triggered when this enters: earthbend 2
+  static Land creature you control: has vigilance
+}

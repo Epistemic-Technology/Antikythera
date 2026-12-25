@@ -1,0 +1,7 @@
+card "Spectral Deluge" {
+  oracle_id bb9bb65e-504f-4edd-8d47-d0efa03e7d17
+  cost {4}{U}{U}
+  type Sorcery
+  spell: return each creature your opponents control with toughness at most count where Island you control to hand
+  foretell {1}{U}{U}
+}

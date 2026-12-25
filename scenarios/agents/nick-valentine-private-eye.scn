@@ -1,0 +1,22 @@
+scenario "only artifact creatures can block Nick" {
+  battlefield A: "Nick Valentine, Private Eye"
+  battlefield B: "Grizzly Bears", "Ornithopter"
+  start turn 3 A
+  turn 3 A: attack "Nick Valentine, Private Eye"
+  illegal turn 3 B: block "Nick Valentine, Private Eye" with "Grizzly Bears"
+  turn 3 B: block "Nick Valentine, Private Eye" with "Ornithopter"
+  run_to turn 3 postcombat_main
+  assert life B 20
+}
+
+scenario "another artifact creature dying may investigate" {
+  battlefield A: "Nick Valentine, Private Eye", "Ornithopter", "Grizzly Bears", 2 "Mountain"
+  hand A: "Shock", "Shock"
+  start turn 3 A
+  turn 3 A: cast "Shock" targeting "Grizzly Bears"
+  turn 3 A: cast "Shock" targeting "Ornithopter"
+  answer A: yes
+  run_to turn 3 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert battlefield A contains 1 "Clue"
+}

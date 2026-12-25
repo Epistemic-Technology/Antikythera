@@ -1,0 +1,8 @@
+card "Illusory Ambusher" {
+  oracle_id ad3add32-cb87-4cd4-8c36-a737a897a8c8
+  cost {4}{U}
+  type Creature — Cat Illusion
+  pt 4/1
+  keywords flash
+  triggered whenever this is dealt damage: draw that much cards
+}

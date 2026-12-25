@@ -1,0 +1,8 @@
+card "Windscouter" {
+  oracle_id 58232c49-f880-41ef-b808-62a6e804c715
+  cost {3}{U}
+  type Creature — Human Scout
+  pt 3/3
+  keywords flying
+  triggered when this attacks or blocks: delayed this: return it to hand at end of combat
+}

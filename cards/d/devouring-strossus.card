@@ -1,0 +1,9 @@
+card "Devouring Strossus" {
+  oracle_id 8f2ab0a8-9d60-493b-a284-9ed7fa07e5ea
+  cost {5}{B}{B}{B}
+  type Creature — Phyrexian Horror
+  pt 9/9
+  keywords flying, trample
+  triggered at beginning of your upkeep: sacrifice 1 creature chosen
+  activated sacrifice creature: regenerate this
+}

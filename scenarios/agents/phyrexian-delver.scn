@@ -1,0 +1,9 @@
+scenario "Phyrexian Delver returns a creature and costs its mana value" {
+  battlefield A: 5 "Swamp"
+  hand A: "Phyrexian Delver"
+  graveyard A: "Walking Corpse"
+  turn 1 A: cast "Phyrexian Delver"
+  run_to turn 1 end
+  assert battlefield A contains "Walking Corpse"
+  assert life A 18
+}

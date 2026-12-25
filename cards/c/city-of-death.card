@@ -1,0 +1,7 @@
+card "City of Death" {
+  oracle_id 313c6b29-c488-4b4b-af16-f82717f59a5d
+  cost {2}{G}
+  type Enchantment — Saga
+  triggered chapter 1: create 1 "Treasure"
+  triggered chapter 2, 3, 4, 5, 6: create token copy of target non-Saga token you control
+}

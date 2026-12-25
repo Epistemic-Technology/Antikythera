@@ -1,0 +1,6 @@
+card "Planeswalker's Favor" {
+  oracle_id 1990753c-06a7-4e1f-bc0e-905a9ba6e293
+  cost {2}{G}
+  type Enchantment
+  activated {3}{G}: target opponent reveals 1 card at random from hand; target creature gets +1/+1 count where mana value of the revealed card until end of turn
+}

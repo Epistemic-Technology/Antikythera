@@ -1,0 +1,12 @@
+scenario "wish any card, lose half life rounded up" {
+  life A 15
+  battlefield A: 3 "Swamp"
+  hand A: "Death Wish"
+  sideboard A: "Serra Angel"
+  turn 1 A: cast "Death Wish"
+  turn 1 A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert life A 7
+  assert exile A contains "Death Wish"
+}

@@ -1,0 +1,7 @@
+card "Saddle of the Cavalier" {
+  oracle_id f6cd939e-6b45-4d47-b251-7a09a149dedd
+  cost {2}{G}
+  type Artifact — Equipment
+  static equipped: +3/+3, has ability { can't be blocked by creature with power 3 or less }
+  equip {3}
+}

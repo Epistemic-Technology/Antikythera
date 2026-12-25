@@ -1,0 +1,9 @@
+card "Bosco, Just a Bear" {
+  oracle_id a213c650-06cc-4ea8-86f8-78ccfe103b38
+  cost {4}{G}
+  type Legendary Creature — Bear
+  pt 4/4
+  pronoun he
+  triggered when this enters: create count each legendary creature you control "Food"
+  activated {2}{G}, sacrifice Food: put 2 +1/+1 counters on this; this gains trample
+}

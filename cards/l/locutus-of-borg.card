@@ -1,0 +1,8 @@
+card "Locutus of Borg" {
+  oracle_id d0cff43a-2a22-4e05-9f71-983cb297989f
+  cost {1}{W}{U}{B}
+  type Legendary Artifact Creature — Borg
+  pt 3/3
+  keywords lifelink
+  static Artifact creature you control: has ability { triggered whenever this deals combat damage to a player: create 1 "1/1 colorless Borg artifact creature" }
+}

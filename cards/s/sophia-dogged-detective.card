@@ -1,0 +1,9 @@
+card "Sophia, Dogged Detective" {
+  oracle_id eaf8027a-017a-4471-ae7b-a372fd8e0ff3
+  cost {1}{G}{W}{U}
+  type Legendary Creature — Human Detective
+  pt 3/4
+  triggered when this enters: create 1 "Tiny, a legendary 2/2 green Dog Detective creature with trample"
+  activated {1}, sacrifice artifact token: put 1 +1/+1 counter on each Dog you control
+  triggered whenever Dog you control deals combat damage to a player: create 1 "Food" then investigate
+}

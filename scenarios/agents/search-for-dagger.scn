@@ -1,0 +1,11 @@
+scenario "without a commander nothing triggers" {
+  hand A: "Search for Dagger"
+  battlefield A: "Plains", "Plains", "Isamaru, Hound of Konda"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Search for Dagger"
+  turn 1 A: attack "Isamaru, Hound of Konda"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Search for Dagger"
+  assert hand A count 0
+  assert life B 18
+}

@@ -22,6 +22,30 @@ scenario "SagaTest.testRiteOfBelzenlok" {
   assert battlefield A contains 1 "Demon"
 }
 
+scenario "SagaTest.testRiteOfBelzenlokFlicker" {
+  # from cards/enchantments/SagaTest.java
+  battlefield A: 2 "Swamp"
+  battlefield A: 4 "Plains"
+  hand A: "Rite of Belzenlok"
+  hand A: "Flicker"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Rite of Belzenlok" any_cost targeting auto
+  run_through turn 1 precombat_main
+  assert counters any "Rite of Belzenlok" lore 1
+  assert battlefield A contains 2 "Cleric"
+  turn 3 postcombat_main A: cast "Flicker" any_cost targeting any "Rite of Belzenlok"
+  run_through turn 3 precombat_main
+  assert counters any "Rite of Belzenlok" lore 2
+  assert battlefield A contains 4 "Cleric"
+  run_through turn 3 end
+  assert graveyard A lacks "Rite of Belzenlok"
+  assert battlefield A contains 1 "Rite of Belzenlok"
+  assert counters any A "Rite of Belzenlok" lore 1
+  assert battlefield A contains 6 "Cleric"
+  assert battlefield A lacks "Demon"
+}
+
 scenario "SagaTest.testRiteOfBelzenlokBounced" {
   # from cards/enchantments/SagaTest.java
   battlefield A: 2 "Swamp"

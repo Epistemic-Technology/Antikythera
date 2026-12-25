@@ -1,0 +1,7 @@
+card "Winged Boots" {
+  oracle_id a178a789-1f5f-46ca-a90b-574bd236a671
+  cost {1}{U}
+  type Artifact — Equipment
+  static enchanted: has flying, has ward {4}
+  equip {1}
+}

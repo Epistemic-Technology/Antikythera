@@ -1,0 +1,8 @@
+card "Ecstatic Electromancer" {
+  oracle_id 2ad9f28c-94a9-4884-9e3b-42341adfaa5d
+  cost {1}{U/R}{U/R}
+  type Creature — Goblin Wizard
+  pt 2/3
+  keywords prowess
+  triggered whenever this enters or attacks: you may discard 1 cards; if you do, draw 1 cards
+}

@@ -1,0 +1,17 @@
+scenario "an opponent's Island being tapped gains you 1 life" {
+  battlefield A: "Thoughtleech"
+  battlefield B: "Island"
+  hand B: "Opt"
+  start turn 2 B
+  turn 2 B: cast "Opt"
+  run_to turn 2 end
+  assert life A 21
+}
+
+scenario "your own Island does not count" {
+  battlefield A: "Thoughtleech", "Island"
+  hand A: "Opt"
+  turn 1 A: cast "Opt"
+  run_to turn 1 end
+  assert life A 20
+}

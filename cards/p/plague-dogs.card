@@ -1,0 +1,8 @@
+card "Plague Dogs" {
+  oracle_id a7cc69fd-0c67-44fc-be9d-d8f5b1bd54f5
+  cost {4}{B}
+  type Creature — Phyrexian Zombie Dog
+  pt 3/3
+  triggered when this dies: all creatures gets -1/-1
+  activated {2}, sacrifice this: draw 1 cards
+}

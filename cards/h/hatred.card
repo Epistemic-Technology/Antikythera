@@ -1,0 +1,7 @@
+card "Hatred" {
+  oracle_id 40601061-1b25-4db8-8b99-33324ce945cf
+  cost {3}{B}{B}
+  type Instant
+  additional cost pay X life
+  spell: target creature gets +1/+0 X
+}

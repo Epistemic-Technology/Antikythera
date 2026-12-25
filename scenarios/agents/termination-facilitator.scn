@@ -1,0 +1,17 @@
+scenario "a bountied creature dealt damage is destroyed" {
+  battlefield A: "Termination Facilitator", "Mountain"
+  battlefield B: "Serra Angel"
+  hand A: "Shock"
+  turn 1 A: activate "Termination Facilitator" targeting "Serra Angel"
+  turn 1 postcombat_main A: cast "Shock" targeting "Serra Angel"
+  run_to turn 1 end
+  assert graveyard B contains "Serra Angel"
+}
+scenario "your own bountied creature is safe" {
+  battlefield A: "Termination Facilitator", "Serra Angel", "Mountain"
+  hand A: "Shock"
+  turn 1 A: activate "Termination Facilitator" targeting "Serra Angel"
+  turn 1 postcombat_main A: cast "Shock" targeting "Serra Angel"
+  run_to turn 1 end
+  assert battlefield A contains "Serra Angel"
+}

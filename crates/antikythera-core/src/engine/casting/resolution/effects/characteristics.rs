@@ -948,6 +948,7 @@ impl GameState {
         ctx: &EffectCtx,
         to: Recipient,
         toughness: bool,
+        toughness_only: bool,
         triple: bool,
     ) {
         for t in self.recipients(ctx, to) {
@@ -960,7 +961,11 @@ impl GameState {
             // CR 701.10b, c: +X/+0 with X its power, which may be
             // negative; tripled, +2X/+0.
             let k = if triple { 2 } else { 1 };
-            let power = i32::from(c.power) * k;
+            let power = if toughness_only {
+                0
+            } else {
+                i32::from(c.power) * k
+            };
             let tough = if toughness {
                 i32::from(c.toughness) * k
             } else {

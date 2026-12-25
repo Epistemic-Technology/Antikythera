@@ -1,0 +1,6 @@
+card "Tainted Isle" {
+  oracle_id 0222414f-98b5-458a-a0fd-831a66cd8b07
+  type Land
+  mana {C}
+  activated {T}, if you control Swamp: add {U} or {B}
+}

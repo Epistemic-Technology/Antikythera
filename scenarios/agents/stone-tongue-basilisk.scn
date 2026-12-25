@@ -1,0 +1,18 @@
+scenario "Stone-Tongue Basilisk destroys the creature it damages at end of combat" {
+  battlefield A: "Stone-Tongue Basilisk"
+  battlefield B: "Serra Angel"
+  turn 1 A: attack "Stone-Tongue Basilisk"
+  turn 1 B: block "Stone-Tongue Basilisk" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+}
+scenario "Stone-Tongue Basilisk with threshold lures every able blocker" {
+  battlefield A: "Stone-Tongue Basilisk"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  graveyard A: 7 "Shock"
+  turn 1 A: attack "Stone-Tongue Basilisk"
+  turn 1 A: assign "Stone-Tongue Basilisk" to "Grizzly Bears" 2, "Hill Giant" 2
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Hill Giant"
+}

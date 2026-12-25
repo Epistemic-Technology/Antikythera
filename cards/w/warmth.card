@@ -1,0 +1,6 @@
+card "Warmth" {
+  oracle_id cccc9664-0e3d-44c4-959c-abeaba25bbab
+  cost {1}{W}
+  type Enchantment
+  triggered whenever an opponent casts red spell: you gains 2 life
+}

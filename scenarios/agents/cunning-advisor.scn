@@ -1,0 +1,8 @@
+scenario "Cunning Advisor discards only before attackers on your turn" {
+  battlefield A: "Cunning Advisor"
+  hand B: "Shock"
+  turn 1 A: activate "Cunning Advisor" targeting player B
+  illegal turn 2 B: activate "Cunning Advisor" targeting player B
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Shock"
+}

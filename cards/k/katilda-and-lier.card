@@ -1,0 +1,7 @@
+card "Katilda and Lier" {
+  oracle_id 1990012e-2a92-4e76-917a-f90fb7a4ed66
+  cost {G}{W}{U}
+  type Legendary Creature — Human
+  pt 3/3
+  triggered whenever you cast Human spell: target instant or sorcery card from your graveyard gains flashback
+}

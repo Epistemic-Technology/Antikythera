@@ -1,0 +1,12 @@
+scenario "artifacts become Clues and sacrificing one makes a creature unblockable" {
+  battlefield A: "Senator Peacock", "Ornithopter", 2 "Island"
+  battlefield B: "Hill Giant"
+  library A: "Island", "Island"
+  turn 1 A: activate "Ornithopter"
+  turn 1 A: trigger "Senator Peacock" targeting "Senator Peacock"
+  turn 1 A: attack "Senator Peacock"
+  illegal turn 1 B: block "Senator Peacock" with "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+  assert life B 17
+}

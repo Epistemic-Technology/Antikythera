@@ -1,0 +1,6 @@
+card "Root Cage" {
+  oracle_id 14c3a43c-cdb1-45d1-8eba-8e6d16bd7643
+  cost {1}{G}
+  type Enchantment
+  static Mercenary: has doesn't untap during its controller's untap step
+}

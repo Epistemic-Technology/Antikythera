@@ -1,0 +1,8 @@
+card "Arjun, the Shifting Flame" {
+  oracle_id ea904852-6322-4a24-9145-190acfce54ec
+  cost {4}{U}{R}
+  type Legendary Creature — Sphinx Wizard
+  pt 5/5
+  keywords flying
+  triggered whenever you cast a spell: put hand on bottom of library then draw count that many shuffled this way cards
+}

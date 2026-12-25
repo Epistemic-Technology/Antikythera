@@ -1,0 +1,7 @@
+card "Rushwood Grove" {
+  oracle_id ccb2f92e-69c0-415c-81cd-52c384b3b233
+  type Land
+  enters tapped
+  activated {T}: put 1 storage counters on this
+  activated {T}, remove any number storage counters from this: add {G} count each storage counters removed this way
+}

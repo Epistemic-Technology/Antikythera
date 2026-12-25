@@ -1,0 +1,9 @@
+scenario "the first historic spell is copied without legendary; only once a turn" {
+  battlefield A: "The Sixth Doctor", 2 "Plains"
+  hand A: "Isamaru, Hound of Konda", "Isamaru, Hound of Konda"
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  turn 1 A: wait
+  turn 1 A: cast "Isamaru, Hound of Konda"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 2 "Isamaru, Hound of Konda"
+}

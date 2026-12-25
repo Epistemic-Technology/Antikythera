@@ -1,0 +1,8 @@
+card "Quicksilver Wall" {
+  oracle_id 82372776-bedd-4893-92ad-f1272f9c3250
+  cost {2}{U}
+  type Creature — Wall
+  pt 1/6
+  keywords defender
+  activated {4}, any player: return this to hand
+}

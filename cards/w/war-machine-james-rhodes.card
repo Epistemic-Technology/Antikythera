@@ -1,0 +1,8 @@
+card "War Machine, James Rhodes" {
+  oracle_id 0a512e55-793e-4936-bd27-80d749f4657e
+  cost {3}{W/U}
+  type Legendary Artifact Creature — Human Hero
+  pt 3/2
+  keywords flying
+  triggered whenever this attacks: tap up to 1 target creature
+}

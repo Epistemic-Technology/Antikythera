@@ -1,0 +1,6 @@
+card "Psychic Trance" {
+  oracle_id 5870175d-83df-43af-b199-fcd1e60b824e
+  cost {2}{U}{U}
+  type Instant
+  spell: until end of turn, each Wizard you control gains ability { activated {T}: counter target spell }
+}

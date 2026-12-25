@@ -1,0 +1,7 @@
+card "Cabal Interrogator" {
+  oracle_id 769ae101-73cc-4ac5-8f46-8af8e7de6581
+  cost {1}{B}
+  type Creature — Zombie Wizard
+  pt 1/1
+  activated {X}{B}, {T}, sorcery: target player reveals X cards discarding card
+}

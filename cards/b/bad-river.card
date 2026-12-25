@@ -1,0 +1,6 @@
+card "Bad River" {
+  oracle_id 259fc423-d078-4668-9e95-8c1a0d2e49ba
+  type Land
+  enters tapped
+  activated {T}, sacrifice this: search Island or Swamp card to battlefield
+}
