@@ -813,6 +813,20 @@ pub struct ContinuousEffect {
     pub parts: SmallVec<[Modification; 2]>,
 }
 
+/// An effect that made a spell on the stack a color
+/// (`GameState::spell_colors`).
+#[derive(Copy, Clone, Debug)]
+pub struct SpellColor {
+    pub spell: ObjId,
+    pub colors: ColorSet,
+    /// The rest of the continuous effect it is, for the permanent the
+    /// spell becomes.
+    pub source: ObjId,
+    pub controller: PlayerId,
+    pub timestamp: Timestamp,
+    pub duration: Duration,
+}
+
 /// A replacement or prevention effect created by a resolving spell or
 /// ability (CR 614.3, 615.3): Fog's "this turn" effect, a damage shield.
 /// Effects of static abilities are not stored; the pipeline reads them from
@@ -2524,8 +2538,10 @@ pub struct GameState {
     /// Spells on the stack an effect made a color ("Target instant or
     /// sorcery spell becomes the color of your choice.", Vodalian Mystic):
     /// `characteristics` reads it for a spell (effects apply only on the
-    /// battlefield there). Stale entries are dropped as one is added.
-    pub spell_colors: Vec<(ObjId, ColorSet)>,
+    /// battlefield there), and the permanent it becomes keeps the color for
+    /// the effect's duration (CR 400.7a). Stale entries are dropped as one
+    /// is added.
+    pub spell_colors: Vec<SpellColor>,
     /// A control source or effect just went away: the next `sync_control`
     /// must run even though the counts say nothing applies.
     pub control_dirty: bool,
@@ -6445,9 +6461,9 @@ impl GameState {
             let mut c = self.base_characteristics(obj);
             if !self.spell_colors.is_empty()
                 && obj.zone == Zone::Stack
-                && let Some((_, set)) = self.spell_colors.iter().rev().find(|(s, _)| *s == id)
+                && let Some(s) = self.spell_colors.iter().rev().find(|s| s.spell == id)
             {
-                c.colors = *set;
+                c.colors = s.colors;
             }
             // CR 604.3: a characteristic-defining ability functions in
             // every zone (Maro in a hand, Tarmogoyf in a library).

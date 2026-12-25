@@ -1,0 +1,61 @@
+# An effect that changes the color of a permanent spell applies to the
+# permanent it becomes, for the rest of the effect's duration (CR 400.7a;
+# Blind Seer's ruling: "the permanent will retain the color change until the
+# end of the turn").
+scenario "Illusion: a recolored creature spell is that color as a permanent" {
+  battlefield A: "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Illusion // Reality"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Illusion" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 2 A: choose blue
+  run_to turn 2 postcombat_main
+  assert is "Grizzly Bears" blue
+  assert is not "Grizzly Bears" green
+  run_to turn 3 upkeep
+  assert is "Grizzly Bears" green
+  assert is not "Grizzly Bears" blue
+}
+
+scenario "Blind Seer: a recolored creature spell is that color until end of turn" {
+  battlefield A: "Blind Seer", 2 "Island"
+  battlefield B: 2 "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: activate "Blind Seer" targeting "Grizzly Bears" in response to "Grizzly Bears"
+  turn 2 A: choose red
+  run_to turn 2 postcombat_main
+  assert is "Grizzly Bears" red
+  assert is not "Grizzly Bears" green
+  run_to turn 3 upkeep
+  assert is "Grizzly Bears" green
+}
+
+# "Target spell or permanent becomes white" recolors a spell too: protection
+# from white then stops it (CR 105.3, 702.16b, 608.2b).
+scenario "Purelace makes a Shock white, so protection from white stops it" {
+  battlefield A: "Plains", "Black Knight"
+  battlefield B: "Mountain"
+  hand A: "Purelace"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "Black Knight"
+  turn 2 A: cast "Purelace" targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Black Knight"
+}
+
+# The same words on an activated ability.
+scenario "Eight-and-a-Half-Tails turns a Shock white, then protects from it" {
+  battlefield A: "Eight-and-a-Half-Tails", "Black Knight", 1 "Plains"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting "Black Knight"
+  turn 2 A: activate "Eight-and-a-Half-Tails" ability 2 targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains "Black Knight"
+}
