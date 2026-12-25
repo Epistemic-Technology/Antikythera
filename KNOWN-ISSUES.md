@@ -1640,12 +1640,10 @@ wrong. What the runner can't express is here too, not in the backlog.
   returned, so `choose "Elvish Visionary"` cannot pick it), or a card moved
   into a library earlier in the resolution (Spin into Myth). The Another Round
   scenario relies on the unscripted first option there.
-- **Scenario runner: an `illegal` line with `mode N` doesn't check the mode.**
-  It reports "was legal" or "mode N is not available", so a mode that can't be
-  chosen can't be tested as a refusal (Captain James T. Kirk, Set Phasers to .
-  . .). It judges the plain cast, so that mode's targets aren't tested either,
-  and `illegal ... trigger "X" mode M` fails the scenario ("mode M is not
-  available") instead of passing.
+- **Scenario runner: an `illegal trigger` line with `mode N` can't test an
+  unavailable mode.** `illegal ... trigger "X" mode M` fails the scenario
+  ("mode M is not available") instead of passing. (`illegal cast` and
+  `illegal activate` do check the mode.)
 - **Scenario runner: an `illegal trigger` line can't be checked when the
   trigger has no legal target.** The trigger is removed unasked before the
   line is checked.

@@ -151,6 +151,20 @@ struct ScryScript {
     each: bool,
 }
 
+/// What an `illegal` cast or activation line scripts besides its targets.
+#[derive(Clone, Copy, Default)]
+struct ScriptedChoices<'a> {
+    /// `mode N` (1-based).
+    mode: Option<usize>,
+    x: Option<u32>,
+    /// `kicked`, or the gift promised.
+    promised: bool,
+    other_cost: bool,
+    /// The names after `sacrificing` and `discarding`.
+    sacrifice: Option<&'a str>,
+    discard: Option<&'a str>,
+}
+
 #[allow(clippy::struct_excessive_bools)] // one flag per scripted cost choice
 struct Runner {
     engine: Engine,
@@ -3353,8 +3367,33 @@ impl Runner {
             let splice_refusal =
                 a.illegal && matches!(&a.action, Action::Cast { splice, .. } if !splice.is_empty());
             let illegal = a.illegal && !splice_refusal;
+            // `mode N` must be one of the card's, and take as many targets
+            // as are scripted, offered or not: an authoring error must not
+            // pass as a refusal.
+            if illegal
+                && mode.is_some()
+                && let Some(ts) = &targets
+            {
+                let ((needed, _, variable), _) =
+                    self.cast_needs(a.line, id, name, mode, costs.3)?;
+                if ts.len() > needed && !variable {
+                    return fail(
+                        a.line,
+                        format!(
+                            "\"{name}\" takes {needed} target(s) but {} were scripted",
+                            ts.len()
+                        ),
+                    );
+                }
+            }
             let refused = match (illegal, found, &targets) {
-                (true, Some(idx), Some(ts)) if !ts.is_empty() || costs.0.is_some() => {
+                (true, Some(idx), Some(ts))
+                    if !ts.is_empty()
+                        || costs.0.is_some()
+                        || costs.1.is_some()
+                        || costs.2.is_some()
+                        || mode.is_some() =>
+                {
                     // A scripted `paying_life N` not offered counts as
                     // refused (CR 601.2b).
                     self.pending_life = match &a.action {
@@ -3370,7 +3409,21 @@ impl Runner {
                                 ..
                             }
                         );
-                    self.scripted_target_refused(idx, ts, costs.0, promised, a.line)?
+                    let scripted = ScriptedChoices {
+                        mode,
+                        x: costs.0,
+                        promised,
+                        other_cost: matches!(
+                            &a.action,
+                            Action::Cast {
+                                other_cost: true,
+                                ..
+                            }
+                        ),
+                        sacrifice: costs.1.as_deref(),
+                        discard: costs.2.as_deref(),
+                    };
+                    self.scripted_target_refused(idx, ts, scripted, a.line)?
                 }
                 // Lenient: XMage's player, outside its strict mode, leaves
                 // out a spell it can't aim at the player scripted.
@@ -3379,7 +3432,12 @@ impl Runner {
                         && !ts.is_empty()
                         && ts.iter().all(|t| matches!(t, TargetRef::Player(_))) =>
                 {
-                    self.scripted_target_refused(idx, ts, costs.0, false, a.line)?
+                    let scripted = ScriptedChoices {
+                        mode,
+                        x: costs.0,
+                        ..ScriptedChoices::default()
+                    };
+                    self.scripted_target_refused(idx, ts, scripted, a.line)?
                 }
                 _ => false,
             };
@@ -3838,10 +3896,24 @@ impl Runner {
             .iter()
             .position(|x| x.line == a.line)
             .expect("action exists");
+        if a.illegal
+            && let Some(m) = scripted_mode
+        {
+            self.check_ability_mode(a.line, source, m, found.map(|k| &d.options[k]))?;
+        }
         match (a.illegal, found) {
             // "illegal ... targeting X": legal to activate, but not at X.
             (true, Some(idx))
-                if self.scripted_target_refused(idx_u32(idx), targets, x, false, a.line)? =>
+                if self.scripted_target_refused(
+                    idx_u32(idx),
+                    targets,
+                    ScriptedChoices {
+                        mode: scripted_mode,
+                        x,
+                        ..ScriptedChoices::default()
+                    },
+                    a.line,
+                )? =>
             {
                 self.fired[i] = true;
                 Ok(None)
@@ -4437,6 +4509,7 @@ impl Runner {
                     legal.push((b, at));
                 }
             }
+            // The `illegal` lines are one declaration, with the legal ones.
             if !illegal.is_empty() {
                 let full: Vec<(ObjId, ObjId)> = legal.iter().chain(&illegal).copied().collect();
                 let offered = d.options.iter().any(|c| match c {
@@ -5035,21 +5108,74 @@ impl Runner {
         }
     }
 
+    /// An `illegal activate ... mode N` must name a mode the ability has: an
+    /// authoring error must not pass as a refusal. An ability not offered
+    /// is looked for among those of the permanents of that name.
+    fn check_ability_mode(
+        &self,
+        line: usize,
+        source: &str,
+        m: usize,
+        offered: Option<&Choice>,
+    ) -> Res<()> {
+        let st = self.state();
+        let modes_of = |a: AbilityId| match st.pool.ability(a) {
+            ab @ AbilityDef::Activated(_) => match ab.effects() {
+                [antikythera_core::card::Effect::Modes(modes)] => modes.len(),
+                _ => 0,
+            },
+            _ => 0,
+        };
+        let most = if let Some(Choice::Activate { ability, .. }) = offered {
+            Some(modes_of(*ability))
+        } else {
+            // None there to look at: the refusal stands.
+            st.objects
+                .iter()
+                .filter(|(id, o)| o.zone == Zone::Battlefield && st.name_of(*id) == source)
+                .filter_map(|(id, _)| st.characteristics(id))
+                .flat_map(|c| {
+                    c.abilities
+                        .iter()
+                        .copied()
+                        .map(modes_of)
+                        .collect::<Vec<_>>()
+                })
+                .filter(|n| *n > 0)
+                .max()
+        };
+        match most {
+            Some(0) => fail(line, format!("\"{source}\"'s ability is not modal")),
+            Some(n) if m > n => fail(line, format!("\"{source}\"'s ability has {n} modes")),
+            _ => Ok(()),
+        }
+    }
+
     /// For an `illegal` line with targets: on a copy of the game, take the
     /// action and answer target choices as scripted; whether the engine
     /// refuses one of the scripted targets (other choices take the first
-    /// option, X the scripted one; a scripted X or replicate count not
-    /// offered counts as refused). A scripted target the engine never
-    /// asks for (a variable group with nothing legal to choose, CR
-    /// 601.2c) counts as refused.
+    /// option, the mode and X the scripted ones; a scripted mode, X or
+    /// replicate count not offered counts as refused, CR 700.2a). A
+    /// scripted target the engine never asks for (a variable group with
+    /// nothing legal to choose, CR 601.2c) counts as refused, and so does a
+    /// scripted sacrifice or discard not among those offered (CR 601.2b,
+    /// h); one never asked for is an authoring error.
+    #[allow(clippy::too_many_lines)] // one arm per decision a cast asks
     fn scripted_target_refused(
         &self,
         idx: ChoiceId,
         targets: &[TargetRef],
-        x: Option<u32>,
-        promised: bool,
+        scripted: ScriptedChoices<'_>,
         line: usize,
     ) -> Res<bool> {
+        let ScriptedChoices {
+            mut mode,
+            x,
+            promised,
+            other_cost,
+            mut sacrifice,
+            mut discard,
+        } = scripted;
         let mut sim = self.engine.clone();
         if sim.step(idx).is_err() {
             return Ok(false);
@@ -5060,6 +5186,46 @@ impl Runner {
                 return Ok(false);
             };
             let pick = match d.kind {
+                // What `sacrificing` or `discarding` names.
+                DecisionKind::ChooseSacrifice { .. }
+                | DecisionKind::Bargain { .. }
+                | DecisionKind::Casualty { .. }
+                    if let Some(name) = sacrifice.take() =>
+                {
+                    match cost_named(sim.state(), &d, name) {
+                        Some(k) => k,
+                        None => return Ok(true),
+                    }
+                }
+                DecisionKind::ChooseDiscardCost { .. } if let Some(name) = discard.take() => {
+                    match cost_named(sim.state(), &d, name) {
+                        Some(k) => k,
+                        None => return Ok(true),
+                    }
+                }
+                // "Buyback—Sacrifice a land.": paid only if `kicked`, with
+                // the permanent named (unnamed, the first).
+                DecisionKind::Buyback { .. } if promised => match sacrifice.take() {
+                    Some(name) => match cost_named(sim.state(), &d, name) {
+                        Some(k) => k,
+                        None => return Ok(true),
+                    },
+                    None => index_of(&d, &Choice::Accept).unwrap_or(0),
+                },
+                DecisionKind::Buyback { .. }
+                | DecisionKind::Bargain { .. }
+                | DecisionKind::Casualty { .. } => index_of(&d, &Choice::Decline).unwrap_or(0),
+                DecisionKind::ChooseAdditionalCost { .. } => {
+                    index_of(&d, &Choice::Mode(usize::from(other_cost))).unwrap_or(0)
+                }
+                // `mode N`, for the spell or ability itself only.
+                DecisionKind::ChooseMode { .. } => match mode.take() {
+                    Some(m) => match index_of(&d, &Choice::Mode(m - 1)) {
+                        Some(i) => i,
+                        None => return Ok(true),
+                    },
+                    None => 0,
+                },
                 // A replicate count the mana can't pay for counts as
                 // refused (CR 702.56a), and so does a scripted X the
                 // engine doesn't offer (above what the mana or the cost's
@@ -5109,7 +5275,16 @@ impl Runner {
                             .rev()
                             .take_while(|t| matches!(t, TargetRef::None))
                             .count();
-                    return Ok(asked < needed);
+                    if asked < needed {
+                        return Ok(true);
+                    }
+                    if let Some(name) = sacrifice.or(discard) {
+                        return fail(
+                            line,
+                            format!("the cast never asked for \"{name}\" to be given up as a cost"),
+                        );
+                    }
+                    return Ok(false);
                 }
                 // Kicked, or the gift promised, only if scripted: either
                 // changes the spell's targets (CR 601.2c, 702.174m).
@@ -5794,6 +5969,18 @@ fn index_of(d: &Decision, c: &Choice) -> Option<ChoiceId> {
     d.options.iter().position(|o| o == c).map(idx_u32)
 }
 
+/// The option giving up the object of this name as a cost.
+fn cost_named(st: &GameState, d: &Decision, name: &str) -> Option<ChoiceId> {
+    d.options
+        .iter()
+        .position(|c| match c {
+            Choice::Sacrifice(id) => st.name_of(*id) == name,
+            Choice::Discard { def, .. } => st.pool.get(*def).name == name,
+            _ => false,
+        })
+        .map(idx_u32)
+}
+
 fn idx_u32(i: usize) -> ChoiceId {
     u32::try_from(i).expect("option index fits in u32")
 }
@@ -5951,6 +6138,92 @@ mod tests {
         let f = r.failure.expect("summoning-sick attack must fail");
         assert_eq!(f.line, 5);
         assert!(f.message.contains("not legal"), "{}", f.message);
+    }
+
+    /// `illegal cast ... mode N` judges mode N, not the first one offered:
+    /// a target legal for it was legal, and a mode the card doesn't have
+    /// is an authoring error, not a refusal.
+    #[test]
+    fn illegal_cast_judges_the_scripted_mode() {
+        let run = |cast: &str| {
+            run_text(&format!(
+                r#"scenario "x" {{
+  battlefield A: 2 "Mountain"
+  battlefield B: "Grizzly Bears", "Rod of Ruin"
+  hand A: "Abrade"
+  illegal turn 1 A: cast "Abrade" {cast}
+  run_to turn 1 end
+}}"#
+            ))
+            .failure
+            .map(|f| f.message)
+        };
+        assert_eq!(run(r#"mode 2 targeting "Grizzly Bears""#), None);
+        assert_eq!(run(r#"mode 1 targeting "Rod of Ruin""#), None);
+        let m = run(r#"mode 2 targeting "Rod of Ruin""#).expect("legal");
+        assert!(m.contains("was legal"), "{m}");
+        let m = run(r#"mode 3 targeting "Grizzly Bears""#).expect("no such mode");
+        assert!(m.contains("has 2 modes"), "{m}");
+        let m = run(r#"mode 2 targeting "Grizzly Bears", "Rod of Ruin""#).expect("too many");
+        assert!(m.contains("takes 1 target"), "{m}");
+        // Not castable at all: still not a mode the card has.
+        let r = run_text(
+            r#"scenario "x" {
+  hand A: "Abrade"
+  illegal turn 1 A: cast "Abrade" mode 9
+  run_to turn 1 end
+}"#,
+        );
+        let m = r.failure.expect("no such mode").message;
+        assert!(m.contains("has 2 modes"), "{m}");
+    }
+
+    /// The combinations of modes a spell offers stop where its text says:
+    /// a pawprint spell's at five pawprints (CR 700.2i), so {P}{P}{P} twice
+    /// is not after {P}{P}{P} alone, and "choose one. If ..., you may
+    /// choose two instead" at pairs. A scenario can't say so, as naming a
+    /// mode that isn't there is an authoring error.
+    #[test]
+    fn combined_modes_stop_at_the_most_allowed() {
+        for (card, modes) in [("Season of the Burrow", 15), ("Flame of Anor", 6)] {
+            let r = run_text(&format!(
+                r#"scenario "x" {{
+  hand A: "{card}"
+  illegal turn 1 A: cast "{card}" mode {}
+  run_to turn 1 end
+}}"#,
+                modes + 1
+            ));
+            let m = r.failure.expect("no such mode").message;
+            assert!(m.contains(&format!("has {modes} modes")), "{m}");
+        }
+    }
+
+    /// A cost named on an `illegal cast` line: refused only if the game
+    /// asks for it and doesn't offer that object; a cost the spell doesn't
+    /// have is an authoring error.
+    #[test]
+    fn illegal_cast_checks_the_named_cost() {
+        let run = |cast: &str| {
+            run_text(&format!(
+                r#"scenario "x" {{
+  battlefield A: "Plains", "Mountain", "Forest", "Grizzly Bears"
+  hand A: "Shock", "Reaping the Rewards"
+  illegal turn 1 A: cast {cast}
+  run_to turn 1 end
+}}"#
+            ))
+            .failure
+            .map(|f| f.message)
+        };
+        let m = run(r#""Reaping the Rewards" kicked sacrificing "Forest""#).expect("legal");
+        assert!(m.contains("was legal"), "{m}");
+        assert_eq!(
+            run(r#""Reaping the Rewards" kicked sacrificing "Grizzly Bears""#),
+            None
+        );
+        let m = run(r#""Shock" sacrificing "Grizzly Bears" targeting player B"#).expect("no cost");
+        assert!(m.contains("never asked"), "{m}");
     }
 
     #[test]
