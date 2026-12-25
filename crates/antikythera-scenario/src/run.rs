@@ -2591,12 +2591,29 @@ impl Runner {
         0
     }
 
+    /// The `trigger` line `i` for `source` is supplying the targets: whether
+    /// it is `illegal`, and then which of `idxs` gives the legal ones.
+    fn note_illegal(&mut self, i: usize, idxs: &[usize], source: &str) {
+        self.pending_illegal = self.actions[i].illegal;
+        self.legal_after_illegal = self
+            .pending_illegal
+            .then(|| {
+                idxs.iter().copied().find(|&j| {
+                    j != i
+                        && !self.actions[j].illegal
+                        && matches!(&self.actions[j].action,
+                            Action::Trigger { source: s, .. } if s == source)
+                })
+            })
+            .flatten();
+    }
+
     /// Several of the player's triggers wait to go on the stack: the first
     /// unfired scripted `trigger` naming one of their sources goes next;
     /// otherwise the engine's first option.
     fn order_triggers(&mut self, d: &Decision, pos: Position) -> ChoiceId {
         let idxs = self.matching(d.player, pos, true, |a| matches!(a, Action::Trigger { .. }));
-        for i in idxs {
+        for &i in &idxs {
             let a = self.actions[i].clone();
             let Action::Trigger {
                 source,
@@ -2618,6 +2635,9 @@ impl Runner {
             if let Some(idx) = found {
                 self.fired[i] = true;
                 self.pending_targets = (!targets.is_empty()).then(|| targets.clone());
+                if !targets.is_empty() {
+                    self.note_illegal(i, &idxs, source);
+                }
                 self.pending_division.clone_from(divide);
                 if mode.is_some() {
                     self.pending_mode = *mode;
@@ -2674,14 +2694,7 @@ impl Runner {
                     );
                 }
                 self.pending_targets = Some(targets.clone());
-                self.pending_illegal = self.actions[i].illegal;
-                self.legal_after_illegal = if self.pending_illegal {
-                    idxs.iter()
-                        .copied()
-                        .find(|&j| j != i && !self.actions[j].illegal)
-                } else {
-                    None
-                };
+                self.note_illegal(i, &idxs, &source);
             } else {
                 return Ok(0);
             }
