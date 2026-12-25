@@ -1,0 +1,60 @@
+# A cost change that looks at a spell's mana value counts the X chosen for it
+# (CR 202.3e, 601.2b, 601.2f).
+
+scenario "It That Heralds the End: the X chosen counts for the mana value" {
+  # ruling: X = 7 makes it mana value 7, so six lands pay for it
+  battlefield A: "It That Heralds the End", 6 "Wastes"
+  hand A: "Stonecoil Serpent"
+  turn 1 A: cast "Stonecoil Serpent" x 7
+  run_to turn 1 postcombat_main
+  assert counters "Stonecoil Serpent" +1/+1 7
+  assert pt "Stonecoil Serpent" 8 8
+}
+
+scenario "It That Heralds the End: X 6 is mana value 6, not reduced" {
+  battlefield A: "It That Heralds the End", 5 "Wastes"
+  hand A: "Stonecoil Serpent"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Stonecoil Serpent" x 6
+  run_to turn 1 postcombat_main
+}
+
+scenario "It That Heralds the End: two of them make a greater X payable where a smaller one isn't" {
+  # five lands: X 6 costs 6, X 7 costs 5
+  battlefield A: 2 "It That Heralds the End", 5 "Wastes"
+  hand A: "Stonecoil Serpent"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stonecoil Serpent" x 7
+  run_to turn 1 postcombat_main
+  assert counters "Stonecoil Serpent" +1/+1 7
+}
+
+scenario "Reidane, God of the Worthy: X counts for the mana value her tax looks at" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Reidane, God of the Worthy"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Blaze" x 5 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Reidane, God of the Worthy: X 2 is mana value 3, untaxed" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Reidane, God of the Worthy"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blaze" x 2 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "Krosan Drover: an X creature spell of mana value 6 costs {2} less" {
+  # Hydroid Krasis {X}{G}{U} for X 4: mana value 6, so four lands pay for it
+  battlefield A: "Krosan Drover", 2 "Forest", 2 "Island"
+  hand A: "Hydroid Krasis"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Hydroid Krasis" x 4
+  run_to turn 1 postcombat_main
+  assert counters "Hydroid Krasis" +1/+1 4
+}

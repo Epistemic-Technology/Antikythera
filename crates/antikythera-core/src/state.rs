@@ -252,9 +252,9 @@ pub struct GameObject {
     /// The players (bit `i` for player `i`) who have seen this card while
     /// it is in a hidden zone: it was revealed from a hand ("Target player
     /// reveals their hand", CR 701.20) or revealed as it was put there
-    /// ("reveal that card, put it into your hand"). A zone change makes a
-    /// new object (CR 400.7) that nobody has seen, so the knowledge lasts
-    /// until the card moves; `determinize` keeps a card the viewer has
+    /// ("reveal that card, put it into your hand"), or it came from a
+    /// public zone (`GameState::seen_moving`). A zone change makes a new
+    /// object (CR 400.7), so the knowledge lasts until the card moves; `determinize` keeps a card the viewer has
     /// seen where it is.
     pub revealed: u8,
     /// "Create an X/X ... token, where X is ...": the token's base power
@@ -1973,6 +1973,10 @@ pub struct GameState {
     /// While an ability resolves: how many times its source's ability has
     /// resolved this turn, counting this time (0 otherwise).
     pub resolution_number: u8,
+    /// The resolving spell or ability that last put a card from a public
+    /// zone on top of a library, and whose library: another card it puts
+    /// there is in an order only that library's owner knows (CR 401.4).
+    pub put_on_top: Option<(ObjId, PlayerId)>,
     /// While a `TurnLimit::Do` ability resolves: its source and ability,
     /// for its first "you may".
     pub doing_once: Option<(ObjId, crate::card::AbilityId)>,
@@ -5290,6 +5294,9 @@ impl GameState {
                 let o = &self.objects[*id];
                 let name = o.chosen.card_ref()?;
                 let ctl = o.controller;
+                // A permanent that has lost its abilities bans nothing
+                // (CR 613.1f; a land made a basic type, CR 305.7).
+                let has = self.characteristics(*id)?.abilities;
                 Some(
                     self.pool
                         .get(o.def)
@@ -5299,7 +5306,7 @@ impl GameState {
                             crate::card::AbilityDef::PlayerStatic {
                                 kind: crate::card::PlayerStaticKind::ChosenName(ban),
                                 ..
-                            } => Some((*ban, name, ctl)),
+                            } if has.contains(a) => Some((*ban, name, ctl)),
                             _ => None,
                         }),
                 )
@@ -6146,12 +6153,27 @@ impl GameState {
                     }
                     None => {
                         d.has_mid_choice()
+                            // What a card spliced onto it asks (CR
+                            // 702.47b).
+                            || (!self.splices.is_empty()
+                                && self.splices.iter().filter(|s| s.spell == *id).any(|s| {
+                                    s.cards.iter().any(|(_, c)| {
+                                        let d = self.pool.get(*c);
+                                        d.has_mid_choice()
+                                            || ((choosers
+                                                || replacers >= 1
+                                                || self.legendary_count >= 1)
+                                                && d.ability_ids
+                                                    .iter()
+                                                    .any(|a| self.pool.ability_enters(*a)))
+                                    })
+                                }))
                             // "All nonland permanents are legendary."
                             // (Leyline of Singularity): the legend rule
                             // asks as it enters, before `renamed` is set.
                             || d.flags().has_renames()
                             || (self.legendary_count >= 1 && d.is_legendary())
-                            || (replacers >= 1 && d.modifies_entering())
+                            || (replacers >= 1 && (d.modifies_entering() || d.compleated))
                             // "Other Spiders you control have riot."
                             // (Spider-Punk): another permanent's "you may"
                             // as this one enters.

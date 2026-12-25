@@ -1,0 +1,144 @@
+# A spell an effect lets its controller cast as it resolves (CR 608.2g): its
+# cost must be payable (CR 118.6), "cast only" restrictions still hold (CR
+# 101.2; only the timing its card type sets is ignored), and it may be cast as
+# its Adventure or as a split card's half (CR 715.3a, 709.3a), which is then the
+# spell any "exile it instead" looks at.
+
+scenario "Chandra, Torch of Defiance: Ancestral Vision has no mana cost to pay, so 2 damage" {
+  battlefield A: "Chandra, Torch of Defiance", 5 "Island"
+  library A: "Ancestral Vision", 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 0
+}
+
+scenario "Chandra, Torch of Defiance: Ancestral Vision isn't free with no lands" {
+  battlefield A: "Chandra, Torch of Defiance"
+  library A: "Ancestral Vision", 6 "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert life B 18
+}
+
+scenario "Chandra, Torch of Defiance: Savage Beating can't be cast outside combat, so 2 damage" {
+  battlefield A: "Chandra, Torch of Defiance", 5 "Mountain"
+  library A: "Savage Beating", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Savage Beating"
+}
+
+scenario "Maelstrom Colossus: cascade can't cast Savage Beating in the main phase" {
+  battlefield A: 8 "Mountain", "Grizzly Bears"
+  library A: "Savage Beating", "Plains"
+  hand A: "Maelstrom Colossus"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Maelstrom Colossus"
+  run_to turn 1 postcombat_main
+  assert library A contains "Savage Beating"
+}
+
+scenario "Light Up the Stage: Savage Beating from exile waits for combat" {
+  battlefield A: 6 "Mountain", "Grizzly Bears"
+  hand A: "Light Up the Stage"
+  library A: "Savage Beating", "Plains", 5 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Light Up the Stage"
+  turn 3 A: check cannot_cast "Savage Beating"
+  turn 3 A: attack "Grizzly Bears"
+  turn 3 declare_attackers A: check can_cast "Savage Beating"
+  run_to turn 3 end
+}
+
+scenario "Chandra, Torch of Defiance: the exiled adventurer card is cast as its Adventure" {
+  battlefield A: "Chandra, Torch of Defiance", 2 "Mountain"
+  library A: "Bonecrusher Giant", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  turn 1 A: cast "Stomp" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped_count "Mountain" 2
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "Chandra, Torch of Defiance: one half of the exiled Fire // Ice is cast" {
+  battlefield A: "Chandra, Torch of Defiance", 2 "Mountain"
+  library A: "Fire // Ice", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Torch of Defiance" ability 1
+  answer A: yes
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Fire // Ice"
+  assert life B 18
+}
+
+scenario "Amped Raptor: the exiled adventurer card is cast as its Adventure for its mana value in energy" {
+  # Stomp's mana value is 2, Bonecrusher Giant's 3: two energy pays only for Stomp.
+  battlefield A: 2 "Mountain"
+  hand A: "Amped Raptor"
+  library A: "Bonecrusher Giant", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Amped Raptor"
+  turn 1 A: cast "Stomp" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert energy A 0
+  assert exile A contains "Bonecrusher Giant"
+}
+
+scenario "Bilbo, Thief in the Night: a countered Adventure is exiled by Bilbo and the creature can't be cast" {
+  # Ruling: "If that Adventure spell fails to resolve ... you can't cast the permanent spell later from exile."
+  battlefield A: "Bilbo, Thief in the Night", 5 "Island"
+  battlefield B: "Hill Giant", 2 "Island"
+  graveyard A: "Brazen Borrower"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Bilbo, Thief in the Night"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: cast "Petty Theft" targeting "Hill Giant"
+  turn 1 declare_attackers B: cast "Counterspell" targeting "Petty Theft" in response to "Petty Theft"
+  turn 1 postcombat_main A: check exile A contains "Brazen Borrower"
+  turn 1 postcombat_main A: check cannot_cast "Brazen Borrower"
+  run_to turn 1 end
+  assert battlefield B contains "Hill Giant"
+  assert exile A contains "Brazen Borrower"
+}
+
+scenario "Scholar of the Lost Trove: a countered artifact spell isn't exiled" {
+  # "If an instant or sorcery spell cast this way would be put into your graveyard, exile it instead."
+  battlefield A: 7 "Island"
+  battlefield B: 2 "Island"
+  graveyard A: "Ornithopter"
+  hand A: "Scholar of the Lost Trove"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scholar of the Lost Trove"
+  turn 1 A: trigger "Scholar of the Lost Trove" targeting "Ornithopter"
+  turn 1 B: cast "Counterspell" targeting "Ornithopter" in response to "Ornithopter"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ornithopter"
+}
+
+scenario "Scholar of the Lost Trove: a countered instant is exiled" {
+  battlefield A: 7 "Island"
+  battlefield B: 2 "Island"
+  graveyard A: "Shock"
+  hand A: "Scholar of the Lost Trove"
+  hand B: "Counterspell"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Scholar of the Lost Trove"
+  turn 1 A: trigger "Scholar of the Lost Trove" targeting "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert exile A contains "Shock"
+}

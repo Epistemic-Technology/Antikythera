@@ -1516,12 +1516,47 @@ impl GameState {
         // "If you don't, ..." (Kellan, the Kid) sees whether one will be
         // cast.
         ctx.did = !chosen.is_empty();
+        if exile && more.exile_instants {
+            self.exile_instants_cast(p, &chosen);
+        }
         if riding && let Some(e) = self.exile_casts.as_mut() {
             // Only the cards that will be cast keep theirs.
             let pending = &e.pending;
             e.effect_riders
                 .retain(|r| pending.iter().any(|q| q.0 == r.0 && q.1 == r.1));
         }
+    }
+
+    /// "If an instant or sorcery spell cast this way would be put into a
+    /// graveyard, exile it instead": each of the `cards` `p` is about to
+    /// cast is judged as the spell it is cast as, an adventurer card's
+    /// Adventure being an instant or sorcery (CR 715.3b).
+    #[cold]
+    fn exile_instants_cast(&mut self, p: PlayerId, cards: &[ObjId]) {
+        let Some(mut e) = self.exile_casts.take() else {
+            return;
+        };
+        for card in cards {
+            let face = e
+                .transformed
+                .iter()
+                .find(|(c, _)| c == card)
+                .map_or(self.objects[*card].def, |(_, f)| *f);
+            let t = self.pool.get(face).types;
+            let instant = t.contains(crate::card::CardType::Instant)
+                || t.contains(crate::card::CardType::Sorcery);
+            for r in &mut e.effect_riders {
+                if r.0 == p && r.1 == *card {
+                    r.2.exile = instant;
+                }
+            }
+            for q in &mut e.pending {
+                if q.1 == *card && q.2 == AltCast::FreeExile && !instant {
+                    q.2 = AltCast::Free;
+                }
+            }
+        }
+        self.exile_casts = Some(e);
     }
 
     /// `Effect::CastAmong` (CR 608.2g): the cards it may cast are offered
@@ -1640,22 +1675,33 @@ impl GameState {
                 .into_iter()
                 .collect()
         };
-        let fits = |st: &Self, id: ObjId| -> bool {
+        // Each card is judged as each spell it could be cast as: itself,
+        // its Adventure or Omen, a split card's half (CR 715.3a, 709.3a).
+        let fits = |st: &Self, id: ObjId, face: crate::card::CardRef| -> bool {
             let o = &st.objects[id];
+            let own = face == o.def && st.pool.get(face).layout != Layout::Split;
             if !matches!(
                 o.zone,
                 Zone::Exile | Zone::Library | Zone::Hand | Zone::Graveyard
             ) {
                 return false;
             }
-            let mv = st.mana_value(o);
+            let mv = if own {
+                st.mana_value(o)
+            } else {
+                st.pool.get(face).mana_cost.mana_value()
+            };
             if cap.is_some_and(|c| if below { mv >= c } else { mv > c }) {
                 return false;
             }
             if let Some(f) = filter {
-                let chars = st.card_characteristics(o);
+                let chars = if own {
+                    st.card_characteristics(o)
+                } else {
+                    st.printed(face)
+                };
                 if !(mv_fits(f, mv)
-                    && crate::card::generic_cost_fits(f, &st.pool.get(o.def).mana_cost)
+                    && crate::card::generic_cost_fits(f, &st.pool.get(face).mana_cost)
                     && f.matches(id, p, &chars, Some(source), Some(p)))
                 {
                     return false;
@@ -1665,11 +1711,15 @@ impl GameState {
             if cost == AmongCost::Discard && st.discard_candidates(p, None, id).is_empty() {
                 return false;
             }
-            st.exile_castable(p, id, alt)
+            st.exile_castable_as(p, id, alt, face)
         };
         let castable: Vec<(ObjId, ObjId)> = cards
             .into_iter()
-            .filter(|(id, _)| fits(self, *id))
+            .filter(|(id, _)| {
+                self.effect_cast_faces(*id)
+                    .iter()
+                    .any(|f| fits(self, *id, *f))
+            })
             .collect();
         // Each card in turn, until as many as allowed are chosen ("up to
         // two"; one for "that card").
@@ -1689,6 +1739,9 @@ impl GameState {
                 vec![Choice::Accept, Choice::Decline],
             );
             if k == 0 {
+                let mut faces = self.effect_cast_faces(card);
+                faces.retain(|f| fits(self, card, *f));
+                self.choose_cast_face(p, card, &faces);
                 chosen.push((card, s));
             }
         }

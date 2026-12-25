@@ -119,9 +119,7 @@ impl GameState {
                 continue;
             }
             // "Cast this spell only during combat" (CR 601.3).
-            if let Some(c) = def.cast_only
-                && !self.condition_now(self.pool.condition(c), p, *id)
-            {
+            if !self.cast_only_ok(p, def, *id) {
                 continue;
             }
             // CR 715.3, 709.3: an adventurer's spell or a split card's
@@ -5293,7 +5291,7 @@ impl GameState {
         if !self.turn_spell_changes.is_empty() {
             for tc in &self.turn_spell_changes {
                 if let Some(g) = &tc.grant
-                    && Self::turn_change_applies(tc, p, def, id)
+                    && Self::turn_change_applies(tc, p, def, id, self.x_of(id))
                 {
                     kw = kw.union(g.keywords);
                     storm |= g.storm;
@@ -5396,7 +5394,7 @@ impl GameState {
             .sum::<usize>();
         for tc in &self.turn_spell_changes {
             if let Some(g) = &tc.grant
-                && Self::turn_change_applies(tc, p, def, id)
+                && Self::turn_change_applies(tc, p, def, id, self.x_of(id))
             {
                 n += has(g.keywords);
             }
@@ -7039,6 +7037,24 @@ impl GameState {
                 })
     }
 
+    /// Whether some cost change in force looks at a spell's mana value, so
+    /// a greater X could make `spell`, with {X} in its cost, cheaper (CR
+    /// 202.3e, 601.2f).
+    fn mana_value_lowers_cost(&self, spell: ObjId) -> bool {
+        self.pool.get(self.objects[spell].def).mana_cost.has_x()
+            && (self
+                .turn_spell_changes
+                .iter()
+                .any(|t| t.spells.mana_value.is_some())
+                || self.cost_changers().iter().any(|src| {
+                    let d = self.pool.get(self.objects[*src].def);
+                    d.ability_ids.iter().any(|a| {
+                        matches!(self.pool.ability(*a), AbilityDef::CostChange(cc)
+                            if cc.spells.mana_value.is_some() || cc.spells.status.bound.is_some())
+                    })
+                }))
+    }
+
     /// The values of X the caster can pay for (CR 601.2b, 601.2h), in
     /// increasing order.
     #[allow(clippy::too_many_lines)] // one cap per kind of X cost
@@ -7054,7 +7070,8 @@ impl GameState {
                 | AltCast::PayOne
                 | AltCast::DiscardCost
                 | AltCast::Granted
-        ) {
+        ) && !(self.objects[spell].alt == AltCast::Granted && self.granted_emerge(spell))
+        {
             return vec![Choice::X(0)];
         }
         let caster = self.objects[spell].controller;
@@ -7339,7 +7356,14 @@ impl GameState {
                 .get(self.objects[spell].def)
                 .self_cost
                 .as_ref()
-                .is_some_and(|c| c.times == crate::card::Num::X);
+                .is_some_and(|c| c.times == crate::card::Num::X)
+            // "Colorless spells you cast with mana value 7 or greater cost
+            // {1} less": likewise.
+            || ability.is_none() && self.mana_value_lowers_cost(spell);
+        // CR 702.119a: a granted emerge's cost has the mana cost's {X}
+        // (CR 107.3a), lowered by the creature that will be sacrificed.
+        let emerge = (ability.is_none() && self.objects[spell].alt == AltCast::Granted)
+            .then(|| self.printed(self.objects[spell].def));
         // "This spell costs {3} less to cast if it targets ..." with {X}
         // (Lullmage's Domination, Torch Breath): X is chosen before the
         // targets (CR 601.2b-c), so an X the reduction would pay for is
@@ -7368,6 +7392,18 @@ impl GameState {
             };
             if let Some(less) = target_less {
                 adjust_generic(&mut req, less);
+            }
+            if let Some(printed) = &emerge {
+                return !self
+                    .emerge_options(
+                        caster,
+                        &crate::card::ObjFilter::creatures(),
+                        spell,
+                        &req,
+                        &sources,
+                        Spend::Spell(printed, spell),
+                    )
+                    .is_empty();
             }
             // "waterbend {X}": X of the artifacts and creatures may help
             // (CR 701.67b); none are among the sources before X is known.
@@ -7404,7 +7440,8 @@ impl GameState {
         // creature tapped this way") is tried for every X up to the
         // bound: no more than one per permanent beyond a plain bound.
         let bound = if reduces {
-            MAX_X.min(30 + u32::try_from(self.battlefield.len()).unwrap_or(0))
+            let more = self.battlefield.len() + sources.len();
+            MAX_X.min(30 + u32::try_from(more).unwrap_or(0) + pool.total())
         } else {
             MAX_X
         };
@@ -8584,7 +8621,7 @@ impl GameState {
             self.objects
                 .get(*s)
                 .is_some_and(|o| o.zone == Zone::Battlefield)
-                && self.sacrifices_for_mana(*s)
+                && self.makes_mana_once(*s)
         });
         {
             let caster = self.objects[spell].controller;
@@ -9257,7 +9294,7 @@ impl GameState {
             let def = self.pool.get(self.objects[spell].def);
             let mut kept = Vec::new();
             for tc in std::mem::take(&mut self.turn_spell_changes) {
-                if tc.next && Self::turn_change_applies(&tc, caster, def, spell) {
+                if tc.next && Self::turn_change_applies(&tc, caster, def, spell, self.x_of(spell)) {
                     if let Some(g) = &tc.grant
                         && !g.keywords.is_empty()
                     {

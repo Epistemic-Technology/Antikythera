@@ -286,7 +286,7 @@ impl GameState {
     ) -> i32 {
         let mut d = -i32::from(self.next_spell_less[p.index().min(3)]);
         if !self.turn_spell_changes.is_empty() {
-            d -= self.turn_spell_less(p, def, id);
+            d -= self.turn_spell_less(p, def, id, chosen_x);
         }
         for (delta, cond) in [def.cond_cost, def.cond_cost2].into_iter().flatten() {
             if self.cond_cost_holds(p, cond, id) {
@@ -318,7 +318,7 @@ impl GameState {
             let o = &self.objects[*src];
             for a in &self.pool.get(o.def).ability_ids {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
-                    && self.cost_change_applies(cc, p, def, id, *src)
+                    && self.cost_change_applies_as(cc, p, def, id, *src, chosen_x, false)
                 {
                     // "Spells your opponents cast that target this creature
                     // cost {2} more to cast.": by the spell's targets.
@@ -570,13 +570,14 @@ impl GameState {
         def: &crate::card::CardDef,
         id: ObjId,
         changers: &[ObjId],
+        x: u32,
         req: &mut ManaRequirement,
     ) {
         for src in changers {
             for a in &self.pool.get(self.objects[*src].def).ability_ids {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && !cc.pay_life.is_colorless()
-                    && self.cost_change_applies(cc, p, def, id, *src)
+                    && self.cost_change_applies_as(cc, p, def, id, *src, x, false)
                 {
                     Self::make_phyrexian(req, cc.pay_life, cc.pay_life_all);
                 }
@@ -643,6 +644,7 @@ impl GameState {
         def: &crate::card::CardDef,
         id: ObjId,
         changers: &[ObjId],
+        x: u32,
     ) -> ([u32; 5], [u32; 5]) {
         let mut out = [0u32; 5];
         let mut only = [0u32; 5];
@@ -651,7 +653,7 @@ impl GameState {
             for a in &self.pool.get(o.def).ability_ids {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && !cc.less_colors.is_colorless()
-                    && self.cost_change_applies(cc, p, def, id, *src)
+                    && self.cost_change_applies_as(cc, p, def, id, *src, x, false)
                 {
                     // "costs {U} (or {1}) less to cast for each land you
                     // control with a flood counter on it" (Eluge, the
@@ -674,18 +676,19 @@ impl GameState {
     }
 
     /// Whether the turn's change `tc` (`Effect::SpellsThisTurn`) applies
-    /// to `def`, the card or spell `id` that `p` casts.
+    /// to `def`, the card or spell `id` that `p` casts with X as `x`.
     pub(super) fn turn_change_applies(
         tc: &crate::state::TurnSpellChange,
         p: PlayerId,
         def: &crate::card::CardDef,
         id: ObjId,
+        x: u32,
     ) -> bool {
         tc.player == p
             && def.printed.as_ref().is_some_and(|c| {
                 tc.spells
                     .mana_value
-                    .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)))
+                    .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value_x(x), u32::from(n)))
                     && tc.spells.matches(id, p, c, None, Some(p))
             })
     }
@@ -695,10 +698,10 @@ impl GameState {
     /// affinity they give it (CR 702.41a).
     #[cold]
     #[inline(never)]
-    fn turn_spell_less(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId) -> i32 {
+    fn turn_spell_less(&self, p: PlayerId, def: &crate::card::CardDef, id: ObjId, x: u32) -> i32 {
         let mut d = 0i32;
         for tc in &self.turn_spell_changes {
-            if !Self::turn_change_applies(tc, p, def, id) {
+            if !Self::turn_change_applies(tc, p, def, id, x) {
                 continue;
             }
             d = d.saturating_add(i32::try_from(tc.less).unwrap_or(i32::MAX));
@@ -718,7 +721,8 @@ impl GameState {
     }
 
     /// Whether the cost change (or grant) `cc` of `src` applies to `def`,
-    /// the card or spell `id` that `p` casts.
+    /// the card or spell `id` that `p` casts, with X as chosen for a spell
+    /// on the stack (CR 202.3e) and 0 before.
     pub(super) fn cost_change_applies(
         &self,
         cc: &crate::card::CostChange,
@@ -727,11 +731,13 @@ impl GameState {
         id: ObjId,
         src: ObjId,
     ) -> bool {
-        self.cost_change_applies_as(cc, p, def, id, src, false)
+        self.cost_change_applies_as(cc, p, def, id, src, self.x_of(id), false)
     }
 
-    /// `cost_change_applies`, with the spell taken as kicked if `kicking`
+    /// `cost_change_applies` with X as `x`, which may still be being
+    /// weighed (CR 601.2b, f), and the spell taken as kicked if `kicking`
     /// (its kicker being weighed, `kicked_discount`).
+    #[allow(clippy::too_many_arguments)] // the spell and how it is weighed
     fn cost_change_applies_as(
         &self,
         cc: &crate::card::CostChange,
@@ -739,6 +745,7 @@ impl GameState {
         def: &crate::card::CardDef,
         id: ObjId,
         src: ObjId,
+        x: u32,
         kicking: bool,
     ) -> bool {
         let Some(chars) = def.printed.as_ref() else {
@@ -805,14 +812,14 @@ impl GameState {
         let mv_ok = cc
             .spells
             .mana_value
-            .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value(), u32::from(n)))
+            .is_none_or(|(cmp, n)| cmp.holds(def.mana_cost.mana_value_x(x), u32::from(n)))
             // "a spell you cast with mana value X or less, where X is the
             // number of time counters on this enchantment" (As Foretold):
             // a count of the source's.
             && cc.spells.status.bound.is_none_or(|b| {
                 b.stat != crate::card::Stat::ManaValue || {
                     let v = b.threshold(self.eval_num_of(b.n, src, o.controller));
-                    b.cmp.holds(i64::from(def.mana_cost.mana_value()), v)
+                    b.cmp.holds(i64::from(def.mana_cost.mana_value_x(x)), v)
                 }
             });
         // "The first creature spell you cast each turn": none cast before
@@ -883,13 +890,14 @@ impl GameState {
         def: &crate::card::CardDef,
         id: ObjId,
         changers: &[ObjId],
+        x: u32,
     ) -> u32 {
         let mut floor = 0;
         for src in changers {
             for a in &self.pool.get(self.objects[*src].def).ability_ids {
                 if let AbilityDef::CostChange(cc) = self.pool.ability(*a)
                     && cc.floor > 0
-                    && self.cost_change_applies(cc, p, def, id, *src)
+                    && self.cost_change_applies_as(cc, p, def, id, *src, x, false)
                 {
                     floor = floor.max(u32::from(cc.floor));
                 }
@@ -1009,7 +1017,7 @@ impl GameState {
                     && cc.spells.status.kicked
                     && cc.target.is_none()
                     && cc.per.is_none()
-                    && self.cost_change_applies_as(cc, p, def, spell, src, true)
+                    && self.cost_change_applies_as(cc, p, def, spell, src, self.x_of(spell), true)
                 {
                     off -= cc.generic;
                 }

@@ -1,0 +1,32 @@
+# Cumulative upkeep's cost is paid once for each age counter (CR 702.24a): with
+# none, nothing is paid.
+
+scenario "Suncleanser: a creature with cumulative upkeep gets no age counter and costs nothing" {
+  # Ruling: "you'll fail to put a counter on that permanent ... If it has no age counters on it, you may pay {0}."
+  battlefield A: 2 "Plains"
+  battlefield B: "Phyrexian Soulgorger", "Memnite"
+  hand A: "Suncleanser"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Suncleanser"
+  turn 1 A: trigger "Suncleanser" mode 1 targeting "Phyrexian Soulgorger"
+  run_to turn 2 precombat_main
+  assert battlefield B contains "Phyrexian Soulgorger"
+  assert battlefield B contains "Memnite"
+  assert counters "Phyrexian Soulgorger" age 0
+}
+
+scenario "Solemnity: Polar Kraken's cumulative upkeep sacrifices no land" {
+  battlefield A: "Solemnity", "Polar Kraken", 2 "Island"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Polar Kraken"
+  assert battlefield A count 4
+}
+
+scenario "Polar Kraken: with an age counter a land is sacrificed" {
+  battlefield A: "Polar Kraken", 2 "Island"
+  start turn 1 A upkeep
+  run_to turn 1 precombat_main
+  assert battlefield A contains "Polar Kraken"
+  assert battlefield A count 2
+}
