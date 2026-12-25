@@ -5358,6 +5358,12 @@ pub struct SearchMore {
     /// shuffle; a later instruction does.
     #[serde(default)]
     pub no_shuffle: bool,
+    /// "up to three cards" (Fervent Mastery): fewer may be found. Set only
+    /// where nothing else about the search says so: a search for a stated
+    /// quality may always find fewer (CR 701.23b), one simply for "a card"
+    /// must find it (CR 701.23d).
+    #[serde(default)]
+    pub up_to: bool,
 }
 
 /// `SearchMore::pick`: `by` (an opponent of the searcher's choice with
@@ -7113,7 +7119,8 @@ pub enum Effect {
     /// "Search your library for a basic land card, reveal it, put it into
     /// your hand, then shuffle" (CR 701.19): up to `count` cards matching
     /// `filter` (judged on their printed characteristics); the searcher
-    /// may fail to find (CR 701.19b). `who` searches their own library
+    /// may fail to find a stated quality (CR 701.23b), not simply "a card"
+    /// (CR 701.23d). `who` searches their own library
     /// ("Its controller may search their library ...": with `may`, they
     /// may decline before finding anything, and then don't shuffle);
     /// `reveal`: what is found is revealed ("reveal it"), so a card put

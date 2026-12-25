@@ -8584,6 +8584,7 @@ impl Compiler<'_> {
             Effect::Search {
                 filter,
                 count,
+                up_to,
                 to,
                 reveal,
                 who,
@@ -8636,10 +8637,21 @@ impl Compiler<'_> {
                             && *to == antikythera_core::card::SearchTo::BattlefieldAndHand
                             && matches!(count, Num::N(n) if *n > 2),
                         no_shuffle: m.wording == crate::ast::SearchWording::Unshuffled,
+                        up_to: false,
                     })
                 });
+                let filter = self.filter(filter);
+                // "Up to three cards": of no stated quality, so the search
+                // itself has to say that fewer may be found (CR 701.23d).
+                let more = if *up_to && filter == antikythera_core::card::ObjFilter::default() {
+                    let mut m = more.unwrap_or_default();
+                    m.up_to = true;
+                    Some(m)
+                } else {
+                    more
+                };
                 out.push(CoreEffect::Search {
-                    filter: self.filter(filter),
+                    filter,
                     count: *count,
                     to: *to,
                     who: who.map_or(CoreRecipient::You, r),
