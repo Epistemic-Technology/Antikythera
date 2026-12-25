@@ -1369,16 +1369,19 @@ impl GameState {
         sources: &Sources,
         changers: &[ObjId],
     ) -> bool {
-        if def.alt_cost.is_some()
-            || def.is_land()
-            || def.additional.sacrifice.is_some()
-            || def.additional_or.is_some()
-        {
+        if def.alt_cost.is_some() || def.is_land() {
             return false;
         }
         let Some((_, a, cost, _)) = self.granted_alt(p, def, id, changers, false) else {
             return false;
         };
+        // The spell's own additional costs are paid too (CR 118.9d); the
+        // cast chooses one permanent only, for the one cost or the other.
+        if cost.sacrifice.is_some()
+            && (def.additional.sacrifice.is_some() || def.additional_or.is_some())
+        {
+            return false;
+        }
         // "If you cast a spell this way, you may cast it as though it had
         // flash." (Primal Prayers).
         let flash = || {
