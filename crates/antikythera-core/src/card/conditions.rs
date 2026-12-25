@@ -150,6 +150,10 @@ pub enum StaticCondition {
     /// (`GameState::damage_to_players_this_turn`), is at least this.
     /// Judged by triggers, not by a static ability.
     SourceDamagedThatPlayer(u32),
+    /// "if Chandra has dealt 3 or more damage this turn": all the damage
+    /// the source dealt this turn, to anything
+    /// (`GameState::damage_by_source_this_turn`), is at least this.
+    SourceDamagedThisTurn(u32),
     /// "At the beginning of enchanted player's first upkeep each turn"
     /// (Paradox Haze): the current step is the turn's first upkeep step
     /// (an additional one, CR 500.10, is the second).

@@ -1,0 +1,7 @@
+card "Magus of the Will" {
+  oracle_id f32c5530-6692-4d47-8789-c73da23fd5b7
+  cost {2}{B}
+  type Creature — Human Wizard
+  pt 3/3
+  activated {2}{B}, {T}, exile this: graveyard play this turn cards; this turn, replace card put into your graveyard: exile that card
+}

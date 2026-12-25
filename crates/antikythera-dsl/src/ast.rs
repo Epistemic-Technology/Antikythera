@@ -5322,8 +5322,12 @@ pub enum Replaces {
         /// each of your draw steps" (Bard, King of Dale).
         except_first: bool,
         /// `target player draws`: "if target player would draw a card"
-        /// (Plagiarize), the ability's `n`th target.
+        /// (Plagiarize), the ability's `n`th target; `that player draws`:
+        /// `DRAW_THAT_PLAYER`.
         target: Option<u8>,
+        /// `this turn, replace next you draw`: "The next time you would
+        /// draw a card this turn" (Words of Wilding).
+        next: bool,
     },
     /// `you draw cards`: "if you would draw one or more cards".
     DrawMany {
@@ -5377,8 +5381,14 @@ pub enum Replaces {
         /// artifact tokens, instead create ...".
         you: bool,
         /// `Treasure tokens you create`: "If you would create one or more
-        /// Treasure tokens, ..." (Xorn).
-        treasure: bool,
+        /// Treasure tokens" (Xorn).
+        kind: Option<antikythera_core::card::TokenKind>,
+        /// `a Food token you create`: "If you would create a Food token"
+        /// (Bilbo, Fellow Conspirator), with `kind`.
+        one: bool,
+        /// `tokens created`: "If one or more tokens would be created",
+        /// under any player's control (Primal Vigor).
+        any: bool,
     },
     /// `this put into a graveyard`: "If ~ would be put into a graveyard
     /// from anywhere" (CR 113.6b).
@@ -10052,6 +10062,22 @@ pub enum Effect {
     /// becomes plotted." (Lilah, Undefeated Slickshot).
     PlotOnResolve {
         what: Recipient,
+    },
+    /// `exile that card as it resolves then { <a delayed effect> }`:
+    /// "exile that card instead of putting it into your graveyard as it
+    /// resolves. If you do, return it to your hand at the beginning of the
+    /// next end step." (Feather, the Redeemed).
+    ExileOnResolve {
+        what: Recipient,
+        then: Vec<Sentence>,
+    },
+    /// `reveal the draw unless any other player pays 2 life`, in a `replace
+    /// a player draws: effects late` block: "they reveal it instead. Then
+    /// any other player may pay 2 life. If a player does, put that card
+    /// into its owner's graveyard. Otherwise, that player draws a card."
+    /// (Zur's Weirding).
+    RevealDrawOrPay {
+        life: u32,
     },
     /// `exile it from graveyard with stash counter`: "exile it from their
     /// graveyard with a stash counter on it" (Tinybones, Bauble Burglar);

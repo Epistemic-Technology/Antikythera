@@ -1333,7 +1333,7 @@ fn article(word: &str) -> &'static str {
         return "an";
     }
     // "a unity counter" (Call for Unity): said "yoo".
-    if word.starts_with("unity") {
+    if word.starts_with("unity") || word.starts_with("Unicorn") {
         return "a";
     }
     match word.chars().next() {
@@ -14888,6 +14888,25 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 format!("exile it from their graveyard with {c} on it")
             })
+        }
+        Effect::RevealDrawOrPay { life } => Clause::imperative(format!(
+            "they reveal it. Then any other player may pay {life} life. If a player does, put that card into its owner's graveyard. Otherwise, that player draws a card"
+        )),
+        Effect::ExileOnResolve { what, then } => {
+            let s = if *what == Recipient::TriggeringObject {
+                "that card".to_string()
+            } else {
+                ctx.obj(*what)
+            };
+            // The exiled card is the spell's controller's: "your hand".
+            let then = sentences(then, ctx)
+                .sub("Return that card to", "Return it to")
+                .sub("its owner's hand", "your hand");
+            let then = then.trim_end_matches('.');
+            Clause::imperative(format!(
+                "exile {s} instead of putting it into your graveyard as it resolves. If you do, {}",
+                lowercase_first(then)
+            ))
         }
         Effect::PlotOnResolve { what } => {
             let s = if *what == Recipient::TriggeringObject {
@@ -36724,7 +36743,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 from,
                 to,
                 combat: combat @ (None | Some(true)),
-                ..
+                wording,
             },
             outcome @ (Outcome::PreventNext(_) | Outcome::PreventAllBut(_)),
         ) if !this_turn && r.then.is_empty() && (combat.is_none() || r.cond.is_some()) => {
@@ -36774,6 +36793,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                         && !f.enchanted =>
                 {
                     filter_a(f, ctx.card).sub_n("a permanent", "a source", 1)
+                }
+                // `from source green`: "If a green source would deal damage
+                // to you, ..." (Sphere of Duty), a spell too.
+                Some(Affects::Objects(f)) if *wording == DamageWording::FromSource => {
+                    filter_a(f, ctx.card).sub_n(" permanent", " source", 1)
                 }
                 Some(Affects::Objects(f)) => filter_a(f, ctx.card),
                 Some(f) => damage_source(f, ctx),
@@ -36863,7 +36887,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
             Replaces::Damage {
                 from, to, combat, ..
             },
-            Outcome::PreventNextTime,
+            outcome @ (Outcome::PreventNextTime | Outcome::PreventHalfDownNextTime),
         ) => {
             let kind = match combat {
                 Some(true) => "combat damage",
@@ -36879,7 +36903,12 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 a => format!(" to {}", affects_to(a, ctx)),
             };
             let turn = if this_turn { " this turn" } else { "" };
-            format!("The next time {by} would deal {kind}{to}{turn}, prevent that damage.")
+            let what = if *outcome == Outcome::PreventHalfDownNextTime {
+                "half that damage, rounded down"
+            } else {
+                "that damage"
+            };
+            format!("The next time {by} would deal {kind}{to}{turn}, prevent {what}.")
         }
         // "The next time damage would be dealt to target creature this
         // turn, destroy that creature instead." (Kill-Suit Cultist).
@@ -37645,10 +37674,38 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 whose,
                 library_empty,
                 except_first,
-                ..
+                target,
+                next,
             },
             outcome,
         ) => {
+            // "The next time you would draw a card this turn, you gain 5
+            // life instead." (Words of Worship); "the next time they would
+            // draw a card this turn, instead they exile the top card of
+            // their library. They may play it this turn." (Urabrask,
+            // Heretic Praetor).
+            if let (true, Outcome::DrawEffects { late }) = (*next, outcome) {
+                let they = *target == Some(antikythera_core::card::DRAW_THAT_PLAYER);
+                let then = sentences(&r.then, ctx);
+                let then = if they {
+                    then.sub("That player exiles", "They exile")
+                        .sub("that player may", "they may")
+                        .sub("That player may", "They may")
+                } else {
+                    then
+                };
+                let head = format!(
+                    "The next time {} would draw a card this turn",
+                    if they { "they" } else { "you" }
+                );
+                if !*late {
+                    return format!("{head}, instead {}", lowercase_first(&then));
+                }
+                let (first, rest) = then.cut(". ").unwrap_or((&then, ""));
+                let first = first.strip_suffix('.').unwrap_or(first);
+                let sep = if rest.is_empty() { "" } else { " " };
+                return format!("{head}, {} instead.{sep}{rest}", lowercase_first(first));
+            }
             let subj = match whose {
                 Who::You => "you",
                 Who::Opponents => "an opponent",
@@ -37674,6 +37731,20 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 && cond.is_empty()
             {
                 let then = lowercase_first(&sentences(&r.then, ctx));
+                // "choose land or nonland and reveal cards from the top of
+                // your library until ... Put that card into your hand and
+                // put all other cards revealed this way on the bottom of
+                // your library in any order." (Abundance).
+                let then = match then.strip_prefix("choose land or nonland. Reveal ") {
+                    Some(rest) => format!(
+                        "choose land or nonland and reveal {}",
+                        rest.sub(
+                            " and the rest on the bottom",
+                            " and put all other cards revealed this way on the bottom",
+                        )
+                    ),
+                    None => then,
+                };
                 let head = match &r.cond {
                     Some(first) if r.wording == crate::ast::ThenWording::CondFirst => format!(
                         "As long as {}, if {subj} would draw a card",
@@ -37731,7 +37802,11 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                     // "instead you draw two cards and you lose 1 life"
                     // (Blood Scrivener): both clauses with their subject.
                     let then = lowercase_first(&then);
-                    let then = if then.starts_with("draw ") && then.has(" and you ") {
+                    // "instead you create a Treasure token" (Hullbreacher):
+                    // not the player who would draw.
+                    let then = if (then.starts_with("draw ") && then.has(" and you "))
+                        || (*whose != Who::You && then.starts_with("create "))
+                    {
                         format!("you {then}")
                     } else {
                         then
@@ -37962,10 +38037,14 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 creature,
                 effect,
                 artifact,
+                any,
                 ..
             },
             outcome @ (Outcome::Double | Outcome::Triple),
         ) => {
+            // "If one or more tokens would be created, twice that many ..."
+            // (Primal Vigor).
+            let under = if *any { "" } else { " under your control" };
             let c = match (*creature, *artifact) {
                 (true, _) => "creature ",
                 (false, true) => "artifact ",
@@ -37985,7 +38064,7 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 // "Until end of turn, if one or more tokens would be created
                 // ..." (Kaya, Geist Hunter) as an effect.
                 format!(
-                    "{}f one or more {c}tokens would be created under your control, {times} that many of those tokens are created instead.",
+                    "{}f one or more {c}tokens would be created{under}, {times} that many of those tokens are created instead.",
                     if this_turn {
                         "Until end of turn, i"
                     } else {
@@ -38001,16 +38080,31 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 creature,
                 artifact,
                 you,
-                treasure,
+                kind,
+                one,
                 ..
             },
             Outcome::PlusToken { that_many, .. },
         ) => {
-            let c = match (*creature, *artifact, *treasure) {
-                (true, _, _) => "creature ",
-                (false, true, _) => "artifact ",
-                (false, false, true) => "Treasure ",
-                _ => "",
+            // "If you would create a Food token, instead create a Food
+            // token and a Treasure token." (Bilbo, Fellow Conspirator):
+            // one more for each.
+            if let (true, Some(k)) = (*one, kind) {
+                let desc = token_description(
+                    r.token.as_deref().unwrap_or_default(),
+                    Num::N(1),
+                    false,
+                    false,
+                    ctx,
+                );
+                let k = with_article(k.name());
+                return format!("If you would create {k} token, instead create {k} token and {desc}.");
+            }
+            let c = match (*creature, *artifact, *kind) {
+                (true, _, _) => "creature ".to_string(),
+                (false, true, _) => "artifact ".to_string(),
+                (false, false, Some(k)) => format!("{} ", k.name()),
+                _ => String::new(),
             };
             let n = if *that_many { Num::ThatMuch } else { Num::N(1) };
             let desc =
@@ -38072,6 +38166,42 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 format!("{} enchanted permanent.", capitalize(rest))
             }
         }
+        // "If you would create one or more tokens, you may instead create
+        // that many 2/2 green Cat creature tokens with haste or that many
+        // 3/1 green Dog creature tokens with vigilance." (Jinnie Fay).
+        (Replaces::CreateTokens { .. }, Outcome::TokensInsteadChoice { .. }) => {
+            let kinds: Vec<String> = r
+                .token
+                .as_deref()
+                .unwrap_or_default()
+                .split('\n')
+                .map(|t| token_description(t, Num::ThatMuch, false, false, ctx))
+                .collect();
+            format!(
+                "If you would create one or more tokens, you may instead create {}.",
+                kinds.join(" or ")
+            )
+        }
+        // "If you would create a Fish token, create a 3/3 blue Shark
+        // creature token instead." (Fisher's Talent): each of them.
+        (
+            Replaces::CreateTokens {
+                kind: Some(k),
+                one: true,
+                ..
+            },
+            Outcome::TokensInstead { .. },
+        ) => format!(
+            "If you would create {} token, create {} instead.",
+            with_article(k.name()),
+            token_description(
+                r.token.as_deref().unwrap_or_default(),
+                Num::N(1),
+                false,
+                false,
+                ctx
+            )
+        ),
         // "If one or more artifact tokens would be created under your
         // control, that many 5/5 red Dragon creature tokens with flying are
         // created instead." (Draconic Visitor).
@@ -43662,6 +43792,9 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             "it's blocking or blocked by {}",
             with_article(&filter_phrase(f, card, false))
         ),
+        StaticCond::SourceDamagedThisTurn(n) => {
+            format!("{} has dealt {n} or more damage this turn", this_ref(card))
+        }
         StaticCond::SourceDamagedThatPlayer(n) => {
             format!("it has dealt {n} or more damage to that player this turn")
         }

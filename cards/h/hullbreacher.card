@@ -1,0 +1,10 @@
+card "Hullbreacher" {
+  oracle_id 2f533667-e29b-4bec-897a-e7a9eee08314
+  cost {2}{U}
+  type Creature — Merfolk Pirate
+  pt 3/2
+  keywords flash
+  replace an opponent draws a card except first in draw step: effects {
+    create 1 "Treasure"
+  }
+}

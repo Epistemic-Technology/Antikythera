@@ -1,0 +1,7 @@
+token "3/1 green Dog creature with vigilance" {
+  name "Dog"
+  type Creature — Dog
+  pt 3/1
+  color green
+  keywords vigilance
+}

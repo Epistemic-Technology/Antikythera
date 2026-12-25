@@ -1,0 +1,48 @@
+// Damage by a source of a colour, and the damage a source dealt this turn.
+
+scenario "Sphere of Duty: a green source deals 2 less, a red one all of it" {
+  battlefield A: "Sphere of Duty"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 2 end
+  assert life A 17
+}
+
+scenario "Dark Sphere: half of 3, rounded down, is prevented" {
+  battlefield A: "Dark Sphere"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: activate "Dark Sphere"
+  run_to turn 2 end
+  assert life A 18
+}
+
+scenario "The Red Terror: one counter for one source's damage to several" {
+  battlefield A: "The Red Terror", 3 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Pyroclasm"
+  turn 1 precombat_main A: cast "Pyroclasm"
+  run_to turn 1 end
+  assert counters "The Red Terror" +1/+1 1
+}
+
+scenario "Feather: the spell comes back at the next end step" {
+  battlefield A: "Feather, the Redeemed", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  turn 1 precombat_main A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert exile A contains "Giant Growth"
+  run_to turn 2 upkeep
+  assert hand A contains "Giant Growth"
+}
+
+scenario "Feather: a spell that targets another player's creature goes to the graveyard" {
+  battlefield A: "Feather, the Redeemed", "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Giant Growth"
+  turn 1 precombat_main A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Giant Growth"
+}

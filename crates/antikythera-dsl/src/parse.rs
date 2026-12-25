@@ -10702,6 +10702,9 @@ impl P {
         {
             self.pos += 2;
             let n = self.number()?;
+            if self.eat_words(&["or", "more", "damage", "this", "turn"]) {
+                return Ok(StaticCond::SourceDamagedThisTurn(n));
+            }
             self.expect_words(&[
                 "or", "more", "damage", "to", "that", "player", "this", "turn",
             ])?;
@@ -22720,6 +22723,24 @@ impl P {
         }
         let w = self.word()?;
         match w.as_str() {
+            // `reveal the draw unless any other player pays 2 life` (Zur's
+            // Weirding).
+            "reveal" if self.eat_words(&["the", "draw", "unless"]) => {
+                self.expect_words(&["any", "other", "player", "pays"])?;
+                let life = self.number()?;
+                self.expect_word("life")?;
+                Ok(Effect::RevealDrawOrPay { life })
+            }
+            // `exile that card as it resolves then { delayed ... }`
+            // (Feather, the Redeemed).
+            "exile" if self.at_words(&["that", "card", "as", "it", "resolves", "then"]) => {
+                let what = self.recipient()?;
+                self.expect_words(&["as", "it", "resolves", "then"])?;
+                self.expect(&Tok::LBrace)?;
+                let then = self.sentences_inline()?;
+                self.expect(&Tok::RBrace)?;
+                Ok(Effect::ExileOnResolve { what, then })
+            }
             // `put those 3 cards on bottom of library` (Petals of Insight),
             // `reveal top 7 then put them on bottom of library` (Stomping
             // Slabs): `Effect::TopToBottom`.
@@ -37292,15 +37313,32 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             || (self.at_words(&["a", "source"]) && !self.at_words(&["a", "source", "would"]))
             || self.at_words(&["a", "noncreature", "source"])
             || self.at_words(&["noncreature", "source"])
+            || (self.at_word("a")
+                && self
+                    .word_at(1)
+                    .as_deref()
+                    .is_some_and(|w| color(w).is_some())
+                && self.word_at(2).as_deref() == Some("source"))
         {
             let at = self.pos;
             self.eat_word("a");
             let mut from = Filter::default();
+            // "a red source you control" (The Red Terror).
+            if let Some(c) = self.word_at(0).as_deref().and_then(color) {
+                self.pos += 1;
+                from.colors = Some(vec![c]);
+            }
             // "a noncreature source you control" (Tamanoa).
             if self.eat_word("noncreature") {
                 from.not_types = vec![antikythera_core::card::CardType::Creature];
             }
             self.pos += 1;
+            // "a source of the chosen color" (Circle of Affliction).
+            if self.eat_words(&["of", "chosen", "color"])
+                || self.eat_words(&["of", "the", "chosen", "color"])
+            {
+                from.chosen = Some(crate::ast::OfChosen::ChosenColor);
+            }
             if self.eat_words(&["you", "control"]) {
                 from.who = Some(Who::You);
             } else if self.eat_words(&["an", "opponent", "controls"]) {
@@ -38541,6 +38579,13 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         }
         if self.eat_words(&["another", "player"]) {
             return Ok(V::AnotherPlayer);
+        }
+        if self.eat_words(&["one", "or", "more", "permanents"]) {
+            // `and/or players`.
+            while !matches!(self.peek(), Some(Tok::Colon) | None) && !self.at_word("if") {
+                self.pos += 1;
+            }
+            return Ok(V::OneOrMore);
         }
         self.unexpected("`you`, `this`, `an opponent`, `enchanted player`, or `another player`")
     }
@@ -40495,10 +40540,19 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             // `that many "5/5 red Dragon creature with flying"`: those
             // tokens become as many of this one (Draconic Visitor).
             self.pos += 2;
-            token = Some(self.string()?);
-            self.eat_word("instead");
-            Outcome::TokensInstead {
-                token: antikythera_core::card::CardRef::default(),
+            let first = self.string()?;
+            // `may that many "A" or that many "B"` (Jinnie Fay).
+            if self.eat_words(&["or", "that", "many"]) {
+                token = Some(format!("{first}\n{}", self.string()?));
+                Outcome::TokensInsteadChoice {
+                    tokens: [antikythera_core::card::CardRef::default(); 2],
+                }
+            } else {
+                token = Some(first);
+                self.eat_word("instead");
+                Outcome::TokensInstead {
+                    token: antikythera_core::card::CardRef::default(),
+                }
             }
         } else {
             let mut o = self.outcome()?;
@@ -40589,6 +40643,18 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             let creature = self.eat_word("creature");
             let artifact = self.eat_word("artifact");
             self.pos += 2;
+            // `tokens created: double`: any player's (Primal Vigor).
+            if !creature && !artifact && matches!(self.peek(), Some(Tok::Colon)) {
+                return Ok(Replaces::CreateTokens {
+                    creature,
+                    effect: false,
+                    artifact,
+                    you: false,
+                    kind: None,
+                    one: false,
+                    any: true,
+                });
+            }
             self.expect_words(&["under", "your", "control"])?;
             let effect = self.eat_words(&["by", "an", "effect"]);
             return Ok(Replaces::CreateTokens {
@@ -40596,24 +40662,43 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 effect,
                 artifact,
                 you: false,
-                treasure: false,
+                kind: None,
+                one: false,
+                any: false,
             });
+        }
+        // `a Food token you create`: "If you would create a Food token"
+        // (Bilbo, Fellow Conspirator).
+        for kind in antikythera_core::card::TokenKind::ALL {
+            let one = self.at_words(&["a", kind.name(), "token", "you", "create"]);
+            if one || self.at_words(&[kind.name(), "tokens", "you", "create"]) {
+                self.pos += if one { 5 } else { 4 };
+                return Ok(Replaces::CreateTokens {
+                    creature: false,
+                    effect: false,
+                    artifact: false,
+                    you: true,
+                    kind: Some(kind),
+                    one,
+                    any: false,
+                });
+            }
         }
         // `artifact tokens you create`: "If you would create one or more
         // artifact tokens".
         if self.at_words(&["tokens", "you", "create"])
             || self.at_words(&["artifact", "tokens", "you", "create"])
-            || self.at_words(&["treasure", "tokens", "you", "create"])
         {
             let artifact = self.eat_word("artifact");
-            let treasure = self.eat_word("treasure");
             self.pos += 3;
             return Ok(Replaces::CreateTokens {
                 creature: false,
                 effect: false,
                 artifact,
                 you: true,
-                treasure,
+                kind: None,
+                one: false,
+                any: false,
             });
         }
         // `you flip coins` (CR 705; Edgar, King of Figaro).
@@ -40777,7 +40862,26 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 library_empty: false,
                 except_first: false,
                 target: Some(u8::try_from(i).unwrap_or(u8::MAX)),
+                next: false,
             });
+        }
+        // `next you draw`, `next that player draws` (in a `this turn,
+        // replace` effect): "the next time you would draw a card this
+        // turn" (Words of Wilding).
+        let next = self.at_words(&["next", "you", "draw"])
+            || self.at_words(&["next", "that", "player", "draws"]);
+        if next {
+            self.pos += 1;
+            if self.eat_words(&["that", "player", "draws"]) {
+                self.eat_words(&["a", "card"]);
+                return Ok(Replaces::Draw {
+                    whose: Who::Any,
+                    library_empty: false,
+                    except_first: false,
+                    target: Some(antikythera_core::card::DRAW_THAT_PLAYER),
+                    next,
+                });
+            }
         }
         if self.at_words(&["you", "draw"])
             || self.at_words(&["a", "player", "draws"])
@@ -40800,6 +40904,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                 library_empty,
                 except_first,
                 target: None,
+                next,
             });
         }
         // "If a card that has a cycling ability would be put into your
@@ -41131,6 +41236,9 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             "prevent" => {
                 if self.eat_words(&["next", "time"]) {
                     Outcome::PreventNextTime
+                } else if self.eat_words(&["half", "rounded", "down", "next", "time"]) {
+                    // Dark Sphere.
+                    Outcome::PreventHalfDownNextTime
                 } else if self.eat_words(&["half", "rounded", "up"]) {
                     // "prevent half that damage, rounded up" (Gisela,
                     // Blade of Goldnight).

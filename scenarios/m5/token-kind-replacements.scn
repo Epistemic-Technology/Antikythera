@@ -1,0 +1,50 @@
+// Token replacements by kind, by choice, and for every player (CR 614.1a,
+// 616.1, 111.1).
+
+scenario "Bilbo: a Food brings a Treasure" {
+  battlefield A: "Bilbo, Fellow Conspirator", "Witch's Oven", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Witch's Oven" sacrificing "Grizzly Bears"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Food"
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "Bilbo: a Treasure brings nothing" {
+  battlefield A: "Bilbo, Fellow Conspirator", "Mountain"
+  hand A: "Strike It Rich"
+  turn 1 precombat_main A: cast "Strike It Rich"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Treasure"
+  assert battlefield A lacks "Food"
+}
+
+scenario "Jinnie Fay: a Treasure may be a Dog instead" {
+  battlefield A: "Jinnie Fay, Jetmir's Second", "Mountain"
+  hand A: "Strike It Rich"
+  answer A: yes
+  turn 1 precombat_main A: cast "Strike It Rich"
+  answer A: "2"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Dog"
+  assert battlefield A lacks "Treasure"
+}
+
+scenario "Jinnie Fay: declined, the Treasure is created" {
+  battlefield A: "Jinnie Fay, Jetmir's Second", "Mountain"
+  hand A: "Strike It Rich"
+  answer A: no
+  turn 1 precombat_main A: cast "Strike It Rich"
+  run_to turn 1 end
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "Primal Vigor: an opponent's tokens and counters are doubled too" {
+  battlefield A: "Primal Vigor"
+  battlefield B: "Mountain"
+  hand B: "Strike It Rich"
+  start turn 2 B
+  turn 2 precombat_main B: cast "Strike It Rich"
+  run_to turn 2 end
+  assert battlefield B contains 2 "Treasure"
+}
