@@ -1182,35 +1182,43 @@ impl GameState {
             }
             P::MillUntilCreatureOrX => {
                 let Some(p) = them else { return };
-                let mut creature = None;
+                let mut creatures = Vec::new();
                 let mut put = 0;
                 // A card that shuffles itself back in (Progenius) doesn't
                 // stop it; one that always does would go on for ever.
                 let mut back = 0;
-                while put < ctx.x && back < 1000 {
-                    let Some(top) = self.player(p).library.last().copied() else {
+                while put < ctx.x && creatures.is_empty() && back < 1000 {
+                    let before = self.player(p).library.clone();
+                    if before.is_empty() {
                         break;
                     };
                     self.mill(p, 1);
-                    let Some(new) = self.current_object(top) else {
-                        break;
-                    };
-                    if self.is_in(new, Zone::Library) {
+                    // Every card this one time milled: more than one with
+                    // Bruvac the Grandiloquent (CR 614.1a).
+                    let milled: Vec<ObjId> = before
+                        .iter()
+                        .rev()
+                        .filter(|c| !self.objects.contains_key(**c))
+                        .filter_map(|c| self.current_object(*c))
+                        .collect();
+                    if milled.iter().all(|c| self.is_in(*c, Zone::Library)) {
                         back += 1;
                         // An answer not given yet: the rest waits for it.
                         if self.mid.pending.is_some() {
                             break;
                         }
                     }
-                    if self.is_in(new, Zone::Graveyard) {
-                        put += 1;
-                        if self.card_chars(new).is_creature() {
-                            creature = Some(new);
-                            break;
+                    for c in milled {
+                        if self.is_in(c, Zone::Graveyard) {
+                            put += 1;
+                            if self.card_chars(c).is_creature() {
+                                creatures.push(c);
+                            }
                         }
                     }
                 }
-                if let Some(c) = creature {
+                // "put one of them onto the battlefield".
+                if let Some(c) = self.pick_from(me, &creatures) {
                     if self.is_in(ctx.source, Zone::Battlefield)
                         && self.objects[ctx.source].controller == me
                     {
