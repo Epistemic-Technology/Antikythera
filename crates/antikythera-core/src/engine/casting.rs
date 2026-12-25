@@ -536,10 +536,7 @@ impl GameState {
                 // to play it that waives no cost leaves the player these
                 // (Mizzium Mortars overloaded, exiled by Chandra,
                 // Pyromaster; Mulldrifter evoked, by Ragavan).
-                if def.other_casts
-                    && !pe.adventure
-                    && pe.allows_face(None)
-                    && o.zone == Zone::Exile
+                if def.other_casts && !pe.adventure && pe.allows_face(None) && o.zone == Zone::Exile
                 {
                     self.own_way_options(
                         p,

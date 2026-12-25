@@ -116,6 +116,25 @@ impl GameState {
         u32::try_from(n).unwrap_or(u32::MAX) * u32::from(h.1)
     }
 
+    /// `hand_exile_less` for the card `id` if `p`, casting it, exiled every
+    /// card they could.
+    #[cold]
+    #[inline(never)]
+    fn hand_exile_most(&self, p: PlayerId, id: ObjId) -> u32 {
+        let Some(h) = self
+            .pool
+            .get(self.objects[id].def)
+            .hand_exile_less
+            .as_deref()
+        else {
+            return 0;
+        };
+        let n = self.hand_exile_candidates(p, id).len();
+        u32::try_from(n)
+            .unwrap_or(u32::MAX)
+            .saturating_mul(u32::from(h.1))
+    }
+
     /// The rider of a permission `p` has to play the card `id` (CR
     /// 601.3), the most generous of several; none without one.
     #[cold]
@@ -315,7 +334,13 @@ impl GameState {
             mode: None,
             cast: CastInfo::default(),
             stack: false,
-            less: 0,
+            // Cards exiled from the hand to make it cheaper (CR 601.2f),
+            // as many as could be: chosen as it is cast.
+            less: if def.hand_exile_less.is_some() {
+                self.hand_exile_most(p, id)
+            } else {
+                0
+            },
             rider: match &self.exile_casts {
                 Some(e) if e.riders => self.permission_rider(p, id),
                 _ => crate::card::CastRider::default(),

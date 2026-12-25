@@ -3797,9 +3797,7 @@ impl GameState {
             let objects = &self.objects;
             self.counter_stamps.retain(|(x, k, _)| {
                 (*x, *k) != (id, kind)
-                    && objects
-                        .get(*x)
-                        .is_some_and(|o| o.zone == Zone::Battlefield)
+                    && objects.get(*x).is_some_and(|o| o.zone == Zone::Battlefield)
             });
             self.counter_stamps.push((id, kind, t));
         }

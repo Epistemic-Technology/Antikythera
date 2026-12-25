@@ -1782,12 +1782,27 @@ impl GameState {
                         continue;
                     };
                     let player = obj.controller;
-                    let cands = self.hand_exile_candidates(spell);
+                    let cands = self.hand_exile_candidates(player, spell);
                     if cands.is_empty() {
                         self.flow = self.after_hand_exile(spell);
                         continue;
                     }
-                    let mut options = vec![Choice::Done];
+                    // Not enough yet for the cost with X 0 (Thalia's tax):
+                    // the cast was offered counting on another card.
+                    let mut options = Vec::new();
+                    let basis = self.spell_basis(spell, 0, false, 0);
+                    let req = self.cost_of(&basis, &self.cost_changers());
+                    let ps = self.player(player);
+                    if self.payable(
+                        player,
+                        &self.spell_sources(spell),
+                        &ps.mana_pool,
+                        &req,
+                        ps.life,
+                        None,
+                    ) {
+                        options.push(Choice::Done);
+                    }
                     options.extend(cands.into_iter().map(|id| Choice::Discard {
                         card: id,
                         def: self.objects[id].def,
@@ -4339,30 +4354,33 @@ impl GameState {
             .get(self.objects[spell].def)
             .hand_exile_less
             .is_some()
-            && !self.hand_exile_candidates(spell).is_empty()
+            && !self
+                .hand_exile_candidates(self.objects[spell].controller, spell)
+                .is_empty()
         {
             return Flow::ChoosingHandExile { spell };
         }
         self.after_hand_exile(spell)
     }
 
-    /// The cards in `spell`'s caster's hand that could still be chosen for
-    /// its "exile any number of white cards from your hand" cost.
-    fn hand_exile_candidates(&self, spell: ObjId) -> Vec<ObjId> {
+    /// The cards in the hand of `p`, `spell`'s caster, that could still be chosen for
+    /// its "exile any number of white cards from your hand" cost (`spell`
+    /// may still be a card in that hand itself).
+    fn hand_exile_candidates(&self, p: PlayerId, spell: ObjId) -> Vec<ObjId> {
         let o = &self.objects[spell];
         let Some(h) = self.pool.get(o.def).hand_exile_less.as_deref() else {
             return Vec::new();
         };
-        let p = o.controller;
         self.player(p)
             .hand
             .iter()
             .copied()
             .filter(|id| {
-                !self
-                    .hand_exile_picks
-                    .iter()
-                    .any(|(s, c)| *s == spell && c == id)
+                *id != spell
+                    && !self
+                        .hand_exile_picks
+                        .iter()
+                        .any(|(s, c)| *s == spell && c == id)
             })
             .filter(|id| {
                 let c = &self.objects[*id];

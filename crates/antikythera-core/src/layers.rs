@@ -21,7 +21,10 @@ use crate::state::{Affected, Characteristics, Derived, GameState, Zone, pt16};
 #[derive(Copy, Clone, Eq, PartialEq, Hash, Debug)]
 enum Origin {
     Stored(usize),
-    Static { source: ObjId, ability: AbilityId },
+    Static {
+        source: ObjId,
+        ability: AbilityId,
+    },
     /// What an object's own state gives it: a keyword counter, the haste of
     /// a dashed creature (`own_keywords`).
     Own(ObjId),
