@@ -1,0 +1,90 @@
+# CR 609.3: an instruction to choose N does it to as many as there are. What
+# must be done whole ("unless you ...", "if you can't") isn't done in part.
+
+scenario "Haphazard Bombardment: with fewer than four to choose, all of them are" {
+  # fewer candidates than N, so nothing gets a counter. CR 609.3: an effect that attempts
+  # something impossible does as much as possible: both permanents get one.
+  battlefield A: 6 "Mountain", "Hill Giant"
+  battlefield B: "Slippery Bogle", "Forest", "Courser of Kruphix", "Ground Seal"
+  hand A: "Haphazard Bombardment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Haphazard Bombardment"
+  run_to turn 1 postcombat_main
+  assert counters "Slippery Bogle" aim 1
+  assert counters "Forest" aim 1
+  assert counters "Courser of Kruphix" aim 0
+  assert counters "Ground Seal" aim 0
+  assert counters "Hill Giant" aim 0
+}
+
+scenario "Dust Elemental: returns itself when it is the only creature" {
+  # CR 609.3: "return three creatures you control to their owner's hand" returns the one there is.
+  battlefield A: 4 "Plains"
+  hand A: "Dust Elemental"
+  turn 1 A: cast "Dust Elemental"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dust Elemental"
+}
+
+scenario "Planar Engineering: with one land, that land is sacrificed" {
+  # CR 609.3. Four Llanowar Elves pay for it.
+  battlefield A: 4 "Llanowar Elves", "Forest"
+  hand A: "Planar Engineering"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Planar Engineering"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Forest"
+  assert battlefield A contains 4 "Island"
+}
+
+scenario "Khalni Gem: the one land goes back" {
+  # Ruling: "If you control just one, you'll have to return it".
+  battlefield A: 4 "Llanowar Elves", "Forest"
+  hand A: "Khalni Gem"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Khalni Gem"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert battlefield A contains "Khalni Gem"
+}
+
+scenario "False Memories: with four cards in the graveyard, four are exiled" {
+  battlefield A: 2 "Island"
+  hand A: "False Memories"
+  library A: 3 "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "False Memories"
+  run_to turn 1 cleanup
+  assert graveyard A count 0
+  assert exile A contains 3 "Hill Giant"
+}
+
+scenario "Egon, God of Death: one card isn't exiled, and he is sacrificed" {
+  # Ruling: "If there's only one card in your graveyard, you won't exile it."
+  battlefield A: "Egon, God of Death"
+  graveyard A: "Hill Giant"
+  library A: 5 "Island"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert graveyard A contains "Hill Giant"
+  assert graveyard A contains "Egon, God of Death"
+}
+
+scenario "Egon, God of Death: two cards are exiled, and he stays" {
+  battlefield A: "Egon, God of Death"
+  graveyard A: 2 "Hill Giant"
+  library A: 5 "Island"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert graveyard A count 0
+  assert battlefield A contains "Egon, God of Death"
+}
+
+scenario "Cosmic Larva: one land doesn't pay for two" {
+  battlefield A: "Cosmic Larva", "Mountain"
+  start turn 3 A upkeep
+  run_to turn 3 draw
+  assert graveyard A contains "Cosmic Larva"
+  assert battlefield A contains "Mountain"
+}

@@ -237,6 +237,33 @@ pub(in crate::engine) fn resolve_payment(
     })
 }
 
+/// Whether activating `ab` takes its source off the battlefield as a cost.
+pub(in crate::engine) fn leaves_as_cost(ab: &ActivatedAbility) -> bool {
+    ab.cost.sacrifice == Some(SacCost::This) || ab.cost.exile_this || ab.cost.return_this
+}
+
+/// What may not make mana for a cost being paid.
+#[derive(Copy, Clone, Default)]
+pub(in crate::engine) struct Barred<'a> {
+    /// The source of the ability being paid for (the card of the spell).
+    pub source: Option<ObjId>,
+    /// Permanents to be sacrificed, returned or exiled for the cost. They
+    /// may be tapped for mana first, but not make it by leaving the
+    /// battlefield, as mana abilities are activated before costs are paid
+    /// (CR 601.2g-h, 602.2b): a Treasure pays one or the other.
+    pub leaving: &'a [ObjId],
+}
+
+/// The mana a source making `made` pays generic mana with. "One mana of any
+/// color" has a color whatever it pays (CR 106.1b): the first, as nothing
+/// that asks which was spent got to choose it (`pay_recorded`).
+pub(in crate::engine) const fn generic_mana(made: Mana) -> Mana {
+    match made {
+        Mana::Any => Mana::Colored(Color::White),
+        m => m,
+    }
+}
+
 #[allow(clippy::too_many_lines)] // one matching, kept in one place
 fn plain_payment_plan(
     sources: &[(ObjId, Mana)],
@@ -378,14 +405,7 @@ fn plain_payment_plan(
         }
         let (id, mana) = rest[0];
         rest.retain(|(s, _)| *s != id);
-        tapped.push((
-            id,
-            if mana == Mana::Any {
-                Mana::Colorless
-            } else {
-                mana
-            },
-        ));
+        tapped.push((id, generic_mana(mana)));
         generic -= 1;
     }
     Some(tapped)
@@ -749,6 +769,106 @@ impl GameState {
         s
     }
 
+    /// Whether `id` has a mana ability that takes it off the battlefield
+    /// (Treasure, Eldrazi Spawn, Black Lotus).
+    pub(in crate::engine) fn leaves_for_mana(&self, id: ObjId) -> bool {
+        if self
+            .objects
+            .get(id)
+            .is_none_or(|o| o.zone != Zone::Battlefield)
+        {
+            return false;
+        }
+        self.sacrifices_for_mana(id)
+            || (self.has_mana_ability_now(id)
+                && self.characteristics(id).is_some_and(|c| {
+                    c.abilities.iter().any(|a| {
+                        matches!(self.pool.ability(*a), AbilityDef::Activated(ab)
+                            if ab.is_mana_ability() && leaves_as_cost(ab))
+                    })
+                }))
+    }
+
+    /// `sources` without the mana `leaving` would make by leaving the
+    /// battlefield (`Barred::leaving`).
+    pub(in crate::engine) fn without_leaving(
+        &self,
+        sources: &[(ObjId, Mana)],
+        leaving: &[ObjId],
+    ) -> Sources {
+        sources
+            .iter()
+            .copied()
+            .filter(|(id, _)| !(leaving.contains(id) && self.sacrifices_for_mana(*id)))
+            .collect()
+    }
+
+    /// For a cost that sacrifices, returns or exiles `n` of `cands`
+    /// (`first` one of them, if chosen): those of the `n` that could make
+    /// mana by leaving the battlefield and must be kept for the cost, as
+    /// few as will do. `None` if the mana can't be paid without them
+    /// (`pays`).
+    pub(in crate::engine) fn cost_reserve(
+        &self,
+        cands: &[ObjId],
+        n: usize,
+        first: Option<ObjId>,
+        pays: impl Fn(&[ObjId]) -> bool,
+    ) -> Option<SmallVec<[ObjId; 4]>> {
+        let mut keep: SmallVec<[ObjId; 4]> = first
+            .into_iter()
+            .filter(|f| self.leaves_for_mana(*f))
+            .collect();
+        let need = n.saturating_sub(usize::from(first.is_some()));
+        if need > 0 {
+            let (mut own, other): (Vec<ObjId>, Vec<ObjId>) = cands
+                .iter()
+                .copied()
+                .filter(|c| Some(*c) != first)
+                .partition(|c| self.leaves_for_mana(*c));
+            // A Treasure, which makes any color, is kept last.
+            own.sort_by_key(|c| self.sacrifices_for_mana(*c));
+            keep.extend(own.into_iter().take(need.saturating_sub(other.len())));
+        }
+        (keep.is_empty() || pays(&keep)).then_some(keep)
+    }
+
+    /// Whether `req` can be paid from `sources` with the permanents the
+    /// cost `add` of `spell` sacrifices, returns or exiles still there to
+    /// give up afterwards, `first` one of them if given.
+    pub(in crate::engine) fn chosen_cost_leaves_mana(
+        &self,
+        p: PlayerId,
+        add: &Cost,
+        spell: ObjId,
+        sources: &[(ObjId, Mana)],
+        req: &ManaRequirement,
+        first: Option<ObjId>,
+    ) -> bool {
+        let Some(SacCost::Filter(f)) = &add.sacrifice else {
+            return true;
+        };
+        if add.sacrifice_any > 0 || !add.gives_up_chosen() {
+            return true;
+        }
+        let cands = self.sacrifice_candidates(p, f, spell);
+        let ps = self.player(p);
+        self.cost_reserve(&cands, add.chosen_count(), first, |keep| {
+            self.payable_barred(
+                p,
+                &self.without_leaving(sources, keep),
+                &ps.mana_pool,
+                req,
+                ps.life,
+                Barred {
+                    source: Some(spell),
+                    leaving: keep,
+                },
+            )
+        })
+        .is_some()
+    }
+
     /// Whether `p` can pay a spell's additional costs (CR 601.2h): enough
     /// life (CR 119.4), other cards to discard, something to sacrifice,
     /// cards to exile from the graveyard. The spell's own card is never one
@@ -825,6 +945,7 @@ impl GameState {
             return self.payable_tapping(p, &without(sources, &picks), &req, None, &picks);
         }
         self.payable(p, sources, &ps.mana_pool, &req, ps.life, None)
+            && self.chosen_cost_leaves_mana(p, c, id, sources, &req, None)
     }
 
     /// The permanents a "tap two untapped creatures you control" cost of
@@ -1252,9 +1373,9 @@ impl GameState {
     pub(in crate::engine) fn kicker_payable(&self, spell: ObjId) -> bool {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let Some(k) = &def.kicker else {
+        if def.kicker.is_none() {
             return false;
-        };
+        }
         // Two kickers are chosen together (`kicker2_options`).
         if def.kicker2.is_some() {
             return false;
@@ -1278,9 +1399,25 @@ impl GameState {
         // 118.9), not its mana cost.
         // "Kicker {X}. X can't be 0." (Thieving Skydiver): X of 1 at least.
         let x = u32::from(def.kicker_x_nonzero);
-        let mut req = self.spell_requirements(spell, x);
-        req.add(&k.requirements(x));
+        let req = self.requirements_with(spell, x, |c| c.set_kicked(true));
         self.kicker_req_payable(o.controller, spell, req)
+    }
+
+    /// `spell_requirements` for `spell` (being cast) with one more optional
+    /// cost chosen by `choose`: CR 601.2f adds every additional cost before
+    /// any reduction, so a reduction the mana cost has no generic mana for
+    /// (Ruby Medallion and Burst Lightning's {R}) comes off the kicker.
+    /// Flashback pays them too (CR 702.34a replaces the mana cost only).
+    fn requirements_with(
+        &self,
+        spell: ObjId,
+        x: u32,
+        choose: impl FnOnce(&mut crate::state::CastInfo),
+    ) -> ManaRequirement {
+        let cast = self.objects[spell].cast;
+        let mut basis = self.spell_basis(spell, x, cast.other_cost(), cast.mode());
+        choose(&mut basis.cast);
+        self.cost_of(&basis, &self.cost_changers())
     }
 
     /// `kicked_payable` for `req`, `spell`'s cost with a kicker, less the
@@ -1316,9 +1453,9 @@ impl GameState {
     pub(in crate::engine) fn buyback_payable(&self, spell: ObjId) -> bool {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let Some(b) = &def.buyback else {
+        if def.buyback.is_none() {
             return false;
-        };
+        }
         if let Some(f) = def.buyback_sacrifice.as_deref()
             && self.sacrifice_candidates(o.controller, f, spell).len()
                 < usize::from(def.buyback_sacrifices.max(1))
@@ -1332,8 +1469,7 @@ impl GameState {
         {
             return false;
         }
-        let mut req = self.spell_requirements(spell, 0);
-        req.add(&b.requirements(0));
+        let req = self.requirements_with(spell, 0, |c| c.set_bought_back(true));
         self.spell_payable(o.controller, spell, &req)
     }
 
@@ -1342,11 +1478,10 @@ impl GameState {
     pub(in crate::engine) fn offspring_payable(&self, spell: ObjId) -> bool {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let Some(c) = &def.offspring else {
+        if def.offspring.is_none() {
             return false;
-        };
-        let mut req = self.spell_requirements(spell, 0);
-        req.add(&c.requirements(0));
+        }
+        let req = self.requirements_with(spell, 0, |c| c.set_offspring(true));
         self.spell_payable(o.controller, spell, &req)
     }
 
@@ -1357,19 +1492,12 @@ impl GameState {
     pub(in crate::engine) fn kicker2_options(&self, spell: ObjId) -> Vec<u32> {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let (Some(k1), Some(k2)) = (&def.kicker, &def.kicker2) else {
+        if def.kicker.is_none() || def.kicker2.is_none() {
             return Vec::new();
-        };
-        let base = self.spell_requirements(spell, 0);
+        }
         let mut out = vec![0];
         for mask in 1..=3u32 {
-            let mut req = base;
-            if mask & 1 != 0 {
-                req.add(&k1.requirements(0));
-            }
-            if mask & 2 != 0 {
-                req.add(&k2.requirements(0));
-            }
+            let req = self.requirements_with(spell, 0, |c| c.set_kicks(mask));
             if self.kicker_req_payable(o.controller, spell, req) {
                 out.push(mask);
             }
@@ -1382,14 +1510,12 @@ impl GameState {
     pub(in crate::engine) fn multikicker_max(&self, spell: ObjId) -> u32 {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let Some(c) = &def.multikicker else {
+        if def.multikicker.is_none() {
             return 0;
-        };
-        let one = c.requirements(0);
-        let mut req = self.spell_requirements(spell, 0);
+        }
         let mut n = 0;
         while n < 15 {
-            req.add(&one);
+            let req = self.requirements_with(spell, 0, |c| c.set_kicks(n + 1));
             if !self.kicker_req_payable(o.controller, spell, req) {
                 break;
             }
@@ -1403,12 +1529,9 @@ impl GameState {
     pub(in crate::engine) fn replicate_max(&self, spell: ObjId) -> u32 {
         let o = &self.objects[spell];
         let def = self.pool.get(o.def);
-        let Some(c) = self.replicate_cost(spell) else {
+        if self.replicate_cost(spell).is_none() {
             return 0;
-        };
-        let c = &c;
-        let one = c.requirements(0);
-        let mut req = self.spell_requirements(spell, 0);
+        }
         let mut n = 0;
         // "Replicate—Pay {E}{E}{E}.": no more times than the energy pays.
         let cap = match def.replicate_energy {
@@ -1416,7 +1539,7 @@ impl GameState {
             e => (self.player(o.controller).energy / u32::from(e)).min(15),
         };
         while n < cap {
-            req.add(&one);
+            let req = self.requirements_with(spell, 0, |c| c.set_replicated(n + 1));
             if !self.kicked_payable(o.controller, spell, &req) {
                 break;
             }
@@ -2049,6 +2172,25 @@ impl GameState {
         life: i32,
         exclude: Option<ObjId>,
     ) -> bool {
+        let barred = Barred {
+            source: exclude,
+            leaving: &[],
+        };
+        self.payable_barred(p, sources, pool, req, life, barred)
+    }
+
+    /// `payable`, with more kept from making mana than an ability's source.
+    #[allow(clippy::inline_always)] // as `payable`
+    #[inline(always)]
+    pub(in crate::engine) fn payable_barred(
+        &self,
+        p: PlayerId,
+        sources: &[(ObjId, Mana)],
+        pool: &crate::mana::ManaPool,
+        req: &ManaRequirement,
+        life: i32,
+        barred: Barred<'_>,
+    ) -> bool {
         // "Your life total can't change." (CR 119.8): no Phyrexian symbol
         // paid with life.
         // "Players can't pay life to cast spells or to activate abilities
@@ -2069,7 +2211,7 @@ impl GameState {
         payment_plan_from(sources, pool, req, life).is_some()
             || (self.ability_mana_possible()
                 && self
-                    .ability_plan(p, sources, pool, req, life, exclude)
+                    .ability_plan(p, sources, pool, req, life, barred)
                     .is_some())
     }
 
@@ -2092,7 +2234,18 @@ impl GameState {
         payment_plan_from(sources, pool, req, life).is_some()
             || (self.ability_mana_possible()
                 && self
-                    .ability_plan_tapping(p, sources, pool, req, life, exclude, gone)
+                    .ability_plan_tapping(
+                        p,
+                        sources,
+                        pool,
+                        req,
+                        life,
+                        Barred {
+                            source: exclude,
+                            leaving: &[],
+                        },
+                        gone,
+                    )
                     .is_some())
     }
 
@@ -3446,12 +3599,7 @@ impl GameState {
             let Some(&(_, made)) = sources.iter().find(|(s, _)| *s == c) else {
                 break;
             };
-            let mana = if made == Mana::Any {
-                Mana::Colorless
-            } else {
-                made
-            };
-            let one_tap: Sources = smallvec::smallvec![(c, mana)];
+            let one_tap: Sources = smallvec::smallvec![(c, generic_mana(made))];
             self.tap_for_plan(p, &one_tap);
         }
         self.pay(p, &req_of(generic));
@@ -3481,6 +3629,21 @@ impl GameState {
         sources: &Sources,
         exclude: Option<ObjId>,
     ) {
+        let barred = Barred {
+            source: exclude,
+            leaving: &[],
+        };
+        self.pay_from_barred(p, req, sources, barred);
+    }
+
+    /// `pay_from`, as `payable_barred`.
+    pub(in crate::engine) fn pay_from_barred(
+        &mut self,
+        p: PlayerId,
+        req: &ManaRequirement,
+        sources: &Sources,
+        barred: Barred<'_>,
+    ) {
         // Riders count only for the spell this payment casts.
         if !self.spent_riders.is_empty() {
             self.spent_riders.clear();
@@ -3497,7 +3660,7 @@ impl GameState {
         }
         let Some((plan, req, life)) = resolve_payment(sources, &ps.mana_pool, req, ps.life) else {
             let plan = self
-                .ability_plan(p, sources, &ps.mana_pool, req, ps.life, exclude)
+                .ability_plan(p, sources, &ps.mana_pool, req, ps.life, barred)
                 .expect("cast was offered only when payable");
             self.pay_with_abilities(p, plan);
             return;
@@ -3613,20 +3776,21 @@ impl GameState {
         &self,
         spell: ObjId,
         req: &ManaRequirement,
-        kept_out: Option<ObjId>,
+        leaving: &[ObjId],
     ) -> Option<ObjId> {
         let caster = self.objects[spell].controller;
-        let mut sources = self.spell_sources(spell);
-        if let Some(s) = kept_out {
-            sources.retain(|(id, _)| *id != s);
-        }
+        let mut sources = self.without_leaving(&self.spell_sources(spell), leaving);
         let source = sources
             .iter()
             .find(|(id, made)| self.uncounterable_entry(*id, *made))?
             .0;
         sources.retain(|(id, made)| !self.uncounterable_entry(*id, *made));
         let ps = self.player(caster);
-        self.payable(caster, &sources, &ps.mana_pool, req, ps.life, kept_out)
+        let barred = Barred {
+            source: None,
+            leaving,
+        };
+        self.payable_barred(caster, &sources, &ps.mana_pool, req, ps.life, barred)
             .then_some(source)
     }
 
@@ -3746,14 +3910,7 @@ impl GameState {
                     .characteristics(id)
                     .is_some_and(|c| c.supertypes.contains(crate::card::Supertype::Snow));
             if is_snow {
-                snow.push((
-                    id,
-                    if mana == Mana::Any {
-                        Mana::Colorless
-                    } else {
-                        mana
-                    },
-                ));
+                snow.push((id, generic_mana(mana)));
             }
         }
         if snow.len() < k {
@@ -3831,10 +3988,10 @@ impl GameState {
         req: &ManaRequirement,
         sources: &Sources,
         want: crate::card::SpentUse,
-        exclude: Option<ObjId>,
+        barred: Barred<'_>,
     ) {
         let outer = self.spending.replace(crate::state::SpentMana::default());
-        if self.mana_from_watchers > 0 && exclude.is_none() {
+        if self.mana_from_watchers > 0 && barred.source.is_none() {
             self.cast_sources.clear();
         }
         let ps = self.player(p);
@@ -3926,8 +4083,8 @@ impl GameState {
                 }
             }
         }
-        self.pay_from(p, &r, &sources, exclude);
-        if self.mana_from_watchers > 0 && exclude.is_none() {
+        self.pay_from_barred(p, &r, &sources, barred);
+        if self.mana_from_watchers > 0 && barred.source.is_none() {
             for e in &mut self.cast_sources {
                 if slotmap::Key::is_null(&e.0) {
                     e.0 = spell;
@@ -4579,6 +4736,13 @@ impl GameState {
                 None,
             ),
         };
+        // A Treasure to be sacrificed for the cost makes no mana for it.
+        let leaving = sacrifice.filter(|s| self.leaves_for_mana(*s));
+        let sources = self.without_leaving(&sources, leaving.as_slice());
+        let barred = Barred {
+            source: exclude,
+            leaving: leaving.as_slice(),
+        };
         let ps = self.player(p);
         (0..=req.phyrexian_count())
             .filter(|k| {
@@ -4586,7 +4750,7 @@ impl GameState {
                     life_symbols: Some(u8::try_from(*k).unwrap_or(u8::MAX)),
                     ..req
                 };
-                self.payable(p, &sources, &ps.mana_pool, &r, ps.life, exclude)
+                self.payable_barred(p, &sources, &ps.mana_pool, &r, ps.life, barred)
             })
             .collect()
     }

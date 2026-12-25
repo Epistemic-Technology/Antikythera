@@ -1,0 +1,1788 @@
+# Audit D50: cards ranked 1,200-2,500 by Modern play, in depth.
+
+# --- Ground Seal
+scenario "D50 Ground Seal: arriving in response makes the graveyard target illegal" {
+  # CR 608.2b: a spell whose only target is illegal as it resolves doesn't resolve.
+  battlefield A: "Swamp"
+  battlefield B: 2 "Forest", "Vedalken Orrery"
+  hand A: "Raise Dead"
+  hand B: "Ground Seal"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Raise Dead" targeting "Grizzly Bears"
+  turn 1 B: cast "Ground Seal" in response to "Raise Dead"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+  assert graveyard A contains "Raise Dead"
+  assert hand B count 1
+}
+
+scenario "D50 Ground Seal: Tormod's Crypt targets a player, so it still exiles the cards" {
+  # Ruling: abilities that don't target cards in graveyards (Tormod's Crypt) can still affect them.
+  battlefield A: "Tormod's Crypt"
+  battlefield B: "Ground Seal"
+  graveyard B: "Grizzly Bears", "Shock"
+  turn 1 A: activate "Tormod's Crypt" targeting player B
+  run_to turn 1 postcombat_main
+  assert exile B contains "Grizzly Bears"
+  assert exile B contains "Shock"
+}
+
+scenario "D50 Ground Seal: an activated ability can't target a card in any graveyard" {
+  battlefield A: "Deathrite Shaman", "Ground Seal"
+  graveyard B: "Forest"
+  illegal turn 1 A: activate "Deathrite Shaman" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+}
+
+scenario "D50 Ground Seal: flashback targets no card, so it still works" {
+  battlefield A: 5 "Mountain", "Ground Seal"
+  graveyard A: "Firebolt"
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+# --- Groundbreaker
+scenario "D50 Groundbreaker: entering during the end step, it lasts to the next end step" {
+  # CR 513.2: an "at the beginning of the end step" ability misses the step it enters in.
+  battlefield A: 3 "Forest", "Vedalken Orrery"
+  hand A: "Groundbreaker"
+  turn 1 end A: cast "Groundbreaker"
+  run_to turn 2 end
+  assert battlefield A contains "Groundbreaker"
+  run_to turn 3 upkeep
+  assert graveyard A contains "Groundbreaker"
+}
+
+scenario "D50 Groundbreaker: whoever controls it at the end step sacrifices it" {
+  battlefield A: "Groundbreaker"
+  battlefield B: 3 "Mountain"
+  hand B: "Act of Treason"
+  start turn 2 B
+  turn 2 B: cast "Act of Treason" targeting "Groundbreaker"
+  turn 2 B: attack "Groundbreaker"
+  run_to turn 3 upkeep
+  assert life A 14
+  assert graveyard A contains "Groundbreaker"
+}
+
+# --- Groundchuck & Dirtbag
+scenario "D50 Groundchuck: a creature tapped for mana adds nothing" {
+  battlefield A: "Groundchuck & Dirtbag", "Llanowar Elves"
+  hand A: "Grizzly Bears"
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+}
+
+scenario "D50 Groundchuck: the extra mana is {G}, whatever the land makes" {
+  battlefield A: "Groundchuck & Dirtbag", "Island"
+  hand A: "Hypnotic Sprite", "Coral Merfolk"
+  # {U}{G}: {1}{U} can be paid, {U}{U} can't.
+  turn 1 A: check cannot_cast "Hypnotic Sprite"
+  turn 1 A: check can_cast "Coral Merfolk"
+  run_to turn 1 postcombat_main
+}
+
+scenario "D50 Groundchuck: one extra {G} for a land that makes two mana" {
+  battlefield A: "Groundchuck & Dirtbag", "Ancient Tomb"
+  hand A: "Centaur Courser", "Giant Spider", "Grizzly Bears"
+  # {C}{C}{G}
+  turn 1 A: check can_cast "Centaur Courser"
+  turn 1 A: check cannot_cast "Giant Spider"
+  run_to turn 1 postcombat_main
+}
+
+scenario "D50 Groundchuck: an opponent's land adds nothing" {
+  battlefield A: "Groundchuck & Dirtbag"
+  battlefield B: "Forest"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: check cannot_cast "Grizzly Bears"
+  run_to turn 2 postcombat_main
+}
+
+# --- Group Project
+scenario "D50 Group Project: creatures that arrived this turn pay for the flashback" {
+  # Ruling: even ones you haven't controlled continuously since your turn began.
+  battlefield A: 3 "Plains"
+  hand A: "Hop to It"
+  graveyard A: "Group Project"
+  turn 1 A: cast "Hop to It"
+  turn 1 A: wait
+  turn 1 A: cast "Group Project" from graveyard
+  run_to turn 1 postcombat_main
+  assert tapped_count "Rabbit" 3
+  assert is "Spirit" red
+  assert is "Spirit" white
+  assert pt "Spirit" 2 2
+  assert untapped "Spirit"
+}
+
+scenario "D50 Group Project: countered with flashback, it is exiled" {
+  # Ruling: exiled whether it resolves, is countered, or leaves the stack some other way.
+  battlefield A: 3 "Grizzly Bears"
+  battlefield B: 2 "Island"
+  graveyard A: "Group Project"
+  hand B: "Counterspell"
+  turn 1 A: cast "Group Project" from graveyard
+  turn 1 B: cast "Counterspell" targeting "Group Project"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Spirit"
+  assert exile A contains "Group Project"
+  assert tapped_count "Grizzly Bears" 3
+}
+
+scenario "D50 Group Project: a tapped creature can't pay" {
+  battlefield A: 2 "Grizzly Bears", "Hill Giant" tapped
+  graveyard A: "Group Project"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Group Project" from graveyard
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Group Project"
+}
+
+scenario "D50 Group Project: flashback keeps a sorcery's timing" {
+  battlefield A: 3 "Grizzly Bears"
+  graveyard A: "Group Project"
+  illegal turn 1 upkeep A: cast "Group Project" from graveyard
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Group Project"
+}
+
+# --- Grub
+scenario "D50 Grub: only transforming into the front face returns a Goblin" {
+  # Oracle: "enters or transforms into Grub, Storied Matriarch". The back face's
+  # first-main trigger comes a turn later: the beginning of this main phase has passed.
+  battlefield A: "Grub, Storied Matriarch // Grub, Notorious Auntie", "Mountain", "Swamp"
+  graveyard A: "Goblin Piker", "Grizzly Bears"
+  start turn 1 A upkeep
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grub, Notorious Auntie"
+  assert untapped "Swamp"
+  assert graveyard A contains "Goblin Piker"
+  assert is "Grub, Notorious Auntie" red
+  assert is not "Grub, Notorious Auntie" black
+  turn 3 A: trigger "Grub, Storied Matriarch" targeting "Goblin Piker"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Grub, Storied Matriarch"
+  assert hand A contains "Goblin Piker"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "D50 Grub: declining to pay leaves her as she is" {
+  battlefield A: "Grub, Storied Matriarch // Grub, Notorious Auntie", "Mountain"
+  start turn 1 A upkeep
+  turn 1 A: decline "Grub, Storied Matriarch"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grub, Storied Matriarch"
+  assert untapped "Mountain"
+}
+
+scenario "D50 Grub: a non-Goblin card can't be returned" {
+  battlefield A: 3 "Swamp"
+  hand A: "Grub, Storied Matriarch"
+  graveyard A: "Grizzly Bears"
+  turn 1 A: cast "Grub, Storied Matriarch"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grub, Storied Matriarch"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "D50 Grub, Notorious Auntie: a creature the blight kills is still copied, and the copy's enters ability triggers" {
+  # Rulings: the blighted creature won't die until the ability has finished
+  # resolving; enters abilities of the copied creature trigger for the token.
+  battlefield A: "Grub, Notorious Auntie", "Elvish Visionary"
+  library A: "Island", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grub, Notorious Auntie"
+  turn 1 declare_attackers A: choose "Elvish Visionary"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Elvish Visionary"
+  assert battlefield A contains 1 "Elvish Visionary"
+  assert counters "Elvish Visionary" -1/-1 0
+  assert tapped "Elvish Visionary"
+  assert hand A count 1
+  assert life B 17
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Elvish Visionary"
+}
+
+scenario "D50 Grub, Notorious Auntie: declining to blight makes no token" {
+  battlefield A: "Grub, Notorious Auntie", "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grub, Notorious Auntie"
+  turn 1 declare_attackers A: decline "Grub, Notorious Auntie"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Hill Giant"
+  assert counters "Hill Giant" -1/-1 0
+  assert life B 18
+}
+
+# --- Gurmag Angler
+scenario "D50 Gurmag Angler: delve doesn't change its mana value" {
+  # Ruling: delve doesn't change a spell's mana cost or mana value: 7, not 1.
+  battlefield A: "Swamp"
+  battlefield B: 3 "Island"
+  graveyard A: 6 "Shock"
+  hand A: "Gurmag Angler"
+  hand B: "Hypnotic Sprite"
+  turn 1 A: cast "Gurmag Angler"
+  illegal turn 1 B: cast "Mesmeric Glare" targeting "Gurmag Angler"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Gurmag Angler"
+}
+
+scenario "D50 Gurmag Angler: delve pays only the generic mana" {
+  # Ruling: you can't exile more cards than the generic mana requirement, and {B} is still owed.
+  battlefield A: "Mountain"
+  graveyard A: 8 "Shock"
+  hand A: "Gurmag Angler"
+  turn 1 A: check cannot_cast "Gurmag Angler"
+  run_to turn 1 postcombat_main
+}
+
+scenario "D50 Gurmag Angler: at most six cards are exiled" {
+  battlefield A: "Swamp"
+  graveyard A: 8 "Shock"
+  hand A: "Gurmag Angler"
+  turn 1 A: cast "Gurmag Angler"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Gurmag Angler"
+  assert exile A count 6
+  assert graveyard A count 2
+}
+
+# --- Guttural Response
+scenario "D50 Guttural Response: a red and blue instant is a blue instant" {
+  battlefield A: "Mountain"
+  battlefield B: "Island", "Mountain"
+  hand A: "Guttural Response"
+  hand B: "Izzet Charm"
+  start turn 2 B
+  turn 2 B: cast "Izzet Charm" mode 3
+  turn 2 A: cast "Guttural Response" targeting "Izzet Charm"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Izzet Charm"
+  assert graveyard B count 1
+}
+
+scenario "D50 Guttural Response: a countered Adventure goes to the graveyard, not on an adventure" {
+  # Ruling: an Adventure that leaves the stack other than by resolving isn't exiled.
+  battlefield A: "Forest", 2 "Mountain"
+  battlefield B: 5 "Island"
+  hand A: "Goblin Piker", "Guttural Response"
+  hand B: "Hypnotic Sprite"
+  turn 1 A: cast "Goblin Piker"
+  turn 1 B: cast "Mesmeric Glare" targeting "Goblin Piker"
+  turn 1 A: cast "Guttural Response" targeting "Mesmeric Glare" in response to "Mesmeric Glare"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Goblin Piker"
+  assert graveyard B contains "Hypnotic Sprite"
+  assert exile B count 0
+}
+
+# --- Hada Freeblade
+scenario "D50 Hada Freeblade: itself, other Allies and changelings; not others, nor the opponent's" {
+  battlefield A: "Plains", 6 "Forest"
+  battlefield B: "Plains"
+  hand A: "Hada Freeblade", "Woodland Changeling", "Grizzly Bears"
+  hand B: "Hada Freeblade"
+  turn 1 A: cast "Hada Freeblade"
+  turn 1 A: wait
+  turn 1 A: check pt A "Hada Freeblade" 1 2
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check pt A "Hada Freeblade" 1 2
+  turn 1 A: cast "Woodland Changeling"
+  turn 1 A: wait
+  turn 1 A: check pt A "Hada Freeblade" 2 3
+  turn 2 B: cast "Hada Freeblade"
+  run_to turn 2 postcombat_main
+  assert pt A "Hada Freeblade" 2 3
+  assert pt B "Hada Freeblade" 1 2
+}
+
+scenario "D50 Hada Freeblade: the counter is optional" {
+  battlefield A: "Plains"
+  hand A: "Hada Freeblade"
+  turn 1 A: cast "Hada Freeblade"
+  turn 1 A: decline "Hada Freeblade"
+  run_to turn 1 postcombat_main
+  assert pt "Hada Freeblade" 0 1
+}
+
+# --- Halimar Depths
+scenario "D50 Halimar Depths: the three cards go back in the chosen order, seen by you alone" {
+  hand A: "Halimar Depths"
+  library A: "Island", "Forest", "Mountain", "Plains"
+  turn 1 A: play "Halimar Depths"
+  turn 1 A: scry none top "Mountain", "Island", "Forest"
+  run_to turn 1 postcombat_main
+  assert known A "Mountain"
+  assert unknown B "Mountain"
+  assert unknown A "Plains"
+  run_to turn 3 precombat_main
+  assert hand A contains "Mountain"
+  assert hand A count 1
+  run_to turn 5 precombat_main
+  assert hand A contains "Island"
+}
+
+scenario "D50 Halimar Depths: with two cards in the library, both are looked at" {
+  hand A: "Halimar Depths"
+  library A: "Island", "Forest"
+  turn 1 A: play "Halimar Depths"
+  turn 1 A: scry none top "Forest", "Island"
+  run_to turn 3 precombat_main
+  assert hand A contains "Forest"
+  assert not game_over
+}
+
+# --- Hall of Oracles
+scenario "D50 Hall of Oracles: a spell cast before the Hall arrived counts, even countered" {
+  # It asks whether you've cast one this turn, not whether it resolved.
+  battlefield A: "Mountain", "Grizzly Bears"
+  battlefield B: 2 "Island"
+  hand A: "Shock", "Hall of Oracles"
+  hand B: "Counterspell"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock"
+  turn 1 A: wait
+  turn 1 A: play "Hall of Oracles"
+  turn 1 A: activate "Hall of Oracles" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert counters "Grizzly Bears" +1/+1 1
+  assert tapped "Hall of Oracles"
+}
+
+scenario "D50 Hall of Oracles: an opponent's spell, or a creature spell, doesn't count" {
+  battlefield A: "Hall of Oracles", 2 "Forest"
+  battlefield B: "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Shock"
+  turn 1 upkeep B: cast "Shock" targeting player A
+  turn 1 A: cast "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Hall of Oracles"
+  run_to turn 1 postcombat_main
+  assert life A 18
+}
+
+scenario "D50 Hall of Oracles: sorcery speed" {
+  battlefield A: "Hall of Oracles", "Mountain", "Grizzly Bears"
+  hand A: "Shock"
+  turn 1 upkeep A: cast "Shock" targeting player B
+  turn 1 upkeep A: wait
+  turn 1 upkeep A: check cannot_activate "Hall of Oracles"
+  turn 1 A: check can_activate "Hall of Oracles"
+  run_to turn 1 postcombat_main
+}
+
+scenario "D50 Hall of Oracles: {1}, {T} for a mana of any color" {
+  battlefield A: "Hall of Oracles", "Mountain"
+  hand A: "Opt", "Coral Merfolk"
+  turn 1 A: check can_cast "Opt"
+  turn 1 A: check cannot_cast "Coral Merfolk"
+  run_to turn 1 postcombat_main
+}
+
+# --- Haphazard Bombardment
+scenario "D50 Haphazard Bombardment: hexproof permanents can be chosen, enchantments can't" {
+  # Ruling: the permanents aren't targeted, so hexproof doesn't matter.
+  battlefield A: 6 "Mountain", "Hill Giant"
+  battlefield B: "Slippery Bogle", "Forest", "Island", "Hill Giant", "Courser of Kruphix", "Ground Seal"
+  hand A: "Haphazard Bombardment"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Haphazard Bombardment"
+  run_to turn 1 postcombat_main
+  assert counters "Slippery Bogle" aim 1
+  assert counters "Forest" aim 1
+  assert counters "Island" aim 1
+  assert counters B "Hill Giant" aim 1
+  assert counters "Courser of Kruphix" aim 0
+  assert counters "Ground Seal" aim 0
+  assert counters A "Hill Giant" aim 0
+}
+
+scenario "D50 Haphazard Bombardment: with only indestructible permanents marked, nothing is destroyed" {
+  battlefield A: "Haphazard Bombardment"
+  battlefield B: "Darksteel Myr" with 1 aim, "Darksteel Citadel" with 1 aim, "Hill Giant"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert battlefield B contains "Darksteel Myr"
+  assert battlefield B contains "Darksteel Citadel"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "D50 Haphazard Bombardment: the second one's condition is checked again as it resolves" {
+  # CR 603.4: both trigger; after the first destroys one of two, the second finds one.
+  battlefield A: 2 "Haphazard Bombardment"
+  battlefield B: "Grizzly Bears" with 1 aim, "Hill Giant" with 1 aim
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert graveyard B count 1
+}
+
+scenario "D50 Haphazard Bombardment: a marked permanent you control doesn't count" {
+  battlefield A: "Haphazard Bombardment", "Grizzly Bears" with 1 aim
+  battlefield B: "Hill Giant" with 1 aim
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "D50 Haphazard Bombardment: not at the opponent's end step" {
+  battlefield A: "Haphazard Bombardment"
+  battlefield B: "Grizzly Bears" with 1 aim, "Hill Giant" with 1 aim
+  start turn 2 B
+  run_to turn 3 upkeep
+  assert graveyard B count 0
+  run_to turn 4 upkeep
+  assert graveyard B count 1
+}
+
+# --- Harness the Storm
+scenario "D50 Harness the Storm: casting is optional" {
+  battlefield A: "Harness the Storm", 2 "Mountain"
+  hand A: "Shock"
+  graveyard A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: decline "Shock"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert untapped_count "Mountain" 1
+}
+
+scenario "D50 Harness the Storm: countering the first spell doesn't stop the second" {
+  # Ruling: if the spell cast from hand is countered in response, you can still cast the target card.
+  battlefield A: "Harness the Storm", 2 "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Counterspell"
+  graveyard A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains 2 "Shock"
+  assert tapped_count "Mountain" 2
+}
+
+scenario "D50 Harness the Storm: the graveyard spell can target the spell cast from hand" {
+  # Ruling. The second Reverberate copies the first, whose copy copies Shock: three Shocks.
+  battlefield A: "Harness the Storm", 5 "Mountain"
+  hand A: "Shock", "Reverberate"
+  graveyard A: "Reverberate"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Reverberate" targeting "Shock" in response to "Shock"
+  turn 1 A: cast "Reverberate" targeting any "Reverberate"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard A contains 2 "Reverberate"
+}
+
+scenario "D50 Harness the Storm: a spell cast from the graveyard doesn't trigger it" {
+  battlefield A: "Harness the Storm", 7 "Mountain"
+  graveyard A: 2 "Firebolt"
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert graveyard A contains 1 "Firebolt"
+}
+
+scenario "D50 Harness the Storm: additional costs may be paid" {
+  # Ruling: you can pay additional costs, such as kicker costs.
+  battlefield A: "Harness the Storm", 6 "Mountain"
+  hand A: "Burst Lightning"
+  graveyard A: "Burst Lightning"
+  turn 1 A: cast "Burst Lightning" targeting player B
+  turn 1 A: wait one
+  turn 1 A: cast "Burst Lightning" kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 14
+}
+
+scenario "D50 Harness the Storm: an opponent's spell and graveyard are no use" {
+  battlefield A: "Harness the Storm", 2 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Shock"
+  hand B: "Lightning Bolt"
+  graveyard A: "Lightning Bolt"
+  graveyard B: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Lightning Bolt" targeting player A
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert life A 17
+  assert tapped_count "Mountain" 2
+}
+
+# --- Havoc Festival
+scenario "D50 Havoc Festival: two of them halve twice" {
+  # Ruling: 20 life, two Havoc Festivals: lose 10, then 5.
+  battlefield A: 2 "Havoc Festival"
+  start turn 2 B
+  run_to turn 2 draw
+  assert life B 5
+  assert life A 20
+}
+
+scenario "D50 Havoc Festival: at 1 life, half rounded up is 1" {
+  battlefield A: "Havoc Festival"
+  life B 1
+  start turn 2 B
+  run_to turn 2 draw
+  assert winner A
+}
+
+scenario "D50 Havoc Festival: a life total can't be set higher" {
+  # Ruling: setting a life total to a higher number does nothing.
+  battlefield A: 9 "Plains", "Havoc Festival"
+  life A 5
+  hand A: "Blessed Wind"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blessed Wind" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 5
+  assert graveyard A contains "Blessed Wind"
+}
+
+scenario "D50 Havoc Festival: a life total can be set lower" {
+  battlefield A: 9 "Plains", "Havoc Festival"
+  life B 30
+  hand A: "Blessed Wind"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Blessed Wind" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "D50 Havoc Festival: opponents' lifelink gains nothing" {
+  battlefield A: "Havoc Festival"
+  battlefield B: "Ajani's Sunstriker"
+  start turn 2 B precombat_main
+  turn 2 B: attack "Ajani's Sunstriker"
+  run_to turn 2 postcombat_main
+  assert life A 18
+  assert life B 20
+}
+
+# --- Hawkeye's Bow
+scenario "D50 Hawkeye's Bow: any tapping counts, also an opponent's" {
+  battlefield A: "Grizzly Bears", "Hawkeye's Bow" on "Grizzly Bears", "Hill Giant"
+  battlefield B: 2 "Island", 2 "Icy Manipulator"
+  turn 1 B: activate "Icy Manipulator" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert tapped "Grizzly Bears"
+  assert life B 19
+  assert life A 20
+}
+
+scenario "D50 Hawkeye's Bow: tapping for mana counts; an unequipped creature doesn't" {
+  battlefield A: 2 "Llanowar Elves", "Hawkeye's Bow" on "Llanowar Elves"
+  hand A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped_count "Llanowar Elves" 2
+  assert life B 19
+}
+
+scenario "D50 Hawkeye's Bow: attacking with vigilance taps nothing" {
+  battlefield A: "Serra Angel", "Hawkeye's Bow" on "Serra Angel"
+  turn 1 A: attack "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+scenario "D50 Hawkeye's Bow: reach and +1/+0 after equipping" {
+  battlefield A: "Mountain", "Hill Giant", "Hawkeye's Bow"
+  battlefield B: "Wind Drake"
+  turn 1 A: activate "Hawkeye's Bow" targeting "Hill Giant"
+  turn 2 B: attack "Wind Drake"
+  turn 2 A: block "Wind Drake" with "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert pt "Hill Giant" 4 3
+  assert graveyard B contains "Wind Drake"
+  assert life B 20
+}
+
+# --- Hazoret the Fervent
+scenario "D50 Hazoret: drawing cards after attacking doesn't take it out of combat" {
+  # Ruling: once Hazoret has attacked, it remains in combat even with two or more cards in hand.
+  battlefield A: "Hazoret the Fervent", 4 "Island"
+  hand A: "Inspiration"
+  turn 1 A: attack "Hazoret the Fervent"
+  turn 1 declare_attackers A: cast "Inspiration" targeting player A
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert life B 15
+}
+
+scenario "D50 Hazoret: can't block with two cards in hand" {
+  battlefield A: "Hazoret the Fervent"
+  battlefield B: "Hill Giant"
+  hand A: 2 "Forest"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  illegal turn 2 A: block "Hill Giant" with "Hazoret the Fervent"
+  run_to turn 2 postcombat_main
+  assert life A 17
+}
+
+scenario "D50 Hazoret: blocks with one card in hand, and is indestructible" {
+  battlefield A: "Hazoret the Fervent"
+  battlefield B: "Craw Wurm"
+  hand A: "Forest"
+  start turn 2 B
+  turn 2 B: attack "Craw Wurm"
+  turn 2 A: block "Craw Wurm" with "Hazoret the Fervent"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert battlefield A contains "Hazoret the Fervent"
+  assert graveyard B contains "Craw Wurm"
+}
+
+scenario "D50 Hazoret: with an empty hand the ability can't be activated, and haste attacks at once" {
+  battlefield A: 7 "Mountain"
+  hand A: "Hazoret the Fervent"
+  turn 1 A: cast "Hazoret the Fervent"
+  turn 1 A: wait
+  turn 1 A: check cannot_activate "Hazoret the Fervent"
+  turn 1 A: attack "Hazoret the Fervent"
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+# --- Heated Argument
+scenario "D50 Heated Argument: an illegal target, and nothing is exiled or damaged" {
+  # Ruling: it won't resolve, no card can be exiled and no player is dealt damage.
+  battlefield A: 5 "Mountain"
+  battlefield B: "Mogg Fanatic"
+  hand A: "Heated Argument"
+  graveyard A: "Shock"
+  turn 1 A: cast "Heated Argument" targeting "Mogg Fanatic"
+  turn 1 B: activate "Mogg Fanatic" targeting player A in response to "Heated Argument"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert life A 19
+  assert life B 20
+}
+
+scenario "D50 Heated Argument: the exile is optional" {
+  battlefield A: 5 "Mountain"
+  battlefield B: "Hill Giant"
+  hand A: "Heated Argument"
+  graveyard A: "Shock"
+  turn 1 A: cast "Heated Argument" targeting "Hill Giant"
+  turn 1 A: decline "Heated Argument"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Shock"
+  assert life B 20
+}
+
+scenario "D50 Heated Argument: the damage goes to that creature's controller, even you" {
+  battlefield A: 5 "Mountain", "Darksteel Myr"
+  hand A: "Heated Argument"
+  graveyard A: "Shock"
+  turn 1 A: cast "Heated Argument" targeting "Darksteel Myr"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Shock"
+  assert life A 18
+  assert life B 20
+}
+
+scenario "D50 Heated Argument: a stolen creature's controller, not its owner" {
+  battlefield A: 5 "Mountain", "Hill Giant"
+  battlefield B: "Control Magic" on "Hill Giant"
+  hand A: "Heated Argument"
+  graveyard A: "Shock"
+  turn 1 A: cast "Heated Argument" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Hill Giant"
+  assert life B 18
+  assert life A 20
+}
+
+# --- Hedron Archive
+scenario "D50 Hedron Archive: {2}, {T}, sacrifice: two cards" {
+  battlefield A: "Hedron Archive", 2 "Plains"
+  turn 1 A: activate "Hedron Archive"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert graveyard A contains "Hedron Archive"
+}
+
+scenario "D50 Hedron Archive: its own mana can't pay for its draw" {
+  # CR 602.2b: {T} is part of the cost, so it can't also be tapped for mana.
+  battlefield A: "Hedron Archive", "Plains"
+  turn 1 A: check cannot_activate "Hedron Archive" ability 2
+  run_to turn 1 postcombat_main
+}
+
+# --- Helix Pinnacle
+scenario "D50 Helix Pinnacle: leaving in response with 100 counters still wins" {
+  # Ruling: check the number of counters on it as it last existed on the battlefield.
+  battlefield A: "Helix Pinnacle" with 100 tower
+  battlefield B: 2 "Forest"
+  hand B: "Back to Nature"
+  start turn 1 A
+  turn 1 upkeep B: cast "Back to Nature"
+  run_to turn 1 precombat_main
+  assert winner A
+}
+
+scenario "D50 Helix Pinnacle: not at an opponent's upkeep" {
+  battlefield A: "Helix Pinnacle" with 100 tower
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert not game_over
+}
+
+scenario "D50 Helix Pinnacle: shroud keeps out its controller's spells too" {
+  battlefield A: "Helix Pinnacle", 2 "Forest"
+  hand A: "Naturalize"
+  illegal turn 1 A: cast "Naturalize" targeting "Helix Pinnacle"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Helix Pinnacle"
+}
+
+scenario "D50 Helix Pinnacle: activated at instant speed, any number of times" {
+  battlefield A: "Helix Pinnacle" with 97 tower, 3 "Forest"
+  start turn 2 B
+  turn 2 end A: activate "Helix Pinnacle" x 1
+  turn 2 end A: activate "Helix Pinnacle" x 2
+  run_to turn 3 precombat_main
+  assert winner A
+}
+
+scenario "D50 Helix Pinnacle: a player who can't be beaten isn't" {
+  # Herald of Eternal Dawn's ruling: no effect can cause any opponent to win the game.
+  battlefield A: "Helix Pinnacle" with 100 tower
+  battlefield B: "Herald of Eternal Dawn"
+  start turn 1 A
+  run_to turn 1 precombat_main
+  assert not game_over
+}
+
+# --- Hengegate Pathway
+scenario "D50 Hengegate Pathway: the front makes {W} only" {
+  battlefield B: "Hill Giant"
+  hand A: "Hengegate Pathway", "Opt", "Swords to Plowshares"
+  turn 1 A: play "Hengegate Pathway"
+  turn 1 A: check can_cast "Swords to Plowshares"
+  turn 1 A: check cannot_cast "Opt"
+  run_to turn 1 begin_combat
+  assert is not "Hengegate Pathway" plains
+  assert untapped "Hengegate Pathway"
+}
+
+scenario "D50 Hengegate Pathway: put onto the battlefield, it is front face up" {
+  # Ruling: if an effect puts a double-faced card onto the battlefield, it enters front face up.
+  battlefield A: "Forest"
+  hand A: "Crop Rotation"
+  library A: "Island", "Hengegate Pathway", "Island"
+  turn 1 A: cast "Crop Rotation" sacrificing "Forest"
+  turn 1 A: choose "Hengegate Pathway"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Hengegate Pathway"
+  assert battlefield A lacks "Mistgate Pathway"
+}
+
+scenario "D50 Hengegate Pathway: no basic land types, so a fetch land can't find it" {
+  battlefield A: "Flooded Strand"
+  library A: "Hengegate Pathway", "Forest"
+  turn 1 A: activate "Flooded Strand"
+  run_to turn 1 begin_combat
+  assert life A 19
+  assert library A count 2
+  assert battlefield A count 0
+}
+
+# --- Herald of Eternal Dawn
+scenario "D50 Herald of Eternal Dawn: at 0 life the game goes on until the Herald leaves" {
+  battlefield A: "Herald of Eternal Dawn"
+  battlefield B: "Mountain", 3 "Swamp"
+  life A 2
+  hand B: "Shock", "Murder"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 B: wait
+  turn 2 B: check life A 0
+  run_to turn 2 begin_combat
+  assert not game_over
+  turn 2 postcombat_main B: cast "Murder" targeting "Herald of Eternal Dawn"
+  run_to turn 2 end
+  assert winner B
+}
+
+scenario "D50 Herald of Eternal Dawn: once it leaves, ten poison counters lose the game" {
+  battlefield A: "Herald of Eternal Dawn"
+  battlefield B: 3 "Swamp"
+  poison A: 10
+  hand B: "Murder"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert not game_over
+  turn 2 B: cast "Murder" targeting "Herald of Eternal Dawn"
+  run_to turn 2 begin_combat
+  assert winner B
+}
+
+scenario "D50 Herald of Eternal Dawn: you can't pay life you don't have" {
+  # Ruling: you can't pay more life than you have, even if you won't lose the game.
+  battlefield A: "Herald of Eternal Dawn", "Hex Parasite"
+  life A 1
+  turn 1 A: check cannot_activate "Hex Parasite"
+  run_to turn 1 postcombat_main
+}
+
+scenario "D50 Herald of Eternal Dawn: paying down to 0 life is allowed" {
+  battlefield A: "Herald of Eternal Dawn", "Hex Parasite"
+  life A 2
+  turn 1 A: activate "Hex Parasite" x 0 targeting "Hex Parasite"
+  run_to turn 1 postcombat_main
+  assert life A 0
+  assert not game_over
+}
+
+scenario "D50 Herald of Eternal Dawn: flash saves you from lethal combat damage" {
+  battlefield A: 7 "Plains"
+  battlefield B: "Craw Wurm"
+  life A 3
+  hand A: "Herald of Eternal Dawn"
+  start turn 2 B
+  turn 2 B: attack "Craw Wurm"
+  turn 2 declare_blockers A: cast "Herald of Eternal Dawn"
+  run_to turn 2 postcombat_main
+  assert life A -3
+  assert not game_over
+}
+
+scenario "D50 Herald of Eternal Dawn: its controller can still win" {
+  battlefield A: "Herald of Eternal Dawn", "Mountain"
+  life B 2
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert winner A
+}
+
+# --- Hex Parasite
+scenario "D50 Hex Parasite: loyalty counters, X above their number, and the bonus ends with the turn" {
+  # Ruling: X may be greater than the number of counters; the bonus is for counters actually removed.
+  battlefield A: "Hex Parasite", 5 "Swamp"
+  battlefield B: "Jace Beleren"
+  turn 1 A: activate "Hex Parasite" x 4 targeting "Jace Beleren"
+  turn 1 A: wait
+  turn 1 A: check pt "Hex Parasite" 4 1
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+  assert life A 20
+  run_to turn 2 upkeep
+  assert pt "Hex Parasite" 1 1
+}
+
+scenario "D50 Hex Parasite: 2 life pays for {B/P} and the lands pay for X" {
+  battlefield A: "Hex Parasite", 2 "Plains"
+  battlefield B: "Hill Giant" with 2 +1/+1
+  turn 1 A: activate "Hex Parasite" x 2 paying_life 1 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert pt "Hill Giant" 3 3
+  assert pt "Hex Parasite" 3 1
+}
+
+scenario "D50 Hex Parasite: the last ice off Dark Depths wakes Marit Lage" {
+  battlefield A: "Hex Parasite", 3 "Swamp", "Dark Depths" with 2 ice
+  turn 1 A: activate "Hex Parasite" x 2 targeting "Dark Depths"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Marit Lage"
+  assert graveyard A contains "Dark Depths"
+  assert pt "Hex Parasite" 3 1
+}
+
+scenario "D50 Hex Parasite: a target gone, no bonus" {
+  battlefield A: "Hex Parasite", 2 "Swamp"
+  battlefield B: "Mogg Fanatic" with 1 +1/+1
+  turn 1 A: activate "Hex Parasite" x 1 targeting "Mogg Fanatic"
+  turn 1 B: activate "Mogg Fanatic" targeting player A
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert pt "Hex Parasite" 1 1
+}
+
+scenario "D50 Hex Parasite: it may target itself, two counters for +2/+0" {
+  battlefield A: "Hex Parasite" with 2 +1/+1, 3 "Swamp"
+  turn 1 A: activate "Hex Parasite" x 2 targeting "Hex Parasite"
+  run_to turn 1 postcombat_main
+  assert pt "Hex Parasite" 3 1
+}
+
+# --- Hibernation
+scenario "D50 Hibernation: green by color, not by land or by mana; hexproof doesn't help" {
+  battlefield A: 3 "Island"
+  battlefield B: "Slippery Bogle", "Forest", "Birds of Paradise", "Ornithopter", "Llanowar Elves" tapped
+  hand A: "Hibernation"
+  turn 1 A: cast "Hibernation"
+  run_to turn 1 postcombat_main
+  assert hand B count 3
+  assert battlefield B contains "Forest"
+  assert battlefield B contains "Ornithopter"
+}
+
+scenario "D50 Hibernation: a green token ceases to exist" {
+  battlefield A: 3 "Island"
+  battlefield B: "Saproling"
+  hand A: "Hibernation"
+  turn 1 A: cast "Hibernation"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 0
+  assert hand B count 0
+}
+
+# --- Hidden Herbalists
+scenario "D50 Hidden Herbalists: a Treasure spent on it is a permanent that left" {
+  # Rulings: a token satisfies revolt, and so does one sacrificed to pay a cost.
+  battlefield A: "Forest", "Treasure"
+  hand A: "Hidden Herbalists", "Grizzly Bears"
+  turn 1 A: cast "Hidden Herbalists"
+  turn 1 A: wait
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "D50 Hidden Herbalists: a permanent leaving after it entered is too late" {
+  # Ruling: there's no way to have the ability trigger if none had left as it entered.
+  battlefield A: 2 "Forest", "Mogg Fanatic"
+  hand A: "Hidden Herbalists", "Grizzly Bears"
+  turn 1 A: cast "Hidden Herbalists"
+  turn 1 A: wait
+  turn 1 A: activate "Mogg Fanatic" targeting player B
+  turn 1 A: wait
+  turn 1 A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "D50 Hidden Herbalists: the mana is gone in the next phase" {
+  battlefield A: 2 "Forest", "Mogg Fanatic"
+  hand A: "Hidden Herbalists", "Grizzly Bears"
+  turn 1 A: activate "Mogg Fanatic" targeting player B
+  turn 1 A: wait
+  turn 1 A: cast "Hidden Herbalists"
+  turn 1 postcombat_main A: check cannot_cast "Grizzly Bears"
+  run_to turn 1 end
+}
+
+# --- Hidden Lair
+scenario "D50 Hidden Lair: a nonbasic Forest or the opponent's basic isn't enough" {
+  battlefield A: "Hidden Lair", "Stomping Ground"
+  battlefield B: "Island", "Grizzly Bears"
+  hand A: "Disfigure"
+  turn 1 A: check cannot_cast "Disfigure"
+  run_to turn 1 postcombat_main
+}
+
+scenario "D50 Hidden Lair: a snow basic will do; {U} as well as {B}, one of them" {
+  battlefield A: "Hidden Lair", "Snow-Covered Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Opt", "Disfigure", "Hypnotic Sprite", "Coral Merfolk"
+  turn 1 A: check can_cast "Opt"
+  turn 1 A: check can_cast "Disfigure"
+  turn 1 A: check can_cast "Coral Merfolk"
+  turn 1 A: check cannot_cast "Hypnotic Sprite"
+  run_to turn 1 postcombat_main
+}
+
+scenario "D50 Hidden Lair: the turn after it entered, it needs the basic" {
+  battlefield B: "Grizzly Bears"
+  hand A: "Hidden Lair", "Disfigure"
+  library A: "Stomping Ground", "Stomping Ground"
+  turn 1 A: play "Hidden Lair"
+  turn 1 A: check can_cast "Disfigure"
+  turn 2 precombat_main A: check cannot_cast "Disfigure"
+  run_to turn 2 postcombat_main
+}
+
+# --- Hidden Volcano
+scenario "D50 Hidden Volcano: discover 4 skips lands and mana value 5, and casts Hill Giant" {
+  battlefield A: "Hidden Volcano", 5 "Mountain"
+  library A: "Island", "Serra Angel", "Hill Giant", "Shock"
+  turn 1 A: activate "Hidden Volcano"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert graveyard A contains "Hidden Volcano"
+  assert exile A count 0
+  assert library A count 3
+}
+
+scenario "D50 Hidden Volcano: the card may go to hand instead" {
+  battlefield A: "Hidden Volcano", 5 "Mountain"
+  library A: "Island", "Hill Giant", "Shock"
+  turn 1 A: activate "Hidden Volcano"
+  answer A: no
+  run_to turn 1 postcombat_main
+  assert hand A contains "Hill Giant"
+  assert library A count 2
+}
+
+scenario "D50 Hidden Volcano: a card that can't be cast goes to hand" {
+  # Ruling: if there are no legal targets for the spell, you'll put it into your hand.
+  battlefield A: "Hidden Volcano", 5 "Mountain"
+  library A: "Island", "Doom Blade", "Shock"
+  turn 1 A: activate "Hidden Volcano"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Doom Blade"
+  assert library A count 2
+}
+
+scenario "D50 Hidden Volcano: its own mana doesn't help pay, and it is a sorcery-speed ability" {
+  battlefield A: "Hidden Volcano", 5 "Mountain"
+  library A: "Island", "Hill Giant", "Shock"
+  turn 1 upkeep A: check cannot_activate "Hidden Volcano"
+  turn 1 A: check can_activate "Hidden Volcano"
+  run_to turn 1 postcombat_main
+}
+
+scenario "D50 Hidden Volcano: with four other lands it can't be paid" {
+  battlefield A: "Hidden Volcano", 4 "Mountain"
+  turn 1 A: check cannot_activate "Hidden Volcano"
+  run_to turn 1 postcombat_main
+}
+
+scenario "D50 Hidden Volcano: enters tapped" {
+  hand A: "Hidden Volcano"
+  turn 1 A: play "Hidden Volcano"
+  run_to turn 1 postcombat_main
+  assert tapped "Hidden Volcano"
+  assert is "Hidden Volcano" "Cave"
+}
+
+# --- Hired Claw
+scenario "D50 Hired Claw: two Lizards attacking are one trigger, whose damage allows one activation" {
+  # Claw 1 and Warrior 4, and 1 from the trigger; the counter comes before combat damage.
+  battlefield A: "Hired Claw", "Lizard Warrior", 4 "Mountain"
+  turn 1 A: check cannot_activate "Hired Claw"
+  turn 1 A: attack "Hired Claw", "Lizard Warrior"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: check life B 19
+  turn 1 declare_attackers A: activate "Hired Claw"
+  turn 1 declare_attackers A: wait
+  turn 1 declare_attackers A: check cannot_activate "Hired Claw"
+  run_to turn 1 postcombat_main
+  assert pt "Hired Claw" 2 3
+  assert life B 13
+}
+
+scenario "D50 Hired Claw: attacking without a Lizard does nothing" {
+  battlefield A: "Hired Claw", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "D50 Hired Claw: gaining more life than was lost is still a loss" {
+  # Ruling: an opponent who gained 2 life and lost 1 life in the same turn still lost life.
+  battlefield A: "Hired Claw", "Mogg Fanatic", 2 "Mountain"
+  battlefield B: "Plains"
+  hand B: "Healing Salve"
+  turn 1 upkeep B: cast "Healing Salve" mode 1 targeting player B
+  turn 1 A: activate "Mogg Fanatic" targeting player B
+  turn 1 A: wait
+  turn 1 A: activate "Hired Claw"
+  run_to turn 1 postcombat_main
+  assert life B 22
+  assert counters "Hired Claw" +1/+1 1
+}
+
+scenario "D50 Hired Claw: your own life loss doesn't count" {
+  battlefield A: "Hired Claw", 2 "Mountain"
+  battlefield B: "Mogg Fanatic"
+  turn 1 upkeep B: activate "Mogg Fanatic" targeting player A
+  turn 1 A: check cannot_activate "Hired Claw"
+  run_to turn 1 postcombat_main
+  assert life A 19
+}
+
+# --- Hop to It
+scenario "D50 Hop to It: doubled by Anointed Procession" {
+  battlefield A: 3 "Plains", "Anointed Procession"
+  hand A: "Hop to It"
+  turn 1 A: cast "Hop to It"
+  run_to turn 1 end
+  assert battlefield A contains 6 "Rabbit"
+}
+
+# --- How to Start a Riot
+scenario "D50 How to Start a Riot: the creature gone, the player's creatures still get +2/+0" {
+  # CR 608.2b: it resolves for the target that is still legal.
+  battlefield A: 3 "Mountain", "Grizzly Bears"
+  battlefield B: "Mogg Fanatic", "Hill Giant"
+  hand A: "How to Start a Riot"
+  turn 1 A: cast "How to Start a Riot" targeting "Mogg Fanatic", player A
+  turn 1 B: activate "Mogg Fanatic" targeting player A
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 4 2
+  assert pt "Hill Giant" 3 3
+  run_to turn 2 upkeep
+  assert pt "Grizzly Bears" 2 2
+}
+
+scenario "D50 How to Start a Riot: menace and power for different players; a later creature gets nothing" {
+  # CR 611.2c: the set of creatures is fixed as the spell resolves.
+  battlefield A: 5 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  hand A: "How to Start a Riot", "Goblin Piker"
+  turn 1 A: cast "How to Start a Riot" targeting "Hill Giant", player A
+  turn 1 A: wait
+  turn 1 A: cast "Goblin Piker"
+  run_to turn 1 postcombat_main
+  assert has "Hill Giant" menace
+  assert has not "Grizzly Bears" menace
+  assert pt "Hill Giant" 3 3
+  assert pt "Grizzly Bears" 4 2
+  assert pt "Goblin Piker" 2 1
+  run_to turn 2 upkeep
+  assert has not "Hill Giant" menace
+}
+
+# --- Hydroblast
+scenario "D50 Hydroblast: counters a red spell" {
+  battlefield A: "Island"
+  battlefield B: "Mountain"
+  hand A: "Hydroblast"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Hydroblast" mode 1 targeting "Shock"
+  run_to turn 2 begin_combat
+  assert life A 20
+  assert graveyard B contains "Shock"
+}
+
+scenario "D50 Hydroblast: may target a spell that isn't red, and does nothing to it" {
+  # Ruling: it can target any spell; it checks the color only on resolution.
+  battlefield A: "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Hydroblast"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Hydroblast" mode 1 targeting "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert battlefield B contains "Grizzly Bears"
+  assert graveyard A contains "Hydroblast"
+}
+
+scenario "D50 Hydroblast: a red and green spell is red" {
+  battlefield A: "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Hydroblast"
+  hand B: "Burning-Tree Emissary"
+  start turn 2 B
+  turn 2 B: cast "Burning-Tree Emissary"
+  turn 2 A: cast "Hydroblast" mode 1 targeting "Burning-Tree Emissary"
+  run_to turn 2 begin_combat
+  assert graveyard B contains "Burning-Tree Emissary"
+}
+
+scenario "D50 Hydroblast: a permanent made red in response is destroyed" {
+  # Ruling: it checks the color of the target only on resolution.
+  battlefield A: "Island", "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Hydroblast", "Crimson Wisps"
+  turn 1 A: cast "Hydroblast" mode 2 targeting "Grizzly Bears"
+  turn 1 A: cast "Crimson Wisps" targeting "Grizzly Bears" in response to "Hydroblast"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+}
+
+# --- Hypnotic Sprite
+scenario "D50 Hypnotic Sprite: after Mesmeric Glare resolves, the Sprite is cast from exile" {
+  battlefield A: 5 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Hypnotic Sprite"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Mesmeric Glare" targeting "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert exile A contains "Hypnotic Sprite"
+  turn 3 A: cast "Hypnotic Sprite"
+  run_to turn 3 begin_combat
+  assert battlefield A contains "Hypnotic Sprite"
+  assert has "Hypnotic Sprite" flying
+}
+
+scenario "D50 Mesmeric Glare: X counts toward the mana value on the stack" {
+  # CR 202.3e: Blaze with X 3 has mana value 4.
+  battlefield A: 3 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Hypnotic Sprite"
+  hand B: "Blaze"
+  start turn 2 B
+  turn 2 B: cast "Blaze" x 3 targeting player A
+  illegal turn 2 A: cast "Mesmeric Glare" targeting "Blaze"
+  run_to turn 2 begin_combat
+  assert life A 17
+}
+
+scenario "D50 Mesmeric Glare: with X 2, mana value 3, it is countered" {
+  battlefield A: 3 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Hypnotic Sprite"
+  hand B: "Blaze"
+  start turn 2 B
+  turn 2 B: cast "Blaze" x 2 targeting player A
+  turn 2 A: cast "Mesmeric Glare" targeting "Blaze"
+  run_to turn 2 begin_combat
+  assert life A 20
+}
+
+scenario "D50 Mesmeric Glare: its target gone, it goes to the graveyard" {
+  # Ruling: failing to resolve for illegal targets, it isn't exiled.
+  battlefield A: 5 "Island"
+  battlefield B: 2 "Forest"
+  hand A: "Hypnotic Sprite", "Counterspell"
+  hand B: "Grizzly Bears"
+  start turn 2 B
+  turn 2 B: cast "Grizzly Bears"
+  turn 2 A: cast "Mesmeric Glare" targeting "Grizzly Bears"
+  turn 2 A: cast "Counterspell" targeting "Grizzly Bears" in response to "Mesmeric Glare"
+  run_to turn 2 begin_combat
+  assert graveyard A contains "Hypnotic Sprite"
+  assert exile A count 0
+}
+
+# --- Identity Echo
+scenario "D50 Identity Echo: no creature in the library, all of it goes to the bottom" {
+  battlefield A: "Identity Echo", 4 "Mountain", "Grizzly Bears"
+  library A: "Island", "Forest", "Shock"
+  turn 1 A: activate "Identity Echo" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert library A count 3
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "D50 Identity Echo: a planeswalker card is found, with its loyalty" {
+  battlefield A: "Identity Echo", 4 "Mountain", "Grizzly Bears"
+  library A: "Island", "Jace Beleren", "Hill Giant"
+  turn 1 A: activate "Identity Echo" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Jace Beleren" loyalty 3
+  assert library A contains "Hill Giant"
+  assert library A contains "Island"
+}
+
+scenario "D50 Identity Echo: its target gone, nothing is revealed" {
+  # CR 608.2b
+  battlefield A: "Identity Echo", 4 "Mountain", "Mogg Fanatic"
+  library A: "Hill Giant", "Island"
+  turn 1 A: activate "Identity Echo" targeting "Mogg Fanatic"
+  turn 1 A: activate "Mogg Fanatic" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Mogg Fanatic"
+  assert library A contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "D50 Identity Echo: only your own creature" {
+  battlefield A: "Identity Echo", 4 "Mountain", "Grizzly Bears"
+  battlefield B: "Hill Giant"
+  illegal turn 1 A: activate "Identity Echo" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "D50 Identity Echo: sorcery speed" {
+  battlefield A: "Identity Echo", 4 "Mountain", "Grizzly Bears"
+  turn 1 upkeep A: check cannot_activate "Identity Echo"
+  turn 1 A: check can_activate "Identity Echo"
+  run_to turn 1 postcombat_main
+}
+
+# --- Ilharg, the Raze-Boar
+scenario "D50 Ilharg: exiled, it goes third from the top" {
+  battlefield A: "Ilharg, the Raze-Boar", 3 "Island"
+  battlefield B: "Plains"
+  hand A: "Ancestral Recall"
+  hand B: "Swords to Plowshares"
+  library A: "Island", "Forest", "Mountain", "Plains"
+  turn 1 upkeep B: cast "Swords to Plowshares" targeting "Ilharg, the Raze-Boar"
+  turn 1 A: check known B "Ilharg, the Raze-Boar"
+  turn 1 A: cast "Ancestral Recall" targeting player A
+  run_to turn 1 postcombat_main
+  assert exile A count 0
+  assert hand A contains "Ilharg, the Raze-Boar"
+  assert hand A contains "Forest"
+  assert hand A lacks "Mountain"
+}
+
+scenario "D50 Ilharg: third, not second, from the top" {
+  battlefield A: "Ilharg, the Raze-Boar", 3 "Island"
+  battlefield B: "Plains"
+  hand A: "Divination"
+  hand B: "Swords to Plowshares"
+  library A: "Island", "Forest", "Mountain", "Plains"
+  turn 1 upkeep B: cast "Swords to Plowshares" targeting "Ilharg, the Raze-Boar"
+  turn 1 A: cast "Divination"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Ilharg, the Raze-Boar"
+  assert library A contains "Ilharg, the Raze-Boar"
+}
+
+scenario "D50 Ilharg: with one card in the library, it goes to the bottom" {
+  # Ruling: with two or fewer cards in the library, the God is put on the bottom.
+  battlefield A: "Ilharg, the Raze-Boar", 3 "Island"
+  battlefield B: "Plains"
+  hand A: "Opt"
+  hand B: "Swords to Plowshares"
+  library A: "Forest"
+  turn 1 upkeep B: cast "Swords to Plowshares" targeting "Ilharg, the Raze-Boar"
+  turn 1 A: cast "Opt"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert library A contains "Ilharg, the Raze-Boar"
+}
+
+scenario "D50 Ilharg: you may leave it in the graveyard" {
+  battlefield A: "Ilharg, the Raze-Boar"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  start turn 2 B
+  turn 2 B: cast "Murder" targeting "Ilharg, the Raze-Boar"
+  turn 2 A: decline "Ilharg, the Raze-Boar"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Ilharg, the Raze-Boar"
+}
+
+scenario "D50 Ilharg: its controller, not its owner, decides" {
+  # Ruling: if you control another player's God when it dies, you decide.
+  battlefield A: "Ilharg, the Raze-Boar", 3 "Swamp"
+  battlefield B: "Control Magic" on "Ilharg, the Raze-Boar"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Ilharg, the Raze-Boar"
+  turn 1 B: decline "Ilharg, the Raze-Boar"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ilharg, the Raze-Boar"
+}
+
+scenario "D50 Ilharg: a stolen Ilharg goes to its owner's library" {
+  battlefield A: "Ilharg, the Raze-Boar", 3 "Swamp"
+  battlefield B: "Control Magic" on "Ilharg, the Raze-Boar"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Ilharg, the Raze-Boar"
+  run_to turn 1 postcombat_main
+  assert library A contains "Ilharg, the Raze-Boar"
+  assert library B lacks "Ilharg, the Raze-Boar"
+}
+
+scenario "D50 Ilharg: returned to hand, it doesn't trigger" {
+  battlefield A: "Ilharg, the Raze-Boar"
+  battlefield B: "Island"
+  hand B: "Unsummon"
+  turn 1 upkeep B: cast "Unsummon" targeting "Ilharg, the Raze-Boar"
+  run_to turn 1 begin_combat
+  assert hand A contains "Ilharg, the Raze-Boar"
+}
+
+scenario "D50 Ilharg: the creature that died in combat stays in the graveyard" {
+  # Ruling: if the new creature leaves before the end step, it remains in its current zone.
+  battlefield A: "Ilharg, the Raze-Boar"
+  battlefield B: "Craw Wurm"
+  hand A: "Hill Giant"
+  turn 1 A: attack "Ilharg, the Raze-Boar"
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Craw Wurm"
+  run_to turn 2 upkeep
+  assert life B 14
+  assert graveyard A contains "Hill Giant"
+  assert hand A count 0
+}
+
+scenario "D50 Ilharg: the new creature was never declared as an attacker" {
+  # Rulings: its "whenever this attacks" abilities don't trigger.
+  battlefield A: "Ilharg, the Raze-Boar"
+  hand A: "Hellrider"
+  battlefield B: "Forest"
+  turn 1 A: attack "Ilharg, the Raze-Boar"
+  turn 1 declare_attackers A: choose "Hellrider"
+  run_to turn 1 postcombat_main
+  # Ilharg 6 and Hellrider 3; Hellrider's "whenever a creature you control attacks" sees neither.
+  assert life B 11
+}
+
+scenario "D50 Ilharg: the new creature may attack something else than Ilharg does" {
+  # Ruling: you choose which player, planeswalker or battle it attacks.
+  battlefield A: "Ilharg, the Raze-Boar"
+  battlefield B: "Jace Beleren"
+  hand A: "Hill Giant"
+  turn 1 A: attack "Ilharg, the Raze-Boar" at player B
+  turn 1 declare_attackers A: choose "Hill Giant"
+  turn 1 declare_attackers A: choose "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "D50 Ilharg: putting a creature in is optional" {
+  battlefield A: "Ilharg, the Raze-Boar"
+  hand A: "Hill Giant"
+  turn 1 A: attack "Ilharg, the Raze-Boar"
+  turn 1 declare_attackers A: choose done
+  run_to turn 1 postcombat_main
+  assert life B 14
+  assert hand A contains "Hill Giant"
+}
+
+# --- Illegitimate Business
+scenario "D50 Illegitimate Business: {B} or {G}, and no basic land types" {
+  battlefield A: "Illegitimate Business"
+  battlefield B: "Grizzly Bears"
+  hand A: "Disfigure", "Llanowar Elves", "Opt"
+  turn 1 A: check can_cast "Disfigure"
+  turn 1 A: check can_cast "Llanowar Elves"
+  turn 1 A: check cannot_cast "Opt"
+  run_to turn 1 postcombat_main
+  assert is not "Illegitimate Business" swamp
+}
+
+# --- Imperious Inkmage
+scenario "D50 Imperious Inkmage: both cards to the graveyard; vigilance" {
+  battlefield A: 2 "Swamp", "Plains"
+  hand A: "Imperious Inkmage"
+  library A: "Forest", "Hill Giant", "Opt", "Island"
+  turn 1 A: cast "Imperious Inkmage"
+  turn 1 A: surveil "Forest", "Hill Giant"
+  run_to turn 1 begin_combat
+  assert graveyard A count 2
+  turn 3 A: attack "Imperious Inkmage"
+  run_to turn 3 postcombat_main
+  assert untapped "Imperious Inkmage"
+  assert life B 17
+  assert hand A contains "Opt"
+}
+
+scenario "D50 Imperious Inkmage: the cards kept go back in the chosen order" {
+  battlefield A: 2 "Swamp", "Plains"
+  hand A: "Imperious Inkmage"
+  library A: "Forest", "Hill Giant", "Opt"
+  turn 1 A: cast "Imperious Inkmage"
+  turn 1 A: surveil none top "Hill Giant", "Forest"
+  run_to turn 3 precombat_main
+  assert hand A contains "Hill Giant"
+  assert library A contains "Forest"
+}
+
+# --- Impractical Joke
+scenario "D50 Impractical Joke: 3 damage to a planeswalker" {
+  battlefield A: "Mountain"
+  battlefield B: "Jace Beleren"
+  hand A: "Impractical Joke"
+  turn 1 A: cast "Impractical Joke" targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "D50 Impractical Joke: with its target gone, damage can still be prevented" {
+  # Ruling: with an illegal target it won't resolve and none of its effects happen.
+  battlefield A: "Mountain", "Hill Giant"
+  battlefield B: "Forest", "Mogg Fanatic"
+  hand A: "Impractical Joke"
+  hand B: "Fog"
+  turn 1 A: cast "Impractical Joke" targeting "Mogg Fanatic"
+  turn 1 B: activate "Mogg Fanatic" targeting player A
+  turn 1 A: attack "Hill Giant"
+  turn 1 declare_attackers B: cast "Fog"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 20
+}
+
+scenario "D50 Impractical Joke: protection can't prevent damage" {
+  # Ruling: protection abilities can't prevent damage in a turn the Joke has resolved.
+  battlefield A: "Mountain", "Hill Giant"
+  battlefield B: "Voice of Law"
+  hand A: "Impractical Joke"
+  turn 1 A: cast "Impractical Joke" targeting none
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Voice of Law"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Voice of Law"
+}
+
+scenario "D50 Impractical Joke: protection still stops the targeting" {
+  battlefield A: "Mountain"
+  battlefield B: "Voice of Law"
+  hand A: "Impractical Joke"
+  illegal turn 1 A: cast "Impractical Joke" targeting "Voice of Law"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Voice of Law"
+}
+
+scenario "D50 Impractical Joke: the next turn, damage can be prevented again" {
+  battlefield A: "Mountain", "Forest"
+  battlefield B: "Hill Giant"
+  hand A: "Impractical Joke", "Fog"
+  turn 1 A: cast "Impractical Joke" targeting none
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_attackers A: cast "Fog"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+# --- Imskir Iron-Eater
+scenario "D50 Imskir: X is counted as the trigger resolves" {
+  # Ruling: X is calculated only once, as the triggered ability resolves.
+  battlefield A: 4 "Ornithopter", 2 "Swamp", 2 "Mountain"
+  battlefield B: 2 "Mountain"
+  hand A: "Imskir Iron-Eater"
+  hand B: "Shatter"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Imskir Iron-Eater"
+  turn 1 B: cast "Shatter" targeting any "Ornithopter" in response to trigger "Imskir Iron-Eater"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+  assert life A 19
+}
+
+scenario "D50 Imskir: a sacrificed artifact with X in its cost has mana value 0" {
+  # Ruling: an artifact on the battlefield with {X} in its mana cost has X 0.
+  battlefield A: "Imskir Iron-Eater", "Walking Ballista" with 3 +1/+1, 4 "Mountain"
+  turn 1 A: activate "Imskir Iron-Eater" sacrificing "Walking Ballista" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Walking Ballista"
+  assert life B 20
+}
+
+scenario "D50 Imskir: affinity never pays colored mana" {
+  battlefield A: 9 "Ornithopter", "Swamp"
+  hand A: "Imskir Iron-Eater"
+  turn 1 A: check cannot_cast "Imskir Iron-Eater"
+  run_to turn 1 postcombat_main
+}
+
+scenario "D50 Imskir: with one artifact, no card and no life lost" {
+  battlefield A: "Ornithopter", 4 "Swamp", 3 "Mountain"
+  hand A: "Imskir Iron-Eater"
+  turn 1 A: cast "Imskir Iron-Eater"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Imskir Iron-Eater"
+  assert hand A count 0
+  assert life A 20
+}
+
+scenario "D50 Imskir: only an artifact can be sacrificed" {
+  battlefield A: "Imskir Iron-Eater", "Hill Giant", 4 "Mountain"
+  turn 1 A: check cannot_activate "Imskir Iron-Eater"
+  run_to turn 1 postcombat_main
+}
+
+scenario "D50 Imskir: the opponent's artifacts don't count" {
+  battlefield A: 2 "Swamp", 4 "Mountain"
+  battlefield B: 4 "Ornithopter"
+  hand A: "Imskir Iron-Eater"
+  turn 1 A: check cannot_cast "Imskir Iron-Eater"
+  run_to turn 1 postcombat_main
+}
+
+# --- Incinerator of the Guilty
+scenario "D50 Incinerator of the Guilty: X may be less than what was exiled; your creatures are spared" {
+  # CR 701.59a: exile cards with total mana value X or greater.
+  battlefield A: "Incinerator of the Guilty", "Grizzly Bears"
+  battlefield B: "Coral Merfolk", "Hill Giant"
+  graveyard A: "Gray Ogre"
+  turn 1 A: attack "Incinerator of the Guilty"
+  answer A: x 2
+  run_to turn 1 postcombat_main
+  assert exile A contains "Gray Ogre"
+  assert graveyard B contains "Coral Merfolk"
+  assert battlefield B contains "Hill Giant"
+  assert damage "Hill Giant" 2
+  assert battlefield A contains "Grizzly Bears"
+  assert life B 14
+}
+
+scenario "D50 Incinerator of the Guilty: collecting evidence 0 is still collecting evidence" {
+  # Ruling: abilities that trigger "whenever you collect evidence" still trigger.
+  battlefield A: "Incinerator of the Guilty", "Surveillance Monitor"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: attack "Incinerator of the Guilty"
+  turn 1 A: accept "Incinerator of the Guilty"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A contains "Thopter"
+}
+
+scenario "D50 Incinerator of the Guilty: blocked with no trample damage, no trigger" {
+  battlefield A: "Incinerator of the Guilty"
+  battlefield B: "Serra Angel" with 4 +1/+1, "Grizzly Bears"
+  graveyard A: "Gray Ogre"
+  turn 1 A: attack "Incinerator of the Guilty"
+  turn 1 B: block "Incinerator of the Guilty" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert graveyard A contains "Gray Ogre"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+# --- Increasing Vengeance
+scenario "D50 Increasing Vengeance: an opponent's spell can't be copied" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Increasing Vengeance"
+  hand B: "Shock"
+  start turn 2 B
+  turn 2 B: cast "Shock" targeting player A
+  illegal turn 2 A: cast "Increasing Vengeance" targeting "Shock"
+  run_to turn 2 begin_combat
+  assert life A 18
+}
+
+scenario "D50 Increasing Vengeance: two copies, each with its own new target" {
+  # Ruling: you may change the targets of each of them to different legal targets.
+  battlefield A: 6 "Mountain"
+  battlefield B: "Grizzly Bears", "Coral Merfolk"
+  hand A: "Shock"
+  graveyard A: "Increasing Vengeance"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Increasing Vengeance" from graveyard targeting "Shock" in response to "Shock"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Coral Merfolk"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Coral Merfolk"
+  assert life B 18
+}
+
+scenario "D50 Increasing Vengeance: a copy of Fling remembers the sacrificed creature" {
+  # Ruling: effects based on additional costs are copied as though those costs were paid.
+  battlefield A: 4 "Mountain", "Hill Giant"
+  hand A: "Fling", "Increasing Vengeance"
+  turn 1 A: cast "Fling" sacrificing "Hill Giant" targeting player B
+  turn 1 A: cast "Increasing Vengeance" targeting "Fling" in response to "Fling"
+  run_to turn 1 begin_combat
+  assert life B 14
+}
+
+scenario "D50 Increasing Vengeance: a copy keeps X and the mode, and isn't cast" {
+  # Rulings: the same value of X; copies aren't "cast", so Guttersnipe triggers
+  # for Blaze and for Increasing Vengeance only.
+  battlefield A: 5 "Mountain", "Guttersnipe"
+  hand A: "Blaze", "Increasing Vengeance"
+  turn 1 A: cast "Blaze" x 2 targeting player B
+  turn 1 A: cast "Increasing Vengeance" targeting "Blaze" in response to "Blaze"
+  run_to turn 1 begin_combat
+  assert life B 12
+}
+
+scenario "D50 Increasing Vengeance: a spell without targets can be copied" {
+  battlefield A: 4 "Mountain", "Plains"
+  hand A: "Hop to It", "Increasing Vengeance"
+  turn 1 A: cast "Hop to It"
+  turn 1 A: cast "Increasing Vengeance" targeting "Hop to It" in response to "Hop to It"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 6 "Rabbit"
+}
+
+scenario "D50 Increasing Vengeance: cast from a graveyard another way, it still copies twice" {
+  # "If this spell was cast from a graveyard", whatever permission allowed it;
+  # its flashback cost under Snapcaster Mage is {R}{R}, its mana cost.
+  battlefield A: 4 "Mountain", "Island"
+  hand A: "Snapcaster Mage", "Shock"
+  graveyard A: "Increasing Vengeance"
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Increasing Vengeance"
+  turn 1 A: wait
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Increasing Vengeance" from graveyard permitted targeting "Shock" in response to "Shock"
+  run_to turn 1 begin_combat
+  assert life B 14
+  assert exile A contains "Increasing Vengeance"
+}
+
+# --- Incubation Sac
+scenario "D50 Incubation Sac: the last counter, then no more" {
+  battlefield A: 4 "Forest", "Incubation Sac" with 1 oil
+  turn 1 A: activate "Incubation Sac"
+  turn 3 A: check cannot_activate "Incubation Sac"
+  run_to turn 3 postcombat_main
+  assert counters "Incubation Sac" oil 0
+  assert battlefield A contains 1 "Phyrexian Golem"
+  assert battlefield A contains "Incubation Sac"
+}
+
+# --- Ingenious Infiltrator
+scenario "D50 Ingenious Infiltrator: a blocked attacker can't be returned" {
+  # CR 702.49a: an unblocked attacker.
+  battlefield A: "Grizzly Bears", "Island", "Swamp"
+  battlefield B: "Hill Giant"
+  hand A: "Ingenious Infiltrator"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 B: block "Grizzly Bears" with "Hill Giant"
+  turn 1 declare_blockers A: check cannot_activate "Ingenious Infiltrator"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Ingenious Infiltrator"
+}
+
+scenario "D50 Ingenious Infiltrator: not before blockers are declared" {
+  # Ruling
+  battlefield A: "Grizzly Bears", "Island", "Swamp"
+  hand A: "Ingenious Infiltrator"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 declare_attackers A: check cannot_activate "Ingenious Infiltrator"
+  run_to turn 1 postcombat_main
+}
+
+scenario "D50 Ingenious Infiltrator: it attacks the planeswalker the returned creature attacked" {
+  # Ruling: the same player or planeswalker. No player is dealt damage, so no card.
+  battlefield A: "Grizzly Bears", "Island", "Swamp"
+  battlefield B: "Jace Beleren"
+  hand A: "Ingenious Infiltrator"
+  turn 1 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 1 declare_blockers A: activate "Ingenious Infiltrator" sacrificing "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert tapped "Ingenious Infiltrator"
+  assert life B 20
+  assert counters "Jace Beleren" loyalty 1
+  assert hand A count 1
+}
+
+scenario "D50 Ingenious Infiltrator: dying as another Ninja connects, it still draws" {
+  # Ruling: lethal combat damage at the same time doesn't stop the trigger.
+  battlefield A: "Ingenious Infiltrator", "Ninja of the Deep Hours"
+  battlefield B: "Craw Wurm"
+  turn 1 A: attack "Ingenious Infiltrator", "Ninja of the Deep Hours"
+  turn 1 B: block "Ingenious Infiltrator" with "Craw Wurm"
+  turn 1 combat_damage A: decline "Ninja of the Deep Hours"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ingenious Infiltrator"
+  assert hand A count 1
+}
+
+scenario "D50 Ingenious Infiltrator: a non-Ninja's damage draws nothing" {
+  battlefield A: "Ingenious Infiltrator", "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 0
+}
+
+scenario "D50 Ingenious Infiltrator: after the first-strike damage, in for the regular damage" {
+  # Ruling: returned in the first-strike damage step, the Ninja deals regular combat damage.
+  battlefield A: "Youthful Knight", "Island", "Swamp"
+  hand A: "Ingenious Infiltrator"
+  turn 1 A: attack "Youthful Knight"
+  turn 1 first_strike_damage A: activate "Ingenious Infiltrator" sacrificing "Youthful Knight"
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert hand A count 2
+}

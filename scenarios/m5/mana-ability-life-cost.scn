@@ -1,0 +1,30 @@
+# CR 119.8: a player whose life total can't change can't pay life, so a mana
+# ability with a life cost can't be activated.
+
+scenario "Nurturing Peatland with Platinum Emperion: no mana from it" {
+  battlefield A: "Platinum Emperion", "Nurturing Peatland"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+}
+
+scenario "Nurturing Peatland without it: mana for 1 life" {
+  battlefield A: "Nurturing Peatland"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert life A 19
+}
+
+# Phyrexian mana likewise ({1}{B/P}{B/P}, CR 107.4f).
+scenario "Dismember with Platinum Emperion: no life for its black mana" {
+  battlefield A: "Platinum Emperion", 1 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Dismember"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_cast "Dismember"
+  run_to turn 1 postcombat_main
+}

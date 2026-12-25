@@ -1,0 +1,36 @@
+# CR 107.3b fixes X at 0 for an {X} in a mana cost that isn't paid; an X in an
+# additional cost is still chosen and paid (CR 118.9d; Toxic Deluge's ruling).
+
+scenario "Toxic Deluge: free with Omniscience, X is still chosen and paid" {
+  battlefield A: "Omniscience"
+  battlefield B: "Hill Giant", "Craw Wurm"
+  hand A: "Toxic Deluge"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Toxic Deluge" free x 3
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert graveyard B contains "Hill Giant"
+  assert battlefield B contains "Craw Wurm"
+}
+
+scenario "Vicious Rivalry: free with Omniscience, X is still chosen and paid" {
+  battlefield A: "Omniscience"
+  battlefield B: "Memnite", "Craw Wurm"
+  hand A: "Vicious Rivalry"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vicious Rivalry" free x 2
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert graveyard B contains "Memnite"
+  assert battlefield B contains "Craw Wurm"
+}
+
+# {X} in the mana cost: X is 0.
+scenario "Blaze: free with Omniscience, X is 0" {
+  battlefield A: "Omniscience"
+  hand A: "Blaze"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Blaze" free x 1 targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 20
+}

@@ -1,0 +1,223 @@
+# One card's instructions about permanents, life or the turn.
+
+scenario "Breaking Wave: tapped and untapped creatures swap" {
+  battlefield A: 4 "Island", "Grizzly Bears"
+  battlefield B: "Hill Giant" tapped
+  hand A: "Breaking Wave"
+  turn 1 A: cast "Breaking Wave"
+  run_to turn 1 postcombat_main
+  assert tapped "Grizzly Bears"
+  assert untapped "Hill Giant"
+}
+
+scenario "Keldon Firebombers: three lands each are kept" {
+  battlefield A: 5 "Mountain"
+  battlefield B: 2 "Forest"
+  hand A: "Keldon Firebombers"
+  turn 1 A: cast "Keldon Firebombers"
+  run_to turn 1 postcombat_main
+  assert battlefield A count 4
+  assert graveyard A count 2
+  assert battlefield B count 2
+}
+
+scenario "Legate Lanius: a tenth rounded up is one" {
+  battlefield A: 3 "Swamp", "Mountain", "Grizzly Bears"
+  battlefield B: 2 "Hill Giant"
+  hand A: "Legate Lanius, Caesar's Ace"
+  turn 1 A: cast "Legate Lanius, Caesar's Ace"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 1
+  assert battlefield A contains "Grizzly Bears"
+  assert counters "Legate Lanius, Caesar's Ace" +1/+1 1
+}
+
+scenario "Seeds of Innocence: each artifact's controller gains its mana value" {
+  battlefield A: 3 "Forest", "Sol Ring"
+  battlefield B: "Icy Manipulator", "Ornithopter"
+  hand A: "Seeds of Innocence"
+  turn 1 A: cast "Seeds of Innocence"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Sol Ring"
+  assert graveyard B contains "Icy Manipulator"
+  assert graveyard B contains "Ornithopter"
+  assert life A 21
+  assert life B 24
+}
+
+scenario "Soulgorger Orgg: the life lost comes back when it leaves" {
+  battlefield A: 5 "Mountain"
+  battlefield B: 3 "Swamp"
+  hand A: "Soulgorger Orgg"
+  hand B: "Murder"
+  turn 1 A: cast "Soulgorger Orgg"
+  turn 2 B: cast "Murder" targeting "Soulgorger Orgg"
+  run_to turn 1 postcombat_main
+  assert life A 1
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "Walking Sponge: the chosen keyword only" {
+  battlefield A: "Walking Sponge"
+  battlefield B: "Serra Angel"
+  turn 1 A: activate "Walking Sponge" targeting "Serra Angel"
+  turn 1 A: choose "flying"
+  run_to turn 1 postcombat_main
+  assert has not "Serra Angel" flying
+  assert has "Serra Angel" vigilance
+  run_to turn 2 upkeep
+  assert has "Serra Angel" flying
+}
+
+scenario "Obeka: the player whose turn it is ends it" {
+  battlefield A: "Obeka, Brute Chronologist"
+  battlefield B: "Hill Giant"
+  turn 2 upkeep A: activate "Obeka, Brute Chronologist"
+  illegal turn 2 B: attack "Hill Giant"
+  run_to turn 3 upkeep
+  assert life A 20
+}
+
+scenario "Power Surge: the lands untapped as the turn began, not at upkeep" {
+  battlefield A: "Power Surge", 2 "Mountain"
+  battlefield B: 2 "Forest", 1 "Mountain" tapped
+  start turn 1 A precombat_main
+  run_to turn 2 precombat_main
+  assert life B 18
+}
+
+scenario "Winter Orb: one land untaps while it is untapped" {
+  battlefield A: "Winter Orb"
+  battlefield B: 2 "Forest" tapped
+  hand B: "Grizzly Bears", "Llanowar Elves"
+  start turn 1 A precombat_main
+  illegal turn 2 precombat_main B: cast "Grizzly Bears"
+  turn 2 postcombat_main B: cast "Llanowar Elves"
+  run_to turn 2 end
+  assert battlefield B contains "Llanowar Elves"
+}
+
+scenario "Winter Orb: tapped, it limits nothing" {
+  battlefield A: "Winter Orb" tapped
+  battlefield B: 2 "Forest" tapped
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 2 precombat_main B: cast "Grizzly Bears"
+  run_to turn 2 end
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Mungha Wurm: only its controller's lands are limited" {
+  battlefield A: "Mungha Wurm", 2 "Forest" tapped
+  battlefield B: 2 "Forest" tapped
+  hand A: "Grizzly Bears"
+  hand B: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 2 precombat_main B: cast "Grizzly Bears"
+  illegal turn 3 precombat_main A: cast "Grizzly Bears"
+  run_to turn 3 end
+  assert battlefield B contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Final Fortune: the extra turn, then the game is lost at its end step" {
+  battlefield A: 2 "Mountain", "Grizzly Bears"
+  hand A: "Final Fortune"
+  turn 1 precombat_main A: cast "Final Fortune"
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert life B 18
+  run_to turn 3
+  assert winner B
+}
+
+scenario "Last Chance: the game is lost at the extra turn's end step" {
+  battlefield A: 2 "Mountain"
+  hand A: "Last Chance"
+  turn 1 precombat_main A: cast "Last Chance"
+  run_to turn 3
+  assert winner B
+}
+
+scenario "Warrior's Oath: the game is lost at the extra turn's end step" {
+  battlefield A: 2 "Mountain"
+  hand A: "Warrior's Oath"
+  turn 1 precombat_main A: cast "Warrior's Oath"
+  run_to turn 3
+  assert winner B
+}
+
+scenario "Opal Avenger: a 3/5 Soldier once its controller has 10 or less life" {
+  life A 12
+  battlefield A: "Opal Avenger"
+  battlefield B: "Mountain"
+  hand B: "Shock"
+  run_to turn 1 upkeep
+  assert is not "Opal Avenger" creature
+  turn 1 B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert is "Opal Avenger" creature
+  assert power "Opal Avenger" 3
+  assert toughness "Opal Avenger" 5
+}
+
+scenario "Kezzerdrix: damage only while the opponents control no creatures" {
+  battlefield A: "Kezzerdrix"
+  run_to turn 1 precombat_main
+  assert life A 16
+}
+
+scenario "Kezzerdrix: an opponent's creature spares its controller" {
+  battlefield A: "Kezzerdrix"
+  battlefield B: "Hill Giant"
+  run_to turn 1 precombat_main
+  assert life A 20
+}
+
+scenario "Nicol Bolas, God-Pharaoh: damage to an opponent's creature" {
+  battlefield A: "Nicol Bolas, God-Pharaoh"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  turn 1 A: activate "Nicol Bolas, God-Pharaoh" ability 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Hill Giant"
+  assert counters "Nicol Bolas, God-Pharaoh" loyalty 3
+}
+
+scenario "Nicol Bolas, God-Pharaoh: your own creature isn't a target" {
+  battlefield A: "Nicol Bolas, God-Pharaoh", "Hill Giant"
+  illegal turn 1 A: activate "Nicol Bolas, God-Pharaoh" ability 3 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "Kaito, Dancing Shadow: a creature returned, and two activations" {
+  battlefield A: "Kaito, Dancing Shadow", "Grizzly Bears", "Hill Giant", "Llanowar Elves"
+  library A: "Forest", "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Kaito, Dancing Shadow" ability 2
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: activate "Kaito, Dancing Shadow" ability 2
+  illegal turn 1 postcombat_main A: activate "Kaito, Dancing Shadow" ability 2
+  run_to turn 1 end
+  assert hand A contains "Grizzly Bears"
+  assert hand A count 3
+}
+
+scenario "The Destined Black Mage: 1 damage without a full party" {
+  battlefield A: "The Destined Black Mage", "Mountain"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 17
+}
+
+scenario "The Destined Black Mage: 3 damage with a full party (CR 700.8)" {
+  battlefield A: "The Destined Black Mage", "Mountain", "Fugitive Wizard", "Goblin Piker", "Suture Priest", "Changeling Outcast"
+  hand A: "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+}

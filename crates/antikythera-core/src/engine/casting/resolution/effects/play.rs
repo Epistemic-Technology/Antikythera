@@ -507,6 +507,18 @@ impl GameState {
                         .is_some_and(|o| matches!(o.zone, Zone::Graveyard | Zone::Exile))
                 })
                 .collect(),
+            // "Mill a card. You may play that card this turn." with more
+            // than one milled (Bruvac the Grandiloquent): any of them.
+            None if ctx.milled.len() > 1 && ctx.milled.last().copied() == ctx.created => ctx
+                .milled
+                .iter()
+                .copied()
+                .filter(|id| {
+                    self.objects
+                        .get(*id)
+                        .is_some_and(|o| matches!(o.zone, Zone::Exile | Zone::Graveyard))
+                })
+                .collect(),
             // The card exiled, or the one card milled ("Mill a
             // card. You may play that card this turn.").
             None => ctx
@@ -1110,6 +1122,7 @@ impl GameState {
         let mut exiled: Vec<ObjId> = Vec::new();
         let mut hit = None;
         while let Some(top) = self.player(p).library.last().copied() {
+            self.own_event();
             let new = self.move_object(top, Zone::Exile, true);
             let d = self.pool.get(self.objects[new].def);
             if !d.is_land() && self.mana_value(&self.objects[new]) < mv {

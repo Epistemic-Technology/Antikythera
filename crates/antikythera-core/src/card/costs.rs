@@ -745,6 +745,15 @@ impl Cost {
             && !self.sacrifice_sets_x()
     }
 
+    /// Whether the permanents chosen for `sacrifice` leave the battlefield:
+    /// sacrificed, returned or exiled.
+    pub fn gives_up_chosen(&self) -> bool {
+        matches!(
+            self.chosen,
+            ChosenCost::Sacrifice | ChosenCost::Return | ChosenCost::Exile
+        ) && matches!(self.sacrifice, Some(SacCost::Filter(_)))
+    }
+
     /// "Tap an untapped creature you control": the chosen permanents are
     /// tapped, before any mana is paid, so they don't also tap for mana.
     pub fn taps_chosen(&self) -> bool {

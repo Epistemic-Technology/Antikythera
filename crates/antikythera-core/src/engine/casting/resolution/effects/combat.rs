@@ -438,11 +438,12 @@ impl GameState {
         };
         if let Some(d) = defender {
             for id in entered {
-                if self
-                    .objects
-                    .get(id)
-                    .is_some_and(|o| o.zone == Zone::Battlefield)
-                {
+                // CR 508.4a: one whose controller isn't the attacking
+                // player isn't attacking (Andúril on a creature an
+                // opponent controls).
+                if self.objects.get(id).is_some_and(|o| {
+                    o.zone == Zone::Battlefield && o.controller == self.active_player
+                }) {
                     // CR 508.4: its controller chooses the player,
                     // planeswalker, or battle it attacks ("that
                     // opponent" fixes it), the default first.

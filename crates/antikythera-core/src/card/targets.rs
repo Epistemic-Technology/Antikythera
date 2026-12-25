@@ -137,6 +137,9 @@ pub enum TargetSpec {
     Opponent,
     /// "target opponent or planeswalker".
     OpponentOrPlaneswalker,
+    /// "target opponent, creature an opponent controls, or planeswalker an
+    /// opponent controls" (Nicol Bolas, God-Pharaoh).
+    OpponentOrTheirs,
     /// "target artifact or creature".
     ArtifactOrCreature,
     /// "target player or battle".

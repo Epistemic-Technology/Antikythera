@@ -20,6 +20,7 @@
 //! casting side call stays in casting.rs.
 
 mod attachments;
+mod board_procedures;
 mod characteristics;
 mod choices;
 mod combat;

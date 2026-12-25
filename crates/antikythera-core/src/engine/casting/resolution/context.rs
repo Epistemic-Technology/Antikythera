@@ -46,6 +46,10 @@ pub(in crate::engine) struct EffectCtx {
     /// "create a Cat, a Bird, and an Ox. For each of those tokens, ..."
     /// (Liberated Livestock).
     pub earlier_tokens: SmallVec<[ObjId; 2]>,
+    /// The cards the last "mill a card" milled, when a replacement effect
+    /// made it more than one ("You may play that card this turn": any of
+    /// them, Tablet of Discovery's ruling); `created` is the last of them.
+    pub milled: SmallVec<[ObjId; 2]>,
     /// The cards revealed this way, in the order revealed, still in their
     /// library ("Put all cards revealed this way into your hand",
     /// `Effect::RevealUntil`).
@@ -116,6 +120,7 @@ impl EffectCtx {
             created: None,
             created_tokens: SmallVec::new(),
             earlier_tokens: SmallVec::new(),
+            milled: SmallVec::new(),
             revealed: Vec::new(),
             x: 0,
             did: true,

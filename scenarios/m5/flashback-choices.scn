@@ -1,0 +1,72 @@
+# Past in Flames's rulings: "If a card has multiple instances of flashback, you
+# may choose any of its flashback costs to pay", and additional costs such as
+# kicker may be paid with it (CR 702.34a, 118.9d).
+
+scenario "Past in Flames: Firebolt for {R} rather than its own flashback cost" {
+  battlefield A: 5 "Mountain"
+  hand A: "Past in Flames"
+  graveyard A: "Firebolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Firebolt" from graveyard permitted targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Firebolt"
+}
+
+scenario "Past in Flames: Firebolt for its own flashback cost still" {
+  battlefield A: 9 "Mountain"
+  hand A: "Past in Flames"
+  graveyard A: "Firebolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Firebolt" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert tapped_count "Mountain" 9
+  assert exile A contains "Firebolt"
+}
+
+# The flashback cost not chosen isn't paid: no creature is sacrificed.
+scenario "Snapcaster Mage: Cabal Therapy for {B}, no creature sacrificed" {
+  battlefield A: 2 "Island", "Swamp"
+  battlefield B: "Memnite"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Cabal Therapy"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Cabal Therapy"
+  turn 1 A: wait
+  turn 1 A: cast "Cabal Therapy" from graveyard permitted targeting player B
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Snapcaster Mage"
+  assert exile A contains "Cabal Therapy"
+}
+
+scenario "Past in Flames: a flashed back Burst Lightning may be kicked" {
+  battlefield A: 9 "Mountain"
+  hand A: "Past in Flames"
+  graveyard A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Past in Flames"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" from graveyard kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+}
+
+scenario "Snapcaster Mage: a flashed back Burst Lightning may be kicked" {
+  battlefield A: 2 "Island", 5 "Mountain"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: trigger "Snapcaster Mage" targeting "Burst Lightning"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" from graveyard kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains "Burst Lightning"
+}

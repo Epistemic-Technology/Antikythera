@@ -948,6 +948,8 @@ pub enum StaticCond {
     /// `this on battlefield`: "this creature is on the battlefield" (Myr
     /// Servitor's intervening "if").
     SourceOnBattlefield,
+    /// `most common color green` (`StaticCondition::MostCommonColor`).
+    MostCommonColor(antikythera_core::mana::Color),
     /// `a player other than this owner controls this`: "a player other
     /// than this creature's owner controls it" (Bronze Bombshell's state
     /// trigger).
@@ -1642,6 +1644,10 @@ pub enum ThisWayWording {
     /// card" (Summoner's Grimoire), about the card just put onto the
     /// battlefield.
     ThatCardIs,
+    /// `that creature put is Bird`: "If that creature is a Bird" (Splash
+    /// Portal), the same check of the permanent as it is on the
+    /// battlefield.
+    ThatCreatureIs,
     /// `it put is Equipment`: "If it's an Equipment" (The Invincible Iron
     /// Man), the same check printed with "it".
     ItIs,

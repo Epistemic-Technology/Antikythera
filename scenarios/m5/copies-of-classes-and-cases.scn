@@ -1,0 +1,88 @@
+# A Class's level and a Case's being solved aren't copiable (CR 716.2, 719.3,
+# 707.2; Case of the Crimson Pulse's rulings): a copy is level 1, or unsolved.
+
+scenario "Case of the Crimson Pulse: a copy of a solved Case isn't solved" {
+  battlefield A: "Case of the Crimson Pulse", 3 "Island"
+  library A: "Copy Enchantment", 12 "Forest"
+  start turn 1 A precombat_main
+  turn 3 A: cast "Copy Enchantment"
+  turn 3 A: copy "Case of the Crimson Pulse"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Case of the Crimson Pulse"
+  assert hand A count 3
+  assert graveyard A count 1
+  run_through turn 5 upkeep
+  assert hand A count 2
+  assert graveyard A count 4
+}
+
+scenario "Ranger Class: a copy of a level 2 Class is level 1" {
+  battlefield A: "Ranger Class", 2 "Forest", 3 "Island", "Grizzly Bears"
+  hand A: "Copy Enchantment"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ranger Class"
+  turn 1 A: wait
+  turn 1 A: cast "Copy Enchantment"
+  turn 1 A: copy "Ranger Class"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Ranger Class"
+  assert battlefield A contains 1 "Wolf"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Extravagant Replication: a token copy of a level 2 Class is level 1" {
+  battlefield A: "Ranger Class", 9 "Forest", 9 "Island", "Grizzly Bears"
+  hand A: "Extravagant Replication"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ranger Class"
+  turn 1 A: wait
+  turn 1 A: cast "Extravagant Replication"
+  turn 3 upkeep A: trigger "Extravagant Replication" targeting "Ranger Class"
+  turn 3 A: attack "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert battlefield A contains 2 "Ranger Class"
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+# "A solved Case that somehow becomes a copy of a different Case stays solved."
+# Only the Filched Falcon was solved: one of the copies discards and draws.
+scenario "Mirrorform: a solved Case that becomes a copy of another Case stays solved" {
+  battlefield A: "Case of the Filched Falcon", "Case of the Crimson Pulse", "Mind Stone", "Sol Ring", "Bonesplitter", 6 "Island"
+  hand A: "Mirrorform", "Forest"
+  library A: 9 "Swamp"
+  start turn 1 A precombat_main
+  turn 2 A: cast "Mirrorform" targeting "Case of the Crimson Pulse"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 5 "Case of the Crimson Pulse"
+  assert hand A count 1
+  run_through turn 3 upkeep
+  assert hand A count 2
+  assert graveyard A count 2
+}
+
+scenario "Impossible Man: a copy of a level 2 Class is level 1" {
+  battlefield A: "Ranger Class", "Impossible Man", 3 "Island", 2 "Forest", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ranger Class"
+  turn 1 A: wait
+  turn 1 A: activate "Impossible Man" targeting "Ranger Class"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is not "Impossible Man" creature
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+# CR 611.2b: the copy effect ends at cleanup though the copy gained a level.
+scenario "Impossible Man: a copy of a Class that gained a level still ends" {
+  battlefield A: "Ranger Class", "Impossible Man", 3 "Island", 2 "Forest", "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Impossible Man" targeting "Ranger Class"
+  turn 1 A: wait
+  turn 1 A: activate "Impossible Man"
+  turn 1 A: attack "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 1
+  run_to turn 2 precombat_main
+  assert is "Impossible Man" creature
+}

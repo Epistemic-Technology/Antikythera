@@ -1,0 +1,8 @@
+card "Goham Djinn" {
+  oracle_id e9db02fb-78e2-44b3-9e1b-ef0148234337
+  cost {5}{B}
+  type Creature — Djinn
+  pt 5/5
+  activated {1}{B}: regenerate this
+  static this: -2/-2 as long as most common color black
+}

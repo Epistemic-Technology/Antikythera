@@ -1,0 +1,7 @@
+card "Walking Sponge" {
+  oracle_id 000e5d65-96c3-498b-bd01-72b1a1991850
+  cost {1}{U}
+  type Creature — Sponge
+  pt 1/1
+  activated {T}: target creature procedure loses flying first strike or trample
+}

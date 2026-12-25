@@ -298,7 +298,7 @@ like the card; either half may still be cast alone.
 | `mayhem {1}{R}` | Mayhem: a card its owner discarded this turn may be cast from their graveyard for this cost (scenarios: `from graveyard`), timing rules still applying; the discarded card is remembered as the graveyard object it became, until the turn ends. Prints `Mayhem {1}{R}` in place. A land's `mayhem`, with no cost, prints `Mayhem` ("You may play this card from your graveyard if you discarded it this turn. Timing rules still apply.", Oscorp Industries): the land may be played from the graveyard the turn its owner discarded it, with a land play, at sorcery speed (CR 305.1; scenarios: `play`). |
 | `poisonous 1`, `frenzy 1`, `absorb 1`, `provoke` | Poisonous (CR 702.70): combat damage to a player gives them N poison counters. Frenzy (CR 702.68): attacks and isn't blocked, +N/+0 until end of turn. Absorb (CR 702.64): prevent N of each damage dealt to it (a static `prevent next N` prevents N of every event, not a shield). Provoke (CR 702.39): attacks, you may have target creature defending player controls untap and block it if able. All four, and `outlast {2}`, may be granted bare: `static all Sliver creature: has poisonous 1` ("All Sliver creatures have poisonous 1."); so may `annihilator 2` (`static enchanted: +10/+10, has trample, has annihilator 2`: "Enchanted creature gets +10/+10 and has trample and annihilator 2.", Eldrazi Conscription). |
 | `modular 2`, `cumulative upkeep {1}`, `exert: this gets +2/+2` | Modular (CR 702.43): enters with N +1/+1 counters; as it dies, they may move to target artifact creature. Cumulative upkeep (CR 702.24): each upkeep an age counter, then pay the cost per counter or sacrifice it. A cost of one two-color hybrid symbol prints as a choice: `cumulative upkeep {R/G}` is "Cumulative upkeep {R} or {G}" (Earthen Goo; either color for each counter). Exert (CR 701.43): as it attacks, its controller may exert it (it doesn't untap during their next untap step) for the effects. With targets (`exert: target creature can't block`, "When you do, target creature can't block this turn."), the effects are a reflexive trigger (CR 603.12): the targets are chosen once the creature is exerted, and with none legal nothing happens. The keyword `delve` (CR 702.66) lets graveyard cards pay {1} each. |
-| `graft 2`, `vanishing 3` | Graft (CR 702.58): enters with N +1/+1 counters; whenever another creature enters, if it has a +1/+1 counter, its controller may move one onto that creature. Vanishing (CR 702.63): enters with N time counters; at the beginning of its controller's upkeep, if it has a time counter, one is removed, and as the last is removed this way it is sacrificed (part of the same trigger here). `vanishing` without a number (CR 702.63b) has no entering counters. Print `Graft 2`, `Vanishing 3`, `Vanishing`. |
+| `graft 2`, `vanishing 3` | Graft (CR 702.58): enters with N +1/+1 counters; whenever another creature enters, if it has a +1/+1 counter, its controller may move one onto that creature. Vanishing (CR 702.63): enters with N time counters; at the beginning of its controller's upkeep, if it has a time counter, one is removed; and when the last is removed, by this or anything else, it is sacrificed (a trigger of its own). `vanishing` without a number (CR 702.63b) has no entering counters. Print `Graft 2`, `Vanishing 3`, `Vanishing`. |
 | `keywords split second` | Split second (CR 702.61): as long as the spell is on the stack, no player is offered casting a spell or activating an ability other than a mana ability; special actions (turning a face-down creature face up, unlocking a door) remain. |
 | `fading 3`, `annihilator 2`, `rampage 2`, `battle cry`, `training`, `melee`, `dethrone`, `myriad`, `for mirrodin` | Fading (CR 702.32): enters with N fade counters; at the beginning of its controller's upkeep a fade counter is removed, or, with none to remove, it is sacrificed. Annihilator (CR 702.86): whenever it attacks, defending player sacrifices N permanents of their choice. Rampage (CR 702.23): whenever it becomes blocked, +N/+N until end of turn for each creature blocking it beyond the first (counted as the trigger resolves). Battle cry (CR 702.91): whenever it attacks, each other attacking creature gets +1/+0 until end of turn. Training (CR 702.149): whenever it attacks along with another attacking creature its controller controls with greater power (judged as attackers are declared), a +1/+1 counter on it. Melee (CR 702.121): whenever it attacks, +1/+1 until end of turn if a creature attacked the opponent this combat (the game's one opponent; attacking only a planeswalker doesn't count). Dethrone (CR 702.105): whenever it attacks a player with the most life or tied for the most, a +1/+1 counter on it (not when it attacks a planeswalker). Myriad (CR 702.116): its copies attack the opponents other than the defending player, of whom a two-player game has none, so it does nothing. For Mirrodin! (CR 702.163): when this Equipment enters, a 2/2 red Rebel creature token, then attach this to it. Printed "Fading 3", "Annihilator 2", "Rampage 2", "Battle cry", "Training", "Melee", "Dethrone", "Myriad", "For Mirrodin!". |
 | `label "Forecast" activated {2}{W}, reveal this: tap target untapped creature` | Forecast (CR 702.57): "Forecast — {2}{W}, Reveal this card from your hand: Tap target untapped creature." The cost `reveal this` ("Reveal this card from your hand"; "this creature" on a creature card) makes the ability one activated from the hand, the card staying there, known to every player. Labeled "Forecast", it is activated only during its controller's upkeep and only once each turn (the reminder text). |
@@ -469,6 +469,7 @@ like the card; either half may still be cast alone.
 | `hands revealed players` | "Players play with their hands revealed.": every card in a hand is known to every player while it is there. |
 | `hands revealed opponents` | "Your opponents play with their hands revealed." (Telepathy): every card in an opponent's hand is known to every player; the controller's hand isn't. |
 | `players can't untap more than 1 creature`, `opponents can't untap more than 2 permanent` | "Players can't untap more than one creature during their untap steps." (Stoic Angel; any filter: "one artifact", "one nonbasic land"), "Your opponents can't untap more than two permanents during their untap steps." (Dovin Baan's emblem; CR 502.3): in the untap step of each such player, at most that many of their tapped permanents matching the filter untap; the player chooses which, one at a time from those still tapped (scenarios `turn 1 untap A: choose "Hill Giant"`), until as many as may untap are chosen; the rest stay tapped. With no more left than may untap, nothing is asked. Unscripted, the first ones untap. |
+| `players can't untap more than 1 land as long as this untapped`, `you can't untap more than 1 land` | "As long as this artifact is untapped, players can't untap more than one land during their untap steps." (Winter Orb); "You can't untap more than one land during your untap step." (Mungha Wurm). |
 | `activated abilities of artifact you control cost {1} less min one`, `activated abilities of land you control cost {1} less`, `power-up abilities of other creature you control cost {3} less`, `exhaust abilities of other permanent you control cost {2} less` | "Activated abilities of artifacts you control cost {1} less to activate. This effect can't reduce the mana in that cost to less than one mana." (`min one`), "Power-up abilities of other creatures you control cost {3} less to activate." (CR 601.2f by way of 602.2b): the generic mana of the matching permanents' activated abilities (of that keyword: `power-up`, `exhaust`, `boast`, `ninjutsu`) is reduced as they are activated; with `min one`, never below one mana in all. |
 | `activated abilities of creature cost {1} less min one`, `activated abilities of enchanted creature cost {3} more`, `activated abilities cost {2} more unless mana`, `abilities you activate cost {2} less unless mana min one`, `abilities your opponents activate cost {1} more unless mana`, `equip abilities you activate cost {1} less`, `equip abilities you activate of other Equipment cost {1} less`, `loyalty abilities of planeswalker your opponents control cost {1} more`, `activated abilities of sources with chosen name cost {2} more` | The general form: `<class> abilities [you activate \| your opponents activate] [of <filter> \| of sources with chosen name] cost {N} less\|more [unless mana] [min one]`. "Activated abilities of creatures cost {1} less to activate." (Heartstone: any player's), "Activated abilities of enchanted creature cost {3} more to activate." (Oppressive Rays), "Activated abilities cost {2} more to activate unless they're mana abilities." (Suppression Field: with no `of`, every activated ability, in any zone: cycling and loyalty abilities too), "Abilities you activate that aren't mana abilities cost {2} less to activate." (`unless mana` after `you activate` prints so; `you activate`: only those the source's controller activates, whoever controls their source), "Equip abilities you activate cost {1} less to activate.", "Loyalty abilities of planeswalkers your opponents control cost {1} more to activate.", "Activated abilities of sources with the chosen name cost {2} more to activate." (Skyseer's Chariot, CR 201.3). Classes: `activated` (all), `power-up`, `exhaust`, `boast`, `ninjutsu`, `equip` (CR 702.6a), `loyalty` (CR 606.3). Increases apply before reductions (CR 601.2f); `min one` holds the reduction to leave at least one mana. A filter (`of ...`) matches only permanents. |
 | `hand size none`, `hand size +1`, `hand size opponents -1`, `hand size 8`, `hand size players none` | "You have no maximum hand size.", "Players have no maximum hand size." (every player, Folio of Fancies), "Your maximum hand size is increased by one.", "Each opponent's maximum hand size is reduced by one.", "Your maximum hand size is eight." (CR 402.2). The count `difference 10 hand` ("draw cards equal to the difference", after the condition `hand fewer than 10`: "if you have fewer than ten cards in hand") is ten minus the count, at least 0. `hand size count equal hour counters on this` ("Your maximum hand size is equal to the number of hour counters on this enchantment.", Midnight Oil) and `hand size opponents count equal difference 7 card types in your graveyard as long as 4 card types in your graveyard` ("As long as there are four or more card types among cards in your graveyard, each opponent's maximum hand size is equal to seven minus the number of those card types.", Winter, Misanthropic Guide): a player static whose amount is judged as the hand size is checked (CR 514.1), after the other hand-size abilities; `as long as <condition>` may follow. |
@@ -3449,7 +3450,7 @@ cost` ("a card with {X} in its mana cost", CR 107.3; Paradox Surveyor:
 `dig 5 take land or a with X cost card ...` is "a land card or a card with
 {X} in its mana cost"), and `with flashback or disturb` ("search your library for a card with flashback or
 disturb", `search with flashback or disturb card to graveyard`, Phantom
-Carriage), `with cycling` ("return up to two target cards with cycling",
+Carriage), `with eternalize or embalm`, `with cycling` ("return up to two target cards with cycling",
 Sacred Excavation; CR 702.29, typecycling too; `with cycling ability`
 prints "with a cycling ability", Zenith Flare; in a count, `count each
 graveyard with cycling` is "for each card with cycling in your
@@ -4045,6 +4046,8 @@ number of ..."; `count equal 2 Mountain returned this way`: "equal to
 twice the number of Mountains returned this way", the count doubled), or
 `count each <expr>` ("... for each ..."), with
 `<expr>` a filter (`creature you control`, `Elf on battlefield`,
+`most common color green`: "green is the most common color among all
+permanents or is tied for most common" (Sulam Djinn);
 `creature named this on battlefield`: "creatures named ~ on the
 battlefield", `other creature on battlefield named this`: "other creature
 on the battlefield named ~"),
@@ -4878,7 +4881,7 @@ random` (`discard 1 card at random` for you; `that player discards
 another card at random`), `<who> reveals 1 card at random from hand`
 ("reveals a card at random from their hand"; the card is `that card`
 after it: `then loses count equal mana value of that card life`, "then
-loses life equal to that card's mana value"), `<who> skips next draw
+loses life equal to that card's mana value"), `<who> skips all combat phases of next turn` (False Peace), `<who> skips next draw
 step` ("Target player skips their next draw step", CR 500.11), `<who>
 skips next combat phase` ("Target opponent skips their next combat
 phase"; `... combat phase this turn`: only a combat phase of this turn;
@@ -6631,7 +6634,8 @@ to each creature that player or that planeswalker's controller controls");
 that target 1` of a creature-or-planeswalker target "that permanent's
 controller".
 Specifications: `any target`, `creature`, `player`, `player or planeswalker`,
-`opponent or planeswalker`,
+`opponent, creature an opponent controls, or planeswalker an opponent
+controls` (Nicol Bolas, God-Pharaoh), `opponent or planeswalker`,
 `creature or planeswalker`, `land`, `tapped creature`, `creature you control`,
 `nonlegendary creature you control`, `artifact`, `enchantment`,
 `artifact or enchantment`, `artifact, creature, or land`, `permanent`,
@@ -7210,8 +7214,11 @@ Saga, ...` prints "If it's a Saga, ..." (Esper Terra: the token just
 created, as `if the token is ...` is, worded with "it"). `if it put is Equipment, attach that token to this`
 ("If it's an Equipment, attach it to The Invincible Iron Man."): the same
 check printed with "it", then the card put attached to the source (CR
-701.3; nothing happens to a card that isn't an Equipment). `if Lesson card is milled this way late, you gain 2
-life` prints the check after the sentence ("You gain 2 life if a Lesson
+701.3; nothing happens to a card that isn't an Equipment). `if that
+creature put is Bird or Frog, draw 1 card` ("If that creature is a Bird or
+Frog, draw a card.", Splash Portal) is the same check again: after an exile
+and return, `target 1 is` would judge the creature as it was before.
+`if Lesson card is milled this way late, you gain 2 life` prints the check after the sentence ("You gain 2 life if a Lesson
 card is milled this way.", Sparring Dummy); `put 1 land card from among
 short milled this way cards into hand chosen` is "put a land card milled
 this way into your hand" (the same cards as `milled this way cards`).
@@ -8661,6 +8668,10 @@ Forms that change only how Oracle words what an existing form does:
 | `whenever a creature is exiled from the battlefield` | "Whenever a creature is exiled from the battlefield" (Soulherder): once per permanent put into exile from the battlefield, judged as it last existed. |
 | `whenever you pay life` | "Whenever you pay life" (CR 119.4): a cost, Phyrexian mana, or an effect's payment; `that much` is the life paid (Font of Agonies). |
 | `whenever a creature you control fights` | CR 701.14: each of your creatures that fights is a triggering object (`delayed that creature: ...` acts on it later, Foe-Razer Regent). |
+| `whenever a creature you control connives`, `whenever a player cycles a card`, `whenever an opponent commits a crime`, `whenever a spell you've cast is countered`, `whenever this phases out`, `whenever the final chapter ability of a saga you control triggers`, `... resolves` | CR 701.50, 702.29, 700.15, 701.6, 702.26, 714.2d. The player who acted is the triggering player. A permanent's own "phases out" trigger is put on the stack once it has left (it looks back). |
+| `whenever an opponent loses life first time each of their turns` | "Whenever an opponent loses life for the first time during each of their turns" (Valgavoth, Harrower of Souls): only on that player's own turn. |
+| `whenever you activate an eternalize or embalm ability` | CR 702.128, 702.129 (Vizier of the Anointed). |
+| `at beginning of that combat` | In a delayed trigger after `procedure late combat` (World at War): the combat phase that spell added. |
 | `whenever another creature you control enters or dies` | Two events of a filter's objects in one ability, as `enters or leaves the battlefield` (Daxos, Blessed by the Sun). |
 | `deck up to 9` | "A deck can have up to nine cards named Nazgûl." (CR 100.2a): a deck-building rule; nothing in a game. |
 ### Counts added in the twenty-seventh wave (feature-07)
@@ -9928,6 +9939,26 @@ player) pairs.
 | `procedure reveal until creature double base` | "reveal cards from the top of your library until you reveal a creature card. Until your next turn, this creature's base power becomes twice that card's power and its base toughness becomes twice that card's toughness. Put the revealed cards on the bottom of your library in a random order" | Amplifire. |
 | `procedure flip if that graveyard is empty` | "if no cards are in that graveyard, flip this creature" | Nezumi Graverobber. |
 | `procedure discard creature or lose life` | "each player discards a card. Then each player who didn't discard a creature card this way loses 4 life" | Strongarm Tactics. |
+| `procedure creatures out of time` | "untap all creatures, then those creatures phase out until ~ leaves the battlefield. Put a time counter on ~ for each creature that phased out this way" | Out of Time. |
+| `procedure phases out until this leaves` | "<who> phases out until ~ leaves the battlefield. Tap that creature as it phases in this way" | Oubliette. |
+| `procedure can't phase out until your next upkeep` | "until your next upkeep, <who> can't phase out" | Spatial Binding. |
+| `procedure phasing swapped` | "simultaneously, all phased-out creatures phase in and all creatures with phasing phase out" | Time and Tide. |
+| `procedure chosen type phases out` | "<who> chooses artifact, creature, land, or non-Aura enchantment. All nontoken permanents of that type phase out" | Teferi's Realm. |
+| `procedure excess phases out` | "for each land <who> controls in excess of the number you control, choose a land that player controls, then the chosen permanents phase out. Repeat this process for artifacts and creatures" | Equipoise. |
+| `procedure creatures tapped swapped` | "simultaneously untap all tapped creatures and tap all untapped creatures" | Breaking Wave. |
+| `procedure late combat` | "after the second main phase this turn, there's an additional combat phase followed by an additional main phase" | World at War. |
+| `procedure lands but three` | "each player sacrifices all lands they control except for three" | Keldon Firebombers. |
+| `procedure each opponent a tenth` | "each opponent sacrifices a tenth of the creatures they control of their choice, rounded up" | Legate Lanius, Caesar's Ace. |
+| `procedure artifacts for life` | "destroy all artifacts. They can't be regenerated. The controller of each of those artifacts gains life equal to its mana value" | Seeds of Innocence. |
+| `procedure lose all but one life` | "you lose all but 1 life" | Soulgorger Orgg, as it enters. |
+| `procedure regain life lost` | "you gain life equal to the life you lost when it entered" | Soulgorger Orgg, as it leaves. |
+| `procedure loses flying first strike or trample` | "<who> loses your choice of flying, first strike, or trample until end of turn" | Walking Sponge. |
+| `procedure active player may end turn` | "the player whose turn it is may end the turn" | Obeka, Brute Chronologist. |
+| `procedure untapped lands damage` | "~ deals X damage to <who>, where X is the number of untapped lands they controlled at the beginning of this turn" | Power Surge. |
+| `procedure returned if common color` | "return <who> to its owner's hand if that permanent shares a color with the most common color among all permanents or a color tied for most common" | Barrin's Unmaking. |
+| `procedure destroyed if common color` | "destroy <who> if it shares a color with the most common color among all permanents or a color tied for most common. A creature destroyed this way can't be regenerated" | Tsabo's Assassin. |
+| `procedure may return one of them` | "you may return one of them to its owner's hand" | Kaito, Dancing Shadow. |
+| `procedure loyalty twice this turn` | "you may activate loyalty abilities of ~ twice this turn rather than only once" | Kaito, Dancing Shadow. |
 | `procedure discard greatest loses life` | "each opponent discards a card. Each player who discarded a card with the greatest mana value among cards discarded this way loses life equal to that mana value" | Scythe Specter. |
 | `procedure each discards any and redraws` | "each player discards any number of cards, then draws that many cards" | Flux. |
 | `procedure each draws per creature card in graveyard` | "each player draws a card for each creature card in their graveyard" | Nature's Resurgence. |

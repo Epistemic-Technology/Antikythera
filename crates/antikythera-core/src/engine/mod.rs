@@ -738,6 +738,7 @@ impl GameState {
             exerted: Vec::new(),
             aura_hosted: false,
             shield_batch: Vec::new(),
+            bottomed: Vec::new(),
             hand_exile_picks: Vec::new(),
             phyrexian_life: Vec::new(),
             uncounterable_answers: Vec::new(),
@@ -834,6 +835,7 @@ impl GameState {
                     skip_untap: 0,
                     skip_turns: 0,
                     skip_combat_this_turn: 0,
+                    skip_combats_turns: 0,
                     fate_skip: 0,
                     combat_mana: 0,
                     turn_mana: crate::mana::ManaPool::default(),
@@ -997,6 +999,7 @@ impl GameState {
             effect_controller: None,
             life_source: None,
             lifelink_batch: None,
+            wither_batch: Vec::new(),
             modular_putting: false,
             resume_player: None,
             extra_phases: Vec::new(),
@@ -1006,6 +1009,12 @@ impl GameState {
             combats_this_turn: 0,
             end_steps_this_turn: 0,
             upkeeps_this_turn: 0,
+            mains_this_turn: 0,
+            late_combats: smallvec::SmallVec::new(),
+            late_combats_queued: smallvec::SmallVec::new(),
+            late_combat_count: 0,
+            no_phase_out: smallvec::SmallVec::new(),
+            untapped_lands_at_start: [0; 4],
             declaring_attackers: false,
             first_block_event: false,
             coins_heads: 0,
@@ -1985,6 +1994,30 @@ impl GameState {
                                     let x = self.x_of(spell);
                                     c.retain(|s| self.mana_value(&self.objects[*s]) == x);
                                 }
+                                // One that leaves the mana payable: with a
+                                // Swamp and a Treasure, not the Treasure
+                                // for Deadly Dispute.
+                                if c.len() > 1 && c.iter().any(|s| self.leaves_for_mana(*s)) {
+                                    let req = self.cast_requirements(spell, None);
+                                    let sources = self.spell_sources(spell);
+                                    let ok: Vec<ObjId> = c
+                                        .iter()
+                                        .copied()
+                                        .filter(|s| {
+                                            self.chosen_cost_leaves_mana(
+                                                caster,
+                                                add,
+                                                spell,
+                                                &sources,
+                                                &req,
+                                                Some(*s),
+                                            )
+                                        })
+                                        .collect();
+                                    if !ok.is_empty() {
+                                        c = ok;
+                                    }
+                                }
                                 c
                             }
                             .into_iter()
@@ -2003,8 +2036,10 @@ impl GameState {
                         if discard.is_none()
                             && (add.discard > 0 || (add.discard_x && self.x_of(spell) > 0))
                         {
-                            let options: Vec<Choice> = self
-                                .discard_candidates(caster, add.discard_filter.as_ref(), spell)
+                            let mut cands =
+                                self.discard_candidates(caster, add.discard_filter.as_ref(), spell);
+                            self.keep_retrace_discard(caster, spell, &mut cands);
+                            let options: Vec<Choice> = cands
                                 .into_iter()
                                 .map(|id| Choice::Discard {
                                     card: id,
@@ -3347,6 +3382,7 @@ impl GameState {
                 | Choice::CastWebSlinging(_)
                 | Choice::CastHarmonize { .. }
                 | Choice::CastFree(_)
+                | Choice::CastFreePrototyped(_)
                 | Choice::CastPermitted(_)
                 | Choice::CastFlashback(_)
                 | Choice::CastWarp(_)
@@ -3577,6 +3613,13 @@ impl GameState {
             }
             // CR 702.174k: the gift was promised (kept as the kicker flag).
             (Flow::ChoosingGift { spell }, Choice::Accept) => {
+                // CR 702.174a: to the opponent chosen (there is one), kept
+                // by a copy of the spell and by the permanent it becomes.
+                let by = self.objects[spell].controller;
+                let to = self.players_in_game().find(|q| *q != by);
+                if let Some(to) = to {
+                    self.objects[spell].chosen = crate::state::Chosen::Player(to);
+                }
                 self.objects[spell].cast.set_kicked(true);
                 self.flow = self.after_gift(spell);
             }
@@ -4947,7 +4990,10 @@ impl GameState {
         for (id, phases, doesnt_untap) in perms {
             // Those with phasing phase out instead of untapping, all at
             // once with those phasing in (which don't phase out again).
-            if phases && !phased_in.contains(&id) {
+            if phases
+                && !phased_in.contains(&id)
+                && !self.no_phase_out.iter().any(|(x, _)| *x == id)
+            {
                 phasing.push(id);
                 continue;
             }
@@ -4995,6 +5041,9 @@ impl GameState {
         let active = self.active_player;
         if self.step == Step::Upkeep {
             self.upkeeps_this_turn = self.upkeeps_this_turn.saturating_add(1);
+            if !self.no_phase_out.is_empty() {
+                self.no_phase_out.retain(|(_, p)| *p != active);
+            }
             // CR 702.30a: what came under their control since the
             // beginning of their last upkeep.
             for i in 0..self.battlefield.len() {
@@ -5005,6 +5054,14 @@ impl GameState {
                     if due {
                         o.marks |= crate::state::OBJ_ECHO_OWED;
                     }
+                }
+            }
+        }
+        if matches!(self.step, Step::PrecombatMain | Step::PostcombatMain) {
+            self.mains_this_turn = self.mains_this_turn.saturating_add(1);
+            if self.mains_this_turn == 2 && !self.late_combats.is_empty() {
+                for anchor in std::mem::take(&mut self.late_combats) {
+                    self.queue_late_combat(anchor);
                 }
             }
         }
@@ -5664,6 +5721,28 @@ impl GameState {
         ) || (self.upkeep_phase && self.step == Step::Upkeep)
     }
 
+    /// World at War's additional combat and main phases go after the
+    /// current one, the turn's second main phase, before any added there
+    /// earlier (CR 500.8).
+    pub(super) fn queue_late_combat(&mut self, anchor: u32) {
+        self.extra_phases
+            .splice(0..0, [Step::BeginningOfCombat, Step::PostcombatMain]);
+        self.late_combats_queued
+            .push((self.extra_phases.len() - 1, anchor));
+    }
+
+    /// How many untapped lands each player controls as the turn begins.
+    fn count_untapped_lands(&mut self) {
+        let mut n = [0u16; 4];
+        for id in &self.battlefield {
+            let o = &self.objects[*id];
+            if !o.tapped && self.characteristics(*id).is_some_and(|c| c.is_land()) {
+                n[o.controller.index().min(3)] += 1;
+            }
+        }
+        self.untapped_lands_at_start = n;
+    }
+
     fn take_extra_phase(&mut self, next: Step) {
         if !self.phase_ends() {
             return;
@@ -5687,6 +5766,21 @@ impl GameState {
                     .is_some_and(|(_, after)| *after + 1 == self.extra_phases.len())
             {
                 self.combat_attackers = self.pending_combat_attackers.take().map(|(f, _)| f);
+            }
+            // "At the beginning of that combat" (World at War): its delayed
+            // trigger is bound to this turn now.
+            if next == Step::BeginningOfCombat
+                && let Some(i) = self
+                    .late_combats_queued
+                    .iter()
+                    .position(|(after, _)| *after + 1 == self.extra_phases.len())
+            {
+                let (_, anchor) = self.late_combats_queued.swap_remove(i);
+                for dt in &mut self.delayed_triggers {
+                    if dt.turn == anchor {
+                        dt.turn = self.turn_number;
+                    }
+                }
             }
             self.extra_phases.remove(0);
             if self.resume_step.is_none() {
@@ -6162,6 +6256,10 @@ impl GameState {
             self.combats_this_turn = 0;
             self.end_steps_this_turn = 0;
             self.upkeeps_this_turn = 0;
+            self.mains_this_turn = 0;
+            self.late_combats.clear();
+            self.late_combats_queued.clear();
+            self.count_untapped_lands();
             for p in &mut self.players {
                 p.skip_combat_this_turn = 0;
                 p.fate_skip = 0;
@@ -6343,6 +6441,13 @@ impl GameState {
                     self.players[next.index()].skip_turns -= 1;
                     current = next;
                     continue;
+                }
+                // "skips all combat phases of their next turn" (False
+                // Peace, CR 500.11): that turn is this one.
+                let p = &mut self.players[next.index()];
+                if p.skip_combats_turns > 0 {
+                    p.skip_combats_turns -= 1;
+                    p.fate_skip |= crate::state::FATE_SKIP_COMBAT;
                 }
                 break next;
             };

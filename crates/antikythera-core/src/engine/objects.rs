@@ -203,7 +203,8 @@ impl GameState {
         if self.pool.get(def).abilities.iter().any(|a| {
             matches!(a, crate::card::AbilityDef::Replacement(r)
                 if matches!(r.replaces, crate::card::Replaces::ThisToGraveyard))
-        }) {
+        }) || self.pool.get(def).opponent_discard_enters
+        {
             self.own_graveyard_replacers += 1;
         }
         if self.pool.get(def).opponent_discard_top {
@@ -251,9 +252,10 @@ impl GameState {
     }
 
     /// CR 730.3: the cards of a merged permanent that went to a library
-    /// or graveyard together (`top`, its top card, and `siblings`), in
-    /// the order their owner chooses: asked from the top down while two
-    /// or more are left, the order they arrived in the first option.
+    /// or graveyard together (`top`, its top card, and `siblings`), or
+    /// those `order_bottomed` gives, in the order their owner chooses:
+    /// asked from the top down while two or more are left, the order they
+    /// arrived in the first option.
     #[cold]
     #[inline(never)]
     fn order_merged_cards(&mut self, top: ObjId, siblings: &[ObjId]) {
@@ -297,6 +299,29 @@ impl GameState {
             list[*i] = c;
         }
         self.cbump();
+    }
+
+    /// The cards Wheel of Sun and Moon put on the bottom of a library at
+    /// the same time (its ruling): their owner orders them. Settled as the
+    /// instruction or the pass of state-based actions that moved them ends.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn order_bottomed(&mut self) {
+        let mut cards = std::mem::take(&mut self.bottomed);
+        cards.retain(|c| {
+            self.objects
+                .get(*c)
+                .is_some_and(|o| o.zone == Zone::Library)
+        });
+        while let Some(owner) = cards.first().map(|c| self.objects[*c].owner) {
+            let (mine, rest): (Vec<ObjId>, Vec<ObjId>) = cards
+                .into_iter()
+                .partition(|c| self.objects[*c].owner == owner);
+            if !self.interchangeable(&mine) {
+                self.order_merged_cards(mine[0], &mine[1..]);
+            }
+            cards = rest;
+        }
     }
 
     pub(super) fn remove_from_zone_list(&mut self, id: ObjId) {
@@ -1019,6 +1044,8 @@ impl GameState {
         let chosen = if to == Zone::Battlefield && !choice_lost {
             match early {
                 Some(c) => c,
+                // CR 702.174b: the opponent promised its gift.
+                None if old.zone == Zone::Stack && old.chosen != Chosen::None => old.chosen,
                 None => self
                     .pool
                     .get(def)
@@ -1634,6 +1661,13 @@ impl GameState {
             self.merged_leaving = self.merged.len() < before;
             c
         };
+        if old.zone == Zone::Battlefield
+            && !look
+            && self.lookback.is_some()
+            && !self.pending_triggers.is_empty()
+        {
+            self.untrigger_from_anywhere(id);
+        }
         self.emit(Event::ZoneChange {
             old: id,
             new,
@@ -1714,6 +1748,9 @@ impl GameState {
                         by,
                         before,
                     });
+                    if kind == CounterKind::Lore {
+                        self.note_final_chapter(new, before, n - before);
+                    }
                 }
             }
         }
@@ -1735,6 +1772,9 @@ impl GameState {
         }
         if old.zone == Zone::Battlefield && !self.linked_exiles.is_empty() {
             self.return_exiled_until(id);
+        }
+        if old.zone == Zone::Battlefield && !self.phased_out.is_empty() {
+            self.phase_in_until(id);
         }
         if !components.is_empty() {
             let mut siblings: SmallVec<[ObjId; 3]> = SmallVec::new();
@@ -2346,6 +2386,7 @@ impl GameState {
         controller: PlayerId,
         tapped: bool,
     ) -> ObjId {
+        let def = self.undesignated_def(def, None);
         // CR 303.4f: a token copy of an Aura enters attached to an object
         // or player its controller chooses that it could enchant (Yenna,
         // Redtooth Regent's ruling); with none, it isn't created (CR
@@ -2612,7 +2653,7 @@ impl GameState {
             let o = &self.objects[of];
             (o.def, except.or(o.except), o.sized)
         };
-        let def = self.room_copy_def(def, self.objects[id].def);
+        let def = self.undesignated_def(def, Some(self.objects[id].def));
         self.set_copy_def(id, def, x, sized);
         if !self.merged.is_empty() {
             self.inherit_merged(of, id);
@@ -2620,23 +2661,32 @@ impl GameState {
         self.emit(Event::BecameCopy { obj: id, of: def });
     }
 
-    /// CR 709.5b-d: a copy of a Room has both its halves but not its
-    /// unlocked designations, which stay with the permanent: the copy is
-    /// unlocked as `own` (what the copying object was) is, a non-Room
-    /// with neither door unlocked.
-    pub(super) fn room_copy_def(&self, def: CardRef, own: CardRef) -> CardRef {
-        let Some(d) = self.pool.get(def).doors.as_deref() else {
+    /// What an object copying `def` becomes, without the designations that
+    /// aren't copiable and that a definition here stands for; those of
+    /// `own`, what the copying object was, stay with it (`None` for a new
+    /// token). CR 709.5b-d: a copy of a Room has both its halves but not
+    /// its unlocked doors. CR 716.2, 719.3: a copy of a Class is level 1
+    /// and a copy of a Case isn't solved, but a solved Case that becomes a
+    /// copy of another Case stays solved.
+    pub(super) fn undesignated_def(&self, def: CardRef, own: Option<CardRef>) -> CardRef {
+        let d = self.pool.get(def);
+        if !d.stages.is_empty() {
+            let kind = |r: CardRef| self.pool.get(r).subtypes.iter().any(|s| s == "Case");
+            let at = own
+                .filter(|o| kind(*o) == kind(def))
+                .and_then(|o| self.pool.get(o).stages.iter().position(|s| *s == o))
+                .unwrap_or(0);
+            return d.stages[at.min(d.stages.len() - 1)];
+        }
+        let Some(d) = d.doors.as_deref() else {
             return def;
         };
         if def == d.root {
             return def;
         }
-        let unlocked = self
-            .pool
-            .get(own)
-            .doors
-            .as_deref()
-            .map_or([false, false], |o| o.unlocked(own));
+        let unlocked = own
+            .and_then(|o| Some(self.pool.get(o).doors.as_deref()?.unlocked(o)))
+            .unwrap_or([false, false]);
         d.def_for(unlocked)
     }
 
@@ -2695,12 +2745,24 @@ impl GameState {
         let any = !ending.is_empty();
         // The latest first, so an earlier copy's values come back last.
         for t in ending.into_iter().rev() {
-            if self
+            // A copy of a Class or Case may have gained a level or been
+            // solved since, and keeps that.
+            let now = self
                 .objects
                 .get(t.obj)
-                .is_some_and(|o| o.zone == Zone::Battlefield && o.def == t.copied)
-            {
-                self.set_copy_def(t.obj, t.def, t.except, t.sized);
+                .filter(|o| {
+                    o.zone == Zone::Battlefield
+                        && (o.def == t.copied || self.pool.get(t.copied).stages.contains(&o.def))
+                })
+                .map(|o| o.def);
+            if let Some(now) = now {
+                let staged = |d: CardRef| !self.pool.get(d).stages.is_empty();
+                let def = if !staged(now) || !staged(t.def) {
+                    t.def
+                } else {
+                    self.undesignated_def(t.def, Some(now))
+                };
+                self.set_copy_def(t.obj, def, t.except, t.sized);
             }
         }
         any
@@ -2959,10 +3021,11 @@ impl GameState {
     /// Dredge (CR 702.52a): instead of drawing, `p` may mill N cards and
     /// return a card with dredge N from their graveyard to their hand, if
     /// their library has at least N cards (CR 702.52b). Asked before other
-    /// replacement effects of the draw. Whether they did.
+    /// replacement effects of the draw, and again after each that leaves a
+    /// draw (`dredge_instead`). Whether they did.
     #[cold]
     #[inline(never)]
-    fn dredge(&mut self, p: PlayerId) -> bool {
+    pub(super) fn dredge(&mut self, p: PlayerId) -> bool {
         use crate::decision::{Choice, DecisionKind};
         let library = self.player(p).library.len();
         // "Land cards in your graveyard have dredge 2." (The Necrobloom):
@@ -3016,7 +3079,15 @@ impl GameState {
 
     fn draw_now(&mut self, p: PlayerId) {
         if let Some(top) = self.player(p).library.last().copied() {
+            // CR 701.20a: whoever had seen the top card (Delver of Secrets
+            // revealed it) knows it in the hand it goes to.
+            let seen = self.objects[top].revealed;
             let new = self.move_object(top, Zone::Hand, false);
+            if let Some(o) = self.objects.get_mut(new)
+                && o.zone == Zone::Hand
+            {
+                o.revealed |= seen;
+            }
             self.log_event(TurnEvent::Drew, p, 1);
             // CR 702.94a: the first card drawn this turn, with miracle, is
             // revealed (always: revealing costs nothing), and its trigger
@@ -3313,6 +3384,22 @@ impl GameState {
             player,
             obj: Some(id),
             action: crate::card::KeywordAction::Exert,
+            n: 1,
+        });
+    }
+
+    /// `player` performed `action`, or it happened to their `obj`: the
+    /// event a `TriggerSpec::Acts` trigger watches.
+    pub(super) fn note_act(
+        &mut self,
+        player: PlayerId,
+        obj: Option<ObjId>,
+        action: crate::card::KeywordAction,
+    ) {
+        self.emit(Event::Acted {
+            player,
+            obj,
+            action,
             n: 1,
         });
     }
@@ -3748,12 +3835,18 @@ impl GameState {
                 // with wither or infect is -1/-1 counters.
                 // CR 120.3d: the source's controller puts them.
                 if wither && c.is_creature() {
-                    let was = self.effect_controller;
-                    if controller.is_some() {
-                        self.effect_controller = controller;
+                    if self.lifelink_batch.is_some() {
+                        // Dealt at the same time by several sources, they
+                        // are one event for the replacements that apply to
+                        // them (Vizier of Remedies' ruling).
+                        if let Some(e) = self.wither_batch.iter_mut().find(|e| e.0 == id) {
+                            e.2 = e.2.saturating_add(amount);
+                        } else {
+                            self.wither_batch.push((id, controller, amount));
+                        }
+                    } else {
+                        self.wither_counters(id, controller, amount);
                     }
-                    self.add_counters(id, CounterKind::MinusOneMinusOne, amount);
-                    self.effect_controller = was;
                 }
             }
         }
@@ -3771,6 +3864,17 @@ impl GameState {
                 self.lifelink_gain(source, c, amount);
             }
         }
+    }
+
+    /// The -1/-1 counters wither or infect damage puts on the creature `id`,
+    /// put by `by`, the source's controller (CR 120.3d).
+    fn wither_counters(&mut self, id: ObjId, by: Option<PlayerId>, n: u32) {
+        let was = self.effect_controller;
+        if by.is_some() {
+            self.effect_controller = by;
+        }
+        self.add_counters(id, CounterKind::MinusOneMinusOne, n);
+        self.effect_controller = was;
     }
 
     /// The life a lifelink source's damage gains its controller (CR
@@ -3792,13 +3896,17 @@ impl GameState {
         true
     }
 
-    /// The damage begun by `begin_simultaneous_damage` is done: each
+    /// The damage begun by `begin_simultaneous_damage` is done: the
+    /// creatures dealt wither or infect damage get their counters, and each
     /// lifelink source's controller gains its total, one event a source.
     pub(super) fn end_simultaneous_damage(&mut self, began: bool) {
         if !began {
             return;
         }
         let batch = self.lifelink_batch.take().unwrap_or_default();
+        for (id, by, n) in std::mem::take(&mut self.wither_batch) {
+            self.wither_counters(id, by, n);
+        }
         for (source, c, amount) in batch {
             self.lifelink_gain(source, c, amount);
         }
@@ -4000,6 +4108,25 @@ impl GameState {
             by,
             before,
         });
+        if kind == CounterKind::Lore {
+            self.note_final_chapter(id, before, n);
+        }
+    }
+
+    /// The lore counters put on `id` made its final chapter ability
+    /// trigger (CR 714.2c, 714.2d).
+    fn note_final_chapter(&mut self, id: ObjId, before: u32, n: u32) {
+        let Some(last) = self.final_chapter_now(id) else {
+            return;
+        };
+        if before < last && last <= before + n {
+            let p = self.objects[id].controller;
+            self.note_act(
+                p,
+                Some(id),
+                crate::card::KeywordAction::FinalChapterTriggers,
+            );
+        }
     }
 
     /// CR 122.5: remove counters from a permanent.
@@ -4034,6 +4161,9 @@ impl GameState {
             {
                 m.milled = true;
             }
+        }
+        if !self.bottomed.is_empty() {
+            self.order_bottomed();
         }
     }
 
@@ -4097,22 +4227,20 @@ impl GameState {
         // discard this card, put it onto the battlefield instead of putting
         // it into your graveyard." (Wilt-Leaf Liege, CR 701.9b, 614.1): the
         // discard is made by the resolving spell or ability, the top of
-        // the stack, of another player's. It is still discarded.
+        // the stack, of another player's. It is still discarded. Another
+        // effect may replace the move too (Leyline of the Void): `p`
+        // chooses (CR 616.1).
         if self.pool.get(def).opponent_discard_enters && self.discard_by_opponent(p) {
-            // "with two +1/+1 counters on it" (Dodecapod).
-            let n = self.pool.get(def).opponent_discard_counters;
-            if n > 0 {
-                self.put_onto_battlefield_with(
-                    card,
-                    p,
-                    Enter {
-                        counters: Some((crate::card::CounterKind::PlusOnePlusOne, u32::from(n))),
-                        ..Enter::default()
-                    },
-                );
-            } else {
-                self.put_onto_battlefield(card, p);
-            }
+            self.propose(Proposed::ZoneChange {
+                obj: card,
+                to: Zone::Graveyard,
+                to_top: true,
+                controller: p,
+                enter: Enter {
+                    discard_enters: true,
+                    ..Enter::default()
+                },
+            });
             return;
         }
         // CR 702.35a: a card with madness is discarded into exile, and its
@@ -4460,7 +4588,15 @@ impl GameState {
         if o.zone != Zone::Battlefield {
             return;
         }
+        // "Until your next upkeep, target permanent can't phase out."
+        // (Spatial Binding).
+        if self.no_phase_out.iter().any(|(x, _)| *x == id) {
+            return;
+        }
         let controller = o.controller;
+        // "Whenever this creature phases out" looks back in time (CR
+        // 603.10): it triggers while the source is still there.
+        self.note_act(controller, Some(id), crate::card::KeywordAction::PhaseOut);
         let attached: SmallVec<[ObjId; 2]> = self
             .battlefield
             .iter()
@@ -4524,6 +4660,33 @@ impl GameState {
                 .objects
                 .get(id)
                 .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p),
+            crate::state::PhaseLock::UntilLeaves(..) => true,
+        }
+    }
+
+    /// CR 610.3: the permanents that phased out "until this leaves the
+    /// battlefield" phase in right after `left` leaves, tapped if the
+    /// effect says so (becoming tapped isn't an event then). While
+    /// "permanents can't phase in" they wait for an untap step after it.
+    #[cold]
+    #[inline(never)]
+    fn phase_in_until(&mut self, left: ObjId) {
+        use crate::state::PhaseLock;
+        let stuck = self.rule_in_force(crate::card::RuleKind::NoPhaseIn);
+        let mut back: SmallVec<[ObjId; 2]> = SmallVec::new();
+        for x in &mut self.phased_out {
+            if let PhaseLock::UntilLeaves(by, tapped) = x.lock
+                && by == left
+            {
+                x.lock = PhaseLock::None;
+                if tapped && let Some(o) = self.objects.get_mut(x.id) {
+                    o.tapped = true;
+                }
+                back.push(x.id);
+            }
+        }
+        if !stuck && !back.is_empty() {
+            self.phase_in(back);
         }
     }
 
@@ -4531,12 +4694,18 @@ impl GameState {
     /// phase in, with those that phased out with them (CR 702.26g);
     /// returns them.
     pub(super) fn phase_in_all(&mut self, p: PlayerId) -> SmallVec<[ObjId; 2]> {
-        let mut back: SmallVec<[ObjId; 2]> = self
+        let back: SmallVec<[ObjId; 2]> = self
             .phased_out
             .iter()
             .filter(|x| x.controller == p && !x.indirect && !self.phase_locked(x.lock))
             .map(|x| x.id)
             .collect();
+        self.phase_in(back)
+    }
+
+    /// Phased-out permanents phase in together, with those that phased out
+    /// with them (CR 702.26g); returns them all.
+    pub(super) fn phase_in(&mut self, mut back: SmallVec<[ObjId; 2]>) -> SmallVec<[ObjId; 2]> {
         let mut i = 0;
         while i < back.len() {
             let id = back[i];

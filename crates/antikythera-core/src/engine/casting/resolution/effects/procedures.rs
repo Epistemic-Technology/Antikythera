@@ -66,6 +66,26 @@ impl GameState {
             | P::ReturnWithAuras
             | P::TakeItsEquipment
             | P::RemoveEnchantments => self.attachment_procedure(ctx, what, it),
+            P::CreaturesOutOfTime
+            | P::PhaseOutUntilLeaves
+            | P::CantPhaseOut
+            | P::PhasingSwapped
+            | P::ChosenTypePhasesOut
+            | P::ExcessPhasesOut
+            | P::CreaturesTappedSwapped
+            | P::LateCombat
+            | P::LandsButThree
+            | P::SacrificeTenth
+            | P::ArtifactsForLife
+            | P::LoseAllButOne
+            | P::RegainLifeLost
+            | P::LosesOneOfThree
+            | P::ActiveMayEndTurn
+            | P::UntappedLandsAtStart
+            | P::ReturnIfCommonColor
+            | P::DestroyIfCommonColor
+            | P::LoyaltyTwiceThis
+            | P::MayReturnOneOfThem => self.board_procedure(ctx, what, it, them),
             // Each player.
             P::HandAndPermanentsRedrawn => self.hand_and_permanents_redrawn(),
             P::PermanentsRerevealed => self.permanents_rerevealed(),
@@ -1397,6 +1417,7 @@ impl GameState {
     fn extra_turn_contest(&mut self) {
         let mut left = self.in_turn_order();
         while !left.is_empty() {
+            self.own_event();
             let mut exiled: Vec<(PlayerId, u32)> = Vec::new();
             for p in &left {
                 let Some(top) = self.player(*p).library.last().copied() else {
@@ -1759,6 +1780,7 @@ impl GameState {
                 break;
             }
             let mv = self.mana_value(&self.objects[top]);
+            self.own_event();
             let new = self.move_object(top, Zone::Exile, false);
             if self.is_in(new, Zone::Exile) {
                 total += mv;
@@ -1801,6 +1823,7 @@ impl GameState {
         while let Some(top) = self.player(me).library.last().copied() {
             let ok = self.mana_value(&self.objects[top]) < cap
                 && instant_or_sorcery(self.card_chars(top).types);
+            self.own_event();
             let new = self.move_object(top, Zone::Exile, false);
             if ok {
                 self.may_cast_this_turn(ctx, new, true);
@@ -1930,7 +1953,7 @@ impl GameState {
 
     /// `p` chooses one of `cards` that is `ok` (as a card where it is),
     /// or, with `may`, none. Asks only when there is a choice.
-    fn pick_one(
+    pub(super) fn pick_one(
         &mut self,
         p: PlayerId,
         cards: &[ObjId],
@@ -2022,7 +2045,12 @@ impl GameState {
     }
 
     /// `n` of `cands`, or all if there are no more.
-    fn pick_exactly(&mut self, p: PlayerId, mut cands: Vec<ObjId>, n: usize) -> Vec<ObjId> {
+    pub(super) fn pick_exactly(
+        &mut self,
+        p: PlayerId,
+        mut cands: Vec<ObjId>,
+        n: usize,
+    ) -> Vec<ObjId> {
         if cands.len() <= n {
             return cands;
         }
@@ -2121,7 +2149,7 @@ impl GameState {
     }
 
     /// A yes or no from `p`: "may".
-    fn asks_may(&mut self, p: PlayerId, ctx: &EffectCtx) -> bool {
+    pub(super) fn asks_may(&mut self, p: PlayerId, ctx: &EffectCtx) -> bool {
         let def = self.source_def(ctx);
         self.choose_mid(
             p,

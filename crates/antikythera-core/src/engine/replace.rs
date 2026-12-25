@@ -102,6 +102,11 @@ pub(crate) struct Enter {
     /// Peace), not by the resolving ability's instruction: a card exiled
     /// so isn't "exiled with" that ability's source (CR 607.2a).
     pub redirected: bool,
+    /// Not yet entering: a card an opponent's spell or ability makes its
+    /// owner discard, whose own "put it onto the battlefield instead of
+    /// putting it into your graveyard" may still replace the move
+    /// (Obstinate Baloth).
+    pub discard_enters: bool,
 }
 
 impl Enter {
@@ -303,6 +308,8 @@ enum Key {
     Shield(ObjId),
     /// Compleated, on the planeswalker spell entering (CR 702.150a).
     Compleated,
+    /// The discarded card's own (`Enter::discard_enters`).
+    DiscardEnters,
 }
 
 /// What a stored effect was locked to as it was created: the spell's
@@ -409,11 +416,15 @@ impl GameState {
             Proposed::ZoneChange {
                 obj,
                 to: Zone::Graveyard,
+                enter,
                 ..
-            } => self
-                .objects
-                .get(*obj)
-                .is_some_and(|o| self.flags_of(o).has_replacements()),
+            } => {
+                enter.discard_enters
+                    || self
+                        .objects
+                        .get(*obj)
+                        .is_some_and(|o| self.flags_of(o).has_replacements())
+            }
             // CR 122.1c: a shield counter on the damaged or destroyed
             // permanent.
             Proposed::Damage { .. } | Proposed::Destroy { .. } => Self::shield_object(ev)
@@ -428,6 +439,8 @@ impl GameState {
         // the permanent whose card refers to "cards exiled with" it (The
         // Darkness Crystal).
         let mut link: Option<ObjId> = None;
+        // Put on the bottom by Wheel of Sun and Moon (`order_bottomed`).
+        let mut bottomed = false;
         loop {
             if ev.is_nothing() {
                 return None;
@@ -448,6 +461,9 @@ impl GameState {
                     && self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile)
                 {
                     self.link_exile(src, new, false);
+                }
+                if bottomed && let Some(new) = new {
+                    self.bottomed.push(new);
                 }
                 return new;
             }
@@ -493,14 +509,29 @@ impl GameState {
             {
                 link = Some(chosen.source);
             }
+            bottomed |= matches!(
+                chosen.ability.replaces,
+                Replaces::ToGraveyard {
+                    enchanted: true,
+                    ..
+                }
+            );
             match self.apply_replacement(chosen, ev) {
-                Outcome::Event(e) => ev = e,
+                Outcome::Event(e) => {
+                    if self.dredge_instead(&e) {
+                        return None;
+                    }
+                    ev = e;
+                }
                 Outcome::Events(events) => {
                     // Each happens in turn (CR 614.11a). Effects already
                     // applied get no second chance at the events that replace
                     // this one (CR 614.5); others may now apply (CR 616.2).
                     let mut last = None;
                     for e in events {
+                        if self.dredge_instead(&e) {
+                            continue;
+                        }
                         let mut a = applied.clone();
                         last = self.propose_with(e, &mut a).or(last);
                     }
@@ -519,6 +550,16 @@ impl GameState {
 }
 
 impl GameState {
+    /// Dredge (CR 702.52a), asked before a draw's other replacements
+    /// (`draw`), may still replace a draw one of them left or made
+    /// (Thought Reflection; CR 616.1f, 616.2). Whether it did.
+    fn dredge_instead(&mut self, ev: &Proposed) -> bool {
+        match ev {
+            Proposed::Draw { player } => self.dredge_cards > 0 && self.dredge(*player),
+            _ => false,
+        }
+    }
+
     /// CR 614.12, 616.1: a permanent's own "As this enters, choose a
     /// creature type" applied before the other replacements look at it,
     /// when its own static abilities read the choice ("This creature is
@@ -1400,6 +1441,36 @@ impl GameState {
                 },
             );
         }
+        // The discarded card's own, the first option.
+        if let Proposed::ZoneChange {
+            obj,
+            to: Zone::Graveyard,
+            controller,
+            enter,
+            ..
+        } = ev
+            && enter.discard_enters
+            && !applied.contains(&Key::DiscardEnters)
+            && let Some(o) = self.objects.get(*obj)
+        {
+            out.insert(
+                0,
+                Candidate {
+                    key: Key::DiscardEnters,
+                    def: o.def,
+                    source: *obj,
+                    controller: *controller,
+                    ability: ReplacementAbility {
+                        replaces: Replaces::ThisToGraveyard,
+                        replacement: Replacement::Instead(Zone::Battlefield),
+                        then: Vec::new(),
+                        condition: None,
+                        joined: false,
+                        may: false,
+                    },
+                },
+            );
+        }
         // CR 122.1c: shield counters protect the permanent they're on.
         if let Some(obj) = Self::shield_object(ev)
             && !applied.contains(&Key::Shield(obj))
@@ -1590,10 +1661,11 @@ impl GameState {
                     && (!*enchanted || self.attached_player_of(source) == Some(o.owner))
                     && (!*from_battlefield || o.zone == Zone::Battlefield)
                     && !(*not_yours && o.controller == controller)
-                    // "If a card would be put into your graveyard": a token
-                    // isn't a card (CR 108.2).
+                    // "If a card would be put into your graveyard", "into
+                    // enchanted player's graveyard" (Wheel of Sun and Moon):
+                    // a token or a copy of a spell isn't a card (CR 108.2).
                     && (*tokens
-                        || *whose == crate::card::Who::Any
+                        || *whose == crate::card::Who::Any && !*enchanted
                         || o.kind == crate::state::ObjKind::Card)
             }),
             (
@@ -2359,6 +2431,16 @@ impl GameState {
                 }
             };
         }
+        if c.key == Key::DiscardEnters {
+            // "with two +1/+1 counters on it" (Dodecapod).
+            let n = self.pool.get(c.def).opponent_discard_counters;
+            let enter = Enter {
+                counters: (n > 0).then(|| (CounterKind::PlusOnePlusOne, u32::from(n))),
+                ..Enter::default()
+            };
+            self.put_onto_battlefield_with(c.source, c.controller, enter);
+            return Outcome::Nothing;
+        }
         if c.key == Key::Compleated {
             if let Proposed::ZoneChange {
                 obj,
@@ -2514,7 +2596,7 @@ impl GameState {
                     ) => self.replacements[i].redirect,
                     (
                         RedirectTo::Target(_) | RedirectTo::ChosenCreatureOrPlaneswalker,
-                        Key::Ability { .. } | Key::Shield(_) | Key::Compleated,
+                        Key::Ability { .. } | Key::Shield(_) | Key::Compleated | Key::DiscardEnters,
                     ) => None,
                 };
                 // CR 614.9: the effect does nothing if the new recipient has
@@ -2576,7 +2658,20 @@ impl GameState {
                     ..
                 },
             ) => {
-                if let Some(o) = self.objects.get_mut(id) {
+                // Damage dealt at the same time isn't "already dealt" (CR
+                // 510.2): only the first of it finds damage to heal.
+                let applied = match c.key {
+                    Key::Ability { source, ability } => {
+                        let k = (source, ability);
+                        let again = self.shield_batch.contains(&k);
+                        if !again {
+                            self.shield_batch.push(k);
+                        }
+                        again
+                    }
+                    _ => false,
+                };
+                if !applied && let Some(o) = self.objects.get_mut(id) {
                     o.damage = 0;
                     o.deathtouch_damage = false;
                 }
@@ -3537,7 +3632,8 @@ impl GameState {
             }
             // CR 702.98a: "You may have this permanent enter with an
             // additional +1/+1 counter on it."
-            // CR 702.136a: riot, "If you don't, it gains haste."
+            // CR 702.136a: riot, "If you don't, it gains haste." Nor can
+            // the counter be chosen where it can't be put (Solemnity).
             (
                 Replacement::EnterWithCountersMay { kind, n, haste },
                 Proposed::ZoneChange {
@@ -3549,11 +3645,15 @@ impl GameState {
                 },
             ) => {
                 let def = self.objects[obj].def;
-                let take = self.choose_mid(
-                    controller,
-                    DecisionKind::YouMay { def },
-                    vec![Choice::Accept, Choice::Decline],
-                ) == 0;
+                let denied = self.counter_deniers > 0
+                    && crate::layers::compute_entering(self, obj, controller)
+                        .has(Keyword::CantHaveCounters);
+                let take = !denied
+                    && self.choose_mid(
+                        controller,
+                        DecisionKind::YouMay { def },
+                        vec![Choice::Accept, Choice::Decline],
+                    ) == 0;
                 let haste = enter.haste || (haste && !take);
                 let enter = if take {
                     enter.add_counters(kind, n)
@@ -3902,6 +4002,7 @@ impl GameState {
                     && t.zone == Zone::Battlefield
                 {
                     let (def, except, sized) = (t.def, t.except, t.sized);
+                    let def = self.undesignated_def(def, Some(self.objects[obj].def));
                     self.emit(Event::Replaced { by: c.def });
                     let s = &mut self.objects[obj];
                     s.def = def;

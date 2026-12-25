@@ -81,6 +81,21 @@ impl TypeSet {
         self.0 & (1 << (t as u16)) != 0
     }
 
+    /// Whether an object with these card types can have the subtype `s` (CR
+    /// 205.3d).
+    pub fn can_have(self, s: Subtype) -> bool {
+        match s.card_type() {
+            Some(CardType::Creature) => {
+                self.contains(CardType::Creature) || self.contains(CardType::Kindred)
+            }
+            Some(CardType::Instant) => {
+                self.contains(CardType::Instant) || self.contains(CardType::Sorcery)
+            }
+            Some(t) => self.contains(t),
+            None => true,
+        }
+    }
+
     pub const fn contains_all(self, other: TypeSet) -> bool {
         self.0 & other.0 == other.0
     }
@@ -2836,6 +2851,10 @@ pub struct StatusQuals {
     /// typecycling too): judged on the card.
     #[serde(default)]
     pub has_cycling: bool,
+    /// "a creature card with eternalize or embalm" (CR 702.128, 702.129;
+    /// Vizier of the Anointed): judged on the card.
+    #[serde(default)]
+    pub has_embalm: bool,
     /// "creature you control with level up" (CR 702.87; Venerated
     /// Teacher): it has a level up ability (a sorcery-speed activated
     /// ability putting a level counter on itself), as printed.
@@ -3066,6 +3085,7 @@ impl StatusQuals {
             || self.same_name_cast_this_turn
             || self.has_disturb
             || self.has_cycling
+            || self.has_embalm
             || self.has_level_up
             || self.has_awaken
             || self.has_foretell
@@ -3812,7 +3832,8 @@ pub enum Modification {
     /// "is an Assembly-Worker" (layer 4): gains a creature type.
     AddSubtype(Subtype),
     /// "becomes a Merfolk" (layer 4): the creature type replaces its
-    /// others (CR 205.1b), changeling's included.
+    /// others (CR 205.1b), changeling's included. An artifact type ("is a
+    /// Treasure artifact") replaces the other artifact types too.
     SetCreatureType(Subtype),
     /// "Enchanted land is the chosen type" (layer 4): `SetLandType` of the
     /// basic land type the source chose as it entered (CR 607.2a).
@@ -4294,6 +4315,11 @@ pub enum CountExpr {
         /// 107.1b).
         #[serde(default)]
         total: bool,
+        /// Read where the move put it ("this creature deals damage equal
+        /// to that card's power" after a discard, Cragganwick Cremator),
+        /// not as it last was before.
+        #[serde(default)]
+        there: bool,
     },
     /// Cards in the hand of the `n`th target player ("the number of cards
     /// in that player's hand").
@@ -5309,6 +5335,14 @@ pub enum LibraryPlace {
     /// number of Plains you control" (Quarry Colossus): `FromTop` of the
     /// count plus one, counted as the effect happens.
     BeneathTop(Num),
+}
+
+impl LibraryPlace {
+    /// Whether several objects put there at once lie in the order their
+    /// owner chooses (CR 401.4).
+    pub const fn keeps_order(self) -> bool {
+        matches!(self, LibraryPlace::Top | LibraryPlace::Bottom)
+    }
 }
 
 /// A card's physical layout (CR 709 split, 712 double-faced, 715
@@ -6717,6 +6751,23 @@ pub enum PlayerTest {
     /// ties included (`Effect::GiveControl` then has its controller choose
     /// one of them).
     LowestLife,
+}
+
+impl Recipient {
+    /// Whether it names objects of which there may be more than one, given
+    /// as a group or as several targets.
+    pub const fn may_be_several(self) -> bool {
+        matches!(
+            self,
+            Recipient::Targets(..)
+                | Recipient::TargetsWhere(..)
+                | Recipient::Group(_)
+                | Recipient::GroupExceptTarget(..)
+                | Recipient::EachCreature
+                | Recipient::EachCreatureYouControl
+                | Recipient::EachPermanentYouControl
+        )
+    }
 }
 
 /// Who or what an effect acts on.
@@ -8949,6 +9000,16 @@ pub enum Effect {
     /// `TriggerSpec::Reflexive`), that triggers if the optional action
     /// before happened; its targets are chosen as it is put on the stack.
     Reflexive(AbilityId),
+    /// "Create a Food token. When you do, [this]": the same after creating
+    /// tokens. It triggers only if one of the tokens is `token` (not what a
+    /// replacement effect made instead); with `each` ("create a token"),
+    /// once for each of them (Doubling Season; Ajani, Nacatl Avenger's
+    /// rulings).
+    ReflexiveTokens {
+        ability: AbilityId,
+        token: CardRef,
+        each: bool,
+    },
     /// "When an exiled card enters under your control this way, put two
     /// +1/+1 counters on it." (Lagrella, the Magpie; CR 603.7): after an
     /// exile "until this leaves the battlefield", a delayed ability
@@ -10989,9 +11050,10 @@ pub enum Effect {
     /// "you may tap two other untapped creatures you control", "return up
     /// to two lands you control to their owner's hand": the controller
     /// chooses `count` objects matching `filter` (up to `count` with
-    /// `up_to`) and `act`s on each. Without `up_to` it happens only if
-    /// they can choose all of them (CR 101.3 doesn't let a partial cost
-    /// count as done); "If you do" then sees whether it happened.
+    /// `up_to`) and `act`s on each. With fewer to choose it is done to
+    /// those there are (CR 609.3), and "If you do" fails. In "you may" and
+    /// "unless you" it happens only if they can choose all of them; "If
+    /// you can't" after it makes it so too (`OneOf` of this alone).
     ChooseAct {
         act: ChooseAct,
         filter: ObjFilter,
@@ -11283,6 +11345,8 @@ pub enum SkipWhat {
     CombatPhase,
     /// "their next combat phase this turn".
     CombatPhaseThisTurn,
+    /// "all combat phases of their next turn" (False Peace).
+    CombatsNextTurn,
     /// "Creatures don't untap during target player's next untap step."
     /// (Blinding Beam): no creature untaps in that player's next untap
     /// step, whoever controls it.
@@ -12601,6 +12665,11 @@ impl GraveRider {
         Cost {
             life: self.life,
             forage: self.forage,
+            discard: u32::from(self.retrace || self.jump_start),
+            discard_filter: self.retrace.then(|| ObjFilter {
+                types: TypeSet::of([CardType::Land]),
+                ..ObjFilter::default()
+            }),
             exile_cards: (self.exile_others > 0).then(|| {
                 Box::new(GraveExile {
                     n: self.exile_others,
@@ -12617,7 +12686,7 @@ impl GraveRider {
     /// Whether it adds a cost.
     #[must_use]
     pub const fn costs(&self) -> bool {
-        self.life > 0 || self.forage || self.exile_others > 0
+        self.life > 0 || self.forage || self.exile_others > 0 || self.retrace || self.jump_start
     }
 }
 
@@ -12681,6 +12750,15 @@ pub struct GraveRider {
     /// either place.
     #[serde(default)]
     pub outside: bool,
+    /// The spell is cast by a granted retrace, for a cost of its own
+    /// besides the land card discarded (CR 702.81a, 118.9d: evoke). Only
+    /// recorded on a spell, never written on a card.
+    #[serde(default)]
+    pub retrace: bool,
+    /// Likewise a granted jump-start (CR 702.133a), its card discarded;
+    /// with `exile`.
+    #[serde(default)]
+    pub jump_start: bool,
     /// "from among cards in your graveyard that were milled this turn":
     /// only the cards that arrived this way since the turn began.
     #[serde(default)]
@@ -13338,7 +13416,8 @@ pub enum Replacement {
     /// "If damage would be dealt to Wolverine, instead that damage is
     /// dealt, but all other damage already dealt to him is healed."
     /// (CR 614.1a): the damage marked on the permanent is removed, then
-    /// the damage is dealt.
+    /// the damage is dealt. Damage dealt at the same time isn't already
+    /// dealt (CR 510.2), and all of it stays.
     HealFirst,
     /// A shield: prevent the next N damage (CR 615.7); N is evaluated as
     /// the effect is created ("where X is the number of Clerics on the
@@ -14838,6 +14917,25 @@ pub enum KeywordAction {
     /// 702.24a; Hibernation's End): its controller paid the cost of this
     /// permanent's cumulative upkeep.
     PaysCumulativeUpkeep,
+    /// "Whenever a player cycles a card" (CR 702.29a; Astral Slide): the
+    /// card is the triggering object.
+    Cycle,
+    /// "Whenever an opponent commits a crime" (CR 700.13).
+    Crime,
+    /// "Whenever a spell you've cast is countered" (CR 701.6a; Multani's
+    /// Presence): not a copy, which isn't cast (CR 707.10).
+    SpellCountered,
+    /// "Whenever a creature you control connives" (CR 701.50b): once the
+    /// whole process is done; the creature is the triggering object.
+    Connive,
+    /// "Whenever this creature phases out" (CR 702.26): the source only,
+    /// as it last existed.
+    PhaseOut,
+    /// "Whenever the final chapter ability of a Saga you control triggers"
+    /// (CR 714.2d; Historian's Boon): the Saga is the triggering object.
+    FinalChapterTriggers,
+    /// "... of a Saga you control resolves" (Tom Bombadil).
+    FinalChapterResolves,
 }
 
 impl KeywordAction {
@@ -14851,6 +14949,7 @@ impl KeywordAction {
                 | KeywordAction::Enlists
                 | KeywordAction::MutatesThis
                 | KeywordAction::PaysCumulativeUpkeep
+                | KeywordAction::PhaseOut
         )
     }
 
@@ -14977,6 +15076,9 @@ pub enum ActivationKind {
     NonManaOf(u8),
     /// "a boast ability" (CR 702.142).
     Boast,
+    /// "an eternalize or embalm ability" (Vizier of the Anointed; CR
+    /// 702.128, 702.129).
+    EternalizeOrEmbalm,
     /// "this creature's outlast ability" (Herald of Anafenza; CR
     /// 702.107): the source's own outlast ability (its text names the
     /// keyword, `ActivatedAbility::text`).
@@ -15120,6 +15222,25 @@ impl TriggerSpec {
         match self {
             TriggerSpec::TargetedByYouFirstTime => true,
             TriggerSpec::Either(pair) => pair.0.is_valiant() || pair.1.is_valiant(),
+            _ => false,
+        }
+    }
+
+    /// "Whenever a creature card is put into an opponent's graveyard from
+    /// anywhere", "Whenever one or more cards are put into exile": never a
+    /// leaves-the-battlefield ability (CR 603.6c), so it doesn't look back.
+    pub fn from_anywhere(&self) -> bool {
+        match self {
+            TriggerSpec::PutIntoGraveyard(_)
+            | TriggerSpec::PutIntoAnyGraveyard(_)
+            | TriggerSpec::PutIntoGraveyardFrom { from: None, .. }
+            | TriggerSpec::CardsToExile => true,
+            TriggerSpec::Batch(t)
+            | TriggerSpec::Each(t)
+            | TriggerSpec::YourTurn(t)
+            | TriggerSpec::Next(t)
+            | TriggerSpec::OnNextTurn(t) => t.from_anywhere(),
+            TriggerSpec::Either(pair) => pair.0.from_anywhere() && pair.1.from_anywhere(),
             _ => false,
         }
     }
@@ -16591,6 +16712,13 @@ pub struct OpeningHandRider {
 }
 
 impl AbilityDef {
+    /// An embalm or eternalize ability (CR 702.128, 702.129), by the
+    /// keyword its text begins with.
+    pub fn embalms(&self) -> bool {
+        matches!(self, AbilityDef::Activated(a)
+            if a.text.starts_with("Embalm") || a.text.starts_with("Eternalize"))
+    }
+
     /// `free_targets` of a triggered or activated ability.
     pub fn free_targets(&self) -> u16 {
         match self {
@@ -19556,7 +19684,8 @@ impl CardPool {
         // A printed ability's `Num::Count`s index its own card's counts,
         // also when another object has it ("has all activated abilities
         // of ...", `Modification::AddActivatedOf`).
-        if !def.counts.is_empty() {
+        // Its `except` block is found the same way (`except_card`).
+        if !def.counts.is_empty() || def.copy_except.is_some() {
             for a in &def.ability_ids {
                 self.counts_owner[a.0 as usize] = Some(r);
             }
@@ -19577,6 +19706,10 @@ impl CardPool {
         if let Some(x) = def.copy_except.clone() {
             def.except_subtype_ids = x.subtypes.iter().map(|s| self.subtype(s)).collect();
             def.except_ability_ids = x.abilities.into_iter().map(|a| self.register(a)).collect();
+            // "... except it has this ability" (Thespian's Stage).
+            for a in &def.except_ability_ids {
+                self.counts_owner[a.0 as usize] = Some(r);
+            }
         }
         def.spend_from = def.abilities.iter().find_map(|a| match a {
             AbilityDef::SpendOnlyFrom { from, this_way } => Some((from.clone(), *this_way)),

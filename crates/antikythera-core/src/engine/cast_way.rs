@@ -3,7 +3,7 @@
 //! same facts for each (where it was cast from, the alternative used, the
 //! face it is cast as).
 
-use crate::card::{CardRef, Layout};
+use crate::card::{CardRef, GraveRider, Layout};
 use crate::decision::Choice;
 use crate::ids::{ObjId, PlayerId};
 use crate::state::{AltCast, Flow, GameState, Zone};
@@ -78,6 +78,9 @@ impl GameState {
                 }
             }
             Choice::CastFree(card) => CastWay::new(card, AltCast::Free),
+            Choice::CastFreePrototyped(card) => {
+                CastWay::new(card, AltCast::Free).face(def_of(card).prototype_face)
+            }
             // CR 702.180a: from the graveyard, exiled as it leaves the
             // stack (as with flashback).
             Choice::CastHarmonize { card, .. } => CastWay {
@@ -273,6 +276,11 @@ impl GameState {
             && live
             && let Some(alt) = self.granted_discard_way(id)
         {
+            // With an additional cost of the card's own, the discard is a
+            // rider (`cast_choice`).
+            if self.retraced_beside(id, gdef) {
+                return CastWay::new(id, AltCast::None);
+            }
             return CastWay {
                 flashback: matches!(alt, AltCast::JumpStart | AltCast::BeamMeUp),
                 ..CastWay::new(id, alt)
@@ -396,6 +404,57 @@ impl GameState {
         });
     }
 
+    /// The rider of the permission `choice` casts a graveyard card by (its
+    /// added cost, a finality counter; CR 601.3), if there is one.
+    fn choice_rider(&self, player: PlayerId, choice: &Choice, way: &CastWay) -> Option<GraveRider> {
+        if self.objects[way.card].zone != Zone::Graveyard {
+            return None;
+        }
+        let card_def = self.pool.get(self.objects[way.card].def);
+        match choice {
+            Choice::Cast(_) | Choice::CastPermitted(_) | Choice::CastFace { .. }
+                if way.alt == AltCast::None && !way.flashback && self.card_grants_live() =>
+            {
+                if matches!(choice, Choice::CastPermitted(_))
+                    || self.grave_way_open(way.card, card_def)
+                {
+                    self.grave_permission_as(player, way.card, way.face)
+                        .cloned()
+                } else if matches!(choice, Choice::Cast(_))
+                    && !self.granted_graveyard_cast.contains(&way.card)
+                    && self.retraced_beside(way.card, card_def)
+                {
+                    self.discard_way_rider(way.card)
+                } else {
+                    None
+                }
+            }
+            // CR 118.9: for an alternative cost of the card's own, by
+            // the same permission or a retrace given it; not the ways
+            // the card says it may be cast from a graveyard.
+            Choice::CastEvoke(_)
+            | Choice::CastDash(_)
+            | Choice::CastImpending(_)
+            | Choice::CastWebSlinging(_)
+            | Choice::CastOverload(_)
+            | Choice::CastAwaken(_) => self.alternative_permission(player, way.card, way.face),
+            Choice::CastAlt(_) if way.alt == AltCast::AltCost && !card_def.blitz_graveyard => {
+                self.alternative_permission(player, way.card, way.face)
+            }
+            // Not by a grant that is about sneak itself (Ninja Teen).
+            Choice::CastSneak(c) if self.granted_sneak(*c).is_none() => {
+                self.alternative_permission(player, way.card, way.face)
+            }
+            Choice::CastBestow(_) if !card_def.bestow_graveyard => {
+                self.alternative_permission(player, way.card, way.face)
+            }
+            Choice::CastMutate(_) if !card_def.mutate_graveyard => {
+                self.alternative_permission(player, way.card, way.face)
+            }
+            _ => None,
+        }
+    }
+
     /// Cast `choice`'s card the way it names: what the choice uses up (a
     /// once-each-turn permission, the creature tapped for harmonize), then
     /// `begin_way`.
@@ -419,9 +478,9 @@ impl GameState {
         match *choice {
             // "You may cast spells from your hand without paying their
             // mana costs." (CR 118.9); a once-each-turn permission is used.
-            Choice::CastFree(card) => {
+            Choice::CastFree(card) | Choice::CastFreePrototyped(card) => {
                 if let Some(super::casting::FreeUse::Once(src, a)) =
-                    self.free_cast_permission(player, card)
+                    self.free_cast_permission(player, card, way.face)
                 {
                     self.activated_once.push((src, a));
                 }
@@ -505,31 +564,7 @@ impl GameState {
         };
         // CR 601.3: the rider of the permission it is cast by (its added
         // cost, a finality counter), kept for payment and resolution.
-        let own_way = match choice {
-            Choice::CastAlt(_)
-            | Choice::CastDash(_)
-            | Choice::CastWebSlinging(_)
-            | Choice::CastImpending(_)
-            | Choice::CastBestow(_)
-            | Choice::CastMutate(_)
-            | Choice::CastOverload(_)
-            | Choice::CastAwaken(_) => true,
-            // Not by a grant that is about sneak itself (Ninja Teen).
-            Choice::CastSneak(c) => self.granted_sneak(*c).is_none(),
-            _ => way.alt == AltCast::None,
-        };
-        let rider = if own_way
-            && !way.flashback
-            && self.objects[way.card].zone == Zone::Graveyard
-            && self.card_grants_live()
-            && (matches!(choice, Choice::CastPermitted(_))
-                || self.grave_way_open(way.card, self.pool.get(self.objects[way.card].def)))
-        {
-            self.grave_permission_as(player, way.card, way.face)
-                .cloned()
-        } else {
-            None
-        };
+        let rider = self.choice_rider(player, choice, &way);
         // "Once during each of your turns": that permission is used.
         let mut gains = None;
         if let Some(r) = &rider

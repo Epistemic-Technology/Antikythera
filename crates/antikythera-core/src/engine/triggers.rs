@@ -272,6 +272,16 @@ impl GameState {
                 let amount = self
                     .attack_batch_amount(&t.trigger, trigger_player, w)
                     .unwrap_or(event_amount);
+                // "you may return one of them to its owner's hand" (Kaito,
+                // Dancing Shadow): the creatures that dealt the damage.
+                let dealer = match (&t.trigger, event) {
+                    (TriggerSpec::CreaturesDealCombatDamage(_), Event::Damage { source, .. })
+                        if self.pool.ability_keeps_batch(ability) =>
+                    {
+                        Some(*source)
+                    }
+                    _ => None,
+                };
                 if player_batch
                     && self.join_player_batch(
                         &mut fired,
@@ -281,6 +291,10 @@ impl GameState {
                         event_amount,
                     )
                 {
+                    if let Some(o) = dealer {
+                        let of = (ability, w.source, trigger_player);
+                        self.keep_batch_obj(&fired, &mut kept, of, o);
+                    }
                     continue;
                 }
                 let about = StackAbility {
@@ -299,7 +313,7 @@ impl GameState {
                 let keep = batch && self.pool.ability_keeps_batch(ability);
                 if batch && self.join_batch(&mut fired, ability, w.source, unit) {
                     if keep && let Some(o) = trigger_obj {
-                        self.keep_batch_obj(&fired, &mut kept, ability, w.source, o);
+                        self.keep_batch_obj(&fired, &mut kept, (ability, w.source, None), o);
                     }
                     continue;
                 }
@@ -351,7 +365,7 @@ impl GameState {
                 } else {
                     fired.extend(std::iter::repeat_n(pending, copies));
                 }
-                if keep && let Some(o) = trigger_obj {
+                if let Some(o) = dealer.or(trigger_obj.filter(|_| keep)) {
                     kept.extend((first..fired.len()).map(|i| (i, o)));
                 }
             }
@@ -1136,6 +1150,46 @@ impl GameState {
         }
     }
 
+    /// What happens next is an event of its own for "one or more" triggers
+    /// (CR 603.2c), though the instruction goes on: cards exiled one at a
+    /// time "until ..." (cascade, discover).
+    pub(super) fn own_event(&mut self) {
+        self.batch_from = self.next_timestamp;
+        self.batch_kind = 0;
+    }
+
+    /// `source` leaves the battlefield with others at once: what it
+    /// triggered for one that went before it, by an ability that doesn't
+    /// look back ("put into a graveyard from anywhere", CR 603.6c,
+    /// 603.10a), didn't trigger.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn untrigger_from_anywhere(&mut self, source: ObjId) {
+        let from = self.batch_from;
+        let mut i = 0;
+        while i < self.pending_triggers.len() {
+            let p = &self.pending_triggers[i];
+            let ability = p.ability.ability;
+            if p.timestamp < from
+                || p.ability.source != source
+                || !matches!(self.pool.ability(ability),
+                    AbilityDef::Triggered(t) if t.trigger.from_anywhere())
+            {
+                i += 1;
+                continue;
+            }
+            let ts = p.timestamp;
+            self.pending_triggers.remove(i);
+            self.batch_kept.retain(|(t, _)| *t != ts);
+            if let Some(at) = self.log.iter().rposition(|e| {
+                matches!(e, Event::Triggered { source: s, ability: a, .. }
+                    if *s == source && *a == ability)
+            }) {
+                self.log.remove(at);
+            }
+        }
+    }
+
     /// Counts one more object into a waiting "one or more" trigger of
     /// this ability and source, if there is one (CR 603.2c: it triggers
     /// once for the objects entering together); every instance of it, when
@@ -1174,18 +1228,24 @@ impl GameState {
         &mut self,
         fired: &SmallVec<[PendingTrigger; 2]>,
         kept: &mut SmallVec<[(usize, ObjId); 2]>,
-        ability: AbilityId,
-        source: ObjId,
+        (ability, source, player): (AbilityId, ObjId, Option<PlayerId>),
         obj: ObjId,
     ) {
+        // `player`: only the trigger about that player ("deal combat damage
+        // to a player" triggers once for each).
+        let of = |p: &PendingTrigger| {
+            p.ability.ability == ability
+                && p.ability.source == source
+                && player.is_none_or(|q| p.ability.trigger_player == Some(q))
+        };
         for (i, p) in fired.iter().enumerate() {
-            if p.ability.ability == ability && p.ability.source == source {
+            if of(p) {
                 kept.push((i, obj));
             }
         }
         let from = self.batch_from;
         for p in &self.pending_triggers {
-            if p.timestamp >= from && p.ability.ability == ability && p.ability.source == source {
+            if p.timestamp >= from && of(p) {
                 match self
                     .batch_kept
                     .iter_mut()
@@ -2686,6 +2746,8 @@ impl GameState {
             (TriggerSpec::LosesLifeFirst { whose }, Event::LifeChange { player, delta, .. }) => {
                 (*delta < 0
                     && whose_ok(*whose, *player)
+                    // "for the first time during each of their turns".
+                    && (*whose != Who::Opponents || self.active_player == *player)
                     && self.tallied(crate::card::TurnEvent::LifeLost, *player) == delta.unsigned_abs())
                 .then_some((None, Some(*player)))
             }
@@ -3832,8 +3894,18 @@ impl GameState {
                 if from.is_some_and(|f| f != *z) || (*not_battlefield && *z == Zone::Battlefield) {
                     return None;
                 }
+                // CR 603.6c: "from anywhere" is no leaves-the-battlefield
+                // ability, so a source that left in the same event doesn't
+                // see it.
+                if from.is_none() && !self.objects.contains_key(w.source) {
+                    return None;
+                }
                 let o = self.objects.get(*new)?;
-                if !whose_ok(*whose, o.owner) || o.zone != Zone::Graveyard {
+                // CR 111.6: a token put into a graveyard isn't a card.
+                if !whose_ok(*whose, o.owner)
+                    || o.zone != Zone::Graveyard
+                    || o.kind != crate::state::ObjKind::Card
+                {
                     return None;
                 }
                 let c = self.base_characteristics(o);
@@ -3865,6 +3937,11 @@ impl GameState {
                     ..
                 },
             ) => {
+                // CR 603.6c: no leaves-the-battlefield ability, so a source
+                // that left in the same event doesn't see it.
+                if !self.objects.contains_key(w.source) {
+                    return None;
+                }
                 let o = self.objects.get(*new)?;
                 (*from != Zone::Exile && o.kind == crate::state::ObjKind::Card)
                     .then_some((Some(*new), Some(o.owner)))
@@ -3928,8 +4005,17 @@ impl GameState {
                     ..
                 },
             ) => {
+                // CR 603.6c: no leaves-the-battlefield ability, so a source
+                // that left in the same event doesn't see it.
+                if !self.objects.contains_key(w.source) {
+                    return None;
+                }
                 let o = self.objects.get(*new)?;
-                if o.owner != w.controller || o.zone != Zone::Graveyard {
+                // CR 111.6: a token put into a graveyard isn't a card.
+                if o.owner != w.controller
+                    || o.zone != Zone::Graveyard
+                    || o.kind != crate::state::ObjKind::Card
+                {
                     return None;
                 }
                 let c = self.base_characteristics(o);
@@ -3945,8 +4031,14 @@ impl GameState {
                     ..
                 },
             ) => {
+                // CR 603.6c: no leaves-the-battlefield ability, so a source
+                // that left in the same event doesn't see it.
+                if !self.objects.contains_key(w.source) {
+                    return None;
+                }
                 let o = self.objects.get(*new)?;
-                if o.zone != Zone::Graveyard {
+                // CR 111.6: a token put into a graveyard isn't a card.
+                if o.zone != Zone::Graveyard || o.kind != crate::state::ObjKind::Card {
                     return None;
                 }
                 let c = self.base_characteristics(o);
@@ -4539,6 +4631,9 @@ impl GameState {
                     }
                     crate::card::ActivationKind::Boast => {
                         ab.keyword == Some(crate::card::ActivatedKeyword::Boast)
+                    }
+                    crate::card::ActivationKind::EternalizeOrEmbalm => {
+                        self.pool.ability(o.ability?.ability).embalms()
                     }
                     crate::card::ActivationKind::OutlastThis => {
                         *source == w.source && ab.text.starts_with("Outlast ")
@@ -5166,7 +5261,29 @@ impl GameState {
                 (first, rest)
             });
         let outer_group = std::mem::replace(&mut self.resolving_group, group);
+        // CR 714.2d: whether this is a Saga's final chapter ability, judged
+        // before it does anything to the Saga.
+        let final_chapter = match self.pool.ability(sa.ability) {
+            AbilityDef::Triggered(t) => match t.trigger {
+                TriggerSpec::Chapter(mask) if mask != 0 => {
+                    let own = u16::BITS - 1 - mask.leading_zeros();
+                    let last = self
+                        .final_chapter_now(sa.source)
+                        .unwrap_or_else(|| u32::from(self.pool.get(sa.def).final_chapter));
+                    own >= last
+                }
+                _ => false,
+            },
+            _ => false,
+        };
         self.apply_effects(&mut ctx, effects, &split);
+        if final_chapter {
+            self.note_act(
+                obj.controller,
+                Some(sa.source),
+                crate::card::KeywordAction::FinalChapterResolves,
+            );
+        }
         self.resolving_group = outer_group;
         self.linking = outer_linking;
         self.resolution_number = outer_number;
