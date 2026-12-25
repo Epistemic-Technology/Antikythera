@@ -103,3 +103,40 @@ scenario "VengefulTownsfolkTest.testDoubleSacrifice" {
   assert battlefield A contains 1 "Vengeful Townsfolk"
   assert pt any A "Vengeful Townsfolk" 4 4
 }
+
+scenario "VengefulTownsfolkTest.testReplacedDieEvent_Single" {
+  # from cards/triggers/dies/VengefulTownsfolkTest.java
+  battlefield A: "Vengeful Townsfolk"
+  battlefield A: "Baba Lysaga, Night Witch"
+  battlefield A: "Angel of the God-Pharaoh"
+  battlefield A: "Abandoned Sarcophagus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Baba Lysaga, Night Witch" targeting auto
+  answer A: "Angel of the God-Pharaoh"
+  answer A: done
+  run_through turn 1 end
+  assert exile A contains 1 "Angel of the God-Pharaoh"
+  assert battlefield A contains 1 "Vengeful Townsfolk"
+  assert pt any A "Vengeful Townsfolk" 3 3
+}
+
+scenario "VengefulTownsfolkTest.testReplacedDieEvent_Multiple" {
+  # from cards/triggers/dies/VengefulTownsfolkTest.java
+  battlefield A: "Vengeful Townsfolk"
+  battlefield A: "Baba Lysaga, Night Witch"
+  battlefield A: 10 "Grizzly Bears"
+  battlefield A: "Angel of the God-Pharaoh"
+  battlefield A: "Abandoned Sarcophagus"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Baba Lysaga, Night Witch" targeting auto
+  answer A: "Grizzly Bears"
+  answer A: "Angel of the God-Pharaoh"
+  answer A: done
+  run_through turn 1 end
+  assert graveyard A contains 1 "Grizzly Bears"
+  assert exile A contains 1 "Angel of the God-Pharaoh"
+  assert battlefield A contains 1 "Vengeful Townsfolk"
+  assert pt any A "Vengeful Townsfolk" 4 4
+}

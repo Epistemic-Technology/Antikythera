@@ -52,3 +52,14 @@ scenario "SpendOtherManaTest.testUseSpendManaAsThoughWithManaFromPool" {
   assert tapped_count "Mountain" 4
   assert battlefield A contains 1 "Silvercoat Lion"
 }
+
+scenario "SpendOtherManaTest.testChromaticOrrery" {
+  # from cards/asthough/SpendOtherManaTest.java
+  hand A: "Adriana, Captain of the Guard"
+  battlefield A: "Chromatic Orrery"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Adriana, Captain of the Guard" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Adriana, Captain of the Guard"
+}

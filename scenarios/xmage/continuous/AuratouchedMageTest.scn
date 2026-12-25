@@ -1,0 +1,14 @@
+# Converted from XMage's cards/continuous/AuratouchedMageTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AuratouchedMageTest.testSearch" {
+  # from cards/continuous/AuratouchedMageTest.java
+  battlefield A: 10 "Plains"
+  hand A: "Auratouched Mage"
+  library A: "White Ward", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Auratouched Mage" any_cost targeting auto
+  target A: "White Ward"
+  run_through turn 1 begin_combat
+}

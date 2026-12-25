@@ -1,0 +1,55 @@
+# Converted from XMage's cards/single/voc/BreathkeeperSeraphTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BreathkeeperSeraphTest.test_ReturnUnderOwnerControlAtYourNextUpkeep" {
+  # from cards/single/voc/BreathkeeperSeraphTest.java
+  hand A: "Breathkeeper Seraph"
+  battlefield A: 6 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Act of Treason"
+  battlefield A: 3 "Mountain"
+  hand A: "Disfigure"
+  battlefield A: "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Act of Treason" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Breathkeeper Seraph" any_cost targeting auto
+  answer A: yes
+  answer A: "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Disfigure" any_cost targeting any "Grizzly Bears"
+  answer A: yes
+  turn 2 precombat_main B: check battlefield B lacks "Grizzly Bears"
+  run_through turn 3 precombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert battlefield B contains 1 "Grizzly Bears"
+}
+
+scenario "BreathkeeperSeraphTest.test_Return_NewObjectInGraveyard" {
+  # from cards/single/voc/BreathkeeperSeraphTest.java
+  hand A: "Breathkeeper Seraph"
+  battlefield A: 6 "Plains"
+  battlefield A: "Grizzly Bears"
+  hand A: 2 "Disfigure"
+  hand A: "Zombify"
+  battlefield A: 6 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Breathkeeper Seraph" any_cost targeting auto
+  answer A: yes
+  answer A: "Grizzly Bears"
+  turn 1 postcombat_main A: cast "Disfigure" any_cost targeting any "Grizzly Bears"
+  answer A: yes
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: cast "Zombify" any_cost targeting any "Grizzly Bears"
+  answer A: no
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: cast "Disfigure" any_cost targeting any "Grizzly Bears"
+  run_through turn 3 precombat_main
+  assert battlefield A lacks "Grizzly Bears"
+  assert graveyard A contains 1 "Grizzly Bears"
+}

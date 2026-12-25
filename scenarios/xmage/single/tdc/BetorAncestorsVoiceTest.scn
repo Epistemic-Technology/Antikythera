@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/tdc/BetorAncestorsVoiceTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "BetorAncestorsVoiceTest.test_RhowFaithmender" {
+  # Not asked here: with nothing legal to pick the engine asks nothing
+  # from cards/single/tdc/BetorAncestorsVoiceTest.java
+  lenient combat
+  battlefield A: "Betor, Ancestor's Voice"
+  battlefield A: "Rhox Faithmender"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Betor, Ancestor's Voice" at player B
+  turn 1 A: attack "Rhox Faithmender" at player B
+  target A: "Rhox Faithmender"
+  # XMage asks: target A: none
+  run_through turn 2 precombat_main
+  assert life A 28
+  assert counters any A "Rhox Faithmender" +1/+1 8
+}

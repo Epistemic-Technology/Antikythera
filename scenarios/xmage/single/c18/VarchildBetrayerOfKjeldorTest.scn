@@ -1,0 +1,40 @@
+# Converted from XMage's cards/single/c18/VarchildBetrayerOfKjeldorTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "VarchildBetrayerOfKjeldorTest.testOpponentGetsSurvivorTokens" {
+  # from cards/single/c18/VarchildBetrayerOfKjeldorTest.java
+  lenient combat
+  hand A: "Varchild, Betrayer of Kjeldor"
+  battlefield A: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Varchild, Betrayer of Kjeldor" any_cost targeting auto
+  turn 3 A: attack "Varchild, Betrayer of Kjeldor"
+  run_through turn 3 postcombat_main
+  assert battlefield A contains 1 "Varchild, Betrayer of Kjeldor"
+  assert battlefield B contains 3 "Survivor"
+}
+
+scenario "VarchildBetrayerOfKjeldorTest.testGetControlEffect" {
+  # from cards/single/c18/VarchildBetrayerOfKjeldorTest.java
+  lenient combat
+  hand A: "Varchild, Betrayer of Kjeldor"
+  battlefield A: 3 "Mountain"
+  hand B: "Irregular Cohort"
+  hand B: "Swords to Plowshares"
+  battlefield B: 4 "Plains"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Varchild, Betrayer of Kjeldor" any_cost targeting auto
+  turn 3 A: attack "Varchild, Betrayer of Kjeldor"
+  turn 3 postcombat_main B: cast "Swords to Plowshares" any_cost targeting any "Varchild, Betrayer of Kjeldor"
+  turn 4 precombat_main B: cast "Irregular Cohort" any_cost targeting auto
+  run_through turn 4 postcombat_main
+  assert graveyard B contains 1 "Swords to Plowshares"
+  assert exile A contains 1 "Varchild, Betrayer of Kjeldor"
+  assert life A 23
+  assert battlefield A contains 3 "Survivor"
+  assert battlefield B contains 1 "Irregular Cohort"
+  assert battlefield B contains 1 "Shapeshifter"
+}

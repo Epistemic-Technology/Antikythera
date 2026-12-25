@@ -48,6 +48,24 @@ scenario "AngelOfJubilationTest.testOpponentCantSacrificeCreatures" {
   assert battlefield B contains 1 "Corpse Traders"
 }
 
+scenario "AngelOfJubilationTest.testOpponentCanSacrificeNonCreaturePermanents" {
+  # from cards/continuous/AngelOfJubilationTest.java
+  battlefield A: "Angel of Jubilation"
+  battlefield A: "Savannah Lions"
+  battlefield B: "Barrin, Master Wizard"
+  battlefield B: "Nantuko Husk"
+  battlefield B: 4 "Island"
+  battlefield B: "Food Chain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main B: activate "Barrin, Master Wizard" targeting auto
+  target B: "Angel of Jubilation"
+  answer B: "Food Chain"
+  run_through turn 1 end
+  assert battlefield A lacks "Angel of Jubilation"
+  assert battlefield B lacks "Food Chain"
+}
+
 scenario "AngelOfJubilationTest.testOpponentCantSacrificeCreaturesAsPartOfPermanentsOptions" {
   # from cards/continuous/AngelOfJubilationTest.java
   battlefield A: "Angel of Jubilation"

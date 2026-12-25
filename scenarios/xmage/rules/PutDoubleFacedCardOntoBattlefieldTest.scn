@@ -32,6 +32,21 @@ scenario "PutDoubleFacedCardOntoBattlefieldTest.test_CallOfTheDeathDweller" {
   assert counters any A "Kytheon, Hero of Akros" menace 1
 }
 
+scenario "PutDoubleFacedCardOntoBattlefieldTest.test_DanceOfTheManse" {
+  # from cards/rules/PutDoubleFacedCardOntoBattlefieldTest.java
+  hand A: "Dance of the Manse"
+  battlefield A: 8 "Tundra"
+  graveyard A: "Thaumatic Compass"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dance of the Manse" any_cost targeting auto
+  answer A: x 6
+  target A: "Thaumatic Compass"
+  run_through turn 1 postcombat_main
+  assert is any "Thaumatic Compass" creature
+  assert pt any A "Thaumatic Compass" 4 4
+}
+
 scenario "PutDoubleFacedCardOntoBattlefieldTest.test_GhostVacuum" {
   # from cards/rules/PutDoubleFacedCardOntoBattlefieldTest.java
   battlefield A: "Ghost Vacuum"

@@ -179,6 +179,32 @@ scenario "CopySpellTest.testSevinnesReclamation" {
   assert battlefield A contains 1 "Island"
 }
 
+scenario "CopySpellTest.test_AllowsMultipleInstancesOfGainedTriggers" {
+  # from cards/copy/CopySpellTest.java
+  battlefield A: "Imoti, Celebrant of Bounty"
+  hand A: "Spark Double"
+  battlefield A: 4 "Island"
+  hand A: "Alpha Tyrranax"
+  battlefield A: 6 "Forest"
+  library A: "Swamp", "Lightning Bolt", "Swamp", "Lightning Bolt", "Swamp"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Spark Double" any_cost targeting auto
+  answer A: yes
+  answer A: "Imoti, Celebrant of Bounty"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 2 "Imoti, Celebrant of Bounty"
+  turn 1 precombat_main A: cast "Alpha Tyrranax" any_cost targeting auto
+  turn 1 precombat_main A: check stack count 3
+  answer A: "cascade"
+  answer A: yes
+  target A: player B
+  answer A: yes
+  target A: player B
+  run_through turn 1 end
+  assert life B 14
+}
+
 scenario "CopySpellTest.copySpellWithKicker" {
   skip "known issue: Which lands pay a cost is chosen for the player (ran: cast 'Double Major' is not legal for A at turn 1 precombat_main; legal options: [pass])"
   # from cards/copy/CopySpellTest.java
@@ -201,6 +227,21 @@ scenario "CopySpellTest.copySpellWithKicker" {
   assert battlefield A contains 1 "Expedition Map"
   assert battlefield B lacks "Sol Ring"
   assert battlefield B lacks "Expedition Map"
+}
+
+scenario "CopySpellTest.testCopyOnStack" {
+  # from cards/copy/CopySpellTest.java
+  battlefield A: "Silverquill, the Disputant"
+  hand A: "Transpose"
+  battlefield A: 3 "Swamp"
+  battlefield A: "Balduvian Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Transpose" any_cost targeting auto
+  answer A: yes
+  answer A: "Balduvian Bears"
+  run_through turn 1 precombat_main
+  assert battlefield A contains 1 "Wizard"
 }
 
 scenario "CopySpellTest.test_CopyForEachItCouldTarget_MustBeLegalForEachTarget" {

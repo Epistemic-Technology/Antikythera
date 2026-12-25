@@ -59,6 +59,19 @@ scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_AcademyRese
   assert pt any A "Academy Researchers" 4 4
 }
 
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_AuratouchedMage" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  hand A: "Auratouched Mage"
+  battlefield A: 6 "Plains"
+  library A: "Glasswing Grace", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Auratouched Mage" any_cost targeting auto
+  target A: "Glasswing Grace"
+  run_through turn 1 end
+  assert attached any "Glasswing Grace" to any "Auratouched Mage"
+  assert pt any A "Auratouched Mage" 5 5
+}
+
 scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_BoonweaverGiant" {
   # from cards/enchantments/AuraPutOntoBattlefieldTest.java
   hand A: "Boonweaver Giant"
@@ -73,6 +86,23 @@ scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_BoonweaverG
   run_through turn 1 end
   assert attached any "Glasswing Grace" to any "Boonweaver Giant"
   assert pt any A "Boonweaver Giant" 6 6
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_BrunaLightOfAlabaster" {
+  # Not asked here: whether to attach Auras and which ones is a single question
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  lenient combat
+  battlefield A: "Bruna, Light of Alabaster"
+  graveyard A: "Glasswing Grace"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Bruna, Light of Alabaster"
+  answer A: yes
+  # XMage asks: answer A: yes
+  answer A: "Glasswing Grace"
+  run_through turn 1 end_combat
+  assert attached any "Glasswing Grace" to any "Bruna, Light of Alabaster"
+  assert life B 13
 }
 
 scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_DanithaBenaliasHope" {
@@ -116,6 +146,25 @@ scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_ForumFilibu
   run_through turn 1 precombat_main
   assert attached any "Glasswing Grace" to any "Inkling"
   assert pt any A "Inkling" 4 3
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_HolyAvenger" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  lenient combat
+  battlefield A: "Holy Avenger"
+  battlefield A: 3 "Plains"
+  hand A: "Glasswing Grace"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Holy Avenger" targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 A: attack "Grizzly Bears"
+  answer A: "Glasswing Grace"
+  run_through turn 1 end_combat
+  assert attached any "Glasswing Grace" to any "Grizzly Bears"
+  assert life B 14
 }
 
 scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_IridescentDrake" {
@@ -206,6 +255,25 @@ scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_SovereignsO
   run_through turn 1 end_combat
   assert attached any "Glasswing Grace" to any "Grizzly Bears"
   assert life B 15
+}
+
+scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_StormHerald" {
+  # from cards/enchantments/AuraPutOntoBattlefieldTest.java
+  hand A: "Storm Herald"
+  battlefield A: 3 "Mountain"
+  graveyard A: "Glasswing Grace"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Storm Herald" any_cost targeting auto
+  target A: "Glasswing Grace"
+  answer A: "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check battlefield A contains 1 "Glasswing Grace"
+  run_through turn 3 precombat_main
+  assert battlefield A lacks "Glasswing Grace"
+  assert exile A contains 1 "Glasswing Grace"
 }
 
 scenario "AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_ArachnusSpinner" {

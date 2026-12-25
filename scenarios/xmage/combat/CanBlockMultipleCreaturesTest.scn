@@ -2,6 +2,57 @@
 # XMage is MIT-licensed, copyright its contributors; see README.
 # Do not edit: rerun the converter instead.
 
+scenario "CanBlockMultipleCreaturesTest.testMultipleBlockWithTrample" {
+  # from combat/CanBlockMultipleCreaturesTest.java
+  lenient combat
+  battlefield A: "Watcher in the Web"
+  battlefield B: "Ulrich, Uncontested Alpha"
+  battlefield B: "Kessig Dire Swine"
+  battlefield B: "Howlpack Wolf"
+  battlefield B: "Incorrigible Youths"
+  graveyard B: "Forest"
+  graveyard B: "Memnite"
+  graveyard B: "Flight"
+  graveyard B: "Drain Life"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Kessig Dire Swine"
+  turn 2 B: attack "Ulrich, Uncontested Alpha"
+  turn 2 B: attack "Howlpack Wolf"
+  turn 2 B: attack "Incorrigible Youths"
+  turn 2 A: block "Kessig Dire Swine" with "Watcher in the Web"
+  turn 2 A: block "Ulrich, Uncontested Alpha" with "Watcher in the Web"
+  turn 2 A: block "Howlpack Wolf" with "Watcher in the Web"
+  turn 2 A: block "Incorrigible Youths" with "Watcher in the Web"
+  run_through turn 2 postcombat_main
+  assert life A 19
+}
+
+scenario "CanBlockMultipleCreaturesTest.testMultipleBlockWithTrample2" {
+  # from combat/CanBlockMultipleCreaturesTest.java
+  lenient combat
+  battlefield A: "Watcher in the Web"
+  battlefield B: "Ulrich, Uncontested Alpha"
+  battlefield B: "Kessig Dire Swine"
+  battlefield B: "Howlpack Wolf"
+  battlefield B: "Incorrigible Youths"
+  graveyard B: "Forest"
+  graveyard B: "Memnite"
+  graveyard B: "Flight"
+  graveyard B: "Drain Life"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 B: attack "Kessig Dire Swine"
+  turn 2 B: attack "Ulrich, Uncontested Alpha"
+  turn 2 B: attack "Howlpack Wolf"
+  turn 2 B: attack "Incorrigible Youths"
+  turn 2 A: block "Kessig Dire Swine" with "Watcher in the Web"
+  turn 2 A: block "Ulrich, Uncontested Alpha" with "Watcher in the Web"
+  turn 2 A: block "Howlpack Wolf" with "Watcher in the Web"
+  run_through turn 2 postcombat_main
+  assert life A 15
+}
+
 scenario "CanBlockMultipleCreaturesTest.testCanBlockMultiple" {
   # from combat/CanBlockMultipleCreaturesTest.java
   lenient combat
