@@ -317,13 +317,14 @@ impl GameState {
         // CR 701.53a: it enters with the counters (CR 122.6).
         let n = self.eval_num(count, ctx);
         let times = self.eval_num(times, ctx);
-        // CR 614.1a: token-creation replacement effects apply; each
-        // Incubator enters with the counters.
+        // CR 614.1a: token-creation replacement effects apply. The counters
+        // are something the effect specifies, not a characteristic of the
+        // Incubator, so tokens made instead or as well enter with them too
+        // (the rulings of Jinnie Fay and Chatterfang).
         for _ in 0..times {
             for (d, k) in self.tokens_to_create(ctx.controller, token, 1) {
                 for _ in 0..k {
-                    let counters =
-                        (d == token && n > 0).then_some((CounterKind::PlusOnePlusOne, n));
+                    let counters = (n > 0).then_some((CounterKind::PlusOnePlusOne, n));
                     let new = self.create_token_entering(
                         d,
                         ctx.controller,
