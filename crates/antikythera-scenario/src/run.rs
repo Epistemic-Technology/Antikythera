@@ -3134,9 +3134,14 @@ impl Runner {
                             _ => Choice::CastFaceDown(self.in_hand(a.line, whose, name)?),
                         }
                     } else if *evoked {
-                        Choice::CastEvoke(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastEvoke(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *dashed {
-                        Choice::CastDash(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastDash(self.own_way_card(a.line, whose, name, *from_graveyard)?)
                     } else if *warped && *from_graveyard {
                         // "You may cast this card from your graveyard using
                         // its warp ability." (Timeline Culler).
@@ -3168,9 +3173,19 @@ impl Runner {
                     } else if *sneaked {
                         Choice::CastSneak(self.in_hand(a.line, whose, name)?)
                     } else if *impending {
-                        Choice::CastImpending(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastImpending(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *webslung {
-                        Choice::CastWebSlinging(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastWebSlinging(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *bestowed && *from_graveyard {
                         Choice::CastBestow(self.in_graveyard(a.line, whose, name)?)
                     } else if *bestowed {
@@ -3190,9 +3205,19 @@ impl Runner {
                     } else if *mutated {
                         Choice::CastMutate(self.in_hand_or_playable(a.line, whose, name)?)
                     } else if *overloaded {
-                        Choice::CastOverload(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastOverload(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *awakened {
-                        Choice::CastAwaken(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastAwaken(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *harmonized {
                         Choice::CastHarmonize {
                             card: self.in_graveyard(a.line, whose, name)?,
@@ -4973,6 +4998,16 @@ impl Runner {
             .last()
             .copied()
             .filter(|id| st.name_of(*id) == name)
+    }
+
+    /// The card cast for an alternative cost of its own: in the graveyard
+    /// when the line says so (Kethis, the Hidden Hand).
+    fn own_way_card(&self, line: usize, p: PlayerId, name: &str, graveyard: bool) -> Res<ObjId> {
+        if graveyard {
+            self.in_graveyard(line, p, name)
+        } else {
+            self.in_hand_or_playable(line, p, name)
+        }
     }
 
     /// A card in `p`'s hand, else an exiled card they may play or the top

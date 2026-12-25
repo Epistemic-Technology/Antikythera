@@ -831,13 +831,33 @@ impl GameState {
             let Some(o) = self.objects.get(*id) else {
                 continue;
             };
-            if o.zone != Zone::Graveyard || o.owner != p || options.contains(&Choice::Cast(*id)) {
+            let def = self.pool.get(o.def);
+            if o.zone != Zone::Graveyard || o.owner != p || def.is_land() {
                 continue;
             }
-            let def = self.pool.get(o.def);
-            if !def.is_land() && self.castable(p, def, *id, sorcery_timing, &sources, &changers) {
+            if !options.contains(&Choice::Cast(*id))
+                && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
+            {
                 options.push(Choice::Cast(*id));
             }
+            // CR 118.9a: for an alternative cost too, a permanent's or its
+            // own ("You may also pay alternative costs", Kethis's ruling).
+            if self.pool.alt_grants
+                && !changers.is_empty()
+                && !options.contains(&Choice::CastAlt(*id))
+                && self.granted_alt_castable(p, def, *id, sorcery_timing, &sources, &changers)
+            {
+                options.push(Choice::CastAlt(*id));
+            }
+            self.own_way_options(
+                p,
+                *id,
+                false,
+                sorcery_timing,
+                &sources,
+                &changers,
+                &mut options,
+            );
         }
         // CR 702.180a: a card given harmonize, its harmonize cost its mana
         // cost.

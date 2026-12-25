@@ -499,7 +499,8 @@ impl GameState {
     /// its mana cost: evoke, "rather than pay this spell's mana cost", dash
     /// and the like. They go with any permission to cast the card that
     /// doesn't say how it is paid for (CR 118.9a, 601.2b), from exile or the
-    /// top of a library as from the hand; warp and sneak only `from_hand`.
+    /// top of a library as from the hand; warp only `from_hand` (CR
+    /// 702.185a).
     #[inline(never)]
     #[allow(clippy::too_many_arguments)] // the parts precomputed once per listing
     pub(super) fn own_way_options(
@@ -527,7 +528,8 @@ impl GameState {
                 | Choice::CastBestow(x)
                 | Choice::CastMutate(x)
                 | Choice::CastOverload(x)
-                | Choice::CastAwaken(x) => *x == id,
+                | Choice::CastAwaken(x)
+                | Choice::CastSneak(x) => *x == id,
                 _ => false,
             })
         {
@@ -572,7 +574,7 @@ impl GameState {
         }
         // CR 702.190a: cast for the sneak cost during its controller's
         // declare blockers step, an unblocked attacker to return.
-        if from_hand && def.sneak.is_some() && self.sneak_castable(p, def, id, sources) {
+        if def.sneak.is_some() && self.sneak_castable(p, def, id, sources) {
             options.push(Choice::CastSneak(id));
         }
         // CR 702.188a: cast for the web-slinging cost, a tapped
