@@ -248,20 +248,10 @@ impl GameState {
                     let k = self.choose_mid(me, DecisionKind::ChooseOption { def }, options);
                     most[k]
                 };
-                // With two players, what the chosen one controls is all
-                // that could block the other's creature.
-                if let Some(id) = it.filter(|id| {
-                    self.objects
-                        .get(*id)
-                        .is_some_and(|o| o.controller != chosen)
-                }) {
-                    self.effect_until_end_of_turn(
-                        ctx,
-                        id,
-                        smallvec::smallvec![Modification::AddKeywords(KeywordSet::of([
-                            Keyword::Unblockable
-                        ]))],
-                    );
+                // Whoever controls the creature now: either may change
+                // hands before blockers are declared.
+                if let Some(id) = it {
+                    self.player_block_bans.push((id, chosen));
                 }
             }
             _ => unreachable!("not one of these: {what:?}"),

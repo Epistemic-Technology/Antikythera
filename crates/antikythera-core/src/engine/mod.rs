@@ -769,6 +769,7 @@ impl GameState {
             mana_spent_before_cast: [0; 4],
             block_demands: Vec::new(),
             block_bans: Vec::new(),
+            player_block_bans: Vec::new(),
             no_regen: Vec::new(),
             no_combat_damage: Vec::new(),
             died_this_turn: Vec::new(),
@@ -6416,6 +6417,7 @@ impl GameState {
             }
             self.block_demands.clear();
             self.block_bans.clear();
+            self.player_block_bans.clear();
             self.no_regen.clear();
             self.no_combat_damage.clear();
             self.died_this_turn.clear();
