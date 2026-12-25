@@ -4303,6 +4303,11 @@ pub enum CountExpr {
         /// 107.1b).
         #[serde(default)]
         total: bool,
+        /// Read where the move put it ("this creature deals damage equal
+        /// to that card's power" after a discard, Cragganwick Cremator),
+        /// not as it last was before.
+        #[serde(default)]
+        there: bool,
     },
     /// Cards in the hand of the `n`th target player ("the number of cards
     /// in that player's hand").

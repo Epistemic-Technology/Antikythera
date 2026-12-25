@@ -2148,6 +2148,9 @@ impl GameState {
             // "that card's mana value": the card revealed this way, as it
             // last existed once it has moved (CR 608.2h).
             CountExpr::CardManaValue => {
+                if let Some(v) = ctx.created.and_then(|id| self.returned_mana_value(id)) {
+                    return v;
+                }
                 let obj = ctx.created.and_then(|id| {
                     self.objects
                         .get(id)
@@ -2197,6 +2200,9 @@ impl GameState {
                 let Some(Target::Object(id)) = ctx.targets.get(*n) else {
                     return 0;
                 };
+                if let Some(v) = self.returned_mana_value(*id) {
+                    return v;
+                }
                 let obj = self
                     .objects
                     .get(*id)
@@ -2578,6 +2584,21 @@ impl GameState {
                         .map(|m| self.stat_value(m.old, *stat))
                         .max()
                         .unwrap_or(0)
+                });
+            }
+            // "that card's power" after "discard a card at random": as it
+            // exists in the graveyard (Cragganwick Cremator's ruling).
+            CountExpr::MovedStat {
+                verb,
+                stat,
+                there: true,
+                ..
+            } => {
+                return self.this_way.as_ref().map_or(0, |log| {
+                    log.moved
+                        .iter()
+                        .find(|m| m.is(*verb))
+                        .map_or(0, |m| self.stat_value(m.new, *stat))
                 });
             }
             CountExpr::MovedStat { verb, stat, .. } => {
@@ -16249,6 +16270,22 @@ impl GameState {
                             || l.object.timestamp >= self.turn_started_at)
                         && self.lki_status_ok(filter, id, l)
                 })))
+    }
+
+    /// The mana value of the card that this resolution put onto the
+    /// battlefield from a graveyard as `id` (or that was `id` there), as it
+    /// last existed in the graveyard: "that card's mana value" is read
+    /// there, not from the permanent, which may be a copy of something else
+    /// (Reanimate's ruling; CR 608.2h).
+    fn returned_mana_value(&self, id: ObjId) -> Option<u32> {
+        let m = self.this_way.as_ref()?.moved.iter().find(|m| {
+            (m.new == id || m.old == id) && m.from == Zone::Graveyard && m.to == Zone::Battlefield
+        })?;
+        // What it enters as a copy of is chosen, and set, before it moves.
+        let mut o = self.lki.get(&m.old)?.object.clone();
+        o.def = o.card;
+        o.except = None;
+        Some(self.mana_value(&o))
     }
 
     /// What a creature put onto the battlefield attacking under `p`'s

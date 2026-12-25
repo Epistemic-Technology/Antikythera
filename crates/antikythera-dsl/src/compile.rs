@@ -1635,6 +1635,7 @@ impl Compiler<'_> {
                         stat: antikythera_core::card::Stat::Power,
                         greatest: false,
                         total: false,
+                        there: false,
                     });
                     self.station = u8::try_from(counts.len() - 1).ok();
                 }
@@ -5214,6 +5215,7 @@ impl Compiler<'_> {
                 stat: *s,
                 greatest: false,
                 total: false,
+                there: false,
             },
             A::CraftTotal(s)
             | A::ExiledCardStat(s)
@@ -5328,12 +5330,19 @@ impl Compiler<'_> {
                 stat: *stat,
                 greatest: false,
                 total: true,
+                there: false,
             },
-            A::MovedStat { verb, stat, .. } => C::MovedStat {
+            // "discard a card at random. ... equal to that card's power": read
+            // in the graveyard; "the discarded card's" (Talara's Bane reads
+            // it before the discard) in the hand.
+            A::MovedStat {
+                verb, stat, that, ..
+            } => C::MovedStat {
                 verb: *verb,
                 stat: *stat,
                 greatest: false,
                 total: false,
+                there: *that && *verb == antikythera_core::card::ThisWay::Discarded,
             },
             A::GreatestThisWay { verb, stat } | A::GreatestAmongThe { verb, stat } => {
                 C::MovedStat {
@@ -5341,6 +5350,7 @@ impl Compiler<'_> {
                     stat: *stat,
                     greatest: true,
                     total: false,
+                    there: false,
                 }
             }
             A::TotalThisWay { verb, stat } => C::MovedStat {
@@ -5348,6 +5358,7 @@ impl Compiler<'_> {
                 stat: *stat,
                 greatest: false,
                 total: true,
+                there: false,
             },
             A::TargetPoison { n, .. } => C::TargetPoison(target_index(self.tmap, *n)),
             A::TargetHandDeclared { n, exile: true, .. } | A::TargetExile(n) => {
