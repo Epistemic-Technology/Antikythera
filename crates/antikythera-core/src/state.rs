@@ -2354,6 +2354,9 @@ pub struct GameState {
     /// Bargained spells being cast (CR 702.166a) and the permanent to
     /// sacrifice as their costs are paid.
     pub bargains: Vec<(ObjId, ObjId)>,
+    /// The creatures chosen to sacrifice for the casualty costs of a spell
+    /// being cast (CR 702.153b: one for each instance paid), by spell.
+    pub casualties: Vec<(ObjId, ObjId)>,
     /// How spells and abilities on the stack divide damage or counters
     /// among their targets (CR 601.2d), in target order from the variable
     /// group's first target; kept off `GameObject` like `x_values`.

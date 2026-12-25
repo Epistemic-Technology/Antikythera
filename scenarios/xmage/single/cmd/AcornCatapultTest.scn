@@ -1,0 +1,36 @@
+# Converted from XMage's cards/single/cmd/AcornCatapultTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AcornCatapultTest.testAcornCatapultCreature" {
+  # from cards/single/cmd/AcornCatapultTest.java
+  battlefield A: 5 "Mountain"
+  hand A: "Acorn Catapult"
+  battlefield B: "Acolyte of Xathrid"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Acorn Catapult" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Acorn Catapult" targeting any "Acolyte of Xathrid"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Acorn Catapult"
+  assert graveyard B contains 1 "Acolyte of Xathrid"
+  assert battlefield B contains 1 "Squirrel"
+}
+
+scenario "AcornCatapultTest.testAcornCatapultPlayer" {
+  # from cards/single/cmd/AcornCatapultTest.java
+  battlefield A: 5 "Mountain"
+  hand A: "Acorn Catapult"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Acorn Catapult" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: activate "Acorn Catapult" targeting player B
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Acorn Catapult"
+  assert life B 19
+  assert battlefield B contains 1 "Squirrel"
+}

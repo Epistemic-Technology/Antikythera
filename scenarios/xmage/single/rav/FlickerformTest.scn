@@ -1,0 +1,131 @@
+# Converted from XMage's cards/single/rav/FlickerformTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FlickerformTest.test_ReturnWithAuras" {
+  # from cards/single/rav/FlickerformTest.java
+  hand A: "Flickerform"
+  battlefield A: 6 "Plains"
+  hand A: "Holy Strength"
+  battlefield A: "Plains"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Flickerform" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Holy Strength" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: activate "Flickerform" targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: check exile A contains 1 "Grizzly Bears"
+  run_through turn 2 upkeep
+  assert attached any "Flickerform" to any "Grizzly Bears"
+  assert attached any "Holy Strength" to any "Grizzly Bears"
+  assert pt any A "Grizzly Bears" 3 4
+}
+
+scenario "FlickerformTest.test_ReturnWithAuras_ModalDoubleFacedAura" {
+  # from cards/single/rav/FlickerformTest.java
+  hand A: "Flickerform"
+  battlefield A: 6 "Plains"
+  hand A: "Glasswing Grace"
+  battlefield A: 5 "Plains"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Flickerform" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Glasswing Grace" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: activate "Flickerform" targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: check exile A contains 1 "Grizzly Bears"
+  run_through turn 2 upkeep
+  assert attached any "Flickerform" to any "Grizzly Bears"
+  assert attached any "Glasswing Grace" to any "Grizzly Bears"
+  assert pt any A "Grizzly Bears" 4 4
+}
+
+scenario "FlickerformTest.test_ReturnWithAuras_ModalDoubleFacedCreature" {
+  # from cards/single/rav/FlickerformTest.java
+  hand A: "Flickerform"
+  battlefield A: 6 "Plains"
+  hand A: "Holy Strength"
+  battlefield A: "Plains"
+  battlefield A: "Tergrid, God of Fright"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Flickerform" any_cost targeting any "Tergrid, God of Fright"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Holy Strength" any_cost targeting any "Tergrid, God of Fright"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: activate "Flickerform" targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: check exile A contains 1 "Tergrid, God of Fright"
+  run_through turn 2 upkeep
+  assert attached any "Flickerform" to any "Tergrid, God of Fright"
+  assert attached any "Holy Strength" to any "Tergrid, God of Fright"
+  assert pt any A "Tergrid, God of Fright" 5 7
+}
+
+scenario "FlickerformTest.test_ExileAtSameTime_OneOrMore_KetramoseTheNewDawn" {
+  # from cards/single/rav/FlickerformTest.java
+  battlefield A: "Ketramose, the New Dawn"
+  hand A: "Flickerform"
+  battlefield A: 6 "Plains"
+  hand A: "Holy Strength"
+  battlefield A: "Plains"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Flickerform" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Holy Strength" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: activate "Flickerform" targeting auto
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main B: wait
+  turn 1 postcombat_main A: check exile A contains 1 "Grizzly Bears"
+  turn 1 postcombat_main A: check exile A contains 1 "Flickerform"
+  turn 1 postcombat_main A: check exile A contains 1 "Holy Strength"
+  run_through turn 2 upkeep
+  assert life A 19
+  assert hand A count 1
+  assert attached any "Holy Strength" to any "Grizzly Bears"
+}
+
+scenario "FlickerformTest.test_ExileAtSameTime_EachPermanent_SuperShredder" {
+  # from cards/single/rav/FlickerformTest.java
+  battlefield A: "Super Shredder"
+  hand A: "Flickerform"
+  battlefield A: 6 "Plains"
+  hand A: "Holy Strength"
+  battlefield A: "Plains"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Flickerform" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Holy Strength" any_cost targeting any "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: activate "Flickerform" targeting auto
+  answer A: "Whenever another permanent leaves the battlefield"
+  answer A: "Whenever another permanent leaves the battlefield"
+  run_through turn 2 upkeep
+  assert counters any A "Super Shredder" +1/+1 3
+  assert attached any "Flickerform" to any "Grizzly Bears"
+  assert attached any "Holy Strength" to any "Grizzly Bears"
+}

@@ -1,0 +1,33 @@
+# Converted from XMage's cards/single/woc/UnfinishedBusinessTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "UnfinishedBusinessTest.test_ReturnAndAttach_ModalDoubleFacedCreature" {
+  # from cards/single/woc/UnfinishedBusinessTest.java
+  hand A: "Unfinished Business"
+  battlefield A: 5 "Plains"
+  graveyard A: "Tergrid, God of Fright"
+  graveyard A: "Holy Strength"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Unfinished Business" any_cost targeting any "Tergrid, God of Fright"
+  target A: "Holy Strength"
+  run_through turn 1 end
+  assert attached any "Holy Strength" to any "Tergrid, God of Fright"
+  assert pt any A "Tergrid, God of Fright" 5 7
+}
+
+scenario "UnfinishedBusinessTest.test_ReturnAndAttach_ModalDoubleFacedAura" {
+  # from cards/single/woc/UnfinishedBusinessTest.java
+  hand A: "Unfinished Business"
+  battlefield A: 5 "Plains"
+  graveyard A: "Grizzly Bears"
+  graveyard A: "Glasswing Grace"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Unfinished Business" any_cost targeting any "Grizzly Bears"
+  target A: "Glasswing Grace"
+  run_through turn 1 end
+  assert attached any "Glasswing Grace" to any "Grizzly Bears"
+  assert pt any A "Grizzly Bears" 4 4
+}

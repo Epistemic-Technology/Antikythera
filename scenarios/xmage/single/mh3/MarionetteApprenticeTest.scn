@@ -1,0 +1,26 @@
+# Converted from XMage's cards/single/mh3/MarionetteApprenticeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MarionetteApprenticeTest.test_Trigger" {
+  # from cards/single/mh3/MarionetteApprenticeTest.java
+  battlefield A: "Marionette Apprentice"
+  battlefield A: 2 "Grizzly Bears"
+  battlefield B: 2 "Grizzly Bears"
+  battlefield A: 2 "Mox Ruby"
+  battlefield B: 2 "Mox Ruby"
+  battlefield A: 2 "Sylvan Library"
+  battlefield B: 2 "Sylvan Library"
+  battlefield A: 6 "Plains"
+  hand A: "Akroma's Vengeance"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Akroma's Vengeance" any_cost targeting auto
+  answer A: "Whenever"
+  answer A: "Whenever"
+  answer A: "Whenever"
+  run_through turn 1 begin_combat
+  assert graveyard A count 8
+  assert graveyard B count 6
+  assert life B 16
+}

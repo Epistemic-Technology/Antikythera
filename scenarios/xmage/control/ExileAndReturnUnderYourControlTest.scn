@@ -42,6 +42,30 @@ scenario "ExileAndReturnUnderYourControlTest.testVillainousWealthExilesBoost" {
   assert pt any A "face-down creature" 2 3
 }
 
+scenario "ExileAndReturnUnderYourControlTest.testVillainousWealthExilesSylvanLibrary" {
+  skip "adjudicated: Sylvan Library's text and rulings: for each card its controller chooses to pay 4 life or put it back (CR 608.2d); the test scripts no choice and asserts that XMage pays twice, where ours puts both back (ran: cards in A's Hand is 1, expected 3)"
+  # from cards/control/ExileAndReturnUnderYourControlTest.java
+  hand A: "Villainous Wealth"
+  battlefield A: 3 "Swamp"
+  battlefield A: 3 "Forest"
+  battlefield A: 3 "Island"
+  library A: 30 "Mountain"
+  library B: "Sylvan Library", 30 "Mountain"
+  turn 1 precombat_main A: cast "Villainous Wealth" any_cost targeting player B
+  answer A: x 3
+  answer A: yes
+  run_through turn 3 precombat_main
+  assert graveyard A contains 1 "Villainous Wealth"
+  assert exile B count 2
+  assert exile A lacks "Sylvan Library"
+  assert exile B lacks "Sylvan Library"
+  assert battlefield A contains 1 "Sylvan Library"
+  assert hand B count 1
+  assert hand A count 3
+  assert life A 12
+  assert life B 20
+}
+
 scenario "ExileAndReturnUnderYourControlTest.testVillainousWealthAndQuicken" {
   # Not asked here: each exiled card is offered once, by one question, where XMage asks for a card and then whether to cast it
   # from cards/control/ExileAndReturnUnderYourControlTest.java

@@ -121,7 +121,7 @@ fn cast_info_fields_share_no_bit() {
     let fields = constants(&block(stack, "impl CastInfo {"), "u32", |n| {
         !n.ends_with("_SHIFT") && (n == "CAST_MASK" || !n.starts_with("CAST_"))
     });
-    assert!(fields.len() >= 22, "found only {} fields", fields.len());
+    assert!(fields.len() >= 21, "found only {} fields", fields.len());
     let mut seen = 0;
     for (name, bits) in &fields {
         assert_eq!(seen & bits, 0, "CastInfo: {name} overlaps another field");

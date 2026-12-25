@@ -1,0 +1,69 @@
+# Converted from XMage's cards/single/trc/VoqTorchbearerTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "VoqTorchbearerTest.test_DontCopy" {
+  # from cards/single/trc/VoqTorchbearerTest.java
+  hand A: "Voq, Torchbearer"
+  battlefield A: 4 "Swamp"
+  graveyard A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Voq, Torchbearer" any_cost targeting auto
+  answer A: no
+  run_through turn 1 end
+  assert pt any A "Voq, Torchbearer" 4 3
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "VoqTorchbearerTest.test_CopiedEntersAbilityWorks" {
+  # from cards/single/trc/VoqTorchbearerTest.java
+  hand A: "Voq, Torchbearer"
+  battlefield A: 4 "Swamp"
+  graveyard A: "Elvish Visionary"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Voq, Torchbearer" any_cost targeting auto
+  answer A: yes
+  answer A: "Elvish Visionary"
+  run_through turn 1 end
+  assert battlefield A contains 1 "Elvish Visionary"
+  assert hand A count 1
+}
+
+scenario "VoqTorchbearerTest.test_CopyDoubleFacedCard" {
+  # from cards/single/trc/VoqTorchbearerTest.java
+  hand A: "Voq, Torchbearer"
+  battlefield A: 4 "Swamp"
+  graveyard A: "Delver of Secrets"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Voq, Torchbearer" any_cost targeting auto
+  answer A: yes
+  answer A: "Delver of Secrets"
+  run_through turn 1 end
+  assert pt any A "Delver of Secrets" 1 1
+  assert is any "Delver of Secrets" wizard
+  assert is any "Delver of Secrets" klingon
+}
+
+scenario "VoqTorchbearerTest.test_Blink_NewObjectChoosesAgain" {
+  # from cards/single/trc/VoqTorchbearerTest.java
+  hand A: "Voq, Torchbearer"
+  battlefield A: 4 "Swamp"
+  hand A: "Cloudshift"
+  battlefield A: "Plains"
+  graveyard A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Voq, Torchbearer" any_cost targeting auto
+  answer A: yes
+  answer A: "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 postcombat_main A: cast "Cloudshift" any_cost targeting any "Grizzly Bears"
+  answer A: no
+  run_through turn 1 end
+  assert pt any A "Voq, Torchbearer" 4 3
+  assert battlefield A lacks "Grizzly Bears"
+}

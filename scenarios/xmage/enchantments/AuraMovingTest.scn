@@ -1,0 +1,26 @@
+# Converted from XMage's cards/enchantments/AuraMovingTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "AuraMovingTest.testOneAttackerDamage" {
+  # Not asked here: whether to attach Auras and which ones is a single question
+  # from cards/enchantments/AuraMovingTest.java
+  lenient combat
+  battlefield B: 2 "Island"
+  hand B: "Alexi's Cloak"
+  battlefield B: "Bruna, Light of Alabaster"
+  graveyard B: "Unholy Strength"
+  graveyard B: "Hostile Realm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 postcombat_main B: cast "Alexi's Cloak" any_cost targeting any "Bruna, Light of Alabaster"
+  turn 2 B: attack "Bruna, Light of Alabaster"
+  answer B: yes
+  # XMage asks: answer B: yes
+  run_through turn 2 postcombat_main
+  assert battlefield B contains 1 "Alexi's Cloak"
+  assert battlefield B contains 1 "Unholy Strength"
+  assert battlefield B lacks "Hostile Realm"
+  assert graveyard B contains 1 "Hostile Realm"
+  assert life A 13
+}

@@ -174,3 +174,11 @@ AttachmentTest.testDeniedMoveIllegalAuraTargetNotCardType	engine	Which lands pay
 FluctuatorTest.testFluctuatorReducedBy2	prompt	Fluctuator's Oracle text reduces cycling costs by {2}, not up to {2}, so no amount is asked
 FluctuatorTest.testTwoFluctuatorsReduceBy4	prompt	Fluctuator's Oracle text reduces cycling costs by {2}, not up to {2}, so no amount is asked
 CostModificationTest.testFluctuator	rules	CR 117.1: casting and cycling are optional; the test scripts no action and asserts that XMage's AI casts Silvercoat Lion and cycles Akroma's Vengeance
+NornsAnnexTest.testNornsAnnex	prompt	declaring the attack agrees to its cost (CR 508.1), and the life is the only way to pay it, so neither is asked
+BetorAncestorsVoiceTest.test_RhowFaithmender	prompt	with nothing legal to pick the engine asks nothing
+TargetControllerChangeTest.test_OpponentMakeChooseInsteadPlayer_User	prompt	a cost that can't be paid isn't asked about
+UseAlternateSourceCostsTest.test_Playable_WithOpponentGainingLive	prompt	with one opponent to gain the life the engine takes them unasked
+AuraPutOntoBattlefieldTest.test_PutOntoBattlefieldAttached_BrunaLightOfAlabaster	prompt	whether to attach Auras and which ones is a single question
+AuraMovingTest.testOneAttackerDamage	prompt	whether to attach Auras and which ones is a single question
+CantDrawTest.testCardsNotDrawnFromLibraryEffect	rules	Sylvan Library's text and rulings: for the card drawn its controller chooses to pay 4 life or put it back (CR 608.2d); the test scripts no choice and asserts that XMage pays, where ours puts it back
+ExileAndReturnUnderYourControlTest.testVillainousWealthExilesSylvanLibrary	rules	Sylvan Library's text and rulings: for each card its controller chooses to pay 4 life or put it back (CR 608.2d); the test scripts no choice and asserts that XMage pays twice, where ours puts both back

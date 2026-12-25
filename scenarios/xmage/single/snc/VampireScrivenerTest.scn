@@ -9,7 +9,7 @@ scenario "VampireScrivenerTest.test_LoseLife_Twice" {
   hand A: "Lightning Bolt"
   library A: 30 "Mountain"
   library B: 30 "Mountain"
-  turn 1 precombat_main A: activate "Battlefield Forge" targeting auto
+  turn 1 precombat_main A: activate "Battlefield Forge" ability 1 targeting auto
   turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player A
   run_through turn 1 begin_combat
   assert life A 16

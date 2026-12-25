@@ -750,6 +750,7 @@ impl GameState {
             phyrexian_life: Vec::new(),
             uncounterable_answers: Vec::new(),
             bargains: Vec::new(),
+            casualties: Vec::new(),
             divisions: Vec::new(),
             pairs: Vec::new(),
             splices: Vec::new(),
@@ -1633,15 +1634,19 @@ impl GameState {
                         labels: Vec::new(),
                     });
                 }
-                Flow::ChoosingCasualty { spell } => {
+                Flow::ChoosingCasualty { spell, instance } => {
                     let Some(obj) = self.objects.get(spell) else {
                         self.flow = Flow::Priority;
                         continue;
                     };
                     let player = obj.controller;
-                    let n = self.spell_casualty(spell);
+                    let n = self
+                        .spell_casualties(spell)
+                        .get(usize::from(instance))
+                        .copied()
+                        .unwrap_or(0);
                     let mut options: Vec<Choice> = self
-                        .casualty_candidates(player, n)
+                        .casualty_choices(spell, n)
                         .into_iter()
                         .map(Choice::Sacrifice)
                         .collect();
@@ -1653,7 +1658,7 @@ impl GameState {
                         labels: Vec::new(),
                     });
                 }
-                Flow::ChoosingCasualtyX { spell, max } => {
+                Flow::ChoosingCasualtyX { spell, max, .. } => {
                     let Some(obj) = self.objects.get(spell) else {
                         self.flow = Flow::Priority;
                         continue;
@@ -3673,32 +3678,44 @@ impl GameState {
             }
             // CR 702.153a: the sacrifice is an additional cost, paid with
             // the others (kept with bargain's).
-            (Flow::ChoosingCasualty { spell }, Choice::Sacrifice(s)) => {
-                self.objects[spell].cast.set_casualty(true);
+            (Flow::ChoosingCasualty { spell, instance }, Choice::Sacrifice(s)) => {
                 // "Casualty X" (Ob Nixilis, the Adversary): X is chosen,
                 // at most the sacrificed creature's power (CR 702.153a),
                 // the greatest first.
                 let mut next = None;
-                if self.spell_casualty(spell) == crate::card::CASUALTY_X {
+                if self.spell_casualties(spell).get(usize::from(instance))
+                    == Some(&crate::card::CASUALTY_X)
+                {
                     let x = self
                         .characteristics(s)
                         .map_or(0, |c| u32::try_from(c.power).unwrap_or(0));
                     self.x_values.retain(|(id, _)| *id != spell);
                     self.x_values.push((spell, x));
                     if x > 0 {
-                        next = Some(Flow::ChoosingCasualtyX { spell, max: x });
+                        next = Some(Flow::ChoosingCasualtyX {
+                            spell,
+                            instance,
+                            max: x,
+                        });
                     }
                 }
-                self.bargains.push((spell, s));
-                self.flow = next.unwrap_or_else(|| self.after_casualty(spell));
+                self.casualties.push((spell, s));
+                self.flow = next.unwrap_or_else(|| self.casualty_from(spell, instance + 1));
             }
-            (Flow::ChoosingCasualtyX { spell, max }, Choice::X(x)) => {
+            (
+                Flow::ChoosingCasualtyX {
+                    spell,
+                    instance,
+                    max,
+                },
+                Choice::X(x),
+            ) => {
                 self.x_values.retain(|(id, _)| *id != spell);
                 self.x_values.push((spell, x.min(max)));
-                self.flow = self.after_casualty(spell);
+                self.flow = self.casualty_from(spell, instance + 1);
             }
-            (Flow::ChoosingCasualty { spell }, Choice::Decline) => {
-                self.flow = self.after_casualty(spell);
+            (Flow::ChoosingCasualty { spell, instance }, Choice::Decline) => {
+                self.flow = self.casualty_from(spell, instance + 1);
             }
             // CR 702.174k: the gift was promised (kept as the kicker flag).
             (Flow::ChoosingGift { spell }, Choice::Accept) => {
@@ -4241,11 +4258,16 @@ impl GameState {
     }
 
     fn after_bargain(&self, spell: ObjId) -> Flow {
-        // CR 702.153a: casualty, with a creature to sacrifice.
-        let o = &self.objects[spell];
-        let n = self.spell_casualty(spell);
-        if n > 0 && !self.casualty_candidates(o.controller, n).is_empty() {
-            return Flow::ChoosingCasualty { spell };
+        self.casualty_from(spell, 0)
+    }
+
+    /// CR 702.153a, b: the spell's instances of casualty from `instance`
+    /// on, each asked about while there is a creature to sacrifice for it.
+    fn casualty_from(&self, spell: ObjId, instance: u8) -> Flow {
+        for (i, n) in (0u8..).zip(self.spell_casualties(spell)) {
+            if i >= instance && !self.casualty_choices(spell, n).is_empty() {
+                return Flow::ChoosingCasualty { spell, instance: i };
+            }
         }
         self.after_casualty(spell)
     }
@@ -5404,6 +5426,7 @@ impl GameState {
             self.x_values.retain(|(id, _)| *id != spell);
             self.divisions.retain(|(id, _)| *id != spell);
             self.bargains.retain(|(id, _)| *id != spell);
+            self.casualties.retain(|(id, _)| *id != spell);
             self.harmonized.retain(|(id, ..)| *id != spell);
             self.conspire_taps.retain(|(id, _)| *id != spell);
             self.hand_exile_picks.retain(|(id, _)| *id != spell);

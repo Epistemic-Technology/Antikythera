@@ -1,0 +1,44 @@
+# Converted from XMage's cards/single/tmp/MongrelPackTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MongrelPackTest.testDuringCombat" {
+  # from cards/single/tmp/MongrelPackTest.java
+  lenient combat
+  battlefield A: "Mongrel Pack"
+  battlefield B: "Craw Wurm"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 A: attack "Mongrel Pack" at player B
+  turn 1 B: block "Mongrel Pack" with "Craw Wurm"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Mongrel Pack"
+  assert graveyard B contains 1 "Craw Wurm"
+  assert battlefield A contains 4 "Dog"
+}
+
+scenario "MongrelPackTest.testNotDuringCombat" {
+  # from cards/single/tmp/MongrelPackTest.java
+  battlefield A: "Mongrel Pack"
+  battlefield A: "Blood Bairn"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Blood Bairn" targeting auto
+  answer A: "Mongrel Pack"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Mongrel Pack"
+  assert battlefield A lacks "Dog"
+}
+
+scenario "MongrelPackTest.testDuringCombatNotFromCombat" {
+  # from cards/single/tmp/MongrelPackTest.java
+  battlefield A: "Mongrel Pack"
+  battlefield A: "Blood Bairn"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 begin_combat A: activate "Blood Bairn" targeting auto
+  answer A: "Mongrel Pack"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Mongrel Pack"
+  assert battlefield A contains 4 "Dog"
+}

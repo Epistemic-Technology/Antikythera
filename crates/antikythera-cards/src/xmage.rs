@@ -1660,7 +1660,9 @@ impl Conv<'_> {
                     "turn {turn} {step} {p}: activate {}",
                     self.obj_ref(&source, Some(p))
                 );
-                if index > 1 {
+                // `activate` takes a mana ability last unless told which.
+                let mana = prefix.to_ascii_lowercase().contains("}: add ");
+                if index > 1 || (index == 1 && mana) {
                     let _ = write!(line, " ability {index}");
                 }
                 let _ = write!(line, " targeting {targets}{respond}");
@@ -1768,6 +1770,17 @@ impl Conv<'_> {
                                 .find(|l| l.contains(&mine) && l.contains(" any_cost"))
                             else {
                                 return Self::fail("setChoice cast cost before its cast");
+                            };
+                            // The spell's own permission to be cast free
+                            // (Once Upon a Time) is an alternative cost of
+                            // its own.
+                            let own = text.split_once("(source: ").is_some_and(|(_, s)| {
+                                line.contains(&format!("cast \"{}\"", s.trim_end_matches(')')))
+                            });
+                            let how = if own && how == " free" {
+                                " alternative"
+                            } else {
+                                how
                             };
                             *line = line.replacen(" any_cost", how, 1);
                             return Ok(());

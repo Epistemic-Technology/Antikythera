@@ -1,0 +1,35 @@
+# Converted from XMage's cards/single/trc/USSDefiantMirrorMigrantTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "USSDefiantMirrorMigrantTest.test_PhaseOut" {
+  # from cards/single/trc/USSDefiantMirrorMigrantTest.java
+  hand A: "U.S.S. Defiant, Mirror Migrant"
+  battlefield A: 2 "Island"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "U.S.S. Defiant, Mirror Migrant" any_cost targeting auto
+  target A: "Grizzly Bears"
+  turn 1 postcombat_main A: check battlefield A lacks "U.S.S. Defiant, Mirror Migrant"
+  turn 1 postcombat_main A: check battlefield A lacks "Grizzly Bears"
+  turn 2 precombat_main A: check battlefield A lacks "U.S.S. Defiant, Mirror Migrant"
+  turn 2 precombat_main A: check battlefield A lacks "Grizzly Bears"
+  run_through turn 3 precombat_main
+  assert battlefield A contains 1 "U.S.S. Defiant, Mirror Migrant"
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "USSDefiantMirrorMigrantTest.test_PhaseOut_NoTarget" {
+  # from cards/single/trc/USSDefiantMirrorMigrantTest.java
+  hand A: "U.S.S. Defiant, Mirror Migrant"
+  battlefield A: 2 "Island"
+  battlefield A: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "U.S.S. Defiant, Mirror Migrant" any_cost targeting auto
+  target A: none
+  run_through turn 1 postcombat_main
+  assert battlefield A lacks "U.S.S. Defiant, Mirror Migrant"
+  assert battlefield A contains 1 "Grizzly Bears"
+}
