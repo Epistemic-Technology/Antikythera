@@ -1515,6 +1515,13 @@ impl GameState {
                 queue.push(a.id);
             }
         }
+        // Tramplers divide after the others, whose damage to a blocker they
+        // share counts toward lethal damage (CR 702.19b).
+        queue.sort_by_cached_key(|id| {
+            self.characteristics(*id).is_some_and(|c| {
+                c.has(Keyword::Trample) || c.has(Keyword::TrampleOverPlaneswalkers)
+            })
+        });
         // Blockers (CR 510.1d): all to the one creature it blocks; a
         // blocker blocking several divides its damage among them.
         let mut seen: SmallVec<[ObjId; 8]> = SmallVec::new();
@@ -1548,13 +1555,7 @@ impl GameState {
 
     /// Lethal damage for a blocker from this source (CR 702.19b, 702.2c).
     pub fn lethal_for(&self, source: ObjId, blocker: ObjId) -> u32 {
-        // CR 702.19b: damage already marked counts; a creature with
-        // lethal damage on it needs none.
-        let o = &self.objects[blocker];
-        let t = self
-            .characteristics(blocker)
-            .map_or(0, |c| self.lethal_damage(blocker, &c));
-        let left = t.saturating_sub(o.damage);
+        let left = self.lethal_unmarked(blocker);
         if left > 0
             && self
                 .characteristics(source)
@@ -1563,6 +1564,35 @@ impl GameState {
             return 1;
         }
         left
+    }
+
+    /// `lethal_for` beside what other creatures assign in the same step (CR
+    /// 702.19b), any of it from deathtouch being lethal (CR 702.2c).
+    fn lethal_beside(&self, source: ObjId, blocker: ObjId, assigned: &[DamageAssignment]) -> u32 {
+        let mut others = 0;
+        for d in assigned {
+            if d.target != Target::Object(blocker) || d.amount == 0 {
+                continue;
+            }
+            if self
+                .characteristics(d.source)
+                .is_some_and(|c| c.has(Keyword::Deathtouch))
+            {
+                return 0;
+            }
+            others += d.amount;
+        }
+        self.lethal_for(source, blocker)
+            .min(self.lethal_unmarked(blocker).saturating_sub(others))
+    }
+
+    /// The damage that would be lethal to a creature (CR 702.19b): damage
+    /// already marked counts; one with lethal damage on it needs none.
+    fn lethal_unmarked(&self, blocker: ObjId) -> u32 {
+        let t = self
+            .characteristics(blocker)
+            .map_or(0, |c| self.lethal_damage(blocker, &c));
+        t.saturating_sub(self.objects[blocker].damage)
     }
 
     /// The attackers still on the battlefield that `blocker` blocks.
@@ -1619,7 +1649,12 @@ impl GameState {
 
     /// All legal divisions of an attacker's damage (CR 510.1c, 702.19b),
     /// or of a blocker's that blocks several attackers (CR 510.1d).
-    pub(super) fn damage_divisions(&self, attacker: ObjId) -> Vec<Vec<(Target, u32)>> {
+    /// `assigned` is what others assign in the same step.
+    pub(super) fn damage_divisions(
+        &self,
+        attacker: ObjId,
+        assigned: &[DamageAssignment],
+    ) -> Vec<Vec<(Target, u32)>> {
         let Some(a) = self
             .combat
             .as_ref()
@@ -1647,7 +1682,7 @@ impl GameState {
         let mut recipients: Vec<Target> = blockers.iter().map(|b| Target::Object(*b)).collect();
         let mut lethal: Vec<u32> = blockers
             .iter()
-            .map(|b| self.lethal_for(attacker, *b))
+            .map(|b| self.lethal_beside(attacker, *b, assigned))
             .collect();
         // The planeswalker needs damage equal to its loyalty before any
         // goes on to its controller.

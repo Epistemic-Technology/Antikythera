@@ -2863,7 +2863,7 @@ impl GameState {
                     };
                     let player = self.damage_assigner(attacker);
                     let options: Vec<Choice> = self
-                        .damage_divisions(attacker)
+                        .damage_divisions(attacker, &assigned)
                         .into_iter()
                         .map(Choice::Division)
                         .collect();
