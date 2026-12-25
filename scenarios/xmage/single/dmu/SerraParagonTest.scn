@@ -1,0 +1,34 @@
+# Converted from XMage's cards/single/dmu/SerraParagonTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "SerraParagonTest.testLandGainsAbility" {
+  # from cards/single/dmu/SerraParagonTest.java
+  battlefield A: "Snow-Covered Swamp"
+  battlefield A: "Serra Paragon"
+  graveyard A: "Swamp"
+  hand A: "Sinkhole"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Swamp"
+  turn 1 postcombat_main A: cast "Sinkhole" any_cost targeting any "Swamp"
+  run_through turn 1 end
+  assert life A 22
+  assert exile A contains 1 "Swamp"
+}
+
+scenario "SerraParagonTest.testNonlandGainsAbility" {
+  # from cards/single/dmu/SerraParagonTest.java
+  battlefield A: "Forest"
+  battlefield A: "Serra Paragon"
+  graveyard A: "Mox Pearl"
+  hand A: "Naturalize"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Mox Pearl" from graveyard any_cost targeting auto
+  turn 1 postcombat_main A: cast "Naturalize" any_cost targeting any "Mox Pearl"
+  run_through turn 1 end
+  assert life A 22
+  assert battlefield A lacks "Mox Pearl"
+  assert exile A contains 1 "Mox Pearl"
+}

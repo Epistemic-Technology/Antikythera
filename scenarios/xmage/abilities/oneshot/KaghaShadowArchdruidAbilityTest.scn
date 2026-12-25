@@ -1,0 +1,104 @@
+# Converted from XMage's cards/abilities/oneshot/KaghaShadowArchdruidAbilityTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KaghaShadowArchdruidAbilityTest.testKaghaAttackTrigger" {
+  # from cards/abilities/oneshot/KaghaShadowArchdruidAbilityTest.java
+  lenient combat
+  hand A: 7 "Swamp"
+  battlefield A: "Kagha, Shadow Archdruid"
+  library A: "Forest", "Forest", "Forest", "Forest"
+  library B: 30 "Mountain"
+  turn 3 A: attack "Kagha, Shadow Archdruid"
+  run_through turn 1 precombat_main
+  run_through turn 3 end
+  assert graveyard A count 2
+  assert graveyard A contains 2 "Forest"
+  assert has any A "Kagha, Shadow Archdruid" deathtouch
+}
+
+scenario "KaghaShadowArchdruidAbilityTest.testKaghaCheckSpecialEffect" {
+  # from cards/abilities/oneshot/KaghaShadowArchdruidAbilityTest.java
+  lenient combat
+  hand A: 6 "Swamp"
+  hand A: "Mulch"
+  battlefield A: "Kagha, Shadow Archdruid"
+  battlefield A: 4 "Forest"
+  battlefield A: 4 "Swamp"
+  library A: "Kagha, Shadow Archdruid", "Kagha, Shadow Archdruid", "Kagha, Shadow Archdruid", "Kagha, Shadow Archdruid", "Mountain", "Grapple with the Past", "Sol Ring", "Forest"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Mulch" any_cost targeting auto
+  turn 3 A: attack "Kagha, Shadow Archdruid"
+  turn 3 postcombat_main A: check cannot_cast "Kagha, Shadow Archdruid"
+  turn 3 postcombat_main A: check cannot_cast "Grapple with the Past"
+  turn 3 postcombat_main A: check can_cast "Sol Ring"
+  run_through turn 1 precombat_main
+  run_through turn 3 end
+  assert graveyard A count 7
+  assert graveyard A contains 4 "Kagha, Shadow Archdruid"
+  assert graveyard A contains 1 "Grapple with the Past"
+  assert graveyard A contains 1 "Sol Ring"
+  assert graveyard A contains 1 "Mulch"
+}
+
+scenario "KaghaShadowArchdruidAbilityTest.testKaghaCheckSpecialEffectOnce" {
+  # from cards/abilities/oneshot/KaghaShadowArchdruidAbilityTest.java
+  lenient combat
+  hand A: 6 "Swamp"
+  hand A: "Mulch"
+  battlefield A: "Kagha, Shadow Archdruid"
+  battlefield A: 4 "Forest"
+  battlefield A: 4 "Swamp"
+  library A: "Mountain", "Sol Ring", "Sol Ring"
+  library B: 30 "Mountain"
+  turn 3 A: attack "Kagha, Shadow Archdruid"
+  turn 3 postcombat_main A: check can_cast "Sol Ring"
+  turn 3 postcombat_main A: cast "Sol Ring" any_cost targeting auto
+  turn 3 postcombat_main A: check cannot_cast "Sol Ring"
+  run_through turn 1 precombat_main
+  run_through turn 3 end
+  assert graveyard A count 1
+  assert graveyard A contains 1 "Sol Ring"
+  assert has any A "Kagha, Shadow Archdruid" deathtouch
+}
+
+scenario "KaghaShadowArchdruidAbilityTest.testKaghaCheckSpecialEffectOtherSources" {
+  # from cards/abilities/oneshot/KaghaShadowArchdruidAbilityTest.java
+  lenient combat
+  hand A: 6 "Swamp"
+  hand A: "Mulch"
+  battlefield A: "Kagha, Shadow Archdruid"
+  battlefield A: 4 "Forest"
+  battlefield A: 4 "Swamp"
+  library A: "Mountain", "Kagha, Shadow Archdruid", "Kagha, Shadow Archdruid", "Kagha, Shadow Archdruid", "Kagha, Shadow Archdruid", "Grapple with the Past", "Sol Ring", "Forest"
+  library B: 30 "Mountain"
+  turn 3 precombat_main A: cast "Mulch" any_cost targeting auto
+  turn 3 A: attack "Kagha, Shadow Archdruid"
+  turn 3 postcombat_main A: check can_cast "Kagha, Shadow Archdruid"
+  turn 3 postcombat_main A: check cannot_cast "Grapple with the Past"
+  turn 3 postcombat_main A: check can_cast "Sol Ring"
+  run_through turn 1 precombat_main
+  run_through turn 3 end
+  assert graveyard A count 7
+  assert graveyard A contains 4 "Kagha, Shadow Archdruid"
+  assert graveyard A contains 1 "Grapple with the Past"
+  assert graveyard A contains 1 "Sol Ring"
+  assert graveyard A contains 1 "Mulch"
+}
+
+scenario "KaghaShadowArchdruidAbilityTest.test_CastDoubleFacedCard" {
+  # from cards/abilities/oneshot/KaghaShadowArchdruidAbilityTest.java
+  battlefield A: "Kagha, Shadow Archdruid"
+  hand A: "Thought Scour"
+  battlefield A: "Island"
+  battlefield A: 3 "Forest"
+  library A: "Kazandu Mammoth", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Thought Scour" any_cost targeting player A
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check graveyard A contains 1 "Kazandu Mammoth"
+  turn 1 precombat_main A: cast "Kazandu Mammoth" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Kazandu Mammoth"
+}

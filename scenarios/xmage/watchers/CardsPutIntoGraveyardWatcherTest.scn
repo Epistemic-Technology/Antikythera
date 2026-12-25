@@ -24,3 +24,22 @@ scenario "CardsPutIntoGraveyardWatcherTest.test_FromBattlefield_FaithsReward" {
   assert battlefield A contains 1 "Delver of Secrets"
   assert battlefield A contains 1 "Kazandu Mammoth"
 }
+
+scenario "CardsPutIntoGraveyardWatcherTest.test_NotFromBattlefield_Banon" {
+  # from cards/watchers/CardsPutIntoGraveyardWatcherTest.java
+  battlefield A: "Banon, the Returners' Leader"
+  hand A: "Kazandu Mammoth"
+  battlefield A: 6 "Forest"
+  hand A: "Cancel"
+  battlefield A: 3 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Kazandu Mammoth" any_cost targeting auto
+  turn 1 precombat_main A: cast "Cancel" any_cost targeting any "Kazandu Mammoth" in response to "Kazandu Mammoth"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check graveyard A contains 1 "Kazandu Mammoth"
+  turn 1 precombat_main A: cast "Kazandu Mammoth" any_cost targeting auto
+  run_through turn 1 end
+  assert battlefield A contains 1 "Kazandu Mammoth"
+}

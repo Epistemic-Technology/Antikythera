@@ -1,0 +1,101 @@
+# Converted from XMage's cards/single/pip/RaulTroubleShooterTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "RaulTroubleShooterTest.test_Cast_Simple" {
+  # from cards/single/pip/RaulTroubleShooterTest.java
+  battlefield A: "Raul, Trouble Shooter"
+  battlefield A: 2 "Forest"
+  library A: "Grizzly Bears", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep A: activate "Raul, Trouble Shooter" targeting auto
+  turn 1 precombat_main A: cast "Grizzly Bears" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Grizzly Bears"
+  assert tapped_count "Forest" 2
+}
+
+scenario "RaulTroubleShooterTest.test_Cast_Split" {
+  # from cards/single/pip/RaulTroubleShooterTest.java
+  battlefield A: "Raul, Trouble Shooter"
+  battlefield B: "Memnite"
+  battlefield A: 2 "Island"
+  library A: "Fire // Ice", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep A: activate "Raul, Trouble Shooter" targeting auto
+  turn 1 precombat_main A: cast "Ice" any_cost targeting any "Memnite"
+  run_through turn 1 begin_combat
+  assert hand A count 1
+  assert graveyard A contains 1 "Fire // Ice"
+  assert tapped_count "Island" 2
+  assert tapped_count "Memnite" 1
+}
+
+scenario "RaulTroubleShooterTest.test_Cast_Simple_Instant_YourTurn" {
+  # from cards/single/pip/RaulTroubleShooterTest.java
+  battlefield A: "Raul, Trouble Shooter"
+  battlefield A: 2 "Mountain"
+  library A: "Lightning Bolt", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep A: activate "Raul, Trouble Shooter" targeting auto
+  turn 1 precombat_main A: check can_cast "Lightning Bolt"
+  turn 1 precombat_main B: check cannot_cast "Lightning Bolt"
+  turn 1 postcombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check cannot_cast "Lightning Bolt"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Lightning Bolt"
+  assert life B 17
+  assert tapped_count "Mountain" 1
+}
+
+scenario "RaulTroubleShooterTest.test_CannotCast_Instant_NotYourTurn" {
+  # from cards/single/pip/RaulTroubleShooterTest.java
+  battlefield A: "Raul, Trouble Shooter"
+  battlefield A: "Mountain"
+  battlefield B: "Mountain"
+  library A: "Lightning Bolt", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 2 upkeep A: activate "Raul, Trouble Shooter" targeting auto
+  turn 2 precombat_main A: check cannot_cast "Lightning Bolt"
+  turn 2 precombat_main B: check cannot_cast "Lightning Bolt"
+  run_through turn 2 end
+  assert graveyard A contains 1 "Lightning Bolt"
+}
+
+scenario "RaulTroubleShooterTest.test_CannotCast_OtherTurn" {
+  # from cards/single/pip/RaulTroubleShooterTest.java
+  battlefield A: "Raul, Trouble Shooter"
+  battlefield A: 2 "Forest"
+  library A: "Grizzly Bears", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep A: activate "Raul, Trouble Shooter" targeting auto
+  turn 1 precombat_main A: check can_cast "Grizzly Bears"
+  turn 3 precombat_main A: check cannot_cast "Grizzly Bears"
+  run_through turn 3 begin_combat
+  assert graveyard A contains 1 "Grizzly Bears"
+}
+
+scenario "RaulTroubleShooterTest.test_Cast_MilledBefore" {
+  # from cards/single/pip/RaulTroubleShooterTest.java
+  hand A: "Raul, Trouble Shooter"
+  hand A: "Thought Scour"
+  battlefield A: 6 "Underground Sea"
+  library A: "Memnite", "Bump in the Night", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 upkeep A: cast "Thought Scour" any_cost targeting player A
+  turn 1 precombat_main A: cast "Raul, Trouble Shooter" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check can_cast "Bump in the Night"
+  turn 1 precombat_main A: check can_cast "Memnite"
+  turn 1 precombat_main A: check cannot_cast "Thought Scour"
+  turn 1 precombat_main A: cast "Bump in the Night" any_cost targeting player B
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main A: check cannot_cast "Bump in the Night"
+  turn 1 precombat_main A: check cannot_cast "Memnite"
+  turn 1 precombat_main A: check cannot_cast "Thought Scour"
+  run_through turn 1 begin_combat
+  assert graveyard A count 3
+  assert life B 17
+}

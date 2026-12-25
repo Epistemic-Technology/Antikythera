@@ -1,0 +1,49 @@
+# Converted from XMage's cards/control/GainControlOfOwnedCreaturesTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GainControlOfOwnedCreaturesTest.TrostaniDiscordantTest" {
+  # from cards/control/GainControlOfOwnedCreaturesTest.java
+  hand A: "Dubious Challenge"
+  battlefield A: 4 "Forest"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Silvercoat Lion"
+  library A: "Void Winnower", "Trostani Discordant", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dubious Challenge" any_cost targeting auto
+  answer A: "Trostani Discordant"
+  answer A: "Void Winnower"
+  target A: player B
+  answer B: "Trostani Discordant"
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Dubious Challenge"
+  assert battlefield A contains 1 "Void Winnower"
+  assert pt any A "Void Winnower" 11 9
+  assert battlefield B contains 1 "Trostani Discordant"
+  assert pt any B "Trostani Discordant" 1 4
+  assert pt any A "Silvercoat Lion" 2 2
+  assert pt any B "Silvercoat Lion" 3 3
+}
+
+scenario "GainControlOfOwnedCreaturesTest.TrostaniDiscordantTriggerTest" {
+  # from cards/control/GainControlOfOwnedCreaturesTest.java
+  hand A: "Dubious Challenge"
+  battlefield A: 4 "Forest"
+  battlefield A: "Silvercoat Lion"
+  battlefield B: "Silvercoat Lion"
+  library A: "Void Winnower", "Trostani Discordant", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Dubious Challenge" any_cost targeting auto
+  answer A: "Trostani Discordant"
+  answer A: "Void Winnower"
+  target A: player B
+  answer B: "Trostani Discordant"
+  run_through turn 8 precombat_main
+  assert graveyard A contains 1 "Dubious Challenge"
+  assert battlefield A contains 1 "Void Winnower"
+  assert pt any A "Void Winnower" 12 10
+  assert battlefield A contains 1 "Trostani Discordant"
+  assert pt any A "Trostani Discordant" 1 4
+  assert pt any A "Silvercoat Lion" 3 3
+  assert pt any B "Silvercoat Lion" 2 2
+}

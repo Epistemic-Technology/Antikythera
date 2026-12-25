@@ -608,7 +608,11 @@ impl GameState {
     }
 
     /// CR 609.7a: the controller chooses a source of damage matching `f`:
-    /// a permanent or a spell on the stack. `None` if there is none.
+    /// a permanent, a spell on the stack, or an object an ability on the
+    /// stack or a delayed triggered ability refers to (its source, or what
+    /// triggered it), even one that has left the zone it was in, as it last
+    /// existed there (a Mogg Fanatic sacrificed for its ability). `None` if
+    /// there is none.
     fn choose_damage_source(
         &mut self,
         ctx: &EffectCtx,
@@ -620,24 +624,44 @@ impl GameState {
             .iter()
             .copied()
             .filter(|id| self.objects.get(*id).is_some_and(|o| o.ability.is_none()));
-        let cands: Vec<ObjId> = self
-            .battlefield
+        let mut all: Vec<ObjId> = self.battlefield.iter().copied().chain(spells).collect();
+        for sa in self
+            .stack
             .iter()
-            .copied()
-            .chain(spells)
+            .filter_map(|id| self.objects.get(*id)?.ability)
+            .chain(self.delayed_triggers.iter().map(|d| d.ability))
+        {
+            for id in std::iter::once(sa.source).chain(sa.trigger_obj) {
+                if !all.contains(&id) {
+                    all.push(id);
+                }
+            }
+        }
+        let def_of = |st: &Self, id: ObjId| {
+            st.objects
+                .get(id)
+                .or_else(|| st.lki.get(&id).map(|l| &l.object))
+                .map(|o| o.def)
+        };
+        let cands: Vec<ObjId> = all
+            .into_iter()
             .filter(|id| {
-                let Some(o) = self.objects.get(*id) else {
-                    return false;
+                let (o, c) = match (self.objects.get(*id), self.lki.get(id)) {
+                    (Some(o), _) => (o, self.characteristics(*id)),
+                    (None, Some(l)) => (&l.object, Some(l.characteristics)),
+                    (None, None) => return false,
                 };
-                self.characteristics(*id).is_some_and(|c| {
-                    f.matches(
-                        *id,
-                        o.controller,
-                        &c,
-                        Some(ctx.source),
-                        Some(ctx.controller),
-                    )
-                })
+                // An ability is not itself a source (CR 113.7).
+                o.kind != ObjKind::Ability
+                    && c.is_some_and(|c| {
+                        f.matches(
+                            *id,
+                            o.controller,
+                            &c,
+                            Some(ctx.source),
+                            Some(ctx.controller),
+                        )
+                    })
             })
             .collect();
         match cands.len() {
@@ -648,12 +672,14 @@ impl GameState {
                 // resolves: a permanent, or a card (a spell on the stack).
                 let options: Vec<Choice> = cands
                     .iter()
-                    .map(|id| match self.objects[*id].zone {
-                        Zone::Battlefield => Choice::Sacrifice(*id),
-                        _ => Choice::Discard {
-                            card: *id,
-                            def: self.objects[*id].def,
-                        },
+                    .filter_map(|id| {
+                        Some(match self.objects.get(*id).map(|o| o.zone) {
+                            Some(Zone::Battlefield) => Choice::Sacrifice(*id),
+                            _ => Choice::Discard {
+                                card: *id,
+                                def: def_of(self, *id)?,
+                            },
+                        })
                     })
                     .collect();
                 let k = self.choose_mid(ctx.controller, DecisionKind::ChooseCard, options);

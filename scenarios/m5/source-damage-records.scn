@@ -28,6 +28,26 @@ scenario "The Red Terror: one counter for one source's damage to several" {
   assert counters "The Red Terror" +1/+1 1
 }
 
+scenario "The Red Terror: each mode of Fiery Confluence deals its damage by itself" {
+  battlefield A: "The Red Terror", 4 "Mountain"
+  hand A: "Fiery Confluence"
+  turn 1 precombat_main A: cast "Fiery Confluence" mode 7
+  run_to turn 1 end
+  assert life B 14
+  assert counters "The Red Terror" +1/+1 3
+}
+
+scenario "The Red Terror: one counter for Arc Trail's two recipients" {
+  battlefield A: "The Red Terror", 2 "Mountain"
+  battlefield B: "Grizzly Bears"
+  hand A: "Arc Trail"
+  turn 1 precombat_main A: cast "Arc Trail" targeting "Grizzly Bears", player B
+  run_to turn 1 end
+  assert life B 19
+  assert graveyard B contains "Grizzly Bears"
+  assert counters "The Red Terror" +1/+1 1
+}
+
 scenario "Feather: the spell comes back at the next end step" {
   battlefield A: "Feather, the Redeemed", "Grizzly Bears", "Forest"
   hand A: "Giant Growth"

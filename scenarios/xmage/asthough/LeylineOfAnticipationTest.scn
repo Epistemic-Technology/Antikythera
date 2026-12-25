@@ -18,3 +18,22 @@ scenario "LeylineOfAnticipationTest.testCastAsThoughHasFlashDuringCombat" {
   assert battlefield A contains 1 "Leyline of Anticipation"
   assert battlefield A contains 1 "Silvercoat Lion"
 }
+
+scenario "LeylineOfAnticipationTest.testNoCastPossibleOnOpponentsTurn" {
+  # from cards/asthough/LeylineOfAnticipationTest.java
+  opening hand
+  battlefield A: 2 "Plains"
+  battlefield A: "Yawgmoth's Agenda"
+  hand A: "Leyline of Anticipation"
+  graveyard A: "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  answer A: yes
+  turn 2 draw A: cast "Silvercoat Lion" from graveyard any_cost targeting auto
+  run_through turn 2 end_combat
+  assert life A 20
+  assert life B 20
+  assert battlefield A contains 1 "Leyline of Anticipation"
+  assert graveyard A lacks "Silvercoat Lion"
+  assert battlefield A contains 1 "Silvercoat Lion"
+}

@@ -139,7 +139,7 @@ impl GameState {
                 if let GrantedWay::Cast(r) = g
                     && r.arrived.is_none_or(|a| self.arrived_this_turn(o, a))
                     && (!r.once || self.grave_once_open(p, src, a))
-                    && (!r.each_type || self.grave_type_pick(p, src, a, card).is_some())
+                    && (!r.each_type || self.grave_type_pick(p, src, a, card, face).is_some())
                 {
                     take(r, &mut found);
                 }
@@ -187,6 +187,7 @@ impl GameState {
         src: ObjId,
         a: crate::card::AbilityId,
         card: ObjId,
+        face: Option<crate::card::CardRef>,
     ) -> Option<u16> {
         if self
             .objects
@@ -195,7 +196,9 @@ impl GameState {
         {
             return (self.active_player == p).then_some(0);
         }
-        self.grave_types_open(p, src, a, card).first().copied()
+        self.grave_types_open(p, src, a, card, face)
+            .first()
+            .copied()
     }
 
     /// The permanent types (`CardType` bits) `card` could use of the
@@ -208,6 +211,7 @@ impl GameState {
         src: ObjId,
         a: crate::card::AbilityId,
         card: ObjId,
+        face: Option<crate::card::CardRef>,
     ) -> smallvec::SmallVec<[u16; 2]> {
         if self.active_player != p {
             return smallvec::SmallVec::new();
@@ -220,7 +224,7 @@ impl GameState {
         if o.zone == Zone::Stack {
             return smallvec::SmallVec::new();
         }
-        let def = self.pool.get(o.def);
+        let def = self.pool.get(face.unwrap_or(o.def));
         let used = self
             .grave_types_used
             .iter()
@@ -260,7 +264,7 @@ impl GameState {
             .grants_with_source(card)
             .find_map(|(src, a, g)| match g {
                 GrantedWay::Cast(r) if r.each_type => {
-                    let open = self.grave_types_open(p, src, a, card);
+                    let open = self.grave_types_open(p, src, a, card, None);
                     (!open.is_empty()).then_some((src, a, open))
                 }
                 _ => None,
@@ -405,9 +409,7 @@ impl GameState {
             .filter(|id| self.flags_of(&self.objects[**id]).has_player_static())
             .flat_map(move |id| {
                 let o = &self.objects[*id];
-                self.pool
-                    .get(o.def)
-                    .ability_ids
+                self.printed_in_force(*id)
                     .iter()
                     .filter_map(move |a| match self.pool.ability(*a) {
                         AbilityDef::CardGrant(g)
@@ -653,6 +655,16 @@ impl GameState {
                     self.graveyard_ability_options(p, id, a, ab, sorcery_timing, sources, options);
                 }
             }
+            if let Some(back) = self.land_back(id)
+                && sorcery_timing
+                && !options.contains(&Choice::CastFace { card: id, face: 0 })
+                && self
+                    .grave_permission_as(p, id, Some(back))
+                    .is_some_and(|r| r.lands)
+                && self.may_play_another_land(p)
+            {
+                options.push(Choice::CastFace { card: id, face: 0 });
+            }
             // CR 601.3, 305.1: "During your turn, you may play cards from
             // your graveyard." (Hades), a land with a land play.
             if def.is_land() {
@@ -831,6 +843,22 @@ impl GameState {
             {
                 options.push(Choice::Cast(id));
             }
+            // CR 118.9a: for an alternative cost of its own, when the
+            // permission covers the spell it would be (Lurrus).
+            if open
+                && def.other_casts
+                && self
+                    .grave_permission(p, id)
+                    .is_some_and(|r| self.additional_payable(p, &r.cost(), id))
+            {
+                let from = options.len();
+                self.own_way_options(p, id, false, sorcery_timing, sources, changers, options);
+                let own = options.split_off(from);
+                options.extend(own.into_iter().filter(|c| {
+                    self.way_of(p, c)
+                        .is_some_and(|w| self.grave_permission_as(p, id, w.face).is_some())
+                }));
+            }
             // CR 715.3a, 720.3a, 709.3a: its Adventure, its Omen or one
             // half, when the permission covers that spell (an aftermath
             // half has its own way; fused halves only from a hand).
@@ -958,14 +986,11 @@ impl GameState {
                 continue;
             }
             let def = self.pool.get(self.objects[id].def);
-            if def.is_land() {
-                if sorcery_timing
-                    && self.may_play_another_land(p)
-                    && !options.contains(&Choice::PlayLand(id))
-                {
-                    options.push(Choice::PlayLand(id));
-                }
-            } else if !options.contains(&Choice::Cast(id))
+            if sorcery_timing && self.may_play_another_land(p) {
+                self.land_plays_of(id, options);
+            }
+            if !def.is_land()
+                && !options.contains(&Choice::Cast(id))
                 && self.castable(p, def, id, sorcery_timing, sources, changers)
             {
                 options.push(Choice::Cast(id));

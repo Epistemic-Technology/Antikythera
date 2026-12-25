@@ -1,0 +1,22 @@
+# "If a permanent dealt damage this way would die this turn, exile it
+# instead.": a planeswalker dies too (CR 700.4).
+scenario "Chandra, Awakened Inferno: -X exiles a planeswalker it kills" {
+  battlefield A: "Chandra, Awakened Inferno"
+  battlefield B: "Jace Beleren"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Chandra, Awakened Inferno" ability 3 x 3 targeting "Jace Beleren"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Jace Beleren"
+}
+
+# The sibling form, and the creature it also covers.
+scenario "Underworld Fires: a planeswalker and a creature it kills are exiled" {
+  battlefield A: 2 "Mountain"
+  battlefield B: "Jace Beleren" with 1 loyalty, "Llanowar Elves"
+  hand A: "Underworld Fires"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Underworld Fires"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Jace Beleren"
+  assert exile B contains "Llanowar Elves"
+}

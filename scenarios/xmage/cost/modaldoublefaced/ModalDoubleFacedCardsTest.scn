@@ -25,6 +25,25 @@ scenario "ModalDoubleFacedCardsTest.test_Playable_AsCreature" {
   run_through turn 1 end
 }
 
+scenario "ModalDoubleFacedCardsTest.test_PlayFromNonHand_GraveyardByYawgmothsAgenda" {
+  # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
+  graveyard A: "Akoum Warrior"
+  battlefield A: 6 "Mountain"
+  battlefield A: "Yawgmoth's Agenda"
+  library A: 
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: check graveyard A contains 1 "Akoum Warrior"
+  turn 1 precombat_main A: check can_cast "Akoum Warrior"
+  turn 1 precombat_main A: check can_play "Akoum Teeth"
+  turn 1 precombat_main A: cast "Akoum Warrior" from graveyard any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: check graveyard A lacks "Akoum Warrior"
+  turn 1 precombat_main A: check battlefield A contains 1 "Akoum Warrior"
+  turn 1 precombat_main A: check battlefield A lacks "Akoum Teeth"
+  run_through turn 1 end
+}
+
 scenario "ModalDoubleFacedCardsTest.test_ExileAndReturnToBattlefield_AsCreature" {
   # from cards/cost/modaldoublefaced/ModalDoubleFacedCardsTest.java
   battlefield A: "Venser, the Sojourner"

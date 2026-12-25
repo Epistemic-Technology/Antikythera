@@ -1,0 +1,27 @@
+# CR 609.7a: the source of damage chosen may be any object referred to by an
+# object on the stack, even one no longer in the zone it was in.
+
+scenario "Deflecting Palm: a Mogg Fanatic already sacrificed can be the source" {
+  battlefield A: "Mountain", "Plains"
+  hand A: "Deflecting Palm"
+  battlefield B: "Mogg Fanatic"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Mogg Fanatic" targeting player A
+  turn 2 A: cast "Deflecting Palm" in response to "Mogg Fanatic"
+  turn 2 A: choose "Mogg Fanatic"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert life B 19
+}
+
+scenario "Healing Grace: a sacrificed Mogg Fanatic is chosen over a creature still there" {
+  battlefield A: "Plains"
+  hand A: "Healing Grace"
+  battlefield B: "Mogg Fanatic", "Grizzly Bears"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Mogg Fanatic" targeting player A
+  turn 2 A: cast "Healing Grace" targeting player A in response to "Mogg Fanatic"
+  turn 2 A: choose "Mogg Fanatic"
+  run_to turn 2 postcombat_main
+  assert life A 23
+}

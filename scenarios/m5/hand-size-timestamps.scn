@@ -1,0 +1,20 @@
+# CR 613.11 and Necrodominance's ruling: effects that change the maximum hand size
+# apply in timestamp order.
+scenario "Necrodominance: entering after Spellbook, the maximum is five" {
+  battlefield A: "Spellbook", "Necrodominance"
+  hand A: 9 "Island"
+  start turn 1 A precombat_main
+  turn 1 end A: choose "0"
+  run_to turn 2 upkeep
+  assert hand A count 5
+  assert exile A count 4
+}
+
+scenario "Necrodominance: Spellbook entering after it lifts the maximum" {
+  battlefield A: "Necrodominance", "Spellbook"
+  hand A: 9 "Island"
+  start turn 1 A precombat_main
+  turn 1 end A: choose "0"
+  run_to turn 2 upkeep
+  assert hand A count 9
+}

@@ -1,0 +1,33 @@
+# A permanent that has lost its abilities no longer bans the name chosen for it
+# (CR 613.1f; a land made a basic type, CR 305.7).
+
+scenario "Petrified Hamlet: under Blood Moon its ban is gone, the Triome cycles again" {
+  battlefield B: 6 "Mountain"
+  hand A: "Petrified Hamlet"
+  hand B: "Raugrin Triome", "Blood Moon"
+  start turn 1 A precombat_main
+  turn 1 A: play "Petrified Hamlet"
+  turn 1 A: choose "Raugrin Triome"
+  turn 2 B: check cannot_activate "Raugrin Triome"
+  turn 2 B: cast "Blood Moon"
+  turn 2 B: wait
+  turn 2 B: activate "Raugrin Triome"
+  run_to turn 2 postcombat_main
+  assert graveyard B contains "Raugrin Triome"
+}
+
+scenario "Pithing Needle: turned into an Elk by Oko, it stops nothing" {
+  battlefield A: "Oko, Thief of Crowns", "Prodigal Sorcerer"
+  battlefield B: "Plains"
+  hand B: "Pithing Needle"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Pithing Needle"
+  turn 2 B: choose "Prodigal Sorcerer"
+  turn 3 A: check cannot_activate "Prodigal Sorcerer"
+  turn 3 A: activate "Oko, Thief of Crowns" ability 2 targeting "Pithing Needle"
+  turn 3 A: wait
+  turn 3 A: activate "Prodigal Sorcerer" targeting player B
+  run_to turn 3 postcombat_main
+  assert pt "Pithing Needle" 3 3
+  assert life B 19
+}

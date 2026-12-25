@@ -1,0 +1,51 @@
+# CR 701.23b: a player searching a hidden zone for cards with a stated quality
+# needn't find them, even "all cards with that name". Extirpate's ruling: "You
+# don't have to find and exile cards with the same name ... in its owner's hand
+# or library if you don't want to, but you do have to exile the cards from the
+# player's graveyard."
+
+scenario "Extirpate: may leave the hand and library, must take the graveyard" {
+  battlefield A: "Swamp"
+  hand A: "Extirpate"
+  graveyard B: 2 "Shock", "Opt"
+  hand B: "Shock"
+  library B: "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Extirpate" targeting any "Shock"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert exile B contains 2 "Shock"
+  assert graveyard B lacks "Shock"
+  assert graveyard B contains "Opt"
+  assert hand B contains "Shock"
+  assert library B contains "Shock"
+}
+
+scenario "Extirpate: unanswered, every copy is found" {
+  battlefield A: "Swamp"
+  hand A: "Extirpate"
+  graveyard B: 2 "Shock"
+  hand B: "Shock"
+  library B: "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Extirpate" targeting any "Shock"
+  run_to turn 1 postcombat_main
+  assert exile B contains 4 "Shock"
+}
+
+scenario "Cranial Extraction: the hand and library may be left, not the graveyard" {
+  battlefield A: 4 "Swamp"
+  hand A: "Cranial Extraction"
+  graveyard B: "Shock"
+  hand B: "Shock"
+  library B: "Shock", "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cranial Extraction" targeting player B
+  turn 1 A: choose "Shock"
+  turn 1 A: choose done
+  run_to turn 1 postcombat_main
+  assert exile B contains 1 "Shock"
+  assert graveyard B lacks "Shock"
+  assert hand B contains "Shock"
+  assert library B contains "Shock"
+}

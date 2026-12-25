@@ -566,6 +566,7 @@ impl GameState {
         enter: Enter,
         life_symbols: u8,
     ) -> SmallVec<[(CounterKind, u32); 2]> {
+        let compleated_less = 2 * u32::from(life_symbols);
         let mut counters = SmallVec::new();
         // "exile it with a void counter on it" (Dauthi Voidwalker): the
         // counters an exile event gives (CR 122.1).
@@ -600,8 +601,15 @@ impl GameState {
         if d.types.contains(crate::card::CardType::Planeswalker) && d.loyalty > 0 {
             // CR 702.150a: compleated, "that many loyalty counters minus
             // two for each of those mana symbols".
-            let less = if d.compleated {
-                2 * u32::from(life_symbols)
+            // Taken off here unless it was ordered among other replacement
+            // effects (`OwnScale::Compleated`).
+            let ordered = enter
+                .own_scales
+                .iter()
+                .flatten()
+                .any(|s| s.scale == super::replace::OwnScale::Compleated);
+            let less = if d.compleated && !ordered {
+                compleated_less
             } else {
                 0
             };
@@ -640,6 +648,11 @@ impl GameState {
                     super::replace::OwnScale::PlusOne if in_event => {}
                     super::replace::OwnScale::PlusOne => *n = n.saturating_add(u32::from(s.times)),
                     super::replace::OwnScale::Halve => *n >>= s.times.min(31),
+                    super::replace::OwnScale::Compleated => {
+                        if *kind == CounterKind::Loyalty {
+                            *n = n.saturating_sub(compleated_less);
+                        }
+                    }
                 }
             }
             if of_kind {
@@ -675,6 +688,44 @@ impl GameState {
                 crate::card::AbilityDef::AsEntersChoose(_)
             )
         })
+    }
+
+    /// Who knows a card in the hidden zone `to` as it gets there
+    /// (`GameObject::revealed`): every player, from a public zone, where
+    /// they all saw which card it was (CR 400.2; a face-down permanent or
+    /// spell is revealed as it leaves, CR 708.9), into a hand or onto the
+    /// top of a library. Of several one resolution puts on top, their
+    /// owner doesn't reveal the order (CR 401.4), so only the owner knows
+    /// each one's place. On the bottom, where most effects put cards in a
+    /// random order, nobody is taken to know.
+    fn seen_moving(&mut self, old: &GameObject, to: Zone, to_top: bool) -> u8 {
+        let public = match old.zone {
+            Zone::Battlefield | Zone::Graveyard | Zone::Stack => true,
+            Zone::Exile => !old.exiled_face_down(),
+            _ => false,
+        };
+        if !public || old.kind != crate::state::ObjKind::Card {
+            return 0;
+        }
+        if to == Zone::Hand {
+            return u8::MAX;
+        }
+        if !to_top {
+            return 0;
+        }
+        let owner = 1u8 << old.owner.index().min(7);
+        let now = self
+            .this_way
+            .as_ref()
+            .and_then(|w| w.resolving)
+            .map(|r| (r, old.owner));
+        if std::mem::replace(&mut self.put_on_top, now) == now && now.is_some() {
+            if let Some(&top) = self.player(old.owner).library.last() {
+                self.objects[top].revealed &= owner;
+            }
+            return owner;
+        }
+        u8::MAX
     }
 
     /// The zone change itself (stage 2). A copy effect set on the object
@@ -848,6 +899,7 @@ impl GameState {
         } else {
             SmallVec::new()
         };
+        let stacked = old.zone == Zone::Stack;
         self.lki.insert(
             id,
             LastKnown {
@@ -862,6 +914,10 @@ impl GameState {
                 } else {
                     0
                 },
+                division: stacked
+                    .then(|| self.divisions.iter().find(|(s, _)| *s == id))
+                    .flatten()
+                    .map(|d| d.1.clone()),
             },
         );
         // Locked-in effects stop applying to the object (CR 611.2c);
@@ -978,6 +1034,13 @@ impl GameState {
         if prepared {
             self.prepared_ever += 1;
         }
+        let revealed = if shown {
+            u8::MAX
+        } else if matches!(to, Zone::Hand | Zone::Library) {
+            self.seen_moving(&old, to, to_top)
+        } else {
+            0
+        };
         let new = self.objects.insert(GameObject {
             def,
             card: old.card,
@@ -1099,7 +1162,7 @@ impl GameState {
                 None
             },
             ability: None,
-            revealed: if shown { u8::MAX } else { 0 },
+            revealed,
             // Copiable values, kept onto the battlefield like `except`.
             sized: if to == Zone::Battlefield {
                 old.sized
@@ -1339,6 +1402,7 @@ impl GameState {
                 owner: old.owner,
                 sacrificed: false,
                 destroyed: false,
+                milled: false,
                 modified: false,
             });
         }
@@ -3947,6 +4011,15 @@ impl GameState {
             {
                 o.cast.set_from_library(true);
             }
+            // Still milled if a replacement effect sent it elsewhere (Rest
+            // in Peace; CR 701.17c).
+            if let Some(m) = self
+                .this_way
+                .as_mut()
+                .and_then(|log| log.moved.iter_mut().rev().find(|m| m.old == top))
+            {
+                m.milled = true;
+            }
         }
     }
 
@@ -4399,6 +4472,7 @@ impl GameState {
                     blocking,
                     attached: attached.clone(),
                     x: 0,
+                    division: None,
                 },
             );
         }

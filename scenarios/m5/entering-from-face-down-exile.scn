@@ -1,0 +1,41 @@
+# CR 614.12: how a permanent enters is judged as it would exist on the
+# battlefield. A card exiled face down has no characteristics (CR 406.3a) only
+# while it is in exile; played from there it enters face up.
+
+scenario "Expensive Taste: a land played from face-down exile enters tapped by its own ability" {
+  hand A: "Decadent Dragon"
+  battlefield A: 3 "Swamp"
+  library B: "Dimir Guildgate", 30 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Expensive Taste" targeting player B
+  turn 1 A: wait
+  turn 1 A: play "Dimir Guildgate"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Dimir Guildgate"
+  assert tapped "Dimir Guildgate"
+}
+
+scenario "Expensive Taste: so does the land face of a modal double-faced card" {
+  hand A: "Decadent Dragon"
+  battlefield A: 3 "Swamp"
+  library B: "Blackbloom Rogue", 30 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Expensive Taste" targeting player B
+  turn 1 A: wait
+  turn 1 A: play "Blackbloom Bog"
+  run_to turn 1 postcombat_main
+  assert tapped "Blackbloom Bog"
+}
+
+scenario "Expensive Taste: another permanent's effect sees the land entering" {
+  hand A: "Decadent Dragon"
+  battlefield A: 3 "Swamp"
+  battlefield B: "Kismet"
+  library B: "Island", 30 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Expensive Taste" targeting player B
+  turn 1 A: wait
+  turn 1 A: play "Island"
+  run_to turn 1 postcombat_main
+  assert tapped "Island"
+}

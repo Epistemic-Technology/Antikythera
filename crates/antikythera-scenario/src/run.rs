@@ -159,6 +159,9 @@ struct ScriptedChoices<'a> {
     x: Option<u32>,
     /// `kicked`, or the gift promised.
     promised: bool,
+    /// `kicked`: the optional cost must be asked for, or the line is
+    /// refused.
+    kicked: bool,
     other_cost: bool,
     /// The names after `sacrificing` and `discarding`.
     sacrifice: Option<&'a str>,
@@ -2621,12 +2624,29 @@ impl Runner {
         0
     }
 
+    /// The `trigger` line `i` for `source` is supplying the targets: whether
+    /// it is `illegal`, and then which of `idxs` gives the legal ones.
+    fn note_illegal(&mut self, i: usize, idxs: &[usize], source: &str) {
+        self.pending_illegal = self.actions[i].illegal;
+        self.legal_after_illegal = self
+            .pending_illegal
+            .then(|| {
+                idxs.iter().copied().find(|&j| {
+                    j != i
+                        && !self.actions[j].illegal
+                        && matches!(&self.actions[j].action,
+                            Action::Trigger { source: s, .. } if s == source)
+                })
+            })
+            .flatten();
+    }
+
     /// Several of the player's triggers wait to go on the stack: the first
     /// unfired scripted `trigger` naming one of their sources goes next;
     /// otherwise the engine's first option.
     fn order_triggers(&mut self, d: &Decision, pos: Position) -> ChoiceId {
         let idxs = self.matching(d.player, pos, true, |a| matches!(a, Action::Trigger { .. }));
-        for i in idxs {
+        for &i in &idxs {
             let a = self.actions[i].clone();
             let Action::Trigger {
                 source,
@@ -2648,6 +2668,9 @@ impl Runner {
             if let Some(idx) = found {
                 self.fired[i] = true;
                 self.pending_targets = (!targets.is_empty()).then(|| targets.clone());
+                if !targets.is_empty() {
+                    self.note_illegal(i, &idxs, source);
+                }
                 self.pending_division.clone_from(divide);
                 if mode.is_some() {
                     self.pending_mode = *mode;
@@ -2704,14 +2727,7 @@ impl Runner {
                     );
                 }
                 self.pending_targets = Some(targets.clone());
-                self.pending_illegal = self.actions[i].illegal;
-                self.legal_after_illegal = if self.pending_illegal {
-                    idxs.iter()
-                        .copied()
-                        .find(|&j| j != i && !self.actions[j].illegal)
-                } else {
-                    None
-                };
+                self.note_illegal(i, &idxs, &source);
             } else {
                 return Ok(0);
             }
@@ -3092,7 +3108,13 @@ impl Runner {
                 Action::Play(name) => {
                     // `play "Murkwater Pathway"`: a modal double-faced
                     // card's back face (CR 712.12).
-                    let choice = if let Some(c) = self.face_in_hand(whose, name) {
+                    // Also one a permission offers from elsewhere: the
+                    // graveyard (Crucible of Worlds), another player's
+                    // exiled card (Valgavoth, Terror Eater).
+                    let choice = if let Some(c) = self
+                        .face_in_hand(whose, name)
+                        .or_else(|| self.offered_face(d, name))
+                    {
                         c
                     } else {
                         Choice::PlayLand(
@@ -3153,9 +3175,14 @@ impl Runner {
                             _ => Choice::CastFaceDown(self.in_hand(a.line, whose, name)?),
                         }
                     } else if *evoked {
-                        Choice::CastEvoke(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastEvoke(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *dashed {
-                        Choice::CastDash(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastDash(self.own_way_card(a.line, whose, name, *from_graveyard)?)
                     } else if *warped && *from_graveyard {
                         // "You may cast this card from your graveyard using
                         // its warp ability." (Timeline Culler).
@@ -3187,9 +3214,19 @@ impl Runner {
                     } else if *sneaked {
                         Choice::CastSneak(self.in_hand(a.line, whose, name)?)
                     } else if *impending {
-                        Choice::CastImpending(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastImpending(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *webslung {
-                        Choice::CastWebSlinging(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastWebSlinging(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *bestowed && *from_graveyard {
                         Choice::CastBestow(self.in_graveyard(a.line, whose, name)?)
                     } else if *bestowed {
@@ -3209,9 +3246,19 @@ impl Runner {
                     } else if *mutated {
                         Choice::CastMutate(self.in_hand_or_playable(a.line, whose, name)?)
                     } else if *overloaded {
-                        Choice::CastOverload(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastOverload(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *awakened {
-                        Choice::CastAwaken(self.in_hand_or_playable(a.line, whose, name)?)
+                        Choice::CastAwaken(self.own_way_card(
+                            a.line,
+                            whose,
+                            name,
+                            *from_graveyard,
+                        )?)
                     } else if *harmonized {
                         Choice::CastHarmonize {
                             card: self.in_graveyard(a.line, whose, name)?,
@@ -3417,6 +3464,7 @@ impl Runner {
             let refused = match (illegal, found, &targets) {
                 (true, Some(idx), Some(ts))
                     if !ts.is_empty()
+                        || costs.3
                         || costs.0.is_some()
                         || costs.1.is_some()
                         || costs.2.is_some()
@@ -3441,6 +3489,7 @@ impl Runner {
                         mode,
                         x: costs.0,
                         promised,
+                        kicked: costs.3,
                         other_cost: matches!(
                             &a.action,
                             Action::Cast {
@@ -4180,6 +4229,7 @@ impl Runner {
         let offered = |pred: &dyn Fn(ObjId) -> bool| {
             d.options.iter().any(|c| match c {
                 Choice::Cast(id)
+                | Choice::CastPermitted(id)
                 | Choice::CastFace { card: id, .. }
                 | Choice::CastAlt(id)
                 | Choice::CastDisturb(id)
@@ -4890,6 +4940,23 @@ impl Runner {
         })
     }
 
+    /// `play "Akoum Teeth"`: a face of that name offered now, whatever zone
+    /// its card is in.
+    fn offered_face(&self, d: &Decision, name: &str) -> Option<Choice> {
+        let st = self.state();
+        d.options
+            .iter()
+            .find(|c| {
+                matches!(c, Choice::CastFace { card, face } if st
+                    .pool
+                    .get(st.objects[*card].def)
+                    .faces
+                    .get(usize::from(*face))
+                    .is_some_and(|f| st.pool.get(*f).name == name))
+            })
+            .cloned()
+    }
+
     /// `cast "Rider in Need"`: that face of a card in the player's
     /// graveyard, when a permission offers it now (Kess, Dissident Mage).
     fn offered_graveyard_face(&self, d: &Decision, name: &str) -> Option<Choice> {
@@ -4993,6 +5060,16 @@ impl Runner {
             .last()
             .copied()
             .filter(|id| st.name_of(*id) == name)
+    }
+
+    /// The card cast for an alternative cost of its own: in the graveyard
+    /// when the line says so (Kethis, the Hidden Hand).
+    fn own_way_card(&self, line: usize, p: PlayerId, name: &str, graveyard: bool) -> Res<ObjId> {
+        if graveyard {
+            self.in_graveyard(line, p, name)
+        } else {
+            self.in_hand_or_playable(line, p, name)
+        }
     }
 
     /// A card in `p`'s hand, else an exiled card they may play or the top
@@ -5212,6 +5289,7 @@ impl Runner {
             mut mode,
             x,
             promised,
+            mut kicked,
             other_cost,
             mut sacrifice,
             mut discard,
@@ -5225,6 +5303,21 @@ impl Runner {
             let StepResult::Decision(d) = sim.current().clone() else {
                 return Ok(false);
             };
+            // The optional costs are settled before targets (CR 601.2b-c):
+            // one scripted `kicked` the engine never asked about can't be
+            // paid.
+            match d.kind {
+                DecisionKind::Kicker { .. }
+                | DecisionKind::Multikicker { .. }
+                | DecisionKind::Buyback { .. }
+                | DecisionKind::Offspring { .. }
+                | DecisionKind::Gift { .. }
+                | DecisionKind::OptionalCost { .. } => kicked = false,
+                DecisionKind::ChooseTarget { .. } | DecisionKind::PriorityAction if kicked => {
+                    return self.unkicked_refusal(idx, line);
+                }
+                _ => {}
+            }
             let pick = match d.kind {
                 // What `sacrificing` or `discarding` names.
                 DecisionKind::ChooseSacrifice { .. }
@@ -5328,7 +5421,10 @@ impl Runner {
                 }
                 // Kicked, or the gift promised, only if scripted: either
                 // changes the spell's targets (CR 601.2c, 702.174m).
-                DecisionKind::Kicker { .. } | DecisionKind::Gift { .. } => {
+                DecisionKind::Kicker { .. }
+                | DecisionKind::Gift { .. }
+                | DecisionKind::Offspring { .. }
+                | DecisionKind::OptionalCost { .. } => {
                     let want = if promised {
                         Choice::Accept
                     } else {
@@ -5343,6 +5439,39 @@ impl Runner {
             }
         }
         Ok(false)
+    }
+
+    /// An `illegal cast ... kicked` whose optional cost the engine didn't
+    /// ask about: refused, since the player can't pay it, if the card
+    /// offered as option `idx` has one; otherwise an authoring error.
+    fn unkicked_refusal(&self, idx: ChoiceId, line: usize) -> Res<bool> {
+        let StepResult::Decision(d) = self.engine.current() else {
+            return Ok(false);
+        };
+        let def = d
+            .options
+            .get(idx as usize)
+            .and_then(Choice::card)
+            .and_then(|id| self.state().def_of(id));
+        match def {
+            Some(def)
+                if def.kicker.is_none()
+                    && def.kicker_cost.is_none()
+                    && def.multikicker.is_none()
+                    && def.buyback.is_none()
+                    && def.buyback_sacrifice.is_none()
+                    && def.buyback_discard == 0
+                    && def.offspring.is_none()
+                    && def.gift.is_none()
+                    && def.optional_cost.is_none() =>
+            {
+                fail(
+                    line,
+                    format!("\"{}\" has no optional cost to be kicked with", def.name),
+                )
+            }
+            _ => Ok(true),
+        }
     }
 
     /// `resolve_target` for a target decision: when the named object is
@@ -6287,6 +6416,35 @@ mod tests {
         // 1 life: only {R} can pay (CR 119.4), and nothing is asked.
         let m = run("life A 1\n  battlefield A: \"Mountain\"").expect("ignored");
         assert!(m.contains("never asked"), "{m}");
+    }
+
+    /// `illegal cast ... kicked` passes when the spell can be cast but its
+    /// kicker can't be paid, with or without targets.
+    #[test]
+    fn illegal_cast_kicked_checks_the_kicker() {
+        let run = |lands: u32, cast: &str| {
+            run_text(&format!(
+                r#"scenario "x" {{
+  battlefield A: {lands} "Forest", {lands} "Mountain", "Grizzly Bears"
+  hand A: "Kavu Titan", "Burst Lightning", "Shock"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast {cast}
+  run_to turn 1 end
+}}"#
+            ))
+            .failure
+            .map(|f| f.message)
+        };
+        for cast in [
+            r#""Kavu Titan" kicked"#,
+            r#""Burst Lightning" kicked targeting player B"#,
+        ] {
+            assert_eq!(run(2, cast), None, "{cast}");
+            let m = run(4, cast).expect("the kicker can be paid");
+            assert!(m.contains("was legal"), "{m}");
+        }
+        let m = run(4, r#""Shock" kicked targeting player B"#).expect("no kicker");
+        assert!(m.contains("no optional cost"), "{m}");
     }
 
     #[test]

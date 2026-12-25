@@ -3,7 +3,7 @@
 
 use super::on_battlefield;
 use crate::card::{
-    AbilityDef, Cost, CounterKind, Effect, Layout, Num, ObjFilter, Recipient, TargetSpec,
+    AbilityDef, CardDest, Cost, CounterKind, Effect, Layout, Num, ObjFilter, Recipient, TargetSpec,
     UnlessCost,
 };
 use crate::decision::{Choice, DecisionKind};
@@ -220,6 +220,21 @@ impl GameState {
             }
             for e in inner {
                 self.apply_effect(ctx, e);
+            }
+            // "You may put it onto the battlefield. If you don't, put it
+            // into your hand.": a card that can't enter wasn't put, as if
+            // the player had declined (CR 118.12, 608.2d).
+            if !ctx.did
+                && matches!(
+                    inner,
+                    [Effect::ReturnToBattlefield { .. }
+                        | Effect::PutCard {
+                            to: CardDest::Battlefield { .. },
+                            ..
+                        }]
+                )
+            {
+                ctx.idle = Idle::No;
             }
         }
     }
@@ -1087,7 +1102,11 @@ impl GameState {
         c.life *= n;
         c.discard *= n;
         c.energy *= n;
-        if c.sacrifice.is_some() {
+        if n == 0 {
+            // No age counter could be put on it (Suncleanser, Solemnity):
+            // nothing to pay, "you may pay {0}" (its ruling).
+            c = Cost::default();
+        } else if c.sacrifice.is_some() {
             c.count = u32::try_from(c.chosen_count()).unwrap_or(1) * n;
         }
         let alts = [crate::card::UnlessCost {
@@ -1298,9 +1317,11 @@ impl GameState {
                     picks.push(*id);
                 }
             }
+            let together = self.begin_together(picks.len());
             for id in picks {
                 self.sacrifice(id);
             }
+            self.end_together(together);
         }
         // Collect evidence, blight and the like.
         let rest = Cost {

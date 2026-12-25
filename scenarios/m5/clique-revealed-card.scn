@@ -1,0 +1,16 @@
+# The card Vendilion Clique's controller chooses is revealed, then put on the
+# bottom of its owner's library: every player knows where it is.
+scenario "Vendilion Clique: the revealed card put on the bottom is known to the opponent" {
+  skip "known issue: A card revealed from a hand and put into the library isn't known"
+  battlefield A: 3 "Island"
+  hand A: "Vendilion Clique"
+  hand B: "Shock"
+  library B: "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Vendilion Clique"
+  turn 1 A: trigger "Vendilion Clique" targeting player B
+  turn 1 A: choose "Shock"
+  run_to turn 1 postcombat_main
+  assert library B contains "Shock"
+  assert known A "Shock"
+}

@@ -1,0 +1,54 @@
+# CR 712.12 and the modal double-faced rulings: "If an effect allows you to play
+# a land or cast a spell from among a group of cards, you may play or cast a
+# modal double-faced card with any face that fits the criteria of that effect."
+
+scenario "Crucible of Worlds: the land face of a modal double-faced card may be played" {
+  battlefield A: "Crucible of Worlds"
+  graveyard A: "Malakir Rebirth"
+  start turn 1 A precombat_main
+  turn 1 A: play "Malakir Mire"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Malakir Mire"
+  assert graveyard A count 0
+}
+
+scenario "Crucible of Worlds: a Pathway's back face may be played from the graveyard" {
+  battlefield A: "Crucible of Worlds"
+  graveyard A: "Darkbore Pathway"
+  start turn 1 A precombat_main
+  turn 1 A: play "Slitherbore Pathway"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Slitherbore Pathway"
+}
+
+scenario "Crucible of Worlds: a modal double-faced card's spell face can't be cast from the graveyard" {
+  battlefield A: "Crucible of Worlds", 2 "Swamp"
+  graveyard A: "Malakir Rebirth"
+  battlefield A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Malakir Rebirth" from graveyard targeting "Grizzly Bears"
+  turn 1 A: play "Malakir Mire"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Malakir Mire"
+}
+
+scenario "Courser of Kruphix: the land face of the top card may be played" {
+  battlefield A: "Courser of Kruphix"
+  library A: "Malakir Rebirth", 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: play "Malakir Mire"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Malakir Mire"
+  assert life A 21
+}
+
+scenario "Muldrotha: the land face is played as its land, once" {
+  battlefield A: "Muldrotha, the Gravetide", "Exploration"
+  graveyard A: "Malakir Rebirth", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: play "Malakir Mire"
+  illegal turn 1 A: play "Forest"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Malakir Mire"
+  assert graveyard A contains "Forest"
+}

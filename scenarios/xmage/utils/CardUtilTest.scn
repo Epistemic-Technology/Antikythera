@@ -1,0 +1,18 @@
+# Converted from XMage's utils/CardUtilTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CardUtilTest.testJadziPlayingLandAndCast" {
+  # from utils/CardUtilTest.java
+  battlefield A: "Jadzi, Oracle of Arcavios"
+  battlefield A: 3 "Mountain"
+  hand A: 2 "Lightning Bolt"
+  library A: "Akoum Warrior", "Cragcrown Pathway", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  answer A: yes
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting player B
+  run_through turn 1 declare_attackers
+  assert battlefield A contains 1 "Akoum Warrior"
+  assert battlefield A contains 1 "Cragcrown Pathway"
+}

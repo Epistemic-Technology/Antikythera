@@ -445,9 +445,6 @@ touch the most played cards come first.
   abilities.** It is modelled as the Equipment's own `TriggerAgain` on the
   equipped creature (as Wizard's Staff is), so a creature that loses all
   abilities still has its death triggers doubled while equipped.
-- **Maximum hand size effects aren't ordered by timestamp.** A later "no
-  maximum hand size" and Inspired Idea's reduction are applied in a fixed
-  order.
 - **Assimilate makes the card a Borg artifact creature only once it is on the
   battlefield.** "Enters" abilities see the plain card (Borg Cube, Death Is
   Irrelevant). It also acts on one card at a time. Same cause and fix as
@@ -561,6 +558,11 @@ touch the most played cards come first.
   battlefield the band step is skipped (CR 702.22c). Helm of Chatzuk,
   Icatian Infantry; Baton of Morale, Formation and Fortified Area grant it
   the same way. `scenarios/m5/legacy-faults-open.scn`.
+- **A card revealed from a hand and put into the library isn't known.**
+  `GameObject::revealed` isn't kept for the card Vendilion Clique's
+  controller chose once its owner puts it on the bottom, though every player
+  saw it and knows where it is (CR 701.20a). It affects only what an agent
+  may look at. `scenarios/m5/clique-revealed-card.scn`.
 - **"Can block an additional creature" doesn't add up.**
   `Combat::block_capacity` reads the keyword once, so two activations of
   Anurid Swarmsnapper still allow only two attackers blocked, not three (CR
@@ -585,12 +587,6 @@ touch the most played cards come first.
   permanent after it left does not (CR 730.3).
 - **Mutate leaves out face-down and flip components.** A merged permanent with
   a face-down or flip card among its components is not handled.
-
-- **A modal double-faced card's land face can't be played from exile.**
-  Valgavoth, Terror Eater's "you may play lands and cast spells from among
-  cards exiled with Valgavoth" offers Akoum Warrior // Akoum Teeth only as
-  the spell; the land face should be playable too (CR 712.12).
-  `ValgavothTerrorEaterTest.testCastMDFC`.
 
 ### Turn structure
 
@@ -703,6 +699,14 @@ hand first.
   one. CR 601.3 lets the player choose.
 - **The cheapest of several granted flashback costs is used.** The player
   should choose which flashback cost to pay.
+- **A card cast by a granted retrace can't be cast for its alternative cost.**
+  Under Wrenn and Six's emblem, Skewer the Critics should be castable for its
+  spectacle cost and a discarded land: retrace is an additional cost (CR
+  702.81a, 118.9d). The engine marks the spell `AltCast::Retrace`, which takes
+  the place an alternative cost would have, so a fix keeps retrace apart from
+  `GameObject::alt` and offers each way the card has with it
+  (`card_grant_options`, `cast_way_of`, `additional_of`). Scenario:
+  `scenarios/m5/retrace-alternative-cost.scn`.
 - **Of several permanents granting an alternative cost, the first is used.**
   Leyline of Mutation with Conspiracy Unraveler: the player should choose
   which to use. `granted_alt` returns the first that applies and the

@@ -1726,7 +1726,9 @@ impl GameState {
 
     /// The creatures an emerge cost `req` (before its reduction) could be
     /// paid with by sacrificing (CR 702.119a): each lowers the generic
-    /// part by its mana value and no longer taps for mana.
+    /// part by its mana value. It may tap for mana first: mana abilities
+    /// are activated before costs are paid (CR 601.2g-h). One whose mana
+    /// ability sacrifices it pays one or the other, as `finish_cast` has it.
     pub(super) fn emerge_options(
         &self,
         p: PlayerId,
@@ -1744,12 +1746,15 @@ impl GameState {
                 }
                 let mut r = *req;
                 self.reduce_for_sacrifice(spell, &mut r, *c);
-                let left: Vec<(ObjId, Mana)> = sources
-                    .iter()
-                    .filter(|(s, _)| !source_is(*s, *c))
-                    .copied()
-                    .collect();
-                self.payable_for(p, &left, &r, spend)
+                if !self.makes_mana_once(*c) {
+                    return self.payable_for(p, sources, &r, spend);
+                }
+                let mut left = self
+                    .with_restricted(p, sources, spend)
+                    .unwrap_or_else(|| sources.iter().copied().collect());
+                left.retain(|(s, _)| !source_is(*s, *c));
+                let ps = self.player(p);
+                self.payable(p, &left, &ps.mana_pool, &r, ps.life, Some(*c))
             })
             .collect()
     }
@@ -2113,6 +2118,27 @@ impl GameState {
         sac
     }
 
+    /// Whether the permanent `id` makes mana only by being sacrificed, by a
+    /// plain mana ability (`sacrifices_for_mana`) or any other ("Sacrifice
+    /// this creature: Add {C}.", an Eldrazi Spawn): given up for a cost, it
+    /// can't also pay mana.
+    pub(in crate::engine) fn makes_mana_once(&self, id: ObjId) -> bool {
+        let mut sac = self.sacrifices_for_mana(id);
+        for a in &self.pool.get(self.objects[id].def).ability_ids {
+            match self.pool.ability(*a) {
+                AbilityDef::TapForMana(_) => return false,
+                AbilityDef::Activated(ab) if ab.is_mana_ability() => {
+                    if !matches!(ab.cost.sacrifice, Some(SacCost::This)) {
+                        return false;
+                    }
+                    sac = true;
+                }
+                _ => {}
+            }
+        }
+        sac
+    }
+
     /// Whether `p` could pay `req` with their mana sources (see `payable`).
     /// A cost that isn't a spell's or an ability's (one an effect asks
     /// for, a special action's): restricted mana pays it where its
@@ -2465,12 +2491,7 @@ impl GameState {
         let cost = &self.pool.get(o.def).mana_cost;
         let mut mv = self.mana_value(o);
         if o.zone == Zone::Stack && cost.has_x() {
-            let xs = cost
-                .symbols()
-                .iter()
-                .filter(|s| **s == crate::mana::ManaSymbol::X)
-                .count();
-            mv += self.x_of(id) * u32::try_from(xs).unwrap_or(0);
+            mv += cost.mana_value_x(self.x_of(id)) - cost.mana_value();
         }
         cmp.holds(mv, u32::from(n))
     }
@@ -2915,9 +2936,12 @@ impl GameState {
                     self.objects[*id].controller == p && self.filter_matches(f, *id, this, p)
                 })
                 .collect();
+            // At once: each sees the others go (CR 603.10a), as below.
+            let together = self.begin_together(all.len());
             for s in all {
                 self.sacrifice(s);
             }
+            self.end_together(together);
         }
         // "Put a -1/-1 counter on this creature" (CR 118.3).
         if let Some((k, n)) = cost.put_counters {
@@ -3030,9 +3054,11 @@ impl GameState {
                 }
                 picks.push(self.choose_cost_picks(p, ok, 1, None, true)[0]);
             }
+            let together = self.begin_together(picks.len());
             for s in picks {
                 self.sacrifice(s);
             }
+            self.end_together(together);
         }
         // CR 606.4: loyalty costs are counters put on or removed from the
         // planeswalker.
@@ -3078,9 +3104,11 @@ impl GameState {
             // mana value X": `count` is the X.
             Some(SacCost::Filter(ref f)) if cost.sacrifice_any == 5 => {
                 let picks = self.choose_mv_total_picks(p, f, this, cost.count);
+                let together = self.begin_together(picks.len());
                 for s in picks {
                     self.move_object(s, Zone::Exile, false);
                 }
+                self.end_together(together);
             }
             // "Sacrifice X Goats" (an activated ability's, `sacrifice_any`):
             // no first choice came with the action; the player chooses
@@ -3092,9 +3120,11 @@ impl GameState {
             {
                 let cands = self.sacrifice_candidates(p, f, this);
                 let picks = self.choose_cost_picks(p, cands, cost.count as usize, None, true);
+                let together = self.begin_together(picks.len());
                 for s in picks {
                     self.sacrifice(s);
                 }
+                self.end_together(together);
             }
             Some(SacCost::Filter(ref f)) => {
                 if let Some(first) = sacrifice {
@@ -3136,6 +3166,12 @@ impl GameState {
                     } else {
                         smallvec::smallvec![first]
                     };
+                    let together = matches!(
+                        cost.chosen,
+                        crate::card::ChosenCost::Sacrifice
+                            | crate::card::ChosenCost::Return
+                            | crate::card::ChosenCost::Exile
+                    ) && self.begin_together(picks.len());
                     for s in picks {
                         // The mana payment may have sacrificed the pick
                         // for its own mana (a Treasure chosen for
@@ -3177,6 +3213,7 @@ impl GameState {
                             crate::card::ChosenCost::Untap => self.untap(s),
                         }
                     }
+                    self.end_together(together);
                 }
             }
             None => {}
@@ -3392,6 +3429,7 @@ impl GameState {
                 owner,
                 sacrificed: false,
                 destroyed: false,
+                milled: false,
                 modified: false,
             });
         }

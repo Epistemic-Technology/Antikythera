@@ -1,0 +1,67 @@
+# "You may put it onto the battlefield. If you don't, put it into your hand.":
+# a card that can't enter the battlefield stays where it is (CR 303.4g,
+# 614.17), so it wasn't put there (CR 118.12, 614.17b).
+
+scenario "Cosmic Rebirth: an Aura with nothing to enchant goes to hand" {
+  battlefield A: "Forest", "Plains", "Island"
+  hand A: "Cosmic Rebirth"
+  graveyard A: "Holy Strength"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cosmic Rebirth" targeting "Holy Strength"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Holy Strength"
+  assert life A 23
+}
+
+scenario "Cosmic Rebirth: under Grafdigger's Cage the creature card goes to hand" {
+  battlefield A: "Forest", "Plains", "Island"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Cosmic Rebirth"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cosmic Rebirth" targeting "Grizzly Bears"
+  turn 1 A: accept "Cosmic Rebirth"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Grizzly Bears"
+  assert life A 23
+}
+
+scenario "Cosmic Rebirth: a creature card that can enter does, and doesn't go to hand" {
+  battlefield A: "Forest", "Plains", "Island"
+  hand A: "Cosmic Rebirth"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Cosmic Rebirth" targeting "Grizzly Bears"
+  turn 1 A: accept "Cosmic Rebirth"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert hand A lacks "Grizzly Bears"
+}
+
+scenario "Risen Reef: Dryad Arbor under Grafdigger's Cage goes to hand" {
+  # A land card that is a creature card can't enter from the library.
+  battlefield A: 3 "Island", "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Risen Reef"
+  library A: "Dryad Arbor", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Risen Reef"
+  turn 1 A: accept "Risen Reef"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dryad Arbor"
+  assert library A count 1
+}
+
+scenario "Coiling Oracle: Dryad Arbor under Grafdigger's Cage stays on the library" {
+  # "If it's a land card, put it onto the battlefield. Otherwise, put that
+  # card into your hand.": it is a land card, so "otherwise" doesn't follow.
+  battlefield A: "Island", "Forest"
+  battlefield B: "Grafdigger's Cage"
+  hand A: "Coiling Oracle"
+  library A: "Dryad Arbor", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Coiling Oracle"
+  run_to turn 1 postcombat_main
+  assert hand A lacks "Dryad Arbor"
+  assert library A count 2
+}

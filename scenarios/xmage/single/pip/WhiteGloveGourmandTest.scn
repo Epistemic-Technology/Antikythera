@@ -1,0 +1,82 @@
+# Converted from XMage's cards/single/pip/WhiteGloveGourmandTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "WhiteGloveGourmandTest.test_Trigger_Simple" {
+  # from cards/single/pip/WhiteGloveGourmandTest.java
+  hand A: "White Glove Gourmand"
+  hand A: "Shrivel"
+  battlefield A: 6 "Scrubland"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "White Glove Gourmand" any_cost targeting auto
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Shrivel" any_cost targeting auto
+  run_through turn 2 upkeep
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "WhiteGloveGourmandTest.test_Trigger_Changeling" {
+  # from cards/single/pip/WhiteGloveGourmandTest.java
+  battlefield A: "Avian Changeling"
+  battlefield A: 6 "Scrubland"
+  hand A: "White Glove Gourmand"
+  hand A: "Doom Blade"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Avian Changeling"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "White Glove Gourmand" any_cost targeting auto
+  run_through turn 2 upkeep
+  assert battlefield A contains 1 "Food"
+}
+
+scenario "WhiteGloveGourmandTest.test_NoTrigger_OpponentHuman_Die" {
+  # from cards/single/pip/WhiteGloveGourmandTest.java
+  battlefield B: "Avian Changeling"
+  battlefield A: 6 "Scrubland"
+  hand A: "White Glove Gourmand"
+  hand A: "Doom Blade"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Avian Changeling"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "White Glove Gourmand" any_cost targeting auto
+  run_through turn 2 upkeep
+  assert battlefield A lacks "Food"
+}
+
+scenario "WhiteGloveGourmandTest.test_NoTrigger_NonHuman" {
+  # from cards/single/pip/WhiteGloveGourmandTest.java
+  battlefield A: "Goblin Piker"
+  battlefield A: 6 "Scrubland"
+  hand A: "White Glove Gourmand"
+  hand A: "Doom Blade"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Doom Blade" any_cost targeting any "Goblin Piker"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "White Glove Gourmand" any_cost targeting auto
+  run_through turn 2 upkeep
+  assert battlefield A lacks "Food"
+}
+
+scenario "WhiteGloveGourmandTest.test_SelfDie_And_Reanimate" {
+  # from cards/single/pip/WhiteGloveGourmandTest.java
+  battlefield A: 3 "Swamp"
+  battlefield A: "White Glove Gourmand"
+  hand A: "Go for the Throat"
+  hand A: "Reanimate"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Go for the Throat" any_cost targeting any "White Glove Gourmand"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main A: cast "Reanimate" any_cost targeting any "White Glove Gourmand"
+  run_through turn 2 upkeep
+  assert battlefield A contains 1 "Food"
+}

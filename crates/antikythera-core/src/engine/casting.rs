@@ -119,9 +119,7 @@ impl GameState {
                 continue;
             }
             // "Cast this spell only during combat" (CR 601.3).
-            if let Some(c) = def.cast_only
-                && !self.condition_now(self.pool.condition(c), p, *id)
-            {
+            if !self.cast_only_ok(p, def, *id) {
                 continue;
             }
             // CR 715.3, 709.3: an adventurer's spell or a split card's
@@ -401,6 +399,7 @@ impl GameState {
                 if def.layout == Layout::ModalDfc
                     && let Some(&back) = def.faces.first()
                     && pe.allows_face(Some(0))
+                    // "You may cast that card": its land face is played.
                     && !(pe.cast_only && self.pool.get(back).is_land())
                     && !options.contains(&Choice::CastFace {
                         card: pe.card,
@@ -556,15 +555,13 @@ impl GameState {
         if !self.linked_exiles.is_empty() || self.counter_play_sources > 0 {
             for (card, land_ok, spell_ok, flash) in self.exiled_permissions(p) {
                 let def = self.pool.get(self.objects[card].def);
+                if land_ok && sorcery_timing && self.may_play_another_land(p) {
+                    self.land_plays_of(card, &mut options);
+                }
                 if def.is_land() {
-                    if land_ok
-                        && sorcery_timing
-                        && self.may_play_another_land(p)
-                        && !options.contains(&Choice::PlayLand(card))
-                    {
-                        options.push(Choice::PlayLand(card));
-                    }
-                } else if spell_ok && !options.contains(&Choice::Cast(card)) {
+                    continue;
+                }
+                if spell_ok && !options.contains(&Choice::Cast(card)) {
                     // "If you cast a spell this way, pay life equal to its
                     // mana value rather than pay its mana cost." (CR 118.9,
                     // 119.4: with that much life).
@@ -626,11 +623,7 @@ impl GameState {
             && self.lands_from_graveyard(p)
         {
             for id in &ps.graveyard {
-                if self.pool.get(self.objects[*id].def).is_land()
-                    && !options.contains(&Choice::PlayLand(*id))
-                {
-                    options.push(Choice::PlayLand(*id));
-                }
+                self.land_plays_of(*id, &mut options);
             }
         }
         // "You may play this card from your graveyard." on a land card
@@ -644,9 +637,8 @@ impl GameState {
                     .objects
                     .get(*id)
                     .is_some_and(|o| o.zone == Zone::Graveyard && o.owner == p)
-                    && !options.contains(&Choice::PlayLand(*id))
                 {
-                    options.push(Choice::PlayLand(*id));
+                    self.land_plays_of(*id, &mut options);
                 }
             }
         }
@@ -673,6 +665,13 @@ impl GameState {
         if (self.top_play_sources > 0 || !self.top_grants.is_empty())
             && let Some(&top) = ps.library.last()
         {
+            if let Some(back) = self.land_back(top)
+                && sorcery_timing
+                && self.may_play_another_land(p)
+                && !self.top_permissions_as(p, top, Some(back)).is_empty()
+            {
+                options.push(Choice::CastFace { card: top, face: 0 });
+            }
             let perms = self.top_permissions(p, top);
             if !perms.is_empty() {
                 let def = self.pool.get(self.objects[top].def);
@@ -831,13 +830,33 @@ impl GameState {
             let Some(o) = self.objects.get(*id) else {
                 continue;
             };
-            if o.zone != Zone::Graveyard || o.owner != p || options.contains(&Choice::Cast(*id)) {
+            let def = self.pool.get(o.def);
+            if o.zone != Zone::Graveyard || o.owner != p || def.is_land() {
                 continue;
             }
-            let def = self.pool.get(o.def);
-            if !def.is_land() && self.castable(p, def, *id, sorcery_timing, &sources, &changers) {
+            if !options.contains(&Choice::Cast(*id))
+                && self.castable(p, def, *id, sorcery_timing, &sources, &changers)
+            {
                 options.push(Choice::Cast(*id));
             }
+            // CR 118.9a: for an alternative cost too, a permanent's or its
+            // own ("You may also pay alternative costs", Kethis's ruling).
+            if self.pool.alt_grants
+                && !changers.is_empty()
+                && !options.contains(&Choice::CastAlt(*id))
+                && self.granted_alt_castable(p, def, *id, sorcery_timing, &sources, &changers)
+            {
+                options.push(Choice::CastAlt(*id));
+            }
+            self.own_way_options(
+                p,
+                *id,
+                false,
+                sorcery_timing,
+                &sources,
+                &changers,
+                &mut options,
+            );
         }
         // CR 702.180a: a card given harmonize, its harmonize cost its mana
         // cost.
@@ -3463,7 +3482,8 @@ impl GameState {
                             .is_none_or(|(cmp, n)| cmp.holds(self.mana_value(o), u32::from(n)))
                 })
                 .collect(),
-            // "from among the milled cards": those still in the graveyard.
+            // "from among the milled cards": those still where they went, a
+            // graveyard or, under Rest in Peace, exile (CR 400.7j, 701.17c).
             ChooseAct::MilledToHand
             | ChooseAct::MilledToBattlefield
             | ChooseAct::MilledToTop
@@ -3486,10 +3506,10 @@ impl GameState {
                         !log.moved.iter().any(|m| m.is(kind))
                             && log.moved.iter().any(|m| m.is(crate::card::ThisWay::Exiled))
                     });
-                let (kind, zone) = if exiled {
-                    (crate::card::ThisWay::Exiled, Zone::Exile)
+                let kind = if exiled {
+                    crate::card::ThisWay::Exiled
                 } else {
-                    (kind, Zone::Graveyard)
+                    kind
                 };
                 self.this_way.as_ref().map_or_else(Vec::new, |log| {
                     log.moved
@@ -3497,7 +3517,9 @@ impl GameState {
                         .filter(|m| m.is(kind))
                         .map(|m| m.new)
                         .filter(|id| {
-                            self.objects.get(*id).is_some_and(|o| o.zone == zone) && card_ok(*id)
+                            self.objects.get(*id).is_some_and(|o| {
+                                o.zone == Zone::Exile || !exiled && o.zone == Zone::Graveyard
+                            }) && card_ok(*id)
                         })
                         .collect()
                 })
@@ -3702,13 +3724,16 @@ impl GameState {
         }
         self.end_together(together);
         self.shuffle_library(p);
+        // Tokens among them count, but aren't cards to shuffle or reveal
+        // (the ruling; CR 111.7).
         let revealed: Vec<ObjId> = self
             .player(p)
             .library
             .iter()
             .rev()
-            .take(n)
             .copied()
+            .filter(|id| self.objects[*id].kind != ObjKind::Token)
+            .take(n)
             .collect();
         for id in &revealed {
             let def = self.objects[*id].def;
@@ -4996,6 +5021,35 @@ impl GameState {
         (o.zone != Zone::Battlefield && self.pool.get(f).is_land()).then_some(f)
     }
 
+    /// The back face of the modal double-faced card `card`, if it is a
+    /// land: what lets a player play a land from among some cards covers
+    /// a card with either face a land (Crucible of Worlds and Malakir
+    /// Rebirth; CR 712.12 and the ruling).
+    pub(super) fn land_back(&self, card: ObjId) -> Option<crate::card::CardRef> {
+        let o = self.objects.get(card)?;
+        (self.pool.get(o.def).layout == Layout::ModalDfc)
+            .then(|| self.land_face(card, 0))
+            .flatten()
+    }
+
+    /// Offer `card`'s land faces as land plays: the front, and the back of
+    /// a modal double-faced card.
+    pub(super) fn land_plays_of(&self, card: ObjId, options: &mut Vec<Choice>) {
+        let front = self
+            .pool
+            .get(self.objects[card].def)
+            .is_land()
+            .then_some(Choice::PlayLand(card));
+        let back = self
+            .land_back(card)
+            .map(|_| Choice::CastFace { card, face: 0 });
+        for c in front.into_iter().chain(back) {
+            if !options.contains(&c) {
+                options.push(c);
+            }
+        }
+    }
+
     /// Whether `def` has a prepare spell (CR 722.2a).
     pub(super) fn has_prepare_spell(&self, def: crate::card::CardRef) -> bool {
         let d = self.pool.get(def);
@@ -5293,7 +5347,7 @@ impl GameState {
         if !self.turn_spell_changes.is_empty() {
             for tc in &self.turn_spell_changes {
                 if let Some(g) = &tc.grant
-                    && Self::turn_change_applies(tc, p, def, id)
+                    && Self::turn_change_applies(tc, p, def, id, self.x_of(id))
                 {
                     kw = kw.union(g.keywords);
                     storm |= g.storm;
@@ -5396,7 +5450,7 @@ impl GameState {
             .sum::<usize>();
         for tc in &self.turn_spell_changes {
             if let Some(g) = &tc.grant
-                && Self::turn_change_applies(tc, p, def, id)
+                && Self::turn_change_applies(tc, p, def, id, self.x_of(id))
             {
                 n += has(g.keywords);
             }
@@ -5640,6 +5694,7 @@ impl GameState {
                     owner: p,
                     sacrificed: false,
                     destroyed: false,
+                    milled: false,
                     modified: false,
                 });
             }
@@ -5655,6 +5710,7 @@ impl GameState {
                         owner: p,
                         sacrificed: false,
                         destroyed: false,
+                        milled: false,
                         modified: false,
                     });
                 }
@@ -7064,6 +7120,24 @@ impl GameState {
                 })
     }
 
+    /// Whether some cost change in force looks at a spell's mana value, so
+    /// a greater X could make `spell`, with {X} in its cost, cheaper (CR
+    /// 202.3e, 601.2f).
+    fn mana_value_lowers_cost(&self, spell: ObjId) -> bool {
+        self.pool.get(self.objects[spell].def).mana_cost.has_x()
+            && (self
+                .turn_spell_changes
+                .iter()
+                .any(|t| t.spells.mana_value.is_some())
+                || self.cost_changers().iter().any(|src| {
+                    let d = self.pool.get(self.objects[*src].def);
+                    d.ability_ids.iter().any(|a| {
+                        matches!(self.pool.ability(*a), AbilityDef::CostChange(cc)
+                            if cc.spells.mana_value.is_some() || cc.spells.status.bound.is_some())
+                    })
+                }))
+    }
+
     /// The values of X the caster can pay for (CR 601.2b, 601.2h), in
     /// increasing order.
     #[allow(clippy::too_many_lines)] // one cap per kind of X cost
@@ -7079,7 +7153,8 @@ impl GameState {
                 | AltCast::PayOne
                 | AltCast::DiscardCost
                 | AltCast::Granted
-        ) {
+        ) && !(self.objects[spell].alt == AltCast::Granted && self.granted_emerge(spell))
+        {
             return vec![Choice::X(0)];
         }
         let caster = self.objects[spell].controller;
@@ -7382,7 +7457,14 @@ impl GameState {
                 .get(self.objects[spell].def)
                 .self_cost
                 .as_ref()
-                .is_some_and(|c| c.times == crate::card::Num::X);
+                .is_some_and(|c| c.times == crate::card::Num::X)
+            // "Colorless spells you cast with mana value 7 or greater cost
+            // {1} less": likewise.
+            || ability.is_none() && self.mana_value_lowers_cost(spell);
+        // CR 702.119a: a granted emerge's cost has the mana cost's {X}
+        // (CR 107.3a), lowered by the creature that will be sacrificed.
+        let emerge = (ability.is_none() && self.objects[spell].alt == AltCast::Granted)
+            .then(|| self.printed(self.objects[spell].def));
         // "This spell costs {3} less to cast if it targets ..." with {X}
         // (Lullmage's Domination, Torch Breath): X is chosen before the
         // targets (CR 601.2b-c), so an X the reduction would pay for is
@@ -7411,6 +7493,18 @@ impl GameState {
             };
             if let Some(less) = target_less {
                 adjust_generic(&mut req, less);
+            }
+            if let Some(printed) = &emerge {
+                return !self
+                    .emerge_options(
+                        caster,
+                        &crate::card::ObjFilter::creatures(),
+                        spell,
+                        &req,
+                        &sources,
+                        Spend::Spell(printed, spell),
+                    )
+                    .is_empty();
             }
             // "waterbend {X}": X of the artifacts and creatures may help
             // (CR 701.67b); none are among the sources before X is known.
@@ -7442,7 +7536,8 @@ impl GameState {
         // creature tapped this way") is tried for every X up to the
         // bound: no more than one per permanent beyond a plain bound.
         let bound = if reduces {
-            MAX_X.min(30 + u32::try_from(self.battlefield.len()).unwrap_or(0))
+            let more = self.battlefield.len() + sources.len();
+            MAX_X.min(30 + u32::try_from(more).unwrap_or(0) + pool.total())
         } else {
             MAX_X
         };
@@ -8203,7 +8298,10 @@ impl GameState {
             }
         }
         if let Some(want) = self.activation_spent_use(ab) {
+            self.helped =
+                (ab.cost.waterbend || ab.cost.convoke).then(crate::mana::ManaPool::default);
             self.pay_recorded(obj, controller, &req, &sources, want, barred);
+            self.helped = None;
         } else {
             self.pay_from_barred(controller, &req, &sources, barred);
         }
@@ -9357,7 +9455,7 @@ impl GameState {
             let def = self.pool.get(self.objects[spell].def);
             let mut kept = Vec::new();
             for tc in std::mem::take(&mut self.turn_spell_changes) {
-                if tc.next && Self::turn_change_applies(&tc, caster, def, spell) {
+                if tc.next && Self::turn_change_applies(&tc, caster, def, spell, self.x_of(spell)) {
                     if let Some(g) = &tc.grant
                         && !g.keywords.is_empty()
                     {
@@ -10587,7 +10685,11 @@ impl GameState {
             ..orig
         });
         self.stack.push(copy);
-        if let Some(x) = self.x_chosen(of) {
+        // As it last existed on the stack, if it has left (CR 608.2h).
+        if let Some(x) = self
+            .x_chosen(of)
+            .or_else(|| self.lki.get(&of).map(|l| l.x).filter(|x| *x > 0))
+        {
             self.x_values.push((copy, x));
         }
         if let Some(&(_, other)) = self.trigger_others.iter().find(|(s, _)| *s == of) {
@@ -10747,11 +10849,21 @@ impl GameState {
                 }
             }
         }
-        if let Some(x) = self.x_chosen(of) {
+        // As it last existed on the stack, if it has left (CR 608.2h).
+        if let Some(x) = self
+            .x_chosen(of)
+            .or_else(|| self.lki.get(&of).map(|l| l.x).filter(|x| *x > 0))
+        {
             self.x_values.push((copy, x));
         }
-        if let Some(d) = self.divisions.iter().find(|(s, _)| *s == of) {
-            let d = d.1.clone();
+        if let Some(d) = self
+            .divisions
+            .iter()
+            .find(|(s, _)| *s == of)
+            .map(|d| &d.1)
+            .or_else(|| self.lki.get(&of).and_then(|l| l.division.as_ref()))
+        {
+            let d = d.clone();
             self.divisions.push((copy, d));
         }
         // CR 707.10: what the original's costs sacrificed or moved ("the
@@ -11841,7 +11953,18 @@ impl GameState {
                 }
             }
             Recipient::TriggeringObject => {
-                if let Some(id) = ctx.trigger_obj.and_then(|o| self.current_object(o)) {
+                // CR 400.7: a card that has since left the graveyard or
+                // exile, but not by what this resolution did, is a new
+                // object (Narcomoeba exiled in response).
+                if let Some(o) = ctx.trigger_obj
+                    && let Some(id) = self.current_object(o)
+                    && (id == o
+                        || self.moved_this_way(id)
+                        || !(self.left_graveyard_since(o)
+                            || self.lki.get(&o).is_some_and(|l| {
+                                matches!(l.object.zone, Zone::Graveyard | Zone::Exile)
+                            })))
+                {
                     out.push(Target::Object(id));
                 }
                 // "those cards": the others of its group.
@@ -15268,7 +15391,10 @@ impl GameState {
                     .get(src)
                     .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p)
                 {
-                    self.player_mut(p).no_max_hand_while.push(src);
+                    let at = self.tick();
+                    self.player_mut(p)
+                        .hand_size_effects
+                        .push((at, crate::state::HandSizeEffect::NoneWhile(src)));
                 }
             }
             Effect::ReduceMaxHandSize { by } => self.reduce_max_hand_size_effect(ctx, *by),
@@ -15477,10 +15603,14 @@ impl GameState {
         let counters = match src {
             Some(id) => self.objects[id].counters.clone(),
             // "put its counters on ...": as the source last existed.
-            None if from == Recipient::Source => match self.lki.get(&ctx.source) {
-                Some(l) => l.object.counters.clone(),
-                None => return,
-            },
+            // One that left before the ability resolved has none to move
+            // (the ruling for The Ozolith).
+            None if from == Recipient::Source && !ctx.source_left => {
+                match self.lki.get(&ctx.source) {
+                    Some(l) => l.object.counters.clone(),
+                    None => return,
+                }
+            }
             // "Whenever another creature you control dies, ... put its
             // counters on this creature": as that creature last existed.
             None if from == Recipient::TriggeringObject => {
@@ -15816,6 +15946,8 @@ impl GameState {
             rand::seq::SliceRandom::shuffle(cards.as_mut_slice(), &mut self.rng);
         }
         let mut last = None;
+        // CR 303.4g, 614.17: a card that can't enter stays where it is.
+        let mut stayed = false;
         for id in cards {
             let Some(o) = self.objects.get(id) else {
                 continue;
@@ -15865,6 +15997,8 @@ impl GameState {
                     // controller chooses (Songbirds' Blessing); with
                     // nothing it could enchant, it stays put (CR 303.4g).
                     let Ok(host) = self.aura_host_for(id, ctx.controller) else {
+                        stayed = true;
+                        last = Some(id);
                         continue;
                     };
                     self.aura_hosted = true;
@@ -15876,6 +16010,7 @@ impl GameState {
                             ..super::replace::Enter::default()
                         },
                     );
+                    stayed |= new == id;
                     if let Some(h) = host
                         && self
                             .objects
@@ -15920,6 +16055,9 @@ impl GameState {
         }
         if what == CardSet::It {
             ctx.created = last;
+            if stayed {
+                ctx.nothing_done();
+            }
         }
         // The revealed cards stay listed when one moves ("Put that card
         // onto the battlefield and the rest on the bottom ... deals
@@ -16120,7 +16258,9 @@ impl GameState {
             let Some(obj) = obj else {
                 return false;
             };
-            if !cmp.holds(self.mana_value(obj), u32::from(k)) {
+            // CR 202.3e: a spell's X counts as chosen.
+            let mv = self.mana_value(obj) + self.stack_x_mana(id);
+            if !cmp.holds(mv, u32::from(k)) {
                 return false;
             }
         }
@@ -16221,15 +16361,10 @@ impl GameState {
     ) {
         // "deals 2 damage to any target and 1 damage to another target"
         // (Arc Trail): damage instructions in a row are dealt at once, one
-        // life gain for a lifelink source (CR 120.3f).
-        let deals = |e: &Effect| {
-            matches!(
-                e,
-                Effect::DealDamage { .. }
-                    | Effect::DealDamageDivided { .. }
-                    | Effect::DealDamageEvenly { .. }
-            )
-        };
+        // life gain for a lifelink source (CR 120.3f). Those of different
+        // modes (or fused halves) are followed one after the other (CR
+        // 700.2, 608.2c: Fiery Confluence).
+        let next_mode = |i: usize| splits.iter().any(|(e, _)| *e == i);
         let mut run: Option<bool> = None;
         // "Return target creature card ... to the battlefield. That creature
         // is a black Zombie in addition to its other colors and types": the
@@ -16258,12 +16393,17 @@ impl GameState {
                 }
                 self.held_keep = true;
             }
-            if !deals(effect) {
-                if let Some(began) = run.take() {
-                    self.end_simultaneous_damage(began);
-                    self.damage_run = false;
-                }
-            } else if run.is_none() && effects.get(i + 1).is_some_and(deals) {
+            if (!deals_damage(effect) || next_mode(i))
+                && let Some(began) = run.take()
+            {
+                self.end_simultaneous_damage(began);
+                self.damage_run = false;
+            }
+            if deals_damage(effect)
+                && run.is_none()
+                && !next_mode(i + 1)
+                && effects.get(i + 1).is_some_and(deals_damage)
+            {
                 run = Some(self.begin_simultaneous_damage());
                 self.damage_from = self.next_timestamp;
                 self.damage_run = true;
@@ -16511,4 +16651,15 @@ fn dig_fill_mv_x(g: &mut crate::card::ObjFilter, x: usize) {
     if let Some(alt) = g.or.as_deref_mut() {
         dig_fill_mv_x(alt, x);
     }
+}
+
+/// Whether `e` is a plain damage instruction: those in a row are dealt at
+/// once (`GameState::apply_effects`).
+fn deals_damage(e: &Effect) -> bool {
+    matches!(
+        e,
+        Effect::DealDamage { .. }
+            | Effect::DealDamageDivided { .. }
+            | Effect::DealDamageEvenly { .. }
+    )
 }
