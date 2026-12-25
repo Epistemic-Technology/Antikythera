@@ -8450,8 +8450,9 @@ pub enum Effect {
     /// "Any player may pay 5 life", "any opponent may sacrifice a creature
     /// of their choice" (CR 608.2d): starting with the active player and in
     /// turn order (CR 101.4), each player (each opponent, with
-    /// `opponents`) may do these as their own, until one does; "If a
-    /// player does" / "If no one does" then see whether one did.
+    /// `opponents`) may do these as their own, whether or not one before
+    /// them did (with `have_you`, until one does); "If a player does" /
+    /// "If no one does" then see whether one did.
     AnyPlayerMay {
         opponents: bool,
         effects: Vec<Effect>,
