@@ -653,6 +653,17 @@ pub struct BlockRecord {
     pub attacker_c: Characteristics,
 }
 
+/// A creature that left the battlefield while in combat, as it last existed
+/// (CR 608.2h).
+#[derive(Clone, Debug)]
+pub struct GoneFromCombat {
+    pub id: ObjId,
+    /// The creatures that were blocking it.
+    pub blockers: SmallVec<[ObjId; 4]>,
+    /// The attackers it was blocking.
+    pub blocked: SmallVec<[ObjId; 4]>,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct CombatState {
     pub attackers: Vec<Attacker>,
@@ -673,6 +684,8 @@ pub struct CombatState {
     /// Goblin Tactician) reads its blockers as it last existed (CR
     /// 608.2h).
     pub left_attackers: Vec<Attacker>,
+    /// Creatures that left the battlefield while in combat.
+    pub gone: Vec<GoneFromCombat>,
     /// The total power of the creatures declared as attackers this
     /// combat, as they were declared (pack tactics).
     pub attacked_power: i32,
@@ -10770,23 +10783,24 @@ impl GameState {
         if with == CombatWith::CrewedBy {
             return self.crewed.contains(&(id, source));
         }
-        if self
-            .objects
-            .get(source)
-            .is_none_or(|o| o.zone != Zone::Battlefield)
-        {
-            return true;
-        }
         let Some(cb) = self.combat.as_ref() else {
             return false;
         };
-        let blocking = || {
-            cb.attacker(source)
-                .is_some_and(|a| a.blockers.contains(&id))
+        // Once the source has left the battlefield, as it last existed
+        // ("When this creature dies, destroy all creatures blocking or
+        // blocked by it", Abu Ja'far; CR 113.7a, 608.2h).
+        let gone = cb.gone.iter().find(|g| g.id == source);
+        let blocking = || match gone {
+            Some(g) => g.blockers.contains(&id),
+            None => cb
+                .attacker(source)
+                .is_some_and(|a| a.blockers.contains(&id)),
         };
-        let blocked_by = || {
-            cb.attacker(id)
-                .is_some_and(|a| a.blockers.contains(&source))
+        let blocked_by = || match gone {
+            Some(g) => g.blocked.contains(&id),
+            None => cb
+                .attacker(id)
+                .is_some_and(|a| a.blockers.contains(&source)),
         };
         match with {
             CombatWith::Blocking => blocking(),

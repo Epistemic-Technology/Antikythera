@@ -1723,8 +1723,8 @@ pub struct ObjFilter {
     /// "blocking this creature", "it's blocking", "blocking or blocked by
     /// this creature" (CR 509.1g): a combat relation to the source. Judged
     /// where the source is known (a group of an effect, a target);
-    /// elsewhere, or once the source has left the battlefield (its last
-    /// known information, CR 113.7a), it doesn't restrict.
+    /// elsewhere it doesn't restrict. Once the source has left the
+    /// battlefield it is the relation it last had (CR 113.7a, 608.2h).
     pub combat_with: Option<CombatWith>,
     /// "that blocked or was blocked by a Zombie this turn", "creatures it
     /// blocked this turn", "creatures that were blocked by that creature

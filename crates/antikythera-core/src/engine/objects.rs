@@ -1345,6 +1345,7 @@ impl GameState {
         }
         if old.zone == Zone::Battlefield {
             // CR 506.4: a permanent that leaves the battlefield leaves combat.
+            self.note_combat_left(id);
             self.remove_from_combat(id);
             self.count_sources(old_flags, self.legend_of(&old), false);
         }
@@ -4286,6 +4287,7 @@ impl GameState {
                 },
             );
         }
+        self.note_combat_left(id);
         self.remove_from_combat(id);
         // The board counts are of the battlefield list, which it leaves.
         let (flags, legend) = {

@@ -13006,7 +13006,7 @@ impl GameState {
                     self.characteristics(*id).is_some_and(|c| {
                         filter.matches(*id, o.controller, &c, source, Some(ctx.controller))
                     }) && self.status_ok(filter, *id)
-                        && self.combat_with_ok(filter.combat_with, source, *id)
+                        && self.combat_with_ok(filter.combat_with, Some(ctx.source), *id)
                         && self.block_anchor_ok(filter, ctx, *id)
                         && self.chosen_ok(filter, *id)
                         && (!filter.status.player_quals()

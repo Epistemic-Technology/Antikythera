@@ -1,0 +1,7 @@
+card "Abu Ja'far" {
+  oracle_id a2404d88-0621-49ae-9908-052c23a96ac6
+  cost {W}
+  type Creature — Human
+  pt 0/1
+  triggered when this dies: destroy each creature blocking or blocked by it without regeneration
+}
