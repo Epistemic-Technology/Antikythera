@@ -186,6 +186,18 @@ impl Effect {
                     | (F::NAMES_BATCH | F::ASKS).when(matches!(of, Recipient::BatchOne { .. }))
             }
             Effect::BecomeCopy { .. } => F::ENTERS_UNKNOWN,
+            // Most ask, and many put cards onto the battlefield.
+            // "exile one of them": a batch's. The one that
+            // adds mana is a loyalty ability's, never a mana ability (CR
+            // 605.1a).
+            Effect::Procedure { what, .. } => {
+                F::ENTERS_UNKNOWN
+                    | F::ASKS
+                    | F::NAMES_BATCH.when(matches!(
+                        what,
+                        crate::card::Procedure::ExileOneDiscardedCast
+                    ))
+            }
             // A question in some forms only. "look at the top nine cards
             // ..., exile two of them face down" (Black Cat, Cunning
             // Thief): the player chooses. "Choose one of them."

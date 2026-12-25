@@ -1,0 +1,8 @@
+card "Arbiter of the Ideal" {
+  oracle_id a6cefecd-459e-439a-a62c-689c2919b689
+  cost {4}{U}{U}
+  type Creature — Sphinx
+  pt 4/5
+  keywords flying
+  label "Inspired" triggered whenever this becomes untapped: procedure top card enters with manifestation
+}

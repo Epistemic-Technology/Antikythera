@@ -1,0 +1,6 @@
+card "Over the Top" {
+  oracle_id b82d8bdf-e292-490a-aee7-d830cc2c29df
+  cost {5}{R}{R}
+  type Sorcery
+  spell: procedure reveal per nonland permanent
+}

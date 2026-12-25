@@ -1,0 +1,7 @@
+card "Abandon Hope" {
+  oracle_id 8adbba6e-03ef-4278-aec5-8a4496b377a8
+  cost {X}{1}{B}
+  type Sorcery
+  additional cost discard X cards
+  spell: target opponent procedure strip X from hand
+}

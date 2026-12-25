@@ -1,0 +1,6 @@
+card "The Great Aurora" {
+  oracle_id b9d7341e-10e7-43f9-bee2-e8053b287acd
+  cost {6}{G}{G}{G}
+  type Sorcery
+  spell: procedure hand and permanents redrawn; exile this
+}

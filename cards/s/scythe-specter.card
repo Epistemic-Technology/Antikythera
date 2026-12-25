@@ -1,0 +1,8 @@
+card "Scythe Specter" {
+  oracle_id 529ace49-c50e-4d3e-ac29-91e08af57fdc
+  cost {4}{B}{B}
+  type Creature — Specter
+  pt 4/4
+  keywords flying
+  triggered whenever this deals combat damage to player: procedure discard greatest loses life
+}

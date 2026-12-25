@@ -1,0 +1,8 @@
+card "Codie, Vociferous Codex" {
+  oracle_id 67a9357c-4713-4e01-a60d-532bf0dd80b6
+  cost {3}
+  type Legendary Artifact Creature — Book Construct
+  pt 1/4
+  you can't cast noninstant nonsorcery permanent spell
+  activated {4}, {T}: add {W}{U}{B}{R}{G}; delayed this: when next you cast spell this turn, procedure exile until lesser instant or sorcery
+}

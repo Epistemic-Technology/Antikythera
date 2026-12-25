@@ -1,0 +1,8 @@
+card "Realm Seekers" {
+  oracle_id ccb66cdc-909a-42c1-a10f-3886e9ed1936
+  cost {4}{G}{G}
+  type Creature — Elf Scout
+  pt 0/0
+  enters with count where all hands +1/+1 counters
+  activated {2}{G}, remove 1 +1/+1 counters from this: search land card reveal to hand
+}

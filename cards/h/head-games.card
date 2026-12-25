@@ -1,0 +1,6 @@
+card "Head Games" {
+  oracle_id 671a8509-3b6e-499c-a744-ff8b3c2b6e6a
+  cost {3}{B}{B}
+  type Sorcery
+  spell: target opponent procedure hand replaced by the player
+}

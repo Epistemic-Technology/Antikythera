@@ -1,0 +1,7 @@
+card "Kynaios and Tiro of Meletis" {
+  oracle_id 53ee4254-fef7-49ec-aafc-0320987764e6
+  cost {R}{G}{W}{U}
+  type Legendary Creature — Human Soldier
+  pt 2/8
+  triggered at beginning of your end step: draw 1 card; procedure each may put land else opponents draw
+}

@@ -528,6 +528,11 @@ touch the most played cards come first.
 - **Mill moves its cards one at a time.** A card whose own replacement
   shuffles it into the library (Nexus of Fate) changes which other cards the
   same mill takes (CR 701.17a: the cards are one event).
+- **A search doesn't see flash given to cards in a library.** Teferi, Mage of
+  Zhalfir gives creature cards you own flash wherever they are, so Mystical
+  Teachings should find one ("a card with flash"); the search reads the
+  printed keyword only.
+  `AddAbilitiesToNonPermanentsTest.testSearchForCardWithFlashInLibrary`.
 - **A filter's mana value sees a face-down exiled card's printed value.** CR
   406.3a says 0. Beseech the Mirror and Discover the Impossible go through the
   same check and need the printed value (CR 406.3b); a fix has to tell those
@@ -1366,10 +1371,10 @@ the feature they also need.
   The form that works prints "return this card to your hand", not "return it".
   Unchecked report.
 - **A second independent `if it is creature card` re-checks a card the first
-  branch already moved.** Bison Whistle: the form gates Match, but the second
-  check sees the card already put onto the battlefield and moves it again
-  (Appa went to the battlefield, then to hand). The card language has no
-  else-if form. Unchecked report.
+  branch already moved.** Bison Whistle (written as a `procedure` instead):
+  the form gates Match, but the second check sees the card already put onto
+  the battlefield and moves it again (Appa went to the battlefield, then to
+  hand). The card language has no else-if form. Unchecked report.
 - **A bite from a card just exiled from a graveyard deals no damage.**
   Selfless Exorcist: `exile target creature card from a graveyard; that target
   1 bites this` gates Match, but the exiled card deals no damage to the
@@ -1491,11 +1496,11 @@ the feature they also need.
   Rebellion (not in): the form gates Match but deals nothing when both players
   have creatures. The `their creature` form that counts per player prints
   "that player controls" instead of "they control". Unchecked report.
-- **"Each opponent who didn't" tracks only discard and sacrifice, not putting
-  a land onto the battlefield.** Kynaios and Tiro of Meletis (not in): `each
-  player does you may put land card from hand onto battlefield then each
-  opponent who didn't draws 1 card` gates Match, but an opponent with no land
-  in hand never draws. Unchecked report.
+- **"Each opponent who didn't" tracks only discard and sacrifice, not putting a
+  land onto the battlefield.** Kynaios and Tiro of Meletis (written as a
+  `procedure` instead): `each player does you may put land card from hand onto
+  battlefield then each opponent who didn't draws 1 card` gates Match, but an
+  opponent with no land in hand never draws. Unchecked report.
 - **"that player" outside a trigger, with no earlier target naming a player,
   means nobody.** (A targeted spell, or a permanent or graveyard card of an
   opponent, does name one.) It falls back to the triggering player, which does not exist

@@ -1,0 +1,9 @@
+card "Wan Shi Tong, All-Knowing" {
+  oracle_id 6927bd2e-cb05-487a-af86-89ede6e8dabd
+  cost {3}{U}{U}
+  type Legendary Creature — Bird Spirit
+  pt 4/4
+  keywords flying
+  triggered when this enters: owner puts target nonland permanent into library 2 from top or bottom
+  triggered whenever one or more cards are put into library from anywhere: create 2 "1/1 colorless Spirit creature that can't block or be blocked by non-Spirits"
+}

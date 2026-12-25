@@ -2911,6 +2911,9 @@ impl GameState {
                 let ability = self.pool.builtin(crate::card::Builtin::Miracle);
                 self.queue_builtin(p, ability, new, def);
             }
+            if first && self.reveals_first_draw(p, new) {
+                self.reveal_in_library(new);
+            }
             // The move bumped before the count changed, and what it ran
             // may have cached characteristics since ("as long as you've
             // drawn two or more cards this turn").
@@ -2926,6 +2929,26 @@ impl GameState {
             self.sba_touch();
             self.emit(Event::DrawFromEmptyLibrary { player: p });
         }
+    }
+
+    /// Whether a permanent of `p`'s reveals the first card they draw in
+    /// this turn, just drawn (`TriggerSpec::RevealsFirstDraw`): whatever
+    /// the card is.
+    fn reveals_first_draw(&self, p: PlayerId, card: ObjId) -> bool {
+        // Gated like the trigger itself: something watches draws.
+        self.any_trigger_sources(&Event::Draw { player: p, card })
+            && self.battlefield.iter().any(|id| {
+                self.objects[*id].controller == p
+                    && self.characteristics(*id).is_some_and(|c| {
+                        c.abilities.iter().any(|a| {
+                            matches!(self.pool.ability(*a),
+                                crate::card::AbilityDef::Triggered(t)
+                                    if matches!(t.trigger,
+                                        crate::card::TriggerSpec::RevealsFirstDraw { yours, .. }
+                                            if !yours || self.active_player == p))
+                        })
+                    })
+            })
     }
 
     /// Count an event about `id` this turn (`GameState::object_events`).

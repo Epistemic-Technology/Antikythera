@@ -1,0 +1,9 @@
+card "Captain Kirk, Boldly Going" {
+  oracle_id 5228fffe-6347-4177-bccb-b15621c7159c
+  cost {1}{G}{W}{U}
+  type Legendary Creature — Human Officer
+  pt 3/4
+  keywords vigilance
+  static Spacecraft creature you control: +3/+3
+  triggered whenever this enters or attacks: procedure search basic or Starship Enterprise
+}
