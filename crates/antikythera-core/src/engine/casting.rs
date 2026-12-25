@@ -10492,7 +10492,11 @@ impl GameState {
             ..orig
         });
         self.stack.push(copy);
-        if let Some(x) = self.x_chosen(of) {
+        // As it last existed on the stack, if it has left (CR 608.2h).
+        if let Some(x) = self
+            .x_chosen(of)
+            .or_else(|| self.lki.get(&of).map(|l| l.x).filter(|x| *x > 0))
+        {
             self.x_values.push((copy, x));
         }
         if let Some(&(_, other)) = self.trigger_others.iter().find(|(s, _)| *s == of) {
@@ -10652,11 +10656,21 @@ impl GameState {
                 }
             }
         }
-        if let Some(x) = self.x_chosen(of) {
+        // As it last existed on the stack, if it has left (CR 608.2h).
+        if let Some(x) = self
+            .x_chosen(of)
+            .or_else(|| self.lki.get(&of).map(|l| l.x).filter(|x| *x > 0))
+        {
             self.x_values.push((copy, x));
         }
-        if let Some(d) = self.divisions.iter().find(|(s, _)| *s == of) {
-            let d = d.1.clone();
+        if let Some(d) = self
+            .divisions
+            .iter()
+            .find(|(s, _)| *s == of)
+            .map(|d| &d.1)
+            .or_else(|| self.lki.get(&of).and_then(|l| l.division.as_ref()))
+        {
+            let d = d.clone();
             self.divisions.push((copy, d));
         }
         // CR 707.10: what the original's costs sacrificed or moved ("the

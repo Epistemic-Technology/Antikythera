@@ -1768,6 +1768,9 @@ pub struct LastKnown {
     /// The X chosen for it if it was a spell or ability on the stack (CR
     /// 107.3m, 202.3e; `GameState::x_of`).
     pub x: u32,
+    /// The division it had there, for a copy made once it has left (CR
+    /// 608.2h, 707.10).
+    pub division: Option<Vec<u32>>,
 }
 
 /// A turn in which this many spells and abilities resolve is a loop, and

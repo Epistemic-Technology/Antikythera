@@ -848,6 +848,7 @@ impl GameState {
         } else {
             SmallVec::new()
         };
+        let stacked = old.zone == Zone::Stack;
         self.lki.insert(
             id,
             LastKnown {
@@ -862,6 +863,10 @@ impl GameState {
                 } else {
                     0
                 },
+                division: stacked
+                    .then(|| self.divisions.iter().find(|(s, _)| *s == id))
+                    .flatten()
+                    .map(|d| d.1.clone()),
             },
         );
         // Locked-in effects stop applying to the object (CR 611.2c);
@@ -4409,6 +4414,7 @@ impl GameState {
                     blocking,
                     attached: attached.clone(),
                     x: 0,
+                    division: None,
                 },
             );
         }
