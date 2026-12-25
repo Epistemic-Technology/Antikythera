@@ -13957,7 +13957,13 @@ impl P {
             && !matches!(self.word_at(2).as_deref(), Some("pay" | "do"))
         {
             self.pos += 2;
-            let act = self.clause()?;
+            // "target opponent gains control of this creature unless you
+            // sacrifice a land" (Custody Battle): you do, not the player
+            // the effect is about.
+            let about = self.subject.take();
+            let act = self.clause();
+            self.subject = about;
+            let act = act?;
             // `sacrifice this and deal 6 damage to you unless you ...`:
             // "unless" would take the damage only.
             if self.sacrificed_this_before(at_unless) {

@@ -81,11 +81,6 @@ const PRINTED: &[(&str, &str, &str)] = &[
         "you've sacrificed a permanent this turn",
     ),
     (
-        "Custody Battle",
-        "target opponent gains control of this creature unless you sacrifices a land of their choice.",
-        "target opponent gains control of this creature unless you sacrifice a land.",
-    ),
-    (
         "Dance of the Manse",
         "enchantment cards with mana value X or less from your graveyard to the battlefield. If X is 6 or more, those",
         "enchantment cards each with mana value X or less from your graveyard to the battlefield. If X is 6 or more, those",

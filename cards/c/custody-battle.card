@@ -3,5 +3,5 @@ card "Custody Battle" {
   cost {1}{R}
   type Enchantment — Aura
   enchant creature
-  static enchanted: has ability { triggered at beginning of your upkeep: target opponent gains control of this unless you sacrifice 1 land }
+  static enchanted: has ability { triggered at beginning of your upkeep: target opponent gains control of this unless you sacrifice 1 land chosen }
 }
