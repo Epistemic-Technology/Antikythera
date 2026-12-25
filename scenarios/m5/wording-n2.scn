@@ -30,3 +30,27 @@ scenario "Gunner Conscript dies bare: no Junk" {
   run_to turn 2 end
   assert battlefield A contains 0 "Junk"
 }
+
+scenario "Stench of Evil: 1 damage for each Plains to its own controller" {
+  battlefield A: 4 "Swamp", "Plains"
+  battlefield B: 2 "Plains"
+  hand A: "Stench of Evil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stench of Evil"
+  run_to turn 1 end
+  assert life A 19
+  assert life B 18
+  assert battlefield B contains 0 "Plains"
+}
+
+scenario "Stench of Evil: {2} paid stops 1 of the damage" {
+  battlefield A: 4 "Swamp"
+  battlefield B: 2 "Plains", 2 "Island"
+  hand A: "Stench of Evil"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Stench of Evil"
+  answer B: yes
+  run_to turn 1 end
+  assert life A 20
+  assert life B 19
+}

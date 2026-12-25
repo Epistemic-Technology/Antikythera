@@ -56,13 +56,17 @@ impl GameState {
             })
             .unwrap_or_default();
         let me = ctx.controller;
+        let outer = ctx.trigger_player;
         for p in players {
+            // "that land's controller" (Stench of Evil) is "that player".
             ctx.controller = p;
+            ctx.trigger_player = Some(p);
             for e in effects {
                 self.apply_effect(ctx, e);
             }
         }
         ctx.controller = me;
+        ctx.trigger_player = outer;
     }
 
     /// `Effect::ForEachTargetController`.

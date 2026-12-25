@@ -29699,11 +29699,36 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             filter,
             inner,
         } => {
-            let (third, rest) = its_controller_clause(inner, ctx);
             let v = match verb {
                 antikythera_core::card::ThisWay::PutInGraveyard => "put into a graveyard",
                 v => crate::ast::this_way_word(*v),
             };
+            // "For each land destroyed this way, Stench of Evil deals 1
+            // damage to that land's controller unless they pay {2}.": the
+            // source acts, not the controller.
+            let damage = match inner.as_slice() {
+                [s] => match s.effects.as_slice() {
+                    [Effect::UnlessPays { effect, .. }] => {
+                        matches!(**effect, Effect::DealDamage { .. })
+                    }
+                    [Effect::DealDamage { .. }] => true,
+                    _ => false,
+                },
+                _ => false,
+            };
+            if damage {
+                let what = filter_phrase(filter, ctx.card, false);
+                let body = sentences(inner, ctx);
+                return Clause::imperative(format!(
+                    "for each {what} {v} this way, {}",
+                    body.trim_end_matches('.').replacen(
+                        " to that player",
+                        &format!(" to that {what}'s controller"),
+                        1
+                    )
+                ));
+            }
+            let (third, rest) = its_controller_clause(inner, ctx);
             Clause::imperative(format!(
                 "for each {} {v} this way, its controller {third} {rest}",
                 filter_phrase(filter, ctx.card, false)

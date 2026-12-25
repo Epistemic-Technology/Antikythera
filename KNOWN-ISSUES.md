@@ -1298,9 +1298,6 @@ the feature they also need.
 
 ### Zones and hidden information
 
-- **`for each <permanent> destroyed this way its controller: deal 1 damage to
-  that player ...` does nothing**, and prints "its controller stenchs of Evil
-  deals ...". The block works with `create` and the like (Stench of Evil).
 - **"Exile a creature you control" as an activation cost links nothing.** The
   exiled card is not linked to the permanent whose cost exiled it, so "the
   exiled card" after such a cost would find nothing. The Soul Stone and the
