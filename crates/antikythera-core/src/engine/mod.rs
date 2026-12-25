@@ -2506,14 +2506,18 @@ impl GameState {
                         .collect();
                     // CR 508.1d: creatures that attack each combat if able,
                     // and those a resolved effect requires to attack
-                    // (`attack_demands`).
+                    // (`attack_demands`); not one that would have to pay to
+                    // attack (Propaganda), though its controller may.
                     let must: Vec<ObjId> = eligible
                         .iter()
                         .copied()
                         .filter(|id| {
-                            self.characteristics(*id)
-                                .is_some_and(|c| c.has(Keyword::MustAttack))
-                                || self.attack_demand(*id).is_some()
+                            let any = self
+                                .characteristics(*id)
+                                .is_some_and(|c| c.has(Keyword::MustAttack));
+                            let demand = self.attack_demand(*id);
+                            (any && self.attacks_free(*id, None))
+                                || demand.is_some_and(|aim| self.attacks_free(*id, aim))
                         })
                         .collect();
                     if incremental {
@@ -2553,7 +2557,12 @@ impl GameState {
                             || (must.is_empty()
                                 && (options.is_empty()
                                     || !(self.attacks_alone_illegally(&chosen)
-                                        || (chosen.is_empty() && self.at_least_one_attacker()))))
+                                        || (chosen.is_empty()
+                                            && self.at_least_one_attacker()
+                                            && options.iter().any(|c| {
+                                                matches!(c, Choice::AddAttacker(id)
+                                                    if self.attacks_free(*id, None))
+                                            })))))
                         {
                             options.push(Choice::Done);
                         }
@@ -2590,8 +2599,8 @@ impl GameState {
                         .filter(|set| self.attack_set_affordable(set))
                         .map(Choice::Attackers)
                         .collect();
-                    // CR 508.1d: a creature that attacks if able needn't
-                    // when a tax would have to be paid for it.
+                    // The creatures that must attack can't all (no legal
+                    // declaration has them): any legal one.
                     if options.is_empty() {
                         options = subsets(&eligible)
                             .into_iter()
@@ -2608,7 +2617,10 @@ impl GameState {
                     if self.at_least_one_attacker()
                         && options
                             .iter()
-                            .any(|c| matches!(c, Choice::Attackers(s) if !s.is_empty()))
+                            .any(|c| {
+                                matches!(c, Choice::Attackers(s) if !s.is_empty()
+                                    && s.iter().all(|id| self.attacks_free(*id, None)))
+                            })
                     {
                         options.retain(|c| !matches!(c, Choice::Attackers(s) if s.is_empty()));
                     }
@@ -2704,6 +2716,7 @@ impl GameState {
                     // (CR 508.1d): only that, while it can be attacked.
                     if let Some(Some(aim)) = self.attack_demand(attacker)
                         && options.contains(&Choice::AttackTarget(aim))
+                        && self.attacks_free(attacker, Some(aim))
                     {
                         options.retain(|c| *c == Choice::AttackTarget(aim));
                     }
@@ -2799,7 +2812,9 @@ impl GameState {
                                         blocker: *b,
                                         attacker: *a,
                                     };
-                                    if obeyed.is_some_and(|n| reqs.obeyed(&trial) > n) {
+                                    if obeyed.is_some_and(|n| reqs.obeyed(&trial) > n)
+                                        && self.block_tax(&trial) <= self.block_tax(&chosen)
+                                    {
                                         improving.push(choice.clone());
                                     }
                                     options.push(choice);
@@ -2850,10 +2865,17 @@ impl GameState {
                             .collect();
                     if !reqs.is_empty() {
                         // CR 509.1c: only declarations obeying the most
-                        // requirements any restriction-abiding one can.
+                        // requirements any restriction-abiding one can. None
+                        // is required that has a cost to pay, though one that
+                        // obeys as many may be chosen.
                         sets.retain(|s| !self.blocks_alone_illegally(s));
-                        let best = sets.iter().map(|s| reqs.obeyed(s)).max().unwrap_or(0);
-                        sets.retain(|s| reqs.obeyed(s) == best);
+                        let best = sets
+                            .iter()
+                            .filter(|s| self.block_tax(s) == 0)
+                            .map(|s| reqs.obeyed(s))
+                            .max()
+                            .unwrap_or(0);
+                        sets.retain(|s| reqs.obeyed(s) >= best);
                     }
                     if sets.is_empty() {
                         unreachable!("no legal block declaration");
