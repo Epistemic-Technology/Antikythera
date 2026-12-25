@@ -10412,8 +10412,7 @@ impl GameState {
             } else if obj.cast.adventure() {
                 self.finish_adventure(spell);
             } else if obj.cast.bought_back() && !obj.cast.flashback() {
-                // CR 702.27a: to its owner's hand as it resolves.
-                self.move_object(spell, Zone::Hand, false);
+                self.buy_back(spell);
             } else if let Some(kind) = self
                 .exile_on_resolve
                 .iter()
@@ -13262,6 +13261,7 @@ impl GameState {
     /// enchant ability allows, an Equipment only onto a creature, and an
     /// Equipment that is a creature doesn't equip (CR 301.5c); an object
     /// can't be attached to itself. Otherwise, or if it is already attached
+    /// to `host`, nothing happens (CR 701.3b, 701.3c).
     /// Whether the Equipment `obj` could be attached to `host` (CR 301.5c,
     /// 701.3b).
     fn equipment_could_attach(&self, obj: ObjId, host: ObjId) -> bool {
@@ -13276,7 +13276,6 @@ impl GameState {
             && !self.protected_attachment(obj, host)
     }
 
-    /// to `host`, nothing happens (CR 701.3b, 701.3c).
     /// "Equip planeswalker {1}" (Luxior, Giada's Gift): its ruling, "Attach
     /// this permanent to target planeswalker you control as though that
     /// planeswalker were a creature." Whether `host` is a planeswalker and
