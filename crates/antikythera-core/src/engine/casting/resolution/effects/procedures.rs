@@ -50,6 +50,26 @@ impl GameState {
             Target::Player(_) => None,
         });
         match what {
+            P::CreaturesOutOfTime
+            | P::PhaseOutUntilLeaves
+            | P::CantPhaseOut
+            | P::PhasingSwapped
+            | P::ChosenTypePhasesOut
+            | P::ExcessPhasesOut
+            | P::CreaturesTappedSwapped
+            | P::LateCombat
+            | P::LandsButThree
+            | P::SacrificeTenth
+            | P::ArtifactsForLife
+            | P::LoseAllButOne
+            | P::RegainLifeLost
+            | P::LosesOneOfThree
+            | P::ActiveMayEndTurn
+            | P::UntappedLandsAtStart
+            | P::ReturnIfCommonColor
+            | P::DestroyIfCommonColor
+            | P::LoyaltyTwiceThis
+            | P::MayReturnOneOfThem => self.board_procedure(ctx, what, it, them),
             // Each player.
             P::HandAndPermanentsRedrawn => self.hand_and_permanents_redrawn(),
             P::PermanentsRerevealed => self.permanents_rerevealed(),
@@ -1782,7 +1802,7 @@ impl GameState {
         ps
     }
 
-    fn is_in(&self, id: ObjId, zone: Zone) -> bool {
+    pub(super) fn is_in(&self, id: ObjId, zone: Zone) -> bool {
         self.objects.get(id).is_some_and(|o| o.zone == zone)
     }
 
@@ -1882,7 +1902,7 @@ impl GameState {
 
     /// `p` chooses one of `cards` that is `ok` (as a card where it is),
     /// or, with `may`, none. Asks only when there is a choice.
-    fn pick_one(
+    pub(super) fn pick_one(
         &mut self,
         p: PlayerId,
         cards: &[ObjId],
@@ -1908,7 +1928,7 @@ impl GameState {
     }
 
     /// `p` chooses one of `cands`; the only one without being asked.
-    fn pick_from(&mut self, p: PlayerId, cands: &[ObjId]) -> Option<ObjId> {
+    pub(super) fn pick_from(&mut self, p: PlayerId, cands: &[ObjId]) -> Option<ObjId> {
         if cands.len() < 2 {
             return cands.first().copied();
         }
@@ -1935,7 +1955,12 @@ impl GameState {
     }
 
     /// `p` chooses one of `cands` or `stop`, which is last.
-    fn pick_or_stop(&mut self, p: PlayerId, cands: &[ObjId], stop: Choice) -> Option<ObjId> {
+    pub(super) fn pick_or_stop(
+        &mut self,
+        p: PlayerId,
+        cands: &[ObjId],
+        stop: Choice,
+    ) -> Option<ObjId> {
         if cands.is_empty() {
             return None;
         }
@@ -1951,7 +1976,12 @@ impl GameState {
     }
 
     /// Up to `most` of `cands`, one at a time until `Choice::Done`.
-    fn pick_any(&mut self, p: PlayerId, mut cands: Vec<ObjId>, most: usize) -> Vec<ObjId> {
+    pub(super) fn pick_any(
+        &mut self,
+        p: PlayerId,
+        mut cands: Vec<ObjId>,
+        most: usize,
+    ) -> Vec<ObjId> {
         let mut out = Vec::new();
         while out.len() < most {
             let Some(c) = self.pick_or_stop(p, &cands, Choice::Done) else {
@@ -1964,7 +1994,12 @@ impl GameState {
     }
 
     /// `n` of `cands`, or all if there are no more.
-    fn pick_exactly(&mut self, p: PlayerId, mut cands: Vec<ObjId>, n: usize) -> Vec<ObjId> {
+    pub(super) fn pick_exactly(
+        &mut self,
+        p: PlayerId,
+        mut cands: Vec<ObjId>,
+        n: usize,
+    ) -> Vec<ObjId> {
         if cands.len() <= n {
             return cands;
         }
@@ -2063,7 +2098,7 @@ impl GameState {
     }
 
     /// A yes or no from `p`: "may".
-    fn asks_may(&mut self, p: PlayerId, ctx: &EffectCtx) -> bool {
+    pub(super) fn asks_may(&mut self, p: PlayerId, ctx: &EffectCtx) -> bool {
         let def = self.source_def(ctx);
         self.choose_mid(
             p,

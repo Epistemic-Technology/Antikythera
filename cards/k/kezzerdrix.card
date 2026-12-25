@@ -1,0 +1,8 @@
+card "Kezzerdrix" {
+  oracle_id 1523671c-0cf4-442c-a5f8-c74ae31016e6
+  cost {2}{B}{B}
+  type Creature — Rabbit Beast
+  pt 4/4
+  keywords first strike
+  triggered at beginning of your upkeep if your opponents control no creature: this deals 4 damage to you
+}

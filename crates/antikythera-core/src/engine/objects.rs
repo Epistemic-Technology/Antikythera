@@ -1713,6 +1713,9 @@ impl GameState {
                         by,
                         before,
                     });
+                    if kind == CounterKind::Lore {
+                        self.note_final_chapter(new, before, n - before);
+                    }
                 }
             }
         }
@@ -1734,6 +1737,9 @@ impl GameState {
         }
         if old.zone == Zone::Battlefield && !self.linked_exiles.is_empty() {
             self.return_exiled_until(id);
+        }
+        if old.zone == Zone::Battlefield && !self.phased_out.is_empty() {
+            self.phase_in_until(id);
         }
         if !components.is_empty() {
             let mut siblings: SmallVec<[ObjId; 3]> = SmallVec::new();
@@ -3303,6 +3309,22 @@ impl GameState {
         });
     }
 
+    /// `player` performed `action`, or it happened to their `obj`: the
+    /// event a `TriggerSpec::Acts` trigger watches.
+    pub(super) fn note_act(
+        &mut self,
+        player: PlayerId,
+        obj: Option<ObjId>,
+        action: crate::card::KeywordAction,
+    ) {
+        self.emit(Event::Acted {
+            player,
+            obj,
+            action,
+            n: 1,
+        });
+    }
+
     pub(super) fn note_bend(&mut self, p: PlayerId, action: crate::card::KeywordAction) {
         use crate::card::{KeywordAction as A, TurnEvent as T};
         let kind = match action {
@@ -3986,6 +4008,25 @@ impl GameState {
             by,
             before,
         });
+        if kind == CounterKind::Lore {
+            self.note_final_chapter(id, before, n);
+        }
+    }
+
+    /// The lore counters put on `id` made its final chapter ability
+    /// trigger (CR 714.2c, 714.2d).
+    fn note_final_chapter(&mut self, id: ObjId, before: u32, n: u32) {
+        let Some(last) = self.final_chapter_now(id) else {
+            return;
+        };
+        if before < last && last <= before + n {
+            let p = self.objects[id].controller;
+            self.note_act(
+                p,
+                Some(id),
+                crate::card::KeywordAction::FinalChapterTriggers,
+            );
+        }
     }
 
     /// CR 122.5: remove counters from a permanent.
@@ -4446,7 +4487,15 @@ impl GameState {
         if o.zone != Zone::Battlefield {
             return;
         }
+        // "Until your next upkeep, target permanent can't phase out."
+        // (Spatial Binding).
+        if self.no_phase_out.iter().any(|(x, _)| *x == id) {
+            return;
+        }
         let controller = o.controller;
+        // "Whenever this creature phases out" looks back in time (CR
+        // 603.10): it triggers while the source is still there.
+        self.note_act(controller, Some(id), crate::card::KeywordAction::PhaseOut);
         let attached: SmallVec<[ObjId; 2]> = self
             .battlefield
             .iter()
@@ -4510,6 +4559,33 @@ impl GameState {
                 .objects
                 .get(id)
                 .is_some_and(|o| o.zone == Zone::Battlefield && o.controller == p),
+            crate::state::PhaseLock::UntilLeaves(..) => true,
+        }
+    }
+
+    /// CR 610.3: the permanents that phased out "until this leaves the
+    /// battlefield" phase in right after `left` leaves, tapped if the
+    /// effect says so (becoming tapped isn't an event then). While
+    /// "permanents can't phase in" they wait for an untap step after it.
+    #[cold]
+    #[inline(never)]
+    fn phase_in_until(&mut self, left: ObjId) {
+        use crate::state::PhaseLock;
+        let stuck = self.rule_in_force(crate::card::RuleKind::NoPhaseIn);
+        let mut back: SmallVec<[ObjId; 2]> = SmallVec::new();
+        for x in &mut self.phased_out {
+            if let PhaseLock::UntilLeaves(by, tapped) = x.lock
+                && by == left
+            {
+                x.lock = PhaseLock::None;
+                if tapped && let Some(o) = self.objects.get_mut(x.id) {
+                    o.tapped = true;
+                }
+                back.push(x.id);
+            }
+        }
+        if !stuck && !back.is_empty() {
+            self.phase_in(back);
         }
     }
 
@@ -4517,12 +4593,18 @@ impl GameState {
     /// phase in, with those that phased out with them (CR 702.26g);
     /// returns them.
     pub(super) fn phase_in_all(&mut self, p: PlayerId) -> SmallVec<[ObjId; 2]> {
-        let mut back: SmallVec<[ObjId; 2]> = self
+        let back: SmallVec<[ObjId; 2]> = self
             .phased_out
             .iter()
             .filter(|x| x.controller == p && !x.indirect && !self.phase_locked(x.lock))
             .map(|x| x.id)
             .collect();
+        self.phase_in(back)
+    }
+
+    /// Phased-out permanents phase in together, with those that phased out
+    /// with them (CR 702.26g); returns them all.
+    pub(super) fn phase_in(&mut self, mut back: SmallVec<[ObjId; 2]>) -> SmallVec<[ObjId; 2]> {
         let mut i = 0;
         while i < back.len() {
             let id = back[i];

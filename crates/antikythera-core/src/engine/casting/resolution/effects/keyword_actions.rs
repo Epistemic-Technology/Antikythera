@@ -382,6 +382,7 @@ impl GameState {
             if nonland > 0 && self.objects.contains_key(id) {
                 self.add_counters(id, CounterKind::PlusOnePlusOne, nonland);
             }
+            self.note_act(p, Some(id), crate::card::KeywordAction::Connive);
         }
     }
 
@@ -399,17 +400,18 @@ impl GameState {
                     def: self.objects[*c].def,
                 })
                 .collect();
-            if options.is_empty() {
-                continue;
-            }
-            let k = self.choose_mid(p, DecisionKind::Discard, options.clone());
-            if let Choice::Discard { card, def } = options[k] {
-                let nonland = !self.pool.get(def).is_land();
-                self.discard_card(p, card);
-                if nonland && self.objects.contains_key(id) {
-                    self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
+            if !options.is_empty() {
+                let k = self.choose_mid(p, DecisionKind::Discard, options.clone());
+                if let Choice::Discard { card, def } = options[k] {
+                    let nonland = !self.pool.get(def).is_land();
+                    self.discard_card(p, card);
+                    if nonland && self.objects.contains_key(id) {
+                        self.add_counters(id, CounterKind::PlusOnePlusOne, 1);
+                    }
                 }
             }
+            // CR 701.50b: it connived even if part of that was impossible.
+            self.note_act(p, Some(id), crate::card::KeywordAction::Connive);
         }
     }
 

@@ -2833,6 +2833,14 @@ pub struct StatusQuals {
     /// typecycling too): judged on the card.
     #[serde(default)]
     pub has_cycling: bool,
+    /// "a creature card with eternalize or embalm" (CR 702.128, 702.129;
+    /// Vizier of the Anointed): judged on the card.
+    #[serde(default)]
+    pub has_embalm: bool,
+    /// "with an odd mana value" (`true`) or "with an even mana value"
+    /// (zero is even).
+    #[serde(default)]
+    pub mana_value_odd: Option<bool>,
     /// "creature you control with level up" (CR 702.87; Venerated
     /// Teacher): it has a level up ability (a sorcery-speed activated
     /// ability putting a level counter on itself), as printed.
@@ -3060,6 +3068,8 @@ impl StatusQuals {
             || self.same_name_cast_this_turn
             || self.has_disturb
             || self.has_cycling
+            || self.has_embalm
+            || self.mana_value_odd.is_some()
             || self.has_level_up
             || self.has_awaken
             || self.has_foretell
@@ -11268,6 +11278,8 @@ pub enum SkipWhat {
     CombatPhase,
     /// "their next combat phase this turn".
     CombatPhaseThisTurn,
+    /// "all combat phases of their next turn" (False Peace).
+    CombatsNextTurn,
     /// "Creatures don't untap during target player's next untap step."
     /// (Blinding Beam): no creature untaps in that player's next untap
     /// step, whoever controls it.
@@ -14823,6 +14835,25 @@ pub enum KeywordAction {
     /// 702.24a; Hibernation's End): its controller paid the cost of this
     /// permanent's cumulative upkeep.
     PaysCumulativeUpkeep,
+    /// "Whenever a player cycles a card" (CR 702.29a; Astral Slide): the
+    /// card is the triggering object.
+    Cycle,
+    /// "Whenever an opponent commits a crime" (CR 700.13).
+    Crime,
+    /// "Whenever a spell you've cast is countered" (CR 701.6a; Multani's
+    /// Presence): not a copy, which isn't cast (CR 707.10).
+    SpellCountered,
+    /// "Whenever a creature you control connives" (CR 701.50b): once the
+    /// whole process is done; the creature is the triggering object.
+    Connive,
+    /// "Whenever this creature phases out" (CR 702.26): the source only,
+    /// as it last existed.
+    PhaseOut,
+    /// "Whenever the final chapter ability of a Saga you control triggers"
+    /// (CR 714.2d; Historian's Boon): the Saga is the triggering object.
+    FinalChapterTriggers,
+    /// "... of a Saga you control resolves" (Tom Bombadil).
+    FinalChapterResolves,
 }
 
 impl KeywordAction {
@@ -14836,6 +14867,7 @@ impl KeywordAction {
                 | KeywordAction::Enlists
                 | KeywordAction::MutatesThis
                 | KeywordAction::PaysCumulativeUpkeep
+                | KeywordAction::PhaseOut
         )
     }
 
@@ -14962,6 +14994,9 @@ pub enum ActivationKind {
     NonManaOf(u8),
     /// "a boast ability" (CR 702.142).
     Boast,
+    /// "an eternalize or embalm ability" (Vizier of the Anointed; CR
+    /// 702.128, 702.129).
+    EternalizeOrEmbalm,
     /// "this creature's outlast ability" (Herald of Anafenza; CR
     /// 702.107): the source's own outlast ability (its text names the
     /// keyword, `ActivatedAbility::text`).
@@ -16570,6 +16605,13 @@ pub struct OpeningHandRider {
 }
 
 impl AbilityDef {
+    /// An embalm or eternalize ability (CR 702.128, 702.129), by the
+    /// keyword its text begins with.
+    pub fn embalms(&self) -> bool {
+        matches!(self, AbilityDef::Activated(a)
+            if a.text.starts_with("Embalm") || a.text.starts_with("Eternalize"))
+    }
+
     /// `free_targets` of a triggered or activated ability.
     pub fn free_targets(&self) -> u16 {
         match self {

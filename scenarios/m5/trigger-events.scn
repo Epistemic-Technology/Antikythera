@@ -1,0 +1,148 @@
+# Trigger events of other players' actions and of an object's fate.
+
+scenario "Stoic Champion: any player's cycling" {
+  battlefield A: "Stoic Champion"
+  battlefield B: 2 "Plains"
+  hand B: "Disciple of Grace"
+  turn 1 B: activate "Disciple of Grace"
+  run_to turn 1 begin_combat
+  assert power "Stoic Champion" 4
+}
+
+scenario "Patrolling Peacemaker: an opponent's crime, not yours" {
+  battlefield A: "Patrolling Peacemaker" with 2 +1/+1, "Mountain"
+  battlefield B: "Mountain"
+  hand A: "Shock"
+  hand B: "Shock"
+  turn 1 precombat_main A: cast "Shock" targeting player B
+  turn 2 precombat_main B: cast "Shock" targeting player A
+  run_to turn 1 postcombat_main
+  assert counters "Patrolling Peacemaker" +1/+1 2
+  run_to turn 2 postcombat_main
+  assert counters "Patrolling Peacemaker" +1/+1 3
+}
+
+scenario "Multani's Presence: your countered spell draws a card" {
+  battlefield A: "Multani's Presence", "Mountain"
+  battlefield B: 2 "Island"
+  hand A: "Shock"
+  hand B: "Counterspell"
+  library A: "Forest", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 B: cast "Counterspell" targeting "Shock" in response to "Shock"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Forest"
+  assert life B 20
+}
+
+scenario "Valgavoth: the first loss in an opponent's own turn" {
+  battlefield A: "Valgavoth, Harrower of Souls", 3 "Mountain"
+  hand A: "Shock", "Shock", "Shock"
+  library A: 6 "Forest"
+  turn 1 A: cast "Shock" targeting player B
+  turn 2 upkeep A: cast "Shock" targeting player B
+  turn 2 end A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Valgavoth, Harrower of Souls" +1/+1 0
+  run_to turn 3 upkeep
+  assert counters "Valgavoth, Harrower of Souls" +1/+1 1
+}
+
+scenario "Historian's Boon: the final chapter ability triggers an Angel" {
+  battlefield A: "Historian's Boon", "History of Benalia" with 2 lore
+  start turn 2 B
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "Angel"
+}
+
+scenario "Historian's Boon: an earlier chapter doesn't" {
+  battlefield A: "Historian's Boon", "History of Benalia" with 1 lore
+  start turn 2 B
+  run_to turn 3 postcombat_main
+  assert battlefield A lacks "Angel"
+}
+
+scenario "Astral Slide: the opponent's cycling exiles a creature until the end step" {
+  battlefield A: "Astral Slide"
+  battlefield B: 2 "Plains", "Hill Giant"
+  hand B: "Disciple of Grace"
+  turn 1 upkeep B: activate "Disciple of Grace"
+  turn 1 upkeep A: trigger "Astral Slide" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile B contains "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Invigorating Boon: a counter when a player cycles" {
+  battlefield A: "Invigorating Boon", "Grizzly Bears"
+  battlefield B: 2 "Plains"
+  hand B: "Disciple of Grace"
+  turn 1 upkeep B: activate "Disciple of Grace"
+  turn 1 upkeep A: trigger "Invigorating Boon" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert counters "Grizzly Bears" +1/+1 1
+}
+
+scenario "Ultron and Iron Monger: a creature you control connives" {
+  battlefield A: "Ultron, Unlimited", "Iron Monger, Sadistic Tycoon", "Swamp"
+  hand A: "Forest"
+  library A: 3 "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Ultron, Unlimited"
+  run_to turn 1 postcombat_main
+  assert counters "Iron Monger, Sadistic Tycoon" +1/+1 1
+  assert counters "Ultron, Unlimited" +1/+1 1
+  assert battlefield A contains "Robot Villain"
+}
+
+scenario "Tom Bombadil: a Saga when the final chapter resolves, and hexproof at four lore counters" {
+  battlefield A: "Tom Bombadil", "History of Benalia" with 2 lore
+  library A: "Forest", "Island", "History of Benalia", "Swamp"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert has not "Tom Bombadil" hexproof
+  run_to turn 3 postcombat_main
+  assert battlefield A contains "History of Benalia"
+  assert graveyard A contains "History of Benalia"
+}
+
+scenario "Vizier of the Anointed: an eternalize card found, and a card for eternalizing it" {
+  battlefield A: 8 "Plains", 4 "Island"
+  hand A: "Vizier of the Anointed", "Forest"
+  library A: "Sunscourge Champion", "Grizzly Bears", "Swamp", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 precombat_main A: cast "Vizier of the Anointed"
+  turn 1 postcombat_main A: activate "Sunscourge Champion"
+  run_to turn 1 end
+  assert library A count 2
+  assert exile A contains "Sunscourge Champion"
+}
+
+scenario "Rootcast Apprenticeship: counters three times" {
+  battlefield A: 4 "Forest", "Grizzly Bears"
+  hand A: "Rootcast Apprenticeship"
+  turn 1 A: cast "Rootcast Apprenticeship" mode 1 targeting "Grizzly Bears", "Grizzly Bears", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 6
+}
+
+scenario "Fleeting Aven: a player's cycling returns it to hand" {
+  battlefield A: "Fleeting Aven"
+  battlefield B: 2 "Plains"
+  hand B: "Disciple of Grace"
+  turn 1 upkeep B: activate "Disciple of Grace"
+  run_to turn 1 begin_combat
+  assert hand A contains "Fleeting Aven"
+}
+
+scenario "Lightning Rift: {1} when a player cycles deals 2 damage" {
+  battlefield A: "Lightning Rift", "Mountain"
+  battlefield B: 2 "Plains", "Grizzly Bears"
+  hand B: "Disciple of Grace"
+  turn 1 upkeep B: activate "Disciple of Grace"
+  turn 1 upkeep A: trigger "Lightning Rift" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+}

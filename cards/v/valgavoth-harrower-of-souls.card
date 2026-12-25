@@ -1,0 +1,9 @@
+card "Valgavoth, Harrower of Souls" {
+  oracle_id 5401439c-4068-4490-8d53-8ffd0026dd7d
+  cost {2}{B}{R}
+  type Legendary Creature — Elder Demon
+  pt 4/4
+  keywords flying
+  ward pay 2 life
+  triggered whenever an opponent loses life first time each of their turns: put 1 +1/+1 counter on this and draw 1 card
+}

@@ -199,6 +199,7 @@ impl Effect {
                     | F::NAMES_BATCH.when(matches!(
                         what,
                         crate::card::Procedure::ExileOneDiscardedCast
+                            | crate::card::Procedure::MayReturnOneOfThem
                     ))
             }
             // A question in some forms only. "look at the top nine cards

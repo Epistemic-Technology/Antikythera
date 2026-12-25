@@ -84,6 +84,13 @@ pub fn extra_turn_anchor(i: usize) -> u32 {
     u32::MAX - u32::try_from(i).unwrap_or(0)
 }
 
+/// `DelayedTrigger::turn` of a delayed trigger waiting for the combat phase
+/// the `n`th World at War adds (`GameState::late_combats`).
+#[must_use]
+pub fn late_combat_anchor(n: u32) -> u32 {
+    (1 << 31) + n
+}
+
 /// How long a delayed trigger that triggers on every matching event lasts
 /// (CR 603.7c, 611.2b).
 #[derive(Copy, Clone, Eq, PartialEq, Debug, Default)]

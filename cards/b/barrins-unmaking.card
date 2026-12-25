@@ -1,0 +1,6 @@
+card "Barrin's Unmaking" {
+  oracle_id bd7ad427-11d9-40d1-b292-71f985711665
+  cost {1}{U}
+  type Instant
+  spell: target permanent procedure returned if common color
+}

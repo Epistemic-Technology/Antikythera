@@ -429,6 +429,13 @@ impl GameState {
             );
         }
         self.emit(Event::Countered { spell: id, def });
+        if !self.objects[id].cast.copy() {
+            self.note_act(
+                controller,
+                Some(id),
+                crate::card::KeywordAction::SpellCountered,
+            );
+        }
         if self.objects[id].cast.copy() {
             self.remove_from_game(id);
             return;

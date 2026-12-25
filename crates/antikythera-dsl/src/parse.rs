@@ -828,6 +828,10 @@ pub(crate) const TARGETS: &[(&[&str], TargetSpec)] = &[
     (&["creature", "spell"], TargetSpec::CreatureSpell),
     (&["spell"], TargetSpec::Spell),
     (
+        &["opponent", "or", "their", "creature", "or", "planeswalker"],
+        TargetSpec::OpponentOrTheirs,
+    ),
+    (
         &["opponent", "or", "planeswalker"],
         TargetSpec::OpponentOrPlaneswalker,
     ),
@@ -1326,6 +1330,7 @@ impl P {
                     | S::Any
                     | S::PlayerOrPlaneswalker
                     | S::OpponentOrPlaneswalker
+                    | S::OpponentOrTheirs
             )
         );
         (!player).then_some(n)
@@ -5283,12 +5288,14 @@ impl P {
             }
             // "Players can't untap more than one creature during their
             // untap steps." (CR 502.3).
-            "players" | "opponents"
+            "players" | "opponents" | "you"
                 if self.word_at(1).as_deref() == Some("can't")
                     && self.word_at(2).as_deref() == Some("untap") =>
             {
                 let players = if w == "players" {
                     antikythera_core::card::RulePlayers::Each
+                } else if w == "you" {
+                    antikythera_core::card::RulePlayers::You
                 } else {
                     antikythera_core::card::RulePlayers::Opponents
                 };
@@ -5297,8 +5304,18 @@ impl P {
                 self.expect_word("than")?;
                 let n = u8::try_from(self.number()?).unwrap_or(u8::MAX);
                 let filter = self.filter()?;
+                let cond = if self.eat_words(&["as", "long", "as"]) {
+                    Some(self.static_cond()?)
+                } else {
+                    None
+                };
                 self.end_stmt()?;
-                Ok(Ability::UntapLimit { players, n, filter })
+                Ok(Ability::UntapLimit {
+                    players,
+                    n,
+                    filter,
+                    cond,
+                })
             }
             // The "legend rule" (CR 704.5j).
             "legend" if self.at_words(&["legend", "rule", "doesn't", "apply"]) => {
@@ -9111,6 +9128,7 @@ impl P {
                             | S::Any
                             | S::PlayerOrPlaneswalker
                             | S::OpponentOrPlaneswalker
+                            | S::OpponentOrTheirs
                     )
                 )
             })
@@ -10205,6 +10223,13 @@ impl P {
         }
         if self.eat_words(&["this", "on", "battlefield"]) {
             return Ok(StaticCond::SourceOnBattlefield);
+        }
+        if self.eat_words(&["most", "common", "color"]) {
+            let w = self.word()?;
+            let Some(c) = color(&w) else {
+                return self.fail(format!("expected a color, found {w}"));
+            };
+            return Ok(StaticCond::MostCommonColor(c));
         }
         if self.at_word("suspended") && !matches!(self.peek_at(1), Some(Tok::Word(_))) {
             self.pos += 1;
@@ -20290,6 +20315,16 @@ impl P {
                 self.until_end_of_turn();
                 Ok(Effect::BecomeSaddledTarget { what: subject })
             }
+            // "skips all combat phases of their next turn" (False Peace).
+            "skips" | "skip"
+                if self.eat_words(&["all", "combat", "phases", "of", "next", "turn"]) =>
+            {
+                Ok(Effect::SkipNext {
+                    who: subject,
+                    what: antikythera_core::card::SkipWhat::CombatsNextTurn,
+                    bare: false,
+                })
+            }
             "skips" | "skip" if self.at_word("next") => {
                 use antikythera_core::card::SkipWhat;
                 self.pos += 1;
@@ -23585,6 +23620,7 @@ impl P {
                                     | TargetSpec::Opponent
                                     | TargetSpec::PlayerOrPlaneswalker
                                     | TargetSpec::OpponentOrPlaneswalker
+                                    | TargetSpec::OpponentOrTheirs
                             )
                         )
                     })
@@ -32168,6 +32204,7 @@ impl P {
                             | TargetSpec::Opponent
                             | TargetSpec::PlayerOrPlaneswalker
                             | TargetSpec::OpponentOrPlaneswalker
+                            | TargetSpec::OpponentOrTheirs
                     )
                 )
             })
@@ -34763,6 +34800,21 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                     f.status.has_activated = true;
                     self.pos += 3;
                 }
+                "with"
+                    if self.at_words(&["with", "eternalize", "or", "embalm"])
+                        && !f.status.has_embalm =>
+                {
+                    f.status.has_embalm = true;
+                    self.pos += 4;
+                }
+                "with"
+                    if (self.at_words(&["with", "odd", "mana", "value"])
+                        || self.at_words(&["with", "even", "mana", "value"]))
+                        && f.status.mana_value_odd.is_none() =>
+                {
+                    f.status.mana_value_odd = Some(self.word_at(1).as_deref() == Some("odd"));
+                    self.pos += 4;
+                }
                 // "a card with cycling", "with a cycling ability" (CR
                 // 702.29).
                 "with" if self.at_words(&["with", "cycling"]) && !f.status.has_cycling => {
@@ -36512,6 +36564,10 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             // `their next upkeep`: "at the beginning of their next
             // upkeep" (a delayed trigger about an object: its owner's).
             // `that turn's end step`: the extra turn the ability created.
+            // `that combat`: the one World at War's effect adds.
+            if self.eat_words(&["that", "combat"]) {
+                return Ok(Trigger::ThatTurnsStep(Step::BeginningOfCombat));
+            }
             if self.eat_words(&["that", "turn's"]) {
                 let w = self.word()?;
                 let Some(step) = step_by_name(&w) else {
@@ -36929,6 +36985,42 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                     A::Fights,
                     Who::You,
                 ),
+                (
+                    &["a", "creature", "you", "control", "connives"][..],
+                    A::Connive,
+                    Who::You,
+                ),
+                (
+                    &["a", "player", "cycles", "a", "card"][..],
+                    A::Cycle,
+                    Who::Any,
+                ),
+                (
+                    &["an", "opponent", "commits", "a", "crime"][..],
+                    A::Crime,
+                    Who::Opponents,
+                ),
+                (
+                    &["a", "spell", "you've", "cast", "is", "countered"][..],
+                    A::SpellCountered,
+                    Who::You,
+                ),
+                (
+                    &[
+                        "the", "final", "chapter", "ability", "of", "a", "saga", "you", "control",
+                        "triggers",
+                    ][..],
+                    A::FinalChapterTriggers,
+                    Who::You,
+                ),
+                (
+                    &[
+                        "the", "final", "chapter", "ability", "of", "a", "saga", "you", "control",
+                        "resolves",
+                    ][..],
+                    A::FinalChapterResolves,
+                    Who::You,
+                ),
             ] {
                 if self.eat_words(words) {
                     return Ok(Trigger::Acts { action, whose });
@@ -37154,6 +37246,8 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             }
             let kind = if let Some(mask) = self.nonmana_of() {
                 ActivationKind::NonManaOf(mask)
+            } else if self.eat_words(&["an", "eternalize", "or", "embalm", "ability"]) {
+                ActivationKind::EternalizeOrEmbalm
             } else if self.eat_words(&["a", "boast", "ability"]) {
                 ActivationKind::Boast
             } else if self.eat_words(&["this", "creature's", "outlast", "ability"]) {
@@ -37292,6 +37386,13 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         ] {
             if self.eat_words(words) {
                 if whose == Who::You && self.eat_words(&["first", "time", "each", "turn"]) {
+                    return Ok(Trigger::LosesLifeFirst { whose });
+                }
+                // "for the first time during each of their turns" (Valgavoth,
+                // Harrower of Souls).
+                if whose == Who::Opponents
+                    && self.eat_words(&["first", "time", "each", "of", "their", "turns"])
+                {
                     return Ok(Trigger::LosesLifeFirst { whose });
                 }
                 return Ok(Trigger::LosesLife { whose });
@@ -39113,6 +39214,13 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             }
             // CR 702.26a: "Whenever this creature or another Spirit you
             // control phases in".
+            "phases" if self.at_word("out") && obj == TriggerObj::This => {
+                self.pos += 1;
+                Ok(Trigger::Acts {
+                    action: antikythera_core::card::KeywordAction::PhaseOut,
+                    whose: Who::You,
+                })
+            }
             "phases" if self.at_word("in") => {
                 self.pos += 1;
                 Ok(Trigger::PhasesIn(obj))

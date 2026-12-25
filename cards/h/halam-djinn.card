@@ -1,0 +1,8 @@
+card "Halam Djinn" {
+  oracle_id fb85d8d1-6938-48bf-9a6d-d4616b05b4f6
+  cost {5}{R}
+  type Creature — Djinn
+  pt 6/5
+  keywords haste
+  static this: -2/-2 as long as most common color red
+}

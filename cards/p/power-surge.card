@@ -1,0 +1,6 @@
+card "Power Surge" {
+  oracle_id 156b2228-f7b2-4816-b894-c4953a32c05f
+  cost {R}{R}
+  type Enchantment
+  triggered at beginning of each player's upkeep: that player procedure untapped lands damage
+}

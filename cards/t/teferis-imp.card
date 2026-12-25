@@ -1,0 +1,9 @@
+card "Teferi's Imp" {
+  oracle_id e4826967-b2f9-4f32-8411-d243edf41082
+  cost {2}{U}
+  type Creature — Imp
+  pt 1/1
+  keywords flying, phasing
+  triggered whenever this phases out: discard 1 card
+  triggered whenever this phases in: draw 1 card
+}

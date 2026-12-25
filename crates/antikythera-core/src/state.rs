@@ -23,7 +23,7 @@ use crate::turn::Step;
 mod stack;
 pub use stack::{
     AltCast, CastInfo, DelayedTrigger, DelayedUntil, PendingTrigger, SpentMana, Spliced,
-    StackAbility, extra_turn_anchor,
+    StackAbility, extra_turn_anchor, late_combat_anchor,
 };
 
 mod pending;
@@ -599,6 +599,10 @@ pub enum PhaseLock {
     /// "for as long as you control this Saga": while the object is on the
     /// battlefield under that player's control.
     WhileControlled(ObjId, PlayerId),
+    /// "until this enchantment leaves the battlefield" (Out of Time): it
+    /// phases in as that object leaves (CR 610.3), and tapped if set
+    /// ("Tap that creature as it phases in this way.", Oubliette).
+    UntilLeaves(ObjId, bool),
 }
 
 #[derive(Clone, Debug)]
@@ -3116,6 +3120,24 @@ pub struct GameState {
     /// Upkeep steps begun this turn ("enchanted player's first upkeep
     /// each turn", Paradox Haze).
     pub upkeeps_this_turn: u8,
+    /// Main phases begun this turn (World at War's "the second main
+    /// phase").
+    pub mains_this_turn: u8,
+    /// World at War's phases to come "after the second main phase this
+    /// turn", each by the anchor (`late_combat_anchor`) of its delayed
+    /// trigger.
+    pub late_combats: smallvec::SmallVec<[u32; 1]>,
+    /// The same once queued in `extra_phases`: with how many queued phases
+    /// come after its combat phase.
+    pub late_combats_queued: smallvec::SmallVec<[(usize, u32); 1]>,
+    /// World at Wars resolved this game: the last one's anchor.
+    pub late_combat_count: u32,
+    /// "Until your next upkeep, target permanent can't phase out.": the
+    /// permanent and the player whose upkeep ends it.
+    pub no_phase_out: smallvec::SmallVec<[(ObjId, PlayerId); 1]>,
+    /// The untapped lands each player controlled as this turn began (Power
+    /// Surge), counted before anything untaps.
+    pub untapped_lands_at_start: [u16; 4],
     /// Attackers are being tapped as they're declared (CR 508.1f): "if it
     /// isn't being declared as an attacker" (Verity Circle).
     pub declaring_attackers: bool,
@@ -3787,6 +3809,28 @@ impl GameState {
             self.emit_now(e);
         }
         self.entered_at_once.clear();
+    }
+
+    /// The most common color among all permanents and those tied for it
+    /// (Barrin's Unmaking): none if no permanent has a color.
+    #[must_use]
+    pub fn most_common_colors(&self) -> crate::mana::ColorSet {
+        let mut n = [0u32; 5];
+        for id in &self.battlefield {
+            if let Some(c) = self.characteristics(*id) {
+                for (k, color) in crate::mana::Color::ALL.iter().enumerate() {
+                    n[k] += u32::from(c.colors.contains(*color));
+                }
+            }
+        }
+        let most = n.iter().copied().max().unwrap_or(0).max(1);
+        crate::mana::ColorSet::of(
+            crate::mana::Color::ALL
+                .iter()
+                .enumerate()
+                .filter(|(k, _)| n[*k] == most)
+                .map(|(_, c)| *c),
+        )
     }
 
     fn emit_now(&mut self, event: Event) {
@@ -7765,6 +7809,7 @@ impl GameState {
                 || def.abilities.iter().any(
                     |a| matches!(a, crate::card::AbilityDef::Activated(x) if x.cycling),
                 ))
+            && (!q.has_embalm || def.abilities.iter().any(crate::card::AbilityDef::embalms))
             // CR 702.87a: "Level up [cost]" is "[Cost]: Put a level counter
             // on this. Activate only as a sorcery."
             && (!q.has_level_up || def.abilities.iter().any(Self::is_level_up))
@@ -7923,10 +7968,16 @@ impl GameState {
             || q.has_foretell
             || q.enchant_creature
             || q.has_cycling
+            || q.has_embalm
             || q.phyrexian_cost
             || q.no_x_cost
             || q.has_level_up)
             && !Self::card_quals_ok(&q, self.pool.get(o.def))
+        {
+            return false;
+        }
+        if q.mana_value_odd
+            .is_some_and(|odd| (self.mana_value(o) % 2 == 1) != odd)
         {
             return false;
         }
@@ -8466,6 +8517,7 @@ impl GameState {
             | TargetSpec::OtherBattleOrOpponent
             | TargetSpec::PermanentOrPlayer
             | TargetSpec::OpponentOrPlaneswalker
+            | TargetSpec::OpponentOrTheirs
             | TargetSpec::SpellFiltered(_)
             | TargetSpec::SpellOr(_)
             | TargetSpec::GraveyardCard { .. }
@@ -9942,6 +9994,7 @@ impl GameState {
                         )
                     }) && self.status_ok(filter, host)
                 }),
+            C::MostCommonColor(c) => self.most_common_colors().contains(*c),
             C::SourceOnBattlefield => self
                 .objects
                 .get(source)
@@ -11744,6 +11797,7 @@ impl GameState {
                         }),
                         TargetSpec::Opponent
                         | TargetSpec::OpponentOrPlaneswalker
+                        | TargetSpec::OpponentOrTheirs
                         | TargetSpec::OpponentOrBattle
                         | TargetSpec::OtherBattleOrOpponent => p != caster,
                         _ => false,
@@ -12074,6 +12128,9 @@ impl GameState {
                     TargetSpec::PermanentOrPlayer | TargetSpec::Permanent => true,
                     TargetSpec::PlayerOrPlaneswalker | TargetSpec::OpponentOrPlaneswalker => {
                         c.is_planeswalker()
+                    }
+                    TargetSpec::OpponentOrTheirs => {
+                        obj.controller != caster && (c.is_creature() || c.is_planeswalker())
                     }
                     TargetSpec::Land => c.is_land(),
                     TargetSpec::Creature | TargetSpec::CreatureOrPlayer => c.is_creature(),
