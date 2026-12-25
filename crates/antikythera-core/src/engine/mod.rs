@@ -947,7 +947,7 @@ impl GameState {
             spent_mana: Vec::new(),
             convoked: Vec::new(),
             distributing: Vec::new(),
-            cost_moved_source: Vec::new(),
+            moved_source_known: Vec::new(),
             spending: None,
             spent_watchers: 0,
             valiant_watchers: 0,

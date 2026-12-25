@@ -2838,11 +2838,14 @@ pub struct GameState {
     /// (`Effect::DistributeOne`), put at once by `Effect::DistributeFlush`.
     /// Empty outside one.
     pub distributing: Vec<(ObjId, CounterKind, u32)>,
-    /// Activated abilities on the stack whose source their own costs
-    /// moved ("{T}, Sacrifice this: draw a card at the beginning of the
-    /// next upkeep"): `Recipient::Source` still follows it, as before
-    /// (`EffectCtx::source_left` is for a source gone in response).
-    pub cost_moved_source: Vec<ObjId>,
+    /// Abilities on the stack whose source had moved before they were put
+    /// there but which can still find it: activated abilities whose own
+    /// costs moved it ("{T}, Sacrifice this: draw a card at the beginning
+    /// of the next upkeep", CR 400.7j), and triggered abilities about that
+    /// move ("when this dies, return it", CR 400.7e). `Recipient::Source`
+    /// follows it for these (`EffectCtx::source_left` is for a source gone
+    /// in response).
+    pub moved_source_known: Vec<ObjId>,
     /// While a payment is being recorded, what it has spent so far.
     pub spending: Option<SpentMana>,
     /// Battlefield permanents with a condition on the mana spent to cast

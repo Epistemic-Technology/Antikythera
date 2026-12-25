@@ -128,7 +128,7 @@ These functions and `EffectCtx` are in [`casting.rs`](../../crates/antikythera-c
 | `trigger_obj`, `trigger_player`, `trigger_other` | What set off a triggered ability: "that creature", "that player", "that Aura" | The trigger |
 | `trigger_amount` | "That much": the triggering event's amount, or what an earlier instruction counted | The trigger, then handlers |
 | `x` | X of the spell, or of an instruction that sets it | The cast, then handlers |
-| `counts`, `source_left` | Whose counts a `Num::Count` indexes; whether an activated ability's source is gone | The ability |
+| `counts`, `source_left` | Whose counts a `Num::Count` indexes; whether the ability's source had left, as a new object it can't find | The ability |
 | `did` | Whether the last instruction did anything, for "if you do" | Handlers |
 | `created`, `created_tokens`, `revealed`, `chosen`, `couldnt` | What the last instruction made, moved, revealed or chose, and who couldn't do it | Handlers |
 | `echo_free` | That echo's cost is paid with nothing | The echo trigger |
