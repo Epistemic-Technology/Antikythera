@@ -16,6 +16,7 @@ mod subtypes;
 mod text;
 pub mod walk;
 mod whole;
+mod wording;
 
 use std::collections::HashMap;
 

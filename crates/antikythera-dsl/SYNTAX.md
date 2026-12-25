@@ -10230,9 +10230,10 @@ counters from" a player take in all three.
 | `if no creatures attacked this turn` | "if no creatures attacked this turn", whoever controlled them |
 | `whenever you create one or more creature token` | "Whenever you create one or more creature tokens": once for tokens created together (CR 603.2c) |
 
-A card that needs only other words for what an ordinary form prints, the
-meaning being the same, has a row in `crates/antikythera-dsl/src/render/phrases.rs`:
-the sentence as printed and as Oracle has it.
+A sentence one card words its own way, the meaning being the same, has a row
+in `crates/antikythera-dsl/src/render/phrases.rs`: the card, the sentence as
+printed and as Oracle has it. (`wording <words>`, below, is the same for a
+phrase named in the card's header.)
 
 One-card instructions (see "One-off instructions: `procedure`"):
 
@@ -10252,6 +10253,7 @@ One-card instructions (see "One-off instructions: `procedure`"):
 | `procedure each may exile hand and draw energy paid` | "each player may exile their hand and draw a number of cards equal to the amount of {E} paid this way. If seven or more {E} was paid this way, you may play cards you own exiled this way until the end of your next turn" | Wheel of Potential, after `you may pay any energy`. |
 | `procedure exile until nonland suspended` | "exile cards from the top of your library until you exile a nonland card. Put two time counters on that card. If it doesn't have suspend, it gains suspend" | Kang Prime. |
 | `procedure reveal until three suspended` | "reveal cards from the top of your library until you reveal a nonland card with mana value 3 or greater. Exile that card with three time counters on it. If it doesn't have suspend, it gains suspend. Put the rest of the revealed cards on the bottom of your library in a random order" | Sibylline Soothsayer. |
+| `procedure each may draw for life` | "each player may draw a card, then each player who drew a card this way gains 1 life" (a player who said yes and drew nothing gains none) | Kwain, Itinerant Meddler. |
 | `procedure destroy damaging creature` | "destroy that creature", what dealt the damage, after `whenever creature deals damage to enchanted permanent` (whose `that creature` is the damaged permanent) | Liliana's Talent. |
 | `procedure counter on each of the batch and draw` | "put a +1/+1 counter on each of those creatures and draw a card" | Vulture, Feathered Fiend. |
 | `target opponent procedure exile their greatest creature` | "exile a creature with the greatest power among creatures target opponent controls" | Fall of the Impostor. |
@@ -10262,3 +10264,9 @@ One-card instructions (see "One-off instructions: `procedure`"):
 | `procedure each may choose artifact or enchantment destroyed` | "starting with you, each player may choose an artifact or enchantment you don't control. Destroy each permanent chosen this way" | Druid of Purification. |
 | `procedure opponents who lost life sacrifice greatest` | "each opponent who lost life this turn sacrifices a creature with the greatest power among creatures they control" | Papalymo Totolymo. |
 | `procedure shield permanents with counters` | "permanents you control with counters on them gain hexproof and indestructible until end of turn. Prevent all damage that would be dealt to those permanents this turn" | Mutational Advantage. |
+
+### Phrases printed in other words: `wording` (g13)
+
+| DSL | Meaning |
+|---|---|
+| `wording <words>` | A header line: one phrase of this card's text is printed in other words of the same meaning, a row of the table `ROWS` in `wording.rs` (`wording the token`, `wording sacrifices one`, `wording that player pays`). Rows apply in the order written, each to the whole text of its block. One whose phrase isn't in the text prints `[unused wording: ...]`, so the card fails the gate. Wording only: write the effects first in forms that mean what the card says, and add a row only for the noun or order that is left. A difference in meaning (another player, "target", "may", when a number is counted) needs a form, not a row. |

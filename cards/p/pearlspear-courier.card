@@ -1,0 +1,9 @@
+card "Pearlspear Courier" {
+  oracle_id 45c48bd8-9150-4699-a1eb-f4883165a4a0
+  cost {2}{W}
+  type Creature — Human Soldier
+  pt 2/1
+  wording has vigilance
+  keywords may choose not to untap
+  activated {2}{W}, {T}: target Soldier creature gets +2/+2 and gains vigilance for as long as this remains tapped
+}

@@ -1,0 +1,9 @@
+card "Ayesha Tanaka" {
+  oracle_id 35e4ed0e-8ce2-4729-a009-0d6be8f47663
+  cost {W}{W}{U}{U}
+  type Legendary Creature — Human Artificer
+  pt 2/2
+  wording that ability's controller
+  keywords banding
+  activated {T}: counter target activated ability from an artifact source unless its controller pays {W}
+}

@@ -1,0 +1,8 @@
+card "Drudge Spell" {
+  oracle_id d63f4eeb-3fa5-4e65-8414-e3fd3c03c128
+  cost {B}{B}
+  type Enchantment
+  wording it has the ability
+  activated {B}, exile 2 creature card from graveyard: create 1 "1/1 black Skeleton creature that regenerates"
+  triggered when this leaves the battlefield: destroy all Skeleton token without regeneration
+}

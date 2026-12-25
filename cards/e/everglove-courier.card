@@ -1,0 +1,9 @@
+card "Everglove Courier" {
+  oracle_id 31da3df3-5b79-42d0-9018-76bc73411954
+  cost {2}{G}
+  type Creature — Elf
+  pt 2/1
+  wording has trample
+  keywords may choose not to untap
+  activated {2}{G}, {T}: target Elf creature gets +2/+2 and gains trample for as long as this remains tapped
+}

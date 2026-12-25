@@ -1,0 +1,8 @@
+card "Price of Glory" {
+  oracle_id 35064a72-c052-496f-8f1a-6dbc5e617d3f
+  cost {2}{R}
+  type Enchantment
+  wording that player's turn
+  wording destroy that land
+  triggered whenever a player taps land for mana if not their turn: destroy it
+}

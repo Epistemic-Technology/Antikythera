@@ -1,0 +1,6 @@
+card "Eldritch Pact" {
+  oracle_id 281ea9b6-055a-4274-90b3-c74311a6f863
+  cost {6}{B}
+  type Sorcery
+  spell: target player draws count where their graveyard cards and loses count where their graveyard life
+}

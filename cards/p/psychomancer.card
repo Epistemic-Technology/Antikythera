@@ -4,5 +4,5 @@ card "Psychomancer" {
   type Artifact Creature — Necron Wizard
   pt 1/1
   keywords flying
-  label "Harbinger of Despair" triggered whenever nontoken artifact you control dies or is put into exile from battlefield: target opponent loses 1 life and you gain 1 life
+  label "Harbinger of Despair" triggered whenever this dies or is put into exile from battlefield or whenever another nontoken artifact you control dies or is put into exile from battlefield: target opponent loses 1 life and you gain 1 life
 }

@@ -1,0 +1,8 @@
+card "Barbed Wire" {
+  oracle_id cdc6e187-73d2-4f79-a0ff-daa6d2de5bdb
+  cost {3}
+  type Artifact
+  wording would be dealt by this artifact
+  triggered at beginning of each player's upkeep: deal 1 damage to that player
+  activated {2}: this turn, replace damage from this: prevent next 1
+}

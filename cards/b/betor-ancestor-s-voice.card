@@ -1,0 +1,9 @@
+card "Betor, Ancestor's Voice" {
+  oracle_id 990b5e12-6e04-4832-9d64-87278f12cbda
+  cost {2}{W}{B}{G}
+  type Legendary Creature — Spirit Dragon
+  pt 3/5
+  wording mana value of life lost
+  keywords flying, lifelink
+  triggered at beginning of your end step: put count equal life you gained this turn +1/+1 counters on up to 1 target other creature you control; return up to 1 target creature card with mana value at most count where life you lost this turn from your graveyard to battlefield
+}

@@ -1,0 +1,8 @@
+card "Captain America, Team Leader" {
+  oracle_id 916cf34a-fd2c-47fe-bebb-f7b52b3dabed
+  cost {R}{W}{U}
+  type Legendary Creature — Human Soldier Hero
+  pt 3/3
+  wording that hero
+  triggered whenever another Hero you control enters: it gains vigilance, haste until end of turn; put 1 +1/+1 counter on that creature ; put 1 +1/+1 counter on this
+}

@@ -1,0 +1,334 @@
+// Cards whose back-references are printed with another noun (`wording
+// ...`): what each "that creature", "the token", "that player" means.
+
+// CR 120.4a: the excess of 5 damage over a 2/2 is 3.
+scenario "nouns: Overwhelming Victory's X is the excess damage" {
+  battlefield A: 5 "Mountain", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Overwhelming Victory"
+  turn 1 A: cast "Overwhelming Victory" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert graveyard B contains "Grizzly Bears"
+  assert pt "Hill Giant" 6 3
+  assert has "Hill Giant" trample
+}
+
+scenario "nouns: Windswift Slice makes one Elf for each excess damage" {
+  battlefield A: 3 "Forest", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Windswift Slice"
+  turn 1 A: cast "Windswift Slice" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert battlefield A contains 1 "Elf Warrior"
+}
+
+scenario "nouns: Acorn Catapult's Squirrel goes to the permanent's controller" {
+  battlefield A: 1 "Mountain", "Acorn Catapult"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Acorn Catapult" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert damage "Hill Giant" 1
+  assert battlefield B contains "Squirrel"
+}
+
+scenario "nouns: Acorn Catapult's Squirrel goes to the player" {
+  battlefield A: 1 "Mountain", "Acorn Catapult"
+  turn 1 A: activate "Acorn Catapult" targeting player B
+  run_to turn 1 begin_combat
+  assert life B 19
+  assert battlefield B contains "Squirrel"
+}
+
+scenario "nouns: Aerith returns the card to hand after a little life" {
+  battlefield A: 1 "Plains", "Aerith, Last Ancient"
+  hand A: "Healing Salve"
+  graveyard A: "Hill Giant"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 end A: trigger "Aerith, Last Ancient" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert hand A contains "Hill Giant"
+}
+
+scenario "nouns: Aerith returns the card to the battlefield after seven life" {
+  battlefield A: 3 "Plains", "Aerith, Last Ancient"
+  hand A: 3 "Healing Salve"
+  graveyard A: "Hill Giant"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  turn 1 end A: trigger "Aerith, Last Ancient" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield A contains "Hill Giant"
+}
+
+scenario "nouns: Anikthea's copy is a black Zombie and still an enchantment" {
+  battlefield A: 5 "Forest"
+  hand A: "Anikthea, Hand of Erebos"
+  battlefield A: 1 "Plains", 1 "Swamp"
+  graveyard A: "Glorious Anthem"
+  turn 1 A: cast "Anikthea, Hand of Erebos"
+  turn 1 A: trigger "Anikthea, Hand of Erebos" targeting "Glorious Anthem"
+  run_to turn 1 begin_combat
+  assert exile A contains "Glorious Anthem"
+  assert is "Glorious Anthem" creature
+  assert is "Glorious Anthem" enchantment
+  assert has "Glorious Anthem" menace
+  assert pt "Glorious Anthem" 4 4
+}
+
+scenario "nouns: Astarion's Feed repeats the life the opponent lost" {
+  battlefield A: 1 "Mountain", "Astarion, the Decadent"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 end A: trigger "Astarion, the Decadent" mode 1 targeting player B
+  run_to turn 2 upkeep
+  assert life B 14
+}
+
+scenario "nouns: Auntie Ool draws for counters on your creature" {
+  battlefield A: 1 "Swamp", "Auntie Ool, Cursewretch", "Hill Giant"
+  library A: "Forest", "Island"
+  hand A: "Scar"
+  turn 1 A: cast "Scar" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert hand A contains "Forest"
+  assert life B 20
+}
+
+scenario "nouns: Auntie Ool drains for counters on their creature" {
+  battlefield A: 1 "Swamp", "Auntie Ool, Cursewretch"
+  battlefield B: "Hill Giant"
+  library A: "Forest", "Island"
+  hand A: "Scar"
+  turn 1 A: cast "Scar" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert hand A count 0
+  assert life B 19
+}
+
+scenario "nouns: Ayesha Tanaka's victim is the ability's controller" {
+  battlefield A: "Ayesha Tanaka"
+  battlefield B: "Rod of Ruin", 3 "Mountain"
+  start turn 2 B
+  turn 2 B: activate "Rod of Ruin" targeting player A
+  turn 2 precombat_main A: activate "Ayesha Tanaka" targeting "Rod of Ruin"
+  run_to turn 2 begin_combat
+  assert life A 20
+}
+
+scenario "nouns: Bane puts in a creature of the dead one's toughness" {
+  battlefield A: 1 "Mountain", "Bane, Lord of Darkness", "Hill Giant"
+  hand A: "Lightning Bolt", "Trained Armodon", "Serra Angel"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 B: decline "Bane, Lord of Darkness"
+  turn 1 A: choose "Trained Armodon"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Trained Armodon"
+  assert hand A contains "Serra Angel"
+}
+
+scenario "nouns: Black Widow and the damaged player each draw two" {
+  battlefield A: "Black Widow, Intel Expert"
+  library A: 5 "Plains"
+  library B: 5 "Island"
+  turn 1 A: attack "Black Widow, Intel Expert"
+  run_to turn 1 postcombat_main
+  assert hand A count 2
+  assert hand B count 2
+}
+
+scenario "nouns: Bulwark compares its controller's hand with the target's" {
+  battlefield A: "Bulwark"
+  hand A: 4 "Plains"
+  hand B: "Island"
+  start turn 1 A
+  run_to turn 1 draw
+  assert life B 17
+}
+
+scenario "nouns: Captain America's counter goes on the entering Hero" {
+  battlefield A: 3 "Plains", "Captain America, Team Leader"
+  hand A: "Black Widow, Intel Expert"
+  turn 1 A: cast "Black Widow, Intel Expert"
+  run_to turn 1 begin_combat
+  assert counters "Black Widow, Intel Expert" +1/+1 1
+  assert counters "Captain America, Team Leader" +1/+1 1
+  assert has "Black Widow, Intel Expert" haste
+}
+
+scenario "nouns: Carrionette leaves the graveyard with its target" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant"
+  graveyard A: "Carrionette"
+  turn 1 A: activate "Carrionette" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert exile A contains "Carrionette"
+  assert exile B contains "Hill Giant"
+}
+
+// The creature's controller may pay for both (its {2} is there).
+scenario "nouns: Carrionette's target's controller pays" {
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant", 2 "Island"
+  graveyard A: "Carrionette"
+  turn 1 A: activate "Carrionette" targeting "Hill Giant"
+  turn 1 B: accept "Carrionette"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Carrionette"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "nouns: Catacomb Dragon halves the blocker's power, rounded down" {
+  battlefield A: "Catacomb Dragon"
+  battlefield B: "Serra Angel"
+  turn 1 A: attack "Catacomb Dragon"
+  turn 1 B: block "Catacomb Dragon" with "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert damage "Catacomb Dragon" 2
+}
+
+scenario "nouns: Chlorophant puts on another counter with threshold" {
+  battlefield A: "Chlorophant"
+  graveyard A: 7 "Forest"
+  run_to turn 1 draw
+  assert counters "Chlorophant" +1/+1 2
+}
+
+scenario "nouns: Chocobo Camp's next Bird gets the counter" {
+  battlefield A: "Chocobo Camp", 1 "Island"
+  battlefield A: "Isamaru, Hound of Konda"
+  hand A: "Birds of Paradise"
+  turn 1 A: activate "Chocobo Camp" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Birds of Paradise"
+  run_to turn 1 begin_combat
+  assert counters "Birds of Paradise" +1/+1 1
+}
+
+scenario "nouns: Coral Fighters bottoms the defending player's card" {
+  battlefield A: "Coral Fighters"
+  library A: "Plains", "Swamp"
+  library B: "Island", "Forest"
+  turn 1 A: attack "Coral Fighters"
+  turn 1 A: accept "Coral Fighters"
+  run_to turn 2 precombat_main
+  assert hand B contains "Forest"
+  assert hand B lacks "Island"
+  assert library B contains "Island"
+  assert library A count 2
+}
+
+scenario "nouns: Precognition bottoms the target opponent's card" {
+  battlefield A: "Precognition"
+  library A: "Plains", "Swamp"
+  library B: "Island", "Forest"
+  turn 1 upkeep A: accept "Precognition"
+  turn 1 upkeep A: accept "Precognition"
+  run_to turn 2 precombat_main
+  assert hand B contains "Forest"
+  assert library B contains "Island"
+}
+
+scenario "nouns: Curse of Obsession's player draws two more" {
+  battlefield A: 5 "Mountain"
+  library B: 6 "Island"
+  hand A: "Curse of Obsession"
+  turn 1 A: cast "Curse of Obsession" targeting player B
+  run_to turn 2 precombat_main
+  assert hand B count 3
+  run_to turn 3 upkeep
+  assert hand B count 0
+}
+
+scenario "nouns: Dauthi Warlord counts every creature with shadow" {
+  battlefield A: "Dauthi Warlord", "Hill Giant"
+  battlefield B: "Dauthi Slayer"
+  run_to turn 1 precombat_main
+  assert power "Dauthi Warlord" 2
+}
+
+scenario "nouns: Determined Iteration's token has haste and goes" {
+  battlefield A: "Determined Iteration", "1/1 green Saproling creature"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains 2 "Saproling"
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Saproling"
+}
+
+scenario "nouns: Drudge Spell's Skeletons go with it, regenerating or not" {
+  battlefield A: "Drudge Spell", 2 "Swamp"
+  battlefield B: "Forest", "Plains"
+  hand B: "Disenchant"
+  graveyard A: 2 "Hill Giant"
+  turn 1 A: activate "Drudge Spell"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains "Skeleton"
+  turn 1 A: activate "Skeleton"
+  turn 2 B: cast "Disenchant" targeting "Drudge Spell"
+  run_to turn 2 begin_combat
+  assert battlefield A lacks "Skeleton"
+  assert exile A count 2
+}
+
+scenario "nouns: Eldritch Pact counts the target's own graveyard" {
+  battlefield A: 7 "Swamp"
+  graveyard A: 2 "Forest"
+  graveyard B: 3 "Forest"
+  hand A: "Eldritch Pact"
+  turn 1 A: cast "Eldritch Pact" targeting player B
+  run_to turn 1 begin_combat
+  assert hand B count 3
+  assert life B 17
+}
+
+scenario "nouns: Elvish Dreadlord spares Elves" {
+  battlefield A: "Elvish Dreadlord", 1 "Swamp", 1 "Swamp", 1 "Swamp"
+  battlefield B: "Llanowar Elves", "Hill Giant"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Elvish Dreadlord"
+  run_to turn 1 begin_combat
+  assert battlefield B contains "Llanowar Elves"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "nouns: Everglove Courier's Elf keeps its bonus while it is tapped" {
+  battlefield A: "Everglove Courier", "Llanowar Elves", 3 "Forest"
+  turn 1 A: activate "Everglove Courier" targeting "Llanowar Elves"
+  run_to turn 2 precombat_main
+  assert pt "Llanowar Elves" 3 3
+  assert has "Llanowar Elves" trample
+}
+
+scenario "nouns: Pearlspear Courier's Soldier gets vigilance" {
+  battlefield A: "Pearlspear Courier", "Elite Vanguard", 3 "Plains"
+  turn 1 A: activate "Pearlspear Courier" targeting "Elite Vanguard"
+  run_to turn 2 precombat_main
+  assert pt "Elite Vanguard" 4 3
+  assert has "Elite Vanguard" vigilance
+}
+
+scenario "nouns: Gatta and Luzzu turns damage into counters" {
+  battlefield A: 3 "Plains", "Hill Giant"
+  battlefield B: 1 "Mountain"
+  hand A: "Gatta and Luzzu"
+  hand B: "Lightning Bolt"
+  turn 1 A: cast "Gatta and Luzzu"
+  turn 1 A: trigger "Gatta and Luzzu" targeting "Hill Giant"
+  turn 1 begin_combat B: cast "Lightning Bolt" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert counters "Hill Giant" +1/+1 3
+  assert damage "Hill Giant" 0
+}
+
+scenario "nouns: G'raha Tia's Hero has the spell's mana value" {
+  battlefield A: 3 "Mountain", "G'raha Tia, Scion Reborn"
+  hand A: "Lava Spike", "Volcanic Hammer"
+  turn 1 A: cast "Volcanic Hammer" targeting player B
+  turn 1 A: accept "G'raha Tia, Scion Reborn"
+  turn 1 A: wait
+  turn 1 A: cast "Lava Spike" targeting player B
+  run_to turn 1 begin_combat
+  assert life A 18
+  assert battlefield A contains 1 "Hero"
+  assert counters "Hero" +1/+1 2
+}

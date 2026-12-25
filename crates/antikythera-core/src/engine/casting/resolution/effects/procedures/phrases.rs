@@ -23,6 +23,27 @@ impl GameState {
         use Procedure as P;
         let me = ctx.controller;
         match what {
+            P::DrawForLife => {
+                // CR 101.4: every choice, then the draws. Who drew is
+                // judged by the cards: "yes" under "Players can't draw
+                // cards." draws none.
+                let mut willing = self.in_turn_order();
+                willing.retain(|p| self.asks_may(*p, ctx));
+                let mut drew = Vec::new();
+                for p in willing {
+                    let before = self.drawn_this_turn.len();
+                    self.draw_cards_by(p, 1);
+                    let own = self.drawn_this_turn[before..]
+                        .iter()
+                        .any(|c| self.objects.get(*c).is_some_and(|o| o.owner == p));
+                    if own {
+                        drew.push(p);
+                    }
+                }
+                for p in drew {
+                    self.gain_life(p, 1);
+                }
+            }
             P::DestroyDamager => {
                 if let Some(id) = ctx.trigger_other
                     && self.is_in(id, Zone::Battlefield)

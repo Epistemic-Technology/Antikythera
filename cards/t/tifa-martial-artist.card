@@ -5,5 +5,5 @@ card "Tifa, Martial Artist" {
   pt 4/4
   short_name "Tifa"
   melee
-  triggered whenever one or more creature you control with power 7 or greater deal combat damage to a player: untap all creature you control; if first combat phase, additional combat phase after this phase
+  triggered whenever one or more creature you control with power 7 or greater deal combat damage to a player: untap all creature you control; if your turn and first combat phase, additional combat phase after this phase
 }

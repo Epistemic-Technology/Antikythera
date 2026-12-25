@@ -1,0 +1,7 @@
+card "Pyromancy" {
+  oracle_id 71a176ce-cbe7-4cec-a2ca-58abf59ad964
+  cost {2}{R}{R}
+  type Enchantment
+  wording to any target first
+  activated {3}, discard 1 card at random: this deals damage equal mana value of the discarded card to any target
+}

@@ -4,5 +4,5 @@ card "Kwain, Itinerant Meddler" {
   type Legendary Creature — Rabbit Wizard
   pt 1/3
   short_name "Kwain"
-  activated {T}: each player may draw 1 card, then each player who does gains 1 life
+  activated {T}: procedure each may draw for life
 }

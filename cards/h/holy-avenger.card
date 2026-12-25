@@ -1,0 +1,8 @@
+card "Holy Avenger" {
+  oracle_id 86df1de7-967a-4420-847f-7a77d0217a15
+  cost {2}{W}
+  type Artifact — Equipment
+  static equipped creature: has double strike
+  triggered whenever equipped creature deals combat damage: you may put Aura card from hand onto battlefield attached to it
+  equip {2}{W}
+}

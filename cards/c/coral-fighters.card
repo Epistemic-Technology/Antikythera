@@ -1,0 +1,8 @@
+card "Coral Fighters" {
+  oracle_id 8a397a64-542f-43fb-bf54-27ac651e1819
+  cost {1}{U}
+  type Creature — Merfolk Soldier
+  pt 1/1
+  wording bottom of that player's library
+  triggered whenever this attacks and isn't blocked: look at top card of that defending player; you may put that card on bottom of library
+}

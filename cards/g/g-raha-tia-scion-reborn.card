@@ -1,0 +1,9 @@
+card "G'raha Tia, Scion Reborn" {
+  oracle_id f558c758-8f12-45f9-8683-eee33ba1fb0d
+  cost {W}{U}{B}
+  type Legendary Creature — Cat Wizard
+  pt 2/3
+  wording X life for that spell
+  keywords lifelink
+  label "Throw Wide the Gates" triggered do once each turn whenever you cast noncreature spell: you may pay life count equal mana value of that spell; if you do, create 1 "1/1 colorless Hero creature"; put count where mana value of that spell +1/+1 counters on it
+}

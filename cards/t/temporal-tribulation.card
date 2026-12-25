@@ -1,0 +1,8 @@
+card "Temporal Tribulation" {
+  oracle_id 912d6e44-b479-4e07-88a8-9ab5132163f4
+  cost {2}{U}
+  type Instant
+  wording those cards
+  spell: exile 2 target permanent you control; delayed exiled them: return the exiled cards to battlefield under its owner's control at beginning of the next end step
+  flashback {5}{U}
+}

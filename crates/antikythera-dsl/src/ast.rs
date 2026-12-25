@@ -528,6 +528,10 @@ pub struct Card {
     /// this permanent becomes the target ...", a bestow creature, Crystalline
     /// Nautilus; `render::self_noun`). Wording only.
     pub self_noun: Option<String>,
+    /// `wording the sacrificed creature`: phrases of the card's text that
+    /// are printed in other words of the same meaning, the rows of
+    /// `wording::ROWS`. Wording only.
+    pub wordings: Vec<u16>,
     /// `short_name "Ajani"`: the name a legendary card's text uses for
     /// itself when it isn't the part before a comma ("put a loyalty
     /// counter on Ajani" on Ajani Resolute; CR 201.5).
@@ -665,6 +669,7 @@ impl Card {
             except: self.except.clone(),
             except_alt: None,
             mismatch: None,
+            wordings: Vec::new(),
             line: self.line,
             layout: antikythera_core::card::Layout::Normal,
             faces: Vec::new(),

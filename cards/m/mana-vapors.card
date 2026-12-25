@@ -2,5 +2,5 @@ card "Mana Vapors" {
   oracle_id 8e082c95-cdc4-4f29-9915-05f83298f14d
   cost {1}{U}
   type Sorcery
-  spell: each land target player controls doesn't untap next untap step
+  spell: all land target player controls doesn't untap next untap step
 }

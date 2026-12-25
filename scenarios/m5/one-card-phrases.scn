@@ -1320,3 +1320,87 @@ scenario "phrases: Virtual Assistant makes nothing for an ordinary spell" {
   run_to turn 1 begin_combat
   assert battlefield A lacks "Robot Hero"
 }
+
+# What the sentences above could hide: the same cards where a looser reading
+# would give another result.
+
+# "Who drew a card this way": a player who can't draw gains nothing.
+scenario "phrases: Kwain gives no life when nobody can draw" {
+  battlefield A: "Kwain, Itinerant Meddler", "Maralen of the Mornsong"
+  turn 1 A: activate "Kwain, Itinerant Meddler"
+  turn 1 A: accept "Kwain, Itinerant Meddler"
+  turn 1 B: accept "Kwain, Itinerant Meddler"
+  run_to turn 1 begin_combat
+  assert life A 20
+  assert life B 20
+}
+
+scenario "phrases: Endbringer's Revel is only used as a sorcery" {
+  battlefield A: "Endbringer's Revel", 4 "Plains"
+  graveyard A: "Hill Giant"
+  start turn 2 B
+  illegal turn 2 A: activate "Endbringer's Revel" targeting "Hill Giant"
+  run_to turn 2 begin_combat
+}
+
+scenario "phrases: Obelisk of Undoing can't return a stolen creature" {
+  battlefield A: 6 "Plains", "Obelisk of Undoing", "Rubinia Soulsinger"
+  battlefield B: "Hill Giant"
+  turn 1 A: activate "Rubinia Soulsinger" targeting "Hill Giant"
+  turn 1 A: wait
+  illegal turn 1 A: activate "Obelisk of Undoing" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+}
+
+# "This creature or another nontoken artifact": the token itself counts.
+scenario "phrases: a token copy of Psychomancer drains as it is exiled" {
+  battlefield A: 4 "Plains", "Echo Chamber"
+  battlefield B: "Psychomancer"
+  turn 1 A: activate "Echo Chamber" targeting auto
+  run_to turn 2 upkeep
+  assert life B 19
+  assert life A 21
+}
+
+scenario "phrases: Disciple of Perdition may do just one at 13 life" {
+  life A 13
+  battlefield A: "Disciple of Perdition", "Mountain"
+  graveyard B: "Hill Giant"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting "Disciple of Perdition"
+  turn 1 A: trigger "Disciple of Perdition" mode 1
+  run_to turn 1 begin_combat
+  assert life A 12
+  assert life B 20
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "phrases: Alex Wilder ignores a creature put in without being cast" {
+  battlefield A: 4 "Plains", "Alex Wilder, Runaway", "Echo Chamber"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: activate "Echo Chamber" targeting auto
+  run_to turn 1 begin_combat
+  assert pt A "Grizzly Bears" 2 2
+}
+
+scenario "phrases: Prosper makes a Treasure for a spell cast from exile, none from the hand" {
+  battlefield A: "Prosper, Tome-Bound", 2 "Mountain"
+  hand A: "Shock"
+  library A: "Lightning Bolt", "Island", "Swamp"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Treasure"
+  turn 3 A: cast "Lightning Bolt" targeting player B
+  run_to turn 3 begin_combat
+  assert life B 15
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "phrases: Martyrs of Korlis tapped takes nothing for its controller" {
+  battlefield A: "Martyrs of Korlis" tapped
+  battlefield B: 3 "Plains", "Rod of Ruin"
+  start turn 2 B
+  turn 2 B: activate "Rod of Ruin" targeting player A
+  run_to turn 2 begin_combat
+  assert life A 19
+}

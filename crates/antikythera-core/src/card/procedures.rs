@@ -463,6 +463,8 @@ procedures! {
     ExileTwoPlayNextTurn: "exile two play them until next turn ends" => "exile the top two cards of your library. You may play them until the end of your next turn";
     /// Grist, the Plague Swarm: the token its ability just created.
     DeathtouchCounterOnToken: "deathtouch counter on the token" => "put a deathtouch counter on the token if a black card was milled this way";
+    /// Kwain, Itinerant Meddler.
+    DrawForLife: "each may draw for life" => "each player may draw a card, then each player who drew a card this way gains 1 life";
     /// Liliana's Talent.
     DestroyDamager: "destroy damaging creature" => "destroy that creature";
     /// Vulture, Feathered Fiend.

@@ -1,0 +1,8 @@
+card "Lieutenant Nyota Uhura" {
+  oracle_id d55f0074-2772-48b1-8d60-ca2da52d4c9d
+  cost {2}{U}
+  type Legendary Creature — Human Officer
+  pt 2/3
+  wording that player puts the rest
+  label "Strange new worlds" activated {4}, {T}: target opponent exiles top count where differently named land you control cards; cast free up to 1 instant or sorcery spell from among them; put exiled cards not cast this way on bottom of library random
+}

@@ -1,0 +1,7 @@
+card "Precognition" {
+  oracle_id 6d1a9d06-028f-487a-b490-27100c128ea3
+  cost {4}{U}
+  type Enchantment
+  wording bottom of that player's library
+  triggered at beginning of your upkeep: you may look at top card of target opponent; if you do, you may put that card on bottom of library
+}

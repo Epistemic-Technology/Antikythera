@@ -1,0 +1,7 @@
+card "Determined Iteration" {
+  oracle_id e4ed7935-0263-4cde-8118-ac18fffce3ef
+  cost {1}{R}
+  type Enchantment
+  wording the token created this way
+  triggered at beginning of your combat: populate; that created token gains haste indefinitely; delayed that token: sacrifice it at beginning of the next end step
+}

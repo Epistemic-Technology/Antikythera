@@ -1,0 +1,7 @@
+card "Shrouded Serpent" {
+  oracle_id 6e0deb42-f876-4fb8-9536-6d9a42bd6e5e
+  cost {4}{U}{U}{U}
+  type Creature — Serpent
+  pt 4/4
+  triggered whenever this attacks: defending player may pay {4}; if that player doesnt, this gains can't be blocked until end of turn
+}

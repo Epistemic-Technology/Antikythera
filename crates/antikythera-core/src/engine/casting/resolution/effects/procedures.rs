@@ -158,7 +158,8 @@ impl GameState {
             | P::DestroyIfCommonColor
             | P::LoyaltyTwiceThis
             | P::MayReturnOneOfThem => self.board_procedure(ctx, what, it, them),
-            P::DestroyDamager
+            P::DrawForLife
+            | P::DestroyDamager
             | P::CounterEachOfBatchDraw
             | P::ExileGreatestOf
             | P::PopulateX

@@ -1,0 +1,8 @@
+card "Chocobo Camp" {
+  oracle_id ed77fdf2-59c0-4310-9b12-80d28beeaeef
+  type Land
+  wording it enters with
+  enters tapped unless you control legendary creature
+  activated {T}: add {G}; delayed this: when next you cast Bird creature spell this turn, that spell enters with 1 additional +1/+1 counter
+  activated {2}{G}{G}, {T}: create 1 "2/2 green Bird creature with landfall pump"
+}

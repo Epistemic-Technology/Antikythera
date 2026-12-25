@@ -1,0 +1,8 @@
+card "Vrondiss, Rage of Ancients" {
+  oracle_id 2160c837-342b-409f-a1db-0ec5ac023ccf
+  cost {3}{R}{G}
+  type Legendary Creature — Dragon Barbarian
+  pt 5/4
+  label "Enrage" triggered whenever this is dealt damage: you may create 1 "5/4 red and green Dragon Spirit creature sacrificed when it deals damage"
+  triggered whenever you roll dice: you may this deals 1 damage to this
+}

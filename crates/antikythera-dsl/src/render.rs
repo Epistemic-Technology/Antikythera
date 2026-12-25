@@ -51669,9 +51669,8 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             .filter(|r| r.is_for(card, lookup))
             .and_then(|r| r.oracle.take())
     });
-    phrases::as_printed(around_picks(
-        ahead.unwrap_or_else(|| oracle_text_fresh(card, lookup)),
-    ))
+    let text = around_picks(ahead.unwrap_or_else(|| oracle_text_fresh(card, lookup)));
+    crate::wording::apply(&card.wordings, phrases::as_printed(&card.name, text))
 }
 
 /// Sentences printed otherwise beside a choice of cards by another player
