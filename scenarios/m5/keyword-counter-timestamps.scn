@@ -1,0 +1,59 @@
+# CR 122.1b, 613.1f, 613.7c: a keyword counter's keyword applies in layer 6
+# with the timestamp the counter was put on, so a later effect takes it away
+# and an earlier one doesn't.
+
+scenario "Shadowspear takes the indestructible of an indestructible counter" {
+  battlefield A: "Shadowspear", 2 "Mountain"
+  battlefield B: "Grizzly Bears" with 1 indestructible
+  hand A: "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: check has "Grizzly Bears" indestructible
+  turn 1 A: activate "Shadowspear"
+  turn 1 A: wait
+  turn 1 A: check has not "Grizzly Bears" indestructible
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 1 end
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Humility after a flying counter takes the flying" {
+  battlefield A: "Grizzly Bears" with 1 flying, 4 "Plains"
+  hand A: "Humility"
+  start turn 1 A precombat_main
+  turn 1 A: check has "Grizzly Bears" flying
+  turn 1 A: cast "Humility"
+  turn 1 A: wait
+  turn 1 A: check has not "Grizzly Bears" flying
+  run_to turn 1 end
+}
+
+scenario "A flying counter put on under Humility gives flying" {
+  battlefield A: "Humility", "Grizzly Bears", 4 "Plains"
+  hand A: "Fleeting Flight"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Fleeting Flight" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check has "Grizzly Bears" flying
+  run_to turn 1 end
+}
+
+# CR 702.109a: haste by a static ability of its own, lost with the others.
+scenario "Mardu Scout dashed under Humility has no haste" {
+  battlefield A: "Humility", 2 "Mountain"
+  hand A: "Mardu Scout"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 A: wait
+  turn 1 A: check has not "Mardu Scout" haste
+  run_to turn 1 combat_damage
+}
+
+scenario "Mardu Scout dashed has haste" {
+  battlefield A: 2 "Mountain"
+  hand A: "Mardu Scout"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Mardu Scout" dashed
+  turn 1 A: wait
+  turn 1 A: check has "Mardu Scout" haste
+  run_to turn 1 end
+}

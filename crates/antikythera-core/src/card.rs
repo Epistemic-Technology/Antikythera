@@ -194,6 +194,21 @@ impl SupertypeSet {
         SupertypeSet(self.0 & !(1 << (t as u8)))
     }
 
+    /// Not a supertype: an effect removed all of the object's abilities,
+    /// the mana abilities its basic land types give it (CR 305.6, listed
+    /// nowhere else) included. Kept in a spare bit here, as
+    /// `Characteristics` has no room for another field.
+    const LAND_MANA_LOST: u8 = 1 << 7;
+
+    #[must_use]
+    pub const fn lose_land_mana(self) -> Self {
+        SupertypeSet(self.0 | Self::LAND_MANA_LOST)
+    }
+
+    pub const fn land_mana_lost(self) -> bool {
+        self.0 & Self::LAND_MANA_LOST != 0
+    }
+
     pub const fn contains_all(self, other: SupertypeSet) -> bool {
         self.0 & other.0 == other.0
     }
@@ -10170,6 +10185,23 @@ pub enum Effect {
     PlotOnResolve {
         what: Recipient,
     },
+    /// "exile that card instead of putting it into your graveyard as it
+    /// resolves. If you do, return it to your hand at the beginning of
+    /// the next end step." (Feather, the Redeemed; CR 608.2n): the
+    /// recipient spell is exiled as it resolves
+    /// (`GameState::exile_then_on_resolve`), and `then` becomes a delayed
+    /// trigger about the exiled card.
+    ExileOnResolve {
+        what: Recipient,
+        then: AbilityId,
+    },
+    /// "they reveal it instead. Then any other player may pay 2 life. If a
+    /// player does, put that card into its owner's graveyard. Otherwise,
+    /// that player draws a card." (Zur's Weirding), in place of the
+    /// triggering player's draw.
+    RevealDrawOrPay {
+        life: u32,
+    },
     /// "exile it from their graveyard with a stash counter on it"
     /// (Tinybones, Bauble Burglar): the recipient card, from a graveyard,
     /// is exiled face up and a counter of `kind` is put on it there. With
@@ -12808,9 +12840,15 @@ pub enum Replaces {
         except_first: bool,
         /// "Until end of turn, if target player would draw a card, ..."
         /// (Plagiarize): only the spell's `n`th target (a stored effect,
-        /// locked to it as it is created, CR 611.2c).
+        /// locked to it as it is created, CR 611.2c). `DRAW_THAT_PLAYER`:
+        /// "that player", the creating trigger's (Urabrask, Heretic
+        /// Praetor).
         #[serde(default)]
         target: Option<u8>,
+        /// "The next time you would draw a card this turn" (Words of
+        /// Wilding): a stored effect one draw uses up.
+        #[serde(default)]
+        next: bool,
     },
     /// A player would draw one or more cards: one event for each
     /// instruction to draw (CR 121.2), "you draw that many cards plus one
@@ -12887,7 +12925,10 @@ pub enum Replaces {
     /// A player would begin an extra turn (CR 500.7): "If a player would
     /// begin an extra turn, that player skips that turn instead." (Ugin's
     /// Nexus; `Replacement::SkipDraw`, the turn skipped).
-    BeginExtraTurn,
+    /// `whose`: "an opponent" (Stranglehold).
+    BeginExtraTurn {
+        whose: Who,
+    },
     /// +1/+1 counters would be put on a permanent matching `on`, including
     /// as it enters (CR 122.6).
     PlusCounters {
@@ -12951,10 +12992,15 @@ pub enum Replaces {
         effect: bool,
         artifact: bool,
         you: bool,
-        /// "If you would create one or more Treasure tokens" (Xorn): only
-        /// Treasure tokens are covered.
+        /// "If you would create one or more Treasure tokens" (Xorn), "If
+        /// you would create a Food token" (Bilbo): only tokens with this
+        /// subtype are covered.
         #[serde(default)]
-        treasure: bool,
+        kind: Option<TokenKind>,
+        /// "If one or more tokens would be created" (Primal Vigor): under
+        /// any player's control, not only the controller's.
+        #[serde(default)]
+        any: bool,
     },
     /// A permanent matching `what` would produce mana as it is tapped for
     /// mana by a mana ability with {T} in its cost (CR 106.12, 605.1a):
@@ -12971,6 +13017,32 @@ pub enum Replaces {
         #[serde(default)]
         two_or_more: bool,
     },
+}
+
+/// `Replaces::Draw::target` for the triggering player.
+pub const DRAW_THAT_PLAYER: u8 = u8::MAX;
+
+/// The subtype of the tokens a `Replaces::CreateTokens` covers.
+#[derive(Copy, Clone, Eq, PartialEq, Hash, Debug, Serialize, Deserialize)]
+pub enum TokenKind {
+    Treasure,
+    Food,
+    Fish,
+    Shark,
+}
+
+impl TokenKind {
+    pub const ALL: [Self; 4] = [Self::Treasure, Self::Food, Self::Fish, Self::Shark];
+
+    /// The subtype as printed.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Treasure => "Treasure",
+            Self::Food => "Food",
+            Self::Fish => "Fish",
+            Self::Shark => "Shark",
+        }
+    }
 }
 
 /// Whose putting counters a counter replacement applies to
@@ -13101,6 +13173,14 @@ pub enum Replacement {
     /// Goldnight; CR 615.1): a prevention of the larger half of each
     /// damage event, nothing of damage that can't be prevented.
     PreventHalfUp,
+    /// "The next time a source of your choice would deal damage to you
+    /// this turn, prevent half that damage, rounded down." (Dark Sphere;
+    /// CR 615.7): used up by one damage event.
+    PreventHalfDownNextTime,
+    /// "you may instead create that many <a> tokens or that many <b>
+    /// tokens" (Jinnie Fay): the creating player may have the tokens the
+    /// event covers be as many of one of these.
+    TokensInsteadChoice { tokens: [CardRef; 2] },
     /// "prevent all but 1 of that damage" (Temple Altisaur, CR 615.1):
     /// a damage event of more than `n` becomes `n`.
     PreventAllBut(u32),
@@ -13403,6 +13483,7 @@ impl ReplacementAbility {
                 | Replacement::PreventNextTime
                 | Replacement::PreventAllBut(_)
                 | Replacement::PreventHalfUp
+                | Replacement::PreventHalfDownNextTime
         ) && matches!(
             self.replaces,
             Replaces::Damage { .. } | Replaces::DamageToAndBy { .. }
@@ -14474,6 +14555,9 @@ pub enum DamageVictim {
     /// No recipient named ("Whenever a noncreature source you control
     /// deals damage", Tamanoa): any player or permanent.
     Any,
+    /// "to one or more permanents and/or players" (The Red Terror): the
+    /// same.
+    OneOrMore,
 }
 
 /// What a `TriggerSpec::Acts` trigger watches.
@@ -15186,7 +15270,8 @@ pub struct ManaRestriction {
     #[serde(default)]
     pub plural: SpendPlural,
     /// "abilities of Elementals", "an ability of a creature": the source
-    /// named without "source". Wording only.
+    /// named without "source", so a permanent (CR 109.2), not a card in a
+    /// hand or graveyard.
     #[serde(default)]
     pub bare: bool,
     /// The other things it may be spent on (power-up and equip abilities,
@@ -15255,6 +15340,10 @@ impl SpendWays {
     /// The spell is cast from its caster's hand ("This mana can't be spent
     /// to cast spells from your hand.", with `SpendWording::CantCast`).
     pub const FROM_HAND: u32 = 1 << 17;
+    /// The ability's source isn't on the battlefield (cycling, unearth): no
+    /// "ability of a creature" (`ManaRestriction::bare`). Only of a payment,
+    /// never in a restriction.
+    pub const OFF_BATTLEFIELD: u32 = 1 << 18;
 
     /// The spell properties: each must hold of a spell for `spells` to
     /// allow it.
@@ -15360,9 +15449,14 @@ impl ManaRestriction {
 
     /// Whether the mana may be spent to activate an ability of a source
     /// with these characteristics (`None`: a source not known, which
-    /// passes only a restriction that names none).
-    pub fn allows_abilities(&self, source: Option<&crate::state::Characteristics>) -> bool {
+    /// passes only a restriction that names none), activated as `how` says.
+    pub fn allows_abilities(
+        &self,
+        source: Option<&crate::state::Characteristics>,
+        how: SpendWays,
+    ) -> bool {
         (self.abilities || self.wording == SpendWording::CantCast)
+            && !(self.bare && self.ability_source.is_some() && how.has(SpendWays::OFF_BATTLEFIELD))
             && match (&self.ability_source, source) {
                 (None, _) => true,
                 (Some(f), Some(c)) => f.matches_characteristics(c),

@@ -313,7 +313,7 @@ impl GameState {
                 filter.matches(
                     *id,
                     o.owner,
-                    &self.base_characteristics(o),
+                    &self.zone_characteristics(*id, o),
                     Some(ctx.source),
                     Some(p),
                 )
@@ -670,6 +670,79 @@ impl GameState {
                 self.mark_plotted(card);
             }
         }
+    }
+
+    /// `Effect::ExileOnResolve`.
+    pub(in crate::engine::casting) fn exile_on_resolve_effect(
+        &mut self,
+        ctx: &EffectCtx,
+        what: Recipient,
+        then: crate::card::AbilityId,
+    ) {
+        for t in self.recipients(ctx, what) {
+            // A spell still on the stack, not a copy (CR 707.10a).
+            if let Target::Object(spell) = t
+                && self.objects.get(spell).is_some_and(|o| {
+                    o.zone == Zone::Stack && o.ability.is_none() && !o.cast.copy()
+ // "instead of putting it into your graveyard": a card
+ // another player owns goes to theirs.
+ && o.owner == ctx.controller
+                })
+            {
+                let objects = &self.objects;
+                self.exile_then_on_resolve
+                    .retain(|e| objects.get(e.spell).is_some_and(|o| o.zone == Zone::Stack));
+                self.exile_then_on_resolve
+                    .push(crate::state::ExileThenOnResolve {
+                        spell,
+                        source: ctx.source,
+                        controller: ctx.controller,
+                        then,
+                    });
+            }
+        }
+    }
+
+    /// `Effect::RevealDrawOrPay`: Zur's Weirding, in place of the
+    /// triggering player's draw.
+    pub(in crate::engine::casting) fn reveal_draw_or_pay_effect(
+        &mut self,
+        ctx: &EffectCtx,
+        life: u32,
+    ) {
+        let Some(drawer) = ctx.trigger_player else {
+            return;
+        };
+        // With no card to reveal, nobody can pay; the player draws from an
+        // empty library (CR 704.5b).
+        if let Some(card) = self.player(drawer).library.last().copied() {
+            let def = self.objects[card].def;
+            self.emit(Event::Revealed { obj: card, def });
+            let by = self.source_def(ctx);
+            let cost = i32::try_from(life).unwrap_or(i32::MAX);
+            // Each other player in turn order (CR 101.4), until one pays.
+            let mut p = self.active_player;
+            for _ in 0..self.num_players() {
+                if p != drawer
+                    && self.player(p).lost.is_none()
+                    && self.payable_life(p) >= cost
+                    && self.choose_mid(
+                        p,
+                        crate::decision::DecisionKind::YouMay { def: by },
+                        vec![
+                            crate::decision::Choice::Decline,
+                            crate::decision::Choice::Accept,
+                        ],
+                    ) == 1
+                {
+                    self.pay_life(p, cost);
+                    self.move_object(card, Zone::Graveyard, true);
+                    return;
+                }
+                p = self.next_player(p);
+            }
+        }
+        self.draw(drawer);
     }
 
     /// `Effect::PlotOnResolve`.

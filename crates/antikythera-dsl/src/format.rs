@@ -1249,14 +1249,19 @@ impl Fmt {
                 library_empty,
                 except_first,
                 target,
+                next,
             } => {
                 let mut s = match (whose, target) {
+                    (_, Some(antikythera_core::card::DRAW_THAT_PLAYER)) => "that player draws",
                     (_, Some(_)) => "target player draws",
                     (Who::You, _) => "you draw",
                     (Who::Opponents, _) => "an opponent draws",
                     (Who::Any, _) => "a player draws",
                 }
                 .to_string();
+                if *next {
+                    s.insert_str(0, "next ");
+                }
                 if *library_empty {
                     s.push_str(" with empty library");
                 }
@@ -1320,7 +1325,12 @@ impl Fmt {
             Replaces::ThisToGraveyard => "this put into a graveyard".to_string(),
             Replaces::FlipCoins => "you flip coins".to_string(),
             Replaces::Proliferate => "you proliferate".to_string(),
-            Replaces::BeginExtraTurn => "a player begins extra turn".to_string(),
+            Replaces::BeginExtraTurn { whose } => match whose {
+                Who::You => "you begin extra turn",
+                Who::Opponents => "an opponent begins extra turn",
+                Who::Any => "a player begins extra turn",
+            }
+            .to_string(),
             Replaces::TappedForMana { what, two_or_more } => format!(
                 "tapped for {}mana {}",
                 if *two_or_more { "two or more " } else { "" },
@@ -1331,14 +1341,23 @@ impl Fmt {
                 effect,
                 artifact,
                 you: true,
-                treasure,
+                kind,
+                one: false,
+                any: _,
             } => format!(
                 "{}{}{}tokens you create{}",
                 if *creature { "creature " } else { "" },
                 if *artifact { "artifact " } else { "" },
-                if *treasure { "Treasure " } else { "" },
+                kind.map_or_else(String::new, |k| format!("{} ", k.name())),
                 if *effect { " by an effect" } else { "" }
             ),
+            Replaces::CreateTokens {
+                kind, one: true, ..
+            } => format!(
+                "a {} token you create",
+                kind.map_or("", antikythera_core::card::TokenKind::name)
+            ),
+            Replaces::CreateTokens { any: true, .. } => "tokens created".to_string(),
             Replaces::CreateTokens {
                 creature,
                 effect,
@@ -1902,6 +1921,14 @@ impl Fmt {
                     format!("exile it from graveyard with {}", counter(*kind, Num::N(1)))
                 }
             }
+            Effect::RevealDrawOrPay { life } => {
+                format!("reveal the draw unless any other player pays {life} life")
+            }
+            Effect::ExileOnResolve { then, .. } => format!(
+                "exile {} as it resolves then {{ {} }}",
+                "that card",
+                self.line(then, t)
+            ),
             Effect::PlotOnResolve { what } => {
                 if *what == Recipient::TriggeringObject {
                     "plot that spell as it resolves".to_string()
@@ -9206,6 +9233,8 @@ fn outcome(o: &Outcome) -> String {
         Outcome::ProducesColorless => "colorless".to_string(),
         Outcome::TripleToThat => "triple to that".to_string(),
         Outcome::HalfDown => "half rounded down".to_string(),
+        Outcome::PreventHalfDownNextTime => "prevent half rounded down next time".to_string(),
+        Outcome::TokensInsteadChoice { .. } => "that many \"\" or that many \"\"".to_string(),
         Outcome::PreventHalfUp => "prevent half rounded up".to_string(),
         Outcome::PreventAllBut(n) => format!("prevent all but {n}"),
         Outcome::LoseInstead => "lose life".to_string(),
@@ -11405,7 +11434,18 @@ pub fn source_words(from: &Filter, this: &str) -> String {
     } else {
         ""
     };
-    format!("a {non}source{who}{other}")
+    // "a red source you control" (The Red Terror), "a source of the chosen
+    // color" (Circle of Affliction).
+    let color = match from.colors.as_deref() {
+        Some([c]) => format!("{} ", crate::render::color_name(*c)),
+        _ => String::new(),
+    };
+    let chosen = if from.chosen == Some(crate::ast::OfChosen::ChosenColor) {
+        " of the chosen color"
+    } else {
+        ""
+    };
+    format!("a {non}{color}source{chosen}{who}{other}")
 }
 
 /// The damaged player or permanent of a `SourceDealsDamage` trigger.
@@ -11419,6 +11459,7 @@ pub fn damage_victim_words(to: antikythera_core::card::DamageVictim, this: &str)
         V::EnchantedPlayer => "enchanted player".to_string(),
         V::AnotherPlayer => "another player".to_string(),
         V::Any => String::new(),
+        V::OneOrMore => "one or more permanents and/or players".to_string(),
     }
 }
 
@@ -12710,7 +12751,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             let to = if *one_of {
                 "one of your opponents".to_string()
             } else {
-                damage_victim_words(*to, "this")
+                damage_victim_words(*to, "this").replace("and/or", "and or")
             };
             format!(
                 "whenever {subject} deals {}damage{}{to}",
@@ -14575,6 +14616,9 @@ fn static_cond(c: &StaticCond) -> String {
         StaticCond::AttachedInCombatWith(f) => {
             format!("attached blocking or blocked by {}", filter(f))
         }
+        StaticCond::SourceDamagedThisTurn(n) => {
+            format!("this dealt {n} or more damage this turn")
+        }
         StaticCond::SourceDamagedThatPlayer(n) => {
             format!("this dealt {n} or more damage to that player this turn")
         }
@@ -15519,6 +15563,17 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                         .collect::<Vec<_>>()
                         .join(" ")
                 ),
+                (event, Outcome::TokensInsteadChoice { .. }) => format!(
+                    "replace {}: may {}",
+                    fmt.replaces(event, &[]),
+                    rep.token
+                        .as_deref()
+                        .unwrap_or_default()
+                        .split('\n')
+                        .map(|n| format!("that many \"{n}\""))
+                        .collect::<Vec<_>>()
+                        .join(" or ")
+                ),
                 (event, Outcome::TokensInstead { .. }) => format!(
                     "replace {}: that many \"{}\"",
                     fmt.replaces(event, &[]),
@@ -15557,7 +15612,14 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 }
             };
             if rep.then.is_empty() {
-                let _ = writeln!(out, "{indent}{head}");
+                // `replace card put into your graveyard: exile that card`
+                // (Forbidden Crypt).
+                let card = if rep.wording == crate::ast::ThenWording::Card {
+                    " that card"
+                } else {
+                    ""
+                };
+                let _ = writeln!(out, "{indent}{head}{card}");
             } else {
                 let head = match rep.wording {
                     crate::ast::ThenWording::Sentence
@@ -17423,6 +17485,10 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                     format!("{} cast only from hand", cant_players_word(*players))
                 }
                 K::Hexproof => "you have hexproof".to_string(),
+                K::SearchTop {
+                    players: antikythera_core::card::RulePlayers::Opponents,
+                    n: 0,
+                } => "opponents can't search libraries".to_string(),
                 K::SearchTop { players, n } => {
                     format!("{} search top {n} instead", cant_players_word(*players))
                 }

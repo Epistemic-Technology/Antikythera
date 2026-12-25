@@ -1,0 +1,58 @@
+# CR 508.1d: "If a creature can't attack unless a player pays a cost, that
+# player is not required to pay that cost, even if attacking with that
+# creature would increase the number of requirements being obeyed."
+
+scenario "Dragon's Rage Channeler: with delirium it needn't attack through Propaganda" {
+  battlefield A: "Dragon's Rage Channeler", 2 "Mountain"
+  battlefield B: "Propaganda"
+  graveyard A: "Shock", "Forest", "Preordain", "Grizzly Bears"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped "Dragon's Rage Channeler"
+}
+
+scenario "Juggernaut needn't attack through Ghostly Prison" {
+  battlefield A: "Juggernaut", 2 "Mountain"
+  battlefield B: "Ghostly Prison"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert life B 20
+}
+
+scenario "Juggernaut may attack through Ghostly Prison if its controller pays" {
+  battlefield A: "Juggernaut", 2 "Mountain"
+  battlefield B: "Ghostly Prison"
+  start turn 1 A precombat_main
+  turn 1 A: attack "Juggernaut"
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert tapped_count "Mountain" 2
+}
+
+scenario "Juggernaut must attack when there is nothing to pay" {
+  battlefield A: "Juggernaut", 2 "Mountain"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert life B 15
+}
+
+# Ghostly Prison taxes only attacks on its controller: Jace can be attacked
+# for free, so the Juggernaut attacks.
+scenario "Juggernaut must attack a planeswalker Ghostly Prison doesn't cover" {
+  battlefield A: "Juggernaut"
+  battlefield B: "Ghostly Prison", "Jace Beleren"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Jace Beleren"
+}
+
+# More than ten creatures: attackers are declared one at a time.
+scenario "Among many creatures, Juggernaut needn't attack through Ghostly Prison" {
+  battlefield A: "Juggernaut", 11 "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Ghostly Prison"
+  start turn 1 A precombat_main
+  run_to turn 1 postcombat_main
+  assert life B 20
+  assert untapped "Juggernaut"
+}

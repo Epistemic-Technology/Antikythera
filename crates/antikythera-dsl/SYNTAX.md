@@ -9858,6 +9858,27 @@ player) pairs.
 | `choose opponent at random`; `demand this attack chosen player this combat` | "choose an opponent at random" (the game's pick), "this creature attacks that player this combat if able." (Ruhan of the Fomori, CR 508.1d): for the combat phase under way only. |
 | `choose one at random { mode: ... }` | "choose one at random —" (Cult of Skaro): the mode is the game's pick as the ability is put on the stack. |
 
+### Replacement and damage forms added for Legacy (g06)
+
+| Form | Prints |
+| --- | --- |
+| `this turn, replace next you draw: effects late { create 1 "2/2 green Bear creature" }` | "The next time you would draw a card this turn, create a 2/2 green Bear creature token instead." (Words of Wilding): one draw uses it up, two activations replace two draws. |
+| `this turn, replace next that player draws: effects { impulse 1 this turn it from that player by that player }` | "the next time they would draw a card this turn, instead they exile the top card of their library. They may play it this turn." (Urabrask, Heretic Praetor): locked to the triggering player. In any draw's `effects`, `that player` is the player who would draw. |
+| `replace an opponent draws a card except first in draw step: effects { create 1 "Treasure" }` | "..., instead you create a Treasure token." (Hullbreacher). |
+| `replace a player draws: effects late { reveal the draw unless any other player pays 2 life }` | "If a player would draw a card, they reveal it instead. Then any other player may pay 2 life. If a player does, put that card into its owner's graveyard. Otherwise, that player draws a card." (Zur's Weirding; only as this effect). |
+| `replace tokens created: double` | "If one or more tokens would be created, twice that many of those tokens are created instead." (Primal Vigor): any player's. |
+| `replace a Food token you create: plus that many "Treasure"` | "If you would create a Food token, instead create a Food token and a Treasure token." (Bilbo): one more for each. The kinds are Treasure, Food, Fish and Shark (`TokenKind`). |
+| `replace a Fish token you create: that many "..."` | "If you would create a Fish token, create a ... token instead." |
+| `replace tokens you create: may that many "A" or that many "B"` | "If you would create one or more tokens, you may instead create that many A tokens or that many B tokens." (Jinnie Fay): asked yes or no, then `"1"` or `"2"`. |
+| `this turn, replace damage from chosen source to you: prevent half rounded down next time` | "The next time a source of your choice would deal damage to you this turn, prevent half that damage, rounded down." (Dark Sphere). |
+| `replace damage from source green to you: prevent next 2` | "If a green source would deal damage to you, prevent 2 of that damage." (Sphere of Duty). |
+| `whenever a source of chosen color deals damage to you`, `whenever a red source you control deals damage to one or more permanents and or players` | Circle of Affliction; The Red Terror (once for all the damage a source deals at once). |
+| `if this dealt 3 or more damage this turn` | "If Chandra has dealt 3 or more damage this turn": to anything, all of it added up. |
+| `exile that card as it resolves then { delayed triggering it: return that card to hand at beginning of the next end step }` | "exile that card instead of putting it into your graveyard as it resolves. If you do, return it to your hand at the beginning of the next end step." (Feather, the Redeemed). |
+| `opponents can't search libraries` | "Your opponents can't search libraries." (Stranglehold). |
+| `replace an opponent begins extra turn: skip` | "If an opponent would begin an extra turn, that player skips that turn instead." (Stranglehold). |
+| `if you do, put 1 +1/+1 counter on it; if it is Unicorn, put 2 +1/+1 counters on it instead` | The "instead" sentence replaces what follows "if you do", so it too happens only if you did (Emiel the Blessed). |
+
 ### One-off instructions: `procedure` (g03)
 
 `procedure <words>`, or `<who> procedure <words>` (`each player`, `target player`, ...), is one instruction only one or two cards print, run by the engine as a whole (`Effect::Procedure`). The table in `crates/antikythera-core/src/card/procedures.rs` holds each one's words and Oracle text; nothing else may follow `procedure`. Use an ordinary form when one says the same thing.

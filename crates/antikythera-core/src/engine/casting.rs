@@ -178,87 +178,15 @@ impl GameState {
             if !def.other_casts {
                 continue;
             }
-            // CR 702.74a: cast for the evoke cost instead, with the card's
-            // usual timing (flash: Briarhorn).
-            if def.evoke.is_some()
-                && self.permanent_timing_ok(p, def, *id, sorcery_timing)
-                && self.basis_payable(
-                    &CostBasis {
-                        evoked: true,
-                        ..self.offer_basis(p, *id, def, AltCast::None)
-                    },
-                    &sources,
-                    &changers,
-                )
-                && self.targets_available(p, def.unkicked_cast_targets(), Some(*id))
-            {
-                options.push(Choice::CastEvoke(*id));
-            }
-            // CR 118.9: an alternative cost of the card's own.
-            if def.alt_cost.is_some()
-                && self.alt_castable(p, def, *id, sorcery_timing, &sources, &changers)
-            {
-                options.push(Choice::CastAlt(*id));
-            }
-            // CR 702.109a: cast for the dash cost instead.
-            if def.dash.is_some()
-                && self.permanent_timing_ok(p, def, *id, sorcery_timing)
-                && self.alt_payable(p, *id, def, AltCast::Dash, &sources, &changers)
-                && self.targets_available(p, def.unkicked_cast_targets(), Some(*id))
-            {
-                options.push(Choice::CastDash(*id));
-            }
-            // CR 702.185a: cast for the warp cost instead.
-            if def.warp.is_some()
-                && self.warp_castable(p, def, *id, sorcery_timing, &sources, &changers)
-            {
-                options.push(Choice::CastWarp(*id));
-            }
-            // CR 702.190a: cast for the sneak cost during its controller's
-            // declare blockers step, an unblocked attacker to return.
-            if def.sneak.is_some() && self.sneak_castable(p, def, *id, &sources) {
-                options.push(Choice::CastSneak(*id));
-            }
-            // CR 702.188a: cast for the web-slinging cost, a tapped
-            // creature to return.
-            if def.web_slinging.is_some()
-                && self.web_slinging_castable(p, def, *id, sorcery_timing, &sources)
-            {
-                options.push(Choice::CastWebSlinging(*id));
-            }
-            // CR 702.176a: cast for the impending cost.
-            if def.impending.is_some()
-                && self.permanent_timing_ok(p, def, *id, sorcery_timing)
-                && self.alt_payable(p, *id, def, AltCast::Impending, &sources, &changers)
-                && self.targets_available(p, def.unkicked_cast_targets(), Some(*id))
-            {
-                options.push(Choice::CastImpending(*id));
-            }
-            // CR 702.103a: cast for the bestow cost, as an Aura spell.
-            if let Some(face) = def.bestow_face
-                && self.bestow_castable(p, def, face, *id, sorcery_timing, &sources, &changers)
-            {
-                options.push(Choice::CastBestow(*id));
-            }
-            // CR 702.140a: cast for the mutate cost, as a mutating
-            // creature spell.
-            if let Some(face) = def.mutate_face
-                && self.mutate_castable(p, def, face, *id, sorcery_timing, &sources, &changers)
-            {
-                options.push(Choice::CastMutate(*id));
-            }
-            // CR 702.96a: cast for the overload cost, without targets.
-            if let Some(face) = def.overload_face
-                && self.overload_castable(p, def, face, *id, sorcery_timing, &sources, &changers)
-            {
-                options.push(Choice::CastOverload(*id));
-            }
-            // CR 702.113a: cast for the awaken cost.
-            if let Some(face) = def.awaken_face
-                && self.awaken_castable(p, def, face, *id, sorcery_timing, &sources, &changers)
-            {
-                options.push(Choice::CastAwaken(*id));
-            }
+            self.own_way_options(
+                p,
+                *id,
+                true,
+                sorcery_timing,
+                &sources,
+                &changers,
+                &mut options,
+            );
             // CR 702.37c: face down as a 2/2 creature spell for {3}.
             if def.morph.is_some() {
                 self.face_down_option(p, *id, sorcery_timing, &sources, &mut options);
@@ -469,6 +397,7 @@ impl GameState {
                     continue;
                 }
                 let def = self.pool.get(o.def);
+                // "you may cast that card": a land face can't be played.
                 if def.layout == Layout::ModalDfc
                     && let Some(&back) = def.faces.first()
                     && pe.allows_face(Some(0))
@@ -604,26 +533,21 @@ impl GameState {
                 {
                     options.push(Choice::CastAlt(pe.card));
                 }
-                // CR 702.96a, 118.9a: the card's own overload cost. A
-                // permission to play it that waives no cost leaves the
-                // player this alternative one (Mizzium Mortars exiled by
-                // Chandra, Pyromaster).
-                if let Some(face) = def.overload_face
-                    && !pe.adventure
-                    && pe.allows_face(None)
-                    && o.zone == Zone::Exile
-                    && !options.contains(&Choice::CastOverload(pe.card))
-                    && self.overload_castable(
+                // CR 118.9a: the card's own alternative costs. A permission
+                // to play it that waives no cost leaves the player these
+                // (Mizzium Mortars overloaded, exiled by Chandra,
+                // Pyromaster; Mulldrifter evoked, by Ragavan).
+                if def.other_casts && !pe.adventure && pe.allows_face(None) && o.zone == Zone::Exile
+                {
+                    self.own_way_options(
                         p,
-                        def,
-                        face,
                         pe.card,
+                        false,
                         sorcery_timing,
                         &sources,
                         &changers,
-                    )
-                {
-                    options.push(Choice::CastOverload(pe.card));
+                        &mut options,
+                    );
                 }
             }
         }
@@ -679,6 +603,17 @@ impl GameState {
                         };
                     if ok {
                         options.push(Choice::Cast(card));
+                    }
+                    if !more.free && !more.life && counters_ok {
+                        self.own_way_options(
+                            p,
+                            card,
+                            false,
+                            sorcery_timing || flash,
+                            &sources,
+                            &changers,
+                            &mut options,
+                        );
                     }
                 }
             }
@@ -774,6 +709,20 @@ impl GameState {
                 {
                     options.push(Choice::CastAlt(top));
                 }
+                // CR 118.9a: its own alternative costs, by a permission that
+                // leaves the cost open. (`CastAlt` of a library card is
+                // paying life when a permission says so, `way_of`.)
+                if perms.iter().all(|t| !t.life) {
+                    self.own_way_options(
+                        p,
+                        top,
+                        false,
+                        sorcery_timing || perms.iter().any(|t| t.flash),
+                        &sources,
+                        &changers,
+                        &mut options,
+                    );
+                }
             }
             // CR 702.37c, 708.4: a card with morph or disguise, face down,
             // when a permission covers the 2/2 creature spell with no
@@ -863,8 +812,17 @@ impl GameState {
                         });
                     }
                 }
-            } else if def.flashback.is_none() && castable_as(def) {
-                options.push(Choice::Cast(*id));
+            } else if castable_as(def) {
+                // A card with flashback of its own may be cast for either
+                // cost (Snapcaster Mage's ruling): its own is listed below.
+                let way = if def.flashback.is_none() {
+                    Choice::Cast(*id)
+                } else {
+                    Choice::CastFlashback(*id)
+                };
+                if !options.contains(&way) {
+                    options.push(way);
+                }
             }
         }
         // "Creature cards in your graveyard gain \"You may cast this card
@@ -1958,7 +1916,7 @@ impl GameState {
                             return false;
                         };
                         f.as_ref().is_none_or(|f| {
-                            let c = self.base_characteristics(o);
+                            let c = self.zone_characteristics(id, o);
                             f.matches(id, o.owner, &c, Some(ctx.source), Some(ctx.controller))
                         })
                     })
@@ -3383,7 +3341,7 @@ impl GameState {
                             && f.matches(
                                 *id,
                                 o.owner,
-                                &self.base_characteristics(o),
+                                &self.zone_characteristics(*id, o),
                                 Some(ctx.source),
                                 Some(p),
                             )
@@ -3440,7 +3398,7 @@ impl GameState {
                 .flat_map(|ps| ps.exile.iter().copied())
                 .filter(|id| {
                     let o = &self.objects[*id];
-                    let c = self.base_characteristics(o);
+                    let c = self.zone_characteristics(*id, o);
                     o.owner == p
                         && filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
                         && self.status_ok(filter, *id)
@@ -3465,7 +3423,7 @@ impl GameState {
                     {
                         return false;
                     }
-                    let c = self.base_characteristics(o);
+                    let c = self.zone_characteristics(*id, o);
                     filter.matches(*id, o.owner, &c, Some(ctx.source), Some(p))
                         // "a card that has an Adventure" (Memory Theft).
                         && self.status_ok(filter, *id)
@@ -3483,7 +3441,7 @@ impl GameState {
                                 && filter.matches(
                                     *id,
                                     o.owner,
-                                    &self.base_characteristics(o),
+                                    &self.zone_characteristics(*id, o),
                                     None,
                                     Some(p),
                                 )
@@ -5959,6 +5917,15 @@ impl GameState {
         };
         let a = self.move_object(source, Zone::Exile, true);
         let b = self.move_object(other, Zone::Exile, true);
+        // CR 701.42b-c: a card that isn't one of the pair (Echoing Deeps
+        // that was a copy of Hanweir Battlements) stays in exile.
+        let meld_card = self.objects.get(a).is_some_and(|o| {
+            self.pool.get(o.card).abilities.iter().any(|ab| {
+                ab.all_effects()
+                    .into_iter()
+                    .any(|e| matches!(e, Effect::Meld { partner: p, .. } if **p == *partner))
+            })
+        });
         let pair = |st: &Self, id: ObjId, name: Option<&str>| {
             st.objects.get(id).is_some_and(|o| {
                 o.zone == Zone::Exile
@@ -5966,7 +5933,7 @@ impl GameState {
                     && name.is_none_or(|n| st.pool.get(o.card).name == n)
             })
         };
-        if !pair(self, a, None) || !pair(self, b, Some(partner)) {
+        if !meld_card || !pair(self, a, None) || !pair(self, b, Some(partner)) {
             return;
         }
         self.objects[a].def = into;
@@ -6464,7 +6431,7 @@ impl GameState {
         }
         // CR 702.81a: retrace casts from the graveyard without exiling.
         let o = &self.objects[spell];
-        let zone = if (o.cast.flashback() && !self.pool.get(o.def).retrace)
+        let zone = if self.flashback_exiles(o)
             || o.alt == AltCast::FreeExile
             || self.exile_casts.as_ref().is_some_and(|e| {
                 e.riders && e.rider_spells.iter().any(|(s, r)| *s == spell && r.exile)
@@ -7158,11 +7125,8 @@ impl GameState {
         // creatures you control." (Soul Immolation).
         let max_x = if add.blight_x && ability.is_none() {
             let t = self
-                .battlefield
-                .iter()
-                .filter(|&&c| self.objects[c].controller == caster)
-                .filter_map(|&c| self.characteristics(c))
-                .filter(crate::state::Characteristics::is_creature)
+                .blight_candidates(caster)
+                .filter_map(|c| self.characteristics(c))
                 .map(|c| c.toughness.max(0))
                 .max()
                 .unwrap_or(0);
@@ -7338,12 +7302,8 @@ impl GameState {
         // "exile X cards from your graveyard": no more than there are (an
         // activated ability's cost, or a spell's additional cost).
         let flashback_exile = || {
-            let o = &self.objects[spell];
-            self.pool
-                .get(o.def)
-                .flashback
-                .as_deref()
-                .filter(|fb| o.cast.flashback() && fb.exile_cards.is_some())
+            self.own_flashback_cost(spell)
+                .filter(|fb| fb.exile_cards.is_some())
                 .map(|fb| &fb.exile_cards)
         };
         let exile = match ability {
@@ -7896,7 +7856,9 @@ impl GameState {
         if exile {
             for id in &self.player(p).exile {
                 let o = &self.objects[*id];
-                if o.owner == p && !o.exiled_face_down() && fits(*id, &self.base_characteristics(o))
+                if o.owner == p
+                    && !o.exiled_face_down()
+                    && fits(*id, &self.zone_characteristics(*id, o))
                 {
                     options.push(Choice::Discard {
                         card: *id,
@@ -8663,7 +8625,13 @@ impl GameState {
                 // Nothing payable (a cost that changed since the offer):
                 // payment as before.
                 Some(u8::MAX) => {}
-                Some(k) => req.life_symbols = Some(k),
+                Some(k) => {
+                    req.life_symbols = Some(k);
+                    // The mana part is known now (Trinisphere).
+                    if req.floor > 0 {
+                        req.at_least(u32::from(req.floor));
+                    }
+                }
                 None => {
                     self.flow = crate::state::Flow::ChoosingPhyrexian {
                         spell,
@@ -8692,7 +8660,7 @@ impl GameState {
         let obj = &self.objects[spell];
         let (caster, def_ref) = (obj.controller, obj.def);
         let x = self.x_of(spell);
-        let flashback = obj.cast.flashback();
+        let own_flashback = self.own_flashback_cost(spell).is_some();
         let targets: Vec<Target> = obj.targets.iter().copied().collect();
         let pool = std::sync::Arc::clone(&self.pool);
         let def = pool.get(def_ref);
@@ -8806,11 +8774,11 @@ impl GameState {
             ),
             None => (sources, None),
         };
-        if Keyword::helps_pay(self.spell_keywords(caster, def, spell).0)
-            || Self::bend_cap(def, self.objects[spell].cast, x, self.objects[spell].alt) > 0
-        {
-            self.helped = Some(crate::mana::ManaPool::default());
-        }
+        // Creatures tapped for convoke, artifacts for improvise or waterbend
+        // are no mana spent (CR 702.51a, 702.126a, 701.67a).
+        self.helped = (Keyword::helps_pay(self.spell_keywords(caster, def, spell).0)
+            || Self::bend_cap(def, self.objects[spell].cast, x, self.objects[spell].alt) > 0)
+            .then(crate::mana::ManaPool::default);
         if def.spent.record || self.spent_watchers > 0 {
             let want = if self.spent_watchers > 0 {
                 self.watched_spent_use(caster, spell, def.spent)
@@ -8821,14 +8789,14 @@ impl GameState {
         } else {
             self.pay_from(caster, &req, &sources, kept_out);
         }
-        // Expend (CR 700.14): the mana spent to cast spells this turn,
-        // counted as the cost's mana symbols, but for those paid with life
-        // (CR 107.4f) or by tapping something rather than with mana.
-        let mut spent = req.total();
-        spent = spent.saturating_sub(req.life_symbols.map_or(0, u32::from));
-        if let Some(h) = self.helped.take() {
-            spent = spent.saturating_sub(h.total());
-        }
+        // Expend (CR 700.14): the mana spent to cast spells this turn: the
+        // cost's mana symbols, less those paid with life (CR 107.4f) or by
+        // what helped pay.
+        let not_mana = self.helped.take().map_or(0, |h| h.total())
+            + req
+                .life_symbols
+                .map_or(0, |k| u32::from(k).min(req.phyrexian_count()));
+        let spent = req.total().saturating_sub(not_mana);
         let i = caster.index().min(3);
         let before = self.mana_spent_this_turn[i];
         self.mana_spent_before_cast[i] = before;
@@ -8860,7 +8828,7 @@ impl GameState {
             self.uncounterable_spells.push(spell);
         }
         let mut discard = discard;
-        if let (Some(fb), true) = (&def.flashback, flashback) {
+        if let (Some(fb), true) = (&def.flashback, own_flashback) {
             // A permanent chosen for the flashback cost (`additional_of`);
             // one to tap was tapped above. Likewise the card discarded for
             // jump-start or retrace (CR 702.133a, 702.81a).
@@ -10085,6 +10053,36 @@ impl GameState {
                     && o.zone == Zone::Exile
                 {
                     o.add_counters(kind, 1);
+                }
+            } else if let Some(i) = self
+                .exile_then_on_resolve
+                .iter()
+                .position(|e| e.spell == spell)
+            {
+                // "exile that card instead of putting it into your
+                // graveyard as it resolves. If you do, return it to your
+                // hand at the beginning of the next end step." (Feather):
+                // one such effect replaces the move (CR 616.1), the others
+                // then have nothing to replace.
+                let e = self.exile_then_on_resolve.swap_remove(i);
+                self.exile_then_on_resolve.retain(|e| e.spell != spell);
+                let new = self.move_object(spell, Zone::Exile, true);
+                if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                    // The link lets the delayed trigger take the card from
+                    // exile (`return_to_hand_effect`).
+                    self.link_exile(e.source, new, false);
+                    let ctx = EffectCtx {
+                        created: Some(new),
+                        trigger_obj: Some(new),
+                        ..EffectCtx::new(e.source, e.controller)
+                    };
+                    self.delayed_effect(
+                        &ctx,
+                        e.then,
+                        crate::card::Recipient::TriggeringObject,
+                        false,
+                        false,
+                    );
                 }
             } else if obj.marks & crate::state::OBJ_PLOT_ON_RESOLVE != 0 {
                 // "exile that spell instead of putting it into your
@@ -11369,6 +11367,10 @@ impl GameState {
     /// effects). Whether it copied something.
     #[allow(clippy::too_many_lines)] // the choice, then what it carries
     pub(super) fn choose_copy_on_entering(&mut self, obj: ObjId, controller: PlayerId) -> bool {
+        // Grafdigger's Cage: it stays where it is, as itself.
+        if self.enter_banned(obj) {
+            return false;
+        }
         // The face it enters as: a back face cast transformed (Lazotep
         // Convert cast from a defeated Siege) has its own.
         let card = {
@@ -15145,6 +15147,10 @@ impl GameState {
                 kind,
                 on_resolve,
             } => self.exile_with_counter_effect(ctx, *what, *kind, *on_resolve),
+            Effect::ExileOnResolve { what, then } => {
+                self.exile_on_resolve_effect(ctx, *what, *then);
+            }
+            Effect::RevealDrawOrPay { life } => self.reveal_draw_or_pay_effect(ctx, *life),
             Effect::PlotOnResolve { what } => self.plot_on_resolve_effect(ctx, *what),
             Effect::Suspect { what, on } => self.suspect_effect(ctx, *what, *on),
             Effect::BlightBy { who, n } => self.blight_by_effect(ctx, *who, *n),

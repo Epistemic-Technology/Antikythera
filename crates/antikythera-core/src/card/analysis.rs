@@ -204,6 +204,7 @@ impl Effect {
             // A question in some forms only. "look at the top nine cards
             // ..., exile two of them face down" (Black Cat, Cunning
             // Thief): the player chooses. "Choose one of them."
+            Effect::RevealDrawOrPay { .. } => F::ASKS,
             Effect::ExilePlayable { dig, choose, .. } => F::ASKS.when(*dig > 0 || *choose),
             // A card put onto the battlefield is not known until it
             // resolves: it can meet its namesake or a replacement.
@@ -619,6 +620,7 @@ impl Effect {
             | Effect::BecomePrepared { .. }
             | Effect::BecomePlotted { .. }
             | Effect::PlotOnResolve { .. }
+            | Effect::ExileOnResolve { .. }
             | Effect::ExileWithCounter { .. }
             | Effect::Monstrosity(..)
             | Effect::MoveSourceCounters { .. }

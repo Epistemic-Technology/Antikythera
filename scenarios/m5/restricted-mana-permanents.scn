@@ -1,0 +1,59 @@
+# "Activate abilities of colorless Eldrazi" without "sources" means
+# permanents (CR 109.2; Eldrazi Temple's ruling): not cycling from a hand nor
+# an ability that works in a graveyard.
+
+scenario "Eldrazi Temple's {C}{C} can't pay for cycling an Eldrazi card" {
+  battlefield A: "Eldrazi Temple", "Forest"
+  hand A: "Warped Tusker"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Warped Tusker"
+  run_to turn 1 begin_combat
+  assert hand A contains "Warped Tusker"
+}
+
+scenario "Eldrazi Temple's {C}{C} can't pay for World Breaker's ability in the graveyard" {
+  battlefield A: "Eldrazi Temple", "Wastes"
+  graveyard A: "World Breaker"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "World Breaker"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "World Breaker"
+}
+
+scenario "Warped Tusker is cycled with other mana" {
+  battlefield A: "Eldrazi Temple", 3 "Forest"
+  hand A: "Warped Tusker"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Warped Tusker"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Warped Tusker"
+  assert untapped "Eldrazi Temple"
+}
+
+scenario "Eldrazi Temple's {C}{C} pays for an ability of an Eldrazi on the battlefield" {
+  battlefield A: "Eldrazi Temple", "Wastes", "Eldrazi Displacer"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Eldrazi Displacer" targeting "Hill Giant"
+  run_to turn 1 begin_combat
+  assert tapped "Hill Giant"
+  assert tapped "Eldrazi Temple"
+}
+
+scenario "Smokebraider's mana can't pay for landcycling an Elemental card" {
+  battlefield A: "Smokebraider"
+  hand A: "Kulrath Zealot"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Kulrath Zealot"
+  run_to turn 1 begin_combat
+  assert hand A contains "Kulrath Zealot"
+}
+
+scenario "Kulrath Zealot is landcycled with two Mountains" {
+  battlefield A: 2 "Mountain"
+  hand A: "Kulrath Zealot"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Kulrath Zealot"
+  run_to turn 1 begin_combat
+  assert graveyard A contains "Kulrath Zealot"
+}

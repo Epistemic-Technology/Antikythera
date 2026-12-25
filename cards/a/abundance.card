@@ -1,0 +1,8 @@
+card "Abundance" {
+  oracle_id eccc9a54-2b56-4a02-9926-258d5b2e25fb
+  cost {2}{G}{G}
+  type Enchantment
+  replace you draw: may effects {
+    choose land or nonland; reveal until card of selected kind; put that card into hand and the rest on bottom of library
+  }
+}

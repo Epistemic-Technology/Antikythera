@@ -446,6 +446,14 @@ pub struct ManaRequirement {
     /// source, so a plan picks the sources (see the engine's
     /// `snow_payment`).
     pub snow: u32,
+    /// "would cost less than three mana ... costs three mana" (Trinisphere),
+    /// where how much mana that is depends on how the symbols are paid (CR
+    /// 601.2b before 601.2f): the least mana in all, made up in generic
+    /// mana for each way to pay (`expansions`). 0 once it is settled.
+    pub floor: u8,
+    /// Symbols that an effect lets a player pay with life only as the cost
+    /// is paid (K'rrik, Son of Yawgmoth): for `floor` they are mana.
+    pub life_as_mana: u8,
 }
 
 /// Most expansions a requirement offers; beyond it the rest are dropped
@@ -489,6 +497,28 @@ impl ManaRequirement {
                 .map(|n| u32::from(*n))
                 .sum::<u32>()
             + self.snow
+    }
+
+    /// At least `floor` mana in all (CR 601.2f): made up in generic mana now
+    /// if the amount no longer depends on a choice, else left to
+    /// `expansions`.
+    pub fn at_least(&mut self, floor: u32) {
+        let open =
+            self.life_symbols.is_none() && self.phyrexian_count() > u32::from(self.life_as_mana);
+        if open || self.two_hybrid != [0; 5] {
+            self.floor = u8::try_from(floor).unwrap_or(u8::MAX);
+            return;
+        }
+        let life = u32::from(self.life_symbols.unwrap_or(0));
+        self.floor = 0;
+        self.make_up(floor, 0, life);
+    }
+
+    /// Generic mana up to `floor` in all, `out` symbols paid with life being
+    /// no longer among the requirement's and `within` still.
+    fn make_up(&mut self, floor: u32, out: u32, within: u32) {
+        let as_mana = (out + within).min(u32::from(self.life_as_mana));
+        self.generic += (floor + within).saturating_sub(self.total() + as_mana);
     }
 
     /// Phyrexian symbols, hybrid ones included (CR 107.4f): those that
@@ -619,6 +649,7 @@ impl ManaRequirement {
         base.phyrexian = [0; 5];
         base.hybrid_phyrexian = [0; 10];
         base.life_symbols = None;
+        base.floor = 0;
         let mut out: SmallVec<[(ManaRequirement, u32); 8]> = SmallVec::new();
         out.push((base, 0));
         let branch = |out: &mut SmallVec<[(ManaRequirement, u32); 8]>, ways: &[Way]| {
@@ -677,6 +708,11 @@ impl ManaRequirement {
         if let Some(k) = self.life_symbols {
             out.retain(|(_, l)| *l == 2 * u32::from(k));
         }
+        if self.floor > 0 {
+            for (r, life) in &mut out {
+                r.make_up(u32::from(self.floor), *life / 2, 0);
+            }
+        }
         out
     }
 }
@@ -710,17 +746,6 @@ impl ManaPool {
 
     pub fn empty(&mut self) {
         *self = ManaPool::default();
-    }
-
-    /// This pool without the mana of `other`.
-    #[must_use]
-    pub fn less(&self, other: &ManaPool) -> ManaPool {
-        let mut out = *self;
-        for (a, b) in out.colored.iter_mut().zip(other.colored) {
-            *a = a.saturating_sub(b);
-        }
-        out.colorless = out.colorless.saturating_sub(other.colorless);
-        out
     }
 
     /// The smaller amount of each kind of mana of the two pools.

@@ -1,0 +1,57 @@
+# A spell cast with flashback still takes additional costs: flashback replaces
+# only the mana cost (CR 118.8d, 601.2b, 702.34a; Snapcaster Mage's ruling:
+# "You can pay additional costs such as kicker costs").
+
+scenario "Snapcaster Mage: Burst Lightning kicked from the graveyard" {
+  battlefield A: 2 "Island", 5 "Mountain"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" from graveyard kicked targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 16
+  assert exile A contains "Burst Lightning"
+}
+
+scenario "Snapcaster Mage: Comet Storm multikicked from the graveyard" {
+  battlefield A: 2 "Island", 5 "Mountain"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Comet Storm"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Comet Storm" from graveyard x 2 multikicked 1 targeting player B, "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert damage "Hill Giant" 2
+}
+
+scenario "Snapcaster Mage: Shattering Spree replicated from the graveyard" {
+  battlefield A: 2 "Island", 2 "Mountain"
+  battlefield B: "Sol Ring", "Bonesplitter"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Shattering Spree"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Shattering Spree" from graveyard replicated 1 targeting "Sol Ring"
+  turn 1 A: choose "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield B count 0
+}
+
+scenario "Snapcaster Mage: Burst Lightning unkicked with mana for the kicker" {
+  battlefield A: 2 "Island", 5 "Mountain"
+  hand A: "Snapcaster Mage"
+  graveyard A: "Burst Lightning"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Snapcaster Mage"
+  turn 1 A: wait
+  turn 1 A: cast "Burst Lightning" from graveyard targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert exile A contains "Burst Lightning"
+}
