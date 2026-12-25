@@ -22,11 +22,11 @@
 //! and compares them with what was stored.
 
 use super::{
-    AbilityDef, CardDef, CardDest, CardPool, CastFreeFrom, ChooseAct, Condition, CountExpr,
-    CounterKind, CounteredTo, DefFlags, Effect, EffectCond, GrantedWay, Keyword, KeywordSet, Layer,
-    LibraryPlace, MOVE_ANY_NUMBER, Modification, PlayerStaticKind, PlayerTest, Recipient,
-    Replacement, ReplacementAbility, Replaces, SacCost, SpellFrom, SpendAs, SpentKind, SpentUse,
-    StaticCondition, Supertype, TargetSpec, TriggerSpec, TriggeredAbility,
+    AbilityDef, CardDef, CardDest, CardPool, CardSet, CastFreeFrom, ChooseAct, Condition,
+    CountExpr, CounterKind, CounteredTo, DefFlags, Effect, EffectCond, GrantedWay, Keyword,
+    KeywordSet, Layer, LibraryPlace, MOVE_ANY_NUMBER, Modification, PlayerStaticKind, PlayerTest,
+    Recipient, Replacement, ReplacementAbility, Replaces, SacCost, SpellFrom, SpendAs, SpentKind,
+    SpentUse, StaticCondition, Supertype, TargetSpec, TriggerSpec, TriggeredAbility,
 };
 
 /// What one effect is, by itself: not what the effects inside it are.
@@ -209,7 +209,13 @@ impl Effect {
             Effect::ExilePlayable { dig, choose, .. } => F::ASKS.when(*dig > 0 || *choose),
             // A card put onto the battlefield is not known until it
             // resolves: it can meet its namesake or a replacement.
-            Effect::PutCard { to, .. } => F::ASKS.when(matches!(to, CardDest::Battlefield { .. })),
+            // Several cards put on the bottom of a library "in any order".
+            Effect::PutCard { what, to, random } => F::ASKS.when(
+                matches!(to, CardDest::Battlefield { .. })
+                    || matches!(to, CardDest::LibraryBottom)
+                        && !random
+                        && !matches!(what, CardSet::It | CardSet::ItUnlessCast),
+            ),
             // "If two or more players are tied for lowest life total, you
             // choose one of them" (Loxodon Peacekeeper).
             Effect::GiveControl { to, .. } => F::ASKS.when(matches!(

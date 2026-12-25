@@ -641,10 +641,6 @@ touch the most played cards come first.
   asks only that both have one controller, so after Insurrection the two stay
   paired; another player gaining control of either unpairs them (CR 702.95e).
   Trusted Forcemage. `SoulbondKeywordTest`.
-- **Ripple moves the cards to exile and back instead of revealing them in the
-  library.** "Put into exile from your library" triggers see them (CR
-  701.20b): Laelia, the Blade Reforged gets a counter. Surging Aether, Surging
-  Dementia, Surging Flame, Surging Might, Surging Sentinels, Thrumming Stone.
 
 ### Choices and prompts
 

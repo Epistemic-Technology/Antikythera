@@ -39,3 +39,32 @@ scenario "Hallowed Burial: the other order" {
   assert hand B contains "Hill Giant"
   assert hand B lacks "Grizzly Bears"
 }
+
+scenario "Goblin Charbelcher: you order the revealed cards" {
+  battlefield A: "Goblin Charbelcher", 3 "Mountain"
+  library A: "Shock", "Murder", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Goblin Charbelcher" targeting player B
+  turn 1 A: choose "Swamp"
+  turn 1 A: choose "Murder"
+  run_to turn 3 precombat_main
+  assert life B 18
+  assert hand A contains "Swamp"
+  assert hand A count 1
+  run_to turn 5 precombat_main
+  assert hand A contains "Murder"
+}
+
+scenario "Recross the Paths: you order the rest" {
+  battlefield A: 3 "Forest"
+  hand A: "Recross the Paths"
+  library A: "Shock", "Murder", "Opt", "Swamp"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Recross the Paths"
+  turn 1 A: choose "Opt"
+  turn 1 A: choose "Shock"
+  run_to turn 1 begin_combat
+  assert battlefield A contains "Swamp"
+  assert known A "Opt"
+  assert unknown B "Shock"
+}
