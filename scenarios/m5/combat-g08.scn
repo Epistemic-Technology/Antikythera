@@ -1,0 +1,731 @@
+# Attack and block history, taxes and caps, forced attacks, and choosing
+# anew what a creature attacks (CR 506-510).
+
+# Taxes and caps -----------------------------------------------------------
+
+# CR 508.1h: each {W/P} is paid with {W} or 2 life.
+scenario "Norn's Annex: with no white mana, 2 life for the attacker" {
+  battlefield A: "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Norn's Annex"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert life A 18
+  assert life B 18
+  assert tapped_count "Mountain" 0
+}
+
+scenario "Norn's Annex: one attacker for {W}, one for 2 life" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Plains"
+  battlefield B: "Norn's Annex"
+  start turn 2 A precombat_main
+  answer A: x 1
+  turn 2 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 2 end
+  assert life A 18
+  assert life B 15
+  assert tapped "Plains"
+}
+
+scenario "Norn's Annex: 1 life can't pay" {
+  life A 1
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Norn's Annex"
+  start turn 2 A precombat_main
+  illegal turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert life B 20
+}
+
+# CR 508.1d: no one is required to pay a cost to attack.
+scenario "Norn's Annex: Juggernaut needn't attack" {
+  battlefield A: "Juggernaut", "Plains"
+  battlefield B: "Norn's Annex"
+  start turn 2 A precombat_main
+  run_to turn 2 end
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Elephant Grass: a nonblack attacker costs {2}, a black one stays home" {
+  battlefield A: "Grizzly Bears", "Scathe Zombies", 2 "Mountain"
+  battlefield B: "Elephant Grass"
+  start turn 2 A precombat_main
+  illegal turn 2 A: attack "Scathe Zombies"
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert life B 18
+  assert tapped_count "Mountain" 2
+}
+
+scenario "Onakke Oathkeeper: attacking the planeswalker costs {1}" {
+  battlefield A: "Hill Giant", "Mountain"
+  battlefield B: "Onakke Oathkeeper" tapped, "Jace Beleren"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant" at "Jace Beleren"
+  run_to turn 2 end
+  assert graveyard B contains "Jace Beleren"
+  assert tapped "Mountain"
+}
+
+scenario "Onakke Oathkeeper: attacking the player is free" {
+  battlefield A: "Hill Giant", "Mountain"
+  battlefield B: "Onakke Oathkeeper" tapped, "Jace Beleren"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant" at player B
+  run_to turn 2 end
+  assert life B 17
+  assert untapped "Mountain"
+}
+
+scenario "Flooded Woodlands: a land for the green attacker, none for the red one" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 3 "Mountain"
+  battlefield B: "Flooded Woodlands"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 2 end
+  assert life B 15
+  assert battlefield A contains 2 "Mountain"
+}
+
+scenario "Reclamation: without a land the black creature can't attack" {
+  battlefield A: "Scathe Zombies", "Hill Giant"
+  battlefield B: "Reclamation"
+  start turn 2 A precombat_main
+  illegal turn 2 A: attack "Scathe Zombies"
+  run_to turn 2 end
+  assert life B 20
+}
+
+# CR 509.1d.
+scenario "Hipparion: {1} to block a creature with power 3" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Hipparion", "Plains"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant"
+  turn 2 B: block "Hill Giant" with "Hipparion"
+  run_to turn 2 end
+  assert life B 20
+  assert tapped "Plains"
+}
+
+scenario "Hipparion: with no mana it can't block power 3 but blocks power 2" {
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  battlefield B: "Hipparion"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant", "Grizzly Bears"
+  illegal turn 2 B: block "Hill Giant" with "Hipparion"
+  run_to turn 2 end
+  assert life B 15
+}
+
+# CR 508.1c: only attackers of the player count.
+scenario "Crawlspace: only two of three Juggernauts attack the player" {
+  battlefield A: 3 "Juggernaut"
+  battlefield B: "Crawlspace"
+  start turn 2 A precombat_main
+  run_to turn 2 end
+  assert life B 10
+}
+
+scenario "Crawlspace: the third creature may attack a planeswalker" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Scathe Zombies"
+  battlefield B: "Crawlspace", "Jace Beleren"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears" at player B
+  turn 2 A: attack "Hill Giant" at player B
+  turn 2 A: attack "Scathe Zombies" at "Jace Beleren"
+  run_to turn 2 end
+  assert life B 15
+  assert counters "Jace Beleren" loyalty 1
+}
+
+scenario "Caverns of Despair: two attackers" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Scathe Zombies"
+  battlefield B: "Caverns of Despair"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 2 end
+  assert life B 15
+}
+
+scenario "Caverns of Despair: only two of three Juggernauts attack, its controller's too" {
+  battlefield A: 3 "Juggernaut", "Caverns of Despair"
+  start turn 2 A precombat_main
+  run_to turn 2 end
+  assert life B 10
+}
+
+scenario "Caverns of Despair: a third creature can't block" {
+  battlefield A: "Craw Wurm", "Caverns of Despair"
+  battlefield B: 3 "Wall of Stone"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Craw Wurm"
+  turn 2 B: block "Craw Wurm" with "Wall of Stone"
+  turn 2 B: block "Craw Wurm" with "Wall of Stone"
+  illegal turn 2 B: block "Craw Wurm" with "Wall of Stone"
+  run_to turn 2 end
+  assert life B 20
+}
+
+# Requirements (CR 508.1d) -------------------------------------------------
+
+scenario "Seeker of Slaanesh: the opponent attacks with at least one creature" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Seeker of Slaanesh" tapped
+  start turn 2 A precombat_main
+  run_to turn 2 end
+  assert life B 18
+}
+
+scenario "War's Toll: if one attacks, all of theirs do" {
+  life B 40
+  battlefield A: "Hill Giant", 11 "Grizzly Bears"
+  battlefield B: "War's Toll"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant"
+  run_to turn 2 end
+  assert life B 15
+}
+
+scenario "War's Toll: both attack; tapping one land taps the rest" {
+  battlefield A: "Grizzly Bears", "Hill Giant", 3 "Mountain"
+  battlefield B: "War's Toll"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting player B
+  turn 2 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 2 end
+  assert life B 13
+  assert tapped_count "Mountain" 3
+}
+
+# Its controller's own creatures aren't an opponent's.
+scenario "War's Toll: its controller may attack with one creature" {
+  battlefield A: "War's Toll", "Grizzly Bears", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert life B 18
+}
+
+scenario "Ekundu Cyclops: it joins another attacker" {
+  battlefield A: "Ekundu Cyclops", 11 "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert life B 15
+}
+
+scenario "Ekundu Cyclops: it may attack by itself" {
+  battlefield A: "Ekundu Cyclops", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Ekundu Cyclops"
+  run_to turn 2 end
+  assert life B 17
+}
+
+scenario "Viashino Bey: all attack with it, among many creatures too" {
+  life B 40
+  battlefield A: "Viashino Bey", 11 "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Viashino Bey"
+  run_to turn 2 end
+  assert life B 14
+}
+
+scenario "Viashino Bey: the others may attack without it" {
+  battlefield A: "Viashino Bey", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert life B 18
+}
+
+scenario "Trench Behemoth: the creature attacks in its controller's next combat" {
+  battlefield A: "Trench Behemoth" tapped, "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Island"
+  start turn 2 A precombat_main
+  turn 2 A: play "Island"
+  turn 2 A: trigger "Trench Behemoth" targeting "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert life A 18
+}
+
+scenario "Trench Behemoth: returns a land to untap" {
+  battlefield A: "Trench Behemoth" tapped, "Forest"
+  start turn 2 A precombat_main
+  turn 2 A: activate "Trench Behemoth"
+  run_to turn 2 end
+  assert hand A contains "Forest"
+  assert untapped "Trench Behemoth"
+}
+
+# "If this is the second time": one creature entering forces nothing.
+scenario "Sizzling Soloist: only the second creature forces the attack" {
+  battlefield A: "Sizzling Soloist" tapped, 4 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Grizzly Bears", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Grizzly Bears"
+  turn 2 A: wait
+  turn 2 A: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert tapped B "Grizzly Bears"
+}
+
+scenario "Sizzling Soloist: one creature entering" {
+  battlefield A: "Sizzling Soloist" tapped, 4 "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Grizzly Bears"
+  run_to turn 3 postcombat_main
+  assert untapped B "Grizzly Bears"
+}
+
+# Until the end of the controller's next turn (turn 4), the damaged
+# player's own creature isn't asked for; the target attacks that player.
+scenario "Silver Surfer: the target must attack on its controller's next turn" {
+  battlefield A: "Silver Surfer, Galactus's Herald", "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Silver Surfer, Galactus's Herald"
+  turn 2 A: trigger "Silver Surfer, Galactus's Herald" targeting "Grizzly Bears"
+  run_to turn 6 postcombat_main
+  assert life B 14
+}
+
+# "Didn't attack" ----------------------------------------------------------
+
+scenario "Siren's Call: an idle non-Wall creature dies, a Wall doesn't" {
+  battlefield A: "Island"
+  battlefield B: "Grizzly Bears" tapped, "Wall of Stone", "Hill Giant"
+  hand A: "Siren's Call"
+  start turn 3 B upkeep
+  turn 3 upkeep A: cast "Siren's Call"
+  run_to turn 4 upkeep
+  assert life A 17
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Wall of Stone"
+  assert graveyard B contains "Grizzly Bears"
+}
+
+scenario "Siren's Call: not on your own turn" {
+  battlefield A: "Island", "Grizzly Bears"
+  hand A: "Siren's Call"
+  start turn 2 A precombat_main
+  illegal turn 2 A: cast "Siren's Call"
+  run_to turn 2 end
+  assert hand A contains "Siren's Call"
+}
+
+scenario "Maddening Imp: the creature that can't attack dies" {
+  battlefield A: "Maddening Imp"
+  battlefield B: "Grizzly Bears", "Pacifism" on "Grizzly Bears", "Hill Giant"
+  start turn 3 B precombat_main
+  turn 3 precombat_main A: activate "Maddening Imp"
+  run_to turn 4 upkeep
+  assert life A 17
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Total War: the untapped creature left home dies, the tapped one doesn't" {
+  battlefield A: "Total War", "Grizzly Bears", "Hill Giant", "Scathe Zombies" tapped, "Wall of Stone"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Scathe Zombies"
+  assert battlefield A contains "Wall of Stone"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Angel's Trumpet: vigilance, and 1 damage for the idle creature" {
+  battlefield A: "Angel's Trumpet", "Grizzly Bears", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 cleanup
+  assert life A 19
+  assert life B 18
+  assert untapped "Grizzly Bears"
+  assert tapped "Hill Giant"
+}
+
+scenario "Erg Raiders: 2 damage if it stayed home" {
+  battlefield A: "Erg Raiders"
+  start turn 2 A precombat_main
+  run_to turn 2 cleanup
+  assert life A 18
+}
+
+scenario "Erg Raiders: none the turn it came" {
+  battlefield A: 2 "Swamp"
+  hand A: "Erg Raiders"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Erg Raiders"
+  run_to turn 2 cleanup
+  assert life A 20
+}
+
+scenario "Erg Raiders: none after attacking" {
+  battlefield A: "Erg Raiders"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Erg Raiders"
+  run_to turn 2 cleanup
+  assert life A 20
+}
+
+scenario "Air Nomad Student: a counter if it didn't attack" {
+  battlefield A: "Air Nomad Student"
+  start turn 2 A precombat_main
+  run_to turn 2 cleanup
+  assert counters "Air Nomad Student" +1/+1 1
+}
+
+scenario "Air Nomad Student: none if it attacked" {
+  battlefield A: "Air Nomad Student"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Air Nomad Student"
+  run_to turn 2 cleanup
+  assert counters "Air Nomad Student" +1/+1 0
+}
+
+# Block history --------------------------------------------------------------
+
+scenario "Heat Stroke: the blocked and the blocker die, the unblocked doesn't" {
+  battlefield A: "Heat Stroke", "Wall of Stone", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Wall of Air"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant", "Grizzly Bears"
+  turn 2 B: block "Hill Giant" with "Wall of Air"
+  run_to turn 2 end
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Wall of Air"
+  assert battlefield A contains "Grizzly Bears"
+}
+
+scenario "Joven's Ferrets: its blocker is tapped through its next untap step" {
+  battlefield A: "Joven's Ferrets"
+  battlefield B: "Wall of Stone", "Wall of Air"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Joven's Ferrets"
+  turn 2 B: block "Joven's Ferrets" with "Wall of Stone"
+  run_to turn 3 precombat_main
+  assert tapped "Wall of Stone"
+  assert untapped "Wall of Air"
+  assert battlefield A contains "Joven's Ferrets"
+}
+
+scenario "Fyndhorn Druid: 4 life if it was blocked" {
+  battlefield A: "Fyndhorn Druid"
+  battlefield B: "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Fyndhorn Druid"
+  turn 2 B: block "Fyndhorn Druid" with "Hill Giant"
+  run_to turn 2 end
+  assert graveyard A contains "Fyndhorn Druid"
+  assert life A 24
+}
+
+scenario "Fyndhorn Druid: nothing if it wasn't" {
+  battlefield A: "Fyndhorn Druid", "Mountain"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting "Fyndhorn Druid"
+  run_to turn 2 end
+  assert graveyard A contains "Fyndhorn Druid"
+  assert life A 20
+}
+
+scenario "Sea Troll: regenerates once a blue creature blocked it" {
+  battlefield A: "Sea Troll", "Island"
+  battlefield B: "Air Elemental"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Sea Troll"
+  turn 2 B: block "Sea Troll" with "Air Elemental"
+  turn 2 declare_blockers A: activate "Sea Troll"
+  run_to turn 2 end
+  assert battlefield A contains "Sea Troll"
+}
+
+scenario "Sea Troll: not when a green one did" {
+  battlefield A: "Sea Troll", "Island"
+  battlefield B: "Grizzly Bears"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Sea Troll"
+  turn 2 B: block "Sea Troll" with "Grizzly Bears"
+  illegal turn 2 declare_blockers A: activate "Sea Troll"
+  run_to turn 2 end
+  assert graveyard A contains "Sea Troll"
+}
+
+scenario "Blood Frenzy: +4/+0, then destroyed at the end step" {
+  battlefield A: "Grizzly Bears", 2 "Mountain"
+  hand A: "Blood Frenzy"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 declare_blockers A: cast "Blood Frenzy" targeting "Grizzly Bears"
+  run_to turn 3 upkeep
+  assert life B 14
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Blood Frenzy: not once combat damage has been dealt" {
+  battlefield A: "Grizzly Bears", 2 "Mountain"
+  hand A: "Blood Frenzy"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  illegal turn 2 combat_damage A: cast "Blood Frenzy"
+  run_to turn 2 end
+  assert hand A contains "Blood Frenzy"
+}
+
+# Triggers -----------------------------------------------------------------
+
+# CR 603.2c: once, however many are blocked; both blockers get -1/-1.
+scenario "Hezrou: one trigger for two blocked creatures" {
+  battlefield A: "Hezrou", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Wall of Stone", "Wall of Air"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant", "Grizzly Bears"
+  turn 2 B: block "Hill Giant" with "Wall of Stone"
+  turn 2 B: block "Grizzly Bears" with "Wall of Air"
+  run_to turn 2 end_combat
+  assert pt "Wall of Stone" -1 7
+  assert pt "Wall of Air" 0 4
+}
+
+scenario "Demonic Stench: -1/-1 for the creature that blocked" {
+  battlefield A: "Hill Giant", "Swamp"
+  battlefield B: "Wall of Stone", "Wall of Air"
+  hand A: "Hezrou"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant"
+  turn 2 B: block "Hill Giant" with "Wall of Stone"
+  turn 2 postcombat_main A: cast "Demonic Stench"
+  run_to turn 2 end
+  assert pt "Wall of Stone" -1 7
+  assert pt "Wall of Air" 1 5
+  assert exile A contains "Hezrou"
+}
+
+scenario "Neyith: one card for two blocked creatures" {
+  battlefield A: "Neyith of the Dire Hunt", "Hill Giant", "Grizzly Bears"
+  battlefield B: "Wall of Stone", "Wall of Air"
+  hand A:
+  start turn 2 A begin_combat
+  turn 2 A: attack "Hill Giant", "Grizzly Bears"
+  turn 2 B: block "Hill Giant" with "Wall of Stone"
+  turn 2 B: block "Grizzly Bears" with "Wall of Air"
+  run_to turn 2 end
+  assert hand A count 1
+}
+
+scenario "Neyith: a card for a fight" {
+  battlefield A: "Neyith of the Dire Hunt", "Hill Giant", "Mountain", "Forest"
+  battlefield B: "Grizzly Bears"
+  hand A: "Prey Upon"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Prey Upon" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 2 begin_combat
+  assert hand A count 1
+}
+
+scenario "Neyith: the creature is doubled and must be blocked" {
+  battlefield A: "Neyith of the Dire Hunt", "Hill Giant", 3 "Forest"
+  battlefield B: "Wall of Stone"
+  start turn 2 A precombat_main
+  turn 2 A: trigger "Neyith of the Dire Hunt" targeting "Hill Giant"
+  turn 2 A: accept "Neyith of the Dire Hunt"
+  turn 2 A: attack "Hill Giant"
+  run_to turn 2 end
+  assert life B 20
+  assert damage "Wall of Stone" 6
+}
+
+scenario "Coveted Jewel: an unblocked attack takes it, untapped" {
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  battlefield B: "Coveted Jewel" tapped
+  hand A:
+  start turn 2 A begin_combat
+  turn 2 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 2 end
+  assert battlefield A contains "Coveted Jewel"
+  assert untapped "Coveted Jewel"
+  assert hand A count 3
+}
+
+scenario "Coveted Jewel: every attacker blocked" {
+  battlefield A: "Grizzly Bears"
+  battlefield B: "Coveted Jewel", "Wall of Stone"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  turn 2 B: block "Grizzly Bears" with "Wall of Stone"
+  run_to turn 2 end
+  assert battlefield B contains "Coveted Jewel"
+}
+
+scenario "Vengeful Pharaoh: from the graveyard, once for two attackers" {
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  graveyard B: "Vengeful Pharaoh"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears", "Hill Giant"
+  target B: "Hill Giant"
+  run_to turn 2 end
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A contains "Grizzly Bears"
+  assert library B contains "Vengeful Pharaoh"
+}
+
+scenario "Vengeful Pharaoh: not for noncombat damage" {
+  battlefield A: "Mountain", "Grizzly Bears"
+  hand A: "Shock"
+  graveyard B: "Vengeful Pharaoh"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting player B
+  run_to turn 2 end
+  assert graveyard B contains "Vengeful Pharaoh"
+}
+
+scenario "Witch-king of Angmar: the opponent sacrifices the creature that hit" {
+  battlefield A: "Grizzly Bears", "Hill Giant"
+  battlefield B: "Witch-king of Angmar" tapped
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert tempted B 1
+}
+
+scenario "Zurgo and Ojutai: digs once and returns a Dragon that dealt damage" {
+  battlefield A: "Zurgo and Ojutai", "Shivan Dragon", "Grizzly Bears"
+  hand A:
+  library A: "Forest", "Island", "Swamp", "Shock", "Shock"
+  start turn 2 A begin_combat
+  turn 2 A: attack "Zurgo and Ojutai", "Shivan Dragon", "Grizzly Bears"
+  answer A: "Forest"
+  answer A: "Shivan Dragon"
+  run_to turn 2 end
+  assert life B 9
+  assert hand A count 2
+  assert hand A contains "Shivan Dragon"
+}
+
+scenario "Smaug: a Treasure for each noncombat damage" {
+  battlefield A: "Smaug the Impenetrable", "Mountain"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting "Smaug the Impenetrable"
+  run_to turn 2 end
+  assert battlefield A contains 2 "Treasure"
+}
+
+scenario "Smaug: none for combat damage" {
+  battlefield A: "Smaug the Impenetrable"
+  battlefield B: "Hill Giant", "Angelic Wall"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Smaug the Impenetrable"
+  turn 2 B: block "Smaug the Impenetrable" with "Angelic Wall"
+  run_to turn 2 end
+  assert battlefield A lacks "Treasure"
+}
+
+# The second combat's damage isn't the first time (CR 500.8).
+scenario "Raphael: one additional combat, not a third" {
+  battlefield A: "Raphael, Tag Team Tough"
+  life B 30
+  start turn 2 A precombat_main
+  turn 2 A: attack "Raphael, Tag Team Tough"
+  turn 2 declare_attackers combat 2 A: attack "Raphael, Tag Team Tough"
+  illegal turn 2 declare_attackers combat 3 A: attack "Raphael, Tag Team Tough"
+  run_to turn 3 upkeep
+  assert life B 20
+}
+
+scenario "Excess: a Treasure for each creature that dealt combat damage" {
+  battlefield A: "Grizzly Bears", "Hill Giant", "Scathe Zombies", 2 "Mountain"
+  graveyard A: "Indulge // Excess"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Grizzly Bears", "Hill Giant"
+  turn 2 postcombat_main A: cast "Excess" from graveyard
+  run_to turn 2 end
+  assert battlefield A contains 2 "Treasure"
+}
+
+scenario "Indulge: an attacking Citizen" {
+  battlefield A: "Grizzly Bears", 3 "Mountain"
+  hand A: "Indulge // Excess"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Indulge"
+  turn 2 A: attack "Grizzly Bears"
+  run_to turn 2 end
+  assert life B 17
+}
+
+scenario "Mongrel Pack: four Dogs when it dies in combat" {
+  battlefield A: "Mongrel Pack"
+  battlefield B: "Wall of Stone", "Hill Giant"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Mongrel Pack"
+  turn 2 B: block "Mongrel Pack" with "Hill Giant"
+  run_to turn 2 end
+  assert battlefield A contains 4 "Dog"
+}
+
+scenario "Mongrel Pack: none outside combat" {
+  battlefield A: "Mongrel Pack", "Mountain"
+  hand A: "Shock"
+  start turn 2 A precombat_main
+  turn 2 A: cast "Shock" targeting "Mongrel Pack"
+  run_to turn 2 end
+  assert graveyard A contains "Mongrel Pack"
+  assert battlefield A lacks "Dog"
+}
+
+# Choosing anew what a creature attacks --------------------------------------
+
+# Its rulings: the creature stays attacking and is still unblocked or not
+# as it was; it deals its damage to what it now attacks.
+scenario "Portal Mage: the attacker of the planeswalker attacks the player" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Jace Beleren", 3 "Island"
+  hand B: "Portal Mage"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant" at "Jace Beleren"
+  turn 2 declare_attackers B: cast "Portal Mage"
+  target B: "Hill Giant"
+  target B: player B
+  run_to turn 2 end
+  assert life B 17
+  assert counters "Jace Beleren" loyalty 3
+}
+
+scenario "Portal Mage: entering at another time does nothing" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Jace Beleren", 3 "Island"
+  hand B: "Portal Mage"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant" at "Jace Beleren"
+  turn 2 declare_blockers B: cast "Portal Mage"
+  run_to turn 2 end
+  assert life B 20
+  assert graveyard B contains "Jace Beleren"
+}
+
+scenario "Windshaper Planetar: may change each attacker" {
+  battlefield A: "Hill Giant", "Grizzly Bears"
+  battlefield B: "Jace Beleren", 5 "Plains"
+  hand B: "Windshaper Planetar"
+  start turn 2 A precombat_main
+  turn 2 A: attack "Hill Giant" at "Jace Beleren"
+  turn 2 A: attack "Grizzly Bears" at "Jace Beleren"
+  turn 2 declare_attackers B: cast "Windshaper Planetar"
+  target B: player B
+  target B: player B
+  run_to turn 2 end
+  assert life B 15
+  assert counters "Jace Beleren" loyalty 3
+}

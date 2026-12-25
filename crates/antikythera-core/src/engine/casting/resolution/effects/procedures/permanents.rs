@@ -589,7 +589,7 @@ impl GameState {
 
     // ----- shared steps -----------------------------------------------------
 
-    fn creatures(&self) -> Vec<ObjId> {
+    pub(super) fn creatures(&self) -> Vec<ObjId> {
         self.battlefield
             .iter()
             .copied()
@@ -619,12 +619,12 @@ impl GameState {
     }
 
     /// The source, if it is still on the battlefield (CR 400.7).
-    fn source_permanent(&self, ctx: &EffectCtx) -> Option<ObjId> {
+    pub(super) fn source_permanent(&self, ctx: &EffectCtx) -> Option<ObjId> {
         self.current_object(ctx.source)
             .filter(|id| !ctx.source_left && self.is_in(*id, Zone::Battlefield))
     }
 
-    fn destroy_all(&mut self, ids: &[ObjId]) {
+    pub(super) fn destroy_all(&mut self, ids: &[ObjId]) {
         let together = self.begin_together(ids.len());
         for id in ids {
             self.destroy(*id);
@@ -632,7 +632,7 @@ impl GameState {
         self.end_together(together);
     }
 
-    fn sacrifice_all(&mut self, ids: &[ObjId]) {
+    pub(super) fn sacrifice_all(&mut self, ids: &[ObjId]) {
         let together = self.begin_together(ids.len());
         for id in ids {
             self.sacrifice(*id);
@@ -641,7 +641,13 @@ impl GameState {
     }
 
     /// `p` gains control of `id` for `duration` (`sync_control` after).
-    fn hand_over(&mut self, ctx: &EffectCtx, id: ObjId, p: PlayerId, duration: Duration) {
+    pub(super) fn hand_over(
+        &mut self,
+        ctx: &EffectCtx,
+        id: ObjId,
+        p: PlayerId,
+        duration: Duration,
+    ) {
         let timestamp = self.tick();
         self.effects.push(ContinuousEffect {
             source: Some(ctx.source),

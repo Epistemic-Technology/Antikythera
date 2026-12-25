@@ -1,0 +1,7 @@
+card "Blood Frenzy" {
+  oracle_id 8d3d5e87-8b12-4549-a46e-70a103dbcf44
+  cost {1}{R}
+  type Instant
+  cast only before combat damage
+  spell: target attacking or blocking creature gets +4/+0; delayed target 1: destroy that creature at beginning of the next end step
+}

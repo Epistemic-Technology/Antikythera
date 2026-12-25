@@ -1,0 +1,8 @@
+card "Elephant Grass" {
+  oracle_id 53cc4b93-538d-4193-8bbb-5b73d3ce9d79
+  cost {G}
+  type Enchantment
+  cumulative upkeep {1}
+  ban attacking you black creature
+  tax nonblack attacking you {2}
+}

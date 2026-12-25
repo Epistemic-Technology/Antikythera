@@ -1,0 +1,15 @@
+card "Indulge // Excess" {
+  oracle_id abcb5b99-bf5e-402f-97a2-abb1ab39dd72
+  layout split
+  face "Indulge" {
+    cost {2}{R}
+    type Sorcery
+    spell: delayed this: whenever creature you control attacks this turn, create 1 tapped and attacking "1/1 green and white Citizen creature"
+  }
+  face "Excess" {
+    cost {1}{R}
+    type Sorcery
+    keywords aftermath
+    spell: create count each creatures you controlled dealt combat damage to player this turn "Treasure"
+  }
+}

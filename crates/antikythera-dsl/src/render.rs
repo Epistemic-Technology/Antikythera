@@ -247,6 +247,10 @@ fn tally_nouns(t: crate::ast::Tally) -> (&'static str, &'static str) {
             "creature that attacked this turn",
             "creatures that attacked this turn",
         ),
+        Tally::CreaturesHit => (
+            "creature you controlled that dealt combat damage to a player this turn",
+            "creatures you controlled that dealt combat damage to a player this turn",
+        ),
         Tally::LegendaryCombatDamaged => (
             "opponent who was dealt combat damage by a legendary creature this turn",
             "opponents who were dealt combat damage by a legendary creature this turn",
@@ -353,6 +357,9 @@ fn tally_cond(t: crate::ast::Tally, n: u32) -> String {
         Tally::CreaturesAttacked => format!("{k} creatures attacked this turn"),
         Tally::Dilemmas if n == 1 => "you faced a dilemma this turn".to_string(),
         Tally::Dilemmas => format!("you faced {k} dilemmas this turn"),
+        Tally::CreaturesHit => {
+            format!("{k} creatures you controlled dealt combat damage to a player this turn")
+        }
         Tally::LegendaryCombatDamaged if n == 1 => {
             "an opponent was dealt combat damage by a legendary creature this turn".to_string()
         }
@@ -18853,7 +18860,10 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             } else {
                 this_ref(ctx.card)
             };
-            let text = what.text().replace("{this}", &this);
+            let text = what
+                .text()
+                .replace("{this}", &this)
+                .replace("{This}", &capitalize(&this));
             if *who == Recipient::You {
                 return Clause::imperative(text);
             }
@@ -21116,6 +21126,21 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
                     let s = ctx.subj(*c);
                     format!("{s} attacks {aim_text} during its controller's next turn if able")
                 }
+                (Some(c), false, DemandSpan::NextCombat) => {
+                    let s = ctx.subj(*c);
+                    let at = if aim_text.is_empty() {
+                        String::new()
+                    } else {
+                        format!(" {aim_text}")
+                    };
+                    format!("{s} attacks{at} during its controller's next combat phase if able")
+                }
+                (Some(c), false, DemandSpan::UntilEndOfYourNextTurn) => {
+                    let s = ctx.subj(*c);
+                    format!(
+                        "until the end of your next turn, {s} attacks {aim_text} each combat if able"
+                    )
+                }
                 // "Ruhan attacks that player this combat if able."
                 (Some(c), false, DemandSpan::ThisCombat) => {
                     let s = ctx.subj(*c);
@@ -23010,6 +23035,19 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             let ordinal = |n: u8| nth_word(u32::from(n));
             // A graveyard ability's own card: "put this card from your
             // graveyard on top of your library".
+            // The condition has said where it is: "if this card is in your
+            // graveyard, ... then put this card on top of your library"
+            // (Vengeful Pharaoh).
+            if *wording == W::Put
+                && *what == Recipient::Source
+                && *place == P::Top
+                && matches!(
+                    ctx.current,
+                    Some(Ability::Triggered { trigger: Trigger::Combat(_), .. })
+                )
+            {
+                return Clause::imperative("put this card on top of your library".to_string());
+            }
             if *wording == W::Put && *what == Recipient::Source && works_from_graveyard(ctx.current)
             {
                 return Clause::imperative(match place {
@@ -35782,11 +35820,12 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         // "Whenever an opponent attacks with creatures" (Tomik, Wielder
         // of Law): any number.
         Trigger::PlayerAttacksWith { whose, min: 1 } => format!(
-            "whenever {} attacks with creatures",
+            "whenever {}",
             if *whose == Who::Opponents {
-                "an opponent"
+                "an opponent attacks with creatures"
             } else {
-                "a player"
+                // Total War.
+                "a player attacks with one or more creatures"
             }
         ),
         Trigger::PlayerAttacksWith { whose, min } => format!(
@@ -35910,6 +35949,7 @@ fn trigger_text(t: &Trigger, ctx: &mut Ctx, next: bool) -> String {
         }
         Trigger::Blocks(TriggerObj::This) => format!("whenever {} blocks", this(ctx)),
         Trigger::CreaturesBlock => "whenever one or more creatures block".to_string(),
+        Trigger::Combat(c) => format!("whenever {}", c.text().replace("{this}", &this(ctx))),
         Trigger::BlocksMany(o, n) => format!(
             "whenever {} blocks {} or more creatures",
             trigger_subject(o, ctx),
@@ -44307,6 +44347,22 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
                 (H::AttackedThisTurn, false) => format!("{this} attacked this turn"),
                 (H::AttackedThisTurn, true) => format!("{this} didn't attack this turn"),
                 (H::AttackedThisCombat, true) => format!("{this} didn't attack this combat"),
+                (H::WasBlockedThisTurn, not) => format!(
+                    "{} {} blocked this turn",
+                    it_subj(card),
+                    if *not { "wasn't" } else { "was" }
+                ),
+                (H::BlockedWithColorThisTurn(c), not) => {
+                    let by = format!(
+                        "blocked by a {} creature this turn",
+                        color_name(*c)
+                    );
+                    if *not {
+                        format!("{this} neither blocked nor was {by}")
+                    } else {
+                        format!("{this} blocked or was {by}")
+                    }
+                }
             }
         }
         StaticCond::EarlyTurn => "it's your first, second, or third turn of the game".to_string(),
@@ -44583,6 +44639,10 @@ fn turn_time_text(t: antikythera_core::card::TurnTime) -> &'static str {
         T::OpponentAfterUpkeep => "during an opponent's turn after their upkeep step",
         T::OpponentEnd => "during each opponent's end step",
         T::Combat => "during combat",
+        T::BeforeCombatDamage => "before the combat damage step",
+        T::AfterCombat => "after combat",
+        T::OpponentBeforeAttackers => "during an opponent's turn, before attackers are declared",
+        T::OpponentBeforeCombat => "during an opponent's turn and only before combat",
         T::BeforeAttackers => "before attackers are declared",
         T::YourTurnBeforeAttackers => "during your turn, before attackers are declared",
         T::DeclareBlockers => "during the declare blockers step",
@@ -49842,17 +49902,7 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
         Ability::ExtraVote { optional: true } => {
             "While voting, you may vote an additional time.".to_string()
         }
-        Ability::AttackRequirement(r) => match r {
-            antikythera_core::card::AttackRequirement::EnchantedController => {
-                "All creatures attack enchanted creature's controller each combat if able."
-                    .to_string()
-            }
-            antikythera_core::card::AttackRequirement::AtLeastOneYou => {
-                "Each opponent must attack you or a planeswalker you control with at least one \
-                 creature each combat if able."
-                    .to_string()
-            }
-        },
+        Ability::AttackRequirement(r) => r.text().replace("{this}", &this_ref(card)),
         Ability::CombatTax {
             scope,
             generic,
@@ -49878,6 +49928,24 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                 None => (format!("{{{generic}}}"), String::new()),
             };
             let text = match scope {
+                TaxScope::LandForEach(c) => {
+                    let c = color_name(*c);
+                    format!(
+                        "{c} creatures can't attack unless their controller sacrifices a land of their choice for each {c} creature they control that's attacking."
+                    )
+                }
+                TaxScope::AttackingPlaneswalkers => format!(
+                    "creatures can't attack planeswalkers you control unless their controller pays {amount} for each creature they control that's attacking a planeswalker you control{where_x}."
+                ),
+                TaxScope::AttackingYouNot(c) => format!(
+                    "non{} creatures can't attack you unless their controller pays {amount} for each creature they control that's attacking you{where_x}.",
+                    color_name(*c)
+                ),
+                TaxScope::ThisBlockingPower(n) => format!(
+                    "{} can't block creatures with power {n} or greater unless you pay {amount}{where_x}.",
+                    this_ref(card)
+                ),
+                TaxScope::AttackingYouPhyrexian => "creatures can't attack you or planeswalkers you control unless their controller pays {W/P} for each of those creatures.".to_string(),
                 TaxScope::AttackingYou {
                     planeswalkers: true,
                     ..
@@ -50987,9 +51055,15 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
                     "tapped creatures you control can block as though they were untapped"
                         .to_string()
                 }
-                K::OneCombatant { block } => format!(
-                    "no more than one creature can {} each combat",
-                    if *block { "block" } else { "attack" }
+                K::CombatantLimit { block, most, you } => format!(
+                    "no more than {} can {}{} each combat",
+                    if *most == 1 {
+                        "one creature".to_string()
+                    } else {
+                        format!("{} creatures", number_word(u32::from(*most)))
+                    },
+                    if *block { "block" } else { "attack" },
+                    if *you { " you" } else { "" }
                 ),
                 K::OneAttackerOnThis => format!(
                     "no more than one creature can attack {} each combat",

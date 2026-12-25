@@ -42,6 +42,12 @@ pub enum SourceHistory {
     /// "if this creature didn't attack this turn" (Homicidal Brute, with
     /// `Not`): declared as an attacker this turn.
     AttackedThisTurn,
+    /// "if it was blocked this turn" (Fyndhorn Druid): a creature was
+    /// declared blocking it this turn, or an effect had one block it.
+    WasBlockedThisTurn,
+    /// "this creature blocked or was blocked by a blue creature this turn"
+    /// (Sea Troll): the other creature as the block was declared.
+    BlockedWithColorThisTurn(Color),
 }
 
 /// What a conditional static ability checks (threshold, metalcraft,
@@ -1106,6 +1112,16 @@ pub enum TurnTime {
     OpponentAfterUpkeep,
     /// "during each opponent's end step" (Final-Word Phantom).
     OpponentEnd,
+    /// "before the combat damage step" (Berserk, Blood Frenzy): of the
+    /// turn's first combat, first-strike damage step included (CR 510.4).
+    BeforeCombatDamage,
+    /// "after combat" (Jabari's Influence, Glyph of Reincarnation).
+    AfterCombat,
+    /// "during an opponent's turn, before attackers are declared" (Siren's
+    /// Call).
+    OpponentBeforeAttackers,
+    /// "during an opponent's turn and only before combat" (Maddening Imp).
+    OpponentBeforeCombat,
 }
 
 impl TurnTime {
@@ -1141,6 +1157,16 @@ impl TurnTime {
                     | Step::EndOfCombat
             ),
             TurnTime::BeforeAttackers => before,
+            TurnTime::BeforeCombatDamage => {
+                before || matches!(step, Step::DeclareAttackers | Step::DeclareBlockers)
+            }
+            TurnTime::AfterCombat => {
+                matches!(step, Step::PostcombatMain | Step::End | Step::Cleanup)
+            }
+            TurnTime::OpponentBeforeAttackers => before && active != you,
+            TurnTime::OpponentBeforeCombat => {
+                before && step != Step::BeginningOfCombat && active != you
+            }
             TurnTime::YourTurnBeforeAttackers => before && active == you,
             TurnTime::DeclareBlockers => step == Step::DeclareBlockers,
             TurnTime::EndOfCombat => step == Step::EndOfCombat,

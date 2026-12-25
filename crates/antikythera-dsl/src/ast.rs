@@ -4766,6 +4766,7 @@ pub enum Tally {
     /// "an opponent was dealt combat damage by a legendary creature this
     /// turn".
     LegendaryCombatDamaged,
+    CreaturesHit,
     /// "cards were put into your graveyard from your library this turn".
     LibraryToGraveyard,
     /// "artifacts that were put into graveyards from the battlefield this
@@ -4817,7 +4818,7 @@ pub enum Tally {
 }
 
 impl Tally {
-    pub const ALL: [Tally; 27] = [
+    pub const ALL: [Tally; 28] = [
         Tally::EnergyPaid,
         Tally::PlayedFromExile,
         Tally::DamagedByCreatures,
@@ -4835,6 +4836,7 @@ impl Tally {
         Tally::RedNoncombatDamage,
         Tally::ArtifactsToGraveyards,
         Tally::LegendaryCombatDamaged,
+        Tally::CreaturesHit,
         Tally::LibraryToGraveyard,
         Tally::LeftGraveyard,
         Tally::Descended,
@@ -4953,6 +4955,18 @@ impl Tally {
                 "this",
                 "turn",
             ],
+            Tally::CreaturesHit => &[
+                "creatures",
+                "you",
+                "controlled",
+                "dealt",
+                "combat",
+                "damage",
+                "to",
+                "player",
+                "this",
+                "turn",
+            ],
             Tally::LegendaryCombatDamaged => &[
                 "opponent",
                 "dealt",
@@ -4983,6 +4997,7 @@ impl Tally {
             Tally::DamageSources => TurnCount::of(E::DamageSource, W::You),
             Tally::LoyaltyActivated => TurnCount::of(E::LoyaltyActivated, W::You),
             Tally::CreaturesAttacked => TurnCount::of(E::Attacked, W::Anyone),
+            Tally::CreaturesHit => TurnCount::of(E::CreatureHitPlayer, W::You),
             Tally::LegendaryCombatDamaged => TurnCount::of(E::LegendaryCombatDamaged, W::Opponent),
             Tally::LibraryToGraveyard => TurnCount::of(E::LibraryToGraveyard, W::You),
             Tally::ArtifactsToGraveyards => TurnCount::of(E::ArtifactToGraveyard, W::Anyone),
@@ -5838,6 +5853,9 @@ pub enum Trigger {
     /// `whenever one or more creatures block`: "Whenever one or more
     /// creatures block" (Tide of War), any player's, once per declaration.
     CreaturesBlock,
+    /// A combat event only a card or two triggers on: `whenever` and the
+    /// words of `CombatTrigger::words`.
+    Combat(antikythera_core::card::CombatTrigger),
     DealsCombatDamageToPlayer(TriggerObj),
     /// `whenever this attacks an opponent`: "Whenever Kaalia attacks an
     /// opponent" (a player, not a planeswalker or battle).

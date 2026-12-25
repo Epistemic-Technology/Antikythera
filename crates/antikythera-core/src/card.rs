@@ -27,8 +27,10 @@ pub use costs::{
     TaxScope, UnlessCost, beam_me_up_cost,
 };
 
+mod combat_forms;
 mod nested;
 mod procedures;
+pub use combat_forms::CombatTrigger;
 pub use nested::Held;
 pub use procedures::Procedure;
 
@@ -2372,6 +2374,13 @@ pub enum DemandSpan {
     /// (for one creature, of whoever controls it as that turn begins),
     /// each of its combats.
     NextTurn,
+    /// "attacks during its controller's next combat phase if able" (Sizzling
+    /// Soloist, Trench Behemoth): the next combat phase of a turn of the
+    /// creature's controller to begin.
+    NextCombat,
+    /// "until the end of your next turn, ... each combat if able" (Silver
+    /// Surfer, Galactus's Herald).
+    UntilEndOfYourNextTurn,
     /// "until your next turn": until the controller's next turn begins.
     UntilYourNextTurn,
 }
@@ -5967,6 +5976,9 @@ pub enum TurnEvent {
     /// ("if an opponent was dealt combat damage by a legendary creature
     /// this turn").
     LegendaryCombatDamaged,
+    /// Creatures the player controlled as they dealt combat damage to a
+    /// player, each once (Excess).
+    CreatureHitPlayer,
     /// Cards put into the player's graveyard from their library, by their
     /// owner ("the number of cards that were put into target player's
     /// graveyard from their library this turn"; tokens are no cards).
@@ -6080,7 +6092,7 @@ pub enum TurnEvent {
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 69;
+    pub const COUNT: usize = 70;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -6119,6 +6131,7 @@ impl TurnEvent {
             | TurnEvent::DamageSource
             | TurnEvent::LoyaltyActivated
             | TurnEvent::LegendaryCombatDamaged
+            | TurnEvent::CreatureHitPlayer
             | TurnEvent::LibraryToGraveyard
             | TurnEvent::TurnedFaceUp
             | TurnEvent::EnergyPaid
@@ -6523,6 +6536,18 @@ pub enum AttackRequirement {
     /// creature attacking the ability's controller or a planeswalker they
     /// control, if one can.
     AtLeastOneYou,
+    /// "Each opponent must attack with at least one creature each combat if
+    /// able." (Seeker of Slaanesh): whatever it attacks.
+    AtLeastOne,
+    /// "If a creature an opponent controls attacks, all creatures that
+    /// opponent controls attack if able." (War's Toll).
+    OpponentsAllAttack,
+    /// "If a creature you control attacks, this creature also attacks if
+    /// able." (Ekundu Cyclops).
+    ThisAlsoAttacks,
+    /// "If this creature attacks, all creatures you control attack if
+    /// able." (Viashino Bey).
+    YoursAttackWithThis,
 }
 
 impl CounterKind {
@@ -12240,8 +12265,10 @@ pub enum PlayerStaticKind {
     OneAttackerOnThis,
     /// "No more than one creature can attack each combat." (`block`:
     /// "... can block each combat.", Silent Arbiter; CR 508.1c, 509.1c):
-    /// a declaration has one attacker (blocker) at most, any player's.
-    OneCombatant { block: bool },
+    /// a declaration has `most` attackers (blockers) at most, any
+    /// player's. `you`: "can attack you" (Crawlspace), only those attacking
+    /// the player, not their planeswalkers or battles.
+    CombatantLimit { block: bool, most: u8, you: bool },
     /// "Tapped creatures you control can block as though they were
     /// untapped." (Masako the Humorless; CR 509.1a).
     TappedCanBlock,
@@ -14032,6 +14059,8 @@ pub enum TriggerSpec {
     /// once per declaration of blockers with any blocker, any player's;
     /// the controller is the triggering player.
     CreaturesBlock,
+    /// A combat event only a card or two triggers on (`CombatTrigger`).
+    Combat(CombatTrigger),
     /// "Whenever a creature you control attacks alone" (exalted, CR
     /// 506.5).
     AttacksAlone(TriggerObj),
@@ -15071,6 +15100,9 @@ pub enum KeywordAction {
     /// creature that fights is a triggering object, its controller the
     /// player.
     Fights,
+    /// A creature was put onto the battlefield attacking (CR 508.4), for
+    /// "attacks or enters attacking" (Arni Metalbrow).
+    EntersAttacking,
     /// "Whenever a creature you control mutates" (CR 702.140d): the
     /// mutated permanent is the triggering object, its controller the
     /// player; the event's `n` is how many times it has mutated.
@@ -15511,6 +15543,7 @@ impl TriggerSpec {
             | TriggerSpec::OpponentAttacksYourPlaneswalker
             | TriggerSpec::OpponentAttacksYourPlaneswalkers
             | TriggerSpec::AttacksYou { .. } => WATCH_ATTACK,
+            TriggerSpec::Combat(c) => c.watch(),
             TriggerSpec::Blocks(_)
             | TriggerSpec::BlocksMany(..)
             | TriggerSpec::CreaturesBlock

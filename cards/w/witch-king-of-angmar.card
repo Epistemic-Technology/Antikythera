@@ -1,0 +1,10 @@
+card "Witch-king of Angmar" {
+  oracle_id 2eb1b429-8d11-42f3-8815-5a60b6a4e2d5
+  cost {3}{B}{B}
+  type Legendary Creature — Wraith Noble
+  pt 5/3
+  pronoun he
+  keywords flying
+  triggered whenever one or more creatures deal combat damage to you: procedure sacrifice damager; the ring tempts you
+  activated discard 1 card: this gains indestructible; tap this
+}

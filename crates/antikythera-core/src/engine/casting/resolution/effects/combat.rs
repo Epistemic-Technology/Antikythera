@@ -243,7 +243,12 @@ impl GameState {
             DemandAim::Source => Some(Target::Object(ctx.source)),
             DemandAim::Chosen => match ctx.chosen {
                 crate::state::Chosen::Player(p) => Some(Target::Player(p)),
-                _ => return,
+                // "Whenever this deals combat damage to a player, ...
+                // attacks that player" (Silver Surfer).
+                _ => match ctx.trigger_player {
+                    Some(p) => Some(Target::Player(p)),
+                    None => return,
+                },
             },
         };
         let mut binds: Vec<(Option<ObjId>, PlayerId)> = Vec::new();

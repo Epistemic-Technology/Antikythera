@@ -1,0 +1,8 @@
+card "Windshaper Planetar" {
+  oracle_id c47050c2-9b46-427e-85d6-058fd6a61e67
+  cost {4}{W}
+  type Creature — Angel
+  pt 4/4
+  keywords flash, flying
+  triggered when this enters during declare attackers: procedure may reselect attacked for each
+}

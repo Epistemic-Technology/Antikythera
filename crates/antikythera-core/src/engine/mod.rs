@@ -689,6 +689,7 @@ impl GameState {
             dealt_damage_this_turn: Vec::new(),
             damaged_players_this_turn: Vec::new(),
             combat_damaged_players_this_turn: Vec::new(),
+            combat_hits_this_turn: Vec::new(),
             creature_damaged_players_this_turn: Vec::new(),
             counters_put_this_turn: Vec::new(),
             lore_put_this_turn: Vec::new(),
@@ -2630,10 +2631,17 @@ impl GameState {
                                 || demand.is_some_and(|aim| self.attacks_free(*id, aim))
                         })
                         .collect();
+                    // "If a creature you control attacks, this creature also
+                    // attacks if able." (Ekundu Cyclops).
+                    let must = if incremental && must.is_empty() {
+                        self.linked_attackers(&chosen, &eligible)
+                    } else {
+                        must
+                    };
                     if incremental {
                         // "No more than one creature can attack each
                         // combat." (Silent Arbiter).
-                        let full = !chosen.is_empty() && self.one_combatant_limit(false);
+                        let full = chosen.len() >= self.attacker_cap();
                         let mut options: Vec<Choice> = if full {
                             Vec::new()
                         } else if must.is_empty() {
@@ -2693,12 +2701,13 @@ impl GameState {
                     // "No more than one creature can attack each combat."
                     // (Silent Arbiter): one of those that must attack does
                     // (CR 508.1d: as many requirements as possible).
-                    let one = must.len() > 1 && self.one_combatant_limit(false);
+                    let cap = self.attacker_cap();
+                    let one = must.len() > cap;
                     let mut options: Vec<Choice> = subsets(&eligible)
                         .into_iter()
                         .filter(|set| {
                             if one {
-                                set.len() == 1 && must.contains(&set[0])
+                                set.len() == cap && set.iter().all(|a| must.contains(a))
                             } else {
                                 must.iter().all(|m| set.contains(m))
                             }
@@ -2707,6 +2716,7 @@ impl GameState {
                             self.set_legal(set, false) && !self.attacks_alone_illegally(set)
                         })
                         .filter(|set| self.attack_set_affordable(set))
+                        .filter(|set| self.linked_attackers(set, &eligible).is_empty())
                         .map(Choice::Attackers)
                         .collect();
                     // The creatures that must attack can't all (no legal
@@ -2827,6 +2837,21 @@ impl GameState {
                         && self.attacks_free(attacker, Some(aim))
                     {
                         options.retain(|c| *c == Choice::AttackTarget(aim));
+                    }
+                    // "No more than two creatures can attack you each combat."
+                    // (Crawlspace).
+                    if chosen
+                        .iter()
+                        .filter(|(_, t)| *t == Target::Player(defender))
+                        .count()
+                        >= self.attack_player_limit(defender)
+                    {
+                        options.retain(|c| *c != Choice::AttackTarget(Target::Player(defender)));
+                        if options.is_empty() {
+                            let remaining = remaining[1..].to_vec();
+                            self.flow = Flow::AttackTargets { chosen, remaining };
+                            continue;
+                        }
                     }
                     // "No more than one creature can attack this
                     // planeswalker each combat." (Tomik, Orzhov Lawmage):
@@ -5168,6 +5193,19 @@ impl GameState {
                 self.combat = Some(CombatState::default());
                 self.combat_started_at = self.next_timestamp;
                 self.combats_this_turn = self.combats_this_turn.saturating_add(1);
+                // "attacks during its controller's next combat phase".
+                let now = u32::from(self.combats_this_turn);
+                for i in 0..self.attack_demands.len() {
+                    let d = &self.attack_demands[i];
+                    if d.span == crate::card::DemandSpan::NextCombat
+                        && d.started.is_none()
+                        && d.creature
+                            .and_then(|c| self.objects.get(c))
+                            .is_some_and(|o| o.controller == active)
+                    {
+                        self.attack_demands[i].started = Some(now);
+                    }
+                }
                 self.give_priority(active);
             }
             Step::DeclareAttackers => {
@@ -6286,6 +6324,7 @@ impl GameState {
             self.dealt_damage_this_turn.clear();
             self.damaged_players_this_turn.clear();
             self.combat_damaged_players_this_turn.clear();
+            self.combat_hits_this_turn.clear();
             self.creature_damaged_players_this_turn.clear();
             self.counters_put_this_turn.clear();
             self.lore_put_this_turn.clear();
@@ -6612,6 +6651,24 @@ impl GameState {
                 self.attack_demands.retain_mut(|d| match d.span {
                     DemandSpan::ThisTurn | DemandSpan::ThisCombat => false,
                     DemandSpan::UntilYourNextTurn => d.by != p,
+                    // Ends with the first turn of its controller after the
+                    // one it was made in: as the next turn begins.
+                    DemandSpan::UntilEndOfYourNextTurn => {
+                        if d.started.is_some_and(|t| t < turn) {
+                            return false;
+                        }
+                        if d.by == p && turn > d.created {
+                            d.started = Some(turn);
+                        }
+                        true
+                    }
+                    // Its combat came in an earlier turn.
+                    DemandSpan::NextCombat => {
+                        d.started.is_none()
+                            && d.creature.is_none_or(|c| {
+                                objects.get(c).is_some_and(|o| o.zone == Zone::Battlefield)
+                            })
+                    }
                     DemandSpan::NextTurn => {
                         if d.started.is_some() {
                             return false;

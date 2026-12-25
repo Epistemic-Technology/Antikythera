@@ -3731,6 +3731,16 @@ impl GameState {
                 }
                 if combat && !self.combat_damaged_players_this_turn.contains(&(source, p)) {
                     self.combat_damaged_players_this_turn.push((source, p));
+                    if let (Some(ctl), true) = (
+                        controller,
+                        src.as_ref()
+                            .is_some_and(crate::state::Characteristics::is_creature),
+                    ) {
+                        self.log_event(TurnEvent::CreatureHitPlayer, ctl, 1);
+                    }
+                }
+                if combat {
+                    self.combat_hits_this_turn.push(source);
                 }
                 if combat {
                     self.log_event(TurnEvent::CombatDamageTaken, p, amount);

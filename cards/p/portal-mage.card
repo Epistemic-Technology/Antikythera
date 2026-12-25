@@ -1,0 +1,8 @@
+card "Portal Mage" {
+  oracle_id 4d19ea6d-cabe-4a25-a911-dd744517dd73
+  cost {2}{U}
+  type Creature — Human Wizard
+  pt 2/2
+  keywords flash
+  triggered when this enters during declare attackers: target attacking creature procedure may reselect attacked
+}

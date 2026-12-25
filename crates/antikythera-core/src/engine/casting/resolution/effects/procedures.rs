@@ -16,6 +16,7 @@ use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ColorSet};
 use crate::state::{Characteristics, Chosen, Duration, GameState, ObjKind, Target, Zone};
 
+mod combat;
 mod permanents;
 
 /// Whether a card with these types is an artifact, creature or land.
@@ -55,6 +56,23 @@ impl GameState {
             Target::Player(_) => None,
         });
         match what {
+            // Attack and block history (`procedures/combat.rs`).
+            P::TapIdle
+            | P::ActivePlayerAttacks
+            | P::DestroyIdle
+            | P::NonWallsAttack
+            | P::DestroyIdleOfThose
+            | P::DestroyUnattacking
+            | P::DestroyBlockersAndBlocked
+            | P::TapItsBlockers
+            | P::DamageUnlessNew
+            | P::MayReselectAttacked
+            | P::MayReselectEach
+            | P::SacrificeDamager
+            | P::MustBeBlockedThisCombat
+            | P::CombatAfterThisCombat
+            | P::PlusCounterOnIt
+            | P::DrawThreeAndTakeThis => self.combat_procedure(ctx, what, it, them),
             // Auras and Equipment (`attachments.rs`).
             P::SearchAuraOntoIt
             | P::GatherAuras
@@ -156,7 +174,8 @@ impl GameState {
             | P::ReturnIfCommonColor
             | P::DestroyIfCommonColor
             | P::LoyaltyTwiceThis
-            | P::MayReturnOneOfThem => self.board_procedure(ctx, what, it, them),
+            | P::MayReturnOneOfThem
+            | P::MayReturnOneOfThoseDragons => self.board_procedure(ctx, what, it, them),
             // Each player.
             P::HandAndPermanentsRedrawn => self.hand_and_permanents_redrawn(),
             P::PermanentsRerevealed => self.permanents_rerevealed(),

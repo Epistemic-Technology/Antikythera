@@ -1,0 +1,8 @@
+card "Raphael, Tag Team Tough" {
+  oracle_id 5a7f09d3-e4a8-4987-a731-a68fc748277d
+  cost {4}{R}{R}
+  type Legendary Creature — Mutant Ninja Turtle
+  pt 5/6
+  keywords menace
+  triggered whenever this deals combat damage to a player for the first time each turn: untap all attacking creature; procedure another combat after this combat
+}

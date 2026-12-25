@@ -1,0 +1,7 @@
+card "Angel's Trumpet" {
+  oracle_id f187f766-3696-419e-9865-58023a46446b
+  cost {3}
+  type Artifact
+  static creature: has vigilance
+  triggered at beginning of each player's end step: that player procedure tap idle and damage
+}

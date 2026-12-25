@@ -1,0 +1,8 @@
+card "Maddening Imp" {
+  oracle_id 97dea59e-2090-4653-9ed9-86820a20605f
+  cost {2}{B}
+  type Creature — Imp
+  pt 1/1
+  keywords flying
+  activated {T}, during opponent turn before combat: procedure active player's non-walls attack; delayed this: at beginning of the next end step, procedure destroy those idle
+}

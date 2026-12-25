@@ -180,12 +180,28 @@ impl GameState {
             })
             .fold(0, u32::saturating_add);
         let lasting = lasting.saturating_add(self.turn_tax(false, set.len()));
-        lasting.saturating_add(self.combat_tax(|scope, controller, attached| match scope {
-            TaxScope::AttackingYou { planeswalkers, .. } => attacking(controller, planeswalkers),
-            TaxScope::Enchanted { attack: true, .. } | TaxScope::This { attack: true, .. } => {
-                set.iter().filter(|(id, _)| Some(*id) == attached).count()
+        lasting.saturating_add(self.combat_tax(|scope, controller, attached| {
+            match scope {
+                TaxScope::AttackingYou { planeswalkers, .. } => {
+                    attacking(controller, planeswalkers)
+                }
+                TaxScope::AttackingPlaneswalkers => {
+                    attacking(controller, true) - attacking(controller, false)
+                }
+                TaxScope::AttackingYouNot(color) => set
+                    .iter()
+                    .filter(|(id, at)| {
+                        *at == Target::Player(controller)
+                            && self
+                                .characteristics(*id)
+                                .is_some_and(|c| !c.colors.contains(color))
+                    })
+                    .count(),
+                TaxScope::Enchanted { attack: true, .. } | TaxScope::This { attack: true, .. } => {
+                    set.iter().filter(|(id, _)| Some(*id) == attached).count()
+                }
+                _ => 0,
             }
-            _ => 0,
         }))
     }
 
@@ -223,6 +239,13 @@ impl GameState {
                 }
                 blockers.len()
             }
+            // Once for the creature, if it blocks such a creature.
+            TaxScope::ThisBlockingPower(n) => usize::from(blocks.iter().any(|(b, a)| {
+                Some(*b) == attached
+                    && self
+                        .characteristics(*a)
+                        .is_some_and(|c| c.power >= i16::from(n))
+            })),
             // CR 509.1d: each creature declared as a blocker, once however
             // many it blocks.
             TaxScope::Blocking => {
@@ -270,7 +293,10 @@ impl GameState {
                 }
                 // The creature the tax is about: the enchanted one, or
                 // the source itself.
-                let about = if matches!(t.scope, TaxScope::This { .. }) {
+                let about = if matches!(
+                    t.scope,
+                    TaxScope::This { .. } | TaxScope::ThisBlockingPower(_)
+                ) {
                     Some(src)
                 } else {
                     o.attached_to
@@ -285,6 +311,125 @@ impl GameState {
             }
         }
         total
+    }
+
+    /// What declaring `set` costs besides mana taxes (CR 508.1d, 508.1g):
+    /// how many times {W/P} (Norn's Annex) and how many lands to sacrifice
+    /// (Flooded Woodlands).
+    pub(super) fn attack_dues(&self, set: &[(ObjId, Target)]) -> (u32, u32) {
+        let (mut phyrexian, mut lands) = (0u32, 0u32);
+        if self.attack_rule_sources == 0 || set.is_empty() {
+            return (0, 0);
+        }
+        for src in self.battlefield.iter().copied() {
+            let Some(c) = self.characteristics(src) else {
+                continue;
+            };
+            for a in &c.abilities {
+                let AbilityDef::CombatTax(t) = self.pool.ability(*a) else {
+                    continue;
+                };
+                let me = self.objects[src].controller;
+                match t.scope {
+                    TaxScope::AttackingYouPhyrexian => {
+                        for (_, at) in set {
+                            phyrexian += u32::from(match at {
+                                Target::Player(p) => *p == me,
+                                Target::Object(pw) => {
+                                    self.objects.get(*pw).is_some_and(|x| x.controller == me)
+                                        && self
+                                            .characteristics(*pw)
+                                            .is_some_and(|c| c.is_planeswalker())
+                                }
+                            });
+                        }
+                    }
+                    TaxScope::LandForEach(color) => {
+                        for (id, _) in set {
+                            lands += u32::from(
+                                self.characteristics(*id)
+                                    .is_some_and(|c| c.colors.contains(color)),
+                            );
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        (phyrexian, lands)
+    }
+
+    /// Whether the active player can pay `tax` generic mana and `dues`
+    /// (`attack_dues`) together: each {W/P} with {W} or 2 life.
+    pub(super) fn attack_dues_payable(&self, tax: u32, (phyrexian, lands): (u32, u32)) -> bool {
+        let p = self.active_player;
+        if phyrexian == 0 && lands == 0 {
+            return self.can_pay_generic(p, tax);
+        }
+        if lands > 0 && self.sacrificable_lands(p).len() < lands as usize {
+            return false;
+        }
+        self.can_pay(p, &Self::annex_requirement(tax, phyrexian, None))
+    }
+
+    /// `tax` generic mana and `n` times {W/P}, `life` of them with 2 life.
+    fn annex_requirement(tax: u32, n: u32, life: Option<u32>) -> crate::mana::ManaRequirement {
+        let small = |n: u32| u8::try_from(n).unwrap_or(u8::MAX);
+        crate::mana::ManaRequirement {
+            generic: tax,
+            phyrexian: [small(n), 0, 0, 0, 0],
+            life_symbols: life.map(small),
+            ..Default::default()
+        }
+    }
+
+    fn sacrificable_lands(&self, p: PlayerId) -> Vec<ObjId> {
+        self.permanents_of(p)
+            .filter(|id| {
+                self.characteristics(*id).is_some_and(|c| c.is_land())
+                    && self.can_be_sacrificed(*id)
+            })
+            .collect()
+    }
+
+    /// Pay the attack taxes: the mana, with each {W/P} in {W} or life as
+    /// the player chooses, then the lands (CR 508.1h-i).
+    fn pay_attack_dues(&mut self, p: PlayerId, tax: u32, dues: (u32, u32)) {
+        use crate::decision::{Choice, DecisionKind};
+        let (phyrexian, lands) = dues;
+        if phyrexian > 0 {
+            // The player says how many are paid with life, mana first.
+            let ways: Vec<u32> = (0..=phyrexian)
+                .filter(|n| self.can_pay(p, &Self::annex_requirement(tax, phyrexian, Some(*n))))
+                .collect();
+            let k = if ways.len() > 1 {
+                self.choose_mid(
+                    p,
+                    DecisionKind::ChooseCard,
+                    ways.iter().copied().map(Choice::X).collect(),
+                )
+            } else {
+                0
+            };
+            let life = ways.get(k).copied();
+            let req = Self::annex_requirement(tax, phyrexian, life);
+            let sources = self.mana_sources(p);
+            self.pay_from(p, &req, &sources, None);
+        } else {
+            self.pay_tax_chosen(p, tax);
+        }
+        for _ in 0..lands {
+            let options = self.sacrificable_lands(p);
+            if options.is_empty() {
+                break;
+            }
+            let k = self.choose_mid(
+                p,
+                DecisionKind::ChooseCard,
+                options.iter().copied().map(Choice::Sacrifice).collect(),
+            );
+            self.sacrifice(options[k]);
+        }
     }
 
     /// Whether the active player can pay the attack taxes of `set`, each
@@ -304,7 +449,8 @@ impl GameState {
         for id in set {
             total = total.saturating_add(self.least_attack_tax(*id, &targets));
         }
-        if !self.can_pay_generic(self.active_player, total) {
+        let dues = self.least_attack_dues(set, &targets);
+        if !self.attack_dues_payable(total, dues) {
             return false;
         }
         // "can't attack unless you sacrifice two Islands" (CR 508.1h).
@@ -327,7 +473,7 @@ impl GameState {
                         .is_some_and(|c| c.has(Keyword::Vigilance))
             })
             .collect();
-        if total == 0
+        if (total == 0 && dues.0 == 0)
             || !taps.iter().any(|id| {
                 self.flags_of(&self.objects[*id]).has_mana_ability()
                     || self.mana_sources(p).iter().any(|(s, _)| s == id)
@@ -340,7 +486,19 @@ impl GameState {
         for id in taps {
             after.tap(id);
         }
-        after.can_pay_generic(p, total)
+        after.attack_dues_payable(total, dues)
+    }
+
+    /// The least `attack_dues` of `set`, wherever each attacks.
+    fn least_attack_dues(&self, set: &[ObjId], targets: &[Target]) -> (u32, u32) {
+        set.iter().fold((0, 0), |(w, l), id| {
+            let least = targets
+                .iter()
+                .map(|t| self.attack_dues(&[(*id, *t)]))
+                .min()
+                .unwrap_or((0, 0));
+            (w + least.0, l + least.1)
+        })
     }
 
     /// The non-mana costs to attack with `id` (`AbilityDef::AttackCost`,
@@ -446,7 +604,7 @@ impl GameState {
             return true;
         }
         if let Some(aim) = aim {
-            return self.attack_tax(&[(id, aim)]) == 0;
+            return self.attack_tax(&[(id, aim)]) == 0 && self.attack_dues(&[(id, aim)]) == (0, 0);
         }
         let d = self.opponent(self.active_player);
         let mut targets: SmallVec<[Target; 4]> = SmallVec::new();
@@ -457,6 +615,7 @@ impl GameState {
             targets.retain(|t| !self.attack_banned(id, *t));
         }
         self.least_attack_tax(id, &targets) == 0
+            && self.least_attack_dues(&[id], &targets) == (0, 0)
     }
 
     /// Of `options` (`Choice::AttackTarget`s for `attacker`), those whose
@@ -483,6 +642,7 @@ impl GameState {
             .iter()
             .map(|id| self.least_attack_tax(*id, &targets))
             .fold(0, u32::saturating_add);
+        let later_dues = self.least_attack_dues(rest, &targets);
         let mut set: Vec<(ObjId, Target)> = chosen.to_vec();
         set.push((attacker, Target::Player(self.active_player)));
         let mut ok = |t: Target| {
@@ -490,7 +650,8 @@ impl GameState {
                 *last = (attacker, t);
             }
             let tax = self.attack_tax(&set).saturating_add(later);
-            self.can_pay_generic(self.active_player, tax)
+            let dues = self.attack_dues(&set);
+            self.attack_dues_payable(tax, (dues.0 + later_dues.0, dues.1 + later_dues.1))
         };
         let keep: SmallVec<[bool; 4]> = targets.iter().map(|t| ok(*t)).collect();
         if keep.iter().any(|k| *k) && !keep.iter().all(|k| *k) {
@@ -523,16 +684,18 @@ impl GameState {
         (self.attack_rule_sources == 0 || set.iter().all(|id| self.set_rules_allow(*id, set, block)))
             // "No more than one creature can attack each combat." (Silent
             // Arbiter).
-            && !(set.len() > 1 && self.one_combatant_limit(block))
+            && set.len() <= if block { self.combatant_limit(true) } else { self.attacker_cap() }
     }
 
     /// The largest part of a declaration's set whose creatures' conditions
     /// on the others hold: those that break one stay out, until none does.
     pub(super) fn legal_part(&self, set: &[ObjId], block: bool) -> Vec<ObjId> {
         let mut out = set.to_vec();
-        if out.len() > 1 && self.one_combatant_limit(block) {
-            out.truncate(1);
-        }
+        out.truncate(if block {
+            self.combatant_limit(true)
+        } else {
+            self.attacker_cap()
+        });
         while let Some(i) = out
             .iter()
             .position(|id| !self.set_rules_allow(*id, &out, block))
@@ -895,6 +1058,13 @@ impl GameState {
                 crate::card::AttackRequirement::AtLeastOneYou,
                 self.opponent(self.active_player),
             )
+            // "Each opponent must attack with at least one creature"
+            // (Seeker of Slaanesh).
+            || self.attack_rule_sources > 0
+                && self.attack_requirement_on(
+                    crate::card::AttackRequirement::AtLeastOne,
+                    self.opponent(self.active_player),
+                )
     }
 
     /// "This creature can only attack alone." (CR 506.5).
@@ -935,14 +1105,87 @@ impl GameState {
         n
     }
 
+    /// The most creatures a declaration of attackers may have (CR 508.1c):
+    /// "No more than two creatures can attack each combat", and "... can
+    /// attack you" when there is nothing but the player to attack.
+    pub(super) fn attacker_cap(&self) -> usize {
+        if self.player_static_sources == 0 {
+            return usize::MAX;
+        }
+        let all = self.combatant_limit(false);
+        let d = self.opponent(self.active_player);
+        let you = self.attack_player_limit(d);
+        if you == usize::MAX
+            || self.planeswalkers_of(d).next().is_some()
+            || self.attackable_battles(d).next().is_some()
+        {
+            all
+        } else {
+            all.min(you)
+        }
+    }
+
+    /// More creatures block than "no more than one creature can block each
+    /// combat" allows (CR 509.1b).
+    fn too_many_blocking(&self, blocks: &[(ObjId, ObjId)]) -> bool {
+        if blocks.len() < 2 || self.player_static_sources == 0 {
+            return false;
+        }
+        let limit = self.combatant_limit(true);
+        if limit == usize::MAX {
+            return false;
+        }
+        let mut blockers: SmallVec<[ObjId; 8]> = blocks.iter().map(|(b, _)| *b).collect();
+        blockers.sort_unstable();
+        blockers.dedup();
+        blockers.len() > limit
+    }
+
+    /// The creatures of `eligible` that attack if able because one of
+    /// `set` attacks (CR 508.1d; "If this creature attacks, all creatures
+    /// you control attack if able", Viashino Bey) and that `set` leaves
+    /// out: none if they can't join it, or must pay to attack.
+    pub(super) fn linked_attackers(&self, set: &[ObjId], eligible: &[ObjId]) -> Vec<ObjId> {
+        use crate::card::AttackRequirement as R;
+        if self.attack_rule_sources == 0 || set.is_empty() {
+            return Vec::new();
+        }
+        let mut also: Vec<ObjId> = Vec::new();
+        for src in self.battlefield.iter().copied() {
+            let Some(c) = self.characteristics(src) else {
+                continue;
+            };
+            let mine = self.objects[src].controller == self.active_player;
+            for a in &c.abilities {
+                let AbilityDef::AttackRequirement(r) = self.pool.ability(*a) else {
+                    continue;
+                };
+                match r {
+                    R::OpponentsAllAttack if !mine => also.extend(eligible),
+                    R::YoursAttackWithThis if set.contains(&src) => also.extend(eligible),
+                    R::ThisAlsoAttacks if mine && eligible.contains(&src) => also.push(src),
+                    _ => {}
+                }
+            }
+        }
+        also.sort_unstable();
+        also.dedup();
+        also.retain(|id| !set.contains(id) && self.attacks_free(*id, None));
+        // A creature a restriction keeps out isn't able to attack with the
+        // others.
+        also.retain(|id| {
+            let mut with = set.to_vec();
+            with.push(*id);
+            self.set_legal(&with, false) && !self.attacks_alone_illegally(&with)
+        });
+        also
+    }
+
     /// Menace (CR 702.110b): an attacker is blocked by zero or at least two.
     pub(super) fn block_set_legal(&self, blocks: &[(ObjId, ObjId)]) -> bool {
         // "No more than one creature can block each combat." (Silent
         // Arbiter).
-        if blocks.len() > 1
-            && self.one_combatant_limit(true)
-            && blocks.iter().any(|(b, _)| *b != blocks[0].0)
-        {
+        if self.too_many_blocking(blocks) {
             return false;
         }
         if self.attack_rule_sources > 0 {
@@ -995,10 +1238,7 @@ impl GameState {
         if self.too_many_blockers(blocks) {
             return false;
         }
-        if blocks.len() > 1
-            && self.one_combatant_limit(true)
-            && blocks.iter().any(|(b, _)| *b != blocks[0].0)
-        {
+        if self.too_many_blocking(blocks) {
             return false;
         }
         // A combat tax only grows as blocks are added.
@@ -1137,9 +1377,11 @@ impl GameState {
             set.retain(|(id, _)| self.attack_costs_payable(*id));
         }
         let mut tax = self.attack_tax(&set);
-        while tax > 0 && !self.can_pay_generic(self.active_player, tax) {
+        let mut dues = self.attack_dues(&set);
+        while (tax > 0 || dues != (0, 0)) && !self.attack_dues_payable(tax, dues) {
             set.pop();
             tax = self.attack_tax(&set);
+            dues = self.attack_dues(&set);
         }
         if !set.is_empty() {
             let n = u32::try_from(set.len()).unwrap_or(u32::MAX);
@@ -1208,7 +1450,7 @@ impl GameState {
             });
         }
         // CR 508.1g-h: the taxes are paid once the attackers are tapped.
-        self.pay_tax_chosen(self.active_player, tax);
+        self.pay_attack_dues(self.active_player, tax, dues);
         // CR 508.1h: and the other costs ("sacrifice two Islands").
         for id in costs {
             self.pay_attack_costs(id);
@@ -1342,6 +1584,13 @@ impl GameState {
             blocked: false,
         });
         self.combat_bump();
+        let player = self.objects[id].controller;
+        self.emit(Event::Acted {
+            player,
+            obj: Some(id),
+            action: crate::card::KeywordAction::EntersAttacking,
+            n: 1,
+        });
     }
 
     pub(super) fn finish_blocks(&mut self, mut blocks: Vec<(ObjId, ObjId)>) {

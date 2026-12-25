@@ -10,7 +10,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::mana::ManaCost;
+use crate::mana::{Color, ManaCost};
 
 use super::{
     CardType, CostPart, CostTarget, CountExpr, CounterKind, Num, ObjFilter, SpellFrom, SpellGrant,
@@ -41,6 +41,23 @@ pub enum TaxScope {
     /// ("This creature can't attack or block unless you pay {2}.", Qal
     /// Sisma Behemoth): its controller pays.
     This { attack: bool, block: bool },
+    /// Creatures attacking planeswalkers the ability's controller controls,
+    /// not those attacking the player (Onakke Oathkeeper).
+    AttackingPlaneswalkers,
+    /// "Nonblack creatures can't attack you unless ..." (Elephant Grass).
+    AttackingYouNot(Color),
+    /// "... unless their controller pays {W/P} for each of those creatures"
+    /// (Norn's Annex): those attacking you or planeswalkers you control,
+    /// each paid with {W} or 2 life (`GameState::attack_dues`); no generic
+    /// mana.
+    AttackingYouPhyrexian,
+    /// "Black creatures can't attack unless their controller sacrifices a
+    /// land of their choice for each black creature they control that's
+    /// attacking." (Reclamation): whatever they attack; no mana.
+    LandForEach(Color),
+    /// "This creature can't block creatures with power 3 or greater unless
+    /// you pay {1}." (Hipparion).
+    ThisBlockingPower(u8),
 }
 
 /// An attack or block tax (CR 508.1d, 509.1d): `generic` mana for each
