@@ -1636,6 +1636,13 @@ impl GameState {
             self.merged_leaving = self.merged.len() < before;
             c
         };
+        if old.zone == Zone::Battlefield
+            && !look
+            && self.lookback.is_some()
+            && !self.pending_triggers.is_empty()
+        {
+            self.untrigger_from_anywhere(id);
+        }
         self.emit(Event::ZoneChange {
             old: id,
             new,

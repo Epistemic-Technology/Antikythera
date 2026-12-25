@@ -15123,6 +15123,25 @@ impl TriggerSpec {
         }
     }
 
+    /// "Whenever a creature card is put into an opponent's graveyard from
+    /// anywhere", "Whenever one or more cards are put into exile": never a
+    /// leaves-the-battlefield ability (CR 603.6c), so it doesn't look back.
+    pub fn from_anywhere(&self) -> bool {
+        match self {
+            TriggerSpec::PutIntoGraveyard(_)
+            | TriggerSpec::PutIntoAnyGraveyard(_)
+            | TriggerSpec::PutIntoGraveyardFrom { from: None, .. }
+            | TriggerSpec::CardsToExile => true,
+            TriggerSpec::Batch(t)
+            | TriggerSpec::Each(t)
+            | TriggerSpec::YourTurn(t)
+            | TriggerSpec::Next(t)
+            | TriggerSpec::OnNextTurn(t) => t.from_anywhere(),
+            TriggerSpec::Either(pair) => pair.0.from_anywhere() && pair.1.from_anywhere(),
+            _ => false,
+        }
+    }
+
     /// "When you cycle this card", alone or as one of two events.
     pub fn cycles_this(&self) -> bool {
         match self {
