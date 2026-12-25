@@ -1,0 +1,45 @@
+# Reconfigure (CR 702.151a) isn't an equip ability (CR 702.6a; Forge Anew's
+# ruling), nor is another ability that attaches its source as a sorcery.
+
+scenario "Forge Anew: reconfigure isn't free" {
+  battlefield A: "Forge Anew", "Lizard Blades", "Grizzly Bears", "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: check cannot_activate "Lizard Blades"
+  run_to turn 1 begin_combat
+}
+
+scenario "Forge Anew: no reconfigure at instant speed" {
+  battlefield A: "Forge Anew", "Lizard Blades", "Grizzly Bears", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: check cannot_activate "Lizard Blades"
+  run_to turn 1 end
+}
+
+scenario "Forge Anew: a reconfigure is paid for and doesn't use up the first equip" {
+  battlefield A: "Forge Anew", "Lizard Blades", "Bonesplitter", "Grizzly Bears", 2 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Lizard Blades" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check tapped_count "Mountain" 2
+  turn 1 A: activate "Bonesplitter" targeting "Grizzly Bears"
+  run_to turn 1 begin_combat
+  assert attached "Bonesplitter" to "Grizzly Bears"
+}
+
+scenario "Leonin Shikari: equip at instant speed, not reconfigure" {
+  battlefield A: "Leonin Shikari", "Lizard Blades", "Bonesplitter", 3 "Mountain"
+  start turn 1 A precombat_main
+  turn 1 begin_combat A: check cannot_activate "Lizard Blades"
+  turn 1 begin_combat A: activate "Bonesplitter" targeting "Leonin Shikari"
+  run_to turn 1 postcombat_main
+  assert attached "Bonesplitter" to "Leonin Shikari"
+}
+
+scenario "Leonin Shikari: Bound by Moonsilver moves only as a sorcery" {
+  battlefield A: "Leonin Shikari", "Mountain", "Bound by Moonsilver" on "Hill Giant"
+  battlefield B: "Hill Giant"
+  start turn 1 A precombat_main
+  turn 1 A: check can_activate "Bound by Moonsilver"
+  turn 1 begin_combat A: check cannot_activate "Bound by Moonsilver"
+  run_to turn 1 postcombat_main
+}

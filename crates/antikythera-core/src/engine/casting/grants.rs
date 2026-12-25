@@ -1529,6 +1529,45 @@ impl GameState {
         None
     }
 
+    /// The permanents that can pay the part of `granted` that takes one
+    /// ("Sacrifice a creature") and leave enough others for `own`, an
+    /// additional cost of the same spell `id` (CR 118.9d, 601.2h).
+    pub(in crate::engine) fn picks_beside(
+        &self,
+        p: PlayerId,
+        granted: &Cost,
+        own: &Cost,
+        id: ObjId,
+    ) -> Vec<ObjId> {
+        let Some(crate::card::SacCost::Filter(f)) = &granted.sacrifice else {
+            return Vec::new();
+        };
+        let mut picks = self.sacrifice_candidates(p, f, id);
+        if let Some(crate::card::SacCost::Filter(f)) = &own.sacrifice
+            && own.sacrifice_any == 0
+        {
+            let theirs = self.sacrifice_candidates(p, f, id);
+            picks.retain(|c| theirs.iter().filter(|t| *t != c).count() >= own.chosen_count());
+        }
+        picks
+    }
+
+    /// Whether `p` could pay `own`, an additional cost of the spell `id`,
+    /// beside the granted alternative cost `granted`. (Not one that taps
+    /// permanents: the cast settles only one choice of those.)
+    pub(in crate::engine) fn payable_beside(
+        &self,
+        p: PlayerId,
+        granted: &Cost,
+        own: &Cost,
+        id: ObjId,
+    ) -> bool {
+        granted.sacrifice.is_none()
+            || !own.taps_chosen()
+                && self.additional_payable(p, own, id)
+                && !self.picks_beside(p, granted, own, id).is_empty()
+    }
+
     /// Whether `p` may cast the card `id` as `def` now for an alternative
     /// cost a permanent gives it (`granted_alt`; `Choice::CastAlt` of a
     /// card without one of its own): with its usual timing, the cost's
@@ -1551,10 +1590,14 @@ impl GameState {
         let Some((_, a, cost, _)) = self.granted_alt(p, def, id, changers, false) else {
             return false;
         };
-        // The spell's own additional costs are paid too (CR 118.9d); the
-        // cast chooses one permanent only, for the one cost or the other.
+        // The spell's own additional costs are paid too (CR 118.9d), by
+        // another permanent than this cost's.
         if cost.sacrifice.is_some()
-            && (def.additional.sacrifice.is_some() || def.additional_or.is_some())
+            && !(self.payable_beside(p, cost, &def.additional, id)
+                || def
+                    .additional_or
+                    .as_deref()
+                    .is_some_and(|c| self.payable_beside(p, cost, c, id)))
         {
             return false;
         }

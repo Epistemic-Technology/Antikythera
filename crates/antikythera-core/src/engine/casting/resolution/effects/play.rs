@@ -361,8 +361,12 @@ impl GameState {
             ctx.created = Some(card);
             if self.base_characteristics(&self.objects[card]).is_land() {
                 ctx.created = Some(self.put_onto_battlefield(card, p));
-            } else if self.exile_castable(p, card, AltCast::Free) {
-                // "casts it ... if able": no choice offered.
+                continue;
+            }
+            let faces = self.castable_faces(p, card, AltCast::Free);
+            if !faces.is_empty() {
+                // "casts it ... if able": no choice offered but the face.
+                self.choose_cast_face(p, card, &faces);
                 self.exile_casts
                     .get_or_insert_with(Box::default)
                     .pending

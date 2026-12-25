@@ -2474,7 +2474,7 @@ scenario "D49 Ghalta the Unstoppable: Maro shrinks as the card leaves the hand" 
   # stack, so the cost is {6}{G}: with six Forests the cast is reversed (CR 733.1).
   battlefield A: "Maro", 6 "Forest"
   hand A: "Ghalta the Unstoppable", "Swamp", "Swamp"
-  turn 1 A: cast "Ghalta the Unstoppable"
+  illegal turn 1 A: cast "Ghalta the Unstoppable"
   run_to turn 1 postcombat_main
   assert hand A contains "Ghalta the Unstoppable"
   assert untapped_count "Forest" 6

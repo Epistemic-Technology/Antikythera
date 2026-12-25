@@ -6382,12 +6382,12 @@ mod tests {
 
     /// The combinations of modes a spell offers stop where its text says:
     /// a pawprint spell's at five pawprints (CR 700.2i), so {P}{P}{P} twice
-    /// is not after {P}{P}{P} alone, and "choose one. If ..., you may
-    /// choose two instead" at pairs. A scenario can't say so, as naming a
-    /// mode that isn't there is an authoring error.
+    /// is not after {P}{P}{P} alone (only no modes at all is), and "choose
+    /// one. If ..., you may choose two instead" at pairs. A scenario can't
+    /// say so, as naming a mode that isn't there is an authoring error.
     #[test]
     fn combined_modes_stop_at_the_most_allowed() {
-        for (card, modes) in [("Season of the Burrow", 15), ("Flame of Anor", 6)] {
+        for (card, modes) in [("Season of the Burrow", 16), ("Flame of Anor", 6)] {
             let r = run_text(&format!(
                 r#"scenario "x" {{
   hand A: "{card}"

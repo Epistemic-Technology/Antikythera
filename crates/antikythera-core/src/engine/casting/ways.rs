@@ -916,10 +916,16 @@ impl GameState {
         if let Some(f) = self.emerge_filter(b, def)
             && let Some(printed) = &def.printed
         {
-            return !self
-                .emerge_options(p, &f, id, &req, srcs, Spend::Spell(printed, id))
-                .is_empty()
-                && self.additional_payable(p, &def.additional, id);
+            let pays = |req: &ManaRequirement, c: &Cost| {
+                !self
+                    .emerge_options(p, &f, id, req, srcs, Spend::Spell(printed, id))
+                    .is_empty()
+                    && self.additional_payable(p, c, id)
+            };
+            return pays(&req, &def.additional)
+                || def.additional_or.as_deref().is_some_and(|c| {
+                    pays(&self.cost_of(&CostBasis { other: true, ..*b }, changers), c)
+                });
         }
         if def.additional_or.is_some() || def.additional.taps_chosen() {
             let option = |other: bool, c: &Cost| {
