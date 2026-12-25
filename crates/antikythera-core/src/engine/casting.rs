@@ -4251,6 +4251,11 @@ impl GameState {
                 who: crate::card::Recipient::You,
                 count,
             } => self.player(ctx.controller).library.len() >= self.eval_num(*count, ctx) as usize,
+            // CR 121.3: a player who can't draw cards can't choose to.
+            Effect::DrawCards {
+                who: crate::card::Recipient::You,
+                ..
+            } => !self.cant_draw(ctx.controller),
             Effect::Waterbend(mana) => {
                 let p = ctx.controller;
                 let req = mana.requirements(0);
