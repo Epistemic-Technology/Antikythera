@@ -11775,6 +11775,7 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
             return "the amount of damage dealt to it this turn".to_string();
         }
         CountExpr::TriggerAmount => return "the amount of damage dealt".to_string(),
+        CountExpr::ThatLife => return "the amount of life you gained".to_string(),
         CountExpr::ThatExcess => return "that amount of excess damage".to_string(),
         // "where X is the amount of damage this creature dealt to that
         // player" (Venerable Warsinger) but "it dealt" after a name
@@ -25866,20 +25867,40 @@ fn clause_inner(e: &Effect, ctx: &mut Ctx) -> Clause {
             // and put it onto the battlefield. Then each player who searched
             // their library this way shuffles." (Boldwyr Heavyweights): an
             // opponent who declines doesn't search, so doesn't shuffle.
+            // "... for a card and put that card into their hand. Then ..."
+            // (Noble Benefactor), "each other player ... and put that card
+            // onto the battlefield. Then ..." (Hired Giant).
             if *old
                 && *may
                 && !*reveal
                 && one
-                && *who == Some(Recipient::EachOpponent)
-                && let antikythera_core::card::SearchTo::Battlefield { tapped } = to
+                && let Some(
+                    who @ (Recipient::EachOpponent
+                    | Recipient::EachPlayer
+                    | Recipient::EachOtherPlayer),
+                ) = *who
+                && let Some(place) = match to {
+                    antikythera_core::card::SearchTo::Battlefield { tapped: true } => {
+                        Some("onto the battlefield tapped")
+                    }
+                    antikythera_core::card::SearchTo::Battlefield { tapped: false } => {
+                        Some("onto the battlefield")
+                    }
+                    antikythera_core::card::SearchTo::Hand => Some("into their hand"),
+                    _ => None,
+                }
             {
-                let s = ctx.subj(Recipient::EachOpponent);
+                let s = ctx.subj(who);
+                let pron = if who == Recipient::EachOpponent {
+                    pron
+                } else {
+                    "that card"
+                };
                 return Clause::with_subject(
-                    Recipient::EachOpponent,
+                    who,
                     s,
                     format!(
-                        "may search their library for {what} and put {pron} onto the battlefield{}. Then each player who searched their library this way shuffles",
-                        if *tapped { " tapped" } else { "" }
+                        "may search their library for {what} and put {pron} {place}. Then each player who searched their library this way shuffles"
                     ),
                 );
             }
@@ -39244,6 +39265,33 @@ fn replacement_text(r: &Replacement, ctx: &mut Ctx, this_turn: bool) -> String {
                 }
             )
         }
+        // "Each other creature you control enters with a number of
+        // additional +1/+1 counters on it equal to Arwen's toughness."
+        // (Arwen, Weaver of Hope).
+        (
+            Replaces::OthersEnter { what, each: true },
+            Outcome::EnterWithCounters {
+                kind,
+                n: Num::Count(i),
+            },
+        ) if ctx.card.counts.get(usize::from(*i)).is_some_and(|c| {
+            matches!(
+                c.expr,
+                crate::ast::CountExpr::SourcePower | crate::ast::CountExpr::SourceToughness
+            )
+        }) =>
+        {
+            let stat = match ctx.card.counts[usize::from(*i)].expr {
+                crate::ast::CountExpr::SourcePower => "power",
+                _ => "toughness",
+            };
+            format!(
+                "Each {} enters with a number of additional {} counters on it equal to {}'s {stat}.",
+                controller_first(what, filter_phrase(what, ctx.card, false)),
+                counter_name(*kind),
+                this_ref(ctx.card)
+            )
+        }
         (Replaces::OthersEnter { what, each }, Outcome::EnterWithCounters { kind, n }) => {
             let (n, per) = match n {
                 Num::Count(i) => match ctx.card.counts.get(usize::from(*i)) {
@@ -47619,6 +47667,19 @@ fn ability_text_raw(card: &Card, a: &Ability, lookup: &dyn Lookup) -> String {
             and_abilities,
             target,
         } => {
+            // "Spells you cast but don't own cost {1} less to cast." (Gonti,
+            // Canny Acquisitor).
+            if filter.status.not_own && filter.or.is_none() && *whose == Who::You {
+                let mut owned = a.clone();
+                if let Ability::CostChange { filter, .. } = &mut owned {
+                    filter.status.not_own = false;
+                }
+                return ability_text_raw(card, &owned, lookup).sub_n(
+                    "pells you cast ",
+                    "pells you cast but don't own ",
+                    1,
+                );
+            }
             // "During your turn, spells your opponents cast cost {1} more to
             // cast and abilities your opponents activate cost {1} more to
             // activate unless they're mana abilities." (Tithe Taker).
@@ -51657,7 +51718,16 @@ pub fn oracle_text(card: &Card, lookup: &dyn Lookup) -> String {
             .filter(|r| r.is_for(card, lookup))
             .and_then(|r| r.oracle.take())
     });
-    around_picks(ahead.unwrap_or_else(|| oracle_text_fresh(card, lookup)))
+    crate::printed::reword(
+        &card.name,
+        around_picks(ahead.unwrap_or_else(|| oracle_text_fresh(card, lookup))),
+    )
+}
+
+/// [`oracle_text`] before the card's own wordings (`printed::ROWS`) are
+/// put in.
+pub fn plain_text(card: &Card, lookup: &dyn Lookup) -> String {
+    around_picks(oracle_text_fresh(card, lookup))
 }
 
 /// Sentences printed otherwise beside a choice of cards by another player

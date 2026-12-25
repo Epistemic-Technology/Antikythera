@@ -1359,6 +1359,9 @@ pub enum CountExpr {
     /// it deals excess damage this way" reflexive ability carries
     /// (Unleash the Inferno); wording only.
     ThatExcess,
+    /// `that life`: "the amount of life you gained", the triggering life
+    /// gain's amount (Field-Tested Frying Pan); wording only.
+    ThatLife,
     /// `damage it dealt to that player`, `damage those creatures dealt
     /// to that player`: the same, printed "the amount of damage it dealt
     /// to that player" (Desmond Miles) and "the amount of damage those

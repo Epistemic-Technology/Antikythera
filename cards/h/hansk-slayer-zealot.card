@@ -1,0 +1,9 @@
+card "Hansk, Slayer Zealot" {
+  oracle_id d818f863-17ee-4387-94bf-d7e6e8ab590c
+  cost {2}{R}{G}
+  type Legendary Creature — Human Archer
+  pt 4/4
+  triggered at beginning of your upkeep: target opponent creates 3 "Walker"
+  activated {T}: deal 2 damage to target creature
+  triggered whenever Zombie an opponent controls dies: draw 1 card
+}

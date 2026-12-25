@@ -1,0 +1,8 @@
+card "Bellowing Fiend" {
+  oracle_id 37331d0e-edda-4791-8bcc-fb457f984877
+  cost {4}{B}
+  type Creature — Spirit
+  pt 3/3
+  keywords flying
+  triggered whenever this deals damage to a creature: deal 3 damage to controller of that creature and deal 3 damage to you
+}

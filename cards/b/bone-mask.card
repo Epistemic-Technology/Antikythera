@@ -1,0 +1,6 @@
+card "Bone Mask" {
+  oracle_id ddfc7dac-f921-4529-935c-6c588890c522
+  cost {4}
+  type Artifact
+  activated {2}, {T}: this turn, replace damage from chosen source to you: prevent next time { exile top that much cards }
+}

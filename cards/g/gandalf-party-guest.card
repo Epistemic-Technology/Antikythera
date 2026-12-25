@@ -1,0 +1,7 @@
+card "Gandalf, Party Guest" {
+  oracle_id 11e30c21-41a8-4f2f-b37a-db10656b7cad
+  cost {1}{U}{R}{W}
+  type Legendary Creature — Avatar Wizard
+  pt 3/4
+  triggered at beginning of your combat: cast free instant or sorcery spell from hand with mana value up to count where 2 legendary Wizard you control
+}

@@ -10244,3 +10244,20 @@ One-card instructions (see "One-off instructions: `procedure`"):
 | `procedure each may exile hand and draw energy paid` | "each player may exile their hand and draw a number of cards equal to the amount of {E} paid this way. If seven or more {E} was paid this way, you may play cards you own exiled this way until the end of your next turn" | Wheel of Potential, after `you may pay any energy`. |
 | `procedure exile until nonland suspended` | "exile cards from the top of your library until you exile a nonland card. Put two time counters on that card. If it doesn't have suspend, it gains suspend" | Kang Prime. |
 | `procedure reveal until three suspended` | "reveal cards from the top of your library until you reveal a nonland card with mana value 3 or greater. Exile that card with three time counters on it. If it doesn't have suspend, it gains suspend. Put the rest of the revealed cards on the bottom of your library in a random order" | Sibylline Soothsayer. |
+
+## One card's own wording
+
+Some cards say in words of their own what the statements above already mean
+("Exile all creatures and graveyards." for `exile all creatures; exile all
+graveyards`). `src/printed.rs` lists them: for a card (or face) by name, the
+sentence its statements print and the Oracle sentence that replaces it.
+Nothing about how the card plays comes from the table, so both sides have to
+mean the same. If the plain side leaves something out, or says more, the card
+needs a form instead. A wording that three or more cards share belongs in the
+renderer. `tests/printed.rs` fails when a row no longer changes anything.
+
+| Form | Prints |
+| --- | --- |
+| `count where that life` | "the amount of life you gained", in a trigger on gaining life: the triggering event's amount (Field-Tested Frying Pan). |
+| `spells unowned you cast cost {1} less` | "Spells you cast but don't own cost {1} less to cast." (Gonti, Canny Acquisitor). |
+| `each other player may search land card to battlefield then` | "Then each player who searched their library this way shuffles." is printed for each opponent, each player and each other player, and for a card put into a hand or onto the battlefield (Hired Giant, Noble Benefactor). |

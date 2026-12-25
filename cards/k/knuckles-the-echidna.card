@@ -1,0 +1,9 @@
+card "Knuckles the Echidna" {
+  oracle_id 71ae0fab-eb3e-4226-9fcc-29186f98a569
+  cost {2}{R}{R}
+  type Legendary Creature — Echidna Warrior
+  pt 2/4
+  keywords double strike, trample, haste
+  triggered whenever one or more creature you control deal combat damage to a player: create 1 "Treasure"
+  label "Treasure Hunter" triggered at beginning of your upkeep if you control 30 artifact: you win game
+}

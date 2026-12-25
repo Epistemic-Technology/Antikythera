@@ -1,0 +1,7 @@
+card "Murmuration" {
+  oracle_id 84e7be36-b8cd-4111-a91b-3628f421d5d5
+  cost {4}{W}
+  type Enchantment
+  static Bird you control: +1/+1, has vigilance
+  triggered at beginning of your end step: create count foreach spells cast this turn "1/2 blue Bird creature with flying named Storm Crow"
+}

@@ -1,0 +1,7 @@
+card "Dream Fighter" {
+  oracle_id ea8d1c55-e045-4a3f-92f0-4ecd86362b97
+  cost {2}{U}
+  type Creature — Human Soldier
+  pt 1/1
+  triggered whenever this blocks or becomes blocked by a creature: this phases out; that creature phases out
+}

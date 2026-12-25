@@ -1,0 +1,7 @@
+card "Banish into Fable" {
+  oracle_id 1f18e63d-ab1f-426c-afd5-ce89433394ca
+  cost {4}{W}{U}
+  type Instant
+  triggered when you cast this if cast from hand: if you control artifact, copy this new targets; then if you control enchantment, copy this new targets
+  spell: return target nonland permanent to hand; create 1 "2/2 white Knight creature with vigilance"
+}

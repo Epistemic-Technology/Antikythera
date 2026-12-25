@@ -1,0 +1,10 @@
+card "Grand Master of Flowers" {
+  oracle_id 1f3dbc53-4075-40b8-b70d-ce74d3ff5f6d
+  cost {2}{W}{W}
+  type Legendary Planeswalker — Bahamut
+  loyalty 3
+  pronoun he
+  static as long as this has 7 or more loyalty counters, this: base 7/7, set type creature, add subtype Dragon, add subtype God, has flying, has indestructible
+  loyalty +1: target creature without first strike without double strike without vigilance can't attack or block until your next turn
+  loyalty +1: search library or graveyard card named "Monk of the Open Hand" reveal to hand
+}

@@ -5506,6 +5506,7 @@ impl Compiler<'_> {
             A::SourceDamage => C::SourceDamage,
             A::TriggerAmount
             | A::ThatExcess
+            | A::ThatLife
             | A::ScryLooked
             | A::TriggerAmountTo { .. }
             | A::LifeYouGained

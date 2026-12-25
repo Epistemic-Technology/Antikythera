@@ -1,0 +1,8 @@
+card "Juju Bubble" {
+  oracle_id 9344ae2e-cb2e-400d-9157-e8158ce31813
+  cost {1}
+  type Artifact
+  cumulative upkeep {1}
+  triggered when you play a card: sacrifice this
+  activated {2}: you gain 1 life
+}

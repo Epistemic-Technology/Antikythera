@@ -1,0 +1,7 @@
+card "Corpse Harvester" {
+  oracle_id f02ad6fa-7a82-471a-979e-0bb9ba866ef6
+  cost {3}{B}{B}
+  type Creature — Zombie Wizard
+  pt 3/3
+  activated {1}{B}, {T}, sacrifice creature: search Zombie card and Swamp card reveal to hand
+}

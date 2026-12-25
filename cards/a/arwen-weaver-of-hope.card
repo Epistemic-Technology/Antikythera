@@ -1,0 +1,7 @@
+card "Arwen, Weaver of Hope" {
+  oracle_id c0891157-f3dd-4866-866f-fd13e9be9633
+  cost {1}{G}{G}
+  type Legendary Creature — Elf Noble
+  pt 2/1
+  replace each other creature you control enters: with count equal toughness +1/+1 counters
+}

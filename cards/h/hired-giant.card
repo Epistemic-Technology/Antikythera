@@ -1,0 +1,7 @@
+card "Hired Giant" {
+  oracle_id 79c9a963-a428-45f1-a647-5a91ef64286e
+  cost {3}{R}
+  type Creature — Giant
+  pt 4/4
+  triggered when this enters: each other player may search land card to battlefield then
+}

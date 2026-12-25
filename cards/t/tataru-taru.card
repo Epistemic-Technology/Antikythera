@@ -1,0 +1,8 @@
+card "Tataru Taru" {
+  oracle_id 70dd5013-f18f-4501-882f-70590c424e20
+  cost {1}{W}
+  type Legendary Creature — Dwarf Advisor
+  pt 0/3
+  triggered when this enters: you draw 1 card and target opponent may draw 1 card
+  label "Scions' Secretary" triggered once each turn whenever an opponent draws a card if not their turn: create 1 tapped "Treasure"
+}

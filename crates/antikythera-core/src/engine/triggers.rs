@@ -2028,6 +2028,15 @@ impl GameState {
                 let ok = match what {
                     TriggerObj::This => *old == w.source,
                     TriggerObj::Filter(f) => {
+                        // "Whenever a nontoken creature enchanted player
+                        // controls dies" (Curse of Clinging Webs).
+                        let filled;
+                        let f = if f.enchanted_player {
+                            filled = f.with_enchanted_player(self.attached_player_of(w.source));
+                            &filled
+                        } else {
+                            f
+                        };
                         f.matches(
                             *old,
                             l.object.controller,

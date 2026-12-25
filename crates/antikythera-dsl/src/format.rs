@@ -9071,6 +9071,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::SourceDamage => "damage dealt to it this turn".to_string(),
         CountExpr::TriggerAmount => "damage dealt".to_string(),
         CountExpr::ThatExcess => "that excess".to_string(),
+        CountExpr::ThatLife => "that life".to_string(),
         CountExpr::TriggerAmountTo { those: false } => "damage it dealt to that player".to_string(),
         CountExpr::TriggerAmountTo { those: true } => {
             "damage those creatures dealt to that player".to_string()

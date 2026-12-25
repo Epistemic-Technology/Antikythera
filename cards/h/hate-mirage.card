@@ -1,0 +1,6 @@
+card "Hate Mirage" {
+  oracle_id 2db23ceb-448b-45d6-a931-d72e8ccdb541
+  cost {3}{R}
+  type Sorcery
+  spell: create token copy of up to 2 target creature you don't control; those tokens gain haste indefinitely; delayed those tokens: exile them at beginning of the next end step
+}

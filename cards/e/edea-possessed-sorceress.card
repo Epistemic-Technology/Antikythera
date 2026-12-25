@@ -1,0 +1,9 @@
+card "Edea, Possessed Sorceress" {
+  oracle_id 7beb7505-b765-486d-a205-78325922a10f
+  cost {2}{U}{B}{R}
+  type Legendary Creature — Human Warlock
+  pt 2/5
+  ward {2}
+  triggered at beginning of your combat: gain control of target creature an opponent controls until end of turn; untap that creature; target 1 gains haste
+  triggered whenever unowned creature you control dies: return it to battlefield under its owner's control and you draw 1 card
+}

@@ -1,0 +1,8 @@
+card "Sins of the Father" {
+  oracle_id bce974a2-d9ad-4ef5-bc2e-7aa2833a39f5
+  cost {3}{B}{R}
+  type Enchantment — Saga
+  triggered chapter 1: each opponent sacrifices 1 nontoken creature
+  triggered chapter 2: for each opponent, you create 1 "2/1 red Klingon Warrior creature with haste"
+  triggered chapter 3: exile graveyard of target player; each opponent loses count equal creature card exiled this way life
+}

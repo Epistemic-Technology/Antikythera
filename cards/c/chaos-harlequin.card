@@ -1,0 +1,7 @@
+card "Chaos Harlequin" {
+  oracle_id c8e96a51-24c9-4955-8bf0-6ef448fa8011
+  cost {2}{R}{R}
+  type Creature — Human
+  pt 2/4
+  activated {R}: exile top 1 card; if it is land card, this gets -4/-0; otherwise, this gets +2/+0
+}

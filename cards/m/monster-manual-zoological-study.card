@@ -1,0 +1,12 @@
+card "Monster Manual // Zoological Study" {
+  oracle_id 6d4e7943-1fdf-4085-8af0-658badbd0cb8
+  layout adventure
+  cost {3}{G}
+  type Artifact — Book
+  activated {1}{G}, {T}: you may put creature card from hand onto battlefield
+  face "Zoological Study" {
+    cost {2}{G}
+    type Sorcery — Adventure
+    spell: mill 5 cards; put 1 creature card from among milled this way cards into hand chosen
+  }
+}

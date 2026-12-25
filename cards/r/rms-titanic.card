@@ -1,0 +1,9 @@
+card "RMS Titanic" {
+  oracle_id 6754753d-790e-4a95-a150-76741c4a02d4
+  cost {3}{R}
+  type Legendary Artifact — Vehicle
+  pt 7/1
+  keywords flying, trample
+  triggered when this deals combat damage to a player: sacrifice this and create that much "Treasure"
+  crew 3
+}

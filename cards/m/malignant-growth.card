@@ -1,0 +1,8 @@
+card "Malignant Growth" {
+  oracle_id b3235d21-ce52-4a99-a2fe-99b0fe7cc8bc
+  cost {3}{G}{U}
+  type Enchantment
+  cumulative upkeep {1}
+  triggered at beginning of your upkeep: put 1 growth counters on this
+  triggered at beginning of each opponent's draw step: that player draws count each growth counters on this cards; deal count equal drawn this way damage to that player
+}
