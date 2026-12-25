@@ -1125,7 +1125,8 @@ impl GameState {
                 self.cbump();
             }
             ctx.created = Some(new);
-            any = true;
+            // One that can't enter stays where it is (CR 303.4g, 614.17).
+            any |= new != id;
             if group {
                 entered.push(new);
             }

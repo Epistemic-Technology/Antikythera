@@ -15661,6 +15661,8 @@ impl GameState {
             rand::seq::SliceRandom::shuffle(cards.as_mut_slice(), &mut self.rng);
         }
         let mut last = None;
+        // CR 303.4g, 614.17: a card that can't enter stays where it is.
+        let mut stayed = false;
         for id in cards {
             let Some(o) = self.objects.get(id) else {
                 continue;
@@ -15710,6 +15712,8 @@ impl GameState {
                     // controller chooses (Songbirds' Blessing); with
                     // nothing it could enchant, it stays put (CR 303.4g).
                     let Ok(host) = self.aura_host_for(id, ctx.controller) else {
+                        stayed = true;
+                        last = Some(id);
                         continue;
                     };
                     self.aura_hosted = true;
@@ -15721,6 +15725,7 @@ impl GameState {
                             ..super::replace::Enter::default()
                         },
                     );
+                    stayed |= new == id;
                     if let Some(h) = host
                         && self
                             .objects
@@ -15765,6 +15770,9 @@ impl GameState {
         }
         if what == CardSet::It {
             ctx.created = last;
+            if stayed {
+                ctx.nothing_done();
+            }
         }
         // The revealed cards stay listed when one moves ("Put that card
         // onto the battlefield and the rest on the bottom ... deals

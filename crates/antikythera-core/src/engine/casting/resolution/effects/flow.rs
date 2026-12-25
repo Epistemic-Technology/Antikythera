@@ -192,7 +192,7 @@ impl GameState {
     /// The effects of a conditional that holds. An instruction among them
     /// that can do nothing doesn't bring on an "Otherwise" after it: only a
     /// "you may" declined inside does ("if you don't, ...").
-    fn apply_branch(&mut self, ctx: &mut EffectCtx, effects: &[Effect]) {
+    pub(super) fn apply_branch(&mut self, ctx: &mut EffectCtx, effects: &[Effect]) {
         let outer = std::mem::replace(&mut ctx.idle, Idle::No);
         for e in effects {
             self.apply_effect(ctx, e);
