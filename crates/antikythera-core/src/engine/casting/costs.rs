@@ -158,10 +158,34 @@ impl GameState {
         (st, spell)
     }
 
-    /// The power and toughness the characteristic-defining ability of
-    /// `def` gives the spell `id` that `p` casts (CR 604.3), counted with
-    /// the card on the stack (CR 601.2a, f): Maro isn't in the hand it
-    /// counts, and "you" is the caster.
+    /// `chars`, those of the spell `id` that `p` casts as `def`, with the
+    /// power and toughness its characteristic-defining ability gives it
+    /// (CR 604.3), if it has one and the cost change `cc` looks at them
+    /// ("Creature spells you cast with power 4 or greater cost {2} less",
+    /// Goreclaw).
+    #[inline]
+    fn spell_cda_chars(
+        &self,
+        cc: &crate::card::CostChange,
+        p: PlayerId,
+        def: &crate::card::CardDef,
+        id: ObjId,
+        chars: &Characteristics,
+    ) -> Option<Characteristics> {
+        if !def.has_cda() || !cc.spells.reads_pt() {
+            return None;
+        }
+        let (power, toughness) = self.spell_cda_pt(p, def, id)?;
+        Some(Characteristics {
+            power,
+            toughness,
+            ..*chars
+        })
+    }
+
+    /// The power and toughness of `spell_cda_chars`, counted with the card
+    /// on the stack (CR 601.2a, f): Maro isn't in the hand it counts, and
+    /// "you" is the caster.
     #[cold]
     #[inline(never)]
     fn spell_cda_pt(
@@ -875,22 +899,8 @@ impl GameState {
         } else {
             chars
         };
-        // "Creature spells you cast with power 4 or greater cost {2} less"
-        // (Goreclaw) of a spell whose power is defined by an ability.
-        let defined;
-        let chars = if def.has_cda()
-            && cc.spells.reads_pt()
-            && let Some((power, toughness)) = self.spell_cda_pt(p, def, id)
-        {
-            defined = Characteristics {
-                power,
-                toughness,
-                ..*chars
-            };
-            &defined
-        } else {
-            chars
-        };
+        let defined = self.spell_cda_chars(cc, p, def, id, chars);
+        let chars = defined.as_ref().unwrap_or(chars);
         let o = &self.objects[src];
         // "Spells of the chosen type cost {1} more to cast." (Arachne,
         // Psionic Weaver): the source's choice (CR 607.2a).
