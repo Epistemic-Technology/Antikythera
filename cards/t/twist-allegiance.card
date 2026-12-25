@@ -1,0 +1,6 @@
+card "Twist Allegiance" {
+  oracle_id 5b33f3f0-80d3-4ea2-b73b-74510c9f6071
+  cost {6}{R}
+  type Sorcery
+  spell: target opponent procedure swap creatures
+}

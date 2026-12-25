@@ -1,0 +1,6 @@
+card "Fractured Identity" {
+  oracle_id 1515b0c2-1b55-4cd4-ad81-fb6b1f3e8188
+  cost {3}{W}{U}
+  type Sorcery
+  spell: exile target nonland permanent; procedure others copy it
+}

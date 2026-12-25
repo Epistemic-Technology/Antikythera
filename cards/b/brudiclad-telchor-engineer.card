@@ -1,0 +1,8 @@
+card "Brudiclad, Telchor Engineer" {
+  oracle_id a7ac5d98-805e-4212-be94-333a0c0c44a7
+  cost {4}{U}{R}
+  type Legendary Artifact Creature — Phyrexian Artificer
+  pt 4/4
+  static creature token you control: has haste
+  triggered at beginning of your combat: create 1 "2/1 blue Phyrexian Myr artifact creature"; procedure other tokens become chosen token
+}

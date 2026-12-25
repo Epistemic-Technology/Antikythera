@@ -1,0 +1,7 @@
+card "Perplexing Chimera" {
+  oracle_id 7d075b8a-a606-4590-b52b-b4ef3a9e342f
+  cost {4}{U}
+  type Enchantment Creature — Chimera
+  pt 3/3
+  triggered whenever an opponent casts a spell: you may procedure exchange with that spell
+}

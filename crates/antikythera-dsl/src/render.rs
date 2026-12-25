@@ -4994,6 +4994,7 @@ pub fn target_phrase(s: TargetSpec) -> String {
             return "target loyalty ability of a planeswalker".to_string();
         }
         let kinds = match (activated, triggered) {
+            _ if instant_sorcery && !activated && !triggered => "instant or sorcery spell",
             _ if instant_sorcery && !activated => {
                 "instant spell, sorcery spell, or triggered ability"
             }
@@ -5026,7 +5027,19 @@ pub fn target_phrase(s: TargetSpec) -> String {
         } else {
             ""
         };
-        let single = if single { " with a single target" } else { "" };
+        let single = if single {
+            " with a single target"
+        } else if quals & antikythera_core::card::STACK_ONE_TARGET != 0 {
+            " that targets only a single permanent or player"
+        } else if quals & antikythera_core::card::STACK_FROM_COLORLESS != 0 {
+            " from a colorless source"
+        } else if quals & antikythera_core::card::STACK_FROM_NONCREATURE != 0 {
+            " from a noncreature source"
+        } else if quals & antikythera_core::card::STACK_FROM_PERMANENT != 0 {
+            " from an artifact, creature, enchantment, or land"
+        } else {
+            ""
+        };
         return format!("target {kinds}{yours}{from}{single}");
     }
     match s {
@@ -9307,6 +9320,19 @@ fn token_description_plain(
             plural(count, "token")
         );
     }
+    // A token of a card's name and characteristics ("create a Tarmogoyf
+    // token"), and Vibranium, whose type line has no subtype.
+    // Their definitions are keyed apart from the cards ("Tarmogoyf token").
+    if let Some(name) = ["Tarmogoyf", "Spellgorger Weird", "Vibranium"]
+        .into_iter()
+        .find(|n| name == *n || name.strip_suffix(" token") == Some(*n))
+    {
+        return format!(
+            "{} {tap}{name} {}",
+            count_words(count, "a"),
+            plural(count, "token")
+        );
+    }
     if token.pt.is_none()
         && !token.types.contains(&CardType::Creature)
         && token.subtypes.len() == 1
@@ -11558,6 +11584,10 @@ fn count_phrase(c: &crate::ast::CountExpr, card: &Card, each: bool) -> String {
         CountExpr::SacrificedThisTurnAnyone => (
             "permanent sacrificed this turn".to_string(),
             "permanents sacrificed this turn".to_string(),
+        ),
+        CountExpr::TokensCreatedThisTurn => (
+            "token you created this turn".to_string(),
+            "tokens you created this turn".to_string(),
         ),
         CountExpr::SacrificedThisTurn => (
             "permanent you've sacrificed this turn".to_string(),
@@ -44378,6 +44408,7 @@ fn static_cond_text(c: &StaticCond, card: &Card) -> String {
             )
         }
         StaticCond::DiscardedThisTurn => "you've discarded a card this turn".to_string(),
+        StaticCond::CreatedTokenThisTurn => "you created a token this turn".to_string(),
         StaticCond::Night => "it's night".to_string(),
         StaticCond::LifeGainedThisTurn(n) => {
             format!("you've gained {n} or more life this turn")

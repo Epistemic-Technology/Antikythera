@@ -1,0 +1,10 @@
+card "Vision Charm" {
+  oracle_id c56d2c5b-c3e3-4236-bc38-286e250aa4f7
+  cost {U}
+  type Instant
+  spell: choose one {
+    mode: target player mills 4 cards
+    mode: procedure land type becomes basic type
+    mode: target artifact phases out
+  }
+}

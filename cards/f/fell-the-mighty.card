@@ -1,0 +1,6 @@
+card "Fell the Mighty" {
+  oracle_id 1fbb2a7c-8093-4729-b8fe-cf032d99470f
+  cost {4}{W}
+  type Sorcery
+  spell: target creature procedure destroy creatures with greater power
+}

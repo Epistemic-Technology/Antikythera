@@ -1,0 +1,16 @@
+# Converted from XMage's cards/abilities/oneshot/damage/PowerSurgeTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "PowerSurgeTest.testDamageInPlayer" {
+  # from cards/abilities/oneshot/damage/PowerSurgeTest.java
+  battlefield A: 3 "Mountain"
+  hand A: "Power Surge"
+  battlefield B: 3 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Power Surge" any_cost targeting auto
+  run_through turn 3 precombat_main
+  assert life A 19
+  assert life B 17
+}

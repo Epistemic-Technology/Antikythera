@@ -1,0 +1,7 @@
+card "March from Velis Vel" {
+  oracle_id 25ba6f57-3d50-4c3e-ab55-284e91d684a6
+  cost {2}{U}
+  type Sorcery
+  spell: target creature you control procedure lands of a type become copies
+  flashback {4}{U}
+}

@@ -5474,6 +5474,21 @@ impl GameState {
         self.flow = Flow::BeginStep;
     }
 
+    /// Effects that last "until the end of your next upkeep" expire as that
+    /// step ends.
+    fn end_upkeep_effects(&mut self) {
+        let (active, turn) = (self.active_player, self.turn_number);
+        let over = |e: &crate::state::ContinuousEffect| {
+            matches!(e.duration, Duration::UntilEndOfYourNextUpkeep(p, from)
+                if p == active && turn > from)
+        };
+        if self.effects.iter().any(over) {
+            self.effects.retain(|e| !over(e));
+            self.cbump();
+            self.sba_touch();
+        }
+    }
+
     /// CR 500.5a, 511.2: effects that last "until end of combat" expire as
     /// the combat phase ends.
     #[cold]
@@ -5963,6 +5978,9 @@ impl GameState {
                 | Step::FirstStrikeDamage
                 | Step::CombatDamage
         );
+        if self.step == Step::Upkeep {
+            self.end_upkeep_effects();
+        }
         let cleanup = self.step == Step::Cleanup;
         // "You don't lose unspent red mana as steps and phases end."
         // "Players don't lose unspent mana ..." (Upwelling), "... unspent

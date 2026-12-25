@@ -1,0 +1,174 @@
+# Converted from XMage's cards/single/mh3/GristVoraciousLarvaTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "GristVoraciousLarvaTest.test_Unearth_Trigger_NoMana" {
+  # from cards/single/mh3/GristVoraciousLarvaTest.java
+  graveyard A: "Grist, Voracious Larva"
+  battlefield A: "Swamp"
+  hand A: "Unearth"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Unearth" any_cost targeting any "Grist, Voracious Larva"
+  answer A: no
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Grist, Voracious Larva"
+}
+
+scenario "GristVoraciousLarvaTest.test_Unearth_Trigger_Pay" {
+  # from cards/single/mh3/GristVoraciousLarvaTest.java
+  graveyard A: "Grist, Voracious Larva"
+  battlefield A: "Swamp"
+  battlefield A: "Forest"
+  hand A: "Unearth"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Unearth" any_cost targeting any "Grist, Voracious Larva"
+  answer A: yes
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Grist, the Plague Swarm"
+}
+
+scenario "GristVoraciousLarvaTest.test_Unearth_Trigger_NoPay" {
+  # from cards/single/mh3/GristVoraciousLarvaTest.java
+  graveyard A: "Grist, Voracious Larva"
+  battlefield A: "Swamp"
+  battlefield A: "Forest"
+  hand A: "Unearth"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Unearth" any_cost targeting any "Grist, Voracious Larva"
+  answer A: no
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Grist, Voracious Larva"
+}
+
+scenario "GristVoraciousLarvaTest.test_Bloodghast_Trigger" {
+  # from cards/single/mh3/GristVoraciousLarvaTest.java
+  battlefield A: "Grist, Voracious Larva"
+  hand A: "Forest"
+  graveyard A: "Bloodghast"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Forest"
+  answer A: yes
+  answer A: yes
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Grist, the Plague Swarm"
+}
+
+scenario "GristVoraciousLarvaTest.test_CastBloodghast_NoTrigger" {
+  # from cards/single/mh3/GristVoraciousLarvaTest.java
+  battlefield A: "Grist, Voracious Larva"
+  battlefield A: 3 "Bayou"
+  hand A: "Bloodghast"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Bloodghast" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Grist, Voracious Larva"
+  assert battlefield A contains 1 "Bloodghast"
+}
+
+scenario "GristVoraciousLarvaTest.test_CastGravecrawler_Trigger" {
+  # from cards/single/mh3/GristVoraciousLarvaTest.java
+  battlefield A: "Grist, Voracious Larva"
+  battlefield A: 2 "Bayou"
+  battlefield A: "Gravecrawler"
+  graveyard A: "Gravecrawler"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Gravecrawler" from graveyard any_cost targeting auto
+  answer A: yes
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Grist, the Plague Swarm"
+  assert battlefield A contains 2 "Gravecrawler"
+}
+
+scenario "GristVoraciousLarvaTest.test_Cast_NonCreature_NoTrigger" {
+  # from cards/single/mh3/GristVoraciousLarvaTest.java
+  battlefield A: "Grist, Voracious Larva"
+  battlefield A: "Forest"
+  battlefield A: "Muldrotha, the Gravetide"
+  graveyard A: "Mox Jet"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Mox Jet" from graveyard any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Grist, Voracious Larva"
+  assert battlefield A contains 1 "Mox Jet"
+}
+
+scenario "GristVoraciousLarvaTest.test_Play_DryadArbor_FromGraveyard_Trigger" {
+  # from cards/single/mh3/GristVoraciousLarvaTest.java
+  battlefield A: "Grist, Voracious Larva"
+  battlefield A: "Forest"
+  battlefield A: "Muldrotha, the Gravetide"
+  graveyard A: "Dryad Arbor"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Dryad Arbor"
+  answer A: yes
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Grist, the Plague Swarm"
+  assert battlefield A contains 1 "Dryad Arbor"
+}
+
+scenario "GristVoraciousLarvaTest.test_PlusOne_NoLibrary" {
+  # from cards/single/mh3/GristVoraciousLarvaTest.java
+  battlefield A: "Grist, the Plague Swarm"
+  library A: 
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Grist, the Plague Swarm" targeting auto
+  run_through turn 1 begin_combat
+  assert graveyard A count 0
+  assert battlefield A contains 1 "Grist, the Plague Swarm"
+  assert counters any A "Grist, the Plague Swarm" loyalty 4
+  assert battlefield A contains 1 "Insect"
+  assert counters any A "Insect" deathtouch 0
+}
+
+scenario "GristVoraciousLarvaTest.test_PlusOne_MillNonBlack" {
+  # from cards/single/mh3/GristVoraciousLarvaTest.java
+  battlefield A: "Grist, the Plague Swarm"
+  library A: "Grizzly Bears", "Grizzly Bears", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Grist, the Plague Swarm" targeting auto
+  run_through turn 1 begin_combat
+  assert graveyard A count 2
+  assert battlefield A contains 1 "Grist, the Plague Swarm"
+  assert counters any A "Grist, the Plague Swarm" loyalty 4
+  assert battlefield A contains 1 "Insect"
+  assert counters any A "Insect" deathtouch 0
+}
+
+scenario "GristVoraciousLarvaTest.test_PlusOne_MillBlack" {
+  # from cards/single/mh3/GristVoraciousLarvaTest.java
+  battlefield A: "Grist, the Plague Swarm"
+  library A: "Grizzly Bears", "Blood Artist", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Grist, the Plague Swarm" targeting auto
+  run_through turn 1 begin_combat
+  assert graveyard A count 2
+  assert battlefield A contains 1 "Grist, the Plague Swarm"
+  assert counters any A "Grist, the Plague Swarm" loyalty 4
+  assert battlefield A contains 1 "Insect"
+  assert counters any A "Insect" deathtouch 1
+}
+
+scenario "GristVoraciousLarvaTest.test_PlusOne_MillBlack_Chatterfang" {
+  # from cards/single/mh3/GristVoraciousLarvaTest.java
+  battlefield A: "Grist, the Plague Swarm"
+  battlefield A: "Chatterfang, Squirrel General"
+  library A: "Grizzly Bears", "Blood Artist", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Grist, the Plague Swarm" targeting auto
+  run_through turn 1 begin_combat
+  assert graveyard A count 2
+  assert battlefield A contains 1 "Grist, the Plague Swarm"
+  assert counters any A "Grist, the Plague Swarm" loyalty 4
+  assert battlefield A contains 1 "Insect"
+  assert counters any A "Insect" deathtouch 1
+  assert battlefield A contains 1 "Squirrel"
+  assert counters any A "Squirrel" deathtouch 1
+}

@@ -1,0 +1,39 @@
+# Converted from XMage's cards/single/pcy/MunghaWurmTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "MunghaWurmTest.wurmEffect" {
+  # from cards/single/pcy/MunghaWurmTest.java
+  battlefield A: "Mungha Wurm"
+  battlefield A: 10 "Alpine Meadow" tapped
+  battlefield A: "Azorius Guildgate" tapped
+  battlefield A: "Golgari Guildgate" tapped
+  battlefield B: 10 "Arctic Treeline" tapped
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  target A: "Azorius Guildgate"
+  target A: "Golgari Guildgate"
+  run_through turn 3 upkeep
+  assert tapped_count "Alpine Meadow" 10
+  assert untapped_count "Azorius Guildgate" 1
+  assert untapped_count "Golgari Guildgate" 1
+  assert untapped_count "Arctic Treeline" 10
+}
+
+scenario "MunghaWurmTest.wurmDying" {
+  # from cards/single/pcy/MunghaWurmTest.java
+  hand A: "Doom Blade"
+  battlefield A: "Mungha Wurm"
+  battlefield A: 10 "Alpine Meadow" tapped
+  battlefield A: "Swamp"
+  battlefield A: "Azorius Guildgate" tapped
+  battlefield B: 10 "Arctic Treeline" tapped
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  target A: "Azorius Guildgate"
+  turn 2 end A: cast "Doom Blade" any_cost targeting any "Mungha Wurm"
+  run_through turn 3 upkeep
+  assert untapped_count "Alpine Meadow" 10
+  assert untapped_count "Azorius Guildgate" 1
+  assert untapped_count "Arctic Treeline" 10
+}

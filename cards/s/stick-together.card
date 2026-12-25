@@ -1,0 +1,6 @@
+card "Stick Together" {
+  oracle_id 4abda0ad-0a2b-4bd9-81c7-56329e62311d
+  cost {3}{W}{W}
+  type Sorcery
+  spell: procedure keep a party
+}

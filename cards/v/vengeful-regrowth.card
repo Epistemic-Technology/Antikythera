@@ -1,0 +1,7 @@
+card "Vengeful Regrowth" {
+  oracle_id c4d05f64-d1bb-4725-81ba-baf737f3066c
+  cost {4}{G}{G}
+  type Sorcery
+  spell: return up to 3 target land card from your graveyard to battlefield tapped; create count that many land put onto battlefield this way "4/2 green Plant Warrior creature with reach"
+  flashback {6}{G}{G}
+}

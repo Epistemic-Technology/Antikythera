@@ -1,0 +1,59 @@
+# Converted from XMage's cards/single/wth/ErtaisFamiliarTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "ErtaisFamiliarTest.test_phaseout" {
+  # from cards/single/wth/ErtaisFamiliarTest.java
+  hand A: "Ertai's Familiar"
+  battlefield A: 2 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Ertai's Familiar" any_cost targeting auto
+  run_through turn 3 precombat_main
+  assert graveyard A count 3
+  assert battlefield A lacks "Ertai's Familiar"
+}
+
+scenario "ErtaisFamiliarTest.test_activate_cant_phaseout" {
+  # from cards/single/wth/ErtaisFamiliarTest.java
+  hand A: "Ertai's Familiar"
+  battlefield A: 3 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Ertai's Familiar" any_cost targeting auto
+  turn 1 postcombat_main A: activate "Ertai's Familiar" targeting auto
+  run_through turn 3 precombat_main
+  assert graveyard A count 0
+  assert battlefield A contains 1 "Ertai's Familiar"
+}
+
+scenario "ErtaisFamiliarTest.test_activate_cant_phaseout_other_effect" {
+  # from cards/single/wth/ErtaisFamiliarTest.java
+  hand A: "Ertai's Familiar"
+  hand A: "Slip Out the Back"
+  battlefield A: 4 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Ertai's Familiar" any_cost targeting auto
+  turn 1 begin_combat A: activate "Ertai's Familiar" targeting auto
+  turn 1 postcombat_main A: cast "Slip Out the Back" any_cost targeting any "Ertai's Familiar"
+  run_through turn 3 precombat_main
+  assert graveyard A count 1
+  assert battlefield A contains 1 "Ertai's Familiar"
+  assert pt any A "Ertai's Familiar" 3 3
+}
+
+scenario "ErtaisFamiliarTest.test_activate_cant_phaseout_then_blink" {
+  # from cards/single/wth/ErtaisFamiliarTest.java
+  hand A: "Ertai's Familiar"
+  hand A: "Blur"
+  battlefield A: 6 "Island"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Ertai's Familiar" any_cost targeting auto
+  turn 1 begin_combat A: activate "Ertai's Familiar" targeting auto
+  turn 1 postcombat_main A: cast "Blur" any_cost targeting any "Ertai's Familiar"
+  run_through turn 3 precombat_main
+  assert graveyard A count 7
+  assert battlefield A lacks "Ertai's Familiar"
+}

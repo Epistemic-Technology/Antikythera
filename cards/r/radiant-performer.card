@@ -1,0 +1,8 @@
+card "Radiant Performer" {
+  oracle_id ad16f918-5603-437b-b143-49c69ceae17d
+  cost {3}{R}{R}
+  type Creature — Human Wizard
+  pt 2/2
+  keywords flash
+  triggered when this enters if cast from hand: target spell or ability that targets only a single permanent or player procedure copy either for each other target
+}

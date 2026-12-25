@@ -4953,6 +4953,9 @@ impl Compiler<'_> {
                 cmp: antikythera_core::card::Cmp::AtLeast,
                 n: 1,
             },
+            StaticCond::CreatedTokenThisTurn => {
+                StaticCondition::happened(TurnEvent::TokensCreated, TurnWho::You)
+            }
             StaticCond::DiscardedThisTurn => {
                 StaticCondition::happened(TurnEvent::Discarded, TurnWho::You)
             }
@@ -5423,6 +5426,9 @@ impl Compiler<'_> {
             }
             A::CardTypesInGraveyard => C::CardTypesInGraveyard,
             A::SourceAllCounters { .. } => C::SourceAllCounters,
+            A::TokensCreatedThisTurn => {
+                C::Happened(TurnCount::of(TurnEvent::TokensCreated, TurnWho::You))
+            }
             A::SacrificedThisTurn => {
                 C::Happened(TurnCount::of(TurnEvent::Sacrificed, TurnWho::You))
             }

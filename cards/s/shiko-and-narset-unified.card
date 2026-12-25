@@ -1,0 +1,8 @@
+card "Shiko and Narset, Unified" {
+  oracle_id 40ed32a6-ad56-48c7-aecf-b4238c34c212
+  cost {1}{U}{R}{W}
+  type Legendary Creature — Human Spirit Dragon
+  pt 4/4
+  keywords flying, vigilance
+  label "Flurry" triggered whenever you cast your second spell each turn: procedure copy that spell if it targets else draw
+}

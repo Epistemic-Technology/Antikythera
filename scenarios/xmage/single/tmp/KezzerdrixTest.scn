@@ -1,0 +1,22 @@
+# Converted from XMage's cards/single/tmp/KezzerdrixTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "KezzerdrixTest.test_OpponentsControlNoCreatures" {
+  # from cards/single/tmp/KezzerdrixTest.java
+  battlefield A: "Kezzerdrix"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 precombat_main
+  assert life A 16
+}
+
+scenario "KezzerdrixTest.test_OpponentControlsCreature" {
+  # from cards/single/tmp/KezzerdrixTest.java
+  battlefield A: "Kezzerdrix"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  run_through turn 1 precombat_main
+  assert life A 20
+}

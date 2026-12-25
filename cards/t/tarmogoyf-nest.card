@@ -1,0 +1,7 @@
+card "Tarmogoyf Nest" {
+  oracle_id 29fede1b-e379-46d4-93e9-a589c896add6
+  cost {2}{G}
+  type Kindred Enchantment — Lhurgoyf Aura
+  enchant land
+  static enchanted: has ability { activated {1}{G}, {T}: create 1 "Tarmogoyf token" }
+}

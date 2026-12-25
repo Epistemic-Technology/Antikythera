@@ -96,6 +96,22 @@ scenario "CavernOfSoulsTest.testCastWithColorlessManaCanBeCountered" {
   assert battlefield A lacks "Silvercoat Lion"
 }
 
+scenario "CavernOfSoulsTest.testUseWithConversionInPlay" {
+  # from cards/single/avr/CavernOfSoulsTest.java
+  battlefield A: 3 "Plains"
+  hand A: "Cavern of Souls"
+  hand A: "Desert Drake"
+  battlefield B: "Contamination"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: play "Cavern of Souls"
+  answer A: "Drake"
+  turn 1 precombat_main A: check cannot_cast "Desert"
+  run_through turn 1 begin_combat
+  assert battlefield A contains 1 "Cavern of Souls"
+  assert battlefield A lacks "Desert Drake"
+}
+
 scenario "CavernOfSoulsTest.testBouncedCreatureNotCountered" {
   # from cards/single/avr/CavernOfSoulsTest.java
   battlefield A: 2 "Mountain"

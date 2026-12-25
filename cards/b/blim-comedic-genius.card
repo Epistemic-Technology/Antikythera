@@ -1,0 +1,8 @@
+card "Blim, Comedic Genius" {
+  oracle_id c7cf9574-e2cf-4137-a224-73f76c5d11d7
+  cost {2}{B}{R}
+  type Legendary Creature — Imp
+  pt 4/3
+  keywords flying
+  triggered whenever this deals combat damage to a player: that player gains control of target permanent you control; then procedure lose for permanents not owned
+}

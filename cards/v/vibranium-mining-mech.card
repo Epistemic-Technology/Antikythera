@@ -1,0 +1,10 @@
+card "Vibranium Mining Mech" {
+  oracle_id 1bea6d02-186e-46d8-b788-d4cc37dbb480
+  cost {4}
+  type Artifact — Vehicle
+  pt 6/6
+  keywords trample
+  triggered whenever this enters or attacks: create 1 tapped "Vibranium"
+  activated {2}: this gets +1/+0
+  crew 2
+}

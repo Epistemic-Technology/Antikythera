@@ -786,6 +786,9 @@ pub enum Duration {
     /// cleanup step of that player's next turn, a turn after the given
     /// one (the turn the effect began).
     UntilEndOfYourNextTurn(PlayerId, u32),
+    /// "until the end of your next upkeep" (Halfdane): the player and the
+    /// turn it began in, whose upkeep doesn't end it.
+    UntilEndOfYourNextUpkeep(PlayerId, u32),
     /// "For as long as that creature is enchanted" (CR 611.2b, 303.4):
     /// while that object is a permanent with an Aura attached to it.
     WhileEnchanted(ObjId),
@@ -12245,6 +12248,18 @@ impl GameState {
                     {
                         return false;
                     }
+                    if quals & crate::card::STACK_ONE_TARGET != 0 {
+                        let mut chosen = obj.targets.iter().filter(|t| !t.is_none());
+                        let Some(first) = chosen.next() else {
+                            return false;
+                        };
+                        if chosen.any(|t| t != first)
+                            || matches!(first, Target::Object(t)
+                                if self.objects.get(*t).is_none_or(|o| o.zone != Zone::Battlefield))
+                        {
+                            return false;
+                        }
+                    }
                     // CR 115.9a: the times a target was chosen for it.
                     if single && obj.targets.iter().filter(|t| !t.is_none()).count() != 1 {
                         return false;
@@ -12279,6 +12294,29 @@ impl GameState {
                     };
                     // "from an artifact source": the source as it is, or as
                     // it last existed (CR 113.7a).
+                    if kind_ok
+                        && quals
+                            & (crate::card::STACK_FROM_COLORLESS
+                                | crate::card::STACK_FROM_NONCREATURE
+                                | crate::card::STACK_FROM_PERMANENT)
+                            != 0
+                    {
+                        return self.characteristics_or_lki(sa.source).is_some_and(|c| {
+                            (quals & crate::card::STACK_FROM_COLORLESS == 0
+                                || c.colors.count() == 0)
+                                && (quals & crate::card::STACK_FROM_NONCREATURE == 0
+                                    || !c.is_creature())
+                                && (quals & crate::card::STACK_FROM_PERMANENT == 0
+                                    || [
+                                        CardType::Artifact,
+                                        CardType::Creature,
+                                        CardType::Enchantment,
+                                        CardType::Land,
+                                    ]
+                                    .iter()
+                                    .any(|t| c.types.contains(*t)))
+                        });
+                    }
                     return kind_ok
                         && source_type.is_none_or(|t| {
                             self.characteristics_or_lki(sa.source)

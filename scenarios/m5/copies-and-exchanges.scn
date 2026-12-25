@@ -1,0 +1,802 @@
+# Procedures that copy, reshape or hand over permanents (group g14), and the
+# target forms and tallies added with them.
+
+# CR 707.10, 115.7: one copy for each other permanent or player the spell
+# could target.
+scenario "radiate: a copy of Shock for every other creature and player" {
+  battlefield A: 5 "Mountain", 1 "Mountain", "Serra Angel"
+  battlefield B: "Grizzly Bears", "Savannah Lions"
+  hand A: "Shock", "Radiate"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: cast "Radiate" targeting "Shock"
+  run_to turn 1 postcombat_main
+  assert life A 18
+  assert life B 18
+  assert damage "Serra Angel" 2
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Savannah Lions"
+}
+
+scenario "radiate: a spell with two different targets isn't a legal target" {
+  battlefield A: 8 "Mountain"
+  battlefield B: "Grizzly Bears", "Hill Giant"
+  hand A: "Twin Bolt", "Radiate"
+  turn 1 A: cast "Twin Bolt" targeting "Grizzly Bears", player B dividing 1, 1
+  illegal turn 1 A: cast "Radiate" targeting "Twin Bolt"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "radiant performer: copies an activated ability for each other target" {
+  battlefield A: 5 "Mountain", "Prodigal Sorcerer"
+  battlefield B: "Savannah Lions", "Llanowar Elves"
+  hand A: "Radiant Performer"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  turn 1 A: cast "Radiant Performer"
+  turn 1 A: trigger "Radiant Performer" targeting "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert life A 19
+  assert life B 19
+  assert graveyard B contains "Savannah Lions"
+  assert graveyard B contains "Llanowar Elves"
+  assert graveyard A contains "Prodigal Sorcerer"
+}
+
+scenario "battle for bretagard: one token of each name is copied" {
+  battlefield A: "Battle for Bretagard" with 2 lore, "1/1 white Human Warrior creature", 2 "1/1 green Elf Warrior creature"
+  turn 1 A: choose "Human Warrior"
+  turn 1 A: choose "Elf Warrior"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Human Warrior"
+  assert battlefield A contains 3 "Elf Warrior"
+}
+
+# The caster makes the copies, whoever controlled the artifacts.
+scenario "red sun's twilight: X of 5 copies the destroyed artifacts for the caster" {
+  battlefield A: 7 "Mountain"
+  battlefield B: "Rod of Ruin", "Darksteel Ingot"
+  hand A: "Red Sun's Twilight"
+  turn 1 A: cast "Red Sun's Twilight" x 5 targeting "Rod of Ruin", "Darksteel Ingot"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Rod of Ruin"
+  assert battlefield A contains 1 "Rod of Ruin"
+  assert battlefield A lacks "Darksteel Ingot"
+  run_to turn 2 upkeep
+  assert battlefield A lacks "Rod of Ruin"
+}
+
+scenario "red sun's twilight: X of 4 makes no copies" {
+  battlefield A: 6 "Mountain"
+  battlefield B: "Rod of Ruin"
+  hand A: "Red Sun's Twilight"
+  turn 1 A: cast "Red Sun's Twilight" x 4 targeting "Rod of Ruin"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Rod of Ruin"
+  assert battlefield A lacks "Rod of Ruin"
+}
+
+scenario "fractured identity: every player but its controller gets the copy" {
+  battlefield A: 4 "Plains", "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Fractured Identity"
+  turn 1 A: cast "Fractured Identity" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Serra Angel"
+  assert battlefield A contains 1 "Serra Angel"
+  assert battlefield B lacks "Serra Angel"
+}
+
+scenario "fractured identity: aimed at the caster's own permanent, the opponent gets the copy" {
+  battlefield A: 4 "Plains", "Island", "Serra Angel"
+  hand A: "Fractured Identity"
+  turn 1 A: cast "Fractured Identity" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Serra Angel"
+  assert battlefield B contains 1 "Serra Angel"
+}
+
+scenario "parallel evolution: each creature token's controller copies it" {
+  battlefield A: 5 "Forest", 2 "1/1 green Elf Warrior creature", "Grizzly Bears"
+  battlefield B: "1/1 white Human Warrior creature"
+  hand A: "Parallel Evolution"
+  turn 1 A: cast "Parallel Evolution"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Elf Warrior"
+  assert battlefield B contains 2 "Human Warrior"
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "haunting imitation: 1/1 flying Spirit copies of the creature cards" {
+  battlefield A: 3 "Island"
+  library A: "Hill Giant", "Island", "Island"
+  library B: "Forest", "Forest", "Forest"
+  hand A: "Haunting Imitation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Haunting Imitation"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 1 1
+  assert is "Hill Giant" Spirit
+  assert is "Hill Giant" Giant
+  assert has "Hill Giant" flying
+  assert graveyard A contains "Haunting Imitation"
+}
+
+scenario "haunting imitation: with no creature card it returns to hand" {
+  battlefield A: 3 "Island"
+  library A: "Island", "Island"
+  library B: "Forest", "Forest"
+  hand A: "Haunting Imitation"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Haunting Imitation"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Haunting Imitation"
+}
+
+scenario "grist, the plague swarm: a 1/1 Insect copy for each creature card" {
+  battlefield A: "Forest"
+  graveyard A: "Hill Giant", "Serra Angel", "Shock", "Gravecrawler"
+  hand A: "Grist, Voracious Larva"
+  turn 1 A: cast "Grist, Voracious Larva"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grist, Voracious Larva"
+  assert graveyard A count 4
+}
+
+# CR 603.4: "if it entered from your graveyard".
+scenario "grist: a creature from the graveyard transforms it, and -6 copies the creature cards" {
+  battlefield A: 5 "Swamp", 2 "Forest", "Grist, Voracious Larva", "Doubling Season"
+  graveyard A: "Hill Giant", "Serra Angel", "Shock", "Grizzly Bears"
+  hand A: "Reanimate"
+  turn 1 A: cast "Reanimate" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Grist, the Plague Swarm" ability 3
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert battlefield A contains 2 "Serra Angel"
+  assert pt all "Hill Giant" 1 1
+  # Doubling Season's 6 loyalty all paid (CR 704.5i).
+  assert graveyard A contains "Grist, Voracious Larva"
+}
+
+scenario "grist: a black card milled puts a deathtouch counter on the Insect" {
+  battlefield A: 5 "Swamp", 2 "Forest", "Grist, Voracious Larva"
+  graveyard A: "Grizzly Bears"
+  library A: "Typhoid Rats", "Forest"
+  hand A: "Reanimate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reanimate" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Grist, the Plague Swarm" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Insect" deathtouch 1
+  assert counters "Grist, the Plague Swarm" loyalty 4
+}
+
+scenario "grist: no black card milled, no counter" {
+  battlefield A: 5 "Swamp", 2 "Forest", "Grist, Voracious Larva"
+  graveyard A: "Grizzly Bears", "Typhoid Rats"
+  library A: "Hill Giant", "Forest"
+  hand A: "Reanimate"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Reanimate" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: activate "Grist, the Plague Swarm" ability 1
+  run_to turn 1 postcombat_main
+  assert counters "Insect" deathtouch 0
+}
+
+# Hofri Ghostforge's rulings: the token returns only the card exiled for it.
+scenario "hofri ghostforge: the Spirit copy leaving returns the exiled card" {
+  battlefield A: "Hofri Ghostforge", "Hill Giant", "Mountain", "Island"
+  hand A: "Lightning Bolt", "Unsummon"
+  turn 1 A: cast "Lightning Bolt" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Hill Giant"
+  turn 1 A: check is "Hill Giant" Spirit
+  turn 1 A: check pt "Hill Giant" 4 4
+  turn 1 A: cast "Unsummon" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert exile A lacks "Hill Giant"
+  assert graveyard A contains "Hill Giant"
+  assert battlefield A lacks "Hill Giant"
+}
+
+scenario "brudiclad: the other tokens become the chosen Soldier" {
+  battlefield A: "Brudiclad, Telchor Engineer", "1/1 white Soldier creature", "Treasure"
+  turn 1 A: choose "Soldier"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains 3 "Soldier"
+  assert battlefield A lacks "Treasure"
+  assert has any "Soldier" haste
+}
+
+scenario "brudiclad: choosing no token changes nothing" {
+  battlefield A: "Brudiclad, Telchor Engineer", "Treasure"
+  turn 1 begin_combat A: choose "decline"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains 1 "Phyrexian Myr"
+  assert battlefield A contains 1 "Treasure"
+}
+
+scenario "march from velis vel: lands of the chosen type are copies until end of turn" {
+  battlefield A: 3 "Island", 2 "Mishra's Factory", "Urza's Tower", "Hill Giant"
+  hand A: "March from Velis Vel"
+  turn 1 A: cast "March from Velis Vel" targeting "Hill Giant"
+  turn 1 A: choose "Tower"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Hill Giant"
+  assert battlefield A contains 2 "Mishra's Factory"
+  assert has oldest A "Hill Giant" haste
+  assert has not newest A "Hill Giant" haste
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Hill Giant"
+  assert battlefield A contains "Urza's Tower"
+}
+
+# CR 305.7: the land loses its old land type.
+scenario "vision charm: each land of the first type becomes the second" {
+  battlefield A: "Island", 2 "Forest"
+  battlefield B: "Forest", "Mountain"
+  hand A: "Vision Charm"
+  turn 1 A: cast "Vision Charm" mode 2
+  turn 1 A: choose "Forest"
+  turn 1 A: choose "Swamp"
+  run_to turn 1 postcombat_main
+  assert is A "Forest" Swamp
+  assert is not A "Forest" Forest
+  assert is B "Forest" Swamp
+  assert is B "Mountain" Mountain
+  run_to turn 2 upkeep
+  assert is B "Forest" Forest
+}
+
+scenario "celestial judgment: one creature of each power stays" {
+  battlefield A: 6 "Plains", "Grizzly Bears", "Hill Giant"
+  battlefield B: "Bear Cub", "Serra Angel"
+  hand A: "Celestial Judgment"
+  turn 1 A: cast "Celestial Judgment"
+  turn 1 A: choose "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Serra Angel"
+  assert graveyard B contains "Bear Cub"
+}
+
+scenario "fell the mighty: only creatures with greater power" {
+  battlefield A: 5 "Plains", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Gray Ogre", "Serra Angel"
+  hand A: "Fell the Mighty"
+  turn 1 A: cast "Fell the Mighty" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Serra Angel"
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "winnow: destroys only a permanent with a namesake, and draws either way" {
+  battlefield A: 4 "Plains"
+  battlefield B: 2 "Grizzly Bears", "Hill Giant"
+  hand A: 2 "Winnow"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Winnow" targeting oldest "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: cast "Winnow" targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains 1 "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+  assert hand A count 2
+}
+
+scenario "sigardian zealot: one creature of each power gets +X/+X" {
+  battlefield A: "Sigardian Zealot", "Grizzly Bears", "Bear Cub", "Serra Angel"
+  turn 1 A: choose "Grizzly Bears"
+  turn 1 A: choose "Serra Angel"
+  turn 1 A: choose done
+  run_to turn 1 declare_attackers
+  assert pt "Grizzly Bears" 5 5
+  assert has "Grizzly Bears" vigilance
+  assert pt "Serra Angel" 7 7
+  assert pt "Bear Cub" 2 2
+  assert pt "Sigardian Zealot" 3 3
+}
+
+scenario "blood lust: -4 from toughness 5, else down to 1" {
+  battlefield A: 4 "Mountain", "Hill Giant", "Yoked Ox"
+  battlefield B: "Air Elemental", "Siege Mastodon"
+  hand A: 2 "Blood Lust"
+  turn 1 A: cast "Blood Lust" targeting "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: cast "Blood Lust" targeting "Siege Mastodon"
+  run_to turn 1 postcombat_main
+  assert pt "Hill Giant" 7 1
+  assert pt "Siege Mastodon" 7 1
+}
+
+scenario "conformer shuriken: counters equal to the difference in power" {
+  battlefield A: "Grizzly Bears", "Conformer Shuriken" on "Grizzly Bears"
+  battlefield B: "Serra Angel"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 A: trigger "Grizzly Bears" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert counters "Grizzly Bears" +1/+1 2
+  assert tapped "Serra Angel"
+}
+
+scenario "sentinel: base toughness from the creature it blocks, indefinitely" {
+  battlefield A: "Hill Giant"
+  battlefield B: "Sentinel"
+  turn 1 A: attack "Hill Giant"
+  turn 1 B: block "Hill Giant" with "Sentinel"
+  turn 1 declare_blockers B: activate "Sentinel" targeting "Hill Giant"
+  run_to turn 2 precombat_main
+  assert pt "Sentinel" 1 4
+}
+
+scenario "wall of tombstones: 1 plus the creature cards in the graveyard" {
+  battlefield A: "Wall of Tombstones"
+  graveyard A: "Hill Giant", "Grizzly Bears", "Shock"
+  run_to turn 1 precombat_main
+  assert pt "Wall of Tombstones" 0 3
+}
+
+# Its ruling: the effect lasts through the whole next upkeep.
+scenario "halfdane: the target's size until the end of the next upkeep" {
+  battlefield A: "Halfdane"
+  battlefield B: "Serra Angel", "Mountain"
+  hand B: "Murder"
+  turn 1 A: trigger "Halfdane" targeting "Serra Angel"
+  run_to turn 2 precombat_main
+  assert pt "Halfdane" 4 4
+}
+
+scenario "shyft: the colors chosen stay" {
+  battlefield A: "Shyft"
+  turn 1 A: choose red
+  turn 1 A: choose white
+  turn 1 A: choose done
+  run_to turn 2 precombat_main
+  assert is "Shyft" red
+  assert is "Shyft" white
+  assert is not "Shyft" blue
+}
+
+scenario "xathrid gorgon: a colorless artifact with defender whose abilities can't be activated" {
+  battlefield A: "Xathrid Gorgon", 3 "Swamp"
+  battlefield B: "Prodigal Sorcerer"
+  turn 1 A: activate "Xathrid Gorgon" targeting "Prodigal Sorcerer"
+  illegal turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  run_to turn 2 postcombat_main
+  assert counters "Prodigal Sorcerer" petrification 1
+  assert is "Prodigal Sorcerer" artifact
+  assert is "Prodigal Sorcerer" creature
+  assert is not "Prodigal Sorcerer" blue
+  assert has "Prodigal Sorcerer" defender
+}
+
+scenario "interdict: counters the ability and stops the source for the turn" {
+  battlefield A: 2 "Island"
+  battlefield B: "Prodigal Sorcerer", "Arcane Teachings" on "Prodigal Sorcerer"
+  hand A: "Interdict"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  turn 2 A: cast "Interdict" targeting "Prodigal Sorcerer"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert hand A count 1
+}
+
+scenario "abstruse archaic: copies an ability from a colorless source only" {
+  battlefield A: "Abstruse Archaic", 4 "Wastes", "Rod of Ruin", "Prodigal Sorcerer"
+  turn 1 A: activate "Rod of Ruin" targeting player B
+  turn 1 A: activate "Abstruse Archaic" targeting "Rod of Ruin"
+  run_to turn 1 postcombat_main
+  assert life B 18
+}
+
+scenario "abstruse archaic: a blue source's ability isn't a legal target" {
+  battlefield A: "Abstruse Archaic", "Wastes", "Prodigal Sorcerer"
+  turn 1 A: activate "Prodigal Sorcerer" targeting player B
+  illegal turn 1 A: activate "Abstruse Archaic" targeting "Prodigal Sorcerer"
+  run_to turn 1 postcombat_main
+  assert life B 19
+}
+
+scenario "dissonant wave: counters an artifact's ability" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Rod of Ruin", 3 "Island"
+  hand A: "Emerald Dragon // Dissonant Wave"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Rod of Ruin" targeting player A
+  turn 2 A: cast "Dissonant Wave" targeting "Rod of Ruin"
+  run_to turn 2 postcombat_main
+  assert life A 20
+}
+
+scenario "dissonant wave: a creature's ability isn't a legal target" {
+  battlefield A: 3 "Forest"
+  battlefield B: "Prodigal Sorcerer"
+  hand A: "Emerald Dragon // Dissonant Wave"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Prodigal Sorcerer" targeting player A
+  illegal turn 2 A: cast "Dissonant Wave" targeting "Prodigal Sorcerer"
+  run_to turn 2 postcombat_main
+  assert life A 19
+}
+
+# CR 700.8: up to one each of Cleric, Rogue, Warrior, and Wizard.
+scenario "stick together: the party stays, the rest is sacrificed" {
+  battlefield A: 5 "Plains", "Prodigal Sorcerer", "Grizzly Bears"
+  battlefield B: 2 "1/1 white Human Warrior creature", "Hill Giant"
+  hand A: "Stick Together"
+  turn 1 A: cast "Stick Together"
+  turn 1 A: choose "Prodigal Sorcerer"
+  turn 1 B: choose "Human Warrior"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Prodigal Sorcerer"
+  assert graveyard A contains "Grizzly Bears"
+  assert battlefield B contains 1 "Human Warrior"
+  assert graveyard B contains "Hill Giant"
+}
+
+scenario "braids: an opponent who sacrifices a shared type loses nothing" {
+  battlefield A: "Braids, Arisen Nightmare", "Darksteel Ingot"
+  battlefield B: "Rod of Ruin", "Grizzly Bears"
+  turn 1 A: choose "Darksteel Ingot"
+  turn 1 B: choose "Rod of Ruin"
+  run_to turn 2 upkeep
+  assert graveyard A contains "Darksteel Ingot"
+  assert graveyard B contains "Rod of Ruin"
+  assert life B 20
+  assert hand A count 0
+}
+
+scenario "braids: an opponent with no permanent of the type loses 2 and you draw" {
+  battlefield A: "Braids, Arisen Nightmare", "Darksteel Ingot"
+  battlefield B: "Grizzly Bears"
+  turn 1 A: choose "Darksteel Ingot"
+  run_to turn 2 upkeep
+  assert life B 18
+  assert hand A count 1
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "twist allegiance: the creatures change sides for the turn, untapped with haste" {
+  battlefield A: 7 "Mountain", "Grizzly Bears" tapped
+  battlefield B: "Hill Giant" tapped, "Serra Angel"
+  hand A: "Twist Allegiance"
+  turn 1 A: cast "Twist Allegiance" targeting player B
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Hill Giant"
+  assert battlefield A contains "Serra Angel"
+  assert battlefield B contains "Grizzly Bears"
+  assert untapped "Hill Giant"
+  assert untapped "Grizzly Bears"
+  assert has "Serra Angel" haste
+  run_to turn 2 upkeep
+  assert battlefield A contains "Grizzly Bears"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "reins of power: both players' creatures untap and change sides" {
+  battlefield A: 4 "Island", "Grizzly Bears" tapped
+  battlefield B: "Hill Giant" tapped
+  hand A: "Reins of Power"
+  turn 1 A: cast "Reins of Power" targeting player B
+  run_to turn 1 declare_attackers
+  assert battlefield A contains "Hill Giant"
+  assert battlefield B contains "Grizzly Bears"
+  assert untapped "Hill Giant"
+  assert untapped "Grizzly Bears"
+  assert has "Hill Giant" haste
+}
+
+# CR 701.12a, 608.3a: the permanent spell enters under its new controller.
+scenario "perplexing chimera: exchanged with a creature spell" {
+  battlefield A: 3 "Mountain", "Mountain"
+  battlefield B: "Perplexing Chimera"
+  hand A: "Hill Giant"
+  turn 1 A: cast "Hill Giant"
+  turn 1 B: accept "Perplexing Chimera"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert battlefield A contains "Perplexing Chimera"
+}
+
+scenario "perplexing chimera: new targets for the exchanged spell" {
+  battlefield A: "Mountain"
+  battlefield B: "Perplexing Chimera"
+  hand A: "Lightning Bolt"
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 B: accept "Perplexing Chimera"
+  turn 1 B: choose "player A"
+  run_to turn 1 postcombat_main
+  assert life A 17
+  assert life B 20
+  assert battlefield A contains "Perplexing Chimera"
+}
+
+scenario "blim: life and cards for permanents controlled but not owned" {
+  battlefield A: "Blim, Comedic Genius", "Hill Giant", "Mountain"
+  hand B: "Shock", "Forest"
+  library B: "Swamp", "Swamp"
+  turn 1 A: attack "Blim, Comedic Genius"
+  turn 1 A: trigger "Blim, Comedic Genius" targeting "Hill Giant"
+  turn 1 combat_damage B: discard "Shock"
+  run_to turn 1 postcombat_main
+  assert battlefield B contains "Hill Giant"
+  assert life B 15
+  assert hand B count 1
+  assert life A 20
+}
+
+scenario "frontline heroism: the copy targets the new Soldier" {
+  battlefield A: "Frontline Heroism", "Grizzly Bears", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert pt "Grizzly Bears" 5 5
+  assert pt "Soldier" 4 4
+}
+
+scenario "shiko and narset: copies a second spell that targets, else draws" {
+  battlefield A: "Shiko and Narset, Unified", 4 "Mountain"
+  hand A: "Shock", "Lightning Bolt"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 12
+  assert hand A count 0
+}
+
+scenario "shiko and narset: a second spell with no target draws instead" {
+  battlefield A: "Shiko and Narset, Unified", "Mountain", 2 "Forest"
+  hand A: "Shock", "Grizzly Bears"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 18
+  assert hand A count 1
+  assert battlefield A contains 1 "Grizzly Bears"
+}
+
+scenario "akim: only the first tokens of the turn, and its own Bird doesn't trigger it again" {
+  battlefield A: "Akim, the Soaring Wind", 6 "Plains"
+  hand A: 2 "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 A: wait
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Soldier"
+  assert battlefield A contains 1 "Bird"
+}
+
+scenario "akim: tokens created before it arrived were the turn's first" {
+  battlefield A: 2 "Plains", 5 "Plains", 2 "Island", 2 "Mountain"
+  hand A: 2 "Raise the Alarm", "Akim, the Soaring Wind"
+  turn 1 A: cast "Raise the Alarm"
+  turn 1 A: wait
+  turn 1 A: cast "Akim, the Soaring Wind"
+  turn 1 A: wait
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 4 "Soldier"
+  assert battlefield A lacks "Bird"
+}
+
+scenario "bennie bracks: draws in a turn a token was created, not otherwise" {
+  battlefield A: "Bennie Bracks, Zoologist", 2 "Plains"
+  hand A: "Raise the Alarm"
+  library B: 5 "Swamp"
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 2 upkeep
+  assert hand A count 1
+  run_to turn 3 upkeep
+  assert hand A count 1
+}
+
+# CR 608.2h: counted as it resolves.
+scenario "thalisse: a Spirit for each token created this turn" {
+  battlefield A: "Thalisse, Reverent Medium", 2 "Plains"
+  hand A: "Raise the Alarm"
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Spirit"
+  assert battlefield A contains 2 "Soldier"
+}
+
+scenario "hashaton: a tapped 4/4 black Zombie copy of the discarded creature card" {
+  battlefield A: "Hashaton, Scarab's Fist", 3 "Island", "Mountain", "Mountain"
+  hand A: "Serra Angel", "Tormenting Voice"
+  turn 1 A: cast "Tormenting Voice" discarding "Serra Angel"
+  turn 1 A: accept "Hashaton, Scarab's Fist"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert battlefield A contains 1 "Serra Angel"
+  assert tapped "Serra Angel"
+  assert is "Serra Angel" black
+  assert is not "Serra Angel" white
+  assert is "Serra Angel" Zombie
+  assert is not "Serra Angel" Angel
+}
+
+scenario "vengeful regrowth: a Plant Warrior for each land returned" {
+  battlefield A: 6 "Forest"
+  graveyard A: "Island", "Swamp"
+  hand A: "Vengeful Regrowth"
+  turn 1 A: cast "Vengeful Regrowth" targeting "Island", "Swamp"
+  run_to turn 1 postcombat_main
+  assert tapped "Island"
+  assert battlefield A contains 2 "Plant Warrior"
+}
+
+scenario "alicia masters: a Treasure after a noncreature spell, and creatures go home" {
+  battlefield A: "Alicia Masters, Skilled Sculptor", "Mountain", 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Shock", "Control Magic"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Control Magic" targeting "Hill Giant"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains 1 "Treasure"
+  assert battlefield A contains "Hill Giant"
+  run_to turn 2 upkeep
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "bridge from below: a Zombie for a nontoken creature, exiled by an opponent's" {
+  battlefield A: "Grizzly Bears", 2 "Mountain"
+  battlefield B: "Bear Cub"
+  graveyard A: "Bridge from Below"
+  hand A: 2 "Shock"
+  turn 1 A: cast "Shock" targeting "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Zombie"
+  turn 1 A: check graveyard A contains "Bridge from Below"
+  turn 1 A: cast "Shock" targeting "Bear Cub"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Bridge from Below"
+  assert battlefield A contains 1 "Zombie"
+}
+
+scenario "t'challa: Vibranium's mana casts artifact spells only" {
+  battlefield A: "T'Challa, the Black Panther", "Vibranium"
+  hand A: "Ornithopter", "Sol Ring", "Llanowar Elves"
+  turn 1 A: check can_cast "Sol Ring"
+  turn 1 A: attack "T'Challa, the Black Panther"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Vibranium"
+  assert has any "Vibranium" indestructible
+}
+
+scenario "ral and the implicit maze: damage, two exiled cards, then a Spellgorger Weird" {
+  battlefield A: "Ral and the Implicit Maze" with 1 lore, "Mountain"
+  library A: "Forest", "Shock", "Mountain", "Mountain", "Mountain", "Mountain"
+  hand A: "Island"
+  start turn 1 A precombat_main
+  run_to turn 2 upkeep
+  assert battlefield A contains "Ral and the Implicit Maze"
+}
+
+scenario "tarmogoyf nest: the land makes Tarmogoyf tokens" {
+  battlefield A: 3 "Forest", "Island", "Tarmogoyf Nest" on "Island"
+  graveyard A: "Shock", "Forest"
+  turn 1 A: activate "Island"
+  run_to turn 1 postcombat_main
+  assert pt "Tarmogoyf" 2 3
+  assert is "Tarmogoyf" green
+}
+
+scenario "invasion of alara: cast one, keep one, the rest on the bottom" {
+  battlefield A: "Plains", "Island", "Swamp", "Mountain", "Forest"
+  library A: "Forest", "Hill Giant", "Shivan Dragon", "Grizzly Bears", "Swamp"
+  hand A: "Invasion of Alara // Awaken the Maelstrom"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Invasion of Alara"
+  turn 1 A: choose "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert hand A contains "Grizzly Bears"
+  assert library A count 3
+}
+
+# CR 707.10e: a copy whose new target isn't legal isn't created.
+scenario "frontline heroism: no copy when the Soldier isn't a legal target" {
+  battlefield A: "Frontline Heroism", "Serra Angel", 3 "Forest"
+  hand A: "Aerial Predation"
+  turn 1 A: cast "Aerial Predation" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 1 "Soldier"
+  assert graveyard A contains "Serra Angel"
+  assert life A 22
+}
+
+scenario "topple: only a creature with the greatest power on the battlefield" {
+  battlefield A: 6 "Plains", "Hill Giant"
+  battlefield B: "Serra Angel", "Grizzly Bears"
+  hand A: 2 "Topple"
+  illegal turn 1 A: cast "Topple" targeting "Hill Giant"
+  turn 1 A: cast "Topple" targeting "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert exile B contains "Serra Angel"
+}
+
+# CR 702.136a: riot is chosen as the creature enters.
+scenario "uncivil unrest: riot, and double damage only with a +1/+1 counter" {
+  battlefield A: "Uncivil Unrest", 2 "Forest", "Grizzly Bears" with 1 +1/+1, "Hill Giant"
+  hand A: "Bear Cub"
+  turn 1 A: cast "Bear Cub"
+  turn 1 A: attack "Grizzly Bears", "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert life B 11
+  assert counters "Bear Cub" +1/+1 1
+}
+
+# The effect ends with the upkeep, not the turn.
+scenario "halfdane: with no target the size ends after the next upkeep" {
+  battlefield A: "Halfdane", 3 "Swamp"
+  battlefield B: "Serra Angel"
+  hand A: "Murder"
+  turn 1 A: trigger "Halfdane" targeting "Serra Angel"
+  turn 1 A: cast "Murder" targeting "Serra Angel"
+  run_to turn 3 upkeep
+  assert pt "Halfdane" 4 4
+  run_to turn 3 precombat_main
+  assert pt "Halfdane" 3 3
+}
+
+scenario "vibranium: its mana can't cast a nonartifact spell" {
+  battlefield A: 2 "Vibranium"
+  hand A: "Eldrazi Mimic", "Bonesplitter"
+  illegal turn 1 A: cast "Eldrazi Mimic"
+  turn 1 A: cast "Bonesplitter"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Bonesplitter"
+}
+
+scenario "the great mound: a tapped Vibranium" {
+  battlefield A: "The Great Mound", 3 "Wastes"
+  turn 1 A: activate "The Great Mound" ability 1
+  run_to turn 1 postcombat_main
+  assert tapped "Vibranium"
+}
+
+scenario "vibranium mining mech: a tapped Vibranium as it enters" {
+  battlefield A: 4 "Wastes"
+  hand A: "Vibranium Mining Mech"
+  turn 1 A: cast "Vibranium Mining Mech"
+  run_to turn 1 postcombat_main
+  assert tapped "Vibranium"
+}
+
+scenario "dora milaje elite: Vibranium only behind on lands; legendary permanents survive" {
+  battlefield A: 2 "Plains", "Isamaru, Hound of Konda"
+  battlefield B: 3 "Forest"
+  hand A: "Dora Milaje Elite"
+  turn 1 A: cast "Dora Milaje Elite"
+  turn 1 A: wait
+  turn 1 A: activate "Dora Milaje Elite"
+  run_to turn 1 postcombat_main
+  assert tapped "Vibranium"
+  assert has "Isamaru, Hound of Konda" indestructible
+}
+
+scenario "dora milaje elite: no Vibranium with as many lands" {
+  battlefield A: 3 "Plains"
+  battlefield B: 3 "Forest"
+  hand A: "Dora Milaje Elite"
+  turn 1 A: cast "Dora Milaje Elite"
+  run_to turn 1 postcombat_main
+  assert battlefield A lacks "Vibranium"
+}
+
+# CR 707.10e: of two tokens, the copy's controller chooses one.
+scenario "frontline heroism: with two Soldiers there is one copy" {
+  battlefield A: "Frontline Heroism", "Grizzly Bears", "Doubling Season", "Forest"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 2 "Soldier"
+  assert pt any A "Soldier" 4 4
+  assert pt any A "Soldier" 1 1
+  assert pt "Grizzly Bears" 5 5
+}

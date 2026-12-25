@@ -1,0 +1,7 @@
+card "Bridge from Below" {
+  oracle_id 0f071f64-b69b-4fa0-999c-5028429e3cfb
+  cost {B}{B}{B}
+  type Enchantment
+  triggered from graveyard whenever nontoken creature is put into your graveyard from battlefield if this in graveyard: create 1 "2/2 black Zombie creature"
+  triggered from graveyard when creature is put into an opponent's graveyard from battlefield if this in graveyard: procedure exile this card
+}

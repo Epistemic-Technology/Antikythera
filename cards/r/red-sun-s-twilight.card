@@ -1,0 +1,6 @@
+card "Red Sun's Twilight" {
+  oracle_id 21c77cdb-9ba1-4621-b096-7eb94c076cef
+  cost {X}{R}{R}
+  type Sorcery
+  spell: destroy up to x target artifact; if x 5 or more, procedure copy destroyed artifacts; delayed those tokens: exile them at beginning of the next end step
+}

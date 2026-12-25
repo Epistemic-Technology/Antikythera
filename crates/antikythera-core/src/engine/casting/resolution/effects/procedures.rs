@@ -16,6 +16,8 @@ use crate::ids::{ObjId, PlayerId};
 use crate::mana::{Color, ColorSet};
 use crate::state::{Characteristics, Chosen, Duration, GameState, ObjKind, Target, Zone};
 
+mod permanents;
+
 /// Whether a card with these types is an artifact, creature or land.
 fn artifact_creature_land(t: TypeSet) -> bool {
     t.contains(CardType::Artifact) || t.contains(CardType::Creature) || t.contains(CardType::Land)
@@ -98,6 +100,43 @@ impl GameState {
             | P::CountersPerExiledManaValue => {
                 self.payment_procedure(ctx, what, &named, them, it);
             }
+            P::CopyForEachOther
+            | P::CopyEitherForEachOther
+            | P::CopyThatOntoToken
+            | P::CopyThatIfItTargets
+            | P::CopyDifferentTokens
+            | P::CopyDestroyedArtifacts
+            | P::OthersCopyIt
+            | P::EachCreatureTokenCopied
+            | P::CopyRevealedCreatures
+            | P::CopyGraveyardCreatures
+            | P::CopyOneOfYours
+            | P::DistributeThree
+            | P::ExileTwoCastOne
+            | P::TokensBecomeCopies
+            | P::LandsBecomeCopies
+            | P::LandTypeBecomesBasic
+            | P::KeepOnePerPower
+            | P::DestroyPowerGreater
+            | P::DestroyIfNamesake
+            | P::PumpDifferentPowers
+            | P::BloodLust
+            | P::CountersForDifference
+            | P::BaseToughnessFromPower
+            | P::BaseToughnessFromGraveyard
+            | P::BaseSizeOfTarget
+            | P::BecomesColorsOfChoice
+            | P::Petrified
+            | P::StopActivated
+            | P::KeepParty
+            | P::SacrificeSharedType
+            | P::SwapCreatures
+            | P::SwapCreaturesThat
+            | P::ExchangeWithSpell
+            | P::LoseForUnowned
+            | P::ExileTwoPlayNextTurn
+            | P::DeathtouchCounterOnToken
+            | P::ExileAndCopySpirit => self.permanents_procedure(ctx, what, it, them),
             P::CreaturesOutOfTime
             | P::PhaseOutUntilLeaves
             | P::CantPhaseOut
@@ -1510,7 +1549,7 @@ impl GameState {
                 }
             }
             P::ExileThisCard => {
-                if self.is_in(ctx.source, Zone::Stack) {
+                if self.is_in(ctx.source, Zone::Stack) || self.is_in(ctx.source, Zone::Graveyard) {
                     self.move_object(ctx.source, Zone::Exile, false);
                 }
             }

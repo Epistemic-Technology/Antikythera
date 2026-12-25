@@ -1,0 +1,9 @@
+card "Interdict" {
+  oracle_id 93771480-2672-4bc7-81a8-011d3b8878b0
+  cost {1}{U}
+  type Instant
+  spell {
+    counter target activated ability from an artifact, creature, enchantment, or land; procedure stop its other activations
+    draw 1 cards
+  }
+}

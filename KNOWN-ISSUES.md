@@ -1280,18 +1280,12 @@ the feature they also need.
 
 ### Copying
 
-- **No form makes tokens become a copy of a chosen token; `copy of that
-  created token` means the token just created.** Brudiclad, Telchor Engineer:
-  after `choose a token you control`, only `copy of that created token` gates
-  Match for "becomes a copy of that token", but it refers to the just-created
-  Myr, and with a Soldier chosen no token becomes a copy of it. `copy of
-  chosen token` prints "a token you control". Not checked; card not in.
-- **`create tapped token copy of that created card` after a discard creates
-  nothing.** Hashaton, Scarab's Fist: `create tapped token copy of that
-  created card with exceptions` (prints "that card") gates Match, but the
-  {2}{U} is paid and no token copy of the just-discarded card in the graveyard
-  is created. `token copy of it` prints "of it" and fails the same way. Not
-  checked; card not in.
+- **`copy of that created token` means the token just created, and `create
+  tapped token copy of that created card` after a discard creates nothing.**
+  Both gate Match where a chosen token or the discarded card is meant. The
+  forms that mean it: `procedure other tokens become chosen token`
+  (Brudiclad, Telchor Engineer) and `create tapped token copy of triggering
+  card with exceptions` (Hashaton, Scarab's Fist).
 - **`copy that spell times x` in a delayed trigger reads the copied spell's X,
   not the source's.** Storm King's Thunder: `copy that spell times x new
   targets` gates Match, but X is the copied spell's X (a Bolt cast with X 0
@@ -1304,10 +1298,9 @@ the feature they also need.
   without copying or offering to cast the exiled card (`copy target 1` does
   nothing either). Not checked; card not in.
 - **"The exiled card" in the granted leaves trigger of a token copy's `except`
-  block isn't linked to the card the creating ability exiled.** Hofri
-  Ghostforge: the copy dies and the card stays in exile. Card not in. Backlog:
-  "The Hofri Ghostforge link" in [Zones, digs and
-  searches](docs/coverage-backlog.md#zones-digs-and-searches).
+  block isn't linked to the card the creating ability exiled** by the plain
+  exile-and-copy forms; `procedure exile it and copy as Spirit` links it
+  (Hofri Ghostforge).
 - **`exile 1 creature card from your graveyard chosen; create token copy of
   it` copies the spell, not the card.** Mordor on the March exiles the card
   and then makes a token copy of itself. The card is not in.
@@ -1487,7 +1480,8 @@ the feature they also need.
   to the battlefield.** Vengeful Regrowth: `create count that many [land]
   returned this way "4/2 ..."` gates Match, but 0 tokens are created after
   returning 2 lands. `count each land returned this way` counts right but
-  renders "for each land returned this way". Not checked; card not in.
+  renders "for each land returned this way". `count that many land put onto
+  battlefield this way` prints the same and counts right (the card is in).
 - **"That created token" in a reflexive ability after a return is the returned
   card.** `ctx.created` is overwritten by the return, so the back-reference
   names the wrong object (Ratonhnhaké꞉ton, not in). Backlog: "One-off

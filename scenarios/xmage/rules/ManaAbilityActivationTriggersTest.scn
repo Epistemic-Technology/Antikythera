@@ -114,3 +114,29 @@ scenario "ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCre
   run_through turn 1 postcombat_main
   assert tapped all "Llanowar Elves"
 }
+
+scenario "ManaAbilityActivationTriggersTest.test_CyclingTriggers_ManaPaidWhileCycling_OneTriggerEach" {
+  # from cards/rules/ManaAbilityActivationTriggersTest.java
+  battlefield A: "Drannith Stinger"
+  battlefield A: "Stoic Champion"
+  battlefield A: "Valiant Rescuer"
+  battlefield A: "Astral Drift"
+  hand A: "Drifting Meadow"
+  battlefield A: 2 "Plains"
+  battlefield B: "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Drifting Meadow" targeting auto
+  answer A: "Whenever a player cycles a card"
+  answer A: "Whenever you cycle another card, {this} deals"
+  answer A: "Whenever you cycle another card for the first time"
+  answer A: yes
+  target A: "Grizzly Bears"
+  turn 1 precombat_main A: wait
+  turn 1 precombat_main B: wait
+  turn 1 precombat_main B: check exile B contains 1 "Grizzly Bears"
+  run_through turn 1 precombat_main
+  assert life B 19
+  assert pt any A "Stoic Champion" 4 4
+  assert battlefield A contains 1 "Human Soldier"
+}

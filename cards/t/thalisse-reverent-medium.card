@@ -1,0 +1,7 @@
+card "Thalisse, Reverent Medium" {
+  oracle_id 77cf4fb1-593f-4240-96d9-6ae9084baeac
+  cost {3}{W}{B}
+  type Legendary Creature — Human Cleric
+  pt 3/4
+  triggered at beginning of every end step: create count where tokens you created this turn "1/1 white Spirit creature with flying"
+}

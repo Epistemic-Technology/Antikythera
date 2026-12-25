@@ -29,6 +29,37 @@ scenario "ZoneChangeReplacementTest.testFromHandZoneChange" {
   assert hand A lacks "Progenitus"
 }
 
+scenario "ZoneChangeReplacementTest.checkBridgeDoesWork" {
+  # from cards/replacement/ZoneChangeReplacementTest.java
+  battlefield A: "Silvercoat Lion"
+  hand A: "Diabolic Edict"
+  graveyard A: "Bridge from Below"
+  battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Diabolic Edict" any_cost targeting player A
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Silvercoat Lion"
+  assert graveyard A count 3
+  assert battlefield A contains 1 "Zombie"
+}
+
+scenario "ZoneChangeReplacementTest.testDoesntTriggerDiesTriggeredAbilities" {
+  # from cards/replacement/ZoneChangeReplacementTest.java
+  battlefield A: "Progenitus"
+  hand A: "Diabolic Edict"
+  graveyard A: "Bridge from Below"
+  battlefield A: 2 "Swamp"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Diabolic Edict" any_cost targeting player A
+  run_through turn 1 begin_combat
+  assert graveyard A lacks "Progenitus"
+  assert graveyard A count 2
+  assert battlefield A lacks "Zombie"
+  assert library A contains 1 "Progenitus"
+}
+
 scenario "ZoneChangeReplacementTest.testHumilityDeactivatesReplacementEffectAbilities" {
   # from cards/replacement/ZoneChangeReplacementTest.java
   battlefield A: "Progenitus"

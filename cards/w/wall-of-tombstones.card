@@ -1,0 +1,8 @@
+card "Wall of Tombstones" {
+  oracle_id 2412a8a2-d028-44f1-8979-add9ec953759
+  cost {1}{B}
+  type Creature — Wall
+  pt 0/1
+  keywords defender
+  triggered at beginning of your upkeep: procedure base toughness from graveyard
+}

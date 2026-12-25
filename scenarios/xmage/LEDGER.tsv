@@ -59,7 +59,7 @@ internals	AI/basic/CopyAITest.java	CopyAITest.test_CopyTarget_AI_Simulation_Most
 internals	AI/basic/CopyAITest.java	CopyAITest.test_CopyTarget_AI_Simulation_MostValueableFromOpponent	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	AI/basic/CopyAITest.java	CopyAITest.test_CopyTarget_AI_Response_MostValueableFromOwn	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	AI/basic/CopyAITest.java	CopyAITest.test_CopyTarget_AI_Response_MostValueableFromOpponent	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
-uncovered	AI/basic/CostModificationTest.java	CostModificationTest.testFluctuator	uncovered card: Fluctuator
+adjudicated	AI/basic/CostModificationTest.java	CostModificationTest.testFluctuator	CR 117.1: casting and cycling are optional; the test scripts no action and asserts that XMage's AI casts Silvercoat Lion and cycles Akroma's Vengeance (ran: copies of "Akroma's Vengeance" in A's Graveyard is 0, expected 1)
 multiplayer	AI/basic/ExileTargetTest.java	ExileTargetTest.test_chooseOpponentTargets	multiplayer
 internals	AI/basic/GainControlAITest.java	GainControlAITest.test_GainControl_Manual	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	AI/basic/GainControlAITest.java	GainControlAITest.test_GainControl_AI_Single	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
@@ -1146,11 +1146,11 @@ pass	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKn
 pass	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Power_PhasedOutSource_CardOwnLookup	
 pass	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Power_PhasedOutSource_SourcePermanentOrLKI	
 pass	cards/abilities/keywords/PhasingLastKnownInformationTest.java	PhasingLastKnownInformationTest.test_Power_PhasedOutTarget_FixedTarget	
-uncovered	cards/abilities/keywords/PhasingTest.java	PhasingTest.TestAbilitiesOfPhasedOutAreNotApplied	uncovered card: Teferi's Realm
+pass	cards/abilities/keywords/PhasingTest.java	PhasingTest.TestAbilitiesOfPhasedOutAreNotApplied	
 pass	cards/abilities/keywords/PhasingTest.java	PhasingTest.TestIndirectPhasing	
 pass	cards/abilities/keywords/PhasingTest.java	PhasingTest.TestIndirectPhasingAgainPhasedIn	
 pass	cards/abilities/keywords/PhasingTest.java	PhasingTest.TestTokenPhaseBackIn	
-uncovered	cards/abilities/keywords/PhasingTest.java	PhasingTest.testForcedPhaseIn	uncovered card: Time and Tide
+pass	cards/abilities/keywords/PhasingTest.java	PhasingTest.testForcedPhaseIn	
 untranslated	cards/abilities/keywords/PlotTest.java	PlotTest.TestSimplePlot	activateAbility source: 0 match(es) for "Plot"; unknown name: Djinn of Fool's Fall using Plot
 pass	cards/abilities/keywords/PlotTest.java	PlotTest.TestSharpshooterTrigger	
 pass	cards/abilities/keywords/PlotTest.java	PlotTest.TestKellanJoinsUpTriggerSharpshooter	
@@ -1541,7 +1541,7 @@ pass	cards/abilities/oneshot/damage/LightningBoltTest.java	LightningBoltTest.tes
 pass	cards/abilities/oneshot/damage/LightningBoltTest.java	LightningBoltTest.testDamageBigCreature	
 pass	cards/abilities/oneshot/damage/LightningBoltTest.java	LightningBoltTest.testDamageBigCreatureTwice	
 pass	cards/abilities/oneshot/damage/LightningBoltTest.java	LightningBoltTest.testDamageTarmagoyf	
-uncovered	cards/abilities/oneshot/damage/PowerSurgeTest.java	PowerSurgeTest.testDamageInPlayer	uncovered card: Power Surge
+pass	cards/abilities/oneshot/damage/PowerSurgeTest.java	PowerSurgeTest.testDamageInPlayer	
 pass	cards/abilities/oneshot/damage/PsionicBlastTest.java	PsionicBlastTest.testDamageInPlayer	
 untranslated	cards/abilities/oneshot/damage/RuneflareTrapTest.java	RuneflareTrapTest.testDamageFromInstantToPlayer	unknown name: Runeflare
 pass	cards/abilities/oneshot/damage/SatyrFiredancerTest.java	SatyrFiredancerTest.testDamageFromInstantToPlayer	
@@ -1587,7 +1587,7 @@ uncovered	cards/abilities/oneshot/exile/ExileAndReturnTest.java	ExileAndReturnTe
 pass	cards/abilities/oneshot/exile/FiendHunterTest.java	FiendHunterTest.testExileWorks	
 pass	cards/abilities/oneshot/exile/FiendHunterTest.java	FiendHunterTest.testExileAndReturnWorks	
 untranslated	cards/abilities/oneshot/exile/OblivionSowerTest.java	OblivionSowerTest.testPlayLandsFromExile	assertExileCount form
-uncovered	cards/abilities/oneshot/exile/RoonOfTheHiddenRealmTest.java	RoonOfTheHiddenRealmTest.testReturnToBattlefieldForOwner	uncovered card: Perplexing Chimera
+pass	cards/abilities/oneshot/exile/RoonOfTheHiddenRealmTest.java	RoonOfTheHiddenRealmTest.testReturnToBattlefieldForOwner	
 pass	cards/abilities/oneshot/exile/SearchNameExileTests.java	SearchNameExileTests.testSearchAndExileSplitCards	
 known-issue	cards/abilities/oneshot/exile/SearchNameExileTests.java	SearchNameExileTests.testSearchAndExileSplitSpell	A split card's halves aren't compared as names by "same name" effects (ran: B's Graveyard contains "Ready // Willing" but should not)
 pass	cards/abilities/oneshot/exile/SearchNameExileTests.java	SearchNameExileTests.testFailSearchAndExileMDFCSpell	
@@ -2676,9 +2676,9 @@ pass	cards/cost/modification/CostReductionConditionPlayableTest.java	CostReducti
 pass	cards/cost/modification/CostReductionConditionPlayableTest.java	CostReductionConditionPlayableTest.test_ControlWolfOrWerewolf_WolfkinOutcast	
 pass	cards/cost/modification/DefenseGridTest.java	DefenseGridTest.testCostIncrease	
 pass	cards/cost/modification/FerventChampionTest.java	FerventChampionTest.testFerventChampion	
-uncovered	cards/cost/modification/FluctuatorTest.java	FluctuatorTest.testFluctuatorReducedBy2	uncovered card: Fluctuator
-uncovered	cards/cost/modification/FluctuatorTest.java	FluctuatorTest.testFluctuatorReducedNotBy3	uncovered card: Fluctuator
-uncovered	cards/cost/modification/FluctuatorTest.java	FluctuatorTest.testTwoFluctuatorsReduceBy4	uncovered card: Fluctuator
+pass	cards/cost/modification/FluctuatorTest.java	FluctuatorTest.testFluctuatorReducedBy2	without prompts the engine doesn't show
+pass	cards/cost/modification/FluctuatorTest.java	FluctuatorTest.testFluctuatorReducedNotBy3	
+pass	cards/cost/modification/FluctuatorTest.java	FluctuatorTest.testTwoFluctuatorsReduceBy4	without prompts the engine doesn't show
 pass	cards/cost/modification/HeartstoneTest.java	HeartstoneTest.testSigilTracer	without prompts the engine doesn't show
 variant	cards/cost/modification/KaradorGhostChieftainTest.java	KaradorGhostChieftainTest.castReducedTwo	variant: commander (base CardTestCommanderDuelBase)
 variant	cards/cost/modification/KaradorGhostChieftainTest.java	KaradorGhostChieftainTest.castReducedSeven	variant: commander (base CardTestCommanderDuelBase)
@@ -3027,8 +3027,8 @@ untranslated	cards/mana/ExtraplanarLensTest.java	ExtraplanarLensTest.add_snow_ma
 untranslated	cards/mana/ExtraplanarLensTest.java	ExtraplanarLensTest.add_regular_mana	unsupported: checkManaPool
 pass	cards/mana/ForbiddenOrchardTest.java	ForbiddenOrchardTest.testSpiritCreation	
 untranslated	cards/mana/GaeasGradleTest.java	GaeasGradleTest.testGradle	unsupported: activateManaAbility; unsupported: checkManaPool
-internals	cards/mana/HarvestMageTest.java	HarvestMageTest.testOneInstance	uncovered card: Harvest Mage; activateAbility source: 0 match(es) for "{G}, {T}, Discard a card: Until end of turn"; internals: XMage mana options API; internals: raw Java
-internals	cards/mana/HarvestMageTest.java	HarvestMageTest.test_AncientTomb	uncovered card: Harvest Mage; activateAbility source: 0 match(es) for "{G}, {T}, Discard a card: Until end of turn"; internals: XMage mana options API; internals: raw Java
+internals	cards/mana/HarvestMageTest.java	HarvestMageTest.testOneInstance	internals: XMage mana options API; internals: raw Java
+internals	cards/mana/HarvestMageTest.java	HarvestMageTest.test_AncientTomb	internals: XMage mana options API; internals: raw Java
 internals	cards/mana/HarvesterDruidTest.java	HarvesterDruidTest.testOneInstance	internals: XMage mana options API; internals: raw Java
 internals	cards/mana/HarvesterDruidTest.java	HarvesterDruidTest.testTwoInstances	internals: XMage mana options API; internals: raw Java
 pass	cards/mana/HybridManaTest.java	HybridManaTest.testCastReaperKingMonoHybrid	
@@ -3260,7 +3260,7 @@ pass	cards/protection/gain/RunedHaloTest.java	RunedHaloTest.testGainProtectionFr
 pass	cards/replacement/AcademyManufactorTest.java	AcademyManufactorTest.testAcademyManufactor	
 pass	cards/replacement/AcademyManufactorTest.java	AcademyManufactorTest.testMultipleReplacementEffect	
 adjudicated	cards/replacement/AcademyManufactorTest.java	AcademyManufactorTest.testTokenLimit	no rule caps the number of tokens; the test asserts XMage's limit of 500 (ran: cards in A's Battlefield is 737, expected 508)
-uncovered	cards/replacement/AcademyManufactorTest.java	AcademyManufactorTest.testGingerbruteToken	uncovered card: Fractured Identity
+pass	cards/replacement/AcademyManufactorTest.java	AcademyManufactorTest.testGingerbruteToken	
 pass	cards/replacement/ChatterfangSquirrelGeneralTest.java	ChatterfangSquirrelGeneralTest.testChatterfang	
 pass	cards/replacement/ChatterfangSquirrelGeneralTest.java	ChatterfangSquirrelGeneralTest.testChatterfangOpponent	
 pass	cards/replacement/ChatterfangSquirrelGeneralTest.java	ChatterfangSquirrelGeneralTest.testChatterfangPlusAcademyManufactor	
@@ -3404,8 +3404,8 @@ pass	cards/replacement/WouldDieExileInsteadTest.java	WouldDieExileInsteadTest.in
 pass	cards/replacement/WouldDieExileInsteadTest.java	WouldDieExileInsteadTest.miseryShadowReplacement	
 pass	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.testFromLibraryZoneChange	
 pass	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.testFromHandZoneChange	
-uncovered	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.checkBridgeDoesWork	uncovered card: Bridge from Below
-uncovered	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.testDoesntTriggerDiesTriggeredAbilities	uncovered card: Bridge from Below
+pass	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.checkBridgeDoesWork	
+pass	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.testDoesntTriggerDiesTriggeredAbilities	
 pass	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.testHumilityDeactivatesReplacementEffectAbilities	
 pass	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.testHumilityAndKumano	
 pass	cards/replacement/ZoneChangeReplacementTest.java	ZoneChangeReplacementTest.testCreatureGetsExiledByKumano	
@@ -3640,7 +3640,7 @@ uncovered	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivati
 uncovered	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_ArtifactPossession_ManaAbilityWithTap_DamageOnce	uncovered card: Artifact Possession
 uncovered	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_VaziKeenNegotiator_TreasureManaSpentOnManaAbility_Trigger	uncovered card: Vazi, Keen Negotiator; unsupported: activateManaAbility
 uncovered	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_NotManaAbilityTriggers_OpponentManaAbilities_NoTriggers	uncovered card: Imprison; uncovered card: Wizened Mentor; unsupported: activateManaAbility
-uncovered	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_NotManaAbilityTriggers_OwnManaAbilities_NoTriggers	uncovered card: Ashnod the Uncaring; uncovered card: Verrak, Warped Sengir; uncovered card: Vizier of the Anointed; uncovered card: Grip of Chaos; unsupported: activateManaAbility
+uncovered	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_NotManaAbilityTriggers_OwnManaAbilities_NoTriggers	uncovered card: Ashnod the Uncaring; uncovered card: Verrak, Warped Sengir; uncovered card: Grip of Chaos; unsupported: activateManaAbility
 pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_RingsOfBrighthearth_NonManaAbility_Copy	
 pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_KurkeshOnakkeAncient_ArtifactAbility_Copy	
 pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_KurkeshOnakkeAncient_NonArtifactAbility_NoTrigger	
@@ -3651,7 +3651,7 @@ pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTri
 known-issue	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_IllusionistsBracers_EquippedCreatureManaAbility_NoCopy	Which lands pay a cost is chosen for the player (ran: 0 of 1 "Llanowar Elves" on the battlefield are tapped)
 uncovered	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_UnboundFlourishing_ManaAbilityWithX_TriggersWithoutCopy	uncovered card: Unbound Flourishing; unsupported: activateManaAbility; unsupported: checkStackObject
 uncovered	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_MagusLuceaKane_ManaAbilityWithX_UsesUpDelayedTrigger	uncovered card: Magus Lucea Kane; unsupported: activateManaAbility; unsupported: setChoiceAmount
-uncovered	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_CyclingTriggers_ManaPaidWhileCycling_OneTriggerEach	uncovered card: Stoic Champion
+pass	cards/rules/ManaAbilityActivationTriggersTest.java	ManaAbilityActivationTriggersTest.test_CyclingTriggers_ManaPaidWhileCycling_OneTriggerEach	
 untranslated	cards/rules/MeliraSylvokOutcastTest.java	MeliraSylvokOutcastTest.testUnpayableCost	no setStopAt
 untranslated	cards/rules/MeliraSylvokOutcastTest.java	MeliraSylvokOutcastTest.testBlight	no setStopAt
 internals	cards/rules/NamePredicateTest.java	NamePredicateTest.test_SearchPermanentsByName	internals: raw Java
@@ -3848,7 +3848,7 @@ pass	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testDrakeCantBeCo
 adjudicated	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testDrakeCanBeCountered	CR 601.2g, 605.3a: the player chooses which of Cavern of Souls' mana abilities pays; the test asserts XMage's automatic payment using {C}, and ours uses the mana that makes the spell uncounterable (ran: copies of "Azure Drake" in A's Graveyard is 0, expected 1)
 untranslated	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testConditionlManaWorksIfCavernIsReplayed	unsupported: activateManaAbility
 pass	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testCastWithColorlessManaCanBeCountered	
-uncovered	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testUseWithConversionInPlay	uncovered card: Contamination
+pass	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testUseWithConversionInPlay	
 pass	cards/single/avr/CavernOfSoulsTest.java	CavernOfSoulsTest.testBouncedCreatureNotCountered	
 pass	cards/single/avr/ChampionOfLambholtTest.java	ChampionOfLambholtTest.testThatEffectIsTriggeredByControllingPlayer	
 untranslated	cards/single/avr/ChampionOfLambholtTest.java	ChampionOfLambholtTest.testThatEffectIsNotTriggeredByOpponentPlayer	unknown name: Increasing
@@ -5377,19 +5377,19 @@ uncovered	cards/single/mh3/GluttonousHellkiteTest.java	GluttonousHellkiteTest.te
 uncovered	cards/single/mh3/GluttonousHellkiteTest.java	GluttonousHellkiteTest.test_CastWithoutSac_CounterTrigger	uncovered card: Gluttonous Hellkite; unknown name: stack ability (When you cast this spell, each player sacrifices
 uncovered	cards/single/mh3/GluttonousHellkiteTest.java	GluttonousHellkiteTest.test_CastWithSac_LackingToSac	uncovered card: Gluttonous Hellkite
 internals	cards/single/mh3/GluttonousHellkiteTest.java	GluttonousHellkiteTest.test_CastWithSac_SacFullAndBlink	internals: card built in Java; uncovered card: Gluttonous Hellkite
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Unearth_Trigger_NoMana	uncovered card: Grist, Voracious Larva
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Unearth_Trigger_Pay	uncovered card: Grist, Voracious Larva; uncovered card: Grist, the Plague Swarm
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Unearth_Trigger_NoPay	uncovered card: Grist, Voracious Larva
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Bloodghast_Trigger	uncovered card: Grist, Voracious Larva; uncovered card: Grist, the Plague Swarm
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_CastBloodghast_NoTrigger	uncovered card: Grist, Voracious Larva
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_CastGravecrawler_Trigger	uncovered card: Grist, Voracious Larva; uncovered card: Grist, the Plague Swarm
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Cast_NonCreature_NoTrigger	uncovered card: Grist, Voracious Larva
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Play_DryadArbor_FromGraveyard_Trigger	uncovered card: Grist, Voracious Larva; uncovered card: Grist, the Plague Swarm
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_NoLibrary	uncovered card: Grist, the Plague Swarm; activateAbility source: 0 match(es) for "+1"
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_MillNonBlack	uncovered card: Grist, the Plague Swarm; activateAbility source: 0 match(es) for "+1"
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_MillBlack	uncovered card: Grist, the Plague Swarm; activateAbility source: 0 match(es) for "+1"
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_MillBlack_Chatterfang	uncovered card: Grist, the Plague Swarm; activateAbility source: 0 match(es) for "+1"
-uncovered	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Minus6	uncovered card: Grist, the Plague Swarm; unsupported: addCounters; activateAbility source: 0 match(es) for "-6"; unsupported: assertColor
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Unearth_Trigger_NoMana	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Unearth_Trigger_Pay	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Unearth_Trigger_NoPay	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Bloodghast_Trigger	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_CastBloodghast_NoTrigger	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_CastGravecrawler_Trigger	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Cast_NonCreature_NoTrigger	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Play_DryadArbor_FromGraveyard_Trigger	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_NoLibrary	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_MillNonBlack	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_MillBlack	
+pass	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_PlusOne_MillBlack_Chatterfang	
+untranslated	cards/single/mh3/GristVoraciousLarvaTest.java	GristVoraciousLarvaTest.test_Minus6	unsupported: addCounters; unsupported: assertColor
 pass	cards/single/mh3/ItThatHeraldsTheEndTest.java	ItThatHeraldsTheEndTest.test_Simple	
 internals	cards/single/mh3/IzzetGeneratoriumTest.java	IzzetGeneratoriumTest.test_Pay_Energy	internals: raw Java
 internals	cards/single/mh3/IzzetGeneratoriumTest.java	IzzetGeneratoriumTest.test_Lose_Energy	uncovered card: Final Act; internals: raw Java
@@ -5515,13 +5515,13 @@ uncovered	cards/single/mir/ShadowbaneTest.java	ShadowbaneTest.test_SpellDamage_P
 uncovered	cards/single/mir/ShadowbaneTest.java	ShadowbaneTest.test_SpellDamage_Prevent_SourceBlack	uncovered card: Shadowbane
 uncovered	cards/single/mir/ShadowbaneTest.java	ShadowbaneTest.test_SpellDamage_Prevent_Famine_SourceBlack	uncovered card: Shadowbane
 uncovered	cards/single/mir/ShadowbaneTest.java	ShadowbaneTest.test_SpellDamage_Prevent_FieryConfluence	uncovered card: Shadowbane
-uncovered	cards/single/mir/SpatialBindingTest.java	SpatialBindingTest.test_activate_binding	uncovered card: Ertai's Familiar; uncovered card: Spatial Binding
-uncovered	cards/single/mir/SpatialBindingTest.java	SpatialBindingTest.test_activate_cant_phaseout_other_effect	uncovered card: Ertai's Familiar; uncovered card: Spatial Binding
-uncovered	cards/single/mir/SpatialBindingTest.java	SpatialBindingTest.test_activate_cant_phaseout_then_blink	uncovered card: Ertai's Familiar; uncovered card: Spatial Binding
+pass	cards/single/mir/SpatialBindingTest.java	SpatialBindingTest.test_activate_binding	
+pass	cards/single/mir/SpatialBindingTest.java	SpatialBindingTest.test_activate_cant_phaseout_other_effect	
+pass	cards/single/mir/SpatialBindingTest.java	SpatialBindingTest.test_activate_cant_phaseout_then_blink	
 pass	cards/single/mir/SunDropletTest.java	SunDropletTest.test_Trigger_Combat	
 pass	cards/single/mir/SunDropletTest.java	SunDropletTest.test_Trigger_NonCombat	
 pass	cards/single/mir/SunDropletTest.java	SunDropletTest.test_NoTrigger_OtherPlayer	
-uncovered	cards/single/mir/TeferisImpTest.java	TeferisImpTest.test_Phasing_triggers	uncovered card: Teferi's Imp
+pass	cards/single/mir/TeferisImpTest.java	TeferisImpTest.test_Phasing_triggers	
 internals	cards/single/mir/TombstoneStairwellTest.java	TombstoneStairwellTest.test_LeavesTheBattlefield	internals: card built in Java; uncovered card: Tombstone Stairwell; unsupported: checkPermanentTapped; unknown name: Tombspawn
 pass	cards/single/mir/WarElementalTest.java	WarElementalTest.test_Trigger_Combat	
 pass	cards/single/mir/WarElementalTest.java	WarElementalTest.test_Trigger_NonCombat	
@@ -5629,7 +5629,7 @@ pass	cards/single/mom/GhaltaAndMavrenTest.java	GhaltaAndMavrenTest.test_vanguard
 pass	cards/single/mom/GhaltaAndMavrenTest.java	GhaltaAndMavrenTest.test_vanguard_and_ghalta_attack_vampire	
 pass	cards/single/mom/GhaltaAndMavrenTest.java	GhaltaAndMavrenTest.test_varied_attackers_dinosaur	
 pass	cards/single/mom/GhaltaAndMavrenTest.java	GhaltaAndMavrenTest.test_5_attackers_vampire	
-uncovered	cards/single/mom/InvasionOfAlaraTest.java	InvasionOfAlaraTest.testSiegeAndSorcery	uncovered card: Invasion of Alara; unsupported: addTargetAmount
+untranslated	cards/single/mom/InvasionOfAlaraTest.java	InvasionOfAlaraTest.testSiegeAndSorcery	unsupported: addTargetAmount
 untranslated	cards/single/mom/InvasionOfFioraTest.java	InvasionOfFioraTest.testSiege	unsupported: attackSkip
 pass	cards/single/mom/JinGitaxiasTest.java	JinGitaxiasTest.test_SimplePlay	
 pass	cards/single/mor/SharedAnimosityTest.java	SharedAnimosityTest.attackingAlone	
@@ -5721,7 +5721,7 @@ uncovered	cards/single/msc/HeroicReturnTest.java	HeroicReturnTest.test_Attacked_
 untranslated	cards/single/msc/ImmortusMasterOfEternityTest.java	ImmortusMasterOfEternityTest.testBasic	unsupported: assertManaPool
 uncovered	cards/single/msc/IntrepidAceTest.java	IntrepidAceTest.test_Attacking	uncovered card: Intrepid Ace
 uncovered	cards/single/msc/IntrepidAceTest.java	IntrepidAceTest.test_Blocking	uncovered card: Intrepid Ace
-uncovered	cards/single/msc/IronMongerSadisticTycoonTest.java	IronMongerSadisticTycoonTest.test_Connive_CountersOnEachVillainYouControl	uncovered card: Iron Monger, Sadistic Tycoon
+pass	cards/single/msc/IronMongerSadisticTycoonTest.java	IronMongerSadisticTycoonTest.test_Connive_CountersOnEachVillainYouControl	
 multiplayer	cards/single/msc/KangDynastyMultiplayerTest.java	KangDynastyMultiplayerTest.test_ChapterI_EachOpponent_TapGoadAndDraw	multiplayer
 internals	cards/single/msc/KangDynastyTest.java	KangDynastyTest.test_ChapterI_TapGoadAndDraw	uncovered card: Kang Dynasty; unsupported: checkPermanentTapped; internals: raw Java
 internals	cards/single/msc/KangDynastyTest.java	KangDynastyTest.test_ChapterI_DrawEndsOnYourNextTurn	uncovered card: Kang Dynasty; internals: raw Java
@@ -5801,8 +5801,8 @@ pass	cards/single/msc/ThorAsgardsAvengerTest.java	ThorAsgardsAvengerTest.test_Op
 uncovered	cards/single/msc/TyphoidMaryFracturedTest.java	TyphoidMaryFracturedTest.test_Discarded_ChooseMode	uncovered card: Typhoid Mary, Fractured
 internals	cards/single/msc/TyphoidMaryFracturedTest.java	TyphoidMaryFracturedTest.test_NotDiscarded_RandomMode	uncovered card: Typhoid Mary, Fractured; number: currentGame.getBattlefield().count( new FilterControlledPermanent(SubType.TREASURE, "Treasure"), playerA.getId(), null, currentGame ); number: playerA.getHand().size() - 0; number: playerA.getLife() == 20 + 2 ? 1 : 0; internals: raw Java
 internals	cards/single/msc/TyphoidMaryFracturedTest.java	TyphoidMaryFracturedTest.test_DiscardedInResponse_StillRandomMode	uncovered card: Typhoid Mary, Fractured; number: currentGame.getBattlefield().count( new FilterControlledPermanent(SubType.TREASURE, "Treasure"), playerA.getId(), null, currentGame ); number: playerA.getHand().size() - 2; number: playerA.getLife() == 20 + 2 ? 1 : 0; internals: raw Java
-uncovered	cards/single/msc/UltronUnlimitedTest.java	UltronUnlimitedTest.test_Attack_ConnivesAndPayForRobot	uncovered card: Ultron, Unlimited
-uncovered	cards/single/msc/UltronUnlimitedTest.java	UltronUnlimitedTest.test_OtherCreatureConnives_DontPay	uncovered card: Ultron, Unlimited
+pass	cards/single/msc/UltronUnlimitedTest.java	UltronUnlimitedTest.test_Attack_ConnivesAndPayForRobot	
+pass	cards/single/msc/UltronUnlimitedTest.java	UltronUnlimitedTest.test_OtherCreatureConnives_DontPay	
 pass	cards/single/msc/VoraciousBroodTest.java	VoraciousBroodTest.test_CreatureCardsMilled_ThatManyCounters	
 pass	cards/single/msc/VoraciousBroodTest.java	VoraciousBroodTest.test_OpponentCreatureCardsMilled_NoTrigger	
 pass	cards/single/msh/BaronHelmutZemoTest.java	BaronHelmutZemoTest.test_Connivies	
@@ -6040,13 +6040,13 @@ pass	cards/single/otj/SlickSequenceTest.java	SlickSequenceTest.testOneRemandedTh
 pass	cards/single/otj/SlickSequenceTest.java	SlickSequenceTest.testOtherPlayerSpellsNotCounting	
 pass	cards/single/otj/TinybonesThePickpocketTest.java	TinybonesThePickpocketTest.test_CastPermanent_WithOtherType	
 pass	cards/single/otj/TinybonesThePickpocketTest.java	TinybonesThePickpocketTest.test_NoToCast	
-known-issue	cards/single/otj/VraskaTheSilencerTest.java	VraskaTheSilencerTest.test_CorrectTypes	Vraska, the Silencer's returned card enters as a creature (ran: life of A is 21, expected 20)
+known-issue	cards/single/otj/VraskaTheSilencerTest.java	VraskaTheSilencerTest.test_CorrectTypes	Vraska, the Silencer's returned card enters as a creature (ran: "Red Herring" is clue is false, expected true)
 internals	cards/single/pc2/FracturedPowerstoneTest.java	FracturedPowerstoneTest.test_FracturedPowerstone_Single	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	cards/single/pc2/FracturedPowerstoneTest.java	FracturedPowerstoneTest.test_FracturedPowerstone_NoCost	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	cards/single/pc2/FracturedPowerstoneTest.java	FracturedPowerstoneTest.testIchorElixir	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	cards/single/pc2/FracturedPowerstoneTest.java	FracturedPowerstoneTest.testMultipleIchorElixir	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
-uncovered	cards/single/pcy/MunghaWurmTest.java	MunghaWurmTest.wurmEffect	uncovered card: Mungha Wurm
-uncovered	cards/single/pcy/MunghaWurmTest.java	MunghaWurmTest.wurmDying	uncovered card: Mungha Wurm
+pass	cards/single/pcy/MunghaWurmTest.java	MunghaWurmTest.wurmEffect	
+pass	cards/single/pcy/MunghaWurmTest.java	MunghaWurmTest.wurmDying	
 uncovered	cards/single/pip/BloatflySwarmTest.java	BloatflySwarmTest.test_Bolt	uncovered card: Bloatfly Swarm; player counter: CounterType.RAD
 uncovered	cards/single/pip/BloatflySwarmTest.java	BloatflySwarmTest.test_Combat	uncovered card: Bloatfly Swarm; player counter: CounterType.RAD
 uncovered	cards/single/pip/BloatflySwarmTest.java	BloatflySwarmTest.test_Combat_Small	uncovered card: Bloatfly Swarm; player counter: CounterType.RAD
@@ -6149,9 +6149,9 @@ internals	cards/single/roe/CastThroughTimeTest.java	CastThroughTimeTest.testRebo
 pass	cards/single/roe/CastThroughTimeTest.java	CastThroughTimeTest.testCastWithoutRebound	
 pass	cards/single/roe/CastThroughTimeTest.java	CastThroughTimeTest.testInAnotherZone	
 pass	cards/single/roe/ChampionsDrakeTest.java	ChampionsDrakeTest.testCondition	
-internals	cards/single/roe/WorldAtWarTest.java	WorldAtWarTest.testCard	uncovered card: World at War; internals: raw Java
-internals	cards/single/roe/WorldAtWarTest.java	WorldAtWarTest.testCardWithRebound	uncovered card: World at War; internals: raw Java
-internals	cards/single/roe/WorldAtWarTest.java	WorldAtWarTest.testDoubleCast	uncovered card: World at War; internals: raw Java
+internals	cards/single/roe/WorldAtWarTest.java	WorldAtWarTest.testCard	internals: raw Java
+internals	cards/single/roe/WorldAtWarTest.java	WorldAtWarTest.testCardWithRebound	internals: raw Java
+internals	cards/single/roe/WorldAtWarTest.java	WorldAtWarTest.testDoubleCast	internals: raw Java
 uncovered	cards/single/rtr/GuildFeudTest.java	GuildFeudTest.test_Fight	uncovered card: Guild Feud
 uncovered	cards/single/rtr/GuildFeudTest.java	GuildFeudTest.test_Fight_ModalDoubleFaced	uncovered card: Guild Feud
 pass	cards/single/rtr/JaceArchitectOfThoughtTest.java	JaceArchitectOfThoughtTest.testAbility1normal	
@@ -6452,8 +6452,8 @@ ignored	cards/single/tmp/ExcavatorTest.java	ExcavatorTest.testExcavator	ignored 
 pass	cards/single/tmp/FlailingDrakeTest.java	FlailingDrakeTest.testIncreaseBlocker	
 pass	cards/single/tmp/FlailingDrakeTest.java	FlailingDrakeTest.testIncreaseBlocked	
 untranslated	cards/single/tmp/InvulnerabilityTest.java	InvulnerabilityTest.test_EmblemDamage_Prevent	unsupported: checkEmblemCount
-uncovered	cards/single/tmp/KezzerdrixTest.java	KezzerdrixTest.test_OpponentsControlNoCreatures	uncovered card: Kezzerdrix
-uncovered	cards/single/tmp/KezzerdrixTest.java	KezzerdrixTest.test_OpponentControlsCreature	uncovered card: Kezzerdrix
+pass	cards/single/tmp/KezzerdrixTest.java	KezzerdrixTest.test_OpponentsControlNoCreatures	
+pass	cards/single/tmp/KezzerdrixTest.java	KezzerdrixTest.test_OpponentControlsCreature	
 pass	cards/single/tmp/KnightOfDuskTest.java	KnightOfDuskTest.testRegular	
 pass	cards/single/tmp/KnightOfDuskTest.java	KnightOfDuskTest.testLeavesBattlefield	
 pass	cards/single/tmp/KnightOfDuskTest.java	KnightOfDuskTest.testLeavesBattlefieldReturns	
@@ -6735,10 +6735,10 @@ pass	cards/single/woe/ThePrincessTakesFlightTest.java	ThePrincessTakesFlightTest
 pass	cards/single/woe/ThePrincessTakesFlightTest.java	ThePrincessTakesFlightTest.testFlicker	
 pass	cards/single/woe/ThePrincessTakesFlightTest.java	ThePrincessTakesFlightTest.test_TokenCopy	without prompts the engine doesn't show
 pass	cards/single/woe/ThePrincessTakesFlightTest.java	ThePrincessTakesFlightTest.test_SpellCopy	
-uncovered	cards/single/wth/ErtaisFamiliarTest.java	ErtaisFamiliarTest.test_phaseout	uncovered card: Ertai's Familiar
-uncovered	cards/single/wth/ErtaisFamiliarTest.java	ErtaisFamiliarTest.test_activate_cant_phaseout	uncovered card: Ertai's Familiar; activateAbility source: 0 match(es) for "{U}:"
-uncovered	cards/single/wth/ErtaisFamiliarTest.java	ErtaisFamiliarTest.test_activate_cant_phaseout_other_effect	uncovered card: Ertai's Familiar; activateAbility source: 0 match(es) for "{U}:"
-uncovered	cards/single/wth/ErtaisFamiliarTest.java	ErtaisFamiliarTest.test_activate_cant_phaseout_then_blink	uncovered card: Ertai's Familiar; activateAbility source: 0 match(es) for "{U}:"
+pass	cards/single/wth/ErtaisFamiliarTest.java	ErtaisFamiliarTest.test_phaseout	
+pass	cards/single/wth/ErtaisFamiliarTest.java	ErtaisFamiliarTest.test_activate_cant_phaseout	
+pass	cards/single/wth/ErtaisFamiliarTest.java	ErtaisFamiliarTest.test_activate_cant_phaseout_other_effect	
+pass	cards/single/wth/ErtaisFamiliarTest.java	ErtaisFamiliarTest.test_activate_cant_phaseout_then_blink	
 internals	cards/single/wth/TariffTest.java	TariffTest.test_SacrificeTiedCreature	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	cards/single/wth/TariffTest.java	TariffTest.test_PayForTiedCreature	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)
 internals	cards/single/wth/TariffTest.java	TariffTest.test_SacrificeTiedCreatureWithShroud	internals: XMage AI (base CardTestPlayerBaseWithAIHelps)

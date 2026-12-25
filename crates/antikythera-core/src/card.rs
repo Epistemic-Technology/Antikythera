@@ -13,7 +13,8 @@ use crate::mana::{Color, ColorSet, Mana, ManaCost};
 
 mod targets;
 pub use targets::{
-    CostTarget, ManyTargets, STACK_COLORLESS, STACK_LEGENDARY, STACK_LOYALTY, STACK_OTHERS,
+    CostTarget, ManyTargets, STACK_COLORLESS, STACK_FROM_COLORLESS, STACK_FROM_NONCREATURE,
+    STACK_FROM_PERMANENT, STACK_LEGENDARY, STACK_LOYALTY, STACK_ONE_TARGET, STACK_OTHERS,
     SpellTargets, TargetChooser, TargetSpec, colors_distinct, spec_for, types_distinct,
 };
 
@@ -6023,6 +6024,9 @@ pub enum TurnEvent {
     /// a spell or ability (one however many modes; none chosen is none;
     /// "for each dilemma you've faced this turn", The Caretaker).
     Dilemmas,
+    /// Tokens the player created (CR 111.2; "the number of tokens you
+    /// created this turn", Thalisse, Reverent Medium).
+    TokensCreated,
     /// Permanents put into the player's hand from the battlefield, by
     /// owner ("if a permanent was returned to your hand from the
     /// battlefield this turn", Miles O'Brien, Transporter Ops).
@@ -6076,7 +6080,7 @@ pub enum TurnEvent {
 
 impl TurnEvent {
     /// The number of kinds: the turn log's rows.
-    pub const COUNT: usize = 68;
+    pub const COUNT: usize = 69;
 
     /// Whether a static ability reading this kind must be refreshed as it
     /// is counted (`CardDef::history_static`), the kinds counted without a
@@ -6119,7 +6123,8 @@ impl TurnEvent {
             | TurnEvent::TurnedFaceUp
             | TurnEvent::EnergyPaid
             | TurnEvent::OilRemoved
-            | TurnEvent::Dilemmas => true,
+            | TurnEvent::Dilemmas
+            | TurnEvent::TokensCreated => true,
             TurnEvent::TokenEvents
             | TurnEvent::OilToGraveyard
             | TurnEvent::Cycled
@@ -15055,6 +15060,10 @@ pub enum KeywordAction {
     /// "Whenever you create a token" (CR 111.2; `Event::TokenCreated`):
     /// once per token, which is the triggering object.
     CreateToken,
+    /// "Whenever you create one or more tokens for the first time each
+    /// turn" (Akim, the Soaring Wind): the first `Event::TokenCreated` of
+    /// the turn for that player.
+    CreateFirstTokens,
     /// "Whenever you pay life" (CR 119.4): the life paid is the trigger's
     /// amount ("that many").
     PayLife,

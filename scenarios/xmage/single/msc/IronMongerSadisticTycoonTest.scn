@@ -1,0 +1,23 @@
+# Converted from XMage's cards/single/msc/IronMongerSadisticTycoonTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "IronMongerSadisticTycoonTest.test_Connive_CountersOnEachVillainYouControl" {
+  # from cards/single/msc/IronMongerSadisticTycoonTest.java
+  battlefield A: "Iron Monger, Sadistic Tycoon"
+  hand A: "Echo Inspector"
+  battlefield A: 4 "Island"
+  hand A: "Mountain"
+  battlefield A: "A.I.M. Bot"
+  battlefield B: "A.I.M. Bot"
+  library A: "Island", 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Echo Inspector" any_cost targeting auto
+  answer A: "Mountain"
+  run_through turn 1 end
+  assert graveyard A contains 1 "Mountain"
+  assert counters any A "Iron Monger, Sadistic Tycoon" +1/+1 1
+  assert counters any A "A.I.M. Bot" +1/+1 1
+  assert counters any A "Echo Inspector" +1/+1 0
+  assert counters any B "A.I.M. Bot" +1/+1 0
+}

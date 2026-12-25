@@ -1,0 +1,8 @@
+card "Battle for Bretagard" {
+  oracle_id 8294539d-7982-4ec9-8392-99eed78542f5
+  cost {1}{G}{W}
+  type Enchantment — Saga
+  triggered chapter 1: create 1 "1/1 white Human Warrior creature"
+  triggered chapter 2: create 1 "1/1 green Elf Warrior creature"
+  triggered chapter 3: procedure copy tokens with different names
+}
