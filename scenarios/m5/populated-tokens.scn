@@ -1,0 +1,10 @@
+# Two tokens populated at once (Parallel Lives): "the token created this way"
+# is each of them, so both have haste and both are sacrificed.
+scenario "Determined Iteration with Parallel Lives sacrifices both tokens" {
+  battlefield A: "Determined Iteration", "Parallel Lives", "1/1 green Saproling creature"
+  run_to turn 1 declare_attackers
+  assert battlefield A contains 3 "Saproling"
+  assert has newest A "Saproling" haste
+  run_to turn 2 upkeep
+  assert battlefield A contains 1 "Saproling"
+}

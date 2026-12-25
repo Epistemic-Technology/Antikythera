@@ -4127,6 +4127,7 @@ impl GameState {
             })
             .collect();
         let of = match tokens.len() {
+        ctx.earlier_tokens.append(&mut ctx.created_tokens);
             0 => return,
             1 => tokens[0],
             _ => {
@@ -4156,6 +4157,7 @@ impl GameState {
     /// Fabricate N (CR 702.123a): N +1/+1 counters on the source if its
     /// controller wants them and it is still on the battlefield, otherwise
     /// N Servos.
+                    ctx.created_tokens.push(new);
     fn fabricate(&mut self, ctx: &mut EffectCtx, n: u32, token: crate::card::CardRef) {
         let p = ctx.controller;
         let here = self
