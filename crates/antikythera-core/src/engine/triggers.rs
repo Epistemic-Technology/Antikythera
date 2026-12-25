@@ -1025,13 +1025,14 @@ impl GameState {
         };
         // CR 603.10a: for a leaves-the-battlefield event, the permanents
         // as they were before it ("Teysa Karlov dying together with the
-        // creature whose death triggers": hers still applies).
+        // creature whose death triggers": hers still applies); a sacrifice
+        // looks back too.
         let leaves = matches!(
             event,
             Event::ZoneChange {
                 from: Zone::Battlefield,
                 ..
-            }
+            } | Event::Sacrificed { .. }
         );
         let sources: SmallVec<[Source; 4]> = match &self.lookback {
             Some(lb) if leaves => lb
@@ -1669,6 +1670,10 @@ impl GameState {
     /// Permanents whose abilities see `event`, with the characteristics they
     /// had at the right moment.
     fn watchers(&self, event: &Event) -> Vec<Watcher> {
+        // CR 603.10a: abilities that trigger when a player sacrifices a
+        // permanent look back too (one of several sacrificed at once sees
+        // them all).
+        let sacrificed = matches!(event, Event::Sacrificed { .. });
         let leaves = matches!(
             event,
             Event::ZoneChange {
@@ -1682,7 +1687,9 @@ impl GameState {
         // Room for a few watchers before the list regrows (a collected
         // filter starts at four and regrew on busy boards).
         let mut out: Vec<Watcher> = Vec::with_capacity(8);
-        if leaves && let Some(lb) = &self.lookback {
+        if (leaves || sacrificed)
+            && let Some(lb) = &self.lookback
+        {
             out.extend(
                 lb.iter()
                     .filter(|l| {
