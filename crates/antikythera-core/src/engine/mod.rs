@@ -891,6 +891,7 @@ impl GameState {
             control_sources: 0,
             control_effects: 0,
             entered_under: Vec::new(),
+            cast_by_other: Vec::new(),
             spell_colors: Vec::new(),
             control_dirty: false,
             legendary_count: 0,
@@ -6346,6 +6347,14 @@ impl GameState {
                 let objects = &self.objects;
                 self.spent_mana
                     .retain(|(id, _)| objects.get(*id).is_some_and(|o| o.zone == Zone::Stack));
+            }
+            if !self.cast_by_other.is_empty() {
+                let objects = &self.objects;
+                self.cast_by_other.retain(|(id, _)| {
+                    objects.get(*id).is_some_and(|o| {
+                        matches!(o.zone, Zone::Stack | Zone::Battlefield | Zone::PhasedOut)
+                    })
+                });
             }
             if !self.convoked.is_empty() {
                 let objects = &self.objects;

@@ -2704,6 +2704,10 @@ pub struct GameState {
     /// "under your control", CR 110.2a): `sync_control` starts each from
     /// that player, not the owner. Stale entries are dropped there.
     pub entered_under: Vec<(ObjId, PlayerId)>,
+    /// Spells, and permanents that were spells, whose control passed from
+    /// the player who cast them before they entered, and that player
+    /// (`GameState::cast_by`).
+    pub cast_by_other: Vec<(ObjId, PlayerId)>,
     /// Spells on the stack an effect made a color ("Target instant or
     /// sorcery spell becomes the color of your choice.", Vodalian Mystic):
     /// `characteristics` reads it for a spell (effects apply only on the
@@ -9485,6 +9489,43 @@ impl GameState {
         self.spent_on(id).count(crate::card::SpentKind::Total) < mv
     }
 
+    /// `id` as it is, or as it last existed (CR 608.2h).
+    fn object_or_lki(&self, id: ObjId) -> Option<&GameObject> {
+        self.objects
+            .get(id)
+            .or_else(|| self.lki.get(&id).map(|l| &l.object))
+    }
+
+    /// The player who cast `id`, a spell or the permanent it became (CR
+    /// 601.2a): the one it entered under, unless another player's spell
+    /// changed hands before (`cast_by_other`).
+    fn cast_by(&self, id: ObjId) -> Option<PlayerId> {
+        if let Some((_, p)) = self.cast_by_other.iter().find(|(o, _)| *o == id) {
+            return Some(*p);
+        }
+        if let Some((_, p)) = self.entered_under.iter().find(|(o, _)| *o == id) {
+            return Some(*p);
+        }
+        self.object_or_lki(id).map(|o| {
+            if o.zone == Zone::Battlefield {
+                o.owner
+            } else {
+                o.controller
+            }
+        })
+    }
+
+    /// `spell`'s controller is about to change from the player who cast it.
+    pub(crate) fn note_caster(&mut self, spell: ObjId) {
+        let Some(o) = self.objects.get(spell) else {
+            return;
+        };
+        if o.cast.cast_from().is_some() && !self.cast_by_other.iter().any(|(id, _)| *id == spell) {
+            let by = o.controller;
+            self.cast_by_other.push((spell, by));
+        }
+    }
+
     /// `condition_now` for an ability that `trigger_obj` triggered: "that
     /// spell" in a condition is that object (CR 603.4).
     #[allow(clippy::too_many_lines)] // one branch per kind of "that"
@@ -9674,23 +9715,17 @@ impl GameState {
                 crate::card::StaticCondition::WasCast
                     | crate::card::StaticCondition::ItWasCast
                     | crate::card::StaticCondition::CastFrom(_)
+                    | crate::card::StaticCondition::NotCastFrom(_)
                     | crate::card::StaticCondition::CameFrom { .. }
                     | crate::card::StaticCondition::NoManaSpent
             )
         {
             // "Whenever a creature enters, if you cast it from your hand"
-            // (Wild Pair): cast by this player, who controls it as it
-            // enters (CR 608.3a).
-            let yours = !matches!(
-                cond,
-                crate::card::StaticCondition::WasCast | crate::card::StaticCondition::CastFrom(_)
-            ) || t == source
-                || self
-                    .objects
-                    .get(t)
-                    .map(|o| o.controller)
-                    .or_else(|| self.lki.get(&t).map(|l| l.object.controller))
-                    == Some(you);
+            // (Wild Pair): cast by this player. (`WasCast` and a cast from
+            // the hand ask that wherever they are judged.)
+            let yours = !matches!(cond, crate::card::StaticCondition::CastFrom(_))
+                || t == source
+                || self.cast_by(t) == Some(you);
             return yours && self.condition_now(cond, you, t);
         }
         // "if you cast them and there are three or more Dragon and/or
@@ -10642,11 +10677,12 @@ impl GameState {
                     .count()
                     >= 2
             }
-            C::CastFrom(zone) => self
-                .objects
-                .get(source)
-                .or_else(|| self.lki.get(&source).map(|l| &l.object))
-                .is_some_and(|o| o.cast.cast_from() == Some(*zone)),
+            // "from your hand": only the player whose hand it is casts it.
+            C::CastFrom(zone) => {
+                self.object_or_lki(source)
+                    .is_some_and(|o| o.cast.cast_from() == Some(*zone))
+                    && (*zone != Zone::Hand || self.cast_by(source) == Some(you))
+            }
             C::Happened { count, cmp, n } => self.turn_count_holds(count, *cmp, *n, you, source),
             C::CountAtLeast(c, n) => self.eval_count_of(c, source, you) >= *n,
             C::CountAtLeastLibrary(c) => {
@@ -10749,7 +10785,15 @@ impl GameState {
                 Some(s) => s == source,
                 None => self.objects.get(source).is_some_and(|o| !o.is_copy()),
             },
-            C::WasCast | C::ItWasCast => self
+            // "if you cast it": not another player's spell this player
+            // took control of (Aethersnatch) or that enters under their
+            // control (Gather Specimens).
+            C::WasCast => {
+                self.object_or_lki(source)
+                    .is_some_and(|o| o.cast.cast_from().is_some())
+                    && self.cast_by(source) == Some(you)
+            }
+            C::ItWasCast => self
                 .objects
                 .get(source)
                 .or_else(|| self.lki.get(&source).map(|l| &l.object))

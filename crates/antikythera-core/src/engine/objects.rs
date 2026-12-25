@@ -1420,6 +1420,18 @@ impl GameState {
         if to == Zone::Battlefield && controller != old.owner {
             self.entered_under.push((new, controller));
         }
+        // CR 601.2a: who cast the spell it was, if not the player it
+        // enters under (Gather Specimens, Aethersnatch).
+        if to == Zone::Battlefield && old.zone == Zone::Stack && old.cast.cast_from().is_some() {
+            let by = self
+                .cast_by_other
+                .iter()
+                .position(|(o, _)| *o == id)
+                .map_or(old.controller, |i| self.cast_by_other.swap_remove(i).1);
+            if by != controller {
+                self.cast_by_other.push((new, by));
+            }
+        }
         // "instead it enters tapped and attacking" (Kira Nerys, Firebrand;
         // CR 506.3a): attacking the opponent, planeswalker, or battle its
         // controller chooses (its ruling), what the first attacking
