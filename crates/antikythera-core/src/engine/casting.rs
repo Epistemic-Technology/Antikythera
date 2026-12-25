@@ -5230,12 +5230,15 @@ impl GameState {
     #[inline(never)]
     fn face_up_options(&self, p: PlayerId, sources: &Sources, options: &mut Vec<Choice>) {
         for id in self.permanents_of(p) {
-            if let Some(cost) = self.face_up_cost(id)
-                && !self.face_up_banned(id)
-                && (self.face_up_payable(p, id, &cost, sources)
-                    || self
-                        .face_up_mana_cost(id)
-                        .is_some_and(|c| self.face_up_payable(p, id, &c, sources)))
+            let o = &self.objects[id];
+            if !self.pool.is_face_down(o.def) || self.face_up_banned(id) {
+                continue;
+            }
+            let payable = |c: Cost| self.face_up_payable(p, id, &c, sources);
+            // The mana cost first: whether the morph cost is there may take
+            // a look at the permanent face up.
+            if self.face_up_mana_cost(id).is_some_and(payable)
+                || self.face_up_cost(id).is_some_and(payable)
             {
                 options.push(Choice::TurnFaceUp(id));
             }

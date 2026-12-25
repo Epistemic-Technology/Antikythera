@@ -2604,6 +2604,24 @@ impl GameState {
         new
     }
 
+    /// Whether the face-down permanent `id` would lose its card's abilities
+    /// were it face up: worked out on a copy of the game with it so.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn loses_abilities_face_up(&self, id: ObjId) -> bool {
+        let mut st = Box::new(self.clone());
+        let o = &st.objects[id];
+        let (old_flags, card) = (st.flags_of(o), o.card);
+        st.count_sources(old_flags, false, false);
+        st.face_down_count = st.face_down_count.saturating_sub(1);
+        st.objects[id].def = card;
+        let flags = st.flags_of(&st.objects[id]);
+        let legend = st.pool.get(card).is_legendary();
+        st.count_sources(flags, legend, true);
+        st.cbump();
+        crate::layers::loses_printed_abilities(&st, id)
+    }
+
     /// CR 708.8: a face-down permanent turns face up as the card it is;
     /// megamorph adds a +1/+1 counter if its cost was `paid` (CR
     /// 702.37b).
