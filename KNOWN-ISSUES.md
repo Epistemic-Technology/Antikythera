@@ -986,9 +986,6 @@ the feature they also need.
 
 ### Targets
 
-- **`exile 2 target ...; delayed target 1: return those cards` returns only the
-  first.** It prints "Return them ..."; write `delayed exiled them: return the
-  exiled cards ...` (Temporal Tribulation).
 - **`choose target creature you control; each other creature you control ...`
   in a permanent's ability leaves out the source, not the target.** Write
   `each creature you control except target 1` (Loki, Lord of Misrule).
@@ -1222,11 +1219,6 @@ the feature they also need.
   `another`. The gate refuses it (it prints "Whenever equipped creature
   attacks"), but the parser should. Write `another creature you control with
   equipment` (Rhuk, Hexgold Nabber) or `creature you control with aura`.
-- **`this and deal N damage unless you sacrifice ...` puts only the damage
-  under "unless".** `sacrifice this and deal 6 damage to you unless you
-  sacrifice 1 Island` sacrifices the source at once and then asks. Write `you
-  may sacrifice 1 Island chosen; if you don't, sacrifice this and deal ...`
-  (Elder Spawn).
 - **`you and another target player each draw 1 card` makes you draw twice.**
   The second player is compiled to you, and no target is chosen. `you and
   target opponent each draw 1 card` works (Splinter, Aging Champion).

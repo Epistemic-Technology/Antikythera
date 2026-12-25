@@ -180,3 +180,20 @@ fn a_subtype_that_does_not_exist_is_refused() {
         assert!(r.is_ok(), "{line}: {r:?}");
     }
 }
+
+#[test]
+fn unless_after_sacrifice_this_and_is_refused() {
+    // "Sacrifice this creature and it deals 6 damage to you unless you
+    // sacrifice an Island" sacrificed at once, then asked about the damage.
+    let e = load_card(
+        "Creature — Fish\n  pt 6/6",
+        "triggered at beginning of your upkeep: sacrifice this and deal 6 damage to you unless you sacrifice 1 Island chosen",
+    )
+    .unwrap_err();
+    assert!(e.contains("covers only the last clause"), "{e}");
+    let r = load_card(
+        "Creature — Fish\n  pt 6/6",
+        "triggered at beginning of your upkeep: sacrifice this unless you sacrifice 1 Island chosen",
+    );
+    assert!(r.is_ok(), "{r:?}");
+}

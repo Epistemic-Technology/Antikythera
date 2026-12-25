@@ -1510,6 +1510,32 @@ impl P {
         }
     }
 
+    /// Whether `sacrifice this and` begins the statement the token `at` is
+    /// in.
+    fn sacrificed_this_before(&self, at: usize) -> bool {
+        let word = |k: usize, w: &str| matches!(&self.toks[k].tok, Tok::Word(x) if x == w);
+        (2..at)
+            .rev()
+            .take_while(|k| {
+                !matches!(
+                    self.toks[*k].tok,
+                    Tok::Semi | Tok::Colon | Tok::LBrace | Tok::Newline
+                )
+            })
+            .any(|k| word(k, "and") && word(k - 1, "this") && word(k - 2, "sacrifice"))
+    }
+
+    /// Whether `those cards` comes before the statement or line ends.
+    fn those_ahead(&self) -> bool {
+        (0..)
+            .map_while(|k| self.peek_at(k).map(|t| (k, t)))
+            .take_while(|(_, t)| !matches!(t, Tok::Semi | Tok::RBrace | Tok::Newline))
+            .any(|(k, _)| {
+                self.word_at(k).as_deref() == Some("those")
+                    && self.word_at(k + 1).as_deref() == Some("cards")
+            })
+    }
+
     fn another_target(&self, spec: Target) -> R<Target> {
         match other_target(spec) {
             Some(t) => Ok(t),
@@ -13852,6 +13878,7 @@ impl P {
         if !self.at_word("unless") {
             return Ok(e);
         }
+        let at_unless = self.pos;
         // `you lose 1 life unless opponent life 10 or less`: a static
         // condition, judged as it resolves.
         // `unless you control Villain` too: "unless you control a
@@ -13919,6 +13946,13 @@ impl P {
         {
             self.pos += 2;
             let act = self.clause()?;
+            // `sacrifice this and deal 6 damage to you unless you ...`:
+            // "unless" would take the damage only.
+            if self.sacrificed_this_before(at_unless) {
+                return self.fail(
+                    "`unless you` after `sacrifice this and ...` covers only the last clause: write `you may <act>; if you don't, sacrifice this and ...`",
+                );
+            }
             return Ok(Effect::UnlessYou {
                 act: Box::new(act),
                 effect: Box::new(e),
@@ -28196,6 +28230,18 @@ impl P {
                     self.recipient()?
                 };
                 self.expect(&Tok::Colon)?;
+                // "Exile two target permanents you control. Return those
+                // cards ...": `delayed target 1: return those cards` is
+                // about all the targets of its phrase, `delayed targets 1
+                // to 2:`.
+                let about = match (about, self.those_targets) {
+                    (Recipient::Target(i), Some((a, n)))
+                        if i == a && a + n <= self.targets.len() && self.those_ahead() =>
+                    {
+                        Recipient::Targets(a, n)
+                    }
+                    _ => about,
+                };
                 let saved_subject = self.subject.take();
                 let was = (self.in_delayed, self.delayed_that);
                 let was_player = self.delayed_player;

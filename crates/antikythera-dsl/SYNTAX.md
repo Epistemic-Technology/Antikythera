@@ -6276,7 +6276,9 @@ beginning of the next end step`: "Return that card to the battlefield
 under its owner's control ..."; `return it`: "Return it ..."; in one
 about several targets, `delayed targets 1 to 2: return those cards to
 battlefield at beginning of the next end step`: "Return those cards to the
-battlefield under their owner's control ...", each in turn; about any
+battlefield under their owner's control ...", each in turn, and
+`delayed target 1: return those cards ...` after `exile 2 target ...` is
+about both too; about any
 number of targets, `exile any number of target creature; delayed target 1:
 at beginning of the next end step, return those cards to battlefield
 tapped` covers them all, "... under their owners' control", Morningtide's
