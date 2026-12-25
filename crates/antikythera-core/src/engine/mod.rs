@@ -708,6 +708,7 @@ impl GameState {
             combat_damaged_creature_this_turn: Vec::new(),
             noncombat_damaged_this_turn: Vec::new(),
             damage_to_players_this_turn: Vec::new(),
+            damage_by_source_this_turn: Vec::new(),
             saddled: Vec::new(),
             exploited: Vec::new(),
             crewed: Vec::new(),
@@ -919,6 +920,7 @@ impl GameState {
             library_static_sources: 0,
             counter_play_sources: 0,
             exile_on_resolve: Vec::new(),
+            exile_then_on_resolve: Vec::new(),
             top_grants: Vec::new(),
             grave_turn_grants: Vec::new(),
             grave_cast_spells: Vec::new(),
@@ -5665,7 +5667,7 @@ impl GameState {
             }
             // "If a player would begin an extra turn, that player skips
             // that turn instead." (Ugin's Nexus, CR 614.10).
-            if self.player(p).lost.is_none() && !self.extra_turns_skipped() {
+            if self.player(p).lost.is_none() && !self.extra_turns_skipped(p) {
                 self.no_powerup_turn = banned.is_some();
                 self.unpreventable_turn = unpreventable.is_some();
                 self.player_mut(p).began_extra_turn = true;
@@ -6045,6 +6047,7 @@ impl GameState {
             self.noncombat_damaged_this_turn.clear();
             self.combat_choosers.clear();
             self.damage_to_players_this_turn.clear();
+            self.damage_by_source_this_turn.clear();
             self.saddled.clear();
             self.crewed.clear();
             self.turn_started_at = self.next_timestamp;

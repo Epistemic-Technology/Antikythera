@@ -1,0 +1,18 @@
+card "Chandra, Fire of Kaladesh // Chandra, Roaring Flame" {
+  oracle_id 6f6b8e14-c247-4dfd-8b39-38c7a5f2f354
+  layout transform
+  cost {1}{R}{R}
+  type Legendary Creature — Human Shaman
+  pt 2/2
+  pronoun she
+  triggered whenever you cast red spell: untap this
+  activated {T}: this deals 1 damage to target player or planeswalker; if this dealt 3 or more damage this turn, exile this then return this to battlefield transformed under its owner's control
+  face "Chandra, Roaring Flame" {
+    type Legendary Planeswalker — Chandra
+    loyalty 4
+    color red
+    loyalty +1: deal 2 damage to target player or planeswalker
+    loyalty -2: deal 2 damage to target creature
+    loyalty -7: deal 6 damage to each opponent; emblem "Chandra, Roaring Flame emblem" for players dealt damage this way
+  }
+}

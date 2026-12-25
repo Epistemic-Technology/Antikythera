@@ -1,0 +1,7 @@
+card "Circle of Affliction" {
+  oracle_id 69658c2c-2c46-4d62-945e-1a5176869b05
+  cost {1}{B}
+  type Enchantment
+  as this enters choose color
+  triggered whenever a source of chosen color deals damage to you: you may pay {1}; if you do, target player loses 1 life and you gain 1 life
+}

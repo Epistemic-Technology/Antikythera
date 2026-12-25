@@ -10054,6 +10054,36 @@ impl GameState {
                 {
                     o.add_counters(kind, 1);
                 }
+            } else if let Some(i) = self
+                .exile_then_on_resolve
+                .iter()
+                .position(|e| e.spell == spell)
+            {
+                // "exile that card instead of putting it into your
+                // graveyard as it resolves. If you do, return it to your
+                // hand at the beginning of the next end step." (Feather):
+                // one such effect replaces the move (CR 616.1), the others
+                // then have nothing to replace.
+                let e = self.exile_then_on_resolve.swap_remove(i);
+                self.exile_then_on_resolve.retain(|e| e.spell != spell);
+                let new = self.move_object(spell, Zone::Exile, true);
+                if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
+                    // The link lets the delayed trigger take the card from
+                    // exile (`return_to_hand_effect`).
+                    self.link_exile(e.source, new, false);
+                    let ctx = EffectCtx {
+                        created: Some(new),
+                        trigger_obj: Some(new),
+                        ..EffectCtx::new(e.source, e.controller)
+                    };
+                    self.delayed_effect(
+                        &ctx,
+                        e.then,
+                        crate::card::Recipient::TriggeringObject,
+                        false,
+                        false,
+                    );
+                }
             } else if obj.marks & crate::state::OBJ_PLOT_ON_RESOLVE != 0 {
                 // "exile that spell instead of putting it into your
                 // graveyard as it resolves. If you do, it becomes plotted."
@@ -15113,6 +15143,10 @@ impl GameState {
                 kind,
                 on_resolve,
             } => self.exile_with_counter_effect(ctx, *what, *kind, *on_resolve),
+            Effect::ExileOnResolve { what, then } => {
+                self.exile_on_resolve_effect(ctx, *what, *then);
+            }
+            Effect::RevealDrawOrPay { life } => self.reveal_draw_or_pay_effect(ctx, *life),
             Effect::PlotOnResolve { what } => self.plot_on_resolve_effect(ctx, *what),
             Effect::Suspect { what, on } => self.suspect_effect(ctx, *what, *on),
             Effect::BlightBy { who, n } => self.blight_by_effect(ctx, *who, *n),

@@ -61,9 +61,16 @@ impl GameState {
                             l.object.zone == Zone::Battlefield && l.moved_to == Some(id)
                         }))
                     // "Put a card exiled with this Saga into its
-                    // owner's hand": the one chosen from them.
+                    // owner's hand": the one chosen from them. "exile that
+                    // card ... return it to your hand at the beginning of
+                    // the next end step" (Feather): the card the delayed
+                    // trigger is about.
                     || (o.zone == Zone::Exile
-                        && what == crate::card::Recipient::CreatedObject
+                        && matches!(
+                            what,
+                            crate::card::Recipient::CreatedObject
+                                | crate::card::Recipient::SameObject
+                        )
                         && self.linked_exiles.iter().any(|l| l.card == id && l.source == ctx.source))
                     // "Search your library for a card, exile it ...
                     // Any opponent may have you put that card into

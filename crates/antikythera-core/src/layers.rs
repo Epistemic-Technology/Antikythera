@@ -1576,6 +1576,7 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
         | StaticCondition::HostCombatDamagedCreature
         | StaticCondition::NotBeingDeclaredAttacker
         | StaticCondition::SourceDamagedThatPlayer(_)
+        | StaticCondition::SourceDamagedThisTurn(_)
         | StaticCondition::TriggerIs(_)
         | StaticCondition::ExploitedThat => false,
         StaticCondition::AttackedLastTurn => state.attacked_last_turn.contains(&(you, source)),

@@ -1702,6 +1702,7 @@ fn plain_replacement(r: &crate::card::ReplacementAbility) -> bool {
                 | Replacement::PreventNext(_)
                 | Replacement::PreventNextTime
                 | Replacement::PreventHalfUp
+                | Replacement::PreventHalfDownNextTime
                 | Replacement::PreventAllBut(_)
                 | Replacement::HealFirst
                 | Replacement::Regenerate
@@ -1719,6 +1720,15 @@ fn plain_replacement(r: &crate::card::ReplacementAbility) -> bool {
                 | Replacement::SkipDraw
                 | Replacement::EnterTapped
         )
+}
+
+/// An `Effect::ExileOnResolve` waiting for its spell to resolve.
+#[derive(Copy, Clone, Debug)]
+pub struct ExileThenOnResolve {
+    pub spell: ObjId,
+    pub source: ObjId,
+    pub controller: PlayerId,
+    pub then: crate::card::AbilityId,
 }
 
 /// Last-known information about an object that left its zone (CR 113.7a).
@@ -2095,6 +2105,9 @@ pub struct GameState {
     /// this turn ("if it has dealt 10 or more damage to that player this
     /// turn", Vessel of the All-Consuming).
     pub damage_to_players_this_turn: Vec<(ObjId, PlayerId, u32)>,
+    /// (source, amount): all the damage each source dealt this turn ("if
+    /// Chandra has dealt 3 or more damage this turn").
+    pub damage_by_source_this_turn: Vec<(ObjId, u32)>,
     /// Cards encoded on creatures (CR 702.99b): the exiled card and the
     /// creature, each as the object it was when encoded; an entry lapses
     /// once either has moved (702.99c).
@@ -2755,6 +2768,10 @@ pub struct GameState {
     /// instead of going to the graveyard (`Effect::ExileWithCounter` with
     /// `on_resolve`, CR 608.2n).
     pub exile_on_resolve: Vec<(ObjId, crate::card::CounterKind)>,
+    /// Spells to exile instead of putting them into the graveyard as they
+    /// resolve, with a delayed trigger about the exiled card
+    /// (`Effect::ExileOnResolve`, CR 608.2n).
+    pub exile_then_on_resolve: Vec<ExileThenOnResolve>,
     /// A cast just undone (CR 726) and the state version then: it is not
     /// offered again until something changes, so an agent can't loop on it.
     pub undone_cast: Option<(ObjId, u64)>,
@@ -9173,6 +9190,10 @@ impl GameState {
                 })
             }
             C::NotTheirTurn => that.is_some_and(|p| self.active_player != p),
+            C::SourceDamagedThisTurn(n) => self
+                .damage_by_source_this_turn
+                .iter()
+                .any(|(s, a)| *s == source && a >= n),
             C::SourceDamagedThatPlayer(n) => that.is_some_and(|p| {
                 self.damage_to_players_this_turn
                     .iter()
@@ -9572,6 +9593,7 @@ impl GameState {
             | C::DefenderMostLife
             | C::ItEnteredUnderYourControl
             | C::SourceDamagedThatPlayer(_)
+            | C::SourceDamagedThisTurn(_)
             | C::TriggerIs(_) => false,
             C::NoManaSpent => self.spent_on(source).count(crate::card::SpentKind::Total) == 0,
             C::XIs { n, at_least } => {

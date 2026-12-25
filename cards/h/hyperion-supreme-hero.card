@@ -1,0 +1,8 @@
+card "Hyperion, Supreme Hero" {
+  oracle_id 4f4a5966-3713-45c7-acc2-9ddb4ff73eab
+  cost {4}{W}{W}{W}
+  type Legendary Creature — Eternal Hero
+  pt 7/7
+  keywords flash, flying
+  replace damage to you or Hero you control: prevent all but 1
+}
