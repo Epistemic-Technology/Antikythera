@@ -1346,7 +1346,19 @@ impl GameState {
                                     self.pool.get(self.objects[card].def).layout,
                                     crate::card::Layout::Adventure | crate::card::Layout::Omen
                                 );
-                            self.begin_way(
+                            // "by discarding a card rather than paying its
+                            // mana cost" for a spell that may give up more:
+                            // its own costs are chosen as for a spell cast
+                            // without paying its mana cost, the discard
+                            // paid beside them (CR 118.9d).
+                            let beside = alt == crate::state::AltCast::DiscardCost
+                                && self.pool.get(def).may_give_up_more();
+                            let alt = if beside {
+                                crate::state::AltCast::Free
+                            } else {
+                                alt
+                            };
+                            let spell = self.begin_way(
                                 p,
                                 cast_way::CastWay {
                                     face,
@@ -1354,6 +1366,9 @@ impl GameState {
                                     ..cast_way::CastWay::new(card, alt)
                                 },
                             );
+                            if beside {
+                                self.cast_beside(spell, crate::card::GraveRider::a_discard());
+                            }
                         } else {
                             uncast(self);
                         }
@@ -2032,8 +2047,13 @@ impl GameState {
                                 && self.objects[spell].alt == crate::state::AltCast::AltCost)
                                 || (self.objects[spell].alt == crate::state::AltCast::Granted
                                     && self.granted_emerge(spell));
-                            let spare = granted_rest.as_ref().map(|c| {
-                                self.picks_beside(caster, c, self.additional_of(spell), spell)
+                            // Beam me up's creature likewise.
+                            let beside = granted_rest.as_ref().or_else(|| {
+                                (self.objects[spell].alt == crate::state::AltCast::BeamMeUp)
+                                    .then_some(add)
+                            });
+                            let spare = beside.map(|c| {
+                                self.picks_beside(caster, c, self.own_additional_of(spell), spell)
                             });
                             let options: Vec<Choice> = if add.taps_chosen() {
                                 self.tap_first_options(spell, add)

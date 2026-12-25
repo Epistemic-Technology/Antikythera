@@ -635,14 +635,20 @@ impl GameState {
             ));
         }
         if let Some(r) = rider {
-            let objects = &self.objects;
-            self.grave_cast_spells
-                .retain(|(s, _)| objects.get(*s).is_some_and(|o| o.zone == Zone::Stack));
-            self.grave_cast_spells.push((spell, r));
+            self.cast_beside(spell, r);
         }
         if let Some((c, power)) = tapped {
             self.harmonized.push((spell, c, power));
         }
+    }
+
+    /// The spell `spell` is cast by a permission or way that adds `r`
+    /// (`grave_cast_spells`).
+    pub(super) fn cast_beside(&mut self, spell: ObjId, r: crate::card::GraveRider) {
+        let objects = &self.objects;
+        self.grave_cast_spells
+            .retain(|(s, _)| objects.get(*s).is_some_and(|o| o.zone == Zone::Stack));
+        self.grave_cast_spells.push((spell, r));
     }
 
     /// CR 601.2a: the card moves to the stack, cast `way`: where it was

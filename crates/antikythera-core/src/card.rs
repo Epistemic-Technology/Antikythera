@@ -12939,6 +12939,16 @@ impl GraveRider {
         }
     }
 
+    /// A card discarded, and nothing else ("by discarding a card rather
+    /// than paying its mana cost", The Infamous Cruelclaw).
+    #[must_use]
+    pub fn a_discard() -> Self {
+        GraveRider {
+            jump_start: true,
+            ..GraveRider::default()
+        }
+    }
+
     /// Whether it adds a cost.
     #[must_use]
     pub const fn costs(&self) -> bool {
@@ -13012,7 +13022,8 @@ pub struct GraveRider {
     #[serde(default)]
     pub retrace: bool,
     /// Likewise a granted jump-start (CR 702.133a), its card discarded;
-    /// with `exile`.
+    /// with `exile`. Without it, a card discarded rather than paying the
+    /// mana cost (`GraveRider::a_discard`).
     #[serde(default)]
     pub jump_start: bool,
     /// "from among cards in your graveyard that were milled this turn":
@@ -18657,6 +18668,17 @@ impl CardDef {
     /// The precomputed flags of the printed abilities.
     pub fn flags(&self) -> DefFlags {
         self.flags
+    }
+
+    /// Whether a spell with this definition may give up more than mana as
+    /// it is cast: an additional cost, or a kicker, entwine, or escalate
+    /// cost that isn't mana alone, chosen as an additional cost is
+    /// (`GameState::additional_of`).
+    pub fn may_give_up_more(&self) -> bool {
+        self.additional_or.is_some()
+            || self.kicker_cost.is_some()
+            || self.mode_cost.is_some()
+            || self.additional != Cost::default()
     }
 
     /// The modes of a "choose one" spell, if it is one.
