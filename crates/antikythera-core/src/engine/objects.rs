@@ -1217,6 +1217,7 @@ impl GameState {
                         && self.is_legal_attachment(crate::card::TargetSpec::Creature, *o)
                         && self.can_be_equipped(*o)
                         && self.attach_only_ok(new, *o)
+                        && !self.protected_attachment(new, *o)
                 })
                 .map(|o| crate::decision::Choice::Target(crate::state::Target::Object(o)))
                 .collect();
@@ -2288,7 +2289,15 @@ impl GameState {
                     .battlefield
                     .iter()
                     .copied()
-                    .filter(|h| self.is_legal_attachment_for(spec, *h, controller))
+                    .filter(|h| {
+                        self.is_legal_attachment_for(spec, *h, controller)
+                            && !self.protected_from_attachment(
+                                &self.printed(def),
+                                None,
+                                *h,
+                                controller,
+                            )
+                    })
                     .map(|h| crate::decision::Choice::Target(crate::state::Target::Object(h)))
                     .collect(),
             };

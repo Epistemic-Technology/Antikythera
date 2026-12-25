@@ -290,10 +290,7 @@ impl GameState {
                     // where it is (CR 303.4g), so isn't offered.
                     && host.is_none_or(|h| match self.pool.get(o.def).enchant() {
                         Some(s) if c.has_subtype(crate::card::Subtype::AURA) => h
-                            .is_some_and(|h| {
-                                self.is_legal_attachment(s, h)
-                                    && self.other_aura_ok(s, **id, h)
-                            }),
+                            .is_some_and(|h| self.could_enchant(**id, s, h, p)),
                         _ => true,
                     })
             })

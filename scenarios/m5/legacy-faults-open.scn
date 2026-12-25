@@ -112,33 +112,6 @@ scenario "Arcum's Sleigh: the attacking player's snow land doesn't count" {
   run_to turn 2 postcombat_main
 }
 
-# moving an Aura (Engine::reattach_same_controller, Engine::attach)
-# ignores protection: the Aura is attached to the protected creature and put
-# into the graveyard as a state-based action. White Knight has protection from
-# black, so the Aura can't be attached to it and doesn't move (CR 702.16c,
-# 701.3b, 303.4j).
-scenario "Crown of the Ages can't move a black Aura to a creature with protection from black" {
-  skip "known issue: An effect that moves an Aura ignores protection"
-  battlefield A: "Crown of the Ages", "Hill Giant", "White Knight", 4 "Plains"
-  battlefield A: "Unholy Strength" on "Hill Giant"
-  turn 1 A: activate "Crown of the Ages" targeting "Unholy Strength"
-  run_to turn 1 postcombat_main
-  assert attached "Unholy Strength" to "Hill Giant"
-}
-
-# The same fault on an accepted card.
-scenario "Aura Graft can't move a black Aura to a creature with protection from black" {
-  skip "known issue: An effect that moves an Aura ignores protection"
-  battlefield A: 2 "Island"
-  battlefield B: "Hill Giant", "White Knight"
-  battlefield B: "Unholy Strength" on "Hill Giant"
-  hand A: "Aura Graft"
-  turn 1 A: cast "Aura Graft" targeting "Unholy Strength"
-  run_to turn 1 postcombat_main
-  assert attached "Unholy Strength" to "Hill Giant"
-  assert battlefield A contains "Unholy Strength"
-}
-
 # CR 700.2d: the same mode may be chosen three times, so no creature is needed.
 scenario "Wretched Confluence: three times the draw mode with no creature anywhere" {
   skip "known issue: A 'choose three, you may choose the same mode more than once' spell isn't offered when one of its modes has no target"

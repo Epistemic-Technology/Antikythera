@@ -12847,7 +12847,7 @@ impl GameState {
                             .get(self.objects[*a].def)
                             .enchant()
                             .unwrap_or(TargetSpec::Creature);
-                        self.is_legal_attachment(spec, *p)
+                        self.could_enchant(*a, spec, *p, self.objects[*a].controller)
                     })
             })
             .collect();
@@ -12875,7 +12875,7 @@ impl GameState {
         let legal = if c.has_subtype(crate::card::Subtype::AURA) {
             let def = self.objects[obj].def;
             let spec = self.pool.get(def).enchant().unwrap_or(TargetSpec::Creature);
-            self.is_legal_attachment(spec, host)
+            self.could_enchant(obj, spec, host, self.objects[obj].controller)
         } else if c.has_subtype(crate::card::Subtype::EQUIPMENT) {
             // CR 702.151b: an Equipment with reconfigure attaches, and
             // stops being a creature while attached.
@@ -12884,6 +12884,7 @@ impl GameState {
                     || self.equips_planeswalker(obj, host))
                 && self.can_be_equipped(host)
                 && self.attach_only_ok(obj, host)
+                && !self.protected_attachment(obj, host)
         } else if c.has_subtype(crate::card::Subtype::FORTIFICATION) {
             // CR 301.6: a Fortification attaches only to a land.
             !c.is_creature() && self.characteristics(host).is_some_and(|h| h.is_land())
@@ -15238,10 +15239,7 @@ impl GameState {
             .battlefield
             .iter()
             .copied()
-            .filter(|h| self.is_legal_attachment_for(spec, *h, chooser))
-            // "Enchant creature with another Aura attached to it"
-            // (Daybreak Coronet) is a restriction too (CR 303.4f).
-            .filter(|h| self.other_aura_ok(spec, card, *h))
+            .filter(|h| self.could_enchant(card, spec, *h, chooser))
             .filter(|h| !together || !self.entered_together(*h))
             .filter(|h| !creatures_only || self.is_creature_on_battlefield(*h))
             .map(|h| Choice::Target(Target::Object(h)))
