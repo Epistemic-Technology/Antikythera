@@ -16031,7 +16031,9 @@ impl GameState {
             let Some(obj) = obj else {
                 return false;
             };
-            if !cmp.holds(self.mana_value(obj), u32::from(k)) {
+            // CR 202.3e: a spell's X counts as chosen.
+            let mv = self.mana_value(obj) + self.stack_x_mana(id);
+            if !cmp.holds(mv, u32::from(k)) {
                 return false;
             }
         }
