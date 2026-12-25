@@ -241,18 +241,18 @@ impl GameState {
                 let first = self.pick_any(me, exiled.clone(), most);
                 let second: Vec<ObjId> =
                     exiled.into_iter().filter(|c| !first.contains(c)).collect();
-                let names = |g: &Self, pile: &[ObjId]| {
-                    let names: Vec<String> = pile
+                let listed = |g: &Self, pile: &[ObjId]| {
+                    let cards: Vec<String> = pile
                         .iter()
                         .map(|c| g.obj_name(&g.objects[*c]).to_string())
                         .collect();
-                    if names.is_empty() {
+                    if cards.is_empty() {
                         "the empty pile".to_string()
                     } else {
-                        names.join(", ")
+                        cards.join(", ")
                     }
                 };
-                let labels = vec![names(self, &first), names(self, &second)];
+                let labels = vec![listed(self, &first), listed(self, &second)];
                 let def = self.source_def(ctx);
                 let opponent = self.next_player_in_game(me);
                 let k = self.choose_mid_labeled(
@@ -538,7 +538,7 @@ impl GameState {
 
     /// `p` reveals `n` cards at random from their hand, or all of it.
     fn reveal_at_random(&mut self, p: PlayerId, n: usize) -> Vec<ObjId> {
-        let mut hand = self.player(p).hand.to_vec();
+        let mut hand = self.player(p).hand.clone();
         rand::seq::SliceRandom::shuffle(hand.as_mut_slice(), &mut self.rng);
         hand.truncate(n);
         for c in &hand {
