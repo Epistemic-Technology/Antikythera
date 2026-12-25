@@ -1,0 +1,55 @@
+# CR 601.2g-h, 702.188a: a creature tapped for mana while casting may be the
+# tapped creature returned.
+
+scenario "Spider-Sense: a creature tapped for the very mana may be returned" {
+  # Ruling: "if you tap a creature with a mana ability to pay part of the spell's web-slinging cost, you could also return that creature"
+  battlefield A: "Birds of Paradise"
+  hand A: "Spider-Sense"
+  battlefield B: 2 "Swamp"
+  hand B: "Sign in Blood"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sign in Blood" targeting player A
+  turn 2 A: cast "Spider-Sense" webslung targeting "Sign in Blood"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Birds of Paradise"
+  assert life A 20
+}
+
+# With nothing to tap it for, an untapped creature can't be returned.
+scenario "Spider-Sense: an untapped creature without a mana ability isn't enough" {
+  battlefield A: "Grizzly Bears", "Island"
+  hand A: "Spider-Sense"
+  battlefield B: 2 "Swamp"
+  hand B: "Sign in Blood"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sign in Blood" targeting player A
+  illegal turn 2 A: cast "Spider-Sense" webslung targeting "Sign in Blood"
+  run_to turn 2 postcombat_main
+}
+
+# The Birds may be tapped for mana the cost doesn't need.
+scenario "Spider-Sense: the Birds tapped and returned beside an Island" {
+  battlefield A: "Birds of Paradise", "Island"
+  hand A: "Spider-Sense"
+  battlefield B: 2 "Swamp"
+  hand B: "Sign in Blood"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sign in Blood" targeting player A
+  turn 2 A: cast "Spider-Sense" webslung targeting "Sign in Blood"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Birds of Paradise"
+  assert untapped "Island"
+}
+
+scenario "Spider-Sense: Bloom Tender tapped for the cost and returned" {
+  skip "known issue: Web-slinging isn't offered with an untapped creature whose mana ability makes several mana"
+  battlefield A: "Bloom Tender", "Merfolk of the Pearl Trident"
+  hand A: "Spider-Sense"
+  battlefield B: 2 "Swamp"
+  hand B: "Sign in Blood"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Sign in Blood" targeting player A
+  turn 2 A: cast "Spider-Sense" webslung targeting "Sign in Blood"
+  run_to turn 2 postcombat_main
+  assert hand A contains "Bloom Tender"
+}
