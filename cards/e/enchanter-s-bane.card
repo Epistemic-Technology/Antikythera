@@ -1,0 +1,6 @@
+card "Enchanter's Bane" {
+  oracle_id 1f0548f8-5dec-44b5-b5a9-e55fa4366e08
+  cost {1}{R}
+  type Enchantment
+  triggered at beginning of your end step: target enchantment procedure deals its mana value unless sacrificed
+}

@@ -1,0 +1,6 @@
+card "Holistic Wisdom" {
+  oracle_id 7e108285-52da-473c-accd-d48e646a49c0
+  cost {1}{G}{G}
+  type Enchantment
+  activated {2}, exile 1 card from hand: target card from your graveyard procedure return if shares type with exiled
+}

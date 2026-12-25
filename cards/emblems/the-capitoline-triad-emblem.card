@@ -1,0 +1,3 @@
+emblem "The Capitoline Triad emblem" {
+  static creature you control: base 9/9
+}

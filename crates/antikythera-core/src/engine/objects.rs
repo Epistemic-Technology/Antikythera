@@ -3092,6 +3092,7 @@ impl GameState {
             // revealed it) knows it in the hand it goes to.
             let seen = self.objects[top].revealed;
             let new = self.move_object(top, Zone::Hand, false);
+            self.drawn_this_turn.push(new);
             if let Some(o) = self.objects.get_mut(new)
                 && o.zone == Zone::Hand
             {

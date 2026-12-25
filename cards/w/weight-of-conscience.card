@@ -1,0 +1,8 @@
+card "Weight of Conscience" {
+  oracle_id 42989c6d-75d9-4ddd-bb9f-f18c0eb005fe
+  cost {1}{W}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: has can't attack
+  activated part tap two sharing creature type: exile enchanted creature
+}

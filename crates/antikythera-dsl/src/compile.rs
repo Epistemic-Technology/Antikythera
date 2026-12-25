@@ -1883,11 +1883,8 @@ impl Compiler<'_> {
         }
         if let Some(a) = &card.alt_cost {
             // Cards from the hand only as exiled ones ("exile a blue card
-            // from your hand"); a discard there isn't paid.
-            if a.cost.conditions.len() > 1
-                || a.cost.tap
-                || (a.cost.discard > 0 && !a.cost.discard_exile)
-            {
+            // from your hand").
+            if a.cost.conditions.len() > 1 || a.cost.tap {
                 return self.err("an alternative cost is mana and one kind of permanent");
             }
             let condition = match a.cost.conditions.first() {
@@ -4470,6 +4467,18 @@ impl Compiler<'_> {
                 ties: *ties,
             },
             StaticCond::WebSlung(p) => StaticCondition::WebSlung(*p),
+            // "If this spell's additional cost was paid" after "you may
+            // behold a Gamma creature" (Hulk's Thunderclap): beholding is
+            // recorded as such, not as the optional cost.
+            StaticCond::AdditionalCostPaid
+                if self
+                    .card
+                    .additional
+                    .as_ref()
+                    .is_some_and(|c| c.behold.as_ref().is_some_and(|b| b.optional)) =>
+            {
+                StaticCondition::Beheld
+            }
             StaticCond::EvidenceCollected | StaticCond::AdditionalCostPaid => {
                 StaticCondition::OptionalCostPaid
             }
@@ -5903,6 +5912,10 @@ impl Compiler<'_> {
             },
             mill: c.mill,
             exile_top: c.exile_top,
+            part: c.order.iter().find_map(|i| match i {
+                crate::ast::CostItem::Part(p) => Some((*p, 1)),
+                _ => None,
+            }),
             hand_to_top: c.hand_to_top,
             bottom_this: c.bottom_this,
             return_this: c.return_this,
@@ -11046,6 +11059,17 @@ impl Compiler<'_> {
                             // "Cumulative upkeep—Flip a coin." (Karplusan
                             // Minotaur): always done.
                             | CoreEffect::FlipCoin { .. }
+                            // "Draw a card." (Psychic Vortex).
+                            | CoreEffect::DrawCards {
+                                who: CoreRecipient::You,
+                                ..
+                            }
+                            // "Put a -1/-1 counter on this creature."
+                            // (Aboroth).
+                            | CoreEffect::AddCounters {
+                                to: CoreRecipient::Source,
+                                ..
+                            }
                             // "Gain control of a land you don't control."
                             // (Herald of Leshrac).
                             | CoreEffect::GainControl {

@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::mana::ManaCost;
 
 use super::{
-    CardType, CostTarget, CountExpr, CounterKind, Num, ObjFilter, SpellFrom, SpellGrant,
+    CardType, CostPart, CostTarget, CountExpr, CounterKind, Num, ObjFilter, SpellFrom, SpellGrant,
     StaticCondition, TypeSet, Who,
 };
 
@@ -403,6 +403,10 @@ pub struct Cost {
     /// much energy paid besides `energy`.
     #[serde(default)]
     pub energy_x: bool,
+    /// A part few cards ask for, paid this many times (more than once
+    /// only as a cumulative upkeep, CR 702.24a).
+    #[serde(default)]
+    pub part: Option<(CostPart, u32)>,
 }
 
 /// One alternative of `Effect::UnlessPaysCost`: a cost paid by a player
@@ -677,6 +681,7 @@ impl Cost {
             bottom_this: false,
             return_this: false,
             energy_x: false,
+            part: None,
         }
     }
 
@@ -719,6 +724,7 @@ impl Cost {
             || self.evidence > 0
             || self.forage
             || self.process > 0
+            || self.part.is_some()
     }
 
     /// "Sacrifice a creature you control with mana value X" (Sidisi,

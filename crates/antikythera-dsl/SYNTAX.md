@@ -10089,3 +10089,74 @@ can lose, or be counted by) with no effect on a game.
 | `double the toughness of each creature you control` | "double the toughness of each creature you control until end of turn": +0/+X, X the toughness as it resolves |
 | `count where greatest power tapped creature your opponents control` | "where X is the greatest power among tapped creatures your opponents control" |
 | `spells your opponents cast that target plural commander you control cost {3} more` | `plural`: "that target one or more commanders you control". Wording only. |
+
+### One-off cost parts: `part` (g09)
+
+`part <words>` in a cost is one instruction only a few cards print, anywhere a cost is written: an activated ability's, an additional or alternative cost, a cumulative upkeep. The table is `crates/antikythera-core/src/card/cost_parts.rs`; whether each can be paid (CR 118.3) and its payment are in `engine/casting/cost_parts.rs`. What it moves counts for "this way" in the ability. Its choices are asked as the cost is paid (scenarios: `choose "Name"`, `choose done`; several ways, `choose "1"`).
+
+| Form | Prints | Card |
+|---|---|---|
+| `part exiled card to graveyard` | "Put a card exiled with {this} into its owner's graveyard" | Void Maw, Jester's Scepter |
+| `part exiled creature card to graveyard` | "Put a creature card exiled with {this} into its owner's graveyard" | Shelob, Dread Weaver |
+| `part reveal two sharing color` | "Reveal two cards from your hand that share a color" | Illuminated Folio |
+| `part tap two sharing creature type` | "Tap two untapped creatures you control that share a creature type" | Weight of Conscience |
+| `part three graveyard cards to bottom` | "Put three cards from your graveyard on the bottom of your library" | Battlefield Scrounger |
+| `part two cards of one graveyard to bottom` | "Put two cards from a single graveyard on the bottom of their owner's library" | Jötun Grunt |
+| `part exile two creature cards of one graveyard` | "Exile two creature cards from a single graveyard" | Night Soil |
+| `part pay 3 life per velocity counter` | "Pay 3 life for each velocity counter on {this}" | Tornado |
+| `part exile own instant or sorcery spell` | "Exile an instant or sorcery spell you control" | Nivmagus Elemental |
+| `part exile historic cards worth 30` | "Exile any number of historic cards from your graveyard with total mana value 30 or greater" | The Capitoline Triad |
+| `part exile this and four others` | "Exile {this} and four other artifact creatures and/or Vehicles you control" | Mechtitan Core |
+| `part sacrifice this and any non-Eldrazi` | "Sacrifice {this} and any number of other non-Eldrazi creatures" | Emrakul's Evangel |
+| `part sacrifice up to three permanents` | "Sacrifice up to three permanents" | Baba Lysaga, Night Witch |
+| `part sacrifice creature or discard or pay 4 life` | "Sacrifice a creature, discard a card, or pay 4 life" | Dusk Mangler |
+| `part pay 2 life or {2}` | "Pay 2 life or {2}" | Tidal Control |
+| `part discard Island and another card` | "Discard an Island card and another card" | Foil |
+| `part sacrifice creature chosen when paying` | "Sacrifice a creature" | Rakdos Riteknife |
+| `part sacrifice two lands and this` | "Sacrifice two lands and {this}" | Sandstone Deadfall |
+| `part sacrifice Feral Shadow Breathstealer and this` | "Sacrifice a creature named Feral Shadow, a creature named Breathstealer, and {this}" | Urborg Panther |
+| `part sacrifice half your lands` | "Sacrifice half the lands you control, rounded up" | Tectonic Split |
+
+### More one-off instructions (g09)
+
+| Form | Prints | Card |
+|---|---|---|
+| `<recipient> procedure counter if named as that card` | "counter {who} if it has the same name as that card" | Jester's Scepter |
+| `procedure add mana of milled card` | "for each colored mana symbol in the milled card's mana cost, add one mana of that color" | Charmed Pendant |
+| `procedure if three card types sacrificed drain and draw` | "if there were three or more card types among the sacrificed permanents, each opponent loses 3 life, you gain 3 life, and you draw three cards" | Baba Lysaga, Night Witch |
+| `<recipient> procedure deals its mana value unless sacrificed` | "{who} deals damage equal to its mana value to its controller unless that player sacrifices it" | Enchanter's Bane |
+| `<recipient> procedure destroyed unless life equal to toughness` | "destroy {who} unless its controller pays life equal to its toughness. A creature destroyed this way can't be regenerated" | Essence Vortex |
+| `procedure sacrifice per creature unless paid` | "for each creature, its controller sacrifices a permanent of their choice unless they pay {1}" | Fade Away |
+| `procedure discard per drawn unless sacrifice` | "for each card drawn this way, discard a card unless you sacrifice a permanent" | Read the Runes |
+| `procedure sacrifice per life lost unless discard` | "for each 1 life you lost, sacrifice a permanent other than {this} unless you discard a card" | Oath of Lim-Dûl |
+| `<recipient> procedure loses that much unless sacrifices that many` | "{who} loses that much life unless they sacrifice that many permanents of their choice" | Archfiend of Spite |
+| `procedure exile top until taken or same name` | "exile the top card of your library. You may put that card into your hand unless it has the same name as another card exiled this way. Repeat this process until you put a card into your hand or you exile two cards with the same name, whichever comes first" | Tainted Pact |
+| `<recipient> procedure destroyed unless colors differ` | "destroy {who} unless either one is a color the other isn't. They can't be regenerated" | Dead Ringers |
+| `procedure draw two pay or put back two` | "you may draw two additional cards. If you do, choose two cards in your hand drawn this turn. For each of those cards, pay 4 life or put the card on top of your library" | Sylvan Library |
+| `<recipient> procedure mill per blue symbol of top ten` | "reveal the top ten cards of your library. For each blue mana symbol in the mana costs of the revealed cards, {who} mills a card. Then put the cards you revealed this way on the bottom of your library in any order" | Sanity Grinding |
+| `procedure search four basics split` | "search your library for up to four basic land cards and reveal them. Put one of them onto the battlefield tapped under an opponent's control if the {3}{G} cost was paid. Put two of them onto the battlefield tapped under your control and the rest into your hand. Then shuffle" | Verdant Mastery |
+| `procedure any player pays two discard three` | "if any player pays {2}, discard three cards" | Rhystic Scrying |
+| `<recipient> procedure countered unless controller exiles graveyard` | "counter {who} unless its controller exiles all cards from their graveyard" | Grip of Amnesia |
+| `procedure put creature sharing type with tapped` | "you may put a creature card from your hand that shares a creature type with each creature tapped this way onto the battlefield" | Cryptic Gateway |
+| `procedure search five Doctors` | "search your library and/or graveyard for up to five Doctor cards, reveal them, and put them into your hand. If you search your library this way, shuffle. If this spell was kicked, put those cards onto the battlefield instead of putting them into your hand" | The Five Doctors |
+| `procedure counter that spell unless pays per namesake` | "counter that spell unless that player pays {X}, where X is the number of cards in all graveyards with the same name as the spell" | Cephalid Shrine |
+| `<recipient> procedure return if shares type with exiled` | "return {who} to your hand if it shares a card type with the card exiled this way" | Holistic Wisdom |
+| `procedure may pay that much life draw that many` | "you may pay that much life. If you do, draw that many cards" | Niv-Mizzet, Ghost Counsel |
+| `procedure put creature counters per land if X cost` | "you may put a creature card from your hand onto the battlefield. If its mana cost contains {X}, it enters with a number of +1/+1 counters on it equal to the number of lands you control" | The First Tyrannic War |
+| `<recipient> procedure counter and discard spliced names` | "counter {who}. That spell's controller reveals their hand, then discards each card with the same name as a card spliced onto that spell" | Minamo's Meddling |
+| `procedure exile this unless discard creature card` | "exile it unless you discard a creature card" | Body Snatcher |
+| `procedure counters per exiled mana value` | "put X +1/+1 counters on {this}, where X is the exiled card's mana value" | Phyrexian Devourer |
+| `procedure opponents can't cast spells of that mana value until your next turn` | "your opponents can't cast spells with the same mana value as that spell until your next turn" | Living Breakthrough |
+| `procedure return cards exiled with it tapped` | "return all cards exiled with {this} except this card to the battlefield tapped under their owners' control" | Mechtitan Core |
+
+### Cost and timing forms (g09)
+
+| Form | Meaning |
+|---|---|
+| `alternative cost discard Plains card` | "You may discard a Plains card rather than pay this spell's mana cost." (Abolish) |
+| `during any upkeep`, `during opponent turn after upkeep`, `during opponent end step` | "during any upkeep step" (Infinite Hourglass), "during an opponent's turn after their upkeep step" (Reset), "during each opponent's end step" (`static during opponent end step, spells you cast have flash`, Final-Word Phantom) |
+| `cumulative upkeep: draw 1 card`, `cumulative upkeep: put 1 -1/-1 counter on this` | once for each age counter (Psychic Vortex, Aboroth) |
+| `if additional cost paid` with `additional cost may behold ...` | true when the card was beheld (Hulk's Thunderclap) |
+| `players can't cast spells sharing color with last spell` | "Players can't cast spells that share a color with the spell most recently cast this turn." (Mana Maze) |
+| `opponents can't cast or play types they control more of` | Ward of Bones' two lines |
+| `when this is with power 7 or greater` | "When this creature's power is 7 or greater" (Phyrexian Devourer) |

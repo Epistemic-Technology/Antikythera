@@ -1098,6 +1098,12 @@ pub enum TurnTime {
     /// "during the declare attackers step and only if you've been attacked
     /// this step": a creature attacks you (judged by the game state).
     AttackedThisStep,
+    /// "during any upkeep step" (Infinite Hourglass).
+    AnyUpkeep,
+    /// "during an opponent's turn after their upkeep step" (Reset).
+    OpponentAfterUpkeep,
+    /// "during each opponent's end step" (Final-Word Phantom).
+    OpponentEnd,
 }
 
 impl TurnTime {
@@ -1117,6 +1123,11 @@ impl TurnTime {
             TurnTime::YourUpkeep => step == Step::Upkeep && active == you,
             TurnTime::YourMain => step.is_main() && active == you,
             TurnTime::YourEnd => step == Step::End && active == you,
+            TurnTime::AnyUpkeep => step == Step::Upkeep,
+            TurnTime::OpponentAfterUpkeep => {
+                active != you && !matches!(step, Step::Untap | Step::Upkeep)
+            }
+            TurnTime::OpponentEnd => step == Step::End && active != you,
             TurnTime::OpponentUpkeep => step == Step::Upkeep && active != you,
             TurnTime::Combat => matches!(
                 step,

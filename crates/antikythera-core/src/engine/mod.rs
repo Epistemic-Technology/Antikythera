@@ -747,6 +747,7 @@ impl GameState {
             pairs: Vec::new(),
             splices: Vec::new(),
             goads: Vec::new(),
+            drawn_this_turn: smallvec::SmallVec::new(),
             attack_demands: Vec::new(),
             turn_number: 0,
             resolutions_this_turn: 0,
@@ -6277,6 +6278,7 @@ impl GameState {
             self.damage_by_source_this_turn.clear();
             self.saddled.clear();
             self.crewed.clear();
+            self.drawn_this_turn.clear();
             self.turn_started_at = self.next_timestamp;
             self.record_turn_start_hands();
             self.turn_number += 1;

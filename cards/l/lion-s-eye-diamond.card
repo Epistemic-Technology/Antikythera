@@ -1,0 +1,6 @@
+card "Lion's Eye Diamond" {
+  oracle_id ee6099b0-fb1f-42f1-b862-7708c6e36d05
+  cost {0}
+  type Artifact
+  activated discard hand, sacrifice this, instant: add any 3
+}

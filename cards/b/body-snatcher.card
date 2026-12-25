@@ -1,0 +1,8 @@
+card "Body Snatcher" {
+  oracle_id e04688e0-672b-407f-a2c9-fd7292926483
+  cost {2}{B}{B}
+  type Creature — Phyrexian Minion
+  pt 2/2
+  triggered when this enters: procedure exile this unless discard creature card
+  triggered when this dies: exile it and return target creature card from your graveyard to battlefield
+}

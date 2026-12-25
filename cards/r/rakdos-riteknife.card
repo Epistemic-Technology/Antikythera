@@ -1,0 +1,8 @@
+card "Rakdos Riteknife" {
+  oracle_id 43a2bd01-3fce-4191-a08a-1e379c7770b0
+  cost {2}
+  type Artifact — Equipment
+  static equipped: +1/+0 count each blood counters on this, has ability { activated {T}, part sacrifice creature chosen when paying: put 1 blood counter on granter }
+  activated {B}{R}, sacrifice this: target player sacrifices count each blood counters on this permanent
+  equip {2}
+}

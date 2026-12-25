@@ -1,0 +1,8 @@
+card "Mechtitan Core" {
+  oracle_id f1eb489d-104c-4801-b6d2-3f1a7ee73a75
+  cost {2}
+  type Artifact — Vehicle
+  pt 2/4
+  activated {5}, part exile this and four others: create 1 "Mechtitan, a legendary 10/10 Construct artifact creature with flying, vigilance, trample, lifelink, and haste that's all colors"; delayed that token: when that token leaves the battlefield, procedure return cards exiled with it tapped
+  crew 2
+}

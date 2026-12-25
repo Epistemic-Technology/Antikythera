@@ -1,0 +1,219 @@
+# Cards of the cost group whose text ordinary forms carry.
+
+scenario "Royal Herbalist: the top card pays" {
+  battlefield A: "Royal Herbalist", "Plains", "Plains", "Plains", "Plains"
+  library A: "Island"
+  turn 1 A: activate "Royal Herbalist"
+  illegal turn 1 A: activate "Royal Herbalist"
+  run_to turn 1 postcombat_main
+  assert life A 21
+  assert exile A contains "Island"
+}
+
+scenario "Lion's Eye Diamond: the hand is discarded first" {
+  battlefield A: "Lion's Eye Diamond", "Prodigal Sorcerer"
+  hand A: "Lightning Bolt", "Shock"
+  turn 1 A: activate "Lion's Eye Diamond"
+  run_to turn 1 postcombat_main
+  assert hand A count 0
+  assert graveyard A count 3
+}
+
+scenario "Nightscape Battlemage: kicked with {2}{R}, only the land goes" {
+  battlefield A: 2 "Swamp", "Mountain", 3 "Swamp", 3 "Island"
+  battlefield B: "Forest", "Grizzly Bears"
+  hand A: "Nightscape Battlemage"
+  turn 1 A: cast "Nightscape Battlemage" kicked
+  answer A: no
+  answer A: yes
+  turn 1 A: trigger "Nightscape Battlemage" targeting "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Forest"
+  assert battlefield B contains "Grizzly Bears"
+}
+
+scenario "Decomposition: the creature's controller pays or loses it" {
+  battlefield A: "Decomposition" on "Black Knight"
+  battlefield B: "Black Knight"
+  start turn 2 B upkeep
+  run_to turn 2 precombat_main
+  assert life B 19
+  assert counters "Black Knight" age 1
+}
+
+scenario "Kaervek's Spite: everything goes for 5 life" {
+  battlefield A: 3 "Swamp", "Grizzly Bears"
+  hand A: "Kaervek's Spite", "Island"
+  turn 1 A: cast "Kaervek's Spite" targeting player B
+  run_to turn 1 postcombat_main
+  assert life B 15
+  assert battlefield A count 0
+  assert hand A count 0
+}
+
+scenario "Jester's Scepter: the spell must have the exiled card's name" {
+  battlefield A: 5 "Island"
+  battlefield B: "Mountain", "Mountain"
+  hand A: "Jester's Scepter"
+  hand B: "Shock", "Lightning Bolt"
+  library B: "Forest", "Shock", "Swamp", "Plains", "Island", "Mountain", "Mountain"
+  turn 1 A: cast "Jester's Scepter"
+  turn 1 A: trigger "Jester's Scepter" targeting player B
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: activate "Jester's Scepter" targeting "Shock" in response to "Shock"
+  turn 2 A: choose "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert exile B count 4
+  assert graveyard B count 2
+}
+
+scenario "The Five Doctors: up to five Doctors to hand" {
+  battlefield A: 6 "Forest"
+  hand A: "The Five Doctors"
+  library A: "The Sixth Doctor", "Island"
+  graveyard A: "The Doctor, EMH", "Grizzly Bears"
+  turn 1 A: cast "The Five Doctors"
+  run_to turn 1 postcombat_main
+  assert hand A contains "The Sixth Doctor"
+  assert hand A contains "The Doctor, EMH"
+  assert hand A count 2
+}
+
+scenario "The Five Doctors: kicked, onto the battlefield" {
+  battlefield A: 11 "Forest"
+  hand A: "The Five Doctors"
+  library A: "The Sixth Doctor", "Island"
+  turn 1 A: cast "The Five Doctors" kicked
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "The Sixth Doctor"
+}
+
+scenario "The First Tyrannic War: an {X} creature gets a counter for each land" {
+  battlefield A: "Forest", "Forest", "Forest", "Island", "Mountain"
+  hand A: "The First Tyrannic War", "Mistcutter Hydra"
+  turn 1 A: cast "The First Tyrannic War"
+  run_to turn 1 postcombat_main
+  assert power "Mistcutter Hydra" 5
+  assert toughness "Mistcutter Hydra" 5
+}
+
+scenario "The First Tyrannic War: chapter II doubles the counters" {
+  battlefield A: "Forest", "Forest", "Forest", "Island", "Mountain"
+  hand A: "The First Tyrannic War", "Walking Ballista"
+  library A: 5 "Island"
+  turn 1 A: cast "The First Tyrannic War"
+  run_to turn 3 postcombat_main
+  assert power "Walking Ballista" 10
+  assert toughness "Walking Ballista" 10
+}
+
+scenario "The First Tyrannic War: no {X}, no counters" {
+  battlefield A: "Forest", "Forest", "Forest", "Island", "Mountain"
+  hand A: "The First Tyrannic War", "Grizzly Bears"
+  turn 1 A: cast "The First Tyrannic War"
+  run_to turn 1 postcombat_main
+  assert power "Grizzly Bears" 2
+  assert toughness "Grizzly Bears" 2
+}
+
+scenario "Minamo's Meddling: counters, and a card not spliced stays" {
+  battlefield A: 4 "Island"
+  battlefield B: "Mountain"
+  hand A: "Minamo's Meddling"
+  hand B: "Shock", "Shock"
+  turn 2 B: cast "Shock" targeting player A
+  turn 2 A: cast "Minamo's Meddling" targeting "Shock"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert hand B count 2
+  assert known A "Shock"
+}
+
+scenario "Psychic Vortex: a card for each age counter, then a land and the hand" {
+  battlefield A: "Psychic Vortex", 2 "Island"
+  library A: 5 "Swamp"
+  start turn 1 A upkeep
+  run_to turn 2 upkeep
+  assert hand A count 0
+  assert counters "Psychic Vortex" age 1
+  assert battlefield A count 2
+}
+
+scenario "Rakdos Riteknife: the counters go on the Equipment that granted it" {
+  battlefield A: "Rakdos Riteknife" on "Grizzly Bears", "Grizzly Bears", "Memnite", "Swamp", "Mountain"
+  battlefield B: "Hill Giant", "Forest"
+  turn 1 A: activate "Grizzly Bears"
+  turn 1 A: choose "Memnite"
+  turn 1 A: wait
+  turn 1 A: activate "Rakdos Riteknife" targeting player B
+  turn 1 B: choose "Forest"
+  run_to turn 1 postcombat_main
+  assert graveyard A count 2
+  assert graveyard B contains "Forest"
+  assert battlefield B contains "Hill Giant"
+}
+
+scenario "Living Breakthrough: no spells of that mana value until your next turn" {
+  battlefield A: "Inventive Iteration // Living Breakthrough" with 2 lore, "Forest", "Forest"
+  library A: 3 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Grizzly Bears"
+  hand B: "Goblin Piker", "Shock"
+  turn 1 A: cast "Grizzly Bears"
+  illegal turn 2 B: cast "Goblin Piker"
+  turn 2 B: cast "Shock" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 18
+}
+
+scenario "Hulk's Thunderclap: without a Gamma creature only the damage" {
+  battlefield A: "Forest", "Forest", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Mind Stone"
+  hand A: "Hulk's Thunderclap"
+  # CR 601.2c: the last target is chosen only if the cost was paid.
+  illegal turn 1 A: cast "Hulk's Thunderclap" targeting "Hill Giant", "Grizzly Bears", "Mind Stone"
+  turn 1 A: cast "Hulk's Thunderclap" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert battlefield B contains "Mind Stone"
+}
+
+scenario "Hulk's Thunderclap: beholding a Gamma creature destroys the artifact" {
+  battlefield A: "Forest", "Forest", "Hill Giant"
+  battlefield B: "Grizzly Bears", "Mind Stone"
+  hand A: "Hulk's Thunderclap", "She-Hulk, Jennifer Walters"
+  turn 1 A: cast "Hulk's Thunderclap" kicked targeting "Hill Giant", "Grizzly Bears", "Mind Stone"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+  assert graveyard B contains "Mind Stone"
+}
+
+scenario "Flameshot: discarding a Mountain card, 3 damage divided" {
+  battlefield B: "Grizzly Bears", "Memnite"
+  hand A: "Flameshot", "Mountain"
+  turn 1 A: cast "Flameshot" alternative targeting "Grizzly Bears", "Memnite" dividing 2, 1
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+  assert graveyard A count 2
+}
+
+scenario "Outbreak: discarding a Swamp card, -1/-1 for the chosen type" {
+  battlefield A: "Memnite"
+  battlefield B: "Raging Goblin", "Goblin Piker"
+  hand A: "Outbreak", "Swamp"
+  turn 1 A: cast "Outbreak" alternative
+  turn 1 A: choose Goblin
+  run_to turn 1 postcombat_main
+  assert graveyard B count 2
+  assert battlefield A contains "Memnite"
+}
+
+scenario "Hulk's Thunderclap: castable with nothing for its last target" {
+  battlefield A: "Forest", "Forest", "Hill Giant"
+  battlefield B: "Grizzly Bears"
+  hand A: "Hulk's Thunderclap", "She-Hulk, Jennifer Walters"
+  turn 1 A: cast "Hulk's Thunderclap" targeting "Hill Giant", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Grizzly Bears"
+}

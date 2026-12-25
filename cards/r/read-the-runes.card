@@ -1,0 +1,6 @@
+card "Read the Runes" {
+  oracle_id 74316be1-041f-4a2e-a296-0b496f90ca25
+  cost {X}{U}
+  type Instant
+  spell: draw X cards; procedure discard per drawn unless sacrifice
+}

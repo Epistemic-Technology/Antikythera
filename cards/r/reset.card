@@ -1,0 +1,7 @@
+card "Reset" {
+  oracle_id 4faa5a70-ac0c-4a29-8bec-218a35a29fdf
+  cost {U}{U}
+  type Instant
+  cast only during opponent turn after upkeep
+  spell: untap all land you control
+}

@@ -1,0 +1,9 @@
+card "Shelob, Dread Weaver" {
+  oracle_id 7eade76f-92e4-4d26-9eb8-d3d954845c04
+  cost {3}{B}
+  type Legendary Creature — Spider Demon
+  pt 3/3
+  triggered whenever nontoken creature an opponent controls dies: exile it
+  activated {2}{B}, part exiled creature card to graveyard: put 2 +1/+1 counter on this creature; draw 1 card
+  activated {X}{1}{B}: put target creature card with mana value X exiled with this onto battlefield tapped under your control
+}

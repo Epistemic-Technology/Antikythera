@@ -1,0 +1,7 @@
+card "Psychic Vortex" {
+  oracle_id 451e35dd-e0b5-4157-8511-bacb315e19bd
+  cost {2}{U}{U}
+  type Enchantment
+  cumulative upkeep: draw 1 card
+  triggered at beginning of your end step: sacrifice 1 land chosen and discard hand
+}

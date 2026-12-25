@@ -1277,6 +1277,13 @@ impl GameState {
             .chain(def.additional_or.as_deref())
             .enumerate()
             .filter(|(i, _)| !(must_first && *i == 1))
+            // Beheld, the spell needs the targets only it has then (CR
+            // 601.2c).
+            .filter(|(i, _)| {
+                *i == 1
+                    || !def.behold_optional()
+                    || self.targets_available(o.controller, def.kicked_cast_targets(), Some(spell))
+            })
             .filter(|(i, c)| {
                 let req = self.spell_requirements_as(spell, 0, *i == 1);
                 if let Some(g) = &granted {
@@ -3124,6 +3131,9 @@ impl GameState {
                 self.sacrifice(s);
             }
             self.end_together(together);
+        }
+        if let Some((part, n)) = cost.part {
+            self.pay_cost_part(p, part, n, this);
         }
         // CR 606.4: loyalty costs are counters put on or removed from the
         // planeswalker.

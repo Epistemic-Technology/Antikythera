@@ -1,0 +1,6 @@
+card "Minamo's Meddling" {
+  oracle_id 6c7239b0-e67f-4848-b244-8be9915bd2dc
+  cost {2}{U}{U}
+  type Instant
+  spell: target spell procedure counter and discard spliced names
+}

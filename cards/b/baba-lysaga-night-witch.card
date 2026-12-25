@@ -1,0 +1,7 @@
+card "Baba Lysaga, Night Witch" {
+  oracle_id d6cd4aa1-ff3a-4453-8735-e5ace5cbe386
+  cost {1}{B}{G}
+  type Legendary Creature — Human Warlock
+  pt 3/3
+  activated {T}, part sacrifice up to three permanents: procedure if three card types sacrificed drain and draw
+}

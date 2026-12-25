@@ -1,0 +1,7 @@
+card "Tidal Control" {
+  oracle_id 855e200e-5375-4aac-b1f7-5113162e7e14
+  cost {1}{U}{U}
+  type Enchantment
+  cumulative upkeep {2}
+  activated part pay 2 life or {2}, any player: counter target red or green spell
+}

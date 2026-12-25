@@ -1,0 +1,7 @@
+card "Jester's Scepter" {
+  oracle_id 396b943c-b45d-4e5b-a9c1-f70bc603ee9f
+  cost {3}
+  type Artifact
+  triggered when this enters: exile top 5 cards of target player face down; may look remains those cards
+  activated {2}, {T}, part exiled card to graveyard: target spell procedure counter if named as that card
+}

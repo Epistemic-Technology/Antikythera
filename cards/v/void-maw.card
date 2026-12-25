@@ -1,0 +1,9 @@
+card "Void Maw" {
+  oracle_id ad2a1b07-58f5-44c2-92e0-464ea2d45e7e
+  cost {4}{B}{B}
+  type Creature — Horror
+  pt 4/5
+  keywords trample
+  replace other creature dies: exile
+  activated part exiled card to graveyard: this creature gets +2/+2
+}

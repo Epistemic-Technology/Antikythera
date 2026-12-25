@@ -961,22 +961,14 @@ the feature they also need.
   giving the word its meaning needs `format` to drop that filler first. Write
   `noninstant nonsorcery ... permanent spell` (the Defilers) or `legendary
   noninstant nonsorcery card` (Sisay, Weatherlight Captain).
-- **`if additional cost paid` does not see an optional behold as paying the
-  additional cost.** Hulk's Thunderclap: `additional cost may behold Gamma
-  creature` with `if additional cost paid, destroy target ...` gates, but with
-  a Gamma beheld the destroy never happens. `if beheld` works but renders "If
-  a Gamma was beheld", not "If this spell's additional cost was paid".
-  Unchecked report; the card is not written.
 - **`count that many land sacrificed this way` counts cost sacrifices too.**
   On Genesis Device only its `land` filter keeps the Device itself out of the
   count; a card whose cost sacrifice matches the filter would count it.
 - **A third `additional cost or` line on one card overwrites the second.**
   `CardDef::additional_or` holds one alternative, so `additional cost
   sacrifice creature` / `additional cost or discard 1 card` / `additional cost
-  or pay 4 life` renders (and pays) only the first and last. Dusk Mangler
-  ("sacrifice a creature, discard a card, or pay 4 life") is not written.
-  Backlog: "One-off cost parts, each needing a cost form of its own" in
-  [Casting and costs](docs/coverage-backlog.md#casting-and-costs).
+  or pay 4 life` renders (and pays) only the first and last. Dusk Mangler is
+  written with a cost part of its own.
 - **`cast free it` from the graveyard gates and does not work.** Thunderblade
   Charge, whose trigger casts it from the graveyard without paying its mana
   cost, is written `cast free this`.
@@ -1032,10 +1024,6 @@ the feature they also need.
   destroys lands: what follows the first comma isn't excepted. Write `except for artifact or land or
   Phyrexian`, as The Argent Etchings is written. The compiler should refuse
   the comma form.
-- **A target used only under `if beheld` is demanded at cast.** `if kicked`,
-  gift and `if bargained` targets are optional at cast, but a target used
-  only under an optional behold is not, so a spell with no legal choice for
-  it can't be cast. Hulk's Thunderclap (not written) would need it.
 - **Two variable target groups in one ability, or a group joined to a plain
   target as one subject, are not handled.** A group written first is compiled
   last (`TargetMap::group`), and an optional target joined to it as one

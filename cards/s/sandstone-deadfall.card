@@ -1,0 +1,6 @@
+card "Sandstone Deadfall" {
+  oracle_id 42c77495-5cdb-4140-827c-b1e017640c3d
+  cost {3}
+  type Artifact
+  activated {T}, part sacrifice two lands and this: destroy target attacking creature
+}

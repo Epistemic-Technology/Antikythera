@@ -1,0 +1,8 @@
+card "Dusk Mangler" {
+  oracle_id 74de3356-9779-40f9-9881-fe795a1d5bbd
+  cost {5}{B}{B}
+  type Creature — Horror
+  pt 5/4
+  additional cost part sacrifice creature or discard or pay 4 life
+  triggered when this enters: each opponent sacrifices 1 creature, discards 1 card, and loses 4 life
+}

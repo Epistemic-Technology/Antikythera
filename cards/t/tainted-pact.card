@@ -1,0 +1,6 @@
+card "Tainted Pact" {
+  oracle_id 1a85ba2b-ae10-4917-954a-7709b75a9740
+  cost {1}{B}
+  type Instant
+  spell: procedure exile top until taken or same name
+}

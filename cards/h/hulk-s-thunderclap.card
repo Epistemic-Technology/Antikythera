@@ -1,0 +1,7 @@
+card "Hulk's Thunderclap" {
+  oracle_id e377059d-a918-462f-920a-6b062bd5fcfd
+  cost {1}{G}
+  type Sorcery
+  additional cost may behold Gamma creature
+  spell: target creature you control deals damage equal power of target 1 to another target creature; if additional cost paid, destroy target noncreature artifact or noncreature enchantment
+}

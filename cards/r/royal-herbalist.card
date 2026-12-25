@@ -1,0 +1,7 @@
+card "Royal Herbalist" {
+  oracle_id b3baf498-3be7-4a22-8fed-806d8d8ac748
+  cost {W}
+  type Creature — Human Cleric
+  pt 1/1
+  activated {2}, exile top 1 cards of library: you gain 1 life
+}

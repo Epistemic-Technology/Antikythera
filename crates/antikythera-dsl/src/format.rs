@@ -13016,6 +13016,7 @@ fn cost_text(c: &Cost) -> String {
             continue;
         }
         match item {
+            CostItem::Part(p) => parts.push(format!("part {}", p.words())),
             CostItem::ExileTop => parts.push(format!(
                 "exile top {} card{} of library",
                 c.exile_top,
@@ -14786,6 +14787,9 @@ fn static_cond(c: &StaticCond) -> String {
             match t {
                 T::YourUpkeep => "during your upkeep",
                 T::OpponentUpkeep => "during opponent upkeep",
+                T::AnyUpkeep => "during any upkeep",
+                T::OpponentAfterUpkeep => "during opponent turn after upkeep",
+                T::OpponentEnd => "during opponent end step",
                 T::Combat => "during combat",
                 T::BeforeAttackers => "before attackers",
                 T::YourTurnBeforeAttackers => "during your turn before attackers",
@@ -16840,6 +16844,9 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 Some(StaticCond::During(antikythera_core::card::TurnTime::YourMain)) => {
                     "during your main phase, ".to_string()
                 }
+                Some(c @ StaticCond::During(antikythera_core::card::TurnTime::OpponentEnd)) => {
+                    format!("{}, ", static_cond(c))
+                }
                 Some(c) => format!("as long as {}, ", static_cond(c)),
             };
             let cards = match &f.or {
@@ -17583,6 +17590,12 @@ fn ability_line(out: &mut String, ability: &Ability, indent: &str, groups: &[Fil
                 K::CastLimitOf { .. } => unreachable!("Ability::CastLimitOf"),
                 K::CantEnterFrom { .. } => unreachable!("Ability::CantEnterFrom"),
                 K::CantCastFrom { .. } => unreachable!("Ability::CantCastFrom"),
+                K::LastSpellColors => {
+                    "players can't cast spells sharing color with last spell".to_string()
+                }
+                K::NoMoreThanYou => {
+                    "opponents can't cast or play types they control more of".to_string()
+                }
                 K::CantPlayLands(ps) => format!("{} can't play lands", cant_players_word(*ps)),
                 K::PlayFrom { players, hand: true } => {
                     format!("{} can't play from hand", cant_players_word(*players))

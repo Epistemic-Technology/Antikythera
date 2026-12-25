@@ -1,0 +1,8 @@
+card "Decomposition" {
+  oracle_id 62817ef5-9b8d-4bca-bdd4-ab3bc4e063d0
+  cost {1}{G}
+  type Enchantment — Aura
+  enchant black creature
+  static enchanted: has ability { cumulative upkeep pay 1 life }
+  triggered when enchanted creature dies: its controller loses 2 life
+}

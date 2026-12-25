@@ -1,0 +1,8 @@
+card "Final-Word Phantom" {
+  oracle_id f07db0f7-7d25-4395-9af3-6b0ca9197b61
+  cost {2}{U}
+  type Creature — Spirit Detective
+  pt 1/4
+  keywords flash, flying
+  static during opponent end step, spells you cast have flash
+}

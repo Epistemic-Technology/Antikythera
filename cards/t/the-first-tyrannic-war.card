@@ -1,0 +1,7 @@
+card "The First Tyrannic War" {
+  oracle_id 85fd2f65-957e-446b-990a-8711a1e1c4f6
+  cost {2}{G}{U}{R}
+  type Enchantment — Saga
+  triggered chapter 1: procedure put creature counters per land if X cost
+  triggered chapter 2, 3: double the number of each kind of counter on target creature you control
+}

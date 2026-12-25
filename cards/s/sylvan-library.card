@@ -1,0 +1,6 @@
+card "Sylvan Library" {
+  oracle_id 92eed395-62ca-4293-882b-8565c40daab5
+  cost {1}{G}
+  type Enchantment
+  triggered at beginning of your draw step: procedure draw two pay or put back two
+}

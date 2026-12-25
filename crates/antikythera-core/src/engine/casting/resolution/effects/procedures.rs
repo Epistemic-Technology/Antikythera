@@ -1,6 +1,8 @@
 //! `Effect::Procedure`: instructions one or two cards print, that run as a
 //! whole. The table with their Oracle texts is `card/procedures.rs`.
 
+mod payments;
+
 use crate::card::{
     CardType, ChoiceKind, CounterKind, Modification, ObjFilter, Procedure, PtValue, Recipient,
     Subtype, Supertype, ThisWay, TypeSet,
@@ -66,6 +68,35 @@ impl GameState {
             | P::ReturnWithAuras
             | P::TakeItsEquipment
             | P::RemoveEnchantments => self.attachment_procedure(ctx, what, it),
+            P::BanThatManaValue
+            | P::ReturnExiledWithTapped
+            | P::CounterIfNamedAsCard
+            | P::AddManaOfMilled
+            | P::ThreeTypesSacrificed
+            | P::DamageUnlessSacrificed
+            | P::DestroyUnlessLife
+            | P::SacrificePerCreatureUnlessPaid
+            | P::DiscardPerDrawnUnlessSacrifice
+            | P::SacrificePerLifeUnlessDiscard
+            | P::LosesUnlessSacrificesThatMany
+            | P::TaintedPact
+            | P::DestroyUnlessColorsDiffer
+            | P::SylvanLibrary
+            | P::SanityGrinding
+            | P::VerdantMastery
+            | P::DiscardThreeIfAnyPays
+            | P::CounterUnlessGraveyardExiled
+            | P::PutCreatureSharingTapped
+            | P::SearchFiveDoctors
+            | P::CounterUnlessPaysPerNamesake
+            | P::ReturnIfSharesTypeWithExiled
+            | P::PayThatMuchDrawThatMany
+            | P::PutCreatureCountersIfX
+            | P::CounterDiscardSpliced
+            | P::ExileUnlessDiscardCreature
+            | P::CountersPerExiledManaValue => {
+                self.payment_procedure(ctx, what, &named, them, it);
+            }
             P::CreaturesOutOfTime
             | P::PhaseOutUntilLeaves
             | P::CantPhaseOut

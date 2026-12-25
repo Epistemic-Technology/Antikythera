@@ -1,0 +1,6 @@
+card "Rhystic Scrying" {
+  oracle_id 7a07971a-bfc3-4d36-ad8a-b9d395cbd6e9
+  cost {2}{U}{U}
+  type Sorcery
+  spell: draw 3 cards; then procedure any player pays two discard three
+}

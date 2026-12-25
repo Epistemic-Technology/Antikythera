@@ -4,6 +4,7 @@
 
 use smallvec::SmallVec;
 
+mod cost_parts;
 mod costs;
 mod grants;
 mod payment;

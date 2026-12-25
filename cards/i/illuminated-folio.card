@@ -1,0 +1,6 @@
+card "Illuminated Folio" {
+  oracle_id 0440f85f-8128-4399-9a3d-51f39e196c96
+  cost {5}
+  type Artifact — Book
+  activated {1}, {T}, part reveal two sharing color: draw 1 card
+}
