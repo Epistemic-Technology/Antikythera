@@ -2974,7 +2974,6 @@ impl GameState {
                         // requirements any restriction-abiding one can. None
                         // is required that has a cost to pay, though one that
                         // obeys as many may be chosen.
-                        sets.retain(|s| !self.blocks_alone_illegally(s));
                         let best = sets
                             .iter()
                             .filter(|s| self.block_tax(s) == 0)

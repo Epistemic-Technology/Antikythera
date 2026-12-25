@@ -562,11 +562,6 @@ touch the most played cards come first.
   Anurid Swarmsnapper still allow only two attackers blocked, not three (CR
   509.1a; the rulings on High Ground and Echo Circlet call it cumulative).
   Luminous Guardian fails too. `scenarios/m5/legacy-faults-open.scn`.
-- **A lone block by a creature that can't block alone is offered.**
-  `finish_blocks` then clears it, so the outcome is right, but an illegal
-  option is listed (CR 506.5, 509.1b): `blocks_alone_illegally` is used on the
-  list only when there are blocking requirements. Jackal Familiar, Bonded
-  Horncrest, Craven Hulk, Mogg Flunkies, Ember Beast, Loyal Pegasus.
 
 ### Card faces, face-down and merged permanents
 
