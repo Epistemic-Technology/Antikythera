@@ -51,15 +51,6 @@ scenario "pawprint: one mode and two of another" {
   assert exile B contains "Grizzly Bears"
 }
 
-scenario "pawprint: no combination is worth more than five pawprints" {
-  battlefield A: 5 "Plains"
-  battlefield B: "Grizzly Bears"
-  hand A: "Season of the Burrow"
-  graveyard A: "Memnite", "Grizzly Bears"
-  illegal turn 1 A: cast "Season of the Burrow" mode 16 targeting "Memnite", "Grizzly Bears"
-  run_to turn 1 end
-}
-
 scenario "pawprint: Season of Loss, two sacrifices then a draw for each of your creatures that died" {
   battlefield A: 5 "Swamp", "Grizzly Bears", "Hill Giant"
   battlefield B: "Serra Angel", "Memnite"

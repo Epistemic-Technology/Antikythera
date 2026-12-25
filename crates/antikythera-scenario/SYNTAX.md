@@ -54,7 +54,16 @@ choice is taken instead. Either way the point must be reached, or the
 scenario fails. An `illegal` cast or activation with `targeting` also
 passes when the action is legal but one of the scripted targets is not,
 or is never asked for (checked by taking the action on a copy of the
-game, with the scripted X).
+game, with the scripted mode and X). With `mode N` it also passes when
+that mode can't be chosen (CR 700.2a), and the targets are judged for
+that mode only. An `illegal` cast with `sacrificing` or `discarding`
+passes when that object isn't offered for the cost; a cost the cast
+never asks for fails the scenario.
+
+Several `illegal ... block` lines in one step are judged together, as one
+declaration with the legal `block` lines of that step: they pass when the
+blocks can't all be made, even if one of them alone could be. To test
+that each block is illegal by itself, use a separate scenario for each.
 
 While one player controls another (Mindslaver, CR 723), the controlled
 player's decisions are the controlling player's, so their lines are too:
