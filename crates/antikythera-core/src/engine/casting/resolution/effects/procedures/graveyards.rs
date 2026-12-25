@@ -563,12 +563,12 @@ impl GameState {
             });
             f
         };
-        let cands: Vec<ObjId> = cards
+        let castable: Vec<ObjId> = cards
             .iter()
             .copied()
             .filter(|c| !faces(self, *c).is_empty())
             .collect();
-        let chosen = self.pick_any(p, cands, most);
+        let chosen = self.pick_any(p, castable, most);
         for c in &chosen {
             let f = faces(self, *c);
             self.choose_cast_face(p, *c, &f);
