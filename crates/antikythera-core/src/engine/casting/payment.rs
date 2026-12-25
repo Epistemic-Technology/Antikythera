@@ -1102,17 +1102,37 @@ impl GameState {
         } else {
             SmallVec::new()
         };
-        std::iter::once(p)
+        // "Exile three artifact cards from your graveyard: Return this card
+        // from your graveyard to your hand." (Salvage Titan's ruling): the
+        // card whose ability it is may be one of them. A spell cast from
+        // there isn't, nor is a card the cost exiles besides.
+        let itself = self.objects.get(source).is_some_and(|o| {
+            o.zone == Zone::Graveyard
+                && self.pool.get(o.def).ability_ids.iter().any(|a| {
+                    matches!(self.pool.ability(*a), AbilityDef::Activated(ab)
+                        if ab.from_graveyard
+                            && !ab.cost.exile_self
+                            && !ab.cost.exile_this
+                            && ab.cost.exile_cards.as_deref() == Some(g))
+                })
+        });
+        let mut out: SmallVec<[ObjId; 8]> = std::iter::once(p)
             .chain(others)
             .flat_map(|q| self.player(q).graveyard.iter().copied())
             .filter(|id| {
-                *id != source
+                (*id != source || itself)
                     && filter.is_none_or(|f| {
                         self.characteristics(*id)
                             .is_some_and(|c| f.matches(*id, p, &c, Some(source), Some(p)))
                     })
             })
-            .collect()
+            .collect();
+        // Itself last: exiled, it doesn't do what the ability says.
+        if itself && let Some(i) = out.iter().position(|id| *id == source) {
+            let this = out.remove(i);
+            out.push(this);
+        }
+        out
     }
 
     /// Which of `spell`'s two additional costs its caster could pay
