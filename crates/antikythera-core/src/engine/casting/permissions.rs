@@ -1321,18 +1321,15 @@ impl GameState {
     ) -> SmallVec<[(ObjId, bool, bool, bool); 2]> {
         let mut out: SmallVec<[(ObjId, bool, bool, bool); 2]> = SmallVec::new();
         for l in &self.linked_exiles {
-            let Some(s) = self.objects.get(l.source) else {
-                continue;
-            };
             let Some(o) = self.objects.get(l.card) else {
                 continue;
             };
-            if s.zone != Zone::Battlefield || s.controller != p || o.zone != Zone::Exile {
+            if o.zone != Zone::Exile {
                 continue;
             }
             let chars = self.card_characteristics(o);
             let (mut land_ok, mut spell_ok, mut flash) = (false, false, false);
-            for a in self.printed_in_force(l.source) {
+            for a in &self.linked_play_abilities(p, l.source) {
                 let AbilityDef::PlayExiled {
                     lands,
                     spells,

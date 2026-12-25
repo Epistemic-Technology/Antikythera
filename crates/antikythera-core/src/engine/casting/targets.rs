@@ -254,7 +254,7 @@ impl GameState {
         m: &crate::card::Mode,
         source: Option<ObjId>,
     ) -> bool {
-        if m.split.is_none() {
+        if m.split.is_none() || m.different_players {
             return self.targets_available(p, &m.targets, source);
         }
         let starts = mode_target_starts(m);

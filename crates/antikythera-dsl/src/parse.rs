@@ -9749,7 +9749,19 @@ impl P {
         if !w(0, "choose") {
             return None;
         }
-        let (head, n) = if w(1, "one") && w(2, "or") && w(3, "more") {
+        use crate::ast::DifferentPlayers;
+        let different = |i: usize| w(i, "different") && w(i + 1, "players");
+        let (head, n) = if w(1, "one") && w(2, "or") && w(3, "more") && different(4) {
+            (ModeHead::DifferentPlayers(DifferentPlayers::OneOrMore), 6)
+        } else if w(1, "one") && w(2, "or") && w(3, "both") && different(4) {
+            (ModeHead::DifferentPlayers(DifferentPlayers::OneOrBoth), 6)
+        } else if w(1, "none")
+            && w(2, "or")
+            && self.peek_at(3) == Some(&Tok::Num(2))
+            && different(4)
+        {
+            (ModeHead::DifferentPlayers(DifferentPlayers::NoneOrTwo), 6)
+        } else if w(1, "one") && w(2, "or") && w(3, "more") {
             (ModeHead::OneOrMore, 4)
         } else if w(1, "any") && w(2, "number") {
             (ModeHead::AnyNumber, 3)
@@ -10902,6 +10914,21 @@ impl P {
         }
         if self.eat_words(&["opponent", "controls", "more", "lands"]) {
             return Ok(StaticCond::OpponentMoreLands);
+        }
+        // `that player life 5 or less`, `that player life 5 or more`.
+        if self.at_words(&["that", "player", "life"])
+            && matches!(self.peek_at(3), Some(Tok::Num(_)))
+        {
+            self.pos += 3;
+            let life = i32::try_from(self.number()?).unwrap_or(i32::MAX);
+            self.expect_word("or")?;
+            let cmp = if self.eat_word("more") {
+                antikythera_core::card::Cmp::AtLeast
+            } else {
+                self.expect_word("less")?;
+                antikythera_core::card::Cmp::AtMost
+            };
+            return Ok(StaticCond::ThatPlayerLife { life, cmp });
         }
         // `that player hand 2 or less`, `defending player hand 2 or less`,
         // `that player more cards in hand than you`.
@@ -16993,6 +17020,24 @@ impl P {
             let e = self.reflexive_body();
             self.reflexive_attached = saved;
             let mut e = e?;
+            if let Effect::WhenYouDo { when, many, .. } = &mut e {
+                *when = Some(c);
+                *many = true;
+            }
+            return Ok(e);
+        }
+        // `when many card milled this way, ...`: "When one or more cards
+        // are milled this way, ..." (Saruman of Many Colors).
+        if self.at_words(&["when", "many", "card", "milled", "this", "way"]) {
+            self.pos += 6;
+            let c = crate::ast::ThisWayCond {
+                verb: antikythera_core::card::ThisWay::Milled,
+                filter: None,
+                card: false,
+                negated: false,
+                wording: crate::ast::ThisWayWording::ManyAre,
+            };
+            let mut e = self.reflexive_body()?;
             if let Effect::WhenYouDo { when, many, .. } = &mut e {
                 *when = Some(c);
                 *many = true;
@@ -24333,6 +24378,9 @@ impl P {
                         && self.word_at(k + 1).as_deref() == Some("hand")
                         && (self.word_at(k + 2).as_deref() == Some("onto")
                             || (self.word_at(k + 2).as_deref() == Some("or")
+                                && self.word_at(k + 3).as_deref() == Some("command")
+                                && self.word_at(k + 4).as_deref() == Some("zone"))
+                            || (self.word_at(k + 2).as_deref() == Some("or")
                                 && self.word_at(k + 3).as_deref() == Some("graveyard")
                                 && self.word_at(k + 4).as_deref() == Some("onto")))
                 }) =>
@@ -24359,6 +24407,7 @@ impl P {
                 };
                 self.expect_words(&["from", "hand"])?;
                 let graveyard = self.eat_words(&["or", "graveyard"]);
+                let command = !graveyard && self.eat_words(&["or", "command", "zone"]);
                 self.expect_words(&["onto", "battlefield"])?;
                 let tapped = self.eat_word("tapped");
                 let attacking = tapped && self.eat_words(&["and", "attacking"]);
@@ -24376,6 +24425,7 @@ impl P {
                     blocking,
                     graveyard,
                     attach,
+                    command,
                 })
             }
             // `put 2 target land on top of library`: "Put two target lands
@@ -27781,6 +27831,8 @@ impl P {
                     Some(crate::ast::CopyCastWording::ThoseCards)
                 } else if self.eat_words(&["that", "card"]) {
                     Some(crate::ast::CopyCastWording::ThatCard)
+                } else if self.eat_words(&["the", "exiled", "card"]) {
+                    Some(crate::ast::CopyCastWording::TheExiledCard)
                 } else {
                     None
                 };
@@ -28789,7 +28841,14 @@ impl P {
     fn procedure_words(&mut self) -> R<antikythera_core::card::Procedure> {
         for p in antikythera_core::card::Procedure::ALL {
             let ws: Vec<&str> = p.words().split(' ').collect();
-            let ends = !matches!(self.peek_at(ws.len()), Some(Tok::Word(_)));
+            // `delayed target 1: its controller procedure ... at beginning
+            // of the next turn's upkeep`: the step follows the words.
+            let ends = match self.peek_at(ws.len()) {
+                Some(Tok::Word(w)) => {
+                    w == "at" && self.word_at(ws.len() + 1).as_deref() == Some("beginning")
+                }
+                _ => true,
+            };
             if ends && self.eat_words(&ws) {
                 return Ok(*p);
             }
@@ -29636,6 +29695,20 @@ impl P {
         if self.eat_words(&["their", "hand", "of", "chosen", "player"]) {
             return Ok(CountExpr::ChosenHand { their: true });
         }
+        for (word, spec) in [
+            ("opponent", TargetSpec::Opponent),
+            ("player", TargetSpec::Player),
+        ] {
+            if self.eat_words(&["their", "hand", "of", "target", word]) {
+                self.targets.push(Target::Spec(spec));
+                return Ok(CountExpr::TargetHandDeclared {
+                    n: self.targets.len() - 1,
+                    opponent: word == "opponent",
+                    exile: false,
+                    their: true,
+                });
+            }
+        }
         if self.eat_words(&["their", "hand", "of", "target"]) {
             let n = self.number()? as usize;
             if n == 0 || n > self.targets.len() {
@@ -30356,6 +30429,9 @@ impl P {
             self.pos += 6;
             return Ok(CountExpr::MovedSymbols { color, verb, noun });
         }
+        if self.eat_words(&["revealed", "cards", "sharing", "mana", "value"]) {
+            return Ok(CountExpr::RevealedSameManaValue);
+        }
         // `green symbols revealed this way` (Phosphorescent Feast).
         if self.word_at(1).as_deref() == Some("symbols")
             && self.word_at(2).as_deref() == Some("revealed")
@@ -30473,6 +30549,7 @@ impl P {
                 n: self.targets.len() - 1,
                 opponent,
                 exile,
+                their: false,
             });
         }
         if self.eat_words(&["hand", "of", "target"]) {
@@ -32393,7 +32470,7 @@ impl P {
         // `each entering token your opponents control`: the permanents
         // of a "one or more ... enter" trigger's batch (Kambal,
         // Profiteering Mayor).
-        if self.in_trigger && self.eat_words(&["the", "batch"]) {
+        if (self.in_trigger || self.in_delayed) && self.eat_words(&["the", "batch"]) {
             return Ok(Recipient::BatchKept);
         }
         if self.in_trigger && self.eat_words(&["each", "entering"]) {
@@ -35659,6 +35736,14 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
                     // ... an opponent controls".
                     named_before_who = f.who.is_none();
                 }
+                "with"
+                    if self.at_words(&[
+                        "with", "equal", "or", "lesser", "mana", "value", "than", "that", "spell",
+                    ]) && f.same.is_none() =>
+                {
+                    self.pos += 9;
+                    f.same = Some(SameRef::ManaValueAtMostTriggering);
+                }
                 // "with equal or lesser mana value" (Puca's Mischief):
                 // another target's.
                 "with"
@@ -38216,6 +38301,14 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         ]) {
             return Ok(Trigger::LandToGraveyardByOpponent);
         }
+        // "Whenever a spell or ability an opponent controls causes you to
+        // discard cards" (Pure Intentions).
+        if self.eat_words(&[
+            "a", "spell", "or", "ability", "an", "opponent", "controls", "causes", "you", "to",
+            "discard", "cards",
+        ]) {
+            return Ok(Trigger::CausedToDiscard);
+        }
         // "When a spell or ability an opponent controls causes you to
         // discard this card" (CR 701.9b).
         if self.eat_words(&[
@@ -38229,6 +38322,22 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         if self.eat_words(&["you", "discard", "this"]) {
             self.eat_word("card");
             return Ok(Trigger::DiscardsThis);
+        }
+        // "a player mills one or more cards" (CR 701.17).
+        for (words, whose) in [
+            (&["you", "mill"][..], Who::You),
+            (&["a", "player", "mills"][..], Who::Any),
+            (&["an", "opponent", "mills"][..], Who::Opponents),
+        ] {
+            let n = words.len();
+            if self.at_words(words)
+                && (0..4).all(|k| {
+                    self.word_at(n + k).as_deref() == Some(["one", "or", "more", "cards"][k])
+                })
+            {
+                self.pos += n + 4;
+                return Ok(Trigger::Mills { whose });
+            }
         }
         // "a player discards a card", "you discard creature card" (CR
         // 701.9).
@@ -39774,8 +39883,12 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
         // the battlefield" (Syr Konrad, the Grim).
         let not_battlefield = whose == Who::Any
             && self.eat_words(&["from", "anywhere", "other", "than", "the", "battlefield"]);
-        let from = if not_battlefield || whose != Who::Any && self.eat_words(&["from", "anywhere"])
-        {
+        let or_hand =
+            whose == Who::You && self.at_words(&["from", "your", "hand", "or", "library"]);
+        let from = if or_hand {
+            self.pos += 5;
+            Some(antikythera_core::state::Zone::Library)
+        } else if not_battlefield || whose != Who::Any && self.eat_words(&["from", "anywhere"]) {
             None
         } else if (whose == Who::You && self.eat_words(&["from", "your", "library"]))
             // "a creature card is put into an opponent's graveyard from
@@ -39797,6 +39910,7 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             whose,
             from,
             not_battlefield,
+            or_hand,
         };
         Some(if batch {
             Trigger::Batch(Box::new(t))
@@ -43492,6 +43606,7 @@ fn no_trigger_object(t: &Trigger) -> bool {
         | Trigger::ManifestsDread
         | Trigger::GivesGift
         | Trigger::Discovers
+        | Trigger::Mills { .. }
         | Trigger::SolvesCase
         | Trigger::Forages
         | Trigger::FacesDilemma
@@ -43654,6 +43769,18 @@ pub(crate) fn first_time_kind(trigger: &Trigger) -> Option<antikythera_core::car
         Trigger::Batch(t) => match &**t {
             Trigger::PutIntoGraveyard(f) if f.types == [CardType::Land] => {
                 Some(TurnEvent::LandCardToGraveyard)
+            }
+            // "one or more nonland cards" (Veronica, Dissident Scribe).
+            Trigger::Discards {
+                whose: Who::You,
+                filter,
+            } if *filter
+                == (Filter {
+                    not_types: vec![CardType::Land],
+                    ..Filter::default()
+                }) =>
+            {
+                Some(TurnEvent::NonlandDiscarded)
             }
             _ => None,
         },

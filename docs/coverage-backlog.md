@@ -389,24 +389,23 @@ what to build next.
   opponent. At the beginning of that player's next end step, you draw a card
   if they didn't attack you that turn. Otherwise, create three ... tokens."
   Cards: Faramir, Prince of Ithilien.
-- **Triggers on keyword actions and events that have no trigger.** [10] Each
+- **Triggers on keyword actions and events that have no trigger.** [9] Each
   card needs a trigger event the engine does not raise; the action is named
   after each card. Cards: Erdwal Illuminator (you investigate); Savior of
   Ollenbock (a creature trains); Grudge Keeper (players finish voting); Marvo,
   Deep Operative (clash); Rohirrim Chargers (exerting a creature); Aegis of the
-  Legion (mentor); Lo and Li, Royal Advisors (milling); Kalamax, the Stormsire
-  (copying an instant); Shah of Naar Isle ("this creature's echo cost is
-  paid").
-- **Zone-move triggers with zones or filters the trigger can't name.** [8] "Put
+  Legion (mentor); Kalamax, the Stormsire (copying an instant); Shah of Naar
+  Isle ("this creature's echo cost is paid").
+- **Zone-move triggers with zones or filters the trigger can't name.** [7] "Put
   into an opponent's graveyard from the battlefield" or "from anywhere"; "from
   anywhere other than the battlefield"; into any graveyard; "into a graveyard
   from a library"; "exiled from the battlefield" or from a graveyard or
   library, also batched; "put into a library from anywhere"; a filter on the
   permanent's owner. Cards: Ultron's Auxiliary; Ultron the Annihilator; Disa
-  the Restless; Desert Warfare; Planar Void; Captain Marvel, Shooting Star; The
-  War Doctor; Lazav, Dimir Mastermind ("into an opponent's graveyard from
-  anywhere"; the trigger exists now, `whenever creature card is put into an
-  opponent's graveyard from anywhere`, the copy with its exceptions does not).
+  the Restless; Planar Void; Captain Marvel, Shooting Star; The War Doctor;
+  Lazav, Dimir Mastermind ("into an opponent's graveyard from anywhere"; the
+  trigger exists now, `whenever creature card is put into an opponent's
+  graveyard from anywhere`, the copy with its exceptions does not).
 - **A trigger on a player attacking, or on a creature attacking one of your
   opponents.** [6] "Whenever a player attacks you", "attacks one of your
   opponents", "attacks enchanted player", "attacks a player who has more life
@@ -438,15 +437,10 @@ what to build next.
   Infinite Analyst; Owlin Spiralmancer; Sevinne, the Chronoclasm; Folk Hero;
   Rocco, Street Chef (the trigger works; "Until your next end step, each
   player may play the card they exiled this way" has no form).
-- **Batched discard and life-loss triggers with a filter.** [5] "One or more"
+- **Batched discard and life-loss triggers with a filter.** [2] "One or more"
   discards or life losses as one event, filtered by card type or by an exact
-  amount. Cards: Veronica, Dissident Scribe; Pure Intentions; Mangara's
-  Blessing; Emet-Selch of the Third Seat; Ob Nixilis, Captive Kingpin ("one or
-  more opponents each lose exactly 1 life").
-- **The triggering object compared with the source or a revealed card.** [1] A
-  trigger condition comparing the triggering object's power or mana value with
-  the source's or with a revealed card's, including "lesser mana value".
-  Cards: Saruman of Many Colors.
+  amount. Cards: Emet-Selch of the Third Seat; Ob Nixilis, Captive Kingpin
+  ("one or more opponents each lose exactly 1 life").
 - **State triggers.** [1] A trigger on a state being true rather than on an
   event. Cards: Floodgate.
 - **A trigger on activating an ability, with a filter on its source or cost.**
@@ -744,11 +738,6 @@ what to build next.
 
 ## Copying
 
-- **A copy of a linked exiled card chosen by X, and an emblem tied to a
-  permanent's exiles.** [1] Valki's "{X}: becomes a copy of a creature card
-  exiled with Valki with mana value X" and Tibalt, Cosmic Impostor's emblem
-  letting you play cards exiled with that Tibalt after it leaves. Cards:
-  Valki, God of Lies // Tibalt, Cosmic Impostor.
 - **Copies and pronouns.** [3] *(wording)* Copy effects and pronoun references
   whose rendered text differs from Oracle. Cards: Ludevic, Necrogenius //
   Olag, Ludevic's Hubris; Arna Kennerüd, Skycaptain; Ajani's Chosen (`create 1
@@ -895,9 +884,6 @@ what to build next.
   *(wording)* Cards: Neera, Wild Mage; Knickknack Ouphe.
 - **A turn-long permission for every graveyard card of a kind.** [1] Cards:
   Urabrask // The Great Work (cast from any graveyard).
-- **Mill, then choose from the milled cards.** [1] Putting a card from among
-  the milled cards onto the battlefield: "Up to one ... card milled this way".
-  Cards: Saruman of Many Colors.
 - **Casting this card from the library while searching.** [1] Cards:
   Panglacial Wurm.
 - **Returning to the battlefield as an Aura with a granted ability.** [1] The
@@ -1092,9 +1078,6 @@ what to build next.
   trigger ("you may turn this creature face down"). A named choice made as it
   enters or turns face up (`as this enters or turned face up becomes choice`)
   is done. Cards: Vesuvan Shapeshifter.
-- **Cards put onto the battlefield face down as 5/5 artifact creatures.** [1]
-  Cards put from the hand face down with given characteristics other than the
-  2/2 default. Cards: Tezzeret, Cruel Machinist.
 - **A card returned to the battlefield as an Aura.** [1] A creature that dies
   and returns as an Aura with new abilities. Cards: Bronzehide Lion.
 - **Transform as a lose-the-game replacement.** [1] Losing the game replaced
@@ -1137,13 +1120,12 @@ what to build next.
   Cards: Vaevictis Asmadi, the Dire; Thieves' Auction; Pandemonium (the
   creature's controller chooses the damage); Plague of Vermin (each player
   paying life in turn).
-- **Comparisons with every other player.** [8] The player with the most or
-  the least of something, opponents controlling none, and the active player's
-  life or permanents (`player with most cards in hand` and `player with
-  lowest life` exist as recipients, and `a player has more cards in hand
-  than each other player` as a condition). Cards: Wild Mammoth; Thoughtbound
-  Primoc; Monstrous Hound; Kavu Runner; Razor Pendulum; Urborg Stalker; Keeper
-  of the Light; Oath of Lieges.
+- **Comparisons with every other player.** [7] The player with the most or the
+  least of something, opponents controlling none, and the active player's life
+  or permanents (`player with most cards in hand` and `player with lowest life`
+  exist as recipients, and `a player has more cards in hand than each other
+  player` as a condition). Cards: Wild Mammoth; Thoughtbound Primoc; Monstrous
+  Hound; Kavu Runner; Urborg Stalker; Keeper of the Light; Oath of Lieges.
 - **The number of opponents you have.** [2] As a count, and as the condition
   "unless you have two or more opponents". Cards: Rasputin, the Oneiromancer;
   Arterial Alchemy.
@@ -1315,14 +1297,12 @@ what to build next.
 - **Choice and name one-offs.** [3] Each needs a choice or naming rule of its
   own; the backlog names the cards without describing it. Cards: Deification;
   Realmbreaker, the Invasion Tree; Teferi, Who Slows the Sunset.
-- **Modal heads beyond "choose one" and "choose two".** [3] "Choose one
-  and", and heads over the current limit on modes. Cards: Glorfindel,
-  Dauntless Rescuer ("choose one and"); Planewide Celebration ("Choose four.
-  You may choose the same mode more than once." over four modes is 35 sets:
-  a spell's chosen set is kept in five bits of `CastInfo`, and every bit of
-  its `u32` is taken, so `choose 4 repeat` stops at thirty-two); Shadrix
-  Silverquill ("you may choose two", zero or two modes, with "each mode must
-  target a different player").
+- **Modal heads beyond "choose one" and "choose two".** [2] "Choose one and",
+  and heads over the current limit on modes. Cards: Glorfindel, Dauntless
+  Rescuer ("choose one and"); Planewide Celebration ("Choose four. You may
+  choose the same mode more than once." over four modes is 35 sets: a spell's
+  chosen set is kept in five bits of `CastInfo`, and every bit of its `u32` is
+  taken, so `choose 4 repeat` stops at thirty-two).
 - **An as-enters choice feeding a copy, an attachment or abilities.** [2] A
   creature or permanent chosen as the permanent enters, which it then copies,
   attaches to or takes abilities from. Cards: Metamorphic Alteration; Scheming
@@ -1489,15 +1469,15 @@ what to build next.
   printed for ", then").
 - **"An additional {B}" or "additional cards".** [1] *(wording)* Cards:
   Malignant Growth.
-- **Forms that gate with the wrong meaning.** [36] The form that prints the
+- **Forms that gate with the wrong meaning.** [35] The form that prints the
   Oracle text does something else. What goes wrong for each card is an entry
   naming it in [section 6](../KNOWN-ISSUES.md#6-card-language-traps) of the
   known issues; the card can be written once the form is fixed or refused and
   another prints the same text. Cards: Chaos Mutation; Rhystic Lightning; Wheel
   and Deal; Acidic Soil; Adaptive Training Post; Amphin Mutineer; Battle Cry;
-  Blightwing Bandit; Brass Infiniscope; Caldaia Guardian; Cauldron Dance;
-  Cryptek; Cryptic Pursuit; Electryte; Firecat Blitz; Incite Rebellion; Klauth,
-  Unrivaled Ancient; Misfortune Teller; Mordor on the March; Myrkul's Edict;
+  Blightwing Bandit; Brass Infiniscope; Caldaia Guardian; Cryptek; Cryptic
+  Pursuit; Electryte; Firecat Blitz; Incite Rebellion; Klauth, Unrivaled
+  Ancient; Misfortune Teller; Mordor on the March; Myrkul's Edict;
   Necropotence; Nexos; Panther Habit; Rinoa, Angel Wing; Rohgahh of Kher Keep;
   Runadi, Behemoth Caller; Savage Order; Selfless Exorcist; Species Specialist;
   Storm King's Thunder; Surge to Victory; Swashbuckler Extraordinaire; The

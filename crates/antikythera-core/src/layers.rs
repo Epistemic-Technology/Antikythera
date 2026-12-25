@@ -3213,6 +3213,7 @@ fn per_count(
         | CountExpr::MovedStat { .. }
         | CountExpr::MovedSymbols { .. }
         | CountExpr::RevealedSymbols(_)
+        | CountExpr::RevealedSameManaValue
         | CountExpr::TargetHand(_)
         | CountExpr::TargetExile(_)
         | CountExpr::TargetPoison(_)

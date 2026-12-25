@@ -234,6 +234,14 @@ impl GameState {
         );
         ctx.did = k == 0;
         ctx.idle = Idle::No;
+        if k != 0
+            && inner
+                .iter()
+                .any(|e| matches!(e, Effect::PutFromHand { .. }))
+        {
+            // "That creature" is the one put: none (`put_from_hand_effect`).
+            ctx.created = None;
+        }
         if k == 0 {
             if let Some(key) = once {
                 self.limited_this_turn.push(key);

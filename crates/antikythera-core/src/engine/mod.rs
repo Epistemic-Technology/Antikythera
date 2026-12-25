@@ -957,6 +957,7 @@ impl GameState {
             craft_exiled: Vec::new(),
             exile_cast_costs: Vec::new(),
             linked_exiles: Vec::new(),
+            play_emblems: Vec::new(),
             delve_exiled: Vec::new(),
             melded: Vec::new(),
             merged: Vec::new(),
@@ -4427,6 +4428,14 @@ impl GameState {
     /// Where the part of a combined mode ("choose two") holding target
     /// `index` begins: each mode's "target" words are its own (CR 115.3).
     fn mode_segment(&self, spell: ObjId, index: usize) -> usize {
+        // "Each mode must target a different player."
+        if self
+            .modes_of(spell)
+            .and_then(|ms| ms.get(usize::from(self.objects[spell].cast.mode())))
+            .is_some_and(|m| m.different_players)
+        {
+            return 0;
+        }
         self.mode_splits_of(spell)
             .into_iter()
             .map(|(_, t)| t)

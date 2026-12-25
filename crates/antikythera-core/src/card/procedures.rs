@@ -562,4 +562,22 @@ procedures! {
     LosersSacrificeGreatest: "opponents who lost life sacrifice greatest" => "each opponent who lost life this turn sacrifices a creature with the greatest power among creatures they control";
     /// Mutational Advantage.
     ShieldCountered: "shield permanents with counters" => "permanents you control with counters on them gain hexproof and indestructible until end of turn. Prevent all damage that would be dealt to those permanents this turn";
+    /// Arcane Denial.
+    MayDrawUpToTwo: "may draw up to two" => "{who} may draw up to two cards";
+    /// Tezzeret, Cruel Machinist.
+    HandFaceDownArtifacts: "put hand face down as artifact creatures" => "put any number of cards from your hand onto the battlefield face down. They're 5/5 artifact creatures";
+    /// Valki, God of Lies.
+    ExileRevealedCreatures: "opponents reveal hands and lose creature cards" => "each opponent reveals their hand. For each opponent, exile a creature card they revealed this way until {this} leaves the battlefield";
+    /// Valki, God of Lies.
+    BecomeExiledWithX: "become exiled creature card with mana value X" => "choose a creature card exiled with {this} with mana value X. {This} becomes a copy of that card";
+    /// Donnie & April, Adorkable Duo.
+    ReturnArtifactInstantSorcery: "returns artifact instant or sorcery card to hand" => "{who} returns an artifact, instant, or sorcery card from their graveyard to their hand";
+    /// Mikey & Mona, Mutant Sitters.
+    ReturnCreatureOrLand: "returns creature or land card to hand" => "{who} returns a creature or land card from their graveyard to their hand";
+    /// Mikey & Mona, Mutant Sitters.
+    TwoCountersOnTheirs: "puts two plus counters on a creature of theirs" => "{who} chooses a creature they control and puts two +1/+1 counters on it";
+    /// Shadrix Silverquill.
+    CounterOnEachOfTheirs: "puts a plus counter on each creature of theirs" => "{who} puts a +1/+1 counter on each creature they control";
+    /// Casey & Raph, Hotheads.
+    ExileTopPlayFree: "exiles top card and may play it free" => "{who} exiles the top card of their library. Until that player's next end step, they may play that card without paying its mana cost";
 }

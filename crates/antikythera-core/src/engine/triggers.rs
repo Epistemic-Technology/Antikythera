@@ -70,6 +70,7 @@ impl GameState {
             Event::LifeChange { delta, .. } => delta.unsigned_abs(),
             // "discover again for the same value".
             Event::Discovered { value, .. } => *value,
+            Event::Milled { n, .. } => *n,
             // "for each card looked at while scrying this way" (CR
             // 701.22a).
             Event::Scried { looked, .. } => *looked,
@@ -219,6 +220,7 @@ impl GameState {
                         | TriggerSpec::LeavesBatch { .. }
                         | TriggerSpec::LeavesGraveyard(_)
                         | TriggerSpec::DiscardsBatch { .. }
+                        | TriggerSpec::CausedToDiscard
                         | TriggerSpec::SacrificesBatch(_)
                         | TriggerSpec::Batch(_)
                         | TriggerSpec::OpponentsDealtCombatDamage { .. }
@@ -452,7 +454,7 @@ impl GameState {
             self.delayed_untap_triggers(*obj, &mut fired);
         }
         if !self.delayed_triggers.is_empty() {
-            self.delayed_turn_triggers(event, event_amount, &mut fired);
+            self.delayed_turn_triggers(event, event_amount, &mut fired, &mut kept);
         }
         // CR 603.4: a delayed ability's intervening "if" as it would
         // trigger; one that fails doesn't trigger (and, triggering once,
@@ -464,6 +466,10 @@ impl GameState {
                     i += 1;
                 } else {
                     fired.remove(i);
+                    kept.retain(|(j, _)| *j != i);
+                    for (j, _) in &mut kept {
+                        *j -= usize::from(*j > i);
+                    }
                 }
             }
         }
@@ -701,6 +707,7 @@ impl GameState {
         event: &Event,
         event_amount: u32,
         fired: &mut SmallVec<[PendingTrigger; 2]>,
+        kept: &mut SmallVec<[(usize, ObjId); 2]>,
     ) {
         let mut joined: SmallVec<[StackAbility; 2]> = SmallVec::new();
         let mut i = 0;
@@ -805,8 +812,20 @@ impl GameState {
                 trigger_amount: amount,
                 ..dt.ability
             };
+            let caused = *spec == TriggerSpec::CausedToDiscard;
             if !once && once_per_damage(spec) && self.join_damage(&mut joined, about) {
                 continue;
+            }
+            // "Whenever a spell or ability an opponent controls causes you
+            // to discard cards this turn" (Pure Intentions; CR 603.2c):
+            // once for the cards discarded together, which it keeps.
+            if caused && let Some(card) = trigger_obj {
+                let of = (about.ability, about.source, None, None);
+                if self.join_batch(fired, about.ability, about.source, 1) {
+                    self.keep_batch_obj(fired, kept, of, card);
+                    continue;
+                }
+                kept.push((fired.len(), card));
             }
             fired.push(PendingTrigger {
                 trigger_other: None,
@@ -2985,6 +3004,7 @@ impl GameState {
             | (TriggerSpec::FacesDilemma { whose }, Event::FacedDilemma { player })
             | (TriggerSpec::Searches { whose }, Event::Searched { player })
             | (TriggerSpec::Discovers { whose }, Event::Discovered { player, .. })
+            | (TriggerSpec::Mills { whose }, Event::Milled { player, .. })
             | (TriggerSpec::GivesGift { whose }, Event::GaveGift { player }) => {
                 whose_ok(*whose, *player).then_some((None, Some(*player)))
             }
@@ -4059,6 +4079,7 @@ impl GameState {
                     whose,
                     from,
                     not_battlefield,
+                    or_hand,
                 },
                 Event::ZoneChange {
                     new,
@@ -4067,7 +4088,7 @@ impl GameState {
                     ..
                 },
             ) => {
-                if from.is_some_and(|f| f != *z) || (*not_battlefield && *z == Zone::Battlefield) {
+                if from.is_some_and(|f| f != *z && !(*or_hand && *z == Zone::Hand)) || (*not_battlefield && *z == Zone::Battlefield) {
                     return None;
                 }
                 // CR 603.6c: "from anywhere" is no leaves-the-battlefield
@@ -4340,6 +4361,10 @@ impl GameState {
             // CR 603.2c: the cards discarded together are one batch.
             (TriggerSpec::DiscardsBatch { whose }, Event::Discard { player, .. }) => {
                 whose_ok(*whose, *player).then_some((None, Some(*player)))
+            }
+            (TriggerSpec::CausedToDiscard, Event::Discard { player, card }) => {
+                (*player == w.controller && self.discard_by_opponent(*player))
+                    .then_some((Some(*card), Some(*player)))
             }
             // CR 701.21a: only a permanent's controller sacrifices it; it
             // is still on the battlefield as the event is emitted.

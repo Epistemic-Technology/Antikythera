@@ -2974,6 +2974,10 @@ pub struct GameState {
     /// 610.3); see `Effect::ExileLinked`. Empty on most boards: zone
     /// changes check it only when it isn't.
     pub linked_exiles: Vec<LinkedExile>,
+    /// Emblems with a permission to play the cards exiled with the
+    /// permanent that made them, each with that permanent (Tibalt, Cosmic
+    /// Impostor). An emblem never leaves the command zone.
+    pub play_emblems: Vec<(ObjId, ObjId)>,
     /// The cards delve exiled while paying for the spell being cast (CR
     /// 702.66a), linked to it once the payment is done ("each instant and
     /// sorcery card exiled with it", Murktide Regent, CR 607.2a). Empty
@@ -11928,13 +11932,21 @@ impl GameState {
                     _ => false,
                 }
             }
+            // "with equal or lesser mana value than that spell" (Saruman
+            // of Many Colors).
+            crate::card::SameWhat::ManaValueAtMost => {
+                match (self.mana_value_or_lki(id), self.mana_value_or_lki(trig)) {
+                    (Some(a), Some(b)) => a <= b,
+                    _ => false,
+                }
+            }
             // "target card with the same name as that spell" (CR 201.2),
             // the triggering object as it is or last existed.
             crate::card::SameWhat::Name => {
                 let named = |x: ObjId| {
-                    self.characteristics_or_lki(x).map(|c| c.def).filter(|d| {
-                        *d != self.pool.face_down(false) && *d != self.pool.face_down(true)
-                    })
+                    self.characteristics_or_lki(x)
+                        .map(|c| c.def)
+                        .filter(|d| !self.pool.is_face_down(*d))
                 };
                 named(id).is_some_and(|d| Some(d) == named(trig))
             }

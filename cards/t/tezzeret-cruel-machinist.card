@@ -1,0 +1,9 @@
+card "Tezzeret, Cruel Machinist" {
+  oracle_id e5a95145-dc29-4bfc-bb14-b7a269268366
+  cost {4}{U}{U}
+  type Legendary Planeswalker — Tezzeret
+  loyalty 4
+  loyalty +1: draw 1 card
+  loyalty 0: until your next turn, target artifact you control becomes 5/5 creature in addition
+  loyalty -7: procedure put hand face down as artifact creatures
+}

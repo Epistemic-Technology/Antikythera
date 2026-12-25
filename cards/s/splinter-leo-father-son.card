@@ -1,0 +1,11 @@
+card "Splinter & Leo, Father & Son" {
+  oracle_id c01095ba-b9c9-44e0-97d1-35cc47c4ed04
+  cost {2}{W}
+  type Legendary Creature — Mutant Ninja Rat Turtle
+  pt 2/2
+  pronoun they
+  triggered when this enters: choose one or both different players {
+    mode: target player creates 1 "2/2 red Mutant creature"
+    mode: put 1 +1/+1 counter on each other creature target player controls
+  }
+}

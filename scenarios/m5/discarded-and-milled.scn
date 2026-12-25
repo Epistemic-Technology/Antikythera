@@ -1,0 +1,232 @@
+# Triggers on discarding and milling, and cards that come back from them.
+
+# CR 603.4: judged as the step begins, for the player whose end step it is.
+scenario "Razor Pendulum: 2 damage in the end step of a player with 5 or less life" {
+  life A 6
+  life B 5
+  battlefield A: "Razor Pendulum"
+  run_to turn 3 upkeep
+  assert life A 6
+  assert life B 3
+}
+
+# CR 603.4: checked again as the ability resolves.
+scenario "Razor Pendulum: nothing if that player has gained life past 5 by then" {
+  life B 5
+  battlefield A: "Razor Pendulum"
+  battlefield B: 4 "Plains"
+  hand B: "Angel's Mercy"
+  start turn 2 B
+  turn 2 end B: cast "Angel's Mercy"
+  run_to turn 3 upkeep
+  assert life B 12
+}
+
+scenario "Veronica: attacking, discard a card to draw one; a nonland card also makes a Junk" {
+  battlefield A: "Veronica, Dissident Scribe"
+  hand A: "Shock"
+  library A: "Island", "Forest"
+  turn 1 A: attack "Veronica, Dissident Scribe"
+  turn 1 declare_attackers A: accept "Veronica, Dissident Scribe"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert hand A contains "Island"
+  assert battlefield A contains 1 "Junk"
+}
+
+# CR 603.2c: one or more, so once for the cards discarded together; then not
+# again that turn, but again on a later one.
+scenario "Veronica: only the first time each turn" {
+  battlefield A: "Veronica, Dissident Scribe", 4 "Mountain"
+  hand A: "Faithless Looting", "Shock", "Hill Giant", "Craw Wurm", "Serra Angel"
+  library A: 10 "Island"
+  turn 1 A: cast "Faithless Looting"
+  turn 1 precombat_main A: discard "Shock"
+  turn 1 precombat_main A: discard "Hill Giant"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 1 "Junk"
+  turn 1 A: cast "Faithless Looting" from graveyard
+  turn 1 precombat_main A: discard "Craw Wurm"
+  turn 1 precombat_main A: discard "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Serra Angel"
+  assert battlefield A contains 1 "Junk"
+}
+
+# A land discarded first doesn't use up the turn's first nonland discard.
+scenario "Veronica: a land card doesn't count, before or as the first" {
+  battlefield A: "Veronica, Dissident Scribe", "Merfolk Looter"
+  hand A: "Mountain", "Shock"
+  library A: 10 "Island"
+  turn 1 A: activate "Merfolk Looter"
+  turn 1 precombat_main A: discard "Mountain"
+  turn 1 A: wait
+  turn 1 A: check battlefield A lacks "Junk"
+  turn 1 A: attack "Veronica, Dissident Scribe"
+  turn 1 declare_attackers A: accept "Veronica, Dissident Scribe"
+  turn 1 declare_attackers A: discard "Shock"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Shock"
+  assert battlefield A contains 1 "Junk"
+}
+
+# CR 701.17a: milling four cards is one event, "one or more".
+scenario "Lo and Li: an opponent milling several cards puts one counter on each Advisor" {
+  battlefield A: "Lo and Li, Royal Advisors", 3 "Island", "Grizzly Bears"
+  library B: 6 "Forest"
+  turn 1 A: activate "Lo and Li, Royal Advisors" targeting player B
+  run_to turn 1 postcombat_main
+  assert graveyard B count 4
+  assert counters "Lo and Li, Royal Advisors" +1/+1 1
+  assert counters "Grizzly Bears" +1/+1 0
+}
+
+scenario "Lo and Li: nothing for your own milling" {
+  battlefield A: "Lo and Li, Royal Advisors", 3 "Island"
+  library A: 6 "Forest"
+  turn 1 A: activate "Lo and Li, Royal Advisors" targeting player A
+  run_to turn 1 postcombat_main
+  assert graveyard A count 4
+  assert counters "Lo and Li, Royal Advisors" +1/+1 0
+}
+
+# CR 701.17b: with no card in the library, no card is milled.
+scenario "Lo and Li: no trigger when the opponent has nothing to mill" {
+  battlefield A: "Lo and Li, Royal Advisors", 3 "Island"
+  library B:
+  turn 1 A: activate "Lo and Li, Royal Advisors" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Lo and Li, Royal Advisors" +1/+1 0
+}
+
+# "discards a card": once for each card.
+scenario "Lo and Li: two cards discarded are two triggers" {
+  battlefield A: "Lo and Li, Royal Advisors", 3 "Swamp"
+  hand A: "Mind Rot"
+  hand B: "Shock", "Forest"
+  turn 1 A: cast "Mind Rot" targeting player B
+  run_to turn 1 postcombat_main
+  assert counters "Lo and Li, Royal Advisors" +1/+1 2
+}
+
+# Ruling: the player chooses 0, 1 or 2 as the ability resolves. (A has the
+# card of their own draw step too, CR 504.1.)
+scenario "Arcane Denial: the spell's controller may draw up to two, you draw one, next turn's upkeep" {
+  battlefield A: 2 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Arcane Denial"
+  hand B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: cast "Hill Giant"
+  turn 2 precombat_main A: cast "Arcane Denial" targeting "Hill Giant"
+  turn 3 upkeep B: choose "2"
+  run_to turn 2 end
+  assert graveyard B contains "Hill Giant"
+  assert hand A count 0
+  assert hand B count 1
+  run_to turn 3 draw
+  assert hand B count 3
+  assert hand A count 2
+}
+
+scenario "Arcane Denial: that player may draw none" {
+  battlefield A: 2 "Island"
+  battlefield B: 4 "Mountain"
+  hand A: "Arcane Denial"
+  hand B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: cast "Hill Giant"
+  turn 2 precombat_main A: cast "Arcane Denial" targeting "Hill Giant"
+  turn 3 upkeep B: choose "0"
+  run_to turn 3 draw
+  assert hand B count 1
+  assert hand A count 2
+}
+
+# Ruling: the life as the ability resolves, the card at the next end step.
+scenario "Mangara's Blessing: discarded to an opponent's spell, 2 life now and the card back at the end step" {
+  battlefield B: 3 "Swamp"
+  hand A: "Mangara's Blessing", "Forest"
+  hand B: "Mind Rot"
+  start turn 2 B
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 postcombat_main
+  assert life A 22
+  assert graveyard A contains "Mangara's Blessing"
+  run_to turn 3 upkeep
+  assert hand A contains "Mangara's Blessing"
+  assert graveyard A contains "Forest"
+}
+
+# Ruling: only if it never left the graveyard.
+scenario "Mangara's Blessing: exiled in the meantime, it stays exiled" {
+  battlefield B: 3 "Swamp", "Tormod's Crypt"
+  hand A: "Mangara's Blessing"
+  hand B: "Mind Rot"
+  start turn 2 B
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 2 postcombat_main B: activate "Tormod's Crypt" targeting player A
+  run_to turn 3 upkeep
+  assert life A 22
+  assert exile A contains "Mangara's Blessing"
+  assert hand A count 0
+}
+
+# CR 701.9b: your own effect isn't an opponent's.
+scenario "Mangara's Blessing: discarded to your own ability, nothing" {
+  battlefield A: "Merfolk Looter"
+  hand A: "Mangara's Blessing"
+  turn 1 A: activate "Merfolk Looter"
+  turn 1 precombat_main A: discard "Mangara's Blessing"
+  run_to turn 2 upkeep
+  assert life A 20
+  assert graveyard A contains "Mangara's Blessing"
+}
+
+# CR 603.7, 603.2c: a delayed trigger for the rest of the turn, once for the
+# cards discarded together.
+scenario "Pure Intentions: the cards an opponent makes you discard this turn come back together" {
+  battlefield A: "Plains"
+  battlefield B: 3 "Swamp"
+  hand A: "Pure Intentions", "Shock", "Forest"
+  hand B: "Mind Rot"
+  start turn 2 B
+  turn 2 upkeep A: cast "Pure Intentions"
+  turn 2 B: cast "Mind Rot" targeting player A
+  turn 2 B: wait one
+  turn 2 B: check stack count 1
+  run_to turn 2 postcombat_main
+  assert hand A contains "Shock"
+  assert hand A contains "Forest"
+  assert graveyard A contains "Pure Intentions"
+}
+
+scenario "Pure Intentions: only this turn, and not for your own discards" {
+  battlefield A: "Plains", "Merfolk Looter"
+  battlefield B: 3 "Swamp"
+  hand A: "Pure Intentions", "Shock"
+  hand B: "Mind Rot"
+  library A: 5 "Island"
+  turn 1 A: cast "Pure Intentions"
+  turn 1 A: wait
+  turn 1 A: activate "Merfolk Looter"
+  turn 1 precombat_main A: discard "Shock"
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Shock"
+  assert graveyard A contains "Island"
+  assert hand A count 0
+}
+
+scenario "Pure Intentions: discarded to an opponent's spell, back at the next end step" {
+  battlefield B: 3 "Swamp"
+  hand A: "Pure Intentions", "Forest"
+  hand B: "Mind Rot"
+  start turn 2 B
+  turn 2 B: cast "Mind Rot" targeting player A
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Pure Intentions"
+  run_to turn 3 upkeep
+  assert hand A contains "Pure Intentions"
+  assert graveyard A contains "Forest"
+}

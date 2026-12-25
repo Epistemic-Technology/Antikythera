@@ -1390,12 +1390,8 @@ the feature they also need.
   card to its owner's hand", not Oracle's "Put that card into your hand".
   Unchecked report.
 - **`that creature` after putting a creature card from hand onto the
-  battlefield resolves to an earlier target.** Cauldron Dance: `put creature
-  card from hand onto battlefield; that creature gains haste indefinitely;
-  delayed that creature: sacrifice` gates Match, but `that creature` is the
-  earlier reanimated target, so the hand creature gets no haste and, with an
-  empty hand, the reanimated creature is sacrificed. `that card` binds right
-  but prints "It gains haste". Unchecked report.
+  battlefield is an earlier target, if there is one.** Write `that created
+  creature` for the one put (Cauldron Dance).
 - **`return that card to your hand` has no referent in a trigger that works
   from the graveyard.** `if you do, return that card to your hand` gates
   Match, but the mana is paid and the card stays in the graveyard. Write `if

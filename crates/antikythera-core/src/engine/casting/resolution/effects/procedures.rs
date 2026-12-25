@@ -208,7 +208,16 @@ impl GameState {
             | P::ReturnedAreFourFours
             | P::EachMayChooseDestroyed
             | P::LosersSacrificeGreatest
-            | P::ShieldCountered => self.phrase_procedure(ctx, what, it, them),
+            | P::ShieldCountered
+            | P::MayDrawUpToTwo
+            | P::HandFaceDownArtifacts
+            | P::ExileRevealedCreatures
+            | P::BecomeExiledWithX
+            | P::ReturnArtifactInstantSorcery
+            | P::ReturnCreatureOrLand
+            | P::TwoCountersOnTheirs
+            | P::CounterOnEachOfTheirs
+            | P::ExileTopPlayFree => self.phrase_procedure(ctx, what, it, them),
             // Each player.
             P::HandAndPermanentsRedrawn => self.hand_and_permanents_redrawn(),
             P::PermanentsRerevealed => self.permanents_rerevealed(),

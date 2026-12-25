@@ -274,6 +274,12 @@ pub enum Event {
         obj: ObjId,
         def: CardRef,
     },
+    /// `player` milled `n` cards, one or more (CR 701.17), all of them
+    /// moved.
+    Milled {
+        player: PlayerId,
+        n: u32,
+    },
     Discard {
         player: PlayerId,
         card: ObjId,
@@ -505,7 +511,7 @@ impl Event {
             Event::TurnedFaceUp { .. } => WATCH_FACE_UP,
             Event::Draw { .. } => WATCH_DRAW,
             Event::Cycled { .. } => WATCH_CYCLE,
-            Event::Discard { .. } => WATCH_DISCARD,
+            Event::Discard { .. } | Event::Milled { .. } => WATCH_DISCARD,
             Event::Attached { .. } | Event::Unattached { .. } => WATCH_ATTACH,
             Event::RolledDie { .. } | Event::FlippedCoin { .. } => WATCH_ROLL,
             Event::DayNight { .. }

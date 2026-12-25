@@ -1471,6 +1471,15 @@ impl GameState {
                 }
             }
         }
+        // "As Tibalt enters, you get an emblem": made by the permanent it
+        // becomes.
+        if !self.play_emblems.is_empty() && to == Zone::Battlefield {
+            for e in &mut self.play_emblems {
+                if e.1 == id {
+                    e.1 = new;
+                }
+            }
+        }
         // What it devoured or whether its tribute was paid as it entered
         // (noted for the object about to enter).
         if !self.enter_notes.is_empty() && to == Zone::Battlefield {
@@ -1963,12 +1972,20 @@ impl GameState {
         // A permission to cast the linked cards with a rider ("Mana of any
         // type can be spent to cast those spells", a finality counter):
         // offers and payment look for it from now on (`permission_rider`).
-        if let Some(s) = self.objects.get(source)
-            && self.pool.get(s.def).ability_ids.iter().any(|a| {
-                matches!(self.pool.ability(*a), crate::card::AbilityDef::PlayExiled { more, .. }
-                    if more.spend != crate::card::SpendAs::Normal || more.finality)
+        // The source's own, or an emblem's it made.
+        let makers = self
+            .play_emblems
+            .iter()
+            .filter(|(_, m)| *m == source)
+            .map(|(e, _)| *e);
+        if std::iter::once(source).chain(makers).any(|s| {
+            self.objects.get(s).is_some_and(|s| {
+                self.pool.get(s.def).ability_ids.iter().any(|a| {
+                    matches!(self.pool.ability(*a), crate::card::AbilityDef::PlayExiled { more, .. }
+                        if more.spend != crate::card::SpendAs::Normal || more.finality)
+                })
             })
-        {
+        }) {
             self.exile_casts.get_or_insert_with(Box::default).riders = true;
         }
         // Counts and conditions read the links, which are off the board.
@@ -4329,10 +4346,12 @@ impl GameState {
     /// Put the top `n` cards of `p`'s library into their graveyard (CR 701.13).
     pub(super) fn mill(&mut self, p: PlayerId, n: u32) {
         let n = self.mill_count(p, n);
+        let mut milled = 0;
         for _ in 0..n {
             let Some(top) = self.player(p).library.last().copied() else {
-                return;
+                break;
             };
+            milled += 1;
             let new = self.move_object(top, Zone::Graveyard, true);
             // "that were milled this turn" (Raul, Trouble Shooter).
             if let Some(o) = self.objects.get_mut(new)
@@ -4349,6 +4368,12 @@ impl GameState {
             {
                 m.milled = true;
             }
+        }
+        if milled > 0 {
+            self.emit(Event::Milled {
+                player: p,
+                n: milled,
+            });
         }
         if !self.bottomed.is_empty() {
             self.order_bottomed();
@@ -4396,8 +4421,16 @@ impl GameState {
             return;
         }
         self.log_event(TurnEvent::Discarded, p, 1);
-        self.emit(Event::Discard { player: p, card });
         let def = self.objects[card].def;
+        if !self
+            .pool
+            .get(def)
+            .types
+            .contains(crate::card::CardType::Land)
+        {
+            self.log_event(TurnEvent::NonlandDiscarded, p, 1);
+        }
+        self.emit(Event::Discard { player: p, card });
         if self
             .pool
             .get(def)
@@ -4572,7 +4605,7 @@ impl GameState {
         true
     }
 
-    fn discard_by_opponent(&self, p: PlayerId) -> bool {
+    pub(super) fn discard_by_opponent(&self, p: PlayerId) -> bool {
         self.this_way.is_some()
             && self
                 .stack

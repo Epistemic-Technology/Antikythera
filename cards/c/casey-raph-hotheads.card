@@ -1,0 +1,11 @@
+card "Casey & Raph, Hotheads" {
+  oracle_id f20a5297-31ba-4bbd-810e-be23175a116f
+  cost {4}{R}
+  type Legendary Creature — Mutant Ninja Human Turtle
+  pt 4/4
+  pronoun they
+  triggered when this enters: choose one or both different players {
+    mode: target player procedure exiles top card and may play it free
+    mode: target player creates 2 "Treasure"
+  }
+}

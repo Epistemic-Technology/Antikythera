@@ -1,0 +1,11 @@
+card "Donnie & April, Adorkable Duo" {
+  oracle_id 7b33368f-0668-4233-8bbf-725c66c771cb
+  cost {4}{U}
+  type Legendary Creature — Mutant Ninja Human Turtle
+  pt 3/3
+  pronoun they
+  triggered when this enters: choose one or both different players {
+    mode: target player draws 2 cards
+    mode: target player procedure returns artifact instant or sorcery card to hand
+  }
+}
