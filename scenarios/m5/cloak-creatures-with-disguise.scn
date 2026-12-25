@@ -28,3 +28,30 @@ scenario "Expose the Culprit: a creature that lost its abilities has no disguise
   assert battlefield A contains "Shady Informant"
   assert battlefield A lacks "face-down creature"
 }
+
+scenario "Expose the Culprit: a creature given back its one keyword still has no disguise" {
+  # Defenestrated Phantom has flying and disguise. Turn to Frog takes both;
+  # Jump gives it flying, not disguise.
+  battlefield A: 2 "Mountain", 3 "Island", "Defenestrated Phantom"
+  hand A: "Turn to Frog", "Jump", "Expose the Culprit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Turn to Frog" targeting "Defenestrated Phantom"
+  turn 1 A: wait
+  turn 1 A: cast "Jump" targeting "Defenestrated Phantom"
+  turn 1 A: wait
+  turn 1 A: cast "Expose the Culprit" mode 2
+  run_to turn 1 postcombat_main
+  assert has "Defenestrated Phantom" flying
+  assert battlefield A contains "Defenestrated Phantom"
+  assert battlefield A lacks "face-down creature"
+}
+
+scenario "Expose the Culprit: a creature with only a keyword and disguise is cloaked" {
+  battlefield A: 2 "Mountain", "Defenestrated Phantom"
+  hand A: "Expose the Culprit"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Expose the Culprit" mode 2
+  turn 1 A: choose "Defenestrated Phantom"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "face-down creature"
+}

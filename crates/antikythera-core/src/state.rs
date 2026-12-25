@@ -4836,20 +4836,15 @@ impl GameState {
     }
 
     /// `abilities_lost`, for an ability kept off
-    /// `Characteristics::abilities` (disguise): a permanent whose other
-    /// abilities are all keywords has lost them when those are gone.
+    /// `Characteristics::abilities` (disguise): asked of the layers, for a
+    /// permanent may have lost all it shows there and gained the same again.
+    #[cold]
+    #[inline(never)]
     pub(crate) fn printed_abilities_lost(&self, id: ObjId) -> bool {
-        let Some(o) = self.objects.get(id) else {
-            return false;
-        };
-        let d = self.pool.get(o.def);
-        if !d.ability_ids.is_empty() {
-            return self.abilities_lost(id);
-        }
-        !d.keywords.is_empty()
-            && self
-                .characteristics(id)
-                .is_some_and(|c| !c.keywords.intersects(d.keywords))
+        self.objects
+            .get(id)
+            .is_some_and(|o| o.zone == Zone::Battlefield)
+            && crate::layers::loses_printed_abilities(self, id)
     }
 
     /// The abilities printed on permanent (or emblem) `id`, none once it
