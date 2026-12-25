@@ -438,6 +438,15 @@ impl GameState {
             // CR 608.2h: a target that left uses its last known
             // information (Vesuvan Duplimancy).
             Recipient::TriggerSpellTarget => ctx.trigger_other,
+            // The Aura and what it enchanted left at once: what it was on
+            // as it last existed. An Aura that went to the graveyard
+            // because its host had left was on nothing (Followed
+            // Footsteps' rulings).
+            Recipient::Attached if !self.objects.contains_key(ctx.source) => self
+                .lki
+                .get(&ctx.source)
+                .and_then(|l| l.object.attached_to)
+                .filter(|h| !self.unattached_from.contains(&(ctx.source, *h))),
             _ => None,
         }
         .filter(|id| {

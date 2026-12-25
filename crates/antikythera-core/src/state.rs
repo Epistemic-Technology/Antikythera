@@ -2864,8 +2864,9 @@ pub struct GameState {
     /// replacement was counting (CR 614.12: the choice comes first): the
     /// zone change uses it instead of asking again (Banner of Kinship).
     pub entering_chosen: Option<(ObjId, Chosen)>,
-    /// Equipment state-based actions unattached this turn, with what it
-    /// was attached to (CR 704.5n): "attach an Equipment that was attached
+    /// Equipment state-based actions unattached this turn, and Auras they
+    /// put into the graveyard because the host had left, with what each
+    /// was attached to (CR 704.5m, 704.5n): "attach an Equipment that was attached
     /// to Zack Fair" after Zack Fair was sacrificed.
     pub unattached_from: Vec<(ObjId, ObjId)>,
     /// While a delayed trigger is matched against an event: its source and

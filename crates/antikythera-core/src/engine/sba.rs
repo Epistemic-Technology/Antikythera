@@ -516,6 +516,13 @@ impl GameState {
                 acted = true;
             }
             for id in to_graveyard {
+                // An Aura whose host has left goes as attached to nothing
+                // (CR 704.5m; Followed Footsteps' rulings).
+                if let Some(host) = self.objects[id].attached_to
+                    && !self.objects.contains_key(host)
+                {
+                    self.unattached_from.push((id, host));
+                }
                 self.move_object(id, Zone::Graveyard, true);
                 acted = true;
             }
