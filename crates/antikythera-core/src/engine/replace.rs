@@ -2007,8 +2007,11 @@ impl GameState {
                 locked != Some(Target::Object(src))
                     && self.source_matches(f, src, source, controller)
             }
-            // CR 609.7a: the source chosen as the effect was created.
-            Affects::Chosen(_) => lock.chosen == Some(src),
+            // CR 609.7a: the source chosen as the effect was created; CR
+            // 609.7b: only while it still has the properties asked for.
+            Affects::Chosen(f) => {
+                lock.chosen == Some(src) && self.source_matches(f, src, source, controller)
+            }
             Affects::Except(f) => !self.source_matches(f, src, source, controller),
         }
     }

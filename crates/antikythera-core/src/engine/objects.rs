@@ -1387,6 +1387,15 @@ impl GameState {
         {
             self.spent_mana[i].0 = new;
         }
+        // CR 609.7a: a permanent spell chosen as a source of damage is still
+        // the chosen source as the permanent it becomes.
+        if old.zone == Zone::Stack && to == Zone::Battlefield {
+            for r in &mut self.replacements {
+                if r.chosen == Some(id) {
+                    r.chosen = Some(new);
+                }
+            }
+        }
         // CR 702.51c: the permanent remembers what convoked its spell.
         if !self.convoked.is_empty()
             && old.zone == Zone::Stack
