@@ -3404,7 +3404,8 @@ impl GameState {
             }
             // CR 702.98a: "You may have this permanent enter with an
             // additional +1/+1 counter on it."
-            // CR 702.136a: riot, "If you don't, it gains haste."
+            // CR 702.136a: riot, "If you don't, it gains haste." Nor can
+            // the counter be chosen where it can't be put (Solemnity).
             (
                 Replacement::EnterWithCountersMay { kind, n, haste },
                 Proposed::ZoneChange {
@@ -3416,11 +3417,15 @@ impl GameState {
                 },
             ) => {
                 let def = self.objects[obj].def;
-                let take = self.choose_mid(
-                    controller,
-                    DecisionKind::YouMay { def },
-                    vec![Choice::Accept, Choice::Decline],
-                ) == 0;
+                let denied = self.counter_deniers > 0
+                    && crate::layers::compute_entering(self, obj, controller)
+                        .has(Keyword::CantHaveCounters);
+                let take = !denied
+                    && self.choose_mid(
+                        controller,
+                        DecisionKind::YouMay { def },
+                        vec![Choice::Accept, Choice::Decline],
+                    ) == 0;
                 let haste = enter.haste || (haste && !take);
                 let enter = if take {
                     enter.add_counters(kind, n)
