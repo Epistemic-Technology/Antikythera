@@ -12,6 +12,7 @@ mod permissions;
 mod resolution;
 mod targets;
 mod ways;
+use super::replace::OwnWay;
 use costs::adjust_generic;
 pub(super) use payment::{Barred, Sources, generic_mana, leaves_as_cost, pool_unit_index};
 use payment::{CrewWay, LazySources, Spend, cost_pick_choice, without};
@@ -6560,37 +6561,111 @@ impl GameState {
                     .any(|(s, r)| *s == spell && r.exile)
     }
 
-    /// CR 616.1: `spell`, about to be exiled by the `i`th of
-    /// `exile_then_on_resolve` (Feather, the Redeemed), would also be exiled
-    /// for the way it was cast (flashback): its controller chooses which
-    /// applies. Whether it is the latter, which leaves the other nothing to
-    /// replace.
-    #[cold]
-    #[inline(never)]
-    fn own_exile_first(&mut self, spell: ObjId, i: usize) -> bool {
-        if !self.cast_to_be_exiled(spell) {
-            return false;
-        }
-        let e = self.exile_then_on_resolve[i];
-        let Some(by) = self
-            .objects
-            .get(e.source)
-            .map(|o| o.def)
-            .or_else(|| self.lki.get(&e.source).map(|l| l.object.def))
-        else {
-            return false;
+    /// What of its own may replace the move of `spell`, an instant or
+    /// sorcery that resolves, to the graveyard (`OwnWay` bits): 0 for one
+    /// that only the way it was cast exiles, which `leave_stack` sees to.
+    pub(crate) fn own_ways(&self, spell: ObjId) -> u8 {
+        let Some(o) = self.objects.get(spell) else {
+            return 0;
         };
-        let (p, own) = (self.objects[spell].controller, self.objects[spell].def);
-        let options = [by, own]
-            .into_iter()
-            .enumerate()
-            .map(|(index, def)| Choice::Replacement { index, def })
-            .collect();
-        let own_first = self.choose_mid(p, DecisionKind::ChooseReplacement, options) == 1;
-        if own_first {
-            self.exile_then_on_resolve.retain(|e| e.spell != spell);
+        if o.cast.copy() || o.cast.adventure() || o.ability.is_some() {
+            return 0;
         }
-        own_first
+        let def = self.pool.get(o.def);
+        if !(def.types.contains(CardType::Instant) || def.types.contains(CardType::Sorcery)) {
+            return 0;
+        }
+        // CR 702.34a: flashback exiles it wherever it would go.
+        let buyback = o.cast.bought_back() && !o.cast.flashback();
+        let counter = self.exile_on_resolve.iter().any(|(s, _)| *s == spell);
+        let later = self.exile_then_on_resolve.iter().any(|e| e.spell == spell);
+        let plot = o.marks & crate::state::OBJ_PLOT_ON_RESOLVE != 0;
+        // CR 702.88a: cast from the hand, however it was paid for (free,
+        // Omniscience; an alternative cost).
+        let rebound = (o.alt == AltCast::Hand || o.cast.cast_from() == Some(Zone::Hand))
+            && (def.keywords.contains(Keyword::Rebound)
+                || o.marks & crate::state::OBJ_REBOUND != 0
+                // "Instant and sorcery spells you control have rebound."
+                // (Cast Through Time).
+                || (self.pool.stack_grants
+                    && self.cost_change_sources > 0
+                    && self.stack_spell_keywords(spell).contains(Keyword::Rebound)));
+        let mut ways = 0;
+        for (is, way) in [
+            (buyback, OwnWay::Buyback),
+            (counter, OwnWay::Counter),
+            (later, OwnWay::Later),
+            (plot, OwnWay::Plot),
+            (rebound, OwnWay::Rebound),
+        ] {
+            if is {
+                ways |= way.bit();
+            }
+        }
+        if ways != 0 && self.cast_to_be_exiled(spell) {
+            ways |= OwnWay::Cast.bit();
+        }
+        ways
+    }
+
+    /// The resolving `spell` goes where one of `ways` or another
+    /// replacement effect sends it (CR 616.1), and what that way says
+    /// follows happens.
+    fn finish_own_way(&mut self, spell: ObjId, ways: u8) {
+        let kind = self
+            .exile_on_resolve
+            .iter()
+            .find(|(s, _)| *s == spell)
+            .map(|e| e.1);
+        self.exile_on_resolve.retain(|(s, _)| *s != spell);
+        let controller = self.objects[spell].controller;
+        let (new, way) = self.leave_resolved(spell, ways);
+        // One effect replaces the move; the others then have nothing to
+        // replace.
+        let later = self
+            .exile_then_on_resolve
+            .iter()
+            .position(|e| e.spell == spell)
+            .map(|i| self.exile_then_on_resolve.swap_remove(i));
+        self.exile_then_on_resolve.retain(|e| e.spell != spell);
+        if self.objects.get(new).is_none_or(|o| o.zone != Zone::Exile) {
+            return;
+        }
+        match way {
+            // "exile that card with a dream counter on it instead of
+            // putting it into your graveyard as it resolves" (CR 608.2n).
+            Some(OwnWay::Counter) => {
+                if let (Some(kind), Some(o)) = (kind, self.objects.get_mut(new)) {
+                    o.add_counters(kind, 1);
+                }
+            }
+            // "exile that card instead of putting it into your graveyard
+            // as it resolves. If you do, return it to your hand at the
+            // beginning of the next end step." (Feather).
+            Some(OwnWay::Later) => {
+                let Some(e) = later else { return };
+                // The link lets the delayed trigger take the card from
+                // exile (`return_to_hand_effect`).
+                self.link_exile(e.source, new, false);
+                let ctx = EffectCtx {
+                    created: Some(new),
+                    trigger_obj: Some(new),
+                    ..EffectCtx::new(e.source, e.controller)
+                };
+                self.delayed_effect(
+                    &ctx,
+                    e.then,
+                    crate::card::Recipient::TriggeringObject,
+                    false,
+                    false,
+                );
+            }
+            // "exile that spell instead of putting it into your graveyard
+            // as it resolves. If you do, it becomes plotted."
+            Some(OwnWay::Plot) => self.mark_plotted(new),
+            Some(OwnWay::Rebound) => self.rebound(new, controller),
+            Some(OwnWay::Buyback | OwnWay::Cast) | None => {}
+        }
     }
 
     /// CR 702.34a: a spell cast with flashback is exiled instead of going
@@ -10454,72 +10529,10 @@ impl GameState {
                 self.leave_stack(spell);
             } else if obj.cast.adventure() {
                 self.finish_adventure(spell);
-            } else if obj.cast.bought_back() && !obj.cast.flashback() {
-                self.buy_back(spell);
-            } else if let Some(kind) = self
-                .exile_on_resolve
-                .iter()
-                .find(|(s, _)| *s == spell)
-                .map(|e| e.1)
+            } else if let ways = self.own_ways(spell)
+                && ways != 0
             {
-                // "exile that card with a dream counter on it instead of
-                // putting it into your graveyard as it resolves" (CR
-                // 608.2n).
-                self.exile_on_resolve.retain(|(s, _)| *s != spell);
-                let new = self.move_object(spell, Zone::Exile, true);
-                if let Some(o) = self.objects.get_mut(new)
-                    && o.zone == Zone::Exile
-                {
-                    o.add_counters(kind, 1);
-                }
-            } else if let Some(i) = self
-                .exile_then_on_resolve
-                .iter()
-                .position(|e| e.spell == spell)
-                && !self.own_exile_first(spell, i)
-            {
-                // "exile that card instead of putting it into your
-                // graveyard as it resolves. If you do, return it to your
-                // hand at the beginning of the next end step." (Feather):
-                // one such effect replaces the move (CR 616.1), the others
-                // then have nothing to replace.
-                let e = self.exile_then_on_resolve.swap_remove(i);
-                self.exile_then_on_resolve.retain(|e| e.spell != spell);
-                let new = self.move_object(spell, Zone::Exile, true);
-                if self.objects.get(new).is_some_and(|o| o.zone == Zone::Exile) {
-                    // The link lets the delayed trigger take the card from
-                    // exile (`return_to_hand_effect`).
-                    self.link_exile(e.source, new, false);
-                    let ctx = EffectCtx {
-                        created: Some(new),
-                        trigger_obj: Some(new),
-                        ..EffectCtx::new(e.source, e.controller)
-                    };
-                    self.delayed_effect(
-                        &ctx,
-                        e.then,
-                        crate::card::Recipient::TriggeringObject,
-                        false,
-                        false,
-                    );
-                }
-            } else if obj.marks & crate::state::OBJ_PLOT_ON_RESOLVE != 0 {
-                // "exile that spell instead of putting it into your
-                // graveyard as it resolves. If you do, it becomes plotted."
-                self.plot(spell);
-            } else if (obj.alt == AltCast::Hand
-                // CR 702.88a: cast from the hand, however it was paid for
-                // (free, Omniscience; an alternative cost).
-                || obj.cast.cast_from() == Some(Zone::Hand))
-                && (def.keywords.contains(Keyword::Rebound)
-                    || obj.marks & crate::state::OBJ_REBOUND != 0
-                    // "Instant and sorcery spells you control have
-                    // rebound." (Cast Through Time).
-                    || (self.pool.stack_grants
-                        && self.cost_change_sources > 0
-                        && self.stack_spell_keywords(spell).contains(Keyword::Rebound)))
-            {
-                self.rebound(spell);
+                self.finish_own_way(spell, ways);
             } else if def.keywords.contains(Keyword::Paradigm) {
                 self.paradigm(spell);
             } else if !(def.keywords.contains(Keyword::Cipher)
@@ -11229,11 +11242,9 @@ impl GameState {
         }
     }
 
-    /// CR 702.88a: a rebound spell cast from hand is exiled as it resolves;
-    /// at its owner's next upkeep it may be cast free.
-    fn rebound(&mut self, spell: ObjId) {
-        let controller = self.objects[spell].controller;
-        let new = self.move_object(spell, Zone::Exile, true);
+    /// CR 702.88a: `new`, a rebound spell cast from hand, was exiled as it
+    /// resolved; at its controller's next upkeep it may be cast free.
+    fn rebound(&mut self, new: ObjId, controller: PlayerId) {
         let Some(o) = self.objects.get_mut(new) else {
             return;
         };
