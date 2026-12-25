@@ -5763,7 +5763,10 @@ alone decides, `you` in the act being them; the clause happens if they
 don't), `the creature` (in a triggered ability, the triggering
 object printed "the creature": "untap the creature"), `if you do,
 <clause>` (only if the optional action before it happened: "You may pay
-{2}. If you do, draw a card."), `if you don't, <clause>` / `if you dont, <clause>` (only if it
+{2}. If you do, draw a card."; `if you do { <clause>; <clause> }` when two
+sentences depend on it: "If you do, double target creature's power until end
+of turn. That creature must be blocked this combat if able.", Neyith of the
+Dire Hunt), `if you don't, <clause>` / `if you dont, <clause>` (only if it
 didn't: "You may pay {U}. If you don't, destroy target Knight."; after
 `reveals hand discarding may ...` the discard then prints "If you do,
 that player discards that card."), `if you can't, <clause>` / `if you cant, <clause>` (after an act

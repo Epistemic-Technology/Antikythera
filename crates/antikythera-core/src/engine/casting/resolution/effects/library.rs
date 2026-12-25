@@ -484,6 +484,12 @@ impl GameState {
                 place
             };
             self.put_in_library(id, place);
+            any = true;
+        }
+        // "You may put it on the bottom of its owner's library. If you do,
+        // ..." (Neera, Wild Mage): not if it had gone (CR 608.2c).
+        if !any {
+            ctx.nothing_done();
         }
     }
 

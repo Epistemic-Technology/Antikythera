@@ -4,5 +4,5 @@ card "Neyith of the Dire Hunt" {
   type Legendary Creature — Human Warrior
   pt 3/3
   triggered whenever one or more creatures you control fight or become blocked: draw 1 card
-  triggered at beginning of your combat: you may pay {2}{R/G}; if you do, double target creature power; target 1 procedure must be blocked this combat
+  triggered at beginning of your combat: you may pay {2}{R/G}; if you do { double target creature power; target 1 procedure must be blocked this combat }
 }
