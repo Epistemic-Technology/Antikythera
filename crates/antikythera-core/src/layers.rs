@@ -122,6 +122,10 @@ struct Work<'a> {
     /// A permanent about to enter, judged as if on the battlefield under
     /// this controller (CR 614.12); it is the last of `ids`.
     entering: Option<(ObjId, PlayerId)>,
+    /// `entering` is not entering: a card judged where it is, for its
+    /// characteristic-defining ability (`off_battlefield_pt`). A count of
+    /// permanents leaves it out (`counted`).
+    elsewhere: bool,
     /// CR 305.7: lost the abilities of its rules text.
     lost_printed: Vec<bool>,
     /// The characteristics a first pass ended with, in `ids` order. A
@@ -192,6 +196,24 @@ impl Work<'_> {
         controller: Option<PlayerId>,
     ) -> SmallVec<[ObjId; 4]> {
         self.matching_in(&self.chars, filter, source, controller)
+    }
+
+    /// `matching` for a count of permanents (CR 109.2: those on the
+    /// battlefield): a permanent entering counts itself, a card in a
+    /// graveyard or a hand doesn't (Master of Etherium, CR 604.3).
+    fn counted(
+        &self,
+        filter: &ObjFilter,
+        source: Option<ObjId>,
+        controller: Option<PlayerId>,
+    ) -> SmallVec<[ObjId; 4]> {
+        let mut out = self.matching(filter, source, controller);
+        if self.elsewhere
+            && let Some((e, _)) = self.entering
+        {
+            out.retain(|id| *id != e);
+        }
+        out
     }
 
     /// What a live effect applies to. One that only changes the rules
@@ -567,7 +589,8 @@ pub(crate) fn in_pass() -> bool {
 /// has by its characteristic-defining ability: a pass judging it as if it
 /// were entering under `controller` (its own static abilities then apply,
 /// counted from where the cards really are: Maro in a hand counts that
-/// hand, itself included), up to layer 7a. `None` if no pass is needed.
+/// hand, itself included, and Master of Etherium there only the artifacts
+/// on the battlefield), up to layer 7a. `None` if no pass is needed.
 pub(crate) fn off_battlefield_pt(
     state: &GameState,
     obj: ObjId,
@@ -744,6 +767,7 @@ fn pass(
         chars: std::mem::take(&mut chars),
         lost_printed,
         entering,
+        elsewhere: entering.is_some() && through == Layer::L7aCda,
         settled,
         use_settled: std::cell::Cell::new(false),
         needs_settled: std::cell::Cell::new(false),
@@ -2323,6 +2347,7 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
         chars: scratch_chars,
         lost_printed: work.lost_printed.clone(),
         entering: work.entering,
+        elsewhere: work.elsewhere,
         settled: None,
         use_settled: std::cell::Cell::new(false),
         needs_settled: std::cell::Cell::new(false),
@@ -2466,7 +2491,7 @@ fn per_count(
                 .count()
         }
         CountExpr::Permanents(f) => work
-            .matching(&same_filled(work, f, source), source, Some(you))
+            .counted(&same_filled(work, f, source), source, Some(you))
             .len(),
         CountExpr::Domain => {
             let mut seen = crate::mana::ColorSet::default();
@@ -2601,7 +2626,7 @@ fn per_count(
         // `GreatestManaValue`.
         CountExpr::Total(crate::card::Stat::ManaValue, f) => {
             let f = same_filled(work, f, source);
-            work.matching(&f, source, Some(you))
+            work.counted(&f, source, Some(you))
                 .iter()
                 .map(|id| state.mana_value(&state.objects[*id]) as usize)
                 .sum()
@@ -2701,7 +2726,7 @@ fn per_count(
         // `GreatestManaValue`.
         CountExpr::GreatestManaValueOf(f) => {
             let f = same_filled(work, f, source);
-            work.matching(&f, source, Some(you))
+            work.counted(&f, source, Some(you))
                 .iter()
                 .map(|id| state.mana_value(&state.objects[*id]) as usize)
                 .max()
@@ -2744,7 +2769,7 @@ fn per_count(
         | CountExpr::SharingCreatureType(f) => {
             let f = same_filled(work, f, source);
             let group: Vec<(ObjId, Characteristics)> = work
-                .matching(&f, source, Some(you))
+                .counted(&f, source, Some(you))
                 .iter()
                 .map(|id| (*id, work.chars[work.index[id]]))
                 .collect();
@@ -2756,7 +2781,7 @@ fn per_count(
         CountExpr::DifferentlyNamed(f) => {
             let f = same_filled(work, f, source);
             let mut names: SmallVec<[crate::card::NameId; 8]> = SmallVec::new();
-            for id in work.matching(&f, source, Some(you)) {
+            for id in work.counted(&f, source, Some(you)) {
                 let c = &work.chars[work.index[&id]];
                 // A face-down permanent has no name (CR 708.2).
                 if let Some(name) = state.name_key(c)
@@ -2771,7 +2796,7 @@ fn per_count(
         CountExpr::MostSameNamed(f) => {
             let f = same_filled(work, f, source);
             let mut names: SmallVec<[(crate::card::NameId, usize); 8]> = SmallVec::new();
-            for id in work.matching(&f, source, Some(you)) {
+            for id in work.counted(&f, source, Some(you)) {
                 let c = &work.chars[work.index[&id]];
                 let Some(name) = state
                     .name_key(c)
@@ -2870,7 +2895,7 @@ fn per_count(
             };
             let me = work.chars[si];
             let f = same_filled(work, f, source);
-            work.matching(&f, source, Some(you))
+            work.counted(&f, source, Some(you))
                 .iter()
                 .filter(|id| **id != s && work.chars[work.index[*id]].shares_creature_type(&me))
                 .count()
@@ -2887,7 +2912,7 @@ fn per_count(
                 return 0;
             }
             let f = same_filled(work, f, source);
-            work.matching(&f, source, Some(you))
+            work.counted(&f, source, Some(you))
                 .iter()
                 .filter(|id| {
                     let c = work.chars[work.index[*id]];
@@ -2905,7 +2930,7 @@ fn per_count(
         CountExpr::Party(roles) => {
             let mut masks: SmallVec<[(ObjId, u8); 8]> = SmallVec::new();
             for (r, f) in roles.iter().enumerate() {
-                for id in work.matching(f, source, Some(you)) {
+                for id in work.counted(f, source, Some(you)) {
                     if state.objects[id].controller != you {
                         continue;
                     }
