@@ -139,6 +139,11 @@ impl GameState {
             o.controlled_since_turn_start = false;
             // CR 702.30a: its new controller owes its echo.
             o.marks |= crate::state::OBJ_ECHO_DUE;
+            // CR 702.62a: haste "until you lose control of the spell or
+            // the permanent it becomes".
+            if o.alt == crate::state::AltCast::Suspend {
+                o.alt = crate::state::AltCast::None;
+            }
             // CR 506.4: a permanent that changes control leaves combat.
             self.remove_from_combat(id);
             // "You control" filters read the controller.

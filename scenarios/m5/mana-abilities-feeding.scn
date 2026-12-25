@@ -1,0 +1,32 @@
+# CR 605.3a: the mana of one mana ability may pay the cost of another
+# activated after it; the automatic payment finds such chains.
+
+scenario "Rugged Prairie: one feeds the other" {
+  battlefield A: 2 "Rugged Prairie", "Mountain"
+  hand A: "Boros Reckoner"
+  turn 1 A: cast "Boros Reckoner"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Boros Reckoner"
+}
+
+# Forest -> Izzet Signet {U}{R} -> one of them for Dimir Signet {U}{B}.
+scenario "One land and two Signets make three mana" {
+  battlefield A: "Forest", "Izzet Signet", "Dimir Signet"
+  battlefield B: "Hill Giant"
+  hand A: "Murder", "Crosis's Charm"
+  turn 1 A: check cannot_cast "Murder"
+  turn 1 A: cast "Crosis's Charm" mode 2 targeting "Hill Giant"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Crosis's Charm"
+  assert tapped "Forest"
+  assert tapped "Izzet Signet"
+  assert tapped "Dimir Signet"
+}
+
+# The Signets can't start each other: something has to pay the first.
+scenario "Two Signets without a land make nothing" {
+  battlefield A: "Izzet Signet", "Dimir Signet"
+  hand A: "Shock"
+  turn 1 A: check cannot_cast "Shock"
+  run_to turn 1 postcombat_main
+}

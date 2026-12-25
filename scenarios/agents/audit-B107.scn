@@ -1262,6 +1262,8 @@ scenario "Mossfire Egg turns two mana into red and green and draws" {
   hand A: "Burning-Tree Emissary"
   library A: "Forest", "Swamp"
   start turn 1 A precombat_main
+  turn 1 A: activate "Mossfire Egg"
+  turn 1 A: wait
   turn 1 A: cast "Burning-Tree Emissary"
   run_to turn 1 postcombat_main
   assert battlefield A contains "Burning-Tree Emissary"

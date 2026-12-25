@@ -744,6 +744,14 @@ impl GameState {
                 .flags()
                 .has_enters_choice()
             && self.entering_choice_lost(id, controller);
+        // CR 401.5: every player saw the revealed top card, and knows it in
+        // the hand it goes to.
+        let shown = to == Zone::Hand
+            && self.top_play_sources > 0
+            && self.objects[id].zone == Zone::Library
+            && self.top_hidden != Some(id)
+            && self.player(self.objects[id].owner).library.last() == Some(&id)
+            && self.top_revealed(self.objects[id].owner);
         self.remove_from_zone_list(id);
         let old = self.objects.remove(id).expect("object exists");
         if old.zone == Zone::Battlefield && self.pool.is_face_down(old.def) {
@@ -849,6 +857,11 @@ impl GameState {
                 attacking,
                 blocking,
                 attached,
+                x: if old.zone == Zone::Stack {
+                    self.x_of(id)
+                } else {
+                    0
+                },
             },
         );
         // Locked-in effects stop applying to the object (CR 611.2c);
@@ -1086,7 +1099,7 @@ impl GameState {
                 None
             },
             ability: None,
-            revealed: 0,
+            revealed: if shown { u8::MAX } else { 0 },
             // Copiable values, kept onto the battlefield like `except`.
             sized: if to == Zone::Battlefield {
                 old.sized
@@ -1419,6 +1432,9 @@ impl GameState {
         }
         if old.kind == ObjKind::Token && to != Zone::Battlefield {
             self.stray_tokens.push(new);
+            // It ceases to exist at the next check, also when it never was
+            // on the battlefield (Hallowed Moonlight exiles it instead).
+            self.sba_touch();
         }
         if old.kind == ObjKind::Card && self.pool.get(old.card).graveyard_active() {
             if old.zone == Zone::Graveyard {
@@ -4396,6 +4412,7 @@ impl GameState {
                     attacking,
                     blocking,
                     attached: attached.clone(),
+                    x: 0,
                 },
             );
         }

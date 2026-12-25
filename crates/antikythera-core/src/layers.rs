@@ -2270,11 +2270,13 @@ fn depends(work: &Work<'_>, _live: &[Live], a: &Live, b: &Live, layer: Layer) ->
     {
         return true;
     }
-    // Existence: b removes the ability generating a from a's source.
+    // Existence: b removes the ability generating a from a's source, by
+    // what it does in this layer: a loss of abilities in layer 6 is no
+    // dependency in layer 4 (Alpine Moon and Urborg, Tomb of Yawgmoth).
     if let (Origin::Static { source, .. }, true) =
         (a.origin, b_targets.contains(&a.source.unwrap_or_default()))
     {
-        let removes = b.parts.iter().any(|p| {
+        let removes = b_parts.iter().any(|p| {
             matches!(
                 p,
                 Modification::RemoveAllAbilities
@@ -3261,10 +3263,11 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
             c.subtypes.retain(|s| !s.is_land_type());
             c.subtypes.push(Subtype::basic(*color));
         }
-        // A permanent keeps at most six subtypes: a seventh given by an
-        // effect is dropped (Mistform Sliver activated over and over).
+        // A permanent keeps at most six subtypes besides basic land types:
+        // a seventh given by an effect is dropped (Mistform Sliver
+        // activated over and over).
         Modification::AddSubtype(s) => {
-            if !c.subtypes.contains(s) && !c.subtypes.is_full() {
+            if !c.subtypes.contains(s) && c.subtypes.has_room(*s) {
                 c.subtypes.push(*s);
             }
         }

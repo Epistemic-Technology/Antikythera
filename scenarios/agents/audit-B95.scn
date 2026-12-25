@@ -1302,10 +1302,13 @@ scenario "Urban Evolution: three cards and two land drops this turn only" {
   assert battlefield A contains 3 "Swamp"
 }
 
-scenario "Sungrass Egg: makes {G}{W} and a card while paying (CR 605.1a)" {
+scenario "Sungrass Egg: makes {G}{W} and a card, but not while paying (CR 605.1a)" {
   battlefield A: "Sungrass Egg", 2 "Island"
   hand A: "Watchwolf"
   library A: "Forest"
+  turn 1 A: check cannot_cast "Watchwolf"
+  turn 1 A: activate "Sungrass Egg"
+  turn 1 A: wait
   turn 1 A: cast "Watchwolf"
   run_to turn 1 postcombat_main
   assert battlefield A contains "Watchwolf"

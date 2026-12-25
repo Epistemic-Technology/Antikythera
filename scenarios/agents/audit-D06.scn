@@ -185,7 +185,7 @@ scenario "Wan Shi Tong and your Path to Exile: the opponent doesn't search, no t
   library B: "Forest", 5 "Plains"
   start turn 1 A precombat_main
   turn 1 A: cast "Path to Exile" targeting "Grizzly Bears"
-  turn 1 B: choose decline
+  turn 1 B: decline "Path to Exile"
   run_to turn 1 postcombat_main
   assert exile B contains "Grizzly Bears"
   assert counters "Wan Shi Tong, Librarian" +1/+1 0

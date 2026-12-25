@@ -34,6 +34,10 @@ impl GameState {
             {
                 let from = o.controller;
                 o.controller = ctx.controller;
+                // CR 702.62a: haste "until you lose control of the spell".
+                if o.alt == crate::state::AltCast::Suspend {
+                    o.alt = crate::state::AltCast::Free;
+                }
                 self.cbump();
                 self.emit(Event::ControlChanged {
                     obj: t,

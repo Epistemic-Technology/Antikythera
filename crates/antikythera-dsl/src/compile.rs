@@ -7336,6 +7336,7 @@ impl Compiler<'_> {
                 let put = |place| CoreEffect::PutInLibrary {
                     what: r(*what),
                     place,
+                    by: None,
                 };
                 out.push(CoreEffect::PlayerMay {
                     who: owner,
@@ -8167,6 +8168,7 @@ impl Compiler<'_> {
                     out.push(CoreEffect::PutInLibrary {
                         what,
                         place: *place,
+                        by: None,
                     });
                 }
             }
@@ -8181,6 +8183,7 @@ impl Compiler<'_> {
                     out.push(CoreEffect::PutInLibrary {
                         what,
                         place: *place,
+                        by: None,
                     });
                 }
             }
@@ -8197,15 +8200,24 @@ impl Compiler<'_> {
                     out.push(CoreEffect::PutInLibrary {
                         what,
                         place: *place,
+                        by: None,
                     });
                 }
             }
             Effect::PutInGraveyard(what, _) => {
                 out.push(CoreEffect::PutInGraveyard { what: r(*what) });
             }
-            Effect::PutInLibrary { what, place, .. } => out.push(CoreEffect::PutInLibrary {
+            Effect::PutInLibrary {
+                what,
+                place,
+                wording,
+            } => out.push(CoreEffect::PutInLibrary {
                 what: r(*what),
                 place: *place,
+                by: match wording {
+                    crate::ast::LibraryWording::By(who) => Some(r(*who)),
+                    _ => None,
+                },
             }),
             Effect::ChoosesAndSacrifices { who, filter } => {
                 let filter = self.filter(filter);
@@ -9093,6 +9105,7 @@ impl Compiler<'_> {
                     out.push(CoreEffect::PutInLibrary {
                         what: CoreRecipient::Source,
                         place: antikythera_core::card::LibraryPlace::Top,
+                        by: None,
                     });
                 }
                 out.push(CoreEffect::ShuffleIntoLibrary {

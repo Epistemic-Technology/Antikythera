@@ -163,6 +163,10 @@ touch the most played cards come first.
   holds for every `ChosenCost::Return` cost (web-slinging, sneak).
   `sacrifice_candidates` has no `ChosenCost` argument to skip the "can't be
   sacrificed" check for a return; about 30 callers.
+- **Web-slinging isn't offered with an untapped creature whose mana ability
+  makes several mana.** Birds of Paradise can be tapped for the cost and then
+  returned; Bloom Tender has to be tapped for mana before the spell is cast.
+  `web_slinging_returns` looks only at plain sources (`mana_sources`).
 - **A target-keyed cost increase is counted in the offer only when every
   target is taxed.** Sphinx of New Prahv's increase is counted in the priority
   offer only when every legal target of a required target spec is taxed; a
