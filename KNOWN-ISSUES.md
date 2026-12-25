@@ -464,17 +464,6 @@ touch the most played cards come first.
   were on the stack. Only an effect changing a spell's types would differ.
 - **"Counts as a card named X" applies to any source of that name, not only
   spells.** Pardic Firecat.
-- **"Target spell or permanent becomes <color>" does nothing to a spell.**
-  `Effect::BecomeColor` acts only through `on_battlefield`, so the spell
-  keeps its color (CR 105.3): Purelace on a Shock aimed at a creature with
-  protection from white doesn't stop it. Chaoslace and
-  Eight-and-a-Half-Tails fail too; Thoughtlace, Lifelace, Deathlace and
-  Moonlace share the form. `scenarios/m5/legacy-faults-open.scn`.
-- **A creature spell given a color loses it when it becomes a permanent.**
-  Blind Seer recolours a creature spell on the stack, but the permanent has
-  its printed colors; it should keep the chosen color for the effect's
-  duration (CR 400.7a and the card's ruling). Illusion // Reality shares the
-  form. `scenarios/m5/legacy-faults-open.scn`.
 - **An effect that moves an Aura ignores protection.**
   `reattach_same_controller` and `attach` check `is_legal_attachment` but
   not `protected_attachment`, so a black Aura is offered and attached to a
@@ -585,13 +574,6 @@ touch the most played cards come first.
   Anurid Swarmsnapper still allow only two attackers blocked, not three (CR
   509.1a; the rulings on High Ground and Echo Circlet call it cumulative).
   Luminous Guardian fails too. `scenarios/m5/legacy-faults-open.scn`.
-- **"If defending player controls" on an activated ability reads the
-  activating player's opponent.** `StaticCondition::DefenderControls` in
-  `GameState::condition_now` tests an opponent of the activating player, so
-  Arcum's Sleigh used on an opponent's turn is refused with its controller's
-  own snow land and allowed by the attacker's. The nonactive player is the
-  defending player whoever activates (CR 506.2). Kjeldoran Guard has the
-  same condition. `scenarios/m5/legacy-faults-open.scn`.
 
 ### Card faces, face-down and merged permanents
 
