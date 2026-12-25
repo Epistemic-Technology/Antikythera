@@ -3,7 +3,7 @@
 
 use super::on_battlefield;
 use crate::card::{
-    AbilityDef, AbilityId, ChooseAct, CounterKind, Effect, EffectCond, Modification, Num,
+    AbilityDef, AbilityId, CardRef, ChooseAct, CounterKind, Effect, EffectCond, Modification, Num,
     ObjFilter, PickAct, Recipient, ThisWay, ThisWayCond,
 };
 use crate::decision::{Choice, DecisionKind};
@@ -379,7 +379,9 @@ impl GameState {
         // revealing (X can be 0).
         let any_reveal =
             act == crate::card::ChooseAct::RevealFromHand && up_to && n == u32::MAX as usize;
-        if did == 0 && !any_reveal {
+        // Only some of them: not done, for "if you do".
+        let short = !up_to && n != u32::MAX as usize && did < n;
+        if short || did == 0 && !any_reveal {
             ctx.did = false;
         } else if matches!(
             act,
@@ -574,11 +576,32 @@ impl GameState {
         }
     }
 
-    /// `Effect::Reflexive`.
+    /// `Effect::ReflexiveTokens`.
+    pub(in crate::engine::casting) fn reflexive_tokens_effect(
+        &mut self,
+        ctx: &EffectCtx,
+        ability: AbilityId,
+        token: CardRef,
+        each: bool,
+    ) {
+        let made: SmallVec<[ObjId; 2]> = ctx
+            .created_tokens
+            .iter()
+            .copied()
+            .filter(|id| self.objects.get(*id).is_some_and(|o| o.def == token))
+            .collect();
+        for id in made.into_iter().take(if each { usize::MAX } else { 1 }) {
+            self.reflexive_effect(ctx, ability, each.then_some(id));
+        }
+    }
+
+    /// `Effect::Reflexive`; `about` is the token it is about, for one of
+    /// several (`Effect::ReflexiveTokens`).
     pub(in crate::engine::casting) fn reflexive_effect(
         &mut self,
         ctx: &EffectCtx,
         ability: AbilityId,
+        about: Option<ObjId>,
     ) {
         if ctx.did {
             let def = self
@@ -633,7 +656,7 @@ impl GameState {
                     // to target creature you control": the
                     // reflexive ability carries what the ability
                     // just created as its object ("that token").
-                    trigger_obj: ctx.created.or(host).or(ctx.trigger_obj),
+                    trigger_obj: about.or(ctx.created).or(host).or(ctx.trigger_obj),
                     trigger_player: ctx.trigger_player,
                     trigger_amount: ctx.trigger_amount,
                 },
@@ -731,6 +754,16 @@ impl GameState {
         // Glory): waits for the extra turn this resolution created
         // last to begin.
         let turn = match self.pool.ability(ability) {
+            // "At the beginning of that combat" (World at War): waits for
+            // the combat phase this resolution added.
+            AbilityDef::Triggered(t)
+                if t.trigger
+                    == crate::card::TriggerSpec::ThatExtraTurnStep(
+                        crate::turn::Step::BeginningOfCombat,
+                    ) =>
+            {
+                crate::state::late_combat_anchor(self.late_combat_count)
+            }
             AbilityDef::Triggered(t)
                 if matches!(t.trigger, crate::card::TriggerSpec::ThatExtraTurnStep(_)) =>
             {
@@ -949,7 +982,14 @@ impl GameState {
         } else {
             n
         };
-        if n == 0 || (!up_to && cands.len() < n) {
+        // Fewer than asked for: as many as there are (CR 609.3). What is a
+        // cost in effect ("you may ...", "unless you ...", "if you can't")
+        // is all or nothing, and its holder looks first (`can_do`). "Exile
+        // this spell and four cards named ~" likewise.
+        if n == 0
+            || cands.is_empty() && !up_to
+            || act == ChooseAct::ExileWithThisSpell && !up_to && cands.len() < n
+        {
             // "Choose up to that many creatures ... Put a stun counter on
             // each of them." with none to choose (Suppression Ray, no
             // {E} paid): "them" is nothing, not an earlier group.
@@ -999,7 +1039,7 @@ impl GameState {
             } else if matches!(
                 act,
                 ChooseAct::ExileTopOfGraveyard | ChooseAct::TopGraveyardToBattlefield
-            ) || (!up_to && cands.len() == n - done)
+            ) || (!up_to && cands.len() <= n - done)
             {
                 cands[0]
             } else {

@@ -1,0 +1,6 @@
+card "Empty City Ruse" {
+  oracle_id b0391ea4-e37d-48c9-91df-79aefe376bcc
+  cost {W}
+  type Sorcery
+  spell: target opponent skips all combat phases of next turn
+}

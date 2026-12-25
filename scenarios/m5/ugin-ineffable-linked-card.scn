@@ -1,0 +1,36 @@
+# Ugin, the Ineffable's +1: "When that token leaves the battlefield, put the
+# exiled card into your hand." Rulings: "you must keep track of which exiled
+# card belongs to each Spirit token"; the card comes back "even if Ugin left
+# the battlefield before that happened".
+
+scenario "Ugin, the Ineffable: each Spirit returns its own card" {
+  battlefield A: "Ugin, the Ineffable", "Mountain"
+  hand A: "Lightning Bolt"
+  library A: "Hill Giant", "Forest", "Serra Angel", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ugin, the Ineffable" ability 1
+  turn 3 A: activate "Ugin, the Ineffable" ability 1
+  turn 3 A: wait
+  turn 3 A: cast "Lightning Bolt" targeting newest A "Spirit"
+  run_to turn 3 postcombat_main
+  assert hand A contains "Serra Angel"
+  assert exile A contains "Hill Giant"
+  assert battlefield A contains 1 "Spirit"
+}
+
+scenario "Ugin, the Ineffable: the card returns with Ugin gone" {
+  battlefield A: "Ugin, the Ineffable", 4 "Mountain"
+  hand A: "Vindicate", "Lightning Bolt"
+  battlefield A: "Swamp", "Plains"
+  library A: "Hill Giant", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Ugin, the Ineffable" ability 1
+  turn 1 A: wait
+  turn 1 A: cast "Vindicate" targeting "Ugin, the Ineffable"
+  turn 1 A: wait
+  turn 1 A: check exile A contains "Hill Giant"
+  turn 1 A: cast "Lightning Bolt" targeting "Spirit"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Ugin, the Ineffable"
+  assert hand A contains "Hill Giant"
+}

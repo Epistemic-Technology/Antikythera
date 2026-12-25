@@ -1760,6 +1760,18 @@ fn static_condition_holds(work: &Work<'_>, cond: &StaticCondition, source: ObjId
                             matches!(state.pool.ability(*a), AbilityDef::Toxic(_))
                         }))
             }),
+        StaticCondition::MostCommonColor(color) => {
+            let mut n = [0u32; 5];
+            for id in &state.battlefield {
+                if let Some(i) = work.index.get(id) {
+                    for (k, c) in crate::mana::Color::ALL.iter().enumerate() {
+                        n[k] += u32::from(chars[*i].colors.contains(*c));
+                    }
+                }
+            }
+            let own = n[*color as usize];
+            own > 0 && n.iter().all(|k| *k <= own)
+        }
         StaticCondition::SourceOnBattlefield => work.index.get(&source).is_some(),
         StaticCondition::SourceNotOwned => state
             .objects
@@ -3281,6 +3293,12 @@ fn apply_to(c: &mut Characteristics, part: &Modification, state: &GameState, id:
         // changeling's every-type (CR 702.73a, applied earlier in layer 4)
         // goes too.
         Modification::SetCreatureType(s) => {
+            // CR 205.1a: a new artifact type replaces the old ones likewise
+            // ("is a Treasure artifact": an Equipment no longer is one).
+            if s.card_type() == Some(crate::card::CardType::Artifact) {
+                c.subtypes
+                    .retain(|x| x.card_type() != Some(crate::card::CardType::Artifact));
+            }
             c.subtypes.retain(|x| !x.is_creature_type());
             c.subtypes.push(*s);
             c.keywords = c.keywords.difference(crate::card::KeywordSet::of([

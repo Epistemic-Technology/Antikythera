@@ -527,7 +527,11 @@ impl GameState {
                 parts.push(Modification::AllCreatureTypes);
                 continue;
             }
-            parts.push(if i == 0 && s.is_creature_type() && !*in_addition {
+            // "become Treasure artifacts": so does the first artifact
+            // type, where the card types are set.
+            let artifact = s.card_type() == Some(crate::card::CardType::Artifact);
+            let sets = s.is_creature_type() || (artifact && *set_types && !types.is_empty());
+            parts.push(if i == 0 && sets && !*in_addition {
                 Modification::SetCreatureType(*s)
             } else {
                 Modification::AddSubtype(*s)

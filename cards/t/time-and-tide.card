@@ -1,0 +1,6 @@
+card "Time and Tide" {
+  oracle_id b6fee94a-30b8-415e-8567-ad03ccb1d658
+  cost {U}{U}
+  type Instant
+  spell: procedure phasing swapped
+}

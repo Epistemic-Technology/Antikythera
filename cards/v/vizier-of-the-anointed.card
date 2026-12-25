@@ -1,0 +1,8 @@
+card "Vizier of the Anointed" {
+  oracle_id cb5aa38e-6a76-4c0c-be14-3c546acd353d
+  cost {3}{U}
+  type Creature — Human Cleric
+  pt 2/4
+  triggered when this enters: you may search creature with eternalize or embalm card to graveyard that card
+  triggered whenever you activate an eternalize or embalm ability: draw 1 card
+}

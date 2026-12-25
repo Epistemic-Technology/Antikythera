@@ -1635,6 +1635,7 @@ impl Compiler<'_> {
                         stat: antikythera_core::card::Stat::Power,
                         greatest: false,
                         total: false,
+                        there: false,
                     });
                     self.station = u8::try_from(counts.len() - 1).ok();
                 }
@@ -1983,6 +1984,7 @@ impl Compiler<'_> {
                 filter: ObjFilter {
                     types: TypeSet::of([t]),
                     supertypes: SupertypeSet::of([antikythera_core::card::Supertype::Legendary]),
+                    who: Some(Who::You),
                     ..ObjFilter::default()
                 },
                 at_least: 1,
@@ -2928,6 +2930,11 @@ impl Compiler<'_> {
             if let Ability::Mechanic(Mechanic::Soulbond) = a {
                 let second = soulbond_trigger(true);
                 b = b.ability(self.ability(&second)?);
+            }
+            // CR 702.63a: vanishing's second trigger, "When the last time
+            // counter is removed from this permanent, sacrifice it."
+            if let Ability::Mechanic(Mechanic::Vanishing(_)) = a {
+                b = b.ability(self.ability(&vanishing_sacrifice())?);
             }
             // Modular—Sunburst (CR 702.43b): modular's dies trigger beside
             // the sunburst counters.
@@ -4821,6 +4828,7 @@ impl Compiler<'_> {
             StaticCond::SourceExiled => StaticCondition::SourceExiled,
             StaticCond::SourceSuspended => StaticCondition::SourceSuspended,
             StaticCond::SourceInGraveyard => StaticCondition::SourceInGraveyard,
+            StaticCond::MostCommonColor(c) => StaticCondition::MostCommonColor(*c),
             StaticCond::SourceOnBattlefield => StaticCondition::ThisOnBattlefield,
             StaticCond::NotOwned => StaticCondition::SourceNotOwned,
             StaticCond::OpponentNoncombatLastTurn => StaticCondition::OpponentNoncombatLastTurn,
@@ -5223,6 +5231,7 @@ impl Compiler<'_> {
                 stat: *s,
                 greatest: false,
                 total: false,
+                there: false,
             },
             A::CraftTotal(s)
             | A::ExiledCardStat(s)
@@ -5337,12 +5346,19 @@ impl Compiler<'_> {
                 stat: *stat,
                 greatest: false,
                 total: true,
+                there: false,
             },
-            A::MovedStat { verb, stat, .. } => C::MovedStat {
+            // "discard a card at random. ... equal to that card's power": read
+            // in the graveyard; "the discarded card's" (Talara's Bane reads
+            // it before the discard) in the hand.
+            A::MovedStat {
+                verb, stat, that, ..
+            } => C::MovedStat {
                 verb: *verb,
                 stat: *stat,
                 greatest: false,
                 total: false,
+                there: *that && *verb == antikythera_core::card::ThisWay::Discarded,
             },
             A::GreatestThisWay { verb, stat } | A::GreatestAmongThe { verb, stat } => {
                 C::MovedStat {
@@ -5350,6 +5366,7 @@ impl Compiler<'_> {
                     stat: *stat,
                     greatest: true,
                     total: false,
+                    there: false,
                 }
             }
             A::TotalThisWay { verb, stat } => C::MovedStat {
@@ -5357,6 +5374,7 @@ impl Compiler<'_> {
                 stat: *stat,
                 greatest: false,
                 total: true,
+                there: false,
             },
             A::TargetPoison { n, .. } => C::TargetPoison(target_index(self.tmap, *n)),
             A::TargetHandDeclared { n, exile: true, .. } | A::TargetExile(n) => {
@@ -9222,8 +9240,12 @@ impl Compiler<'_> {
                     size: None,
                     // `and loses other card types`: "it loses all other
                     // card types" (Vraska, the Silencer), a land's
-                    // too (CR 205.1a).
-                    set_types: *is_word && !*in_addition && !*bare,
+                    // too (CR 205.1a). So does becoming what isn't a
+                    // creature ("become Treasure artifacts", Kitesail
+                    // Larcenist's ruling).
+                    set_types: !*in_addition
+                        && (*is_word && !*bare
+                            || !types.contains(&antikythera_core::card::CardType::Creature)),
                 });
                 // `in addition types` (Bloodbat Summoner): the colors set,
                 // for the same duration (CR 205.1b adds only the types).
@@ -9935,6 +9957,12 @@ impl Compiler<'_> {
                         },
                         then: vec![CoreEffect::Reflexive(id)],
                     });
+                } else if let Some((token, each)) = creates_token(out.last()) {
+                    out.push(CoreEffect::ReflexiveTokens {
+                        ability: id,
+                        token,
+                        each,
+                    });
                 } else {
                     out.push(CoreEffect::Reflexive(id));
                 }
@@ -10462,6 +10490,24 @@ impl Compiler<'_> {
                 // is created, about the creating ability's target (CR
                 // 608.2h), and the delayed ability adds that much.
                 let mut effects = effects;
+                // "Exile the top card of your library face down ... When
+                // that token leaves the battlefield, put the exiled card
+                // into your hand." (Ugin, the Ineffable): the card the
+                // creating resolution exiled, not every card exiled with
+                // the source (its ruling).
+                if out.iter().any(|e| matches!(e, CoreEffect::ExileTop { .. })) {
+                    for e in &mut effects {
+                        if let CoreEffect::ReturnToHand { what } = e
+                            && *what == CoreRecipient::ExiledCard
+                        {
+                            *what = CoreRecipient::ThoseStillExiled;
+                            self.delayed_counts.push((
+                                usize::MAX,
+                                antikythera_core::card::CountExpr::ThoseStillExiled,
+                            ));
+                        }
+                    }
+                }
                 let mut fixed = None;
                 for e in &mut effects {
                     if let CoreEffect::AddManaTimes { count, .. } = e
@@ -11293,8 +11339,21 @@ impl Compiler<'_> {
                     then,
                 });
             }
-            Effect::IfYouDont { then, .. } => {
+            Effect::IfYouDont { then, cant, .. } => {
                 let mut effects = self.sentences(then)?;
+                // "Exile two cards from your graveyard. If you can't, ..."
+                // (Egon, God of Death): one card isn't exiled (its ruling),
+                // so all of them or none (`OneOf` asks `can_do`).
+                if *cant
+                    && matches!(
+                        out.last(),
+                        Some(CoreEffect::ChooseAct { count, up_to: false, .. })
+                            if *count != Num::N(1)
+                    )
+                    && let Some(e) = out.pop()
+                {
+                    out.push(CoreEffect::OneOf(vec![e]));
+                }
                 // "Target opponent may sacrifice ... . If they don't, they
                 // lose 2 life" (Braids's Frightful Return): "they" is the
                 // player who was asked, not the triggering player.
@@ -11999,6 +12058,16 @@ impl Compiler<'_> {
                     to: r(*to),
                     rule,
                 });
+                // Vanishing is two abilities (CR 702.63a).
+                if let Ability::Mechanic(Mechanic::Vanishing(_)) = &**ability {
+                    let def = self.granted_ability(&vanishing_sacrifice())?;
+                    let id = self.pool.register_ability(def);
+                    out.push(CoreEffect::GrantAbility {
+                        ability: id,
+                        to: r(*to),
+                        rule: false,
+                    });
+                }
             }
             // The loss first, then each grant: later timestamps in layer 6
             // (CR 613.7), so the granted abilities stay.
@@ -12027,7 +12096,12 @@ impl Compiler<'_> {
                     effects.clear();
                 }
                 let mut grants = Vec::new();
-                for a in abilities {
+                // Vanishing is two abilities (CR 702.63a; Maelstrom Djinn).
+                let second = abilities
+                    .iter()
+                    .any(|a| matches!(a, Ability::Mechanic(Mechanic::Vanishing(_))))
+                    .then(vanishing_sacrifice);
+                for a in abilities.iter().chain(&second) {
                     let def = self.granted_ability(a)?;
                     let id = self.pool.register_ability(def);
                     grants.push(CoreEffect::GrantAbility {
@@ -15022,15 +15096,24 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     condition,
                 }
             }
-            Ability::UntapLimit { players, n, filter } => {
+            Ability::UntapLimit {
+                players,
+                n,
+                filter,
+                cond,
+            } => {
                 let f = self.filter(filter);
+                let condition = cond.as_ref().map(|c| {
+                    let c = self.static_cond(c);
+                    self.pool.intern_condition(c)
+                });
                 AbilityDef::PlayerStatic {
                     kind: antikythera_core::card::PlayerStaticKind::UntapLimit {
                         players: *players,
                         n: *n,
                         filter: self.pool.intern_filter(f),
                     },
-                    condition: None,
+                    condition,
                 }
             }
             Ability::ActivateRule {
@@ -16462,6 +16545,40 @@ fn soulbond_trigger(triggering: bool) -> Ability {
     }
 }
 
+/// The token "create a token" makes, itself or as what "you may" ends with,
+/// and whether it is one token: what a "When you do" after it watches
+/// (CR 603.12).
+fn creates_token(e: Option<&CoreEffect>) -> Option<(CardRef, bool)> {
+    match e? {
+        CoreEffect::CreateToken {
+            token,
+            count,
+            who: CoreRecipient::You,
+            ..
+        } => Some((*token, *count == antikythera_core::card::Num::N(1))),
+        CoreEffect::YouMay(may) => creates_token(may.last()),
+        _ => None,
+    }
+}
+
+/// Vanishing's "When the last time counter is removed from this permanent,
+/// sacrifice it." (CR 702.63a), however it is removed.
+fn vanishing_sacrifice() -> Ability {
+    Ability::Triggered {
+        limit: antikythera_core::card::TurnLimit::None,
+        from_graveyard: false,
+        from_exile: false,
+        trigger: Trigger::LastCounterRemoved {
+            kind: antikythera_core::card::CounterKind::Time,
+        },
+        condition: None,
+        targets: Vec::new(),
+        effects: vec![Sentence::new(vec![Effect::Sacrifice {
+            what: Recipient::Source,
+        }])],
+    }
+}
+
 /// Unleash's "This permanent can't block as long as it has a +1/+1 counter
 /// on it." (CR 702.98a).
 /// An equip ability for this cost (CR 702.6a): attach to the target as a
@@ -16903,9 +17020,7 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
         // CR 702.63a: "At the beginning of your upkeep, if this permanent
         // has a time counter on it, remove a time counter from it" and
         // "When the last time counter is removed from this permanent,
-        // sacrifice it." The sacrifice is part of the upkeep trigger here
-        // rather than a trigger of its own: it happens as the last counter
-        // is removed this way (not when another effect removes it).
+        // sacrifice it." (`vanishing_sacrifice`, added beside this one).
         Mechanic::Vanishing(_) => Ability::Triggered {
             limit: antikythera_core::card::TurnLimit::None,
             from_graveyard: false,
@@ -16920,24 +17035,11 @@ fn expand_mechanic(m: &Mechanic) -> Ability {
                 at_least: true,
             })),
             targets: Vec::new(),
-            effects: vec![
-                Sentence::new(vec![E::Counters(CounterEffect::RemoveCounters {
-                    kind: antikythera_core::card::CounterKind::Time,
-                    count: Num::N(1),
-                    to: Recipient::Source,
-                })]),
-                Sentence::new(vec![E::IfCondition(
-                    StaticCond::SourceCounters {
-                        kind: antikythera_core::card::CounterKind::Time,
-                        n: 0,
-                        at_least: false,
-                    },
-                    one(E::Sacrifice {
-                        what: Recipient::Source,
-                    }),
-                    crate::ast::IfWording::Lead,
-                )]),
-            ],
+            effects: one(E::Counters(CounterEffect::RemoveCounters {
+                kind: antikythera_core::card::CounterKind::Time,
+                count: Num::N(1),
+                to: Recipient::Source,
+            })),
         },
         Mechanic::Soulbond => soulbond_trigger(false),
         // CR 702.32a: "At the beginning of your upkeep, remove a fade
@@ -17725,20 +17827,6 @@ fn link_exiles(def: &mut antikythera_core::card::CardDef) {
             )
         })
     }) {
-        def.links_exile = true;
-    }
-    // "When that token leaves the battlefield, put the exiled card into
-    // your hand." (Ugin, the Ineffable): in a delayed ability, what its
-    // ability exiled.
-    if def
-        .oracle_text
-        .contains("put the exiled card into your hand")
-        && def.abilities.iter().any(|a| {
-            a.all_effects()
-                .iter()
-                .any(|e| matches!(e, CoreEffect::ExileTop { .. }))
-        })
-    {
         def.links_exile = true;
     }
     // "Restart the game, leaving in exile all non-Aura permanent cards

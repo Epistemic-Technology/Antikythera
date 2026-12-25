@@ -1,0 +1,8 @@
+card "Fleeting Aven" {
+  oracle_id 7215b1d9-eb8b-41bc-a7e2-1930d9cd5365
+  cost {1}{U}{U}
+  type Creature — Bird Wizard
+  pt 2/2
+  keywords flying
+  triggered whenever a player cycles a card: return this to hand
+}

@@ -1,0 +1,7 @@
+card "Stoic Champion" {
+  oracle_id 1203a80f-11ac-46ed-aa2a-5a6782b6303d
+  cost {W}{W}
+  type Creature — Human Soldier
+  pt 2/2
+  triggered whenever a player cycles a card: this gets +2/+2 until end of turn
+}

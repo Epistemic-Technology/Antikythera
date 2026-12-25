@@ -3480,6 +3480,8 @@ pub enum Ability {
         players: antikythera_core::card::RulePlayers,
         n: u8,
         filter: Filter,
+        /// `as long as this untapped` after it (Winter Orb).
+        cond: Option<StaticCond>,
     },
     /// `untap only chosen type [as long as <cond>]`
     /// (`PlayerStaticKind::UntapChosenType`): "[As long as this artifact is

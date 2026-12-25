@@ -171,12 +171,8 @@ impl GameState {
             }
             // "You may cast spells from your hand without paying their
             // mana costs." (Omniscience), with the usual timing.
-            if free_from_hand
-                && self.timing_ok(p, def, *id, sorcery_timing)
-                && self.free_cast_permission(p, *id).is_some()
-                && self.exile_castable(p, *id, AltCast::Free)
-            {
-                options.push(Choice::CastFree(*id));
+            if free_from_hand && self.timing_ok(p, def, *id, sorcery_timing) {
+                self.free_cast_options(p, *id, &mut options);
             }
             // CR 118.9: an alternative cost a permanent gives the spells
             // its controller casts (Leyline of Mutation).
@@ -809,10 +805,8 @@ impl GameState {
             && let Some(&top) = ps.library.last()
             && !self.pool.get(self.objects[top].def).is_land()
             && self.timing_ok(p, self.pool.get(self.objects[top].def), top, sorcery_timing)
-            && self.free_cast_permission(p, top).is_some()
-            && self.exile_castable(p, top, AltCast::Free)
         {
-            options.push(Choice::CastFree(top));
+            self.free_cast_options(p, top, &mut options);
         }
         // CR 702.34a: a card given flashback ("The flashback cost is
         // equal to its mana cost"), with its usual timing.
@@ -2149,6 +2143,9 @@ impl GameState {
             // "that card's mana value": the card revealed this way, as it
             // last existed once it has moved (CR 608.2h).
             CountExpr::CardManaValue => {
+                if let Some(v) = ctx.created.and_then(|id| self.returned_mana_value(id)) {
+                    return v;
+                }
                 let obj = ctx.created.and_then(|id| {
                     self.objects
                         .get(id)
@@ -2198,6 +2195,9 @@ impl GameState {
                 let Some(Target::Object(id)) = ctx.targets.get(*n) else {
                     return 0;
                 };
+                if let Some(v) = self.returned_mana_value(*id) {
+                    return v;
+                }
                 let obj = self
                     .objects
                     .get(*id)
@@ -2579,6 +2579,21 @@ impl GameState {
                         .map(|m| self.stat_value(m.old, *stat))
                         .max()
                         .unwrap_or(0)
+                });
+            }
+            // "that card's power" after "discard a card at random": as it
+            // exists in the graveyard (Cragganwick Cremator's ruling).
+            CountExpr::MovedStat {
+                verb,
+                stat,
+                there: true,
+                ..
+            } => {
+                return self.this_way.as_ref().map_or(0, |log| {
+                    log.moved
+                        .iter()
+                        .find(|m| m.is(*verb))
+                        .map_or(0, |m| self.stat_value(m.new, *stat))
                 });
             }
             CountExpr::MovedStat { verb, stat, .. } => {
@@ -3567,12 +3582,18 @@ impl GameState {
 
     /// The card a resolving spell or ability comes from, for decisions
     /// that name it.
-    /// The card whose `except` block a source's "copy ... except" effect
-    /// reads: the face it shows if that is one of its card's faces (a
-    /// transformed Fable of the Mirror-Breaker is Reflection of
-    /// Kiki-Jiki, CR 712.8e), else its card (what it is a copy of has
-    /// other exceptions or none).
-    fn except_card(&self, source: ObjId) -> Option<crate::card::CardRef> {
+    /// The card whose `except` block a "copy ... except" effect reads: the
+    /// one the resolving ability is printed on, also when another object
+    /// has the ability (Conspicuous Snoop with Kiki-Jiki on top of the
+    /// library, a Clone of Kiki-Jiki; CR 707.9a). For a spell, the face it
+    /// shows if that is one of its card's faces (CR 712.8e), else its card.
+    fn except_card(&self, ctx: &EffectCtx) -> Option<crate::card::CardRef> {
+        if let Some(d) = ctx.counts
+            && self.pool.get(d).copy_except.is_some()
+        {
+            return Some(d);
+        }
+        let source = ctx.source;
         let o = self
             .objects
             .get(source)
@@ -3831,6 +3852,7 @@ impl GameState {
         let mut exiled: Vec<ObjId> = Vec::new();
         let mut hit = None;
         while let Some(top) = self.player(p).library.last().copied() {
+            self.own_event();
             let new = self.move_object(top, Zone::Exile, true);
             let d = self.pool.get(self.objects[new].def);
             if !d.is_land() && d.name != name {
@@ -7766,6 +7788,7 @@ impl GameState {
         }) {
             self.log_event(crate::card::TurnEvent::Crime, who, 1);
             self.emit(Event::CommittedCrime { player: who });
+            self.note_act(who, None, crate::card::KeywordAction::Crime);
         }
     }
 
@@ -8525,6 +8548,7 @@ impl GameState {
                 def,
                 x,
             });
+            self.note_act(controller, Some(card), crate::card::KeywordAction::Cycle);
         }
         // CR 605.3b: a mana ability doesn't use the stack.
         if ab.is_mana_ability() {
@@ -11732,7 +11756,7 @@ impl GameState {
             let t = &self.objects[of];
             (t.def, t.except, t.sized)
         };
-        let def = self.room_copy_def(def, self.objects[obj].def);
+        let def = self.undesignated_def(def, Some(self.objects[obj].def));
         // "If you do, it enters with additional counters on it equal to
         // the same number and kinds of counters the copied permanent has
         // on it." (Dominion Saboteur): taken up by
@@ -13854,6 +13878,7 @@ impl GameState {
             while sum < need
                 && let Some(top) = self.player(pl).library.last().copied()
             {
+                self.own_event();
                 let new = self.move_object(top, Zone::Exile, true);
                 let Some(o) = self.objects.get(new) else {
                     continue;
@@ -14513,6 +14538,9 @@ impl GameState {
         let damage = self.begin_simultaneous_damage();
         self.apply_effect_now(ctx, effect);
         self.end_simultaneous_damage(damage);
+        if !self.bottomed.is_empty() {
+            self.order_bottomed();
+        }
         if !self.held_keep {
             self.release_enters();
         }
@@ -14524,9 +14552,9 @@ impl GameState {
         self.effect_controller = outer;
         // CR 702.131b: a permanent's ascend gives the city's blessing any
         // time its controller has ten permanents, so the next instruction
-        // sees it (Ocelot Pride).
-        if self.battlefield.len() >= 10 {
-            self.ascend_permanents();
+        // sees it (Ocelot Pride); storied likewise.
+        if self.mark_sources > 0 {
+            self.count_designations();
         }
     }
 
@@ -15179,7 +15207,12 @@ impl GameState {
             Effect::IfYouDo(inner) => self.if_you_do_effect(ctx, inner),
             Effect::IfYouDoOr(cond, inner) => self.if_you_do_or_effect(ctx, *cond, inner),
             Effect::OnExiledReturn(ability) => self.on_exiled_return_effect(ctx, *ability),
-            Effect::Reflexive(ability) => self.reflexive_effect(ctx, *ability),
+            Effect::Reflexive(ability) => self.reflexive_effect(ctx, *ability, None),
+            Effect::ReflexiveTokens {
+                ability,
+                token,
+                each,
+            } => self.reflexive_tokens_effect(ctx, *ability, *token, *each),
             Effect::OpponentChoosesGraveyardRepeat { who, mana } => {
                 self.opponent_chooses_graveyard_repeat_effect(ctx, *who, mana);
             }
@@ -16381,6 +16414,22 @@ impl GameState {
                             || l.object.timestamp >= self.turn_started_at)
                         && self.lki_status_ok(filter, id, l)
                 })))
+    }
+
+    /// The mana value of the card that this resolution put onto the
+    /// battlefield from a graveyard as `id` (or that was `id` there), as it
+    /// last existed in the graveyard: "that card's mana value" is read
+    /// there, not from the permanent, which may be a copy of something else
+    /// (Reanimate's ruling; CR 608.2h).
+    fn returned_mana_value(&self, id: ObjId) -> Option<u32> {
+        let m = self.this_way.as_ref()?.moved.iter().find(|m| {
+            (m.new == id || m.old == id) && m.from == Zone::Graveyard && m.to == Zone::Battlefield
+        })?;
+        // What it enters as a copy of is chosen, and set, before it moves.
+        let mut o = self.lki.get(&m.old)?.object.clone();
+        o.def = o.card;
+        o.except = None;
+        Some(self.mana_value(&o))
     }
 
     /// What a creature put onto the battlefield attacking under `p`'s

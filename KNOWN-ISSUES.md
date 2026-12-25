@@ -100,6 +100,13 @@ touch the most played cards come first.
 - **A static free cast is offered from the hand only, and not for split,
   Adventure or modal double-faced halves.** Omniscience, Dracogenesis,
   Weftwalking.
+- **A resolving effect that casts a card free never offers its prototype.**
+  Cascade or "you may cast it without paying its mana cost" into Blitz
+  Automaton gives the 6/4 only, and judges its mana value as 7; the prototyped
+  spell should be offered too, judged by its own characteristics (CR 718.3,
+  702.160). A static permission does (`free_cast_options`). A fix adds
+  `prototype_face` to the faces `cast_free` tries (`effect_cast_faces`); the
+  two options would show the same name.
 - **A card with its own alternative cost is not offered a permanent's granted
   one.** Force of Will under Leyline of Mutation is offered only its own
   alternative cost. Same cause as Herigast's granted emerge above
@@ -424,13 +431,6 @@ touch the most played cards come first.
 - **Nighthawk Scavenger's power outside the battlefield is 1, not 1 plus the
   count.** The printed "1+*" is read as 1 by the gate, and its `cda power plus
   1 ...` counts the 1 too (CR 604.3). No card or scenario depends on it.
-- **An effect that sets an artifact subtype keeps the old artifact subtypes.**
-  CR 205.1a: a subtype an effect sets replaces the subtypes of its set.
-  Vraska, the Silencer's returned card is "a Treasure artifact" and should
-  have no other subtypes (its ruling), but `AddSubtype` keeps an Equipment's
-  type. Subtypes of a card type the object loses are dropped
-  (`Characteristics::retain_typed_subtypes`). The fix needs a
-  set-the-subtypes-of-one-set modification for `Animate` with `set_types`.
 - **Teferi, Mage of Zhalfir's flash grant follows the controller, not the
   owner.** "Creature cards you own ... have flash" is the cost changer's spell
   grant: it covers spells its controller casts and owns, not a card its owner

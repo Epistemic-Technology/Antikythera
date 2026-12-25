@@ -246,6 +246,10 @@ impl GameState {
         let mut any = false;
         let mut passes = 0u32;
         loop {
+            // What a cost or the pass before put there at once.
+            if !self.bottomed.is_empty() {
+                self.order_bottomed();
+            }
             // CR 704.3: each pass's actions happen at once, one event.
             self.batch_from = self.next_timestamp;
             self.batch_kind = 0;
@@ -261,6 +265,11 @@ impl GameState {
             // Copy effects lasting while their source is there or attached
             // (Secret Invasion, Assimilation Aegis).
             if !self.temp_copies.is_empty() && self.expire_linked_copies() {
+                acted = true;
+            }
+            // CR 702.131b, 702.195a: counted before anything here leaves
+            // (a tenth permanent the legend rule removes).
+            if self.mark_sources > 0 && self.count_designations() {
                 acted = true;
             }
             // 704.5a, 704.5b, 704.5c
@@ -589,7 +598,7 @@ impl GameState {
             if !self.pairs.is_empty() && self.unpair() {
                 acted = true;
             }
-            // 702.131b, 702.179a: ascend and start your engines!.
+            // 702.145, 702.179a: daybound and start your engines!.
             if self.mark_sources > 0 && self.designation_sba() {
                 acted = true;
             }

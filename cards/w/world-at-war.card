@@ -1,0 +1,7 @@
+card "World at War" {
+  oracle_id 02a8a5cc-62ce-4ae5-aa7d-760124af7d7b
+  cost {3}{R}{R}
+  type Sorcery
+  spell: procedure late combat; delayed this: at beginning of that combat, untap all creature that attacked this turn
+  keywords rebound
+}

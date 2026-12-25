@@ -1,0 +1,61 @@
+# CR 603.6c, 603.10a: "is put into a graveyard from anywhere" is never a
+# leaves-the-battlefield ability, so its source, leaving at the same time,
+# doesn't look back and doesn't trigger, whichever of them is moved first.
+
+scenario "Profane Memento: destroyed together with the creature it doesn't trigger" {
+  # Ruling: "If Profane Memento is put into your graveyard at the same time as a creature card is put into an opponent's graveyard, its ability won't trigger."
+  battlefield A: "Profane Memento", 6 "Plains"
+  battlefield B: "Grizzly Bears"
+  hand A: "Akroma's Vengeance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Akroma's Vengeance"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Profane Memento"
+  assert graveyard B contains "Grizzly Bears"
+  assert life A 20
+}
+
+scenario "Profane Memento: the same with the creature on the active player's side" {
+  battlefield A: "Grizzly Bears", 6 "Plains"
+  battlefield B: "Profane Memento"
+  hand A: "Akroma's Vengeance"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Akroma's Vengeance"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains "Profane Memento"
+  assert graveyard A contains "Grizzly Bears"
+  assert life B 20
+}
+
+scenario "Profane Memento: staying on the battlefield, it sees each creature card" {
+  battlefield A: "Profane Memento", 4 "Plains"
+  battlefield B: 2 "Grizzly Bears"
+  hand A: "Wrath of God"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 postcombat_main
+  assert graveyard B contains 2 "Grizzly Bears"
+  assert life A 22
+}
+
+scenario "The Gitrog Monster: destroyed together with a land creature it draws nothing" {
+  battlefield A: "Dryad Arbor", "The Gitrog Monster", 4 "Plains"
+  hand A: "Wrath of God"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 postcombat_main
+  assert graveyard A contains "Dryad Arbor"
+  assert graveyard A contains "The Gitrog Monster"
+  assert hand A count 0
+}
+
+scenario "The Gitrog Monster: a land creature dying alone draws a card" {
+  battlefield A: "The Gitrog Monster", "Dryad Arbor", "Mountain"
+  hand A: "Shock"
+  library A: 3 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Shock" targeting "Dryad Arbor"
+  run_to turn 1 postcombat_main
+  assert hand A count 1
+}
