@@ -1,0 +1,35 @@
+# Converted from XMage's cards/abilities/other/FeatherTheRedeemedTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "FeatherTheRedeemedTest.test_ExileSpellWithReturnAtTheEnd" {
+  # from cards/abilities/other/FeatherTheRedeemedTest.java
+  battlefield A: "Feather, the Redeemed"
+  battlefield A: "Mountain"
+  hand A: "Lightning Bolt"
+  battlefield A: 2 "Grizzly Bears"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Lightning Bolt" any_cost targeting any "Grizzly Bears"
+  turn 1 postcombat_main A: check battlefield A contains 1 "Grizzly Bears"
+  turn 1 postcombat_main A: check exile A contains 1 "Lightning Bolt"
+  turn 1 postcombat_main A: check hand A lacks "Lightning Bolt"
+  turn 2 precombat_main A: check exile A lacks "Lightning Bolt"
+  turn 2 precombat_main A: check hand A contains 1 "Lightning Bolt"
+  run_through turn 2 postcombat_main
+}
+
+scenario "FeatherTheRedeemedTest.test_Adventure" {
+  # from cards/abilities/other/FeatherTheRedeemedTest.java
+  battlefield A: "Feather, the Redeemed"
+  battlefield A: 2 "Mountain"
+  hand A: "Bonecrusher Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Stomp" any_cost targeting any "Feather, the Redeemed"
+  turn 1 postcombat_main A: check exile A contains 1 "Bonecrusher Giant"
+  turn 1 postcombat_main A: check hand A lacks "Bonecrusher Giant"
+  turn 2 precombat_main A: check exile A contains 1 "Bonecrusher Giant"
+  turn 2 precombat_main A: check hand A lacks "Bonecrusher Giant"
+  run_through turn 2 postcombat_main
+}

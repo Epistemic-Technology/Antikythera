@@ -1,0 +1,95 @@
+# Converted from XMage's cards/enchantments/CircleOfAfflictionTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CircleOfAfflictionTest.testOneAttackerDamage" {
+  # from cards/enchantments/CircleOfAfflictionTest.java
+  lenient combat
+  hand A: "Circle of Affliction"
+  battlefield A: 4 "Swamp"
+  battlefield B: "Hill Giant"
+  battlefield B: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Circle of Affliction" any_cost targeting auto
+  answer A: "Red"
+  turn 2 B: attack "Hill Giant"
+  target A: player B
+  answer A: yes
+  run_through turn 2 postcombat_main
+  assert life A 18
+  assert life B 19
+}
+
+scenario "CircleOfAfflictionTest.testTwoAttackersDamage" {
+  # from cards/enchantments/CircleOfAfflictionTest.java
+  lenient combat
+  hand A: "Circle of Affliction"
+  battlefield A: 4 "Swamp"
+  battlefield B: 2 "Silvercoat Lion"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Circle of Affliction" any_cost targeting auto
+  answer A: "White"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 B: attack "Silvercoat Lion"
+  target A: player B
+  answer A: yes
+  target A: player B
+  answer A: yes
+  run_through turn 2 postcombat_main
+  assert battlefield A contains 1 "Circle of Affliction"
+  assert life A 18
+  assert life B 18
+}
+
+scenario "CircleOfAfflictionTest.testMixOfSpellsAndCombatDamage" {
+  # from cards/enchantments/CircleOfAfflictionTest.java
+  lenient combat
+  hand A: "Circle of Affliction"
+  battlefield A: 6 "Swamp"
+  hand B: 2 "Lava Spike"
+  battlefield B: 2 "Hill Giant"
+  battlefield B: 4 "Mountain"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Circle of Affliction" any_cost targeting auto
+  answer A: "Red"
+  turn 2 precombat_main B: cast "Lava Spike" any_cost targeting player A
+  target A: player B
+  answer A: yes
+  turn 2 B: attack "Hill Giant"
+  turn 2 B: attack "Hill Giant"
+  target A: player B
+  answer A: yes
+  target A: player B
+  answer A: yes
+  turn 2 postcombat_main B: cast "Lava Spike" any_cost targeting player A
+  target A: player B
+  answer A: yes
+  run_through turn 2 end
+  assert battlefield A contains 1 "Circle of Affliction"
+  assert life A 12
+  assert life B 16
+}
+
+scenario "CircleOfAfflictionTest.testTwoAttackersDamageDifferentColors" {
+  # from cards/enchantments/CircleOfAfflictionTest.java
+  lenient combat
+  hand A: "Circle of Affliction"
+  battlefield A: 4 "Swamp"
+  battlefield B: "Silvercoat Lion"
+  battlefield B: "Hill Giant"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Circle of Affliction" any_cost targeting auto
+  answer A: "White"
+  turn 2 B: attack "Silvercoat Lion"
+  turn 2 B: attack "Hill Giant"
+  target A: player B
+  answer A: yes
+  run_through turn 2 postcombat_main
+  assert battlefield A contains 1 "Circle of Affliction"
+  assert life A 16
+  assert life B 19
+}
