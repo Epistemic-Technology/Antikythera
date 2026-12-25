@@ -232,6 +232,23 @@ scenario "Remove Enchantments: returned and destroyed" {
   assert battlefield B contains "Spidersilk Armor"
 }
 
+# CR 608.2c: "Then destroy all other ..." looks after the return. Control Magic
+# returned, the creature is its owner's again, and the Pacifism on it is not
+# attached to a permanent the caster controls.
+scenario "Remove Enchantments: a returned Control Magic takes its creature out of the second part" {
+  battlefield A: "Plains"
+  battlefield B: "Hill Giant", "Pacifism" on "Hill Giant"
+  battlefield A: "Control Magic" on "Hill Giant"
+  hand A: "Remove Enchantments"
+  start turn 1 A precombat_main
+  turn 1 A: check battlefield A contains "Hill Giant"
+  turn 1 A: cast "Remove Enchantments"
+  run_to turn 1 end
+  assert hand A contains "Control Magic"
+  assert battlefield B contains "Hill Giant"
+  assert battlefield B contains "Pacifism"
+}
+
 # "exile that card. If you do": the Bears dealt damage by the equipped
 # creature dies this turn.
 scenario "Unscythe, Killer of Kings: a Zombie for the dead" {
