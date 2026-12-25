@@ -39,3 +39,45 @@ scenario "Moonsilver Key finds an artifact card with a triggered mana ability" {
   run_to turn 1 postcombat_main
   assert hand A contains "Extraplanar Lens"
 }
+
+
+# ---- Wheel of Potential ----
+
+# Ruling: "Players decide and announce in turn order ... Then, all players who
+# chose to do so exile their hands and draw X cards." (CR 101.4.) The three
+# cards B draws in place of A's (Notion Thief) are not in the hand B exiles.
+scenario "Wheel of Potential: all hands are exiled before anyone draws" {
+  battlefield A: 3 "Mountain"
+  battlefield B: "Notion Thief"
+  hand A: "Wheel of Potential", "Grizzly Bears"
+  hand B: "Hill Giant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wheel of Potential"
+  turn 1 A: choose "3"
+  run_to turn 1 postcombat_main
+  assert energy A 0
+  assert hand A count 0
+  assert exile A contains "Grizzly Bears"
+  assert exile B contains "Hill Giant"
+  assert exile B count 2
+  assert hand B count 6
+}
+
+# One who declines keeps their hand and draws nothing.
+scenario "Wheel of Potential: only those who chose to exile and draw" {
+  battlefield A: 3 "Mountain"
+  hand A: "Wheel of Potential", "Grizzly Bears"
+  hand B: "Hill Giant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Wheel of Potential"
+  turn 1 A: accept "Wheel of Potential"
+  turn 1 A: choose "3"
+  turn 1 A: decline "Wheel of Potential"
+  turn 1 B: accept "Wheel of Potential"
+  run_to turn 1 postcombat_main
+  assert energy A 0
+  assert hand A count 1
+  assert hand A contains "Grizzly Bears"
+  assert exile B count 2
+  assert hand B count 3
+}
