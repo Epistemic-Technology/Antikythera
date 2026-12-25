@@ -15,7 +15,9 @@
 //! activations cheapest first and, for each, matches the cost's symbols
 //! to mana (a bipartite matching, so multi-color sources are assigned
 //! exactly): the abilities' own mana costs from the pool and plain
-//! sources, the cost being paid from those and the abilities' mana.
+//! sources, the cost being paid from those and the abilities' mana. If
+//! nothing does, it tries again with an ability's mana also paying for the
+//! abilities activated after it (one filter land for another).
 
 use smallvec::SmallVec;
 
@@ -1519,7 +1521,8 @@ struct Unit {
     kinds: Kinds,
     /// The kinds it may be when spent on an ability's cost (plain
     /// sources: only their own mana, not convoke or delve help; 0 for an
-    /// activation's output, which pays only the cost being paid).
+    /// activation's output, unless outputs may pay the costs of later
+    /// activations).
     cost_kinds: Kinds,
     from: From,
 }
@@ -1654,27 +1657,30 @@ fn plan_with_abilities(
     combos.sort_by_key(weight);
     let expansions = req.expansions();
     for combo in &combos {
-        // The activations, each on an object.
-        let mut acts: SmallVec<[&AbilityMana; 4]> = SmallVec::new();
-        let mut on: SmallVec<[ObjId; 4]> = SmallVec::new();
-        for (n, k) in combo.iter().zip(&kinds) {
-            let mut left = *n;
-            for m in &k.members {
-                let t = left.min(m.times);
-                for _ in 0..t {
-                    acts.push(m);
-                    on.push(m.id);
-                }
-                left -= t;
-                if left == 0 {
-                    break;
-                }
+        let Some(acts) = acts_of(combo, &kinds) else {
+            continue;
+        };
+        let ability_life: u32 = acts.iter().map(|a| a.life).sum();
+        for (r, l) in &expansions {
+            if i64::from(*l) + i64::from(ability_life) > i64::from(life) {
+                continue;
+            }
+            if let Some(plan) = match_payment(&plain, pool, r, *l, &acts, false) {
+                return Some(plan);
             }
         }
-        if acts
-            .iter()
-            .any(|a| (a.tap || a.sac) && on.iter().filter(|id| **id == a.id).count() > 1)
-        {
+    }
+    // Nothing without it: one activation's mana may pay for another
+    // activated after it (CR 605.3a), a Signet's or a filter land's for
+    // the next one.
+    if kinds.iter().all(|k| k.rep.cost.total() == 0) {
+        return None;
+    }
+    for combo in &combos {
+        let Some(acts) = acts_of(combo, &kinds) else {
+            continue;
+        };
+        if acts.len() < 2 || acts.iter().all(|a| a.cost.total() == 0) {
             continue;
         }
         let ability_life: u32 = acts.iter().map(|a| a.life).sum();
@@ -1682,12 +1688,73 @@ fn plan_with_abilities(
             if i64::from(*l) + i64::from(ability_life) > i64::from(life) {
                 continue;
             }
-            if let Some(plan) = match_payment(&plain, pool, r, *l, &acts) {
-                return Some(plan);
+            for order in orders(&acts) {
+                if let Some(plan) = match_payment(&plain, pool, r, *l, &order, true) {
+                    return Some(plan);
+                }
             }
         }
     }
     None
+}
+
+/// The activations a combination of counts (one for each of `kinds`)
+/// makes, each on an object; `None` if one would be tapped or sacrificed
+/// twice.
+fn acts_of<'a>(combo: &[u8], kinds: &[Kind<'a>]) -> Option<SmallVec<[&'a AbilityMana; 4]>> {
+    let mut acts: SmallVec<[&AbilityMana; 4]> = SmallVec::new();
+    for (n, k) in combo.iter().zip(kinds) {
+        let mut left = *n;
+        for m in &k.members {
+            let t = left.min(m.times);
+            for _ in 0..t {
+                acts.push(m);
+            }
+            left -= t;
+            if left == 0 {
+                break;
+            }
+        }
+    }
+    let twice = acts
+        .iter()
+        .any(|a| (a.tap || a.sac) && acts.iter().filter(|b| b.id == a.id).count() > 1);
+    (!twice).then_some(acts)
+}
+
+/// The orders worth trying for activations that may pay for later ones:
+/// those of the same ability (next to each other in `acts`) keep theirs.
+/// Every order of up to three abilities, else as given and reversed.
+fn orders<'a>(acts: &[&'a AbilityMana]) -> SmallVec<[SmallVec<[&'a AbilityMana; 4]>; 6]> {
+    let groups: SmallVec<[&[&AbilityMana]; 4]> = acts
+        .chunk_by(|a, b| a.ability == b.ability && a.out == b.out)
+        .collect();
+    let perms: &[&[usize]] = match groups.len() {
+        0 | 1 => &[&[0]],
+        2 => &[&[0, 1], &[1, 0]],
+        3 => &[
+            &[0, 1, 2],
+            &[0, 2, 1],
+            &[1, 0, 2],
+            &[1, 2, 0],
+            &[2, 0, 1],
+            &[2, 1, 0],
+        ],
+        _ => {
+            return SmallVec::from_iter([
+                acts.iter().copied().collect(),
+                acts.iter().rev().copied().collect(),
+            ]);
+        }
+    };
+    perms
+        .iter()
+        .map(|perm| {
+            perm.iter()
+                .flat_map(|g| groups[*g].iter().copied())
+                .collect()
+        })
+        .collect()
 }
 
 /// Try the choices of color for the activations that tie their mana
@@ -1698,6 +1765,7 @@ fn match_payment(
     req: &ManaRequirement,
     life: u32,
     acts: &[&AbilityMana],
+    feed: bool,
 ) -> Option<AbilityPlan> {
     // The colors the cost asks for, most wanted first.
     let mut wanted: SmallVec<[Color; 5]> = Color::ALL
@@ -1705,6 +1773,21 @@ fn match_payment(
         .filter(|c| req.colored[*c as usize] > 0)
         .collect();
     wanted.sort_by_key(|c| std::cmp::Reverse(req.colored[*c as usize]));
+    // Then those the activations' costs ask for, if they may be paid so.
+    if feed {
+        for c in Color::ALL {
+            let asked = acts.iter().any(|a| {
+                a.cost.colored[c as usize] > 0
+                    || crate::mana::HYBRID_PAIRS
+                        .iter()
+                        .zip(a.cost.hybrid)
+                        .any(|((x, y), n)| n > 0 && (*x == c || *y == c))
+            });
+            if asked && !wanted.contains(&c) {
+                wanted.push(c);
+            }
+        }
+    }
     // Per activation, the candidate assignments of its outputs.
     let mut choices: SmallVec<[SmallVec<[Outs; 5]>; 4]> = SmallVec::new();
     for a in acts {
@@ -1752,7 +1835,7 @@ fn match_payment(
             .zip(&pick)
             .map(|(o, i)| o[*i].as_slice())
             .collect();
-        if let Some(plan) = matching(plain, pool, req, life, acts, &outs) {
+        if let Some(plan) = matching(plain, pool, req, life, acts, &outs, feed) {
             return Some(plan);
         }
         // Next assignment (odometer).
@@ -1773,6 +1856,7 @@ fn match_payment(
 
 /// Match every symbol of `req` and of the activations' costs to a unit
 /// of mana (Kuhn's augmenting paths); build the plan if all are matched.
+/// With `feed`, an activation's mana may pay the cost of a later one.
 #[allow(clippy::too_many_lines)] // units, symbols, matching, plan
 fn matching(
     plain: &[Plain],
@@ -1781,6 +1865,7 @@ fn matching(
     life: u32,
     acts: &[&AbilityMana],
     outs: &[&[Kinds]],
+    feed: bool,
 ) -> Option<AbilityPlan> {
     let mut consumed: SmallVec<[ObjId; 4]> = SmallVec::new();
     for a in acts {
@@ -1795,7 +1880,7 @@ fn matching(
         for (k, kinds) in out.iter().enumerate() {
             units.push(Unit {
                 kinds: *kinds,
-                cost_kinds: 0,
+                cost_kinds: if feed { *kinds } else { 0 },
                 from: From::Out(ai, k),
             });
         }
@@ -1876,6 +1961,11 @@ fn matching(
         return None;
     }
     let fits = |s: &Sym, u: &Unit| -> bool {
+        if let (Some(act), From::Out(ai, _)) = (s.act, u.from)
+            && ai >= act
+        {
+            return false;
+        }
         let k = if s.act.is_some() {
             u.cost_kinds
         } else {
