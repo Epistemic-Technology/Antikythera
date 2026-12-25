@@ -9519,6 +9519,17 @@ impl GameState {
     /// decision (`scry_order`); of more, `p` picks each from the top down.
     /// Unscripted, they keep their order.
     fn scry_order_top(&mut self, p: PlayerId, owner: PlayerId, top: &[ObjId], down: &[ObjId]) {
+        // Which of them went where, and in what order, only `p` knows: a
+        // player who had seen some of them no longer knows where they are.
+        let hidden =
+            |s: &Self, id: &ObjId| s.objects.get(*id).is_some_and(|o| o.zone == Zone::Library);
+        if top.iter().filter(|id| hidden(self, id)).count() >= 2 {
+            for id in top {
+                if hidden(self, id) {
+                    self.objects[*id].revealed &= 1 << p.index().min(7);
+                }
+            }
+        }
         let mut left: Vec<ObjId> = top
             .iter()
             .copied()

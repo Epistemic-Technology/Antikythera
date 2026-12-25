@@ -62,3 +62,45 @@ scenario "Portent: you order the target opponent's cards" {
   run_to turn 2 precombat_main
   assert hand B contains "Hill Giant"
 }
+
+# Hidden information: a player who had seen the cards no longer knows where
+# they are once another player has put them back in an order of their choice.
+scenario "Portent: the opponent who had seen the cards no longer knows their places" {
+  battlefield A: "Island"
+  battlefield B: "Island"
+  hand A: "Portent"
+  hand B: "Ponder"
+  library B: "Forest", "Hill Giant", "Shock", "Plains", "Swamp", "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ponder"
+  turn 2 B: decline "Ponder"
+  run_to turn 2 begin_combat
+  assert known B "Hill Giant"
+  assert known B "Shock"
+  turn 3 A: cast "Portent" targeting player B
+  turn 3 A: scry none top "Plains", "Shock", "Hill Giant"
+  turn 3 A: decline "Portent"
+  run_to turn 3 begin_combat
+  assert known A "Shock"
+  assert known A "Plains"
+  assert unknown B "Hill Giant"
+  assert unknown B "Shock"
+}
+
+scenario "Fateseal: the library's owner no longer knows where the cards are" {
+  battlefield A: 5 "Island"
+  battlefield B: "Island", "Grizzly Bears"
+  hand A: "Spin into Myth"
+  hand B: "Ponder"
+  library B: "Forest", "Hill Giant", "Shock", "Plains", "Swamp", "Mountain"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Ponder"
+  turn 2 B: decline "Ponder"
+  run_to turn 2 begin_combat
+  assert known B "Hill Giant"
+  turn 3 A: cast "Spin into Myth" targeting "Grizzly Bears"
+  turn 3 A: scry "Hill Giant"
+  run_to turn 3 begin_combat
+  assert known A "Hill Giant"
+  assert unknown B "Hill Giant"
+}
