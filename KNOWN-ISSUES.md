@@ -1092,12 +1092,6 @@ the feature they also need.
   permanent` all name the triggering object. Write `that target 1` / `target
   1`, as Ashling, the Extinguisher, Emeria Shepherd and Frost Titan do. The
   compiler should refuse the first forms.
-- **`that card` in a dies or put-into-a-graveyard trigger does not name the
-  card that was put there.** `return that card ...` in `whenever equipped
-  creature dies` returns nothing, and `put that card onto battlefield` in
-  `whenever permanent an opponent controls is put into a graveyard` names
-  nothing. Write `triggering card` (Oathkeeper, Takeno's Daisho; Prince of
-  Thralls). The compiler should refuse the first form.
 - **`delayed this: return that card` on a dies trigger does not return the
   card that died.** Write `delayed triggering it` (Liesa, Forgotten
   Archangel).

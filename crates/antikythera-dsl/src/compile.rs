@@ -14110,6 +14110,16 @@ impl Compiler<'_> {
                     "`is put into a graveyard` without `from the battlefield` would mean from anywhere; only `enchanted ...` may omit it",
                 );
             }
+            // "Whenever a creature dies, return that card to your hand.":
+            // `that card` names a card an earlier instruction put somewhere,
+            // so nothing before it would name nothing.
+            Ability::Triggered {
+                trigger, effects, ..
+            } if to_graveyard_trigger(trigger) && names_card_first(effects) => {
+                return self.err(
+                    "`that card` names no card here; the card that died or was put into the graveyard is `triggering card`",
+                );
+            }
             // "Do this only once each turn." limits the ability's first
             // "you may" (or "you may cast"): with neither it would limit
             // nothing (a mandatory "put that many +1/+1 counters on each
@@ -18144,6 +18154,42 @@ fn separate_target_words(card: &crate::ast::Card) -> Option<u16> {
         _ => None,
     })?;
     Some(separate_words(targets, effects)).filter(|b| *b != 0)
+}
+
+/// Whether what triggers it is a card going to a graveyard.
+fn to_graveyard_trigger(trigger: &Trigger) -> bool {
+    matches!(
+        trigger,
+        Trigger::Dies(_)
+            | Trigger::DiesUnderYourControl
+            | Trigger::DiesToYourGraveyard
+            | Trigger::LandToGraveyardByOpponent
+            | Trigger::PutIntoGraveyard(_)
+            | Trigger::PutIntoGraveyards(_)
+            | Trigger::PutIntoGraveyardFromBattlefield(_)
+            | Trigger::OwnedByAnotherToGraveyard(_)
+            | Trigger::PutInGraveyard { .. }
+            | Trigger::PutIntoGraveyardFrom { .. }
+    )
+}
+
+/// Whether the first thing `sentences` do, past an offer and its payment,
+/// is to move `that card`.
+fn names_card_first(sentences: &[Sentence]) -> bool {
+    fn first(sentences: &[Sentence]) -> Option<bool> {
+        sentences
+            .iter()
+            .flat_map(|s| &s.effects)
+            .find_map(|e| match e {
+                Effect::Pay { .. } => None,
+                Effect::YouMay(inner) | Effect::IfYouDo(inner) => first(inner),
+                Effect::ReturnToHand { what, .. } => Some(what.contains(&Recipient::CreatedObject)),
+                Effect::ReturnToBattlefield { what, .. } => Some(*what == Recipient::CreatedObject),
+                Effect::PutCard { what, .. } => Some(*what == crate::ast::CardWords::ThatCard),
+                _ => Some(false),
+            })
+    }
+    first(sentences) == Some(true)
 }
 
 /// The targets of a spell or ability that are a "target" word of their
