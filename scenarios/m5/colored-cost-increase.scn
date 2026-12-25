@@ -1,0 +1,136 @@
+# Costs raised by colored mana (CR 601.2f) and cost changes of activated
+# abilities by their class or their targets (CR 602.2b).
+
+scenario "Derelor: its controller's black spells cost {B} more" {
+  battlefield A: "Derelor", "Swamp", "Mountain"
+  hand A: "Dark Ritual"
+  start turn 1 A precombat_main
+  # {B}{B}: a Mountain doesn't pay the second.
+  illegal turn 1 A: cast "Dark Ritual"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Dark Ritual"
+}
+
+scenario "Derelor: two black mana pay, a red spell is unaffected, and two of them add up" {
+  battlefield A: "Derelor", 2 "Swamp", "Mountain"
+  battlefield B: "Swamp"
+  hand A: "Dark Ritual", "Lightning Bolt"
+  hand B: "Dark Ritual"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting player B
+  turn 1 A: cast "Dark Ritual"
+  # The opponent's black spells aren't raised.
+  turn 1 end B: check can_cast "Dark Ritual"
+  run_to turn 2
+  assert life B 17
+  assert graveyard A contains "Dark Ritual"
+}
+
+scenario "Alabaster Leech: a reduction takes generic mana, not the added {W}" {
+  # Holy Strength {W} costs {W}{W}; Pearl Medallion's {1} less takes nothing.
+  battlefield A: "Alabaster Leech", "Pearl Medallion", "Plains", "Forest"
+  hand A: "Holy Strength"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Holy Strength" targeting "Alabaster Leech"
+  run_to turn 1 postcombat_main
+  assert hand A contains "Holy Strength"
+}
+
+scenario "Fluctuator: cycling {2} costs {0}, only its controller's" {
+  battlefield A: "Fluctuator"
+  battlefield B: "Forest"
+  hand A: "Angelsong"
+  hand B: "Angelsong"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Angelsong"
+  illegal turn 2 B: activate "Angelsong"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Angelsong"
+  assert hand B contains "Angelsong"
+}
+
+scenario "Kopala: a spell or ability aimed at a Merfolk costs {2} more, one aimed elsewhere doesn't" {
+  battlefield A: "Kopala, Warden of Waves", "Hill Giant"
+  battlefield B: "Rod of Ruin", "Mountain", 3 "Wastes"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  # Rod of Ruin's {3} is {5} against Kopala; four lands don't pay it.
+  illegal turn 2 B: activate "Rod of Ruin" targeting "Kopala, Warden of Waves"
+  turn 2 B: activate "Rod of Ruin" targeting "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert damage "Hill Giant" 1
+  assert battlefield A contains "Kopala, Warden of Waves"
+}
+
+scenario "Kopala: Shock at a Merfolk is {2}{R}" {
+  battlefield A: "Kopala, Warden of Waves", "Grizzly Bears"
+  battlefield B: "Mountain", "Wastes"
+  hand B: "Shock"
+  start turn 2 B precombat_main
+  illegal turn 2 B: cast "Shock" targeting "Kopala, Warden of Waves"
+  turn 2 B: cast "Shock" targeting "Grizzly Bears"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Kopala: the {2} more can be paid, and all of it is" {
+  battlefield A: "Kopala, Warden of Waves"
+  battlefield B: "Rod of Ruin", 6 "Wastes"
+  start turn 2 B precombat_main
+  turn 2 B: activate "Rod of Ruin" targeting "Kopala, Warden of Waves"
+  run_to turn 2 postcombat_main
+  assert tapped_count "Wastes" 5
+  assert damage "Kopala, Warden of Waves" 1
+}
+
+scenario "Kopala: its controller's own abilities aren't raised" {
+  battlefield A: "Kopala, Warden of Waves", "Rod of Ruin", 3 "Wastes"
+  start turn 1 A precombat_main
+  turn 1 A: activate "Rod of Ruin" targeting "Kopala, Warden of Waves"
+  run_to turn 1 postcombat_main
+  assert damage "Kopala, Warden of Waves" 1
+}
+
+scenario "Strong Back: equipping the enchanted creature costs {3} less, another creature doesn't" {
+  battlefield A: "Grizzly Bears", "Strong Back" on "Grizzly Bears", "Hill Giant", "Loxodon Warhammer"
+  start turn 1 A precombat_main
+  illegal turn 1 A: activate "Loxodon Warhammer" targeting "Hill Giant"
+  turn 1 A: activate "Loxodon Warhammer" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  # 2/2, +2/+2 for the Aura and for the Equipment, +3/+0 from the hammer.
+  assert pt "Grizzly Bears" 9 6
+}
+
+scenario "Strong Back: an Aura spell aimed at the enchanted creature costs {3} less" {
+  battlefield A: "Grizzly Bears", "Strong Back" on "Grizzly Bears", "Hill Giant", "Forest"
+  hand A: "Blanchwood Armor"
+  start turn 1 A precombat_main
+  illegal turn 1 A: cast "Blanchwood Armor" targeting "Hill Giant"
+  turn 1 A: cast "Blanchwood Armor" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Blanchwood Armor"
+  assert pt "Grizzly Bears" 7 7
+}
+
+scenario "Andradite, Jade, Sapphire and Ruby Leech: a spell of their color costs one more of that mana" {
+  battlefield A: "Andradite Leech", "Jade Leech", "Sapphire Leech", "Ruby Leech", 3 "Wastes", "Swamp", "Forest", "Island", "Mountain"
+  hand A: "Dark Ritual", "Llanowar Elves", "Unsummon", "Shock"
+  start turn 1 A precombat_main
+  # One land of each color pays none of {B}{B}, {G}{G}, {U}{U}, {R}{R}.
+  illegal turn 1 A: cast "Dark Ritual"
+  illegal turn 1 A: cast "Llanowar Elves"
+  illegal turn 1 A: cast "Unsummon" targeting "Jade Leech"
+  illegal turn 1 A: cast "Shock" targeting player B
+  run_to turn 1 postcombat_main
+  assert hand A count 4
+}
+
+scenario "Jade Leech: {G}{G} pays for Llanowar Elves" {
+  battlefield A: "Jade Leech", 2 "Forest"
+  hand A: "Llanowar Elves"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Llanowar Elves"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Llanowar Elves"
+  assert tapped_count "Forest" 2
+}

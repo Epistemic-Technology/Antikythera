@@ -1,0 +1,8 @@
+card "Fíli and Kíli, Joyous" {
+  oracle_id 392f6cd3-3895-42b3-8bb9-6b0c6a689a29
+  cost {2}{R}
+  type Legendary Creature — Dwarf Bard
+  pt 3/3
+  keywords haste
+  activated {T}: add {R}{R} only to cast Dwarf or Equipment or Saga spells joined and
+}

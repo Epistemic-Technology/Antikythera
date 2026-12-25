@@ -275,6 +275,16 @@ impl GameState {
         ctx: &EffectCtx,
         r: &crate::card::ReplacementAbility,
     ) {
+        // "Until end of turn, if you tap a land you control for mana, it
+        // produces {U} instead of any other type." (Deep Water).
+        if let Replaces::TappedForMana { what, .. } = &r.replaces {
+            self.turn_mana_shifts
+                .push((ctx.controller, what.clone(), r.replacement));
+            self.eot_mana_triggers += 1;
+            self.mana_trigger_sources += 1;
+            self.cbump();
+            return;
+        }
         // A group of targets: one effect per still-legal target, locked to
         // it, a divided shield holding that target's share (CR 601.2d).
         if let Replaces::Damage {

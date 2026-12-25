@@ -1,0 +1,8 @@
+card "Sapphire Leech" {
+  oracle_id 500aff17-0d69-46ac-a4f9-2fc6db061ce7
+  cost {1}{U}
+  type Creature — Leech
+  pt 2/2
+  keywords flying
+  spells blue you cast cost {U} more
+}

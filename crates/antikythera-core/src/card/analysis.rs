@@ -1902,6 +1902,7 @@ macro_rules! pool_caps {
 
 pool_caps! {
     equip_discounts,
+    activation_target_costs,
     card_grants,
     object_firsts,
     search_bans,
@@ -1938,6 +1939,18 @@ impl CardPool {
     #[allow(clippy::too_many_lines)] // one flag after another
     pub(super) fn caps_of(&self, def: &CardDef, facts: &DefFacts) -> PoolCaps {
         let equip_discounts = def.equip_discount > 0;
+        let activation_target_costs = def.abilities.iter().any(|a| {
+            matches!(
+                a,
+                AbilityDef::PlayerStatic {
+                    kind: PlayerStaticKind::ActivationCost {
+                        target: Some(_),
+                        ..
+                    },
+                    ..
+                }
+            )
+        });
         let card_grants = def
             .abilities
             .iter()
@@ -2074,6 +2087,7 @@ impl CardPool {
 
         PoolCaps {
             equip_discounts,
+            activation_target_costs,
             card_grants,
             object_firsts: facts.flags.has_object_firsts(),
             search_bans,

@@ -1,0 +1,8 @@
+card "Ruby Leech" {
+  oracle_id ec6195a0-2701-40a4-882f-eb563668791a
+  cost {1}{R}
+  type Creature — Leech
+  pt 2/2
+  keywords first strike
+  spells red you cast cost {R} more
+}

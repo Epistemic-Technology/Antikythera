@@ -1,0 +1,7 @@
+card "Red Mana Battery" {
+  oracle_id 8ceb295c-a611-4ac7-940b-557bf60f8a8b
+  cost {4}
+  type Artifact
+  activated {2}, {T}: put 1 charge counter on this
+  activated {T}, remove any number charge counters from this: add {R}, then add {R} count each charge counters removed this way
+}

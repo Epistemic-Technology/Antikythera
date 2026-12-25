@@ -1,0 +1,7 @@
+card "Harvest Mage" {
+  oracle_id 6f82b01d-8975-42a1-87e2-99782272bbea
+  cost {G}
+  type Creature — Human Spellshaper
+  pt 1/1
+  activated {G}, {T}, discard 1 card: this turn, replace tapped for mana land you control: produces any color alone
+}

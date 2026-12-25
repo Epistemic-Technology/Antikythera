@@ -1,0 +1,7 @@
+card "Naked Singularity" {
+  oracle_id fb5ec55d-4a35-432a-be6e-c295f1b2e603
+  cost {5}
+  type Artifact
+  cumulative upkeep {3}
+  replace tapped for mana land: produces Plains {R} Island {G} Swamp {W} Mountain {U} Forest {B}
+}

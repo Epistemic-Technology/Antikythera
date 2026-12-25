@@ -1,0 +1,6 @@
+card "Pale Moon" {
+  oracle_id 78e3a3c3-3091-46ab-a47a-86b7db68ced4
+  cost {1}{U}
+  type Instant
+  spell: this turn, replace tapped for mana nonbasic land: produces {C}
+}

@@ -2797,6 +2797,7 @@ impl Compiler<'_> {
                     per: None,
                     pay: false,
                     cond: None,
+                    target: None,
                 })?;
                 let tax = match (tax, cond) {
                     (AbilityDef::PlayerStatic { kind, .. }, Some(c)) => {
@@ -13156,6 +13157,13 @@ impl Compiler<'_> {
                 // "it produces {C} instead of any other type and amount"
                 // (Damping Sphere): only after "tapped for two or more
                 // mana", and nothing else replaces that.
+                O::Produces { .. } | O::ProducesByType(_) => matches!(
+                    replaces,
+                    CoreReplaces::TappedForMana {
+                        two_or_more: false,
+                        ..
+                    }
+                ),
                 O::ProducesColorless => matches!(
                     replaces,
                     CoreReplaces::TappedForMana {
@@ -14768,6 +14776,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 off_turn,
                 less_colors,
                 colored_only,
+                colored_more,
                 per_caster,
                 per_spell,
                 and_abilities: _,
@@ -14815,7 +14824,16 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     from: *from,
                     floor: *floor,
                     off_turn: *off_turn,
-                    less_colors: *less_colors,
+                    less_colors: if *colored_more {
+                        ColorSet::default()
+                    } else {
+                        *less_colors
+                    },
+                    more_colors: if *colored_more {
+                        *less_colors
+                    } else {
+                        ColorSet::default()
+                    },
                     less_colored_only: *colored_only,
                     target: target.as_ref().map(|t| {
                         Box::new(antikythera_core::card::CostTarget {
@@ -14876,6 +14894,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 floor: 0,
                 off_turn: false,
                 less_colors: ColorSet::default(),
+                more_colors: ColorSet::default(),
                 less_colored_only: false,
                 target: None,
                 pay_life: ColorSet::default(),
@@ -14896,6 +14915,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                     floor: 0,
                     off_turn: false,
                     less_colors: ColorSet::default(),
+                    more_colors: ColorSet::default(),
                 less_colored_only: false,
                     target: None,
                     pay_life: ColorSet::of([*color]),
@@ -14927,6 +14947,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 floor: 0,
                 off_turn: false,
                 less_colors: ColorSet::default(),
+                more_colors: ColorSet::default(),
                 less_colored_only: false,
                 target: None,
                 pay_life: ColorSet::default(),
@@ -15223,10 +15244,15 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                 per,
                 pay: _,
                 cond,
+                target,
             } => {
                 let condition = cond.as_ref().map(|c| {
                     let c = self.static_cond(c);
                     self.pool.intern_condition(c)
+                });
+                let target = target.as_ref().map(|f| {
+                    let f = self.filter(f);
+                    self.pool.intern_filter(f)
                 });
                 let sources = match sources {
                     crate::ast::ActivationSources::Filter(filter) => {
@@ -15253,6 +15279,7 @@ crate::ast::BlockRule::BlocksAdditional(n) => {
                         class: *class,
                         activator: *activator,
                         per: *per,
+                        target,
                     },
                     condition,
                 }

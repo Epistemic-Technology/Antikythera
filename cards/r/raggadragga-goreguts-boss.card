@@ -1,0 +1,9 @@
+card "Raggadragga, Goreguts Boss" {
+  oracle_id a7641ee0-9c0d-4201-9827-a775ed03797c
+  cost {2}{R}{G}
+  type Legendary Creature — Human Boar
+  pt 4/4
+  static each creature with mana ability you control: +2/+2
+  triggered whenever creature with mana ability you control attacks: untap it
+  triggered whenever you cast a spell if that spell spent 7 mana: untap target creature; it gets +7/+7 and gains trample until end of turn
+}

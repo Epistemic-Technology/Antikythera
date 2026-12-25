@@ -62,6 +62,26 @@ pub const ROWS: &[Row] = &[
         effects: |_| vec![act(WholeAct::LoseMana, None)],
     },
     Row {
+        words: "attack tax this turn",
+        text: "this turn, creatures can't attack unless their controller pays {X} for each attacking creature they control",
+        effects: |_| vec![act(WholeAct::TurnTax { block: false }, None)],
+    },
+    Row {
+        words: "block tax this turn",
+        text: "this turn, creatures can't block unless their controller pays {X} for each blocking creature they control",
+        effects: |_| vec![act(WholeAct::TurnTax { block: true }, None)],
+    },
+    Row {
+        words: "pay to prevent",
+        text: "{who} may pay any amount of mana. {this} deals 2 damage to {who}. Prevent X of that damage, where X is the amount of mana {who} paid this way",
+        effects: |who| vec![act(WholeAct::PayToPrevent, who)],
+    },
+    Row {
+        words: "tap mana lands",
+        text: "{who} tap all lands with mana abilities they control and lose all unspent mana",
+        effects: |who| vec![act(WholeAct::TapManaLands, who)],
+    },
+    Row {
         words: "pack damage",
         text: "tap all untapped Wolf creatures you control. Each Wolf tapped this way deals damage equal to its power to {who}. That creature deals damage equal to its power divided as its controller chooses among any number of those Wolves",
         effects: |who| vec![act(WholeAct::PackDamage, who)],

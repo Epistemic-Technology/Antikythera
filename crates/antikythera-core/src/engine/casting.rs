@@ -6654,7 +6654,8 @@ impl GameState {
                 // or an Equipment's (`reduce_for_target`), so the others
                 // skip listing the targets.
                 if self.target_reduces(ab)
-                    && (ab.is_equip()
+                    && (self.target_taxed(ab)
+                        || ab.is_equip()
                         || c.has_subtype(crate::card::Subtype::EQUIPMENT)
                         || ab
                             .reduction
@@ -8336,6 +8337,10 @@ impl GameState {
             && let Some(t) = self.objects[obj].targets.first().copied()
         {
             self.reduce_for_target(controller, sa.source, ab, t, &mut req);
+            if self.target_taxed(ab) {
+                let targets = self.objects[obj].targets.clone();
+                self.static_target_cost(controller, sa.source, ab, &targets, &mut req);
+            }
         }
         // CR 701.67a: a {T} source is tapped already, so it doesn't help.
         if ab.cost.waterbend || ab.cost.convoke {

@@ -1,0 +1,8 @@
+card "Karolina Dean, Runaway" {
+  oracle_id 50b5faff-acaa-426b-9f3e-1005c0392e6c
+  cost {3}{R}
+  type Legendary Creature — Alien Hero
+  pt 3/3
+  keywords flying
+  triggered at beginning of your first main phase: add {W}{U}{B}{R}{G} not to cast spells from hand
+}

@@ -1,0 +1,9 @@
+card "Omnath, Locus of the Void" {
+  oracle_id 579225b5-50e2-4891-8871-0bf6dbc07e33
+  cost {7}
+  type Legendary Creature — Elemental
+  pt 6/6
+  static this: +1/+1 count each unspent mana
+  lost mana becomes colorless
+  label "Landfall" triggered whenever land you control enters: add {C}{C}
+}

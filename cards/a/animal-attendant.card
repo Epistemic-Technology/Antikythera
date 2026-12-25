@@ -1,0 +1,7 @@
+card "Animal Attendant" {
+  oracle_id 787e6cc6-d97a-4229-97d1-ec2377d138d3
+  cost {1}{G}
+  type Creature — Human Citizen
+  pt 2/2
+  activated {T}: add any if spent to cast non-Human creature spell: that spell enters with 1 additional +1/+1 counter
+}
