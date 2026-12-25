@@ -3180,7 +3180,9 @@ impl GameState {
             // CR 708.8: judged as the permanent is face up.
             | (TriggerSpec::TurnedFaceUp(what), Event::TurnedFaceUp { obj })
             | (
-                TriggerSpec::DealtDamage(what),
+                // "At least" how much is judged by `detect_triggers`, over
+                // all the damage dealt at once.
+                TriggerSpec::DealtDamage(what) | TriggerSpec::DealtDamageAtLeast(what, _),
                 Event::Damage {
                     target: Target::Object(obj),
                     ..
@@ -3191,18 +3193,6 @@ impl GameState {
                 Event::Damage {
                     target: Target::Object(obj),
                     combat: true,
-                    ..
-                },
-            ) => {
-                let p = on_battlefield(what, *obj)?;
-                Some((Some(*obj), Some(p)))
-            }
-            (
-                // How much is judged by `detect_triggers`, over all the
-                // damage dealt at once.
-                TriggerSpec::DealtDamageAtLeast(what, _),
-                Event::Damage {
-                    target: Target::Object(obj),
                     ..
                 },
             ) => {
