@@ -1167,6 +1167,25 @@ impl GameState {
             .any(|c| matches!(c.ability.replacement, Replacement::Prevent))
     }
 
+    /// Whether another permanent's replacement effect (umbra armor) would
+    /// apply to an effect, or a state-based action (`by_rule`), destroying
+    /// `id`.
+    pub(super) fn destruction_replaced_by_another(
+        &self,
+        id: ObjId,
+        regenerate: bool,
+        by_rule: bool,
+    ) -> bool {
+        let ev = Proposed::Destroy {
+            obj: id,
+            regenerate,
+            by_rule,
+        };
+        self.candidates(&ev, &Applied::default())
+            .iter()
+            .any(|c| matches!(c.key, Key::Ability { source, .. } if source != id))
+    }
+
     #[allow(clippy::too_many_lines)] // one block per place a replacement can come from
     fn candidates(&self, ev: &Proposed, applied: &Applied) -> Vec<Candidate> {
         let mut out = Vec::new();
@@ -2055,21 +2074,18 @@ impl GameState {
                     )
             }
             // Umbra armor (CR 702.89a) isn't regeneration: it applies to a
-            // permanent that can't be regenerated, but not to one that is
-            // indestructible (it wouldn't be destroyed).
+            // permanent that can't be regenerated. (One that is
+            // indestructible never gets here: `can_be_destroyed`.)
             (Replaces::Destroy { to }, Proposed::Destroy { obj, .. })
                 if matches!(
                     r.replacement,
                     Replacement::UmbraArmor | Replacement::ShedCountersHeal
                 ) =>
             {
-                self.characteristics(*obj)
-                    .is_some_and(|c| !c.has(Keyword::Indestructible))
-                    && self.affects(to, Target::Object(*obj), source, controller, lock)
+                self.affects(to, Target::Object(*obj), source, controller, lock)
             }
-            // A regeneration shield (or another "would be destroyed"
-            // replacement) isn't used by an indestructible permanent: it
-            // isn't destroyed (CR 702.12b, 701.15a).
+            // A regeneration shield, or another "would be destroyed"
+            // replacement.
             (
                 Replaces::Destroy { to },
                 Proposed::Destroy {
@@ -2077,11 +2093,7 @@ impl GameState {
                     regenerate: true,
                     ..
                 },
-            ) => {
-                self.characteristics(*obj)
-                    .is_some_and(|c| !c.has(Keyword::Indestructible))
-                    && self.affects(to, Target::Object(*obj), source, controller, lock)
-            }
+            ) => self.affects(to, Target::Object(*obj), source, controller, lock),
             (
                 Replaces::Dies { to },
                 Proposed::ZoneChange {
@@ -2837,6 +2849,10 @@ impl GameState {
                     o.deathtouch_damage = false;
                 }
                 self.sba_touch();
+                // An indestructible Aura stays (CR 702.12b).
+                if !self.can_be_destroyed(c.source) {
+                    return Outcome::Nothing;
+                }
                 Outcome::Event(Proposed::Destroy {
                     obj: c.source,
                     regenerate: true,

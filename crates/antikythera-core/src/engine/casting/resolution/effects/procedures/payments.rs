@@ -202,13 +202,7 @@ impl GameState {
                 if let [a, b] = both.as_slice()
                     && a == b
                 {
-                    let together = self.begin_together(named.len());
-                    for t in named {
-                        if let Target::Object(id) = t {
-                            self.destroy_with(*id, false);
-                        }
-                    }
-                    self.end_together(together);
+                    self.destroy_together(named.iter().filter_map(Target::object), false);
                 }
             }
             P::SylvanLibrary => {

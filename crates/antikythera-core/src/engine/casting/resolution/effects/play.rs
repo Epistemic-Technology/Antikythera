@@ -491,6 +491,9 @@ impl GameState {
             unreachable!("not `Effect::MayPlayCard`")
         };
         let you = ctx.controller;
+        if self.permission_over(ctx, *until) {
+            return;
+        }
         // "You may cast target Zombie creature card from your
         // graveyard this turn": the targets, where they are.
         let cards: SmallVec<[ObjId; 2]> = match what {
@@ -972,6 +975,9 @@ impl GameState {
                 self.move_object(id, Zone::Library, false);
             }
         }
+        if self.permission_over(ctx, *until) {
+            return;
+        }
         for new in exiled {
             let e = self.exile_casts.get_or_insert_with(Box::default);
             e.riders |= !rider.is_none();
@@ -996,6 +1002,57 @@ impl GameState {
 
 /// What only this family calls.
 impl GameState {
+    /// CR 611.2b: "for as long as you control this creature" that is over
+    /// before the effect would begin never starts, even if control of it
+    /// comes back.
+    fn permission_over(&self, ctx: &EffectCtx, until: crate::card::PlayUntil) -> bool {
+        until == crate::card::PlayUntil::WhileYouControlSource
+            && (self.source_broke_since(ctx, |how| how == crate::state::SourceBroke::Lost)
+                || !self
+                    .objects
+                    .get(ctx.source)
+                    .is_some_and(|s| s.zone == Zone::Battlefield && s.controller == ctx.controller))
+    }
+
+    /// The game as it will be once `resolving`'s ability has left the stack
+    /// and `p` has cast `cards` as those faces: what may be cast after them
+    /// (CR 608.2g).
+    #[cold]
+    fn as_if_cast(
+        &self,
+        p: PlayerId,
+        resolving: ObjId,
+        cards: &[(ObjId, crate::card::CardRef)],
+    ) -> Self {
+        let mut s = self.clone();
+        if let Some(t) = s.stack.last().copied()
+            && (t == resolving || s.objects[t].ability.is_some_and(|a| a.source == resolving))
+        {
+            s.stack.pop();
+        }
+        for (card, face) in cards {
+            s.suppose_cast(p, *card, *face);
+        }
+        s
+    }
+
+    /// `card` on the stack as `p`'s spell `face`, in a game only looked at
+    /// (`as_if_cast`).
+    fn suppose_cast(&mut self, p: PlayerId, card: ObjId, face: crate::card::CardRef) {
+        let owner = self.objects[card].owner;
+        let ps = self.player_mut(owner);
+        ps.hand.retain(|c| *c != card);
+        ps.graveyard.retain(|c| *c != card);
+        ps.exile.retain(|c| *c != card);
+        ps.library.retain(|c| *c != card);
+        let o = &mut self.objects[card];
+        o.zone = Zone::Stack;
+        o.controller = p;
+        o.def = face;
+        self.stack.push(card);
+        self.cbump();
+    }
+
     /// CR 702.62a, 712.12: "you may play it": the land face of a modal
     /// double-faced card whose last time counter was removed, if its owner
     /// could play a land now (their turn, a land play left; CR 305.2-3).
@@ -1427,6 +1484,9 @@ impl GameState {
             if resolving.is_some() {
                 self.stack.pop();
             }
+            // "up to two" of them: a later one may need an earlier one.
+            let several = !named && more.up_to > 1;
+            let all = if several { group.clone() } else { Vec::new() };
             let castable: Vec<ObjId> = group.into_iter().filter(|id| any_face(self, *id)).collect();
             if let Some(t) = resolving {
                 self.stack.push(t);
@@ -1437,10 +1497,21 @@ impl GameState {
             // "up to two ... spells with total mana value 6 or less"
             // (Invoke Calamity): one after another, each within what is
             // left of the total.
-            if !named && more.up_to > 1 {
+            if several {
                 let mut left = castable;
+                let mut first: Vec<(ObjId, crate::card::CardRef)> = Vec::new();
                 for _ in 0..more.up_to {
-                    left.retain(|id| !chosen.contains(id) && any_face(self, *id));
+                    if first.is_empty() {
+                        left.retain(|id| !chosen.contains(id));
+                    } else {
+                        // Its targets may be the spells cast before it.
+                        let then = self.as_if_cast(p, source, &first);
+                        left = all
+                            .iter()
+                            .copied()
+                            .filter(|id| !chosen.contains(id) && any_face(&then, *id))
+                            .collect();
+                    }
                     if left.is_empty() {
                         break;
                     }
@@ -1461,8 +1532,14 @@ impl GameState {
                     };
                     chosen.push(card);
                     let mut faces = self.effect_cast_faces(card);
-                    faces.retain(|f| face_fits(self, card, *f));
+                    if first.is_empty() {
+                        faces.retain(|f| face_fits(self, card, *f));
+                    } else {
+                        let then = self.as_if_cast(p, source, &first);
+                        faces.retain(|f| face_fits(&then, card, *f));
+                    }
                     let face = self.choose_cast_face(p, card, &faces);
+                    first.push((card, face));
                     // The spell's mana value: the face cast (a split
                     // card's half, an MDFC's back; CR 709.3a, 712.8).
                     if more.total_mv
@@ -1698,7 +1775,7 @@ impl GameState {
         };
         // Each card is judged as each spell it could be cast as: itself,
         // its Adventure or Omen, a split card's half (CR 715.3a, 709.3a).
-        let fits = |st: &Self, id: ObjId, face: crate::card::CardRef| -> bool {
+        let allowed = |st: &Self, id: ObjId, face: crate::card::CardRef| -> bool {
             let o = &st.objects[id];
             let own = face == o.def && st.pool.get(face).layout != Layout::Split;
             if !matches!(
@@ -1729,17 +1806,37 @@ impl GameState {
                 }
             }
             // "by discarding a card": a card to discard (CR 118.3).
-            if cost == AmongCost::Discard && st.discard_candidates(p, None, id).is_empty() {
-                return false;
-            }
-            st.exile_castable_as(p, id, alt, face)
+            cost != AmongCost::Discard || !st.discard_candidates(p, None, id).is_empty()
         };
-        let castable: Vec<(ObjId, ObjId)> = cards
+        let fits = |st: &Self, id: ObjId, face: crate::card::CardRef| -> bool {
+            allowed(st, id, face) && st.exile_castable_as(p, id, alt, face)
+        };
+        // The cast begins once this resolution is over: the resolving spell
+        // or ability is no target (Twincast off Villainous Wealth), as in
+        // `cast_free`.
+        let resolving = self.stack.last().copied().filter(|t| {
+            *t == source || self.objects[*t].ability.is_some_and(|a| a.source == source)
+        });
+        if resolving.is_some() {
+            self.stack.pop();
+        }
+        let (castable, rest): (Vec<(ObjId, ObjId)>, Vec<_>) =
+            cards.into_iter().partition(|(id, _)| {
+                self.effect_cast_faces(*id)
+                    .iter()
+                    .any(|f| fits(self, *id, *f))
+            });
+        if let Some(t) = resolving {
+            self.stack.push(t);
+        }
+        // Those only a spell cast before them could make castable
+        // ("Counter target spell").
+        let mut later: Vec<(ObjId, ObjId)> = rest
             .into_iter()
             .filter(|(id, _)| {
                 self.effect_cast_faces(*id)
                     .iter()
-                    .any(|f| fits(self, *id, *f))
+                    .any(|f| !self.pool.get(*f).is_land() && allowed(self, *id, *f))
             })
             .collect();
         // Each card in turn, until as many as allowed are chosen ("up to
@@ -1749,7 +1846,7 @@ impl GameState {
         } else {
             1
         };
-        let mut chosen: Vec<(ObjId, ObjId)> = Vec::new();
+        let mut chosen: Vec<(ObjId, ObjId, crate::card::CardRef)> = Vec::new();
         for (card, s) in castable {
             if chosen.len() >= most {
                 break;
@@ -1762,22 +1859,65 @@ impl GameState {
             if k == 0 {
                 let mut faces = self.effect_cast_faces(card);
                 faces.retain(|f| fits(self, card, *f));
-                self.choose_cast_face(p, card, &faces);
-                chosen.push((card, s));
+                let face = self.choose_cast_face(p, card, &faces);
+                chosen.push((card, s, face));
             }
         }
         ctx.did = !chosen.is_empty();
         if chosen.is_empty() {
             return;
         }
+        // "A spell you cast this way can be the target of a later spell you
+        // cast this way." (Etali, Primal Storm's ruling: Twincast, with
+        // Lightning Strike cast before it).
+        let mut dependent = false;
+        if !later.is_empty() && chosen.len() < most {
+            let first: Vec<_> = chosen.iter().map(|(c, _, f)| (*c, *f)).collect();
+            let mut then = self.as_if_cast(p, source, &first);
+            while chosen.len() < most {
+                let Some(i) = later.iter().position(|(id, _)| {
+                    then.effect_cast_faces(*id)
+                        .iter()
+                        .any(|f| fits(&then, *id, *f))
+                }) else {
+                    break;
+                };
+                let (card, s) = later.remove(i);
+                let k = self.choose_mid(
+                    p,
+                    DecisionKind::CastFromExile { card: s },
+                    vec![Choice::Accept, Choice::Decline],
+                );
+                if k == 0 {
+                    let mut faces = self.effect_cast_faces(card);
+                    faces.retain(|f| fits(&then, card, *f));
+                    let face = self.choose_cast_face(p, card, &faces);
+                    then.suppose_cast(p, card, face);
+                    chosen.push((card, s, face));
+                    dependent = true;
+                }
+            }
+        }
         // The caster casts them in the order they choose (CR 608.2g): the
         // next one cast asked while two or more are left, the exile
         // order the first option.
         let mut order: Vec<ObjId> = Vec::with_capacity(chosen.len());
+        // One that needs an earlier spell isn't offered before it.
+        let mut then = dependent.then(|| self.as_if_cast(p, source, &[]));
         while chosen.len() > 1 {
-            let options: Vec<Choice> = chosen
+            let mut next: Vec<usize> = (0..chosen.len())
+                .filter(|i| {
+                    let (card, _, face) = chosen[*i];
+                    then.as_ref().is_none_or(|st| fits(st, card, face))
+                })
+                .collect();
+            if next.is_empty() {
+                next = (0..chosen.len()).collect();
+            }
+            let options: Vec<Choice> = next
                 .iter()
-                .map(|(_, s)| Choice::Discard {
+                .map(|i| &chosen[*i])
+                .map(|(_, s, _)| Choice::Discard {
                     card: *s,
                     def: self.objects.get(*s).map_or_else(
                         || {
@@ -1789,10 +1929,18 @@ impl GameState {
                     ),
                 })
                 .collect();
-            let k = self.choose_mid(p, DecisionKind::ChooseCard, options);
-            order.push(chosen.remove(k.min(chosen.len() - 1)).0);
+            let k = if next.len() == 1 {
+                0
+            } else {
+                self.choose_mid(p, DecisionKind::ChooseCard, options)
+            };
+            let (card, _, face) = chosen.remove(next[k.min(next.len() - 1)]);
+            if let Some(st) = &mut then {
+                st.suppose_cast(p, card, face);
+            }
+            order.push(card);
         }
-        order.extend(chosen.into_iter().map(|(c, _)| c));
+        order.extend(chosen.into_iter().map(|(c, ..)| c));
         let chosen = order;
         if let Some(key) = once {
             self.limited_this_turn.push(key);

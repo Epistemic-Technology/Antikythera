@@ -113,6 +113,15 @@ impl Target {
         Target::Object(ObjId::default())
     }
 
+    /// The object, if it isn't a player.
+    #[must_use]
+    pub fn object(&self) -> Option<ObjId> {
+        match *self {
+            Target::Object(id) => Some(id),
+            Target::Player(_) => None,
+        }
+    }
+
     /// Whether this is a declined target's placeholder.
     #[must_use]
     pub fn is_none(self) -> bool {
@@ -656,11 +665,34 @@ pub struct CombatChooser {
     pub must_block: bool,
 }
 
+/// What happened to the source of an ability on the stack
+/// (`GameState::source_broke`).
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum SourceBroke {
+    Untapped,
+    Lost,
+}
+
+/// The creatures an `AttackDemand` on no one creature binds, whenever they
+/// arrived (CR 611.2c: it changes no characteristics, so it isn't locked to
+/// those there as it began).
+#[derive(Copy, Clone, Eq, PartialEq, Debug)]
+pub enum DemandGroup {
+    /// Those `player` controls.
+    Theirs,
+    /// Those `player` controls that aren't Walls (Maddening Imp).
+    TheirNonWalls,
+    /// Each creature, `by` being a player it must not attack if able
+    /// (Maximum Carnage).
+    Everyones,
+}
+
 /// An attack requirement (`GameState::attack_demands`).
 #[derive(Copy, Clone, Debug)]
 pub struct AttackDemand {
-    /// One creature, or (`None`) each creature `player` controls.
+    /// One creature, or (`None`) each creature of `group`.
     pub creature: Option<ObjId>,
+    pub group: DemandGroup,
     pub player: PlayerId,
     /// What it must attack if able: a player or a planeswalker; `None`,
     /// anything.
@@ -952,10 +984,10 @@ pub struct NameRule {
 /// "You control target opponent during their next turn." (CR 723): the
 /// `controller` makes every choice and decision `controlled` makes (CR
 /// 723.5) during `controlled`'s next turn, from its beginning until the
-/// next turn begins (CR 723.1), or only during that turn's combat phase
-/// with `combat_only` (CR 723.2, Secret of Bloodbending). `turn` is the
-/// turn it applies to, `None` until that player's next turn begins (a
-/// skipped turn isn't taken, CR 723.1b). Only control of the player
+/// next turn begins (CR 723.1), or only during the next combat phase of
+/// their own turns with `combat_only` (Secret of Bloodbending). `turn` is
+/// the turn it applies to, `None` until that player's next turn or combat
+/// phase begins (a skipped one isn't taken, CR 723.1b). Only control of the player
 /// changes (CR 723.3): objects keep their controllers, and the controlled
 /// player stays the active player.
 /// A pending restart of the game (CR 727): the player whose ability
@@ -977,6 +1009,9 @@ pub struct PlayerControl {
     pub controlled: PlayerId,
     pub combat_only: bool,
     pub turn: Option<u32>,
+    /// With `combat_only`: which of that turn's combat phases it is
+    /// (`GameState::combats_this_turn`).
+    pub combat: u8,
 }
 
 /// What spells a player casts this turn cost or have, from a resolved
@@ -2268,7 +2303,8 @@ pub struct GameState {
     pub x_values: Vec<(ObjId, u32)>,
     /// An Aura, Equipment or Fortification on the battlefield and the
     /// timestamp it got when it last became attached (CR 613.7e): its
-    /// effects apply by that one. Its own timestamp stays the time it
+    /// effects apply by that one. Likewise a Room and the time a half with
+    /// static abilities was unlocked (`unlock`). Its own timestamp stays the time it
     /// entered ("entered this turn"). Kept off `GameObject`.
     pub attached_at: Vec<(ObjId, Timestamp)>,
     /// An ability on the stack and the second object of the event that
@@ -2382,6 +2418,16 @@ pub struct GameState {
     /// The cards drawn this turn, as the objects they became in the hand
     /// ("cards in your hand drawn this turn", Sylvan Library).
     pub drawn_this_turn: SmallVec<[ObjId; 4]>,
+    /// Abilities on the stack whose source has become untapped (`Untapped`)
+    /// or left their controller's control (`Lost`) since they were put
+    /// there: "for as long as it remains tapped" or "for as long as you
+    /// control it" is over before it began, tapped or controlled again or
+    /// not (CR 611.2b). May name abilities that have left the stack.
+    pub source_broke: Vec<(ObjId, SourceBroke)>,
+    /// Permanents that changed controller this turn, in order: who lost
+    /// each, whether that player had controlled it since their turn began,
+    /// and who got it.
+    pub control_changes: Vec<(ObjId, PlayerId, bool, PlayerId)>,
     /// Attack requirements made by resolved spells and abilities
     /// (`Effect::AttackDemand`, CR 508.1d).
     pub attack_demands: Vec<AttackDemand>,
@@ -4358,6 +4404,21 @@ impl GameState {
         }
     }
 
+    /// Whether the permanent `id`, as it is or last was, came under `p`'s
+    /// control this turn, `p`'s own: it entered under it or they gained
+    /// control of it (Erg Raiders's ruling).
+    pub fn came_under_control_this_turn(&self, id: ObjId, p: PlayerId) -> bool {
+        let mut changes = self.control_changes.iter().filter(|c| c.0 == id).peekable();
+        match changes.peek().copied() {
+            Some(&(_, first, old, _)) => (first == p && !old) || changes.any(|c| c.3 == p),
+            None => self
+                .objects
+                .get(id)
+                .or_else(|| self.lki.get(&id).map(|l| &l.object))
+                .is_some_and(|o| o.controller == p && !o.controlled_since_turn_start),
+        }
+    }
+
     /// Whether `p` can't gain life (CR 119.7): "Players can't gain
     /// life.", "Your opponents can't gain life [this turn].", "Enchanted
     /// player can't gain life."
@@ -4449,7 +4510,9 @@ impl GameState {
             .iter()
             .rev()
             .find(|c| {
-                c.controlled == p && c.turn == Some(self.turn_number) && (!c.combat_only || combat)
+                c.controlled == p
+                    && c.turn == Some(self.turn_number)
+                    && (!c.combat_only || combat && c.combat == self.combats_this_turn)
             })
             .map_or(p, |c| c.controller)
     }
@@ -4821,6 +4884,23 @@ impl GameState {
                         _ => false,
                     }
             })
+    }
+
+    /// `abilities_lost`, for an ability kept off
+    /// `Characteristics::abilities` (disguise): a permanent whose other
+    /// abilities are all keywords has lost them when those are gone.
+    pub(crate) fn printed_abilities_lost(&self, id: ObjId) -> bool {
+        let Some(o) = self.objects.get(id) else {
+            return false;
+        };
+        let d = self.pool.get(o.def);
+        if !d.ability_ids.is_empty() {
+            return self.abilities_lost(id);
+        }
+        !d.keywords.is_empty()
+            && self
+                .characteristics(id)
+                .is_some_and(|c| !c.keywords.intersects(d.keywords))
     }
 
     /// The abilities printed on permanent (or emblem) `id`, none once it
@@ -6967,6 +7047,19 @@ impl GameState {
                 && let Some(s) = self.spell_colors.iter().rev().find(|s| s.spell == id)
             {
                 c.colors = s.colors;
+            }
+            // "It ... is a Vampire in addition to its other types.": on the
+            // stack too (The Tomb of Aclazotz's ruling).
+            if !self.grave_cast_spells.is_empty()
+                && obj.zone == Zone::Stack
+                && let Some(t) = self
+                    .grave_cast_spells
+                    .iter()
+                    .find(|(s, _)| *s == id)
+                    .and_then(|(_, r)| r.subtype)
+                && !c.subtypes.contains(&t)
+            {
+                c.subtypes.push(t);
             }
             // CR 604.3: a characteristic-defining ability functions in
             // every zone (Maro in a hand, Tarmogoyf in a library).
@@ -11697,7 +11790,16 @@ impl GameState {
             };
             let whose = match d.creature {
                 Some(c) => c == id,
-                None => d.player == controller,
+                None => match d.group {
+                    DemandGroup::Theirs => d.player == controller,
+                    DemandGroup::TheirNonWalls => {
+                        d.player == controller
+                            && !self.pool.subtype_lookup("Wall").is_some_and(|w| {
+                                self.characteristics(id).is_some_and(|c| c.has_subtype(w))
+                            })
+                    }
+                    DemandGroup::Everyones => true,
+                },
             };
             if !now || !whose {
                 continue;
@@ -11842,6 +11944,15 @@ impl GameState {
             .iter()
             .find(|(o, _)| *o == id)
             .map_or(own, |(_, t)| (*t).max(own))
+    }
+
+    /// The effects of `id`'s static abilities apply as of `t`
+    /// (`effect_timestamp`).
+    pub(crate) fn set_effect_timestamp(&mut self, id: ObjId, t: Timestamp) {
+        match self.attached_at.iter_mut().find(|(o, _)| *o == id) {
+            Some((_, at)) => *at = t,
+            None => self.attached_at.push((id, t)),
+        }
     }
 
     /// Whether an Aura or an Equipment was attached to a permanent as it
