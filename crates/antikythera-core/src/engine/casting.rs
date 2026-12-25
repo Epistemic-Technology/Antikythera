@@ -7530,6 +7530,17 @@ impl GameState {
             source: ability.map(|(source, _)| source),
             leaving: leaving.as_slice(),
         };
+        // Mana for "spells with mana value 4 or greater" pays only for an X
+        // that makes it so great (CR 202.3e, 601.2b): the sources for each
+        // X, the last for any greater one too.
+        let by_x: Vec<Sources> = match ability {
+            None if !self.additional_of(spell).waterbend => {
+                self.at_each_x(spell, caster, |s, _| {
+                    s.without_leaving(&s.spell_sources(spell), leaving.as_slice())
+                })
+            }
+            _ => Vec::new(),
+        };
         let pool = self.player(caster).mana_pool;
         // "X target creatures": X can't exceed the creatures there are to
         // target (CR 601.2c).
@@ -7815,6 +7826,7 @@ impl GameState {
             _ => None,
         };
         let pays_at = |x: u32| {
+            let sources = by_x.get(x as usize).or(by_x.last()).unwrap_or(&sources);
             let mut req = match ability {
                 Some((source, a)) => self.activation_mana_x(source, a, x, caster),
                 None => self.spell_requirements(spell, x),
@@ -7829,7 +7841,7 @@ impl GameState {
                         &crate::card::ObjFilter::creatures(),
                         spell,
                         &req,
-                        &sources,
+                        sources,
                         Spend::Spell(printed, spell),
                     )
                     .is_empty();
@@ -7847,17 +7859,17 @@ impl GameState {
             {
                 let (src, skip) = ability.map_or((spell, false), |(s, a)| (s, a.cost.tap));
                 let pays = |picks: &SmallVec<[ObjId; 4]>| match ability {
-                    Some((s, a)) => self.tap_cost_pays(caster, a, s, &sources, &req, picks),
+                    Some((s, a)) => self.tap_cost_pays(caster, a, s, sources, &req, picks),
                     None => {
-                        self.payable_tapping(caster, &without(&sources, picks), &req, None, picks)
+                        self.payable_tapping(caster, &without(sources, picks), &req, None, picks)
                     }
                 };
                 return self
-                    .tap_picks_where(caster, f, src, skip, x as usize, None, &sources, pays)
+                    .tap_picks_where(caster, f, src, skip, x as usize, None, sources, pays)
                     .is_some_and(|picks| picks.len() == x as usize && pays(&picks));
             }
             let life = self.player(caster).life;
-            self.payable_barred(caster, &sources, &pool, &req, life, barred)
+            self.payable_barred(caster, sources, &pool, &req, life, barred)
         };
         let mut blocked = false;
         // A cost that a greater X makes cheaper ("costs {1} less for each
@@ -7875,7 +7887,8 @@ impl GameState {
                     return false;
                 }
                 let ok = pays_at(*x);
-                if !ok && !reduces {
+                // A greater X may let more mana pay (`by_x`).
+                if !ok && !reduces && *x as usize + 1 >= by_x.len() {
                     blocked = true;
                 }
                 ok

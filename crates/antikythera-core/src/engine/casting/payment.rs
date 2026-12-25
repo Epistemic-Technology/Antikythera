@@ -2580,7 +2580,7 @@ impl GameState {
 
     /// Whether the spell `id` (or the card, before it is cast) has the
     /// mana value `f` asks for: its mana cost's, with X as chosen on the
-    /// stack (CR 202.3e) and 0 before.
+    /// stack (CR 202.3e) and 0 before (or as `at_each_x` supposes).
     fn spell_mana_value_ok(&self, f: &crate::card::ObjFilter, id: ObjId) -> bool {
         let Some((cmp, n)) = f.mana_value else {
             return true;
@@ -2590,10 +2590,81 @@ impl GameState {
         };
         let cost = &self.pool.get(o.def).mana_cost;
         let mut mv = self.mana_value(o);
-        if o.zone == Zone::Stack && cost.has_x() {
+        if cost.has_x() {
             mv += cost.mana_value_x(self.x_of(id)) - cost.mana_value();
         }
         cmp.holds(mv, u32::from(n))
+    }
+
+    /// The greatest mana value a restriction on mana `p` could spend asks
+    /// of a spell ("Spend this mana only to cast spells with mana value 4
+    /// or greater."), if any does.
+    fn restricted_mana_value(&self, p: PlayerId) -> Option<u32> {
+        let asked = |r: &crate::card::ManaRestriction| {
+            let mut most = None;
+            let mut next = r.spells.as_ref();
+            while let Some(f) = next {
+                most = most.max(f.mana_value.map(|(_, n)| u32::from(n)));
+                next = f.or.as_deref();
+            }
+            most
+        };
+        let pool = self
+            .restricted_pool
+            .iter()
+            .filter(|u| u.player == p)
+            .filter_map(|u| asked(&u.restriction))
+            .max();
+        if self.restricted_mana_sources == 0 {
+            return pool;
+        }
+        self.permanents_of(p)
+            .filter(|id| {
+                self.grant_sources > 0 || self.flags_of(&self.objects[*id]).has_restricted_mana()
+            })
+            .filter_map(|id| self.characteristics(id))
+            .flat_map(|c| c.abilities.iter().copied().collect::<SmallVec<[_; 4]>>())
+            .filter_map(|a| match self.pool.ability(a) {
+                AbilityDef::RestrictedMana { restriction, .. } => asked(restriction),
+                AbilityDef::Activated(ab) => asked(ab.plain_tap_restricted()?.1),
+                _ => None,
+            })
+            .max()
+            .max(pool)
+    }
+
+    /// `f` with each X from 0 supposed chosen for `spell` (a card or a
+    /// spell on the stack), up to the first whose mana value is past what
+    /// every restriction on `p`'s mana asks for: from there on X changes
+    /// nothing about which mana may pay. Empty when it never does, as
+    /// nearly always.
+    pub(in crate::engine) fn at_each_x<T>(
+        &self,
+        spell: ObjId,
+        p: PlayerId,
+        f: impl Fn(&GameState, u32) -> T,
+    ) -> Vec<T> {
+        if !self.restricted_mana_possible() {
+            return Vec::new();
+        }
+        let cost = &self.pool.get(self.objects[spell].def).mana_cost;
+        if !cost.has_x() {
+            return Vec::new();
+        }
+        let Some(most) = self.restricted_mana_value(p) else {
+            return Vec::new();
+        };
+        let mut supposed = self.clone();
+        let mut out = Vec::new();
+        for x in 0..=most + 1 {
+            supposed.x_values.retain(|(id, _)| *id != spell);
+            supposed.x_values.push((spell, x));
+            out.push(f(&supposed, x));
+            if cost.mana_value_x(x) > most {
+                break;
+            }
+        }
+        out
     }
 
     /// How the spell `id` is cast, or would be from where it is now, for a
