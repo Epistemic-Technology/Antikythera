@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 use std::fmt;
+use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
 
@@ -17478,6 +17479,18 @@ impl CardDef {
     }
 }
 
+/// A definition whose name a player may choose (CR 201.4), with what
+/// decides whether a given choice allows it, so that filtering the whole
+/// pool reads no definitions.
+#[derive(Copy, Clone, Debug)]
+pub(crate) struct NameableCard {
+    pub def: CardRef,
+    /// The name's place in name order: equal for definitions that share it.
+    pub rank: u32,
+    pub types: TypeSet,
+    pub supertypes: SupertypeSet,
+}
+
 /// All card definitions a game can use, with name lookup, plus the interned
 /// subtypes and the registered abilities they refer to.
 #[derive(Clone, Debug)]
@@ -17488,6 +17501,9 @@ pub struct CardPool {
     /// Slots held for cards that an earlier card names and that are not
     /// compiled yet (`reserve`).
     reserved: HashMap<String, CardRef>,
+    /// The cards whose names may be chosen (`nameable`), worked out at the
+    /// first such choice and dropped when a definition is added.
+    nameable: OnceLock<Vec<NameableCard>>,
     subtypes: Vec<String>,
     subtype_ids: HashMap<String, Subtype>,
     /// Interned names (`NameId`, from 1): definitions' and those given by
@@ -17727,6 +17743,7 @@ impl CardPool {
             defs: Vec::new(),
             by_name: HashMap::new(),
             reserved: HashMap::new(),
+            nameable: OnceLock::new(),
             subtypes: Vec::new(),
             subtype_ids: HashMap::new(),
             names: Vec::new(),
@@ -18723,6 +18740,7 @@ impl CardPool {
             name: self.name_id(&def.name),
         });
         self.by_name.insert(def.name.clone(), r);
+        self.nameable.take();
         if slot.is_some() {
             self.defs[r.0 as usize] = def;
         } else {
@@ -18744,6 +18762,7 @@ impl CardPool {
         hold.name = name.to_string();
         let r = CardRef(u32::try_from(self.defs.len()).expect("card pool too large"));
         self.defs.push(hold);
+        self.nameable.take();
         self.reserved.insert(name.to_string(), r);
         Some(r)
     }
@@ -19058,6 +19077,53 @@ impl CardPool {
         &self.abilities[id.0 as usize]
     }
 
+    /// Every definition with a name a player may choose: not a token's, an
+    /// emblem's or a face-down permanent's. In name order, and those that
+    /// share a name in the pool's order: a choice that allows only some
+    /// kinds of card offers the first of a name that it allows.
+    pub(crate) fn nameable(&self) -> &[NameableCard] {
+        self.nameable.get_or_init(|| {
+            let mut cards: Vec<(&str, NameableCard)> = self
+                .iter()
+                .filter(|(r, d)| {
+                    !d.token && !d.emblem && !d.name.is_empty() && !self.is_face_down(*r)
+                })
+                .map(|(def, d)| {
+                    let card = NameableCard {
+                        def,
+                        rank: 0,
+                        types: d.types,
+                        supertypes: d.supertypes,
+                    };
+                    (d.name.as_str(), card)
+                })
+                .collect();
+            cards.sort_by_key(|(name, _)| *name);
+            let mut rank = 0;
+            let mut last = "";
+            cards
+                .into_iter()
+                .map(|(name, card)| {
+                    if name != last {
+                        rank += 1;
+                        last = name;
+                    }
+                    NameableCard { rank, ..card }
+                })
+                .collect()
+        })
+    }
+
+    /// The rank of `name` in `nameable`, if it is there.
+    pub(crate) fn name_rank(&self, name: &str) -> Option<u32> {
+        let cards = self.nameable();
+        let i = cards.partition_point(|c| self.get(c.def).name.as_str() < name);
+        cards
+            .get(i)
+            .filter(|c| self.get(c.def).name == name)
+            .map(|c| c.rank)
+    }
+
     pub fn len(&self) -> usize {
         self.defs.len()
     }
@@ -19080,6 +19146,7 @@ impl CardPool {
     pub fn write_canonical(&self, out: &mut impl std::fmt::Write) -> std::fmt::Result {
         use std::collections::BTreeMap;
         let mut rest = self.clone();
+        rest.nameable.take();
         let by_name: BTreeMap<_, _> = std::mem::take(&mut rest.by_name).into_iter().collect();
         let reserved: BTreeMap<_, _> = std::mem::take(&mut rest.reserved).into_iter().collect();
         let subtype_ids: BTreeMap<_, _> =
@@ -20520,6 +20587,33 @@ pub(crate) fn test_pool() -> CardPool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The names a player may choose come in name order, definitions that
+    /// share a name under one rank in the order added, and a card added
+    /// after the table was first read is in it.
+    #[test]
+    fn nameable_cards_are_sorted_and_kept_current() {
+        let mut pool = test_pool();
+        let names = |pool: &CardPool| -> Vec<String> {
+            let cards = pool.nameable().iter();
+            cards.map(|c| pool.get(c.def).name.clone()).collect()
+        };
+        let before = names(&pool);
+        assert!(before.is_sorted());
+        assert!(before.iter().any(|n| n == "Grizzly Bears"));
+        let first = pool.lookup("Grizzly Bears").unwrap();
+        let land = Builder::new("Grizzly Bears", "").types([CardType::Land]);
+        let second = pool.add(land.build());
+        let ape = Builder::new("Ape", "").types([CardType::Creature]);
+        pool.add(ape.build());
+        assert_eq!(names(&pool).len(), before.len() + 2);
+        assert!(names(&pool).is_sorted());
+        let rank = pool.name_rank("Grizzly Bears").unwrap();
+        let shared = pool.nameable().iter().filter(|c| c.rank == rank);
+        let shared: Vec<CardRef> = shared.map(|c| c.def).collect();
+        assert_eq!(shared, [first, second]);
+        assert_eq!(pool.name_rank("Grizzly"), None);
+    }
 
     /// More than eight abilities spill to an interned list and read back
     /// whole, in order; equal lists compare equal however built.

@@ -4180,37 +4180,44 @@ impl GameState {
         options: Vec<Choice>,
         labels: Vec<String>,
     ) -> usize {
+        if let Some(k) = self.settled_mid(kind, options.len()) {
+            return k;
+        }
+        // What the player has looked at so far (CR 701.20a, 401.2):
+        // they decide knowing it.
+        let bit = 1u8 << player.index().min(7);
+        self.mid.seen = self
+            .objects
+            .iter()
+            .filter(|(_, o)| o.revealed & bit != 0 && matches!(o.zone, Zone::Library | Zone::Hand))
+            .map(|(id, o)| (id, o.zone))
+            .collect();
+        self.mid.pending = Some(Decision {
+            player,
+            kind,
+            options,
+            labels,
+        });
+        0
+    }
+
+    /// The option a mid-event question among `count` takes without being
+    /// put to the player: the answer already given, when the action is
+    /// replayed with it, or the first when the question can't be asked now.
+    /// `None` when `choose_mid_labeled` would ask.
+    pub(super) fn settled_mid(&mut self, kind: DecisionKind, count: usize) -> Option<usize> {
         if let Some(a) = self.mid.answers.get(self.mid.next).copied() {
             self.mid.next += 1;
-            return (a as usize).min(options.len() - 1);
+            return Some((a as usize).min(count - 1));
         }
         // No snapshot was taken for this action
         // (`may_need_mid_decision` didn't foresee the question): asking
         // would leave the action half applied. The first option stands.
         if !self.mid.armed {
             debug_assert!(false, "mid-event decision without a snapshot: {kind:?}");
-            return 0;
+            return Some(0);
         }
-        if self.mid.pending.is_none() {
-            // What the player has looked at so far (CR 701.20a, 401.2):
-            // they decide knowing it.
-            let bit = 1u8 << player.index().min(7);
-            self.mid.seen = self
-                .objects
-                .iter()
-                .filter(|(_, o)| {
-                    o.revealed & bit != 0 && matches!(o.zone, Zone::Library | Zone::Hand)
-                })
-                .map(|(id, o)| (id, o.zone))
-                .collect();
-            self.mid.pending = Some(Decision {
-                player,
-                kind,
-                options,
-                labels,
-            });
-        }
-        0
+        self.mid.pending.is_some().then_some(0)
     }
 
     /// CR 104.2b: an effect makes `winner` win; every opponent leaves the
