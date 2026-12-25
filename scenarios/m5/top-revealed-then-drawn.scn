@@ -1,0 +1,24 @@
+# A card revealed on top of a library (CR 401.5) is known in the hand it is
+# drawn into.
+
+scenario "Lantern of Insight: a card drawn while revealed is known to the opponent" {
+  battlefield A: "Lantern of Insight"
+  library B: "Hill Giant", "Shock", "Murder", "Island"
+  start turn 2 B
+  run_to turn 2 precombat_main
+  assert hand B contains "Hill Giant"
+  assert known A "Hill Giant"
+}
+
+# The next draw, without the Lantern, isn't seen.
+scenario "Lantern of Insight: a card drawn after it has left is not known" {
+  battlefield A: "Lantern of Insight", "Mountain"
+  hand A: "Smash to Smithereens"
+  battlefield A: 2 "Mountain"
+  library B: "Hill Giant", "Shock"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Smash to Smithereens" targeting "Lantern of Insight"
+  run_to turn 2 precombat_main
+  assert hand B contains "Hill Giant"
+  assert unknown A "Hill Giant"
+}

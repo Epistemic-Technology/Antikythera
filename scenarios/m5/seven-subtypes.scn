@@ -1,0 +1,38 @@
+# A permanent with more than six subtypes: every basic land type in addition
+# to two of its own (CR 305.7, 205.1b).
+
+scenario "seven subtypes: Urza's Tower under Leyline of the Guildpact is a Forest too" {
+  battlefield A: "Leyline of the Guildpact", "Urza's Tower", "Grizzly Bears"
+  hand A: "Giant Growth"
+  turn 1 A: cast "Giant Growth" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert is "Urza's Tower" plains
+  assert is "Urza's Tower" island
+  assert is "Urza's Tower" swamp
+  assert is "Urza's Tower" mountain
+  assert is "Urza's Tower" forest
+  assert power "Grizzly Bears" 5
+}
+
+scenario "seven subtypes: Urza's lands keep their own types too" {
+  battlefield A: "Leyline of the Guildpact", "Urza's Tower", "Urza's Mine", "Urza's Power Plant"
+  hand A: "Ugin, Eye of the Storms"
+  run_to turn 1 upkeep
+  assert is "Urza's Mine" forest
+  assert is "Urza's Power Plant" forest
+  turn 1 A: cast "Ugin, Eye of the Storms"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Ugin, Eye of the Storms"
+}
+
+# A creature type on top is the eighth.
+scenario "seven subtypes: an animated Urza's Tower is an Elemental besides" {
+  battlefield A: "Leyline of the Guildpact", "Urza's Tower", 2 "Forest"
+  hand A: "Elemental Uprising"
+  turn 1 A: cast "Elemental Uprising" targeting "Urza's Tower"
+  run_to turn 1 postcombat_main
+  assert power "Urza's Tower" 4
+  assert is "Urza's Tower" elemental
+  assert is "Urza's Tower" plains
+  assert is "Urza's Tower" forest
+}

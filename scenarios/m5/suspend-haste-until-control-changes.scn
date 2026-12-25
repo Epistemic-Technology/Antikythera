@@ -1,0 +1,41 @@
+# CR 702.62a: a creature spell cast with suspend "gains haste until you lose
+# control of the spell or the permanent it becomes".
+
+scenario "Suspend: haste ends when another player gains control" {
+  # Ruling: "It will have haste until another player gains control of it."
+  battlefield A: 5 "Island"
+  battlefield B: "Hill Giant"
+  hand A: "Suspend", "Control Magic"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Suspend" targeting "Hill Giant"
+  turn 5 A: cast "Control Magic" targeting "Hill Giant"
+  run_to turn 5 postcombat_main
+  assert battlefield A contains "Hill Giant"
+  assert has not "Hill Giant" haste
+}
+
+scenario "Shade of Trokair: haste for the player who suspended it" {
+  battlefield A: "Plains"
+  hand A: "Shade of Trokair"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Shade of Trokair"
+  run_to turn 7 precombat_main
+  assert battlefield A contains "Shade of Trokair"
+  assert has "Shade of Trokair" haste
+}
+
+# Control of the spell is lost on the stack.
+scenario "Shade of Trokair: no haste when the spell itself is taken" {
+  battlefield A: "Plains"
+  hand A: "Shade of Trokair"
+  battlefield B: 6 "Island"
+  hand B: "Aethersnatch"
+  start turn 1 A precombat_main
+  turn 1 A: suspend "Shade of Trokair"
+  turn 7 upkeep B: wait one
+  turn 7 upkeep B: wait one
+  turn 7 upkeep B: cast "Aethersnatch" targeting "Shade of Trokair" in response to "Shade of Trokair"
+  run_to turn 7 precombat_main
+  assert battlefield B contains "Shade of Trokair"
+  assert has not "Shade of Trokair" haste
+}

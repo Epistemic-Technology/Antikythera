@@ -1,0 +1,58 @@
+# The mana value of a spell that has left the stack is its last known one,
+# with the X chosen for it (CR 202.3e, 608.2h).
+# The free cast, offered as Press the Enemy resolves, is taken unasked.
+
+scenario "Press the Enemy: a spell's X counts, and a sorcery is cast at instant speed" {
+  # Ruling: "{X} is the value chosen as the spell was cast"
+  battlefield A: 4 "Island"
+  hand A: "Press the Enemy", "Day of Judgment"
+  battlefield B: 4 "Mountain", "Hill Giant"
+  hand B: "Blaze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blaze" x 3 targeting player A
+  turn 2 A: cast "Press the Enemy" targeting "Blaze" in response to "Blaze"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert hand B contains "Blaze"
+  assert graveyard B contains "Hill Giant"
+  assert graveyard A contains "Day of Judgment"
+}
+
+scenario "Press the Enemy: a spell's X counts, the free cast one with mana value under the total" {
+  battlefield A: 4 "Island"
+  hand A: "Press the Enemy", "Divination"
+  battlefield B: 4 "Mountain"
+  hand B: "Blaze"
+  library A: "Forest", "Forest", "Forest"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blaze" x 3 targeting player A
+  turn 2 A: cast "Press the Enemy" targeting "Blaze" in response to "Blaze"
+  run_to turn 2 postcombat_main
+  assert hand A count 2
+}
+
+scenario "Spell Swindle: a countered spell's X counts for the Treasures" {
+  # CR 202.3e, 608.2h
+  battlefield A: 5 "Island"
+  hand A: "Spell Swindle"
+  battlefield B: 4 "Mountain"
+  hand B: "Blaze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blaze" x 3 targeting player A
+  turn 2 A: cast "Spell Swindle" targeting "Blaze"
+  run_to turn 2 postcombat_main
+  assert battlefield A contains 4 "Treasure"
+}
+
+scenario "Mystic Genesis: a countered spell's X counts for the Ooze" {
+  battlefield A: 5 "Breeding Pool"
+  hand A: "Mystic Genesis"
+  battlefield B: 4 "Mountain"
+  hand B: "Blaze"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Blaze" x 3 targeting player A
+  turn 2 A: cast "Mystic Genesis" targeting "Blaze"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert pt "Ooze" 4 4
+}
