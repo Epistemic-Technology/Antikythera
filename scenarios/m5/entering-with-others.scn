@@ -1,0 +1,39 @@
+# CR 614.12: how a permanent enters is judged before it does, and what enters at
+# the same time isn't on the battlefield yet. Copperline Gorge's ruling: "If one
+# of these lands enters the battlefield at the same time as one or more other
+# lands (due to Oblivion Sower ...), it doesn't take those lands into
+# consideration".
+
+scenario "Copperline Gorge: lands entering with it off Oblivion Sower don't count" {
+  battlefield A: 3 "Sol Ring"
+  hand A: "Oblivion Sower"
+  library B: "Forest", "Mountain", "Swamp", "Copperline Gorge", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oblivion Sower"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Swamp"
+  assert untapped "Copperline Gorge"
+}
+
+scenario "Copperline Gorge: three lands already there do count" {
+  battlefield A: 3 "Sol Ring", 3 "Island"
+  hand A: "Oblivion Sower"
+  library B: "Copperline Gorge", "Mountain", "Swamp", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oblivion Sower"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Swamp"
+  assert tapped "Copperline Gorge"
+}
+
+scenario "Dwarven Mine: Mountains entering with it off Oblivion Sower don't count" {
+  battlefield A: 3 "Sol Ring"
+  hand A: "Oblivion Sower"
+  library B: 3 "Mountain", "Dwarven Mine", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Oblivion Sower"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains 3 "Mountain"
+  assert tapped "Dwarven Mine"
+  assert battlefield A lacks "Dwarf"
+}

@@ -325,7 +325,14 @@ impl GameState {
             let (lands, spells): (Vec<ObjId>, Vec<ObjId>) = cards
                 .into_iter()
                 .partition(|id| self.pool.get(self.objects[*id].def).is_land());
+            // A modal double-faced card's land face may be played too.
+            let backs: Vec<ObjId> = spells
+                .iter()
+                .copied()
+                .filter(|id| self.land_back(*id).is_some())
+                .collect();
             self.granted_graveyard_play.extend(lands);
+            self.granted_graveyard_play.extend(backs);
             self.granted_graveyard_cast.extend(spells);
             self.bump();
         } else {

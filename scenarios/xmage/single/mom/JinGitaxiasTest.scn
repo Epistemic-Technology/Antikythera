@@ -1,0 +1,20 @@
+# Converted from XMage's cards/single/mom/JinGitaxiasTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "JinGitaxiasTest.test_SimplePlay" {
+  # from cards/single/mom/JinGitaxiasTest.java
+  battlefield A: "Jin-Gitaxias"
+  hand A: 7 "Mountain"
+  battlefield A: 4 "Island"
+  battlefield B: 4 "Memnite"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: activate "Jin-Gitaxias" targeting auto
+  turn 1 postcombat_main A: check hand A count 14
+  turn 3 postcombat_main A: check hand A count 15
+  turn 3 postcombat_main B: check hand B contains 4 "Memnite"
+  turn 5 postcombat_main A: check hand A count 16
+  run_through turn 6 postcombat_main
+  assert hand B count 7
+}

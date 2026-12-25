@@ -3242,70 +3242,7 @@ impl GameState {
                     self.priority = self.next_player_in_game(player);
                 }
             }
-            (Flow::Priority, Choice::PlayLand(id)) => {
-                self.consecutive_passes = 0;
-                // CR 305.1, 110.2a: under the control of the player who
-                // played it, even a card they don't own (played from
-                // exile).
-                let from = self.objects[id].zone;
-                if from == Zone::Exile {
-                    self.use_one_of(player, id);
-                    // "Once during each of your turns, you may play a land
-                    // or cast a spell from among the cards exiled with this
-                    // permanent" (Hauken's Insight): that permission is used.
-                    if !self.linked_exiles.is_empty()
-                        && let Some(used) = self.linked_land_once_use(player, id)
-                    {
-                        self.activated_once.push(used);
-                    }
-                }
-                // "you may play a land ... from your graveyard" (Muldrotha):
-                // its land is used, unless "You may play lands from your
-                // graveyard." allows it.
-                let mut gains = None;
-                if from == Zone::Graveyard
-                    && self.pool.card_grants
-                    && self.player_static_sources > 0
-                    && !self.lands_from_graveyard(player)
-                {
-                    self.use_grave_type(player, id);
-                    // "Once during each of your turns, you may play a
-                    // permanent card ... from your graveyard" (The
-                    // Holodeck): that permission is used.
-                    gains = self.use_grave_land_once(player, id);
-                }
-                // CR 400.11a: a land played from outside the game leaves
-                // the sideboard (The Holodeck).
-                if from == Zone::Command {
-                    self.take_from_outside(player, id);
-                }
-                // "Each land played this way enters tapped." (a
-                // permission's rider, CR 614.1c).
-                let tapped = from == Zone::Exile
-                    && self.exile_casts.as_ref().is_some_and(|e| e.riders)
-                    && self.permission_rider(player, id).land_tapped;
-                let new = self.put_onto_battlefield_with(
-                    id,
-                    player,
-                    replace::Enter {
-                        tapped,
-                        ..replace::Enter::default()
-                    },
-                );
-                // "If you do, it gains ..." (Serra Paragon).
-                if let Some((src, a)) = gains {
-                    self.spell_grants.push((
-                        id,
-                        crate::card::KeywordSet::NONE,
-                        src,
-                        player,
-                        true,
-                        Some(a),
-                    ));
-                    self.apply_spell_grants(id, new);
-                }
-                self.land_played(player, new, from);
-            }
+            (Flow::Priority, Choice::PlayLand(id)) => self.play_land(player, id),
             (Flow::Priority, Choice::Unlock { obj, door }) => {
                 // CR 709.5e: a special action; the player keeps priority.
                 let half = self
@@ -3383,13 +3320,10 @@ impl GameState {
             {
                 // CR 712.12: a modal double-faced card played as its back
                 // face enters with that face up.
-                self.consecutive_passes = 0;
                 if let Some(f) = self.land_face(card, face) {
                     self.objects[card].def = f;
                 }
-                let from = self.objects[card].zone;
-                let new = self.move_object(card, Zone::Battlefield, true);
-                self.land_played(player, new, from);
+                self.play_land(player, card);
             }
             // Every way to cast a card from priority (`cast_way`): one
             // description of it, one way to begin the cast.
@@ -4582,6 +4516,72 @@ impl GameState {
             self.held_enters = None;
         }
         self.flow = Flow::BeginStep;
+    }
+
+    /// CR 116.2a, 305.1: `player` plays the land `id`, wherever it is.
+    fn play_land(&mut self, player: PlayerId, id: ObjId) {
+        self.consecutive_passes = 0;
+        // CR 305.1, 110.2a: under the control of the player who
+        // played it, even a card they don't own (played from
+        // exile).
+        let from = self.objects[id].zone;
+        if from == Zone::Exile {
+            self.use_one_of(player, id);
+            // "Once during each of your turns, you may play a land
+            // or cast a spell from among the cards exiled with this
+            // permanent" (Hauken's Insight): that permission is used.
+            if !self.linked_exiles.is_empty()
+                && let Some(used) = self.linked_land_once_use(player, id)
+            {
+                self.activated_once.push(used);
+            }
+        }
+        // "you may play a land ... from your graveyard" (Muldrotha):
+        // its land is used, unless "You may play lands from your
+        // graveyard." allows it.
+        let mut gains = None;
+        if from == Zone::Graveyard
+            && self.pool.card_grants
+            && self.player_static_sources > 0
+            && !self.lands_from_graveyard(player)
+        {
+            self.use_grave_type(player, id);
+            // "Once during each of your turns, you may play a
+            // permanent card ... from your graveyard" (The
+            // Holodeck): that permission is used.
+            gains = self.use_grave_land_once(player, id);
+        }
+        // CR 400.11a: a land played from outside the game leaves
+        // the sideboard (The Holodeck).
+        if from == Zone::Command {
+            self.take_from_outside(player, id);
+        }
+        // "Each land played this way enters tapped." (a
+        // permission's rider, CR 614.1c).
+        let tapped = from == Zone::Exile
+            && self.exile_casts.as_ref().is_some_and(|e| e.riders)
+            && self.permission_rider(player, id).land_tapped;
+        let new = self.put_onto_battlefield_with(
+            id,
+            player,
+            replace::Enter {
+                tapped,
+                ..replace::Enter::default()
+            },
+        );
+        // "If you do, it gains ..." (Serra Paragon).
+        if let Some((src, a)) = gains {
+            self.spell_grants.push((
+                id,
+                crate::card::KeywordSet::NONE,
+                src,
+                player,
+                true,
+                Some(a),
+            ));
+            self.apply_spell_grants(id, new);
+        }
+        self.land_played(player, new, from);
     }
 
     /// "Restart the game" (CR 727): the game ends with no winner and a new

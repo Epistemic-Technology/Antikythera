@@ -8411,10 +8411,10 @@ pub enum Effect {
     /// cards with the same name as that spell and exile them. Then that
     /// player shuffles." (Counterbore, Eradicate): the object's controller
     /// and name as it last existed (CR 608.2h); every card of that name
-    /// in those zones is exiled (CR 701.19b lets a searcher fail to find
-    /// them; the engine finds them all), then that library is shuffled.
-    /// `any`: "for any number of cards with the same name as that
-    /// permanent" (The End; the engine still finds them all); `draw`:
+    /// in the graveyard is exiled, and those the searcher chooses to find
+    /// in the hand and library (CR 701.23b), then that library is
+    /// shuffled. `any`: "for any number of cards with the same name as
+    /// that permanent" (The End), those in the graveyard too; `draw`:
     /// "That player shuffles, then draws a card for each card exiled from
     /// their hand this way."
     ExileSameName {
@@ -8454,9 +8454,9 @@ pub enum Effect {
     /// that player shuffles." (Ancient Vendetta, Memoricide, Cranial
     /// Extraction): the name chosen earlier in the resolution
     /// (`Effect::Choose` of a `ChoiceKind::CardName`), in `who`'s zones.
-    /// The engine finds every card it may (CR 701.19b lets a searcher fail
-    /// to find them), up to `limit`: from the hand first, then the
-    /// library, then the graveyard. Then that library is shuffled.
+    /// The searcher chooses which it finds, up to `limit`; of "all", every
+    /// one in the graveyard is found (CR 701.23b). Then that library is
+    /// shuffled.
     ExileChosenName {
         who: Recipient,
         limit: NameSearch,

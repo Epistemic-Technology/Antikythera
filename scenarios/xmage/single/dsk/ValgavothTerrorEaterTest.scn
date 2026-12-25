@@ -69,7 +69,6 @@ scenario "ValgavothTerrorEaterTest.testMillOpponent" {
 }
 
 scenario "ValgavothTerrorEaterTest.testCastMDFC" {
-  skip "known issue: A modal double-faced card's land face can't be played from exile (ran: play 'Akoum Teeth' is not legal for A; legal options: [cast 'Akoum Warrior'; cast 'Akoum Warrior'; cast 'Akoum Warrior'; cast 'Akoum Warrior'; cast 'Akoum Warrior'; pass])"
   # from cards/single/dsk/ValgavothTerrorEaterTest.java
   battlefield A: "Valgavoth, Terror Eater"
   hand A: "Tome Scour"

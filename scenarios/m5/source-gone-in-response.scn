@@ -1,0 +1,96 @@
+# CR 400.7: a card that changed zones with its ability on the stack is a new
+# object, which the ability can't move; "you may exile it. If you do, ..." is
+# then false (CR 608.2c).
+
+scenario "Fblthp, the Lost: sacrificed with the trigger on the stack he stays in the graveyard" {
+  battlefield A: "Fblthp, the Lost", "Viscera Seer"
+  library A: 3 "Forest"
+  battlefield B: "Mountain"
+  hand B: "Lightning Bolt"
+  start turn 2 B precombat_main
+  turn 2 B: cast "Lightning Bolt" targeting "Fblthp, the Lost"
+  turn 2 A: activate "Viscera Seer" sacrificing "Fblthp, the Lost" in response to "Fblthp, the Lost"
+  run_to turn 2 postcombat_main
+  assert graveyard A contains "Fblthp, the Lost"
+  assert library A count 3
+}
+
+scenario "Creeping Chill: exiled from the graveyard in response, there is no drain" {
+  battlefield A: "Island"
+  battlefield B: "Swamp"
+  hand B: "Surgical Extraction"
+  hand A: "Thought Scour"
+  library A: "Creeping Chill", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought Scour" targeting player A
+  turn 1 B: cast "Surgical Extraction" targeting "Creeping Chill" in response to trigger "Creeping Chill"
+  run_to turn 1 end
+  assert exile A contains "Creeping Chill"
+  assert life A 20
+  assert life B 20
+}
+
+scenario "Creeping Chill: left alone, it is exiled and drains" {
+  battlefield A: "Island"
+  hand A: "Thought Scour"
+  library A: "Creeping Chill", "Forest", "Plains"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Thought Scour" targeting player A
+  run_to turn 1 end
+  assert exile A contains "Creeping Chill"
+  assert life A 23
+  assert life B 17
+}
+
+scenario "Rooting Kavu: exiled in response, its dies trigger shuffles nothing" {
+  battlefield A: "Rooting Kavu", "Mountain"
+  battlefield B: "Swamp"
+  hand A: "Lightning Bolt", "Lightning Bolt"
+  hand B: "Surgical Extraction"
+  battlefield A: "Mountain"
+  graveyard A: "Grizzly Bears"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Rooting Kavu"
+  turn 1 A: cast "Lightning Bolt" targeting "Rooting Kavu"
+  turn 1 B: cast "Surgical Extraction" targeting "Rooting Kavu" in response to trigger "Rooting Kavu"
+  run_to turn 1 end
+  assert exile A contains "Rooting Kavu"
+  assert graveyard A contains "Grizzly Bears"
+}
+
+scenario "Academy Rector: exiled in response, no enchantment is found" {
+  battlefield A: "Academy Rector", "Mountain"
+  battlefield B: "Swamp"
+  hand A: "Lightning Bolt"
+  hand B: "Surgical Extraction"
+  library A: "Rest in Peace", "Forest"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Academy Rector"
+  turn 1 B: cast "Surgical Extraction" targeting "Academy Rector" in response to trigger "Academy Rector"
+  run_to turn 1 end
+  assert exile A contains "Academy Rector"
+  assert battlefield A lacks "Rest in Peace"
+}
+
+scenario "Nightmare Shepherd: the creature exiled in response, no copy is made" {
+  battlefield A: "Nightmare Shepherd", "Grizzly Bears", "Mountain"
+  battlefield B: "Swamp"
+  hand A: "Lightning Bolt"
+  hand B: "Surgical Extraction"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  turn 1 B: cast "Surgical Extraction" targeting "Grizzly Bears" in response to trigger "Nightmare Shepherd"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A lacks "Grizzly Bears"
+}
+
+scenario "Nightmare Shepherd: left alone, the creature is exiled and copied" {
+  battlefield A: "Nightmare Shepherd", "Grizzly Bears", "Mountain"
+  hand A: "Lightning Bolt"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Lightning Bolt" targeting "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert exile A contains "Grizzly Bears"
+  assert battlefield A contains "Grizzly Bears"
+}

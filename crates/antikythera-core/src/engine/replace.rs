@@ -3502,7 +3502,7 @@ impl GameState {
                             counts: other.then_some(c.def),
                             ..EffectCtx::new(if other { c.source } else { obj }, if other { c.controller } else { controller })
                         };
-                        self.eval_num(n, &ctx)
+                        self.before_entering(|st| st.eval_num(n, &ctx))
                     }
                     // "If the chosen creature has {X} in its mana cost, that
                     // X is considered to be 0. The value of X in Altered
@@ -4650,6 +4650,27 @@ impl GameState {
         })
         .first()
         .map(|(_, _, def, _)| *def)
+    }
+
+    /// What `f` finds as a permanent enters: what enters at the same time
+    /// isn't on the battlefield yet (CR 614.12,
+    /// `GameState::entered_together`), so it is left out meanwhile.
+    fn before_entering<T>(&mut self, f: impl FnOnce(&Self) -> T) -> T {
+        if !self.entering_together() {
+            return f(self);
+        }
+        let all = self.battlefield.clone();
+        let before = all
+            .iter()
+            .copied()
+            .filter(|id| !self.entered_together(*id))
+            .collect();
+        self.battlefield = before;
+        self.cbump();
+        let found = f(self);
+        self.battlefield = all;
+        self.cbump();
+        found
     }
 
     /// CR 614.12: the characteristics `obj` would have on the battlefield

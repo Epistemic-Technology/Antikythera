@@ -1,0 +1,13 @@
+# CR 603.4: "When you cast this spell, if ..." triggers only if the condition is
+# true as the spell is cast; false, nothing goes on the stack or is targeted.
+
+scenario "Kozilek, the Great Distortion: cast with seven cards left in hand, it doesn't trigger, whatever is cast next" {
+  battlefield A: 10 "Wastes", "Mountain"
+  hand A: "Kozilek, the Great Distortion", "Shock", 6 "Forest"
+  library A: 5 "Island"
+  start turn 1 A precombat_main
+  turn 1 A: cast "Kozilek, the Great Distortion"
+  turn 1 A: cast "Shock" targeting player B in response to "Kozilek, the Great Distortion"
+  run_to turn 1 postcombat_main
+  assert hand A count 6
+}

@@ -3063,7 +3063,13 @@ impl Runner {
                 Action::Play(name) => {
                     // `play "Murkwater Pathway"`: a modal double-faced
                     // card's back face (CR 712.12).
-                    let choice = if let Some(c) = self.face_in_hand(whose, name) {
+                    // Also one a permission offers from elsewhere: the
+                    // graveyard (Crucible of Worlds), another player's
+                    // exiled card (Valgavoth, Terror Eater).
+                    let choice = if let Some(c) = self
+                        .face_in_hand(whose, name)
+                        .or_else(|| self.offered_face(d, name))
+                    {
                         c
                     } else {
                         Choice::PlayLand(
@@ -4152,6 +4158,7 @@ impl Runner {
         let offered = |pred: &dyn Fn(ObjId) -> bool| {
             d.options.iter().any(|c| match c {
                 Choice::Cast(id)
+                | Choice::CastPermitted(id)
                 | Choice::CastFace { card: id, .. }
                 | Choice::CastAlt(id)
                 | Choice::CastDisturb(id)
@@ -4860,6 +4867,23 @@ impl Runner {
                     face: u8::try_from(i).unwrap_or(0),
                 })
         })
+    }
+
+    /// `play "Akoum Teeth"`: a face of that name offered now, whatever zone
+    /// its card is in.
+    fn offered_face(&self, d: &Decision, name: &str) -> Option<Choice> {
+        let st = self.state();
+        d.options
+            .iter()
+            .find(|c| {
+                matches!(c, Choice::CastFace { card, face } if st
+                    .pool
+                    .get(st.objects[*card].def)
+                    .faces
+                    .get(usize::from(*face))
+                    .is_some_and(|f| st.pool.get(*f).name == name))
+            })
+            .cloned()
     }
 
     /// `cast "Rider in Need"`: that face of a card in the player's

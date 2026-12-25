@@ -1,0 +1,16 @@
+# Converted from XMage's cards/rules/CantSearchTest.java (commit unknown) by `aky-cards convert-xmage`.
+# XMage is MIT-licensed, copyright its contributors; see README.
+# Do not edit: rerun the converter instead.
+
+scenario "CantSearchTest.testStranglehold" {
+  # from cards/rules/CantSearchTest.java
+  battlefield B: "Stranglehold"
+  battlefield A: 2 "Forest"
+  hand A: "Rampant Growth"
+  library A: 30 "Mountain"
+  library B: 30 "Mountain"
+  turn 1 precombat_main A: cast "Rampant Growth" any_cost targeting auto
+  run_through turn 1 begin_combat
+  assert graveyard A contains 1 "Rampant Growth"
+  assert battlefield A count 2
+}

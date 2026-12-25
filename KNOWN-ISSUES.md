@@ -583,12 +583,6 @@ touch the most played cards come first.
 - **Mutate leaves out face-down and flip components.** A merged permanent with
   a face-down or flip card among its components is not handled.
 
-- **A modal double-faced card's land face can't be played from exile.**
-  Valgavoth, Terror Eater's "you may play lands and cast spells from among
-  cards exiled with Valgavoth" offers Akoum Warrior // Akoum Teeth only as
-  the spell; the land face should be playable too (CR 712.12).
-  `ValgavothTerrorEaterTest.testCastMDFC`.
-
 ### Turn structure
 
 - **An optional loop ends the game in a draw instead of stopping after a

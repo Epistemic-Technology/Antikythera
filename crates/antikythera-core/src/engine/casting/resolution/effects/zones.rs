@@ -398,6 +398,7 @@ impl GameState {
                 .copied()
                 .filter(|c| names.contains(&self.pool.get(self.objects[*c].def).name))
                 .collect();
+            let cards = self.find_all(ctx.controller, cards);
             for c in cards {
                 self.move_object(c, Zone::Exile, true);
             }
@@ -486,6 +487,8 @@ impl GameState {
             // 701.19b).
             if *any {
                 cards = self.find_some(ctx.controller, cards, usize::MAX);
+            } else if !*hand_graveyard && !*hand {
+                cards = self.find_all(ctx.controller, cards);
             }
             let mut from_hand = 0u32;
             for c in cards {
@@ -542,9 +545,9 @@ impl GameState {
                 .collect();
             // "up to four cards with that name" (Unmoored Ego):
             // which, and how many, the searcher chooses (CR
-            // 701.19b); "all" finds every one.
+            // 701.19b); "all" finds every one in the graveyard.
             if limit == crate::card::NameSearch::All {
-                cards.truncate(cap);
+                cards = self.find_all(ctx.controller, cards);
             } else {
                 cards = self.find_some(ctx.controller, cards, cap);
             }
@@ -1774,6 +1777,18 @@ impl GameState {
                 .lki
                 .get(&ctx.source)
                 .is_some_and(|l| l.object.zone == Zone::Graveyard)
+    }
+
+    /// What `searcher` finds of `cands`, "all cards with that name" in a
+    /// graveyard, hand, and library: every one in the graveyard, and those
+    /// they choose of the ones in the hidden zones, where a search needn't
+    /// find a card with a stated quality (CR 701.23b; Extirpate's ruling).
+    fn find_all(&mut self, searcher: PlayerId, cands: Vec<ObjId>) -> Vec<ObjId> {
+        let (mut out, hidden): (Vec<ObjId>, Vec<ObjId>) = cands
+            .into_iter()
+            .partition(|c| self.objects[*c].zone == Zone::Graveyard);
+        out.extend(self.find_some(searcher, hidden, usize::MAX));
+        out
     }
 
     /// Up to `cap` of the cards `cands` that a search found, chosen one

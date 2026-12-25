@@ -5558,7 +5558,8 @@ name as target 1 from its controller zones` ("Search its controller's
 graveyard, hand, and library for all cards with the same name as that
 spell and exile them. Then that player shuffles.": the target's name and
 controller as it last existed, CR 608.2h, after it was countered or
-exiled; the engine finds every such card, CR 701.19b; `exile any number
+exiled; every such card in the graveyard is found, and those the
+searcher chooses in the hand and library, CR 701.23b; `exile any number
 same name as target 1 from its controller zones then draws for each from
 hand` prints "... for any number of cards with the same name as that
 permanent and exile them. That player shuffles, then draws a card for

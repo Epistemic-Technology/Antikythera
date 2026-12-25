@@ -399,6 +399,7 @@ impl GameState {
                 if def.layout == Layout::ModalDfc
                     && let Some(&back) = def.faces.first()
                     && pe.allows_face(Some(0))
+                    // "You may cast that card": its land face is played.
                     && !(pe.cast_only && self.pool.get(back).is_land())
                     && !options.contains(&Choice::CastFace {
                         card: pe.card,
@@ -554,15 +555,13 @@ impl GameState {
         if !self.linked_exiles.is_empty() || self.counter_play_sources > 0 {
             for (card, land_ok, spell_ok, flash) in self.exiled_permissions(p) {
                 let def = self.pool.get(self.objects[card].def);
+                if land_ok && sorcery_timing && self.may_play_another_land(p) {
+                    self.land_plays_of(card, &mut options);
+                }
                 if def.is_land() {
-                    if land_ok
-                        && sorcery_timing
-                        && self.may_play_another_land(p)
-                        && !options.contains(&Choice::PlayLand(card))
-                    {
-                        options.push(Choice::PlayLand(card));
-                    }
-                } else if spell_ok && !options.contains(&Choice::Cast(card)) {
+                    continue;
+                }
+                if spell_ok && !options.contains(&Choice::Cast(card)) {
                     // "If you cast a spell this way, pay life equal to its
                     // mana value rather than pay its mana cost." (CR 118.9,
                     // 119.4: with that much life).
@@ -624,11 +623,7 @@ impl GameState {
             && self.lands_from_graveyard(p)
         {
             for id in &ps.graveyard {
-                if self.pool.get(self.objects[*id].def).is_land()
-                    && !options.contains(&Choice::PlayLand(*id))
-                {
-                    options.push(Choice::PlayLand(*id));
-                }
+                self.land_plays_of(*id, &mut options);
             }
         }
         // "You may play this card from your graveyard." on a land card
@@ -642,9 +637,8 @@ impl GameState {
                     .objects
                     .get(*id)
                     .is_some_and(|o| o.zone == Zone::Graveyard && o.owner == p)
-                    && !options.contains(&Choice::PlayLand(*id))
                 {
-                    options.push(Choice::PlayLand(*id));
+                    self.land_plays_of(*id, &mut options);
                 }
             }
         }
@@ -671,6 +665,13 @@ impl GameState {
         if (self.top_play_sources > 0 || !self.top_grants.is_empty())
             && let Some(&top) = ps.library.last()
         {
+            if let Some(back) = self.land_back(top)
+                && sorcery_timing
+                && self.may_play_another_land(p)
+                && !self.top_permissions_as(p, top, Some(back)).is_empty()
+            {
+                options.push(Choice::CastFace { card: top, face: 0 });
+            }
             let perms = self.top_permissions(p, top);
             if !perms.is_empty() {
                 let def = self.pool.get(self.objects[top].def);
@@ -4997,6 +4998,35 @@ impl GameState {
         (o.zone != Zone::Battlefield && self.pool.get(f).is_land()).then_some(f)
     }
 
+    /// The back face of the modal double-faced card `card`, if it is a
+    /// land: what lets a player play a land from among some cards covers
+    /// a card with either face a land (Crucible of Worlds and Malakir
+    /// Rebirth; CR 712.12 and the ruling).
+    pub(super) fn land_back(&self, card: ObjId) -> Option<crate::card::CardRef> {
+        let o = self.objects.get(card)?;
+        (self.pool.get(o.def).layout == Layout::ModalDfc)
+            .then(|| self.land_face(card, 0))
+            .flatten()
+    }
+
+    /// Offer `card`'s land faces as land plays: the front, and the back of
+    /// a modal double-faced card.
+    pub(super) fn land_plays_of(&self, card: ObjId, options: &mut Vec<Choice>) {
+        let front = self
+            .pool
+            .get(self.objects[card].def)
+            .is_land()
+            .then_some(Choice::PlayLand(card));
+        let back = self
+            .land_back(card)
+            .map(|_| Choice::CastFace { card, face: 0 });
+        for c in front.into_iter().chain(back) {
+            if !options.contains(&c) {
+                options.push(c);
+            }
+        }
+    }
+
     /// Whether `def` has a prepare spell (CR 722.2a).
     pub(super) fn has_prepare_spell(&self, def: crate::card::CardRef) -> bool {
         let d = self.pool.get(def);
@@ -8178,7 +8208,10 @@ impl GameState {
             }
         }
         if let Some(want) = self.activation_spent_use(ab) {
+            self.helped =
+                (ab.cost.waterbend || ab.cost.convoke).then(crate::mana::ManaPool::default);
             self.pay_recorded(obj, controller, &req, &sources, want, Some(sa.source));
+            self.helped = None;
         } else {
             self.pay_from(controller, &req, &sources, Some(sa.source));
         }
@@ -16188,15 +16221,10 @@ impl GameState {
     ) {
         // "deals 2 damage to any target and 1 damage to another target"
         // (Arc Trail): damage instructions in a row are dealt at once, one
-        // life gain for a lifelink source (CR 120.3f).
-        let deals = |e: &Effect| {
-            matches!(
-                e,
-                Effect::DealDamage { .. }
-                    | Effect::DealDamageDivided { .. }
-                    | Effect::DealDamageEvenly { .. }
-            )
-        };
+        // life gain for a lifelink source (CR 120.3f). Those of different
+        // modes (or fused halves) are followed one after the other (CR
+        // 700.2, 608.2c: Fiery Confluence).
+        let next_mode = |i: usize| splits.iter().any(|(e, _)| *e == i);
         let mut run: Option<bool> = None;
         // "Return target creature card ... to the battlefield. That creature
         // is a black Zombie in addition to its other colors and types": the
@@ -16225,12 +16253,17 @@ impl GameState {
                 }
                 self.held_keep = true;
             }
-            if !deals(effect) {
-                if let Some(began) = run.take() {
-                    self.end_simultaneous_damage(began);
-                    self.damage_run = false;
-                }
-            } else if run.is_none() && effects.get(i + 1).is_some_and(deals) {
+            if (!deals_damage(effect) || next_mode(i))
+                && let Some(began) = run.take()
+            {
+                self.end_simultaneous_damage(began);
+                self.damage_run = false;
+            }
+            if deals_damage(effect)
+                && run.is_none()
+                && !next_mode(i + 1)
+                && effects.get(i + 1).is_some_and(deals_damage)
+            {
                 run = Some(self.begin_simultaneous_damage());
                 self.damage_from = self.next_timestamp;
                 self.damage_run = true;
@@ -16478,4 +16511,15 @@ fn dig_fill_mv_x(g: &mut crate::card::ObjFilter, x: usize) {
     if let Some(alt) = g.or.as_deref_mut() {
         dig_fill_mv_x(alt, x);
     }
+}
+
+/// Whether `e` is a plain damage instruction: those in a row are dealt at
+/// once (`GameState::apply_effects`).
+fn deals_damage(e: &Effect) -> bool {
+    matches!(
+        e,
+        Effect::DealDamage { .. }
+            | Effect::DealDamageDivided { .. }
+            | Effect::DealDamageEvenly { .. }
+    )
 }
