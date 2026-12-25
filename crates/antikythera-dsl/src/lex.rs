@@ -6,7 +6,8 @@ use crate::parse::ParseError;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Tok {
     /// A word: letters, digits, apostrophes, and hyphens (`can't`,
-    /// `non-Aura`, `Assembly-Worker`, a UUID).
+    /// `non-Aura`, `Assembly-Worker`, a UUID); or `Time Lord`, the one
+    /// subtype of two words (CR 205.3m).
     Word(String),
     /// A quoted string.
     Str(String),
@@ -278,7 +279,14 @@ pub fn lex(text: &str) -> Result<Vec<Spanned>, ParseError> {
                     word.len()
                 }
                 c if c.is_alphabetic() => {
-                    let word = prefix(rest, is_word_char);
+                    let mut word = prefix(rest, is_word_char);
+                    if matches!(word, "Time" | "non-Time")
+                        && let Some(lord) = rest[word.len()..].strip_prefix(' ')
+                        && matches!(prefix(lord, is_word_char), "Lord" | "Lords")
+                    {
+                        let n = word.len() + 1 + prefix(lord, is_word_char).len();
+                        word = &rest[..n];
+                    }
                     push(&mut out, Tok::Word(word.to_string()));
                     word.len()
                 }
@@ -350,6 +358,26 @@ mod tests {
                 Tok::LBrace,
                 Tok::Newline
             ]
+        );
+    }
+
+    /// CR 205.3m: one creature type is two words long.
+    #[test]
+    fn time_lord_is_one_word() {
+        assert_eq!(
+            toks("Time Lord Doctor non-Time Lord Time Lords time Lord"),
+            [
+                "Time Lord",
+                "Doctor",
+                "non-Time Lord",
+                "Time Lords",
+                "time",
+                "Lord"
+            ]
+            .map(|w| Tok::Word(w.into()))
+            .into_iter()
+            .chain([Tok::Newline])
+            .collect::<Vec<_>>()
         );
     }
 

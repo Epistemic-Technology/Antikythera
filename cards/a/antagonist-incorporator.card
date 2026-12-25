@@ -3,5 +3,5 @@ card "Antagonist Incorporator" {
   cost {1}{W}
   type Artifact Creature — Borg
   pt 2/3
-  static Artifact creature you control: has ability { triggered whenever this deals combat damage to a player: you may pay {1}; if you do, create 1 "1/1 colorless Borg artifact creature" }
+  static artifact creature you control: has ability { triggered whenever this deals combat damage to a player: you may pay {1}; if you do, create 1 "1/1 colorless Borg artifact creature" }
 }

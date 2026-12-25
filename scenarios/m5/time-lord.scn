@@ -1,0 +1,22 @@
+# "One creature type is two words long: Time Lord." (CR 205.3m)
+
+scenario "Time Lord is one creature type: The Thirteenth Doctor has two" {
+  battlefield A: "The Thirteenth Doctor", "Captain Jonathan Archer", "Forest"
+  turn 1 A: activate "Captain Jonathan Archer" targeting "The Thirteenth Doctor"
+  run_to turn 1 begin_combat
+  assert is "The Thirteenth Doctor" "Time Lord"
+  # Time Lord, Doctor, Human, Officer.
+  assert pt "The Thirteenth Doctor" 6 6
+}
+
+scenario "Metallic Mimic can choose Time Lord" {
+  battlefield A: 2 "Mountain", "Forest", "Island", "Tropical Island"
+  hand A: "Metallic Mimic", "The Thirteenth Doctor"
+  turn 1 A: cast "Metallic Mimic"
+  turn 1 A: choose "Time Lord"
+  turn 1 A: wait
+  turn 1 A: cast "The Thirteenth Doctor"
+  run_to turn 1 begin_combat
+  assert is "Metallic Mimic" "Time Lord"
+  assert counters "The Thirteenth Doctor" +1/+1 1
+}
