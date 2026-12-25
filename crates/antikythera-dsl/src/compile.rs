@@ -880,6 +880,18 @@ impl Compiler<'_> {
                     Ability::Keyword(k) => Some(*k),
                     _ => None,
                 }));
+        // CR 702.108b: each instance of a triggered keyword is its own.
+        let mut seen = KeywordSet::NONE;
+        let mut repeated = Vec::new();
+        for k in keywords.clone() {
+            if seen.contains(k)
+                && (k == antikythera_core::card::Keyword::Cascade
+                    || KeywordSet::TRIGGERED.contains(k))
+            {
+                repeated.push(k);
+            }
+            seen = seen.with(k);
+        }
         let protection = card
             .abilities
             .iter()
@@ -950,6 +962,7 @@ impl Compiler<'_> {
         .types(card.types.iter().copied())
         .subtypes(&subtypes)
         .keywords(keywords)
+        .repeated_keywords(repeated)
         .text(&render::oracle_text(card, self.lookup));
         if let Some((p, t)) = card.pt {
             b = b.pt(p, t);

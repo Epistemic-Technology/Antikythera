@@ -16683,6 +16683,11 @@ pub struct CardDef {
     /// compiler, which still has the words apart.
     #[serde(default)]
     pub free_targets: u16,
+    /// Further instances of a triggered keyword it has ("Prowess,
+    /// prowess"), one entry each: every instance triggers separately (CR
+    /// 702.108b).
+    #[serde(default)]
+    pub repeated_keywords: Vec<Keyword>,
     /// Filled in by `CardPool::add`: facts the engine checks on hot paths.
     #[serde(skip)]
     flags: DefFlags,
@@ -18656,6 +18661,13 @@ impl CardPool {
                 self.counts_owner[a.0 as usize] = Some(r);
             }
         }
+        // The first instance is the keyword itself (as for a granted one,
+        // `Modification::AddKeywords`).
+        for k in &def.repeated_keywords {
+            if let Some(a) = self.keyword_trigger(*k) {
+                def.ability_ids.push(a);
+            }
+        }
         for i in 0..def.rooms.len() {
             def.rooms[i].id = self.register(def.rooms[i].ability.clone());
         }
@@ -19312,6 +19324,7 @@ impl Builder {
             printed: None,
             cast_targets: Vec::new(),
             free_targets: 0,
+            repeated_keywords: Vec::new(),
             flags: DefFlags::default(),
             final_chapter: 0,
         })
@@ -19837,6 +19850,13 @@ impl Builder {
     #[must_use]
     pub fn bestow_graveyard(mut self) -> Self {
         self.0.bestow_graveyard = true;
+        self
+    }
+
+    /// `CardDef::repeated_keywords`.
+    #[must_use]
+    pub fn repeated_keywords(mut self, ks: Vec<Keyword>) -> Self {
+        self.0.repeated_keywords = ks;
         self
     }
 
