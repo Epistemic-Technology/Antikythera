@@ -1489,7 +1489,9 @@ impl GameState {
                         .characteristics(ctx.source)
                         .or_else(|| self.lki.get(&ctx.source).map(|l| l.characteristics))
                         .map_or(0, |c| c.power);
-                    if self.is_in(new, Zone::Graveyard) {
+                    // Its ruling: also from exile, where Leyline of the
+                    // Void put it instead.
+                    if self.is_in(new, Zone::Graveyard) || self.is_in(new, Zone::Exile) {
                         let k = self.card_chars(new);
                         if k.is_creature() && k.power <= power {
                             self.enter_all(vec![(new, me)], false);

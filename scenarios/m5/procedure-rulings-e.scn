@@ -96,6 +96,19 @@ scenario "Magus of the Jar: two resolutions each return only their own cards" {
   assert hand A contains 7 "Forest"
 }
 
+scenario "Grenzo: a card exiled instead by Leyline of the Void still enters" {
+  # Ruling: "If a replacement effect (such as that of Leyline of the Void)
+  # causes the card to be put from your library directly into exile, you'll put
+  # it onto the battlefield from exile if it's a creature card with appropriate
+  # power."
+  battlefield A: "Grenzo, Dungeon Warden", 2 "Mountain"
+  battlefield B: "Leyline of the Void"
+  library A: "Shock", "Opt", "Grizzly Bears"
+  turn 1 A: activate "Grenzo, Dungeon Warden"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Grizzly Bears"
+}
+
 scenario "Serra Paragon: no instant" {
   battlefield A: "Serra Paragon", 4 "Mountain"
   graveyard A: "Shock"
