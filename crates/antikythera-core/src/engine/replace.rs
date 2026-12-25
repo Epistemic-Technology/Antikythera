@@ -4001,7 +4001,13 @@ impl GameState {
                     .filter(|p| *p != controller)
                     .collect();
                 let def = self.objects[obj].def;
+                // The opponent can't pay tribute for a creature that can't
+                // have counters put on it (Solemnity's ruling).
+                let denied = self.counter_deniers > 0
+                    && crate::layers::compute_entering(self, obj, controller)
+                        .has(Keyword::CantHaveCounters);
                 let chosen = match opponents.as_slice() {
+                    _ if denied => None,
                     [] => None,
                     [one] => Some(*one),
                     many => {
