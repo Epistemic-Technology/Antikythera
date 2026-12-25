@@ -1,0 +1,35 @@
+# CR 608.2h: "if this creature is enchanted" of one that has left.
+
+scenario "Dreampod Druid dying enchanted still makes a Saproling" {
+  battlefield A: "Dreampod Druid", "Holy Strength" on "Dreampod Druid"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 upkeep B: cast "Murder" targeting "Dreampod Druid"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Dreampod Druid"
+  assert battlefield A contains 1 "Saproling"
+}
+
+scenario "Dreampod Druid dying unenchanted makes nothing" {
+  battlefield A: "Dreampod Druid", "Holy Strength" on "Dreampod Druid"
+  battlefield B: 3 "Swamp", 2 "Forest"
+  hand B: "Murder", "Naturalize"
+  turn 1 upkeep B: cast "Naturalize" targeting "Holy Strength"
+  turn 1 upkeep B: wait
+  turn 1 upkeep B: cast "Murder" targeting "Dreampod Druid"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Dreampod Druid"
+  assert graveyard A contains "Holy Strength"
+  assert battlefield A lacks "Saproling"
+}
+
+scenario "Warchanter Skald dying equipped still makes a Dwarf" {
+  battlefield A: "Warchanter Skald", "Bonesplitter" on "Warchanter Skald"
+  battlefield B: 3 "Swamp"
+  hand B: "Murder"
+  turn 1 A: attack "Warchanter Skald"
+  turn 1 declare_attackers B: cast "Murder" targeting "Warchanter Skald"
+  run_to turn 1 end
+  assert graveyard A contains "Warchanter Skald"
+  assert battlefield A contains 1 "Dwarf Berserker"
+}

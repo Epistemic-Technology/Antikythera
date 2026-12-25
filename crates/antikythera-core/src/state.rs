@@ -9929,6 +9929,21 @@ impl GameState {
                 } else {
                     crate::card::Subtype::EQUIPMENT
                 };
+                // "if this creature is enchanted" once it has left: as it
+                // last existed (CR 608.2h; Dreampod Druid's ruling).
+                if !self.objects.contains_key(source)
+                    && let Some(last) = self.lki.get(&source)
+                {
+                    return last.attached.iter().any(|id| {
+                        self.characteristics(*id)
+                            .map(|c| c.has_subtype(want))
+                            .or_else(|| {
+                                let l = self.lki.get(id)?;
+                                Some(l.characteristics.has_subtype(want))
+                            })
+                            .unwrap_or(false)
+                    });
+                }
                 self.battlefield.iter().any(|id| {
                     self.objects[*id].attached_to == Some(source)
                         && self
