@@ -1,0 +1,9 @@
+card "Klauth's Will" {
+  oracle_id 639926c1-c4b4-4a49-b125-0e1b584c5bb8
+  cost {X}{R}{R}{G}
+  type Instant
+  choose one or both if may you control commander {
+    mode "Breathe Flame": deal X damage to each creature without flying
+    mode "Smash Relics": destroy up to X target artifact or enchantment
+  }
+}

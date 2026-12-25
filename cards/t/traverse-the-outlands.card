@@ -1,0 +1,6 @@
+card "Traverse the Outlands" {
+  oracle_id 0d49cf51-af1f-4c17-9cf4-b82bc7c2c72e
+  cost {4}{G}
+  type Sorcery
+  spell: search up to count where greatest power, basic land card to battlefield tapped those
+}

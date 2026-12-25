@@ -1,0 +1,7 @@
+card "Curse of Clinging Webs" {
+  oracle_id d063f1d4-eb6b-40fa-97b7-f15ea53397fb
+  cost {2}{G}
+  type Enchantment — Aura Curse
+  enchant player
+  triggered whenever nontoken creature enchanted player controls dies: exile it and create 1 "1/2 green Spider creature with reach"
+}

@@ -1,0 +1,8 @@
+card "Treva, the Renewer" {
+  oracle_id 72524f3c-674b-4ebf-9526-18737b354010
+  cost {3}{G}{W}{U}
+  type Legendary Creature — Dragon
+  pt 6/6
+  keywords flying
+  triggered whenever this deals combat damage to player: you may pay {2}{W}; if you do, choose color, then you gain count each permanent of chosen color life
+}

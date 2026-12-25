@@ -1,0 +1,360 @@
+# Cards whose Oracle text gives an amount as "X, where X is ...", or leads
+# with "for each", where the card language prints it otherwise (group g11).
+
+scenario "Borborygmos and Fblthp deal twice the lands discarded" {
+  battlefield A: "Borborygmos and Fblthp", "Island", "Island"
+  battlefield B: "Serra Angel"
+  hand A: "Forest", "Mountain", "Shock"
+  turn 1 A: attack "Borborygmos and Fblthp"
+  turn 1 declare_attackers A: choose "Forest"
+  turn 1 declare_attackers A: choose "Mountain"
+  turn 1 declare_attackers A: choose done
+  turn 1 declare_attackers A: trigger "Borborygmos and Fblthp" targeting "Serra Angel"
+  turn 1 postcombat_main A: activate "Borborygmos and Fblthp"
+  run_to turn 1 end
+  assert graveyard B contains "Serra Angel"
+  assert graveyard A count 2
+  assert library A contains "Borborygmos and Fblthp"
+}
+scenario "Shilgengar turns an Angel into Blood by its toughness" {
+  battlefield A: "Shilgengar, Sire of Famine", "Serra Angel", "Grizzly Bears", 3 "Swamp"
+  graveyard A: "Hill Giant", "Shock"
+  turn 1 A: activate "Shilgengar, Sire of Famine" sacrificing "Serra Angel"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 4 "Blood"
+  turn 1 A: activate "Shilgengar, Sire of Famine" sacrificing "Grizzly Bears"
+  turn 1 A: wait
+  turn 1 A: check battlefield A contains 5 "Blood"
+  run_to turn 1 end
+}
+scenario "Shilgengar returns creature cards as Vampires with finality counters" {
+  battlefield A: "Shilgengar, Sire of Famine", 6 "Blood", 3 "Swamp"
+  graveyard A: "Hill Giant", "Shock"
+  graveyard B: "Serra Angel"
+  turn 1 A: activate "Shilgengar, Sire of Famine" ability 2
+  run_to turn 3 precombat_main
+  assert is "Hill Giant" vampire
+  assert is "Hill Giant" giant
+  assert counters "Hill Giant" finality 1
+  assert graveyard B contains "Serra Angel"
+}
+scenario "Academy Elite counts instants and sorceries in all graveyards" {
+  battlefield A: 7 "Island"
+  graveyard A: "Shock", "Divination", "Hill Giant"
+  graveyard B: "Murder"
+  hand A: "Academy Elite"
+  turn 1 A: cast "Academy Elite"
+  turn 1 A: wait
+  turn 1 A: check pt "Academy Elite" 3 3
+  turn 1 A: activate "Academy Elite"
+  run_to turn 1 end
+  assert pt "Academy Elite" 2 2
+}
+scenario "Animate Artifact makes a noncreature artifact a creature" {
+  battlefield A: "Relic of Sauron", "Animate Artifact" on "Relic of Sauron"
+  run_to turn 1 precombat_main
+  assert pt "Relic of Sauron" 4 4
+}
+scenario "Animate Artifact leaves an artifact creature its size" {
+  battlefield A: "Tek", "Animate Artifact" on "Tek"
+  run_to turn 1 precombat_main
+  assert pt "Tek" 2 2
+}
+scenario "Arwen gives counters by her toughness to other creatures" {
+  battlefield A: "Arwen, Weaver of Hope" with 1 +1/+1, 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 2
+  assert counters "Arwen, Weaver of Hope" +1/+1 1
+}
+scenario "Bone Mask exiles cards for the damage prevented" {
+  battlefield A: "Bone Mask", 2 "Forest"
+  battlefield B: "Hill Giant"
+  start turn 2 B
+  turn 2 B: attack "Hill Giant"
+  turn 2 declare_blockers A: activate "Bone Mask"
+  turn 2 declare_blockers A: choose "Hill Giant"
+  run_to turn 2 postcombat_main
+  assert life A 20
+  assert exile A count 3
+}
+scenario "Broodcaller Scourge puts in a permanent card no costlier than the damage" {
+  battlefield A: "Broodcaller Scourge"
+  hand A: "Serra Angel"
+  turn 1 A: attack "Broodcaller Scourge"
+  run_to turn 1 postcombat_main
+  assert battlefield A contains "Serra Angel"
+}
+scenario "Cloud's Limit Break destroys tapped creatures of different controllers" {
+  battlefield A: 2 "Plains", "Grizzly Bears" tapped
+  battlefield B: "Hill Giant" tapped, "Serra Angel"
+  hand A: "Cloud's Limit Break"
+  turn 1 A: cast "Cloud's Limit Break" mode 1 targeting "Hill Giant"
+  run_to turn 1 end
+  assert graveyard B contains "Hill Giant"
+}
+scenario "Cloud's Limit Break for four mana destroys every tapped creature" {
+  battlefield A: 6 "Plains", "Grizzly Bears"
+  battlefield B: "Hill Giant" tapped, "Wind Drake" tapped, "Serra Angel"
+  hand A: "Cloud's Limit Break"
+  turn 1 A: cast "Cloud's Limit Break" mode 3
+  run_to turn 1 end
+  assert graveyard B count 2
+  assert battlefield B contains "Serra Angel"
+  assert battlefield A contains "Grizzly Bears"
+}
+scenario "Epistolary Librarian casts a spell no costlier than the attackers" {
+  battlefield A: "Epistolary Librarian", "Grizzly Bears"
+  hand A: "Divination", "Glorious Anthem", "Shock"
+  turn 1 A: attack "Epistolary Librarian", "Grizzly Bears"
+  target A: player B
+  run_to turn 1 postcombat_main
+  assert life B 13
+  assert hand A count 2
+}
+scenario "Field-Tested Frying Pan arms a Halfling that grows as you gain life" {
+  battlefield A: 4 "Plains"
+  hand A: "Field-Tested Frying Pan", "Healing Salve"
+  turn 1 A: cast "Field-Tested Frying Pan"
+  turn 1 A: wait
+  turn 1 A: check attached "Field-Tested Frying Pan" to "Halfling"
+  turn 1 A: cast "Healing Salve" mode 1 targeting player A
+  run_to turn 1 end
+  assert pt "Halfling" 4 4
+  assert battlefield A contains "Food"
+}
+scenario "Fire Nation Turret needs fifty counters" {
+  battlefield A: "Fire Nation Turret" with 49 charge, "Mountain", "Grizzly Bears"
+  illegal turn 1 A: activate "Fire Nation Turret" ability 2 targeting player B
+  turn 1 begin_combat A: trigger "Fire Nation Turret" targeting "Grizzly Bears"
+  turn 1 A: attack "Grizzly Bears"
+  turn 1 postcombat_main A: activate "Fire Nation Turret" ability 1
+  turn 1 postcombat_main A: wait
+  turn 1 postcombat_main A: check life B 16
+  turn 1 postcombat_main A: activate "Fire Nation Turret" ability 2 targeting player B
+  run_to end
+  assert winner A
+}
+scenario "Gandalf casts a spell of twice the legendary Wizards" {
+  battlefield A: "Gandalf, Party Guest"
+  hand A: "Lava Axe", "Shock"
+  target A: player B
+  run_to turn 1 end
+  assert life B 18
+  assert hand A contains "Lava Axe"
+}
+scenario "Knuckles wins with thirty artifacts" {
+  battlefield A: "Knuckles the Echidna", 30 "Ornithopter"
+  run_to end
+  assert winner A
+}
+scenario "Knuckles doesn't win with twenty-nine artifacts" {
+  battlefield A: "Knuckles the Echidna", 29 "Ornithopter"
+  run_to turn 1 precombat_main
+  assert not game_over
+}
+scenario "Mirko returns a creature of lesser power" {
+  battlefield A: "Mirko, Obsessive Theorist" with 2 +1/+1
+  graveyard A: "Grizzly Bears", "Hill Giant"
+  illegal turn 1 end A: trigger "Mirko, Obsessive Theorist" targeting "Hill Giant"
+  run_to turn 2 upkeep
+  assert counters "Grizzly Bears" finality 1
+}
+scenario "Pollen Remedy kicked prevents six" {
+  battlefield A: 2 "Plains"
+  battlefield B: 5 "Mountain"
+  hand A: "Pollen Remedy"
+  hand B: "Lava Axe", "Shock"
+  start turn 2 B
+  turn 2 A: cast "Pollen Remedy" kicked targeting player A dividing 6
+  turn 2 B: wait
+  turn 2 B: cast "Lava Axe" targeting player A
+  run_to turn 2 end
+  assert life A 20
+}
+scenario "Sins of the Father drains for creature cards exiled" {
+  battlefield A: "Sins of the Father" with 2 lore
+  graveyard B: "Hill Giant", "Grizzly Bears", "Shock"
+  turn 1 precombat_main A: trigger "Sins of the Father" targeting player B
+  run_to turn 1 end
+  assert life B 18
+  assert exile B count 3
+}
+scenario "Summons of Saruman casts a cheap milled spell" {
+  battlefield A: 3 "Island", "Mountain"
+  library A: "Murder", "Shock", "Forest"
+  hand A: "Summons of Saruman"
+  turn 1 A: cast "Summons of Saruman" x 2
+  target A: player B
+  run_to turn 1 end
+  assert life B 18
+  assert counters "Orc Army" +1/+1 2
+  assert graveyard A contains "Murder"
+}
+scenario "Superior Numbers deals the difference" {
+  battlefield A: 2 "Forest", 4 "Grizzly Bears"
+  battlefield B: "Serra Angel", "Hill Giant"
+  hand A: "Superior Numbers"
+  turn 1 A: cast "Superior Numbers" targeting player B, "Serra Angel"
+  run_to turn 1 end
+  assert damage "Serra Angel" 2
+}
+scenario "Testament of Faith is still an enchantment as a Wall" {
+  battlefield A: "Testament of Faith", 3 "Plains"
+  turn 1 A: activate "Testament of Faith" x 3
+  run_to turn 1 end
+  assert pt "Testament of Faith" 3 3
+  assert is "Testament of Faith" enchantment
+  assert is "Testament of Faith" wall
+  assert has "Testament of Faith" defender
+  run_to turn 2 precombat_main
+  assert is not "Testament of Faith" creature
+}
+scenario "The Meep resizes your creatures to the sacrificed one's mana value" {
+  battlefield A: "The Meep", "Serra Angel", "Grizzly Bears"
+  turn 1 A: attack "The Meep", "Grizzly Bears"
+  turn 1 declare_attackers A: choose "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert pt "Grizzly Bears" 5 5
+}
+scenario "Yuna moves the number of counters of what dies" {
+  battlefield A: "Yuna, Grand Summoner", "Grizzly Bears" with 3 +1/+1, "Hill Giant", 3 "Swamp"
+  hand A: "Murder"
+  turn 1 A: cast "Murder" targeting "Grizzly Bears"
+  turn 1 precombat_main A: trigger "Yuna, Grand Summoner" targeting "Hill Giant"
+  run_to turn 1 end
+  assert counters "Hill Giant" +1/+1 3
+}
+scenario "Yuna's mana brings a creature in with counters" {
+  battlefield A: "Yuna, Grand Summoner", "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: activate "Yuna, Grand Summoner"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert counters "Grizzly Bears" +1/+1 2
+}
+scenario "Canoptek Scarab Swarm counts artifact and land cards" {
+  battlefield A: 4 "Island"
+  graveyard B: "Ornithopter", "Forest", "Hill Giant"
+  hand A: "Canoptek Scarab Swarm"
+  turn 1 A: cast "Canoptek Scarab Swarm"
+  turn 1 precombat_main A: trigger "Canoptek Scarab Swarm" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains 2 "Insect"
+  assert exile B count 3
+}
+scenario "Elder Spawn eats an Island or its controller" {
+  battlefield A: "Elder Spawn", "Island"
+  battlefield B: "Hill Giant"
+  run_to turn 1 precombat_main
+  assert graveyard A contains "Island"
+  assert life A 20
+  illegal turn 2 B: block "Elder Spawn" with "Hill Giant"
+  turn 1 A: attack "Elder Spawn"
+  run_to turn 3 precombat_main
+  assert graveyard A contains "Elder Spawn"
+  assert life A 14
+}
+scenario "Eshki draws for power 4 and burns for power 6" {
+  battlefield A: "Eshki, Temur's Roar", 12 "Forest"
+  hand A: "Colossal Dreadmaw"
+  turn 1 A: cast "Colossal Dreadmaw"
+  run_to turn 1 end
+  assert hand A count 1
+  assert life B 17
+}
+scenario "Eshki only grows for a small creature" {
+  battlefield A: "Eshki, Temur's Roar", 2 "Forest"
+  hand A: "Grizzly Bears"
+  turn 1 A: cast "Grizzly Bears"
+  run_to turn 1 end
+  assert pt "Eshki, Temur's Roar" 3 3
+  assert hand A count 0
+  assert life B 20
+}
+scenario "Hate Mirage copies both creatures until the end step" {
+  battlefield A: 4 "Mountain"
+  battlefield B: "Hill Giant", "Serra Angel"
+  hand A: "Hate Mirage"
+  turn 1 A: cast "Hate Mirage" targeting "Hill Giant", "Serra Angel"
+  turn 1 A: attack "Hill Giant", "Serra Angel"
+  run_to turn 1 postcombat_main
+  assert life B 13
+  run_to turn 2 upkeep
+  assert battlefield A count 4
+}
+scenario "Irenicus's Vile Duplication copies a legend without its legend" {
+  battlefield A: 4 "Island", "Isamaru, Hound of Konda"
+  hand A: "Irenicus's Vile Duplication"
+  turn 1 A: cast "Irenicus's Vile Duplication" targeting "Isamaru, Hound of Konda"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Isamaru, Hound of Konda"
+  assert has newest A "Isamaru, Hound of Konda" flying
+}
+scenario "Murmuration makes a Storm Crow for each spell cast" {
+  battlefield A: "Murmuration", 2 "Mountain"
+  hand A: 2 "Shock"
+  turn 1 A: cast "Shock" targeting player B
+  turn 1 A: cast "Shock" targeting player B
+  run_to turn 2 upkeep
+  assert battlefield A contains 2 "Storm Crow"
+  assert pt any "Storm Crow" 2 3
+}
+scenario "Release to Memory makes Spirits for creature cards only" {
+  battlefield A: 4 "Plains"
+  graveyard B: "Hill Giant", "Grizzly Bears", "Shock"
+  hand A: "Release to Memory"
+  turn 1 A: cast "Release to Memory" targeting player B
+  run_to turn 1 end
+  assert battlefield A contains 2 "Spirit"
+  assert exile B count 3
+}
+scenario "Renewed Solidarity copies this turn's tokens of its type" {
+  battlefield A: 5 "Plains", "Soldier"
+  hand A: "Renewed Solidarity", "Raise the Alarm"
+  turn 1 A: cast "Renewed Solidarity"
+  turn 1 precombat_main A: choose Soldier
+  turn 1 A: wait
+  turn 1 A: cast "Raise the Alarm"
+  run_to turn 2 upkeep
+  assert battlefield A contains 5 "Soldier"
+  assert pt any "Soldier" 2 1
+}
+scenario "She-Hulk grows a blocked Hero for each blocker" {
+  battlefield A: "She-Hulk, Wallbreaker"
+  battlefield B: "Hill Giant", "Grizzly Bears"
+  turn 1 A: attack "She-Hulk, Wallbreaker"
+  turn 1 B: block "She-Hulk, Wallbreaker" with "Hill Giant"
+  turn 1 B: block "She-Hulk, Wallbreaker" with "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert counters "She-Hulk, Wallbreaker" +1/+1 2
+}
+scenario "Time Bomb deals its counters to everything" {
+  battlefield A: "Time Bomb" with 2 time, "Mountain"
+  battlefield B: "Hill Giant", "Serra Angel"
+  turn 1 A: activate "Time Bomb"
+  run_to turn 1 end
+  assert life A 17
+  assert life B 17
+  assert graveyard B contains "Hill Giant"
+  assert damage "Serra Angel" 3
+}
+scenario "Tobias counts nontoken creatures you controlled that died" {
+  battlefield A: "Tobias, Doomed Conqueror", "Grizzly Bears", "Soldier", 4 "Plains"
+  battlefield B: "Hill Giant"
+  hand A: "Wrath of God"
+  turn 1 A: cast "Wrath of God"
+  run_to turn 1 end
+  assert battlefield A contains 2 "Zombie"
+}
+scenario "Woodvine Elemental pumps attackers for each nonland card" {
+  battlefield A: "Woodvine Elemental", "Grizzly Bears"
+  library A: "Shock", "Forest"
+  library B: "Hill Giant", "Forest"
+  turn 1 A: attack "Woodvine Elemental", "Grizzly Bears"
+  run_to turn 1 postcombat_main
+  assert life B 10
+  assert hand A contains "Shock"
+}

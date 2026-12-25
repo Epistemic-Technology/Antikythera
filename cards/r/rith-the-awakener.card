@@ -1,0 +1,8 @@
+card "Rith, the Awakener" {
+  oracle_id 97e5d788-2dd3-4c8e-9ab6-f4ea9c7a9a3d
+  cost {3}{R}{G}{W}
+  type Legendary Creature — Dragon
+  pt 6/6
+  keywords flying
+  triggered whenever this deals combat damage to player: you may pay {2}{G}; if you do, choose color, then create count each permanent of chosen color "1/1 green Saproling creature"
+}

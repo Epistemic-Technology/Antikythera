@@ -1,0 +1,7 @@
+card "Celestial Convergence" {
+  oracle_id 92f0677f-64d8-4c83-abad-ffa2a37f88c1
+  cost {2}{W}{W}
+  type Enchantment
+  enters with 7 omen counters
+  triggered at beginning of your upkeep: remove 1 omen counter from this; procedure highest life wins without omens
+}

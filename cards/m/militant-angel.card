@@ -1,0 +1,8 @@
+card "Militant Angel" {
+  oracle_id ad645324-204a-49d2-b128-f98eee7c9bb9
+  cost {3}{W}{W}
+  type Creature — Angel
+  pt 3/4
+  keywords flying, lifelink
+  triggered when this enters: create count equal opponents attacked this turn "2/2 white Knight creature with vigilance"
+}

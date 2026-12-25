@@ -1,0 +1,7 @@
+card "Aeon Engine" {
+  oracle_id af471455-6b9f-4c14-bb90-a74a44ecd247
+  cost {5}
+  type Artifact
+  enters tapped
+  activated {T}, exile this: procedure reverse turn order
+}

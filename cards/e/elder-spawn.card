@@ -1,0 +1,8 @@
+card "Elder Spawn" {
+  oracle_id 363b2213-4c70-4cb0-b895-81393c1082a7
+  cost {4}{U}{U}{U}
+  type Creature — Spawn
+  pt 6/6
+  triggered at beginning of your upkeep: you may sacrifice 1 Island chosen; if you don't, sacrifice this and deal 6 damage to you
+  can't be blocked by red creature
+}

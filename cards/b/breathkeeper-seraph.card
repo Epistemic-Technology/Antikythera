@@ -1,0 +1,9 @@
+card "Breathkeeper Seraph" {
+  oracle_id a41e632f-9d36-44d2-b1dd-e17df0d2486e
+  cost {4}{W}{W}
+  type Creature — Angel
+  pt 4/4
+  keywords flying
+  soulbond
+  static paired: has ability { triggered when this dies: you may delayed this: return this to battlefield at beginning of your next upkeep }
+}

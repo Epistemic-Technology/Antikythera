@@ -1,0 +1,9 @@
+card "Toph, Greatest Earthbender" {
+  oracle_id 3741206f-8ef5-4b8f-ae4c-df3ab0a17683
+  cost {2}{R}{G}
+  type Legendary Creature — Human Warrior Ally
+  pt 3/3
+  pronoun she
+  triggered when this enters: earthbend count where mana spent this
+  static land creature you control: has double strike
+}

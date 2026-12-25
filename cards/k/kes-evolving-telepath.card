@@ -1,0 +1,8 @@
+card "Kes, Evolving Telepath" {
+  oracle_id 714dcaf0-442b-4849-917a-7e6af2ea0210
+  cost {4}{U}
+  type Legendary Creature — Ocampa Advisor
+  pt 2/6
+  pronoun she
+  triggered at beginning of your end step: put 1 time counter on this, then draw count where time counters on this cards; then if this has 9 or more time counters, sacrifice this
+}

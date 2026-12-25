@@ -1,0 +1,6 @@
+card "Morphic Pool" {
+  oracle_id bd004c9d-771e-4e63-a97d-a2259c096af8
+  type Land
+  enters tapped unless you have 2 or more opponents
+  mana {U} or {B}
+}

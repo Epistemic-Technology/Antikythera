@@ -1,0 +1,6 @@
+card "Undergrowth Stadium" {
+  oracle_id 7c69f718-acc8-4851-8e5d-0cbaaa86192c
+  type Land
+  enters tapped unless you have 2 or more opponents
+  mana {B} or {G}
+}

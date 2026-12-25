@@ -1,0 +1,6 @@
+card "Empty the Laboratory" {
+  oracle_id 84f3736f-5b2a-40f9-8c3b-c18f8c637c22
+  cost {X}{U}{U}
+  type Sorcery
+  spell: you sacrifice X Zombie; dig count that many sacrificed this way until take all Zombie creature card onto battlefield rest bottom random
+}

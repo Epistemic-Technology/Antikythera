@@ -1,0 +1,7 @@
+card "Krosan Verge" {
+  oracle_id d9a10971-f32b-4978-952d-fed0a5bc9e36
+  type Land
+  enters tapped
+  mana {C}
+  activated {2}, {T}, sacrifice this: search Forest card and Plains card to battlefield tapped
+}

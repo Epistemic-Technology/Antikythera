@@ -1,0 +1,8 @@
+card "Woodvine Elemental" {
+  oracle_id b265ac18-3923-46ba-b7b6-4190855815e1
+  cost {4}{G}{W}
+  type Creature — Elemental
+  pt 4/4
+  keywords trample
+  label "Parley" triggered whenever this attacks: each player reveals top card; each attacking creature you control gets +1/+1 count foreach nonland card revealed this way; then each player draws 1 card
+}

@@ -1,0 +1,8 @@
+card "The Meep" {
+  oracle_id ff2448d0-7a45-45be-bf02-19650f490b54
+  cost {2}{B}
+  type Legendary Creature — Alien
+  pt 0/4
+  ward pay 3 life
+  triggered whenever this attacks: you may sacrifice 1 another creature chosen; if you do, until end of turn, each creature you control has base power and toughness count where mana value of the sacrificed creature
+}

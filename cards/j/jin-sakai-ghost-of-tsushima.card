@@ -1,0 +1,11 @@
+card "Jin Sakai, Ghost of Tsushima" {
+  oracle_id 76c43ac8-a878-4239-b0e3-f0254ef63e50
+  cost {1}{W}{U}{B}
+  type Legendary Creature — Human Samurai
+  pt 2/4
+  triggered whenever this deals combat damage to a player: draw 1 card
+  triggered whenever creature you control attacks a player if no other creatures are attacking that player: choose one {
+    mode "Standoff": it gains double strike until end of turn
+    mode "Ghost": it can't be blocked this turn
+  }
+}

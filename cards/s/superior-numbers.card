@@ -1,0 +1,6 @@
+card "Superior Numbers" {
+  oracle_id b98177b5-599f-41b0-aa1e-4769d7005bbd
+  cost {G}{G}
+  type Sorcery
+  spell: choose target opponent; deal count equal creature you control minus creature they control damage to target creature
+}

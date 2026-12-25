@@ -1003,6 +1003,9 @@ pub enum CountExpr {
     },
     /// `opponents attacked`: "opponents you're attacking".
     OpponentsAttacked,
+    /// A count of players, or about commanders: its words are in the
+    /// table `SeatCount`.
+    Seat(antikythera_core::card::SeatCount),
     /// `opponents you have`: "the number of opponents you have", "for
     /// each opponent you have"; `players`: "for each player", "the number
     /// of players" (CR 102.2: those still in the game).
@@ -1364,6 +1367,9 @@ pub enum CountExpr {
     /// it deals excess damage this way" reflexive ability carries
     /// (Unleash the Inferno); wording only.
     ThatExcess,
+    /// `that life`: "the amount of life you gained", the triggering life
+    /// gain's amount (Field-Tested Frying Pan); wording only.
+    ThatLife,
     /// `damage it dealt to that player`, `damage those creatures dealt
     /// to that player`: the same, printed "the amount of damage it dealt
     /// to that player" (Desmond Miles) and "the amount of damage those
@@ -5742,6 +5748,14 @@ pub enum Trigger {
     AttacksAlone(TriggerObj),
     /// `whenever creature you control attacks a player alone`.
     AttacksPlayerAlone(TriggerObj),
+    /// `whenever this attacks a player`, `... a player who has more life
+    /// than you` (`richer`).
+    AttacksPlayer {
+        what: TriggerObj,
+        richer: bool,
+    },
+    /// A player attacks, or is attacked: the words are in `SeatTrigger`.
+    Seat(antikythera_core::card::SeatTrigger),
     /// `whenever you attack` (`min` 1), `whenever you attack with 3 or
     /// more creatures`, `whenever this and at least 2 other creatures
     /// attack` (battalion: `this`, `min` 3).

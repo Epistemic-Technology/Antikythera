@@ -1,0 +1,7 @@
+card "Mad Dog" {
+  oracle_id 097bce84-22b1-4d7b-b566-e7c23eb626b9
+  cost {1}{R}
+  type Creature — Dog
+  pt 2/2
+  triggered at beginning of your end step if this didn't attack or enter this turn: sacrifice it
+}

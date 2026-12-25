@@ -1,0 +1,10 @@
+card "Irenicus's Vile Duplication" {
+  oracle_id a3faf698-1dac-45ef-9c43-c8cead489ffc
+  cost {3}{U}
+  type Sorcery
+  spell: create token copy of target creature you control with exceptions
+  except {
+    not legendary
+    keywords flying
+  }
+}

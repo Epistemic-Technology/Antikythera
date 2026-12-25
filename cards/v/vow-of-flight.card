@@ -1,0 +1,8 @@
+card "Vow of Flight" {
+  oracle_id 81fe554a-5257-446c-ad53-ee45bf5edb40
+  cost {2}{U}
+  type Enchantment — Aura
+  enchant creature
+  static enchanted: +2/+2, has flying
+  ban attacking you or planeswalkers enchanted creature
+}

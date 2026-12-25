@@ -38,6 +38,48 @@ macro_rules! procedures {
 }
 
 procedures! {
+    /// Grenzo's Ruffians, Super State: relative to the player just dealt
+    /// combat damage.
+    ThatMuchToOthers: "that much to each other opponent" => "it deals that much damage to each other opponent";
+    /// Parapet Thrasher.
+    FourToOthers: "four to each other opponent" => "this creature deals 4 damage to each other opponent";
+    /// Namor, Atlantean King.
+    OthersAtThatPlayer: "others attacking that player boosted" => "other creatures you control attacking that player get +2/+0 until end of turn";
+    /// Ordruun Mentor. Its target is a creature attacking an opponent: with
+    /// two players, the one attacked.
+    FirstStrikeAtThatPlayer: "first strike attacking that player" => "target creature that's attacking that player gains first strike until end of turn";
+    /// Minsc & Boo, Timeless Heroes, once its creature is sacrificed.
+    ThrowSacrificed: "throw the sacrificed" => "{this} deals X damage to {who}, where X is that creature's power. If the sacrificed creature was a Hamster, draw X cards";
+    /// Command Beacon, Netherborn Altar: the game has no commanders.
+    CommanderToHand: "commander to hand" => "put your commander into your hand from the command zone";
+    /// Campfire: the same.
+    CommandersToHand: "commanders to hand" => "put all commanders you own from the command zone and from your graveyard into your hand";
+    /// Forge of Heroes: a commander is a target it never has.
+    CommanderCounter: "counter by its type" => "put a +1/+1 counter on it if it's a creature and a loyalty counter on it if it's a planeswalker";
+    /// Aeon Engine.
+    ReverseTurnOrder: "reverse turn order" => "reverse the game's turn order";
+    /// Aminatou, the Fateshifter.
+    PermanentsPassed: "permanents passed left or right" => "choose left or right. Each player gains control of all nonland permanents other than {this} controlled by the next player in the chosen direction";
+    /// Inniaz, the Gale Force.
+    OnePassedEach: "one permanent passed each" => "each player gains control of a nonland permanent of your choice controlled by the player to their right";
+    /// Ghazbán Ogre, Wild Dogs.
+    RichestTakesThis: "player with most life takes this" => "the player with the most life gains control of this creature";
+    /// Celestial Convergence, after it removes a counter.
+    RichestWins: "highest life wins without omens" => "if there are no omen counters on {this}, the player with the highest life total wins the game. If two or more players are tied for highest life total, the game is a draw";
+    /// Drain Life.
+    DrainCapped: "drained of X" => "{this} deals X damage to {who}. You gain life equal to the damage dealt, but not more life than the player's life total before the damage was dealt, the planeswalker's loyalty before the damage was dealt, or the creature's toughness";
+    /// Curse of Verbosity.
+    AttackersDrawToo: "attackers draw too" => "you draw a card. Each opponent attacking that player does the same";
+    /// Azra Bladeseeker: the game has no teams, so yours is you.
+    TeamRummages: "team rummages" => "each player on your team may discard a card, then each player who discarded a card this way draws a card";
+    /// Curse of Chaos.
+    AttackerRummages: "attacking player rummages" => "that attacking player may discard a card. If the player does, they draw a card";
+    /// Mirkwood Trapper.
+    AttackerBoosted: "that player boosts an attacker" => "that player chooses an attacking creature. It gets +2/+0 until end of turn";
+    /// Shredder, Shadow Master.
+    CopiesAtOthers: "copies attack each other opponent" => "for each other opponent, create a token that's a copy of {this} tapped and attacking that player, except it isn't legendary. Sacrifice those tokens at end of combat";
+    /// The Black Gate.
+    EvadesRichest: "evades player with most life" => "choose a player with the most life or tied for most life. Target creature can't be blocked by creatures that player controls this turn";
     /// Out of Time.
     CreaturesOutOfTime: "creatures out of time" => "untap all creatures, then those creatures phase out until {this} leaves the battlefield. Put a time counter on {this} for each creature that phased out this way";
     /// Oubliette.

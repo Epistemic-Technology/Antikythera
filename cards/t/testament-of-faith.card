@@ -1,0 +1,6 @@
+card "Testament of Faith" {
+  oracle_id bc9587cb-1b06-44ee-9bd4-c7b6c9394d45
+  cost {W}
+  type Enchantment
+  activated {X}: this becomes Wall creature with defender in addition size x
+}

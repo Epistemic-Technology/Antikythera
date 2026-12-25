@@ -1,0 +1,8 @@
+card "Genestealer Locus" {
+  oracle_id 2a64cee5-04e2-4cbf-8fa9-d55c854f9500
+  cost {3}{U}
+  type Creature — Tyranid Human
+  pt 3/3
+  label "Neurotraumal Rod" triggered whenever creature attacks you: it gets -1/-0 until end of turn
+  triggered whenever creature attacks one of your opponents: it gets +0/+1 until end of turn
+}

@@ -8877,6 +8877,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::CardsInOpponentsGraveyards(Some(f)) => {
             format!("opponents graveyards {}", card_filter(f))
         }
+        CountExpr::Seat(c) => c.words().to_string(),
         CountExpr::OpponentsAttacked => "opponents attacked".to_string(),
         CountExpr::Players { opponents: true } => "opponents you have".to_string(),
         CountExpr::Players { opponents: false } => "players".to_string(),
@@ -9082,6 +9083,7 @@ fn count_expr_text(e: &crate::ast::CountExpr) -> String {
         CountExpr::SourceDamage => "damage dealt to it this turn".to_string(),
         CountExpr::TriggerAmount => "damage dealt".to_string(),
         CountExpr::ThatExcess => "that excess".to_string(),
+        CountExpr::ThatLife => "that life".to_string(),
         CountExpr::TriggerAmountTo { those: false } => "damage it dealt to that player".to_string(),
         CountExpr::TriggerAmountTo { those: true } => {
             "damage those creatures dealt to that player".to_string()
@@ -9579,6 +9581,8 @@ pub fn graveyard_target(f: &Filter, who: Who, graveyards: bool) -> String {
                 | crate::ast::SameRef::RevealedName
                 | crate::ast::SameRef::TriggeringTotalPt
                 | crate::ast::SameRef::OtherPlayerSharesType
+                // `target creature with lesser power card from ...`.
+                | crate::ast::SameRef::LesserPower
         )
     );
     let named = match f.same {
@@ -12088,6 +12092,11 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
         Trigger::AttacksPlayerAlone(o) => {
             format!("whenever {} attacks a player alone", trigger_obj(o))
         }
+        Trigger::AttacksPlayer { what, richer } => format!(
+            "whenever {} attacks a player{}",
+            trigger_obj(what),
+            if *richer { " who has more life than you" } else { "" }
+        ),
         Trigger::AttacksWith {
             this: false,
             min: 1,
@@ -12834,6 +12843,7 @@ fn trigger_text_one(t: &Trigger, next: bool) -> String {
             filter(f)
         ),
         Trigger::OpponentAttacksYourPlaneswalker => "whenever an opponent attacks a planeswalker you control with one or more creatures".to_string(),
+        Trigger::Seat(t) => format!("whenever {}", t.words()),
         Trigger::OpponentAttacksYourPlaneswalkers => {
             "whenever an opponent attacks one or more planeswalkers you control".to_string()
         }
@@ -14155,6 +14165,7 @@ fn static_cond(c: &StaticCond) -> String {
                 format!("opponent has {by} more cards in hand")
             }
         },
+        StaticCond::Seat(c) => c.words().to_string(),
         StaticCond::APlayerMoreThanEach(w) => a_player_more_than_each(*w),
         StaticCond::MoreThanEach(w) => match w {
             antikythera_core::card::MoreWhat::Creatures => {

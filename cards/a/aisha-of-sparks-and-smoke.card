@@ -1,0 +1,9 @@
+card "Aisha of Sparks and Smoke" {
+  oracle_id eae3e762-dacd-4bd2-923c-3abb5ceb729a
+  cost {1}{R}{R}
+  type Legendary Creature — Human Warrior
+  pt 4/2
+  keywords prowess
+  activated {R/W}: this gains first strike until end of turn
+  triggered whenever this deals combat damage: cast free sorcery spell from hand with mana value up to that much
+}

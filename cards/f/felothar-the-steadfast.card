@@ -1,0 +1,9 @@
+card "Felothar the Steadfast" {
+  oracle_id 2b3f791a-d672-46fb-a03a-96e19f2c3121
+  cost {1}{W}{B}{G}
+  type Legendary Creature — Human Warrior
+  pt 0/5
+  static each creature you control: has assigns combat damage equal to toughness
+  static creature you control: has can attack as though it didn't have defender
+  activated {3}, {T}, sacrifice other creature: draw count equal toughness of the sacrificed creature cards, then discard count equal power of the sacrificed creature cards
+}

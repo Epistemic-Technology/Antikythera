@@ -1,0 +1,9 @@
+card "Skyboon Evangelist" {
+  oracle_id def2087a-5020-41e8-aa7b-d1f0c1f0fdb6
+  cost {4}{W}
+  type Creature — Bird Advisor
+  pt 3/3
+  keywords flying
+  triggered when this enters: support 6
+  triggered whenever creature with counter attacks one of your opponents: that creature gains flying until end of turn
+}

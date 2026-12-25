@@ -1,0 +1,8 @@
+card "Horizon Explorer" {
+  oracle_id e8d20361-d9b7-4f9c-8ec5-3ac7c460dcb2
+  cost {2}{G}
+  type Creature — Insect Scout
+  pt 2/4
+  replace land you control enter: untapped
+  triggered whenever you attack a player: create 1 "Lander"
+}

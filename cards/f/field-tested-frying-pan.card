@@ -1,0 +1,8 @@
+card "Field-Tested Frying Pan" {
+  oracle_id 0c9e3e6a-0bab-4619-b135-d2dbe824b1f0
+  cost {2}{W}
+  type Artifact — Equipment
+  triggered when this enters: create 1 "Food", then create 1 "1/1 white Halfling creature" and attach this to it
+  static equipped: has ability { triggered whenever you gain life: this gets +1/+1 count where that life }
+  equip {2}
+}

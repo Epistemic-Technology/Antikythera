@@ -1,0 +1,9 @@
+card "Captain America, Liberator" {
+  oracle_id 26e92eb8-7a23-4e7e-be83-244bb6078606
+  cost {3}{W}{W}
+  type Legendary Creature — Human Soldier Hero
+  pt 5/5
+  pronoun he
+  triggered when this enters: you may search Equipment with mana value 3 or less card to battlefield
+  triggered whenever this attacks: create count foreach Equipment attached to this "1/1 white Soldier creature"
+}

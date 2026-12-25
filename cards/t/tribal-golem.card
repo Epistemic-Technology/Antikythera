@@ -1,0 +1,11 @@
+card "Tribal Golem" {
+  oracle_id 9027d519-2e89-404f-b357-22799aee1874
+  cost {6}
+  type Artifact Creature — Golem
+  pt 4/4
+  static this: has trample as long as you control Beast
+  static this: has haste as long as you control Goblin
+  static this: has first strike as long as you control Soldier
+  static this: has flying as long as you control Wizard
+  static this: has ability { activated {B}: regenerate this } as long as you control Zombie
+}
