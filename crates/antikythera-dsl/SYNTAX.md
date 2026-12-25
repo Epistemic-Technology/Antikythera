@@ -3683,6 +3683,17 @@ turn's next end of combat, ..." (once, and only this turn, CR 603.7c).
 damaged, ...` prints "If it was dealt damage this turn, ..." (the damage on
 it as it last existed).
 
+A list of card types ending with `creature` and then a keyword, a power
+or a toughness (`artifact, enchantment, or creature with flying`,
+`... with power 4 or greater`) asks it of the creature only, as in Oracle
+text: Broken Wings destroys any artifact. Such a quality after a list that
+doesn't end with `creature` (`creature or artifact with flying`) is an
+error; write each side out, with an article (`artifact, or a creature with
+flying`). What follows the list otherwise is every side's: the controller
+(`artifact or creature you control`), a mana value (`creature or
+planeswalker with mana value 3 or less`), counters, a name. Before the
+list, a quality is every side's too (`tapped artifact or creature`).
+
 ### Modifications (static abilities)
 
 Comma-separated, printed in the order written ("gets +1/+1, has reach,

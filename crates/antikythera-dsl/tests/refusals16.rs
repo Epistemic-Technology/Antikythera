@@ -96,3 +96,18 @@ fn a_delayed_ability_reads_the_values_of_the_target_it_is_about() {
     );
     assert!(r.is_ok(), "{r:?}");
 }
+
+#[test]
+fn a_creature_quality_after_a_type_list_is_the_creatures() {
+    let r = load_card(
+        "Instant",
+        "spell: destroy target artifact, enchantment, or creature with flying",
+    );
+    assert!(r.is_ok(), "{r:?}");
+    let e = load_card(
+        "Instant",
+        "spell: destroy target creature or artifact with flying",
+    )
+    .unwrap_err();
+    assert!(e.contains("must end with `creature`"), "{e}");
+}

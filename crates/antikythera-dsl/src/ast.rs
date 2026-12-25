@@ -2204,6 +2204,62 @@ pub struct Filter {
 }
 
 impl Filter {
+    /// Whether the filter compares power or toughness or names keywords:
+    /// qualities printed after the noun ("with flying", "with power 4 or
+    /// greater") that a permanent which isn't a creature doesn't have.
+    pub fn creature_quality(&self) -> bool {
+        use antikythera_core::card::Stat;
+        !self.keywords.is_empty()
+            || !self.not_keywords.is_empty()
+            || self.power.is_some()
+            || self.toughness.is_some()
+            || self.status.pt_total.is_some()
+            || self
+                .status
+                .bound
+                .is_some_and(|b| matches!(b.stat, Stat::Power | Stat::Toughness))
+    }
+
+    /// "artifact, enchantment, or creature with flying": in a list of card
+    /// types that ends with `creature`, such a quality is the creature's
+    /// alone (Broken Wings destroys any artifact). The two sides: the
+    /// other types without it, and the creature with it. Controllers, mana
+    /// values, counters and names stay on both sides.
+    pub fn creature_side(&self) -> Option<(Filter, Filter)> {
+        let (last, rest) = self.any_types.split_last()?;
+        if *last != CardType::Creature
+            || rest.is_empty()
+            || !self.types.is_empty()
+            || !self.creature_quality()
+        {
+            return None;
+        }
+        let mut creature = self.clone();
+        creature.any_types.clear();
+        creature.types = vec![CardType::Creature];
+        let mut others = self.clone();
+        others.any_types = rest.to_vec();
+        if let [one] = rest {
+            others.types = vec![*one];
+            others.any_types.clear();
+        }
+        others.keywords.clear();
+        others.not_keywords.clear();
+        others.power = None;
+        others.toughness = None;
+        others.status.pt_total = None;
+        others.status.bound = others.status.bound.filter(|b| {
+            !matches!(
+                b.stat,
+                antikythera_core::card::Stat::Power | antikythera_core::card::Stat::Toughness
+            )
+        });
+        others.or = None;
+        Some((others, creature))
+    }
+}
+
+impl Filter {
     /// "Equip worthy {1}" (Mjölnir, Hammer of Thor): "A creature is worthy
     /// if it's a legendary non-Villain that's red and/or white", one you
     /// control.

@@ -3036,6 +3036,13 @@ impl Compiler<'_> {
 
     #[allow(clippy::too_many_lines)] // one line per filter field
     fn filter(&mut self, f: &Filter) -> ObjFilter {
+        // "artifact, enchantment, or creature with flying": only the
+        // creature needs flying.
+        if let Some((others, creature)) = f.creature_side() {
+            let mut out = self.filter(&others);
+            out.or = Some(Box::new(self.filter(&creature)));
+            return out;
+        }
         // `named "Sword of Kaldra, Shield of Kaldra, and Helm of Kaldra"`
         // (Shield of Kaldra): any of the names, as alternatives.
         if f.or.is_none()

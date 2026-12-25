@@ -35546,6 +35546,19 @@ Some("counter" | "toxic" | "morph" | "no" | "same" | "lesser" | "greatest" |
             }
             f.or = Some(Box::new(alt));
         }
+        // "artifact, enchantment, or creature with flying" is the creature's
+        // flying (`Filter::creature_side`). Oracle text has no other list
+        // of types with such a quality, so what another would mean isn't
+        // guessed.
+        if f.any_types.len() + f.types.len() > 1
+            && !f.any_types.is_empty()
+            && f.creature_quality()
+            && f.any_types.last() != Some(&CardType::Creature)
+        {
+            return self.fail(
+                "a list of card types with a keyword, power or toughness after it must end with `creature`, which alone has that quality; otherwise write each side out (`artifact, or a creature with flying`)",
+            );
+        }
         // "creature named ~ you control": the name before the controller.
         f.named_first = named_before_who && f.who.is_some();
         // "Aura or Equipment attached to this": attached to whichever.
