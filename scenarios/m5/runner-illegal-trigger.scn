@@ -36,3 +36,18 @@ scenario "illegal trigger targeting two: the second target is checked" {
   run_to turn 1 postcombat_main
   assert damage "Hill Giant" 2
 }
+
+# The legal line's own number of targets counts, not the refused line's.
+scenario "illegal then legal trigger: the legal line gives several targets" {
+  battlefield A: "Tamiyo Meets the Story Circle" with 2 lore
+  graveyard A: "Shock", "Lightning Bolt", "Hill Giant"
+  graveyard B: "Duress"
+  start turn 3 A
+  illegal turn 3 A: trigger "Tamiyo Meets the Story Circle" targeting "Duress"
+  turn 3 A: trigger "Tamiyo Meets the Story Circle" targeting "Shock", "Lightning Bolt"
+  run_to turn 3 postcombat_main
+  assert library A contains "Shock"
+  assert library A contains "Lightning Bolt"
+  assert graveyard A contains "Hill Giant"
+  assert graveyard B contains "Duress"
+}
